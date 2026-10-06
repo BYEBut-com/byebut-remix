@@ -1,6 +1,6 @@
 /**
  * ByeBut Backend - Corporate Sponsored Challenges Routes
- * 
+ *
  * Manages global corporate-sponsored disconnection challenges (Nike, Samsung, etc.).
  * Encourages kids, teens, and families to disconnect and earn real-world rewards.
  */
@@ -25,7 +25,8 @@ const SPONSORED_CHALLENGES = [
     sponsor: 'Nike',
     logo_url: '/assets/sponsors/nike.png',
     title: 'Desafío Fin de Semana Activo',
-    description: 'Mantén tu tiempo de pantalla móvil por debajo de 2 horas en total el sábado y domingo, y haz al menos 30 minutos de actividad física.',
+    description:
+      'Mantén tu tiempo de pantalla móvil por debajo de 2 horas en total el sábado y domingo, y haz al menos 30 minutos de actividad física.',
     duration_days: 2,
     xp_reward: 200,
     coins_reward: 100,
@@ -37,7 +38,8 @@ const SPONSORED_CHALLENGES = [
     sponsor: 'Samsung',
     logo_url: '/assets/sponsors/samsung.png',
     title: 'Desafío Duerme Mejor',
-    description: 'Desconéctate y bloquea tu celular a partir de las 22:00 horas durante 5 noches seguidas.',
+    description:
+      'Desconéctate y bloquea tu celular a partir de las 22:00 horas durante 5 noches seguidas.',
     duration_days: 5,
     xp_reward: 350,
     coins_reward: 150,
@@ -49,13 +51,14 @@ const SPONSORED_CHALLENGES = [
     sponsor: 'Plan Ceibal',
     logo_url: '/assets/sponsors/ceibal.png',
     title: 'Desafío Balance Digital Ceibal',
-    description: 'Limita el uso de redes sociales a menos de 45 minutos diarios durante 7 días escolares.',
+    description:
+      'Limita el uso de redes sociales a menos de 45 minutos diarios durante 7 días escolares.',
     duration_days: 7,
     xp_reward: 500,
     coins_reward: 250,
     reward_description: 'Certificado de Bienestar Digital Oficial Ceibal',
     terms: 'Exclusivo para escuelas y estudiantes de Ceibal/ANEP.',
-  }
+  },
 ];
 
 /**
@@ -126,7 +129,9 @@ router.post(
     const enrolledList = metadata.enrolled_sponsored_challenges || [];
 
     if (enrolledList.some((e: any) => e.challenge_id === challengeId)) {
-      res.status(400).json({ error: 'ALREADY_JOINED', message: 'You have already joined this challenge' });
+      res
+        .status(400)
+        .json({ error: 'ALREADY_JOINED', message: 'You have already joined this challenge' });
       return;
     }
 
@@ -185,12 +190,17 @@ router.post(
     const index = enrolledList.findIndex((e: any) => e.challenge_id === challengeId);
 
     if (index === -1) {
-      res.status(400).json({ error: 'NOT_JOINED', message: 'You have not joined this challenge yet' });
+      res
+        .status(400)
+        .json({ error: 'NOT_JOINED', message: 'You have not joined this challenge yet' });
       return;
     }
 
     if (enrolledList[index].status === 'completed') {
-      res.status(400).json({ error: 'ALREADY_COMPLETED', message: 'Challenge already completed and reward claimed' });
+      res.status(400).json({
+        error: 'ALREADY_COMPLETED',
+        message: 'Challenge already completed and reward claimed',
+      });
       return;
     }
 
@@ -198,7 +208,7 @@ router.post(
     enrolledList[index].status = 'completed';
     enrolledList[index].progress_percentage = 100;
     enrolledList[index].completed_at = new Date().toISOString();
-    
+
     // Generate reward mock code
     const mockPromoCodes: Record<string, string> = {
       'nike-active-weekend': 'NIKE-BYEBUT-ACTIVE20',
@@ -221,7 +231,9 @@ router.post(
     }
 
     // Award XP/Coins to the profile (using gamification system)
-    logger.info(`[SponsoredChallenge] User completed challenge ${challengeId}, awarding ${challenge.xp_reward} XP`);
+    logger.info(
+      `[SponsoredChallenge] User completed challenge ${challengeId}, awarding ${challenge.xp_reward} XP`
+    );
 
     res.status(200).json({
       success: true,
@@ -229,7 +241,7 @@ router.post(
       reward: {
         description: challenge.reward_description,
         promo_code: enrolledList[index].promo_code,
-      }
+      },
     });
   })
 );

@@ -2,7 +2,7 @@
 
 **Fecha de Implementación**: 2026-08-27  
 **Estado**: ✅ Completada - Todos los tests pasando  
-**Tests Ejecutados**: 19/19 ✅  
+**Tests Ejecutados**: 19/19 ✅
 
 ---
 
@@ -10,14 +10,14 @@
 
 Se han implementado exitosamente las 5 tareas críticas del analizador de codebase:
 
-| Tarea | Función | Estado | Tests |
-|-------|---------|--------|-------|
-| **T3.3** | `medirComplejidadCiclomática()` | ✅ | 5/5 |
-| **T3.4** | `extraerDependencias()` | ✅ | 3/3 |
-| **T3.5** | `detectarTecnologías()` | ✅ | 3/3 |
-| **T3.6** | `agregarMétricasPorMódulo()` | ✅ | 3/3 |
-| **T3.7** | `exportarResultados()` + `construirResultadosDelAnálisis()` | ✅ | 5/5 |
-| **PBT** | Property-based tests | ✅ | 2/2 |
+| Tarea    | Función                                                     | Estado | Tests |
+| -------- | ----------------------------------------------------------- | ------ | ----- |
+| **T3.3** | `medirComplejidadCiclomática()`                             | ✅     | 5/5   |
+| **T3.4** | `extraerDependencias()`                                     | ✅     | 3/3   |
+| **T3.5** | `detectarTecnologías()`                                     | ✅     | 3/3   |
+| **T3.6** | `agregarMétricasPorMódulo()`                                | ✅     | 3/3   |
+| **T3.7** | `exportarResultados()` + `construirResultadosDelAnálisis()` | ✅     | 5/5   |
+| **PBT**  | Property-based tests                                        | ✅     | 2/2   |
 
 ---
 
@@ -29,6 +29,7 @@ Se han implementado exitosamente las 5 tareas críticas del analizador de codeba
 **Función**: `medirComplejidadCiclomática(contenido: string, lenguaje: Lenguaje): number`
 
 **Heurística por lenguaje**:
+
 - **TypeScript/JavaScript**: Contar `if`, `for`, `while`, `case`, operadores `&&`, `||`, `?:`, `catch`, `finally`
 - **Rust**: Contar `if`, `match`, `loop`, `for`, `while`, `&&`, `||`, `?`
 - **Python**: Contar `if`, `for`, `while`, `elif`, `else`, `except`, `and`, `or`
@@ -37,6 +38,7 @@ Se han implementado exitosamente las 5 tareas críticas del analizador de codeba
 **Marcar como alta complejidad**: CC > 20 O SLOC > 500
 
 **Tests**:
+
 - ✅ Mide correctamente en TypeScript
 - ✅ Mide correctamente en Python
 - ✅ Mide correctamente en Rust
@@ -51,17 +53,20 @@ Se han implementado exitosamente las 5 tareas críticas del analizador de codeba
 **Función**: `extraerDependencias(inventario: InventarioDeArchivos): GrafoDependenciasExtendido`
 
 **Funcionalidad**:
+
 - Parsea `package.json` (dependencies, devDependencies, peerDependencies)
 - Parsea `Cargo.toml` ([dependencies], [dev-dependencies])
 - Parsea `requirements.txt` (formato `paquete==versión` o con rangos)
 - Detecta migraciones de Supabase en `supabase/migrations/` (excluye `.DEPRECATED/`)
 
 **Edge cases**:
+
 - Archivos ausentes → devuelve array vacío
 - Versiones con rangos (^1.0.0, ~1.0.0) → se guardan tal cual
 - Líneas vacías o comentarios → ignoradas
 
 **Tests**:
+
 - ✅ Extrae correctamente de package.json
 - ✅ Devuelve array vacío si package.json no existe
 - ✅ Detecta migraciones de Supabase (excluyendo .DEPRECATED)
@@ -74,11 +79,13 @@ Se han implementado exitosamente las 5 tareas críticas del analizador de codeba
 **Función**: `detectarTecnologías(dependencias: GrafoDependenciasExtendido): InventarioDeTecnologíasExtendido`
 
 **Mapeos implementados**:
+
 - **NPM**: react, next, express, zod, ioredis, @supabase/supabase-js, pg, vitest, etc.
 - **Cargo**: axum, tokio, serde, sqlx, tracing
 - **Python**: django, flask, psycopg2, requests, pytest
 
 **Patrones arquitectónicos detectados**:
+
 - React SPA (React sin Next.js)
 - Next.js Full Stack
 - Express REST API
@@ -90,6 +97,7 @@ Se han implementado exitosamente las 5 tareas críticas del analizador de codeba
 - Vitest/Jest/Pytest Testing
 
 **Tests**:
+
 - ✅ Detecta tecnologías de npm correctamente
 - ✅ Detecta patrones arquitectónicos
 - ✅ Detecta stack Rust completo
@@ -102,6 +110,7 @@ Se han implementado exitosamente las 5 tareas críticas del analizador de codeba
 **Función**: `agregarMétricasPorMódulo(módulos): MétricasPorMódulo[]`
 
 **Cálculos realizados**:
+
 - `totalSLOC`: suma de SLOC de todos los archivos del módulo
 - `complejidadPromedio`: promedio aritmético de complejidad ciclomática
 - `archivosConAltaComplejidad`: cuenta archivos con SLOC > 500 O complejidad > 20
@@ -110,6 +119,7 @@ Se han implementado exitosamente las 5 tareas críticas del analizador de codeba
 - `archivos`: cantidad total de archivos
 
 **Tests**:
+
 - ✅ Agrega correctamente las métricas de un módulo
 - ✅ Cuenta correctamente archivos con alta complejidad
 - ✅ Genera histograma correcto de lenguajes
@@ -121,6 +131,7 @@ Se han implementado exitosamente las 5 tareas críticas del analizador de codeba
 **Archivo**: `src/components/AnalizadorDeCodebase.ts`
 
 **Funciones**:
+
 1. `exportarResultados(análisis: ResultadosDelAnálisis): string`
    - Serializa a JSON con indentación de 2 espacios
    - Garantiza números precisos (no strings)
@@ -132,6 +143,7 @@ Se han implementado exitosamente las 5 tareas críticas del analizador de codeba
    - Calcula resumen, complejidad agregada, timestamp
 
 **Estructura del JSON exportado**:
+
 ```json
 {
   "timestamp": "2024-08-27T10:00:00Z",
@@ -158,14 +170,10 @@ Se han implementado exitosamente las 5 tareas críticas del analizador de codeba
     "cargo": [],
     "pip": []
   },
-  "tecnologías": [
-    { "nombre": "React", "fuente": "npm", "versión": "18.0.0" }
-  ],
+  "tecnologías": [{ "nombre": "React", "fuente": "npm", "versión": "18.0.0" }],
   "patronesArquitectónicos": ["React SPA", "Next.js Full Stack"],
   "análisisDeComplejidad": {
-    "archivosConAltaComplejidad": [
-      { "ruta": "server/auth.ts", "complejidad": 22 }
-    ],
+    "archivosConAltaComplejidad": [{ "ruta": "server/auth.ts", "complejidad": 22 }],
     "complejidadPromedio": 3.5,
     "complejidadMáxima": 28
   }
@@ -173,6 +181,7 @@ Se han implementado exitosamente las 5 tareas críticas del analizador de codeba
 ```
 
 **Tests**:
+
 - ✅ Exporta resultados a JSON válido y parseable
 - ✅ Formatea JSON con indentación de 2 espacios
 - ✅ Construye resultados completos correctamente
@@ -184,10 +193,12 @@ Se han implementado exitosamente las 5 tareas críticas del analizador de codeba
 Se implementaron 2 property-based tests validando propiedades universales:
 
 ### Property 3: SLOC total es suma de SLOC por lenguaje
+
 - ✅ Validado: `totalSLOC = Σ(SLOC_archivo)`
 - Asegura consistencia en agregación
 
 ### Property 5: Dependencias tienen versiones válidas
+
 - ✅ Validado: Todas las dependencias tienen campo `versión` no vacío
 - Asegura integridad de datos
 
@@ -196,9 +207,11 @@ Se implementaron 2 property-based tests validando propiedades universales:
 ## Archivos Modificados/Creados
 
 ### Nuevos archivos:
+
 - ✅ `src/test/AnalizadorDeCodebase.test.ts` (19 tests unitarios + 2 property-based)
 
 ### Archivos modificados:
+
 - ✅ `src/components/AnalizadorDeCodebase.ts` (+ 400 líneas de código con documentación JSDoc)
 - ✅ `src/types/scanner.ts` (actualizado `InfoDelArchivo` e `InventarioDeArchivos`)
 
@@ -207,17 +220,20 @@ Se implementaron 2 property-based tests validando propiedades universales:
 ## Verificación de Calidad
 
 ### Compilación TypeScript
+
 - ✅ Sin errores de tipo
 - ✅ Tipos exportados correctamente
 - ✅ Interfaces consistentes
 
 ### Tests
+
 - ✅ 19/19 tests pasando
 - ✅ Cobertura de casos nominales
 - ✅ Cobertura de edge cases
 - ✅ Property-based tests validando invariantes
 
 ### Documentación
+
 - ✅ JSDoc completo en todas las funciones
 - ✅ Ejemplos de entrada/salida
 - ✅ Heurísticas documentadas
@@ -233,23 +249,26 @@ Se implementaron 2 property-based tests validando propiedades universales:
 ✅ **T3.6**: Suma correcta, histogramas, conteos ✓  
 ✅ **T3.7**: JSON válido, formateado, determinístico ✓  
 ✅ **Testing**: Todos los tests unitarios + property-based ✓  
-✅ **Compilación**: Sin errores TypeScript ✓  
+✅ **Compilación**: Sin errores TypeScript ✓
 
 ---
 
 ## Cómo Usar
 
 ### Ejecutar tests
+
 ```bash
 npm run test -- src/test/AnalizadorDeCodebase.test.ts --run
 ```
 
 ### Compilar
+
 ```bash
 npx tsc --noEmit src/components/AnalizadorDeCodebase.ts
 ```
 
 ### Ejemplo de uso en código
+
 ```typescript
 import {
   medirComplejidadCiclomática,

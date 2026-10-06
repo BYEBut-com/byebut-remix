@@ -39,7 +39,10 @@ function AuthCallbackContent() {
             return;
           }
 
-          const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+          const {
+            data: { session },
+            error: sessionError,
+          } = await supabase.auth.getSession();
 
           if (sessionError || !session) {
             setStatus('error');
@@ -48,8 +51,10 @@ function AuthCallbackContent() {
             return;
           }
 
-          const { data: { user } } = await supabase.auth.getUser();
-          
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+
           if (user) {
             setAuthData({
               token: session.access_token,
@@ -58,7 +63,11 @@ function AuthCallbackContent() {
               user: {
                 id: user.id,
                 email: user.email || '',
-                displayName: user.user_metadata?.displayName || user.user_metadata?.full_name || user.email?.split('@')[0] || '',
+                displayName:
+                  user.user_metadata?.displayName ||
+                  user.user_metadata?.full_name ||
+                  user.email?.split('@')[0] ||
+                  '',
               },
             });
 
@@ -84,7 +93,9 @@ function AuthCallbackContent() {
           });
 
           setStatus('success');
-          setMessage(mode === 'register' ? '¡Cuenta creada exitosamente!' : '¡Sesión iniciada correctamente!');
+          setMessage(
+            mode === 'register' ? '¡Cuenta creada exitosamente!' : '¡Sesión iniciada correctamente!'
+          );
 
           setTimeout(() => {
             router.push('/dashboard');
@@ -103,7 +114,11 @@ function AuthCallbackContent() {
             user: {
               id: user.id,
               email: user.email || '',
-              displayName: user.user_metadata?.displayName || user.user_metadata?.full_name || user.email?.split('@')[0] || '',
+              displayName:
+                user.user_metadata?.displayName ||
+                user.user_metadata?.full_name ||
+                user.email?.split('@')[0] ||
+                '',
             },
           });
 

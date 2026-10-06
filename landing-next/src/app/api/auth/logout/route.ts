@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const supabaseAnonKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 /**
  * POST /api/auth/logout
@@ -35,7 +36,10 @@ export async function POST(request: Request) {
     return logoutResponse;
   } catch (err: any) {
     console.error('[Logout Route] Error:', err);
-    const errResponse = NextResponse.json({ success: true, message: 'Sesión finalizada localmente' });
+    const errResponse = NextResponse.json({
+      success: true,
+      message: 'Sesión finalizada localmente',
+    });
     errResponse.cookies.set('byebut_session', '', { path: '/', maxAge: 0 });
     return errResponse;
   }

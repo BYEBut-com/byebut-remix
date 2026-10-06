@@ -1,6 +1,6 @@
 /**
  * usePanelPersistence Hook
- * 
+ *
  * Handles localStorage persistence for panel state with debouncing
  * and error handling. Automatically saves state changes to localStorage.
  */
@@ -19,10 +19,8 @@ interface PersistenceOptions {
  * Hook to manage panel persistence in localStorage
  */
 export function usePanelPersistence(options: PersistenceOptions = {}) {
-  const {
-    debounceMs = ANIMATION_CONFIG.localStorageDebounce,
-    clearOnQuotaExceeded = true,
-  } = options;
+  const { debounceMs = ANIMATION_CONFIG.localStorageDebounce, clearOnQuotaExceeded = true } =
+    options;
 
   const { state, persistState } = useFloatingPanel();
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);

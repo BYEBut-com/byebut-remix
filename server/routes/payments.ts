@@ -89,8 +89,15 @@ router.get('/config', (_req: Request, res: Response) => {
     })),
     // Precios familia desde fuente única de verdad
     familyPlans: {
-      free:    { monthlyUSD: FAMILY_PRICING.free.monthlyUSD, trialDays: FAMILY_PRICING.free.trialDays },
-      premium: { monthlyUSD: FAMILY_PRICING.premium.monthlyUSD, annualUSD: FAMILY_PRICING.premium.annualUSD, trialDays: FAMILY_PRICING.premium.trialDays },
+      free: {
+        monthlyUSD: FAMILY_PRICING.free.monthlyUSD,
+        trialDays: FAMILY_PRICING.free.trialDays,
+      },
+      premium: {
+        monthlyUSD: FAMILY_PRICING.premium.monthlyUSD,
+        annualUSD: FAMILY_PRICING.premium.annualUSD,
+        trialDays: FAMILY_PRICING.premium.trialDays,
+      },
     },
     supportedCurrencies: ['ARS', 'BRL', 'USD', 'MXN', 'COP', 'CLP', 'PEN', 'UYU'],
     supportedSegments: ['enterprise', 'hospital', 'government', 'office', 'family'],
@@ -152,8 +159,9 @@ router.post('/subscription-plan', optionalAuth, async (req: Request, res: Respon
     });
   } catch (error) {
     console.error('[Payments] Error creating subscription plan:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Failed to create subscription plan';
-    
+    const errorMessage =
+      error instanceof Error ? error.message : 'Failed to create subscription plan';
+
     // Provide recovery path for user
     res.status(500).json({
       error: 'SUBSCRIPTION_CREATION_FAILED',
@@ -161,8 +169,8 @@ router.post('/subscription-plan', optionalAuth, async (req: Request, res: Respon
       recovery: {
         action: 'retry',
         suggestion: 'Por favor intenta nuevamente. Si el problema persiste, contacta a soporte.',
-        supportContact: 'soporte@byebut.com'
-      }
+        supportContact: 'soporte@byebut.com',
+      },
     });
   }
 });
@@ -180,17 +188,28 @@ router.post('/family-subscription', optionalAuth, async (req: Request, res: Resp
     const { planId, payerEmail, billingCycle, currency, externalReference } = req.body;
 
     if (planId !== FAMILY_PREMIUM_PLAN_ID) {
-      res.status(400).json({ error: 'CHECKOUT_NOT_AVAILABLE', message: 'Solo el plan Premium Familiar puede iniciar checkout.' });
+      res.status(400).json({
+        error: 'CHECKOUT_NOT_AVAILABLE',
+        message: 'Solo el plan Premium Familiar puede iniciar checkout.',
+      });
       return;
     }
 
     if (!payerEmail || !SUPPORTED_BILLING_CYCLES.has(billingCycle)) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'payerEmail y billingCycle (monthly o annual) son requeridos' });
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'payerEmail y billingCycle (monthly o annual) son requeridos',
+      });
       return;
     }
 
     const ref = externalReference || `BB-FAM-${Date.now().toString().slice(-10)}`;
-    const plan = await createFamilySubscription({ payerEmail, billingCycle, currency: currency || 'USD', externalReference: ref });
+    const plan = await createFamilySubscription({
+      payerEmail,
+      billingCycle,
+      currency: currency || 'USD',
+      externalReference: ref,
+    });
 
     res.status(201).json({
       success: true,
@@ -198,7 +217,10 @@ router.post('/family-subscription', optionalAuth, async (req: Request, res: Resp
       pricing: {
         planId: FAMILY_PREMIUM_PLAN_ID,
         billingCycle,
-        amountUSD: billingCycle === 'annual' ? FAMILY_PRICING.premium.annualUSD : FAMILY_PRICING.premium.monthlyUSD,
+        amountUSD:
+          billingCycle === 'annual'
+            ? FAMILY_PRICING.premium.annualUSD
+            : FAMILY_PRICING.premium.monthlyUSD,
         monthlyUSD: FAMILY_PRICING.premium.monthlyUSD,
         annualUSD: FAMILY_PRICING.premium.annualUSD,
         trialDays: FAMILY_PRICING.premium.trialDays,
@@ -206,16 +228,17 @@ router.post('/family-subscription', optionalAuth, async (req: Request, res: Resp
     });
   } catch (error) {
     console.error('[Payments] Error creating family subscription:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Failed to create family subscription';
-    
+    const errorMessage =
+      error instanceof Error ? error.message : 'Failed to create family subscription';
+
     res.status(500).json({
       error: 'FAMILY_SUBSCRIPTION_FAILED',
       message: errorMessage,
       recovery: {
         action: 'retry',
         suggestion: 'Por favor intenta nuevamente. Si el problema persiste, contacta a soporte.',
-        supportContact: 'soporte@byebut.com'
-      }
+        supportContact: 'soporte@byebut.com',
+      },
     });
   }
 });
@@ -374,13 +397,13 @@ router.get('/order/:orderId', optionalAuth, async (req: Request, res: Response) 
 /**
  * POST /api/payments/webhook
  * Mercado Pago webhook endpoint (no auth required - MP signs requests)
- * 
+ *
  * Enhanced with:
  * - Rate limiting (prevent DoS)
  * - Timestamp validation (prevent replay attacks)
  * - Signature validation (HMAC-SHA256)
  * - Idempotency checking (prevent double-spending)
- * 
+ *
  * Security: P1.4 - Replay attack prevention
  */
 router.post(
@@ -395,7 +418,7 @@ router.post(
   async (req: Request, res: Response) => {
     const startTime = Date.now();
     const requestId = req.webhookMetadata?.request_id || `wh-${Date.now()}`;
-    
+
     try {
       // Build event object
       const event: WebhookEvent = {
@@ -451,10 +474,10 @@ router.post(
         ip: req.ip,
         request_id: requestId,
       });
-      
+
       // Return 500 so Mercado Pago will retry using exponential backoff on transient errors
-      res.status(500).json({ 
-        received: true, 
+      res.status(500).json({
+        received: true,
         handled: false,
         error: error instanceof Error ? error.message : 'Unknown error',
         processingTimeMs: processingTime,
@@ -473,7 +496,7 @@ router.post(
 router.get('/payment/:paymentId', optionalAuth, async (req: Request, res: Response) => {
   try {
     const { paymentId } = req.params;
-    
+
     if (!paymentId) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
@@ -486,7 +509,7 @@ router.get('/payment/:paymentId', optionalAuth, async (req: Request, res: Respon
       return res.status(400).json({ error: 'VALIDATION_ERROR', message: 'paymentId is required' });
     }
     const payment = await getPaymentById(normalizedPaymentId);
-    
+
     res.status(200).json({
       success: true,
       payment,
@@ -548,9 +571,9 @@ router.get('/search', optionalAuth, async (req: Request, res: Response) => {
 router.get('/recent', optionalAuth, async (req: Request, res: Response) => {
   try {
     const limit = parseInt(req.query.limit as string) || 50;
-    
+
     const payments = await getRecentPayments(limit);
-    
+
     res.status(200).json({
       success: true,
       payments: payments.results,
@@ -569,36 +592,44 @@ router.get('/recent', optionalAuth, async (req: Request, res: Response) => {
  * GET /api/payments/subscription/:externalReference
  * Get payments for a specific subscription
  */
-router.get('/subscription/:externalReference', optionalAuth, async (req: Request, res: Response) => {
-  try {
-    const { externalReference } = req.params;
-    
-    if (!externalReference) {
-      return res.status(400).json({
-        error: 'VALIDATION_ERROR',
-        message: 'externalReference is required',
+router.get(
+  '/subscription/:externalReference',
+  optionalAuth,
+  async (req: Request, res: Response) => {
+    try {
+      const { externalReference } = req.params;
+
+      if (!externalReference) {
+        return res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'externalReference is required',
+        });
+      }
+
+      const normalizedExternalReference = Array.isArray(externalReference)
+        ? externalReference[0]
+        : externalReference;
+      if (!normalizedExternalReference) {
+        return res
+          .status(400)
+          .json({ error: 'VALIDATION_ERROR', message: 'externalReference is required' });
+      }
+      const payments = await getPaymentsBySubscription(normalizedExternalReference);
+
+      res.status(200).json({
+        success: true,
+        payments,
+        total: payments.length,
+      });
+    } catch (error) {
+      console.error('[Payments] Error fetching subscription payments:', error);
+      res.status(500).json({
+        error: 'SUBSCRIPTION_PAYMENTS_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to fetch subscription payments',
       });
     }
-
-    const normalizedExternalReference = Array.isArray(externalReference) ? externalReference[0] : externalReference;
-    if (!normalizedExternalReference) {
-      return res.status(400).json({ error: 'VALIDATION_ERROR', message: 'externalReference is required' });
-    }
-    const payments = await getPaymentsBySubscription(normalizedExternalReference);
-    
-    res.status(200).json({
-      success: true,
-      payments,
-      total: payments.length,
-    });
-  } catch (error) {
-    console.error('[Payments] Error fetching subscription payments:', error);
-    res.status(500).json({
-      error: 'SUBSCRIPTION_PAYMENTS_FAILED',
-      message: error instanceof Error ? error.message : 'Failed to fetch subscription payments',
-    });
   }
-});
+);
 
 /**
  * GET /api/payments/recurring
@@ -607,9 +638,9 @@ router.get('/subscription/:externalReference', optionalAuth, async (req: Request
 router.get('/recurring', optionalAuth, async (req: Request, res: Response) => {
   try {
     const days = parseInt(req.query.days as string) || 30;
-    
+
     const payments = await getRecurringPayments(days);
-    
+
     res.status(200).json({
       success: true,
       payments: payments.results,
@@ -631,7 +662,7 @@ router.get('/recurring', optionalAuth, async (req: Request, res: Response) => {
 router.get('/email/:payerEmail', optionalAuth, async (req: Request, res: Response) => {
   try {
     const { payerEmail } = req.params;
-    
+
     if (!payerEmail) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
@@ -644,7 +675,7 @@ router.get('/email/:payerEmail', optionalAuth, async (req: Request, res: Respons
       return res.status(400).json({ error: 'VALIDATION_ERROR', message: 'payerEmail is required' });
     }
     const payments = await searchPaymentsByEmail(normalizedPayerEmail);
-    
+
     res.status(200).json({
       success: true,
       payments,
@@ -666,7 +697,7 @@ router.get('/email/:payerEmail', optionalAuth, async (req: Request, res: Respons
 router.get('/metrics/revenue', optionalAuth, async (req: Request, res: Response) => {
   try {
     const { startDate, endDate } = req.query;
-    
+
     if (!startDate || !endDate) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
@@ -676,9 +707,9 @@ router.get('/metrics/revenue', optionalAuth, async (req: Request, res: Response)
 
     const start = new Date(startDate as string);
     const end = new Date(endDate as string);
-    
+
     const metrics = await getRevenueMetrics(start, end);
-    
+
     res.status(200).json({
       success: true,
       metrics,
@@ -699,7 +730,7 @@ router.get('/metrics/revenue', optionalAuth, async (req: Request, res: Response)
 router.get('/metrics/approval-rate', optionalAuth, async (req: Request, res: Response) => {
   try {
     const { startDate, endDate } = req.query;
-    
+
     if (!startDate || !endDate) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
@@ -709,9 +740,9 @@ router.get('/metrics/approval-rate', optionalAuth, async (req: Request, res: Res
 
     const start = new Date(startDate as string);
     const end = new Date(endDate as string);
-    
+
     const approvalRates = await getApprovalRateByMethod(start, end);
-    
+
     res.status(200).json({
       success: true,
       approvalRates,
@@ -745,7 +776,7 @@ router.post('/cancel-payment', optionalAuth, async (req: Request, res: Response)
 
     // Verificar estado del pago antes de cancelar
     const payment = await getPaymentById(paymentId);
-    
+
     if (payment.status !== 'pending' && payment.status !== 'in_process') {
       return res.status(400).json({
         error: 'INVALID_STATUS',
@@ -808,7 +839,7 @@ router.post('/refund-payment', optionalAuth, async (req: Request, res: Response)
 
     // Verificar estado del pago
     const payment = await getPaymentById(paymentId);
-    
+
     if (payment.status !== 'approved') {
       return res.status(400).json({
         error: 'INVALID_STATUS',
@@ -874,7 +905,7 @@ router.post('/partial-refund', optionalAuth, async (req: Request, res: Response)
 
     // Verificar estado del pago
     const payment = await getPaymentById(paymentId);
-    
+
     if (payment.status !== 'approved') {
       return res.status(400).json({
         error: 'INVALID_STATUS',
@@ -982,7 +1013,7 @@ router.post('/refund-with-balance-check', optionalAuth, async (req: Request, res
 router.get('/refund-details/:paymentId', optionalAuth, async (req: Request, res: Response) => {
   try {
     const { paymentId } = req.params;
-    
+
     if (!paymentId) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
@@ -995,7 +1026,7 @@ router.get('/refund-details/:paymentId', optionalAuth, async (req: Request, res:
       return res.status(400).json({ error: 'VALIDATION_ERROR', message: 'paymentId is required' });
     }
     const details = await getRefundDetails(normalizedPaymentId);
-    
+
     res.status(200).json({
       success: true,
       details,
@@ -1024,7 +1055,7 @@ router.post('/cancel-expired', optionalAuth, async (req: Request, res: Response)
     }
 
     const result = await cancelExpiredPayments();
-    
+
     res.status(200).json({
       ...result,
       success: true,
@@ -1049,9 +1080,9 @@ router.post('/family-subscription-with-card', requireAuth, async (req: Request, 
     const { payerEmail, billingCycle, currency, externalReference, cardTokenId } = req.body;
 
     if (!payerEmail || !cardTokenId) {
-      return res.status(400).json({ 
-        error: 'VALIDATION_ERROR', 
-        message: 'payerEmail and cardTokenId are required' 
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'payerEmail and cardTokenId are required',
       });
     }
 
@@ -1072,28 +1103,29 @@ router.post('/family-subscription-with-card', requireAuth, async (req: Request, 
     }
 
     const ref = externalReference || `BB-FAM-${Date.now().toString().slice(-10)}`;
-    const plan = await createFamilySubscriptionWithCardToken({ 
-      payerEmail, 
-      billingCycle: billingCycle || 'annual', 
-      currency: currency || 'USD', 
+    const plan = await createFamilySubscriptionWithCardToken({
+      payerEmail,
+      billingCycle: billingCycle || 'annual',
+      currency: currency || 'USD',
       externalReference: ref,
       cardTokenId,
     });
 
-    res.status(201).json({ 
-      success: true, 
-      plan, 
-      pricing: { 
-        monthlyUSD: FAMILY_PRICING.premium.monthlyUSD, 
-        annualUSD: FAMILY_PRICING.premium.annualUSD, 
-        trialDays: FAMILY_PRICING.premium.trialDays 
-      } 
+    res.status(201).json({
+      success: true,
+      plan,
+      pricing: {
+        monthlyUSD: FAMILY_PRICING.premium.monthlyUSD,
+        annualUSD: FAMILY_PRICING.premium.annualUSD,
+        trialDays: FAMILY_PRICING.premium.trialDays,
+      },
     });
   } catch (error) {
     console.error('[Payments] Error creating family subscription with card:', error);
     res.status(500).json({
       error: 'FAMILY_SUBSCRIPTION_CARD_FAILED',
-      message: error instanceof Error ? error.message : 'Failed to create family subscription with card',
+      message:
+        error instanceof Error ? error.message : 'Failed to create family subscription with card',
     });
   }
 });
@@ -1518,4 +1550,3 @@ router.post('/cancel-subscription', optionalAuth, async (req: Request, res: Resp
 });
 
 export default router;
-

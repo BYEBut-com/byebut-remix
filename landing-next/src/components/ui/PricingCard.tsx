@@ -5,7 +5,7 @@ import { Check } from 'lucide-react';
 
 /**
  * PricingCard - Componente reutilizable para tarjetas de planes
- * 
+ *
  * Props:
  * - name: Nombre del plan
  * - price: Precio (ej: "$9.99", "Gratis", "Personalizado")
@@ -81,19 +81,24 @@ export function PricingCard({
     <div className={containerClass}>
       {/* Badge "Más popular" */}
       {isHighlighted && badge && (
-        <div className={`absolute -top-4 left-1/2 -translate-x-1/2 text-white px-4 py-1 rounded-full text-sm font-semibold ${
-          gradientColor === 'blue' ? 'bg-blue-600' :
-          gradientColor === 'emerald' ? 'bg-orange-500' :
-          gradientColor === 'violet' ? 'bg-violet-600' :
-          'bg-slate-600'
-        }`}>
+        <div
+          className={`absolute -top-4 left-1/2 -translate-x-1/2 text-white px-4 py-1 rounded-full text-sm font-semibold ${
+            gradientColor === 'blue'
+              ? 'bg-blue-600'
+              : gradientColor === 'emerald'
+                ? 'bg-orange-500'
+                : gradientColor === 'violet'
+                  ? 'bg-violet-600'
+                  : 'bg-slate-600'
+          }`}
+        >
           {badge}
         </div>
       )}
 
       {/* Header */}
       <h3 className="text-2xl font-bold text-slate-900 mb-2">{name}</h3>
-      
+
       {/* Precio */}
       <div className="flex items-baseline mb-4">
         <span className="text-4xl font-bold text-slate-900">{price}</span>
@@ -106,7 +111,10 @@ export function PricingCard({
       {/* Features */}
       <ul className="space-y-3 mb-8">
         {features.map((feature, idx) => (
-          <li key={idx} className="flex items-start gap-3 group-hover:translate-x-1 transition-transform duration-300">
+          <li
+            key={idx}
+            className="flex items-start gap-3 group-hover:translate-x-1 transition-transform duration-300"
+          >
             <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
             <span className="text-slate-700">{feature}</span>
           </li>
@@ -114,10 +122,7 @@ export function PricingCard({
       </ul>
 
       {/* CTA Button */}
-      <Link
-        href={ctaHref}
-        className={ctaClass}
-      >
+      <Link href={ctaHref} className={ctaClass}>
         {cta}
       </Link>
 
@@ -126,9 +131,9 @@ export function PricingCard({
         <div className="mt-6 pt-6 border-t border-gray-200">
           <p className="text-xs text-gray-500 text-center mb-3">Pago seguro con:</p>
           <div className="flex justify-center gap-3 items-center flex-wrap mb-3">
-            <img 
-              src="/logos/mercadopago-logo.svg" 
-              alt="Mercado Pago" 
+            <img
+              src="/logos/mercadopago-logo.svg"
+              alt="Mercado Pago"
               className="h-6 opacity-80 hover:opacity-100 transition"
               title="Mercado Pago - Método de pago recomendado en Latinoamérica"
             />

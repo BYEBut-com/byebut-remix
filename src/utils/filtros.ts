@@ -50,15 +50,13 @@ export function aplicarFiltros(ruta: string, patrones: string[]): boolean {
  * @param adicionalesPatterns Patrones adicionales a agregar
  * @returns Array combinado de patrones
  */
-export function crearPatronesPersonalizados(
-  adicionalesPatterns?: string[]
-): string[] {
+export function crearPatronesPersonalizados(adicionalesPatterns?: string[]): string[] {
   const patrones = [...PATRONES_DE_EXCLUSION_POR_DEFECTO];
-  
+
   if (adicionalesPatterns && adicionalesPatterns.length > 0) {
     patrones.push(...adicionalesPatterns);
   }
-  
+
   return patrones;
 }
 
@@ -84,7 +82,7 @@ export function validarPatrón(patrón: string): boolean {
  * @returns Array de rutas después de aplicar filtros (solo incluidos)
  */
 export function filtrarRutas(rutas: string[], patrones: string[]): string[] {
-  return rutas.filter(ruta => aplicarFiltros(ruta, patrones));
+  return rutas.filter((ruta) => aplicarFiltros(ruta, patrones));
 }
 
 /**
@@ -106,5 +104,5 @@ export const PATRONES_POR_TIPO = {
  * Crear patrones personalizados por categoría
  */
 export function patronesDelCategoria(categorías: (keyof typeof PATRONES_POR_TIPO)[]): string[] {
-  return categorías.flatMap(cat => PATRONES_POR_TIPO[cat]);
+  return categorías.flatMap((cat) => PATRONES_POR_TIPO[cat]);
 }

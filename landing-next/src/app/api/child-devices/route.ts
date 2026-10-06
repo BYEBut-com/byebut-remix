@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
       console.error('[child-devices proxy] backend error', backendRes.status, text);
       return NextResponse.json(
         { error: 'Backend error', status: backendRes.status },
-        { status: 502 },
+        { status: 502 }
       );
     }
 

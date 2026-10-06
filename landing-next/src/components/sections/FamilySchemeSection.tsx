@@ -1,18 +1,18 @@
-"use client";
+'use client';
 
 import React, { useState } from 'react';
-import { 
-  ShieldCheck, 
-  Tv, 
-  Laptop, 
-  Smartphone, 
-  Sparkles, 
-  Clock, 
-  Zap, 
+import {
+  ShieldCheck,
+  Tv,
+  Laptop,
+  Smartphone,
+  Sparkles,
+  Clock,
+  Zap,
   Heart,
   Activity,
   ArrowRight,
-  Lock
+  Lock,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -22,16 +22,16 @@ export function FamilySchemeSection() {
   return (
     <section className="relative py-20 overflow-hidden bg-[#061814]">
       {/* Dynamic ambient radial feathering - NO SQUARE EDGES */}
-      <div 
+      <div
         className="pointer-events-none absolute inset-0 opacity-40"
         style={{
-          background: 'radial-gradient(ellipse at 50% 40%, rgba(16, 185, 129, 0.25) 0%, rgba(4, 47, 38, 0.1) 45%, rgba(6, 24, 20, 0) 75%)',
+          background:
+            'radial-gradient(ellipse at 50% 40%, rgba(16, 185, 129, 0.25) 0%, rgba(4, 47, 38, 0.1) 45%, rgba(6, 24, 20, 0) 75%)',
         }}
         aria-hidden="true"
       />
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10">
-        
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-14">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-4">
@@ -42,19 +42,21 @@ export function FamilySchemeSection() {
             Esquema Familiar ByeBut
           </h2>
           <p className="mt-4 text-base sm:text-lg text-emerald-100/70 leading-relaxed">
-            Una arquitectura armónica donde cada miembro y dispositivo conviven en equilibrio. Sin bloqueos hostiles, con acuerdos conscientes y ahorro energético verificable.
+            Una arquitectura armónica donde cada miembro y dispositivo conviven en equilibrio. Sin
+            bloqueos hostiles, con acuerdos conscientes y ahorro energético verificable.
           </p>
         </div>
 
         {/* Feathered Card Container */}
-        <div 
+        <div
           className="relative rounded-3xl p-6 sm:p-10 md:p-12 backdrop-blur-xl border border-emerald-500/20 shadow-[0_20px_60px_rgba(0,0,0,0.6)]"
           style={{
-            background: 'linear-gradient(180deg, rgba(2, 38, 30, 0.7) 0%, rgba(4, 26, 21, 0.9) 100%)',
+            background:
+              'linear-gradient(180deg, rgba(2, 38, 30, 0.7) 0%, rgba(4, 26, 21, 0.9) 100%)',
           }}
         >
           {/* Subtle inner radial glow mask to feather borders */}
-          <div 
+          <div
             className="pointer-events-none absolute inset-0 rounded-3xl"
             style={{
               boxShadow: 'inset 0 0 80px rgba(6, 24, 20, 0.85)',
@@ -62,10 +64,8 @@ export function FamilySchemeSection() {
           />
 
           <div className="relative z-10 grid lg:grid-cols-[1.3fr_1fr] gap-10 items-center">
-            
             {/* Visual Scheme Hub with Orbiting Devices */}
             <div className="relative min-h-[380px] sm:min-h-[440px] flex items-center justify-center">
-              
               {/* Concentric ambient energy orbits */}
               <div className="absolute w-72 h-72 sm:w-80 sm:h-80 rounded-full border border-emerald-500/15 pointer-events-none" />
               <div className="absolute w-[360px] h-[360px] sm:w-[420px] sm:h-[420px] rounded-full border border-emerald-500/10 pointer-events-none" />
@@ -171,7 +171,9 @@ export function FamilySchemeSection() {
                     </div>
                   </div>
                   <p className="text-sm text-emerald-100/80 leading-relaxed">
-                    A diferencia de apps invasivas, ByeBut opera directamente en tus dispositivos con tecnología Local-First. Ninguna imagen, historial ni mensaje privado sale de las cuatro paredes de tu casa.
+                    A diferencia de apps invasivas, ByeBut opera directamente en tus dispositivos
+                    con tecnología Local-First. Ninguna imagen, historial ni mensaje privado sale de
+                    las cuatro paredes de tu casa.
                   </p>
                   <div className="grid grid-cols-2 gap-3 pt-3 border-t border-emerald-800/40">
                     <div className="bg-black/30 rounded-xl p-3 border border-emerald-900/40">
@@ -196,10 +198,13 @@ export function FamilySchemeSection() {
                     </div>
                   </div>
                   <p className="text-sm text-emerald-100/80 leading-relaxed">
-                    Establece horarios familiares compartidos (como la hora de la cena sin pantallas o el apagado automático para dormir). ByeBut asume la disciplina técnica para que los padres no tengan que discutir.
+                    Establece horarios familiares compartidos (como la hora de la cena sin pantallas
+                    o el apagado automático para dormir). ByeBut asume la disciplina técnica para
+                    que los padres no tengan que discutir.
                   </p>
                   <div className="p-3.5 bg-emerald-950/60 rounded-xl border border-emerald-800/40 text-xs text-emerald-200">
-                    ✨ <strong className="text-white">Curfew automático:</strong> A las 21:30 hs las pantallas se atenúan y recuerdan el momento de descansar.
+                    ✨ <strong className="text-white">Curfew automático:</strong> A las 21:30 hs las
+                    pantallas se atenúan y recuerdan el momento de descansar.
                   </div>
                 </div>
               )}
@@ -216,7 +221,9 @@ export function FamilySchemeSection() {
                     </div>
                   </div>
                   <p className="text-sm text-emerald-100/80 leading-relaxed">
-                    Detecta sesiones prolongadas de estudio, promueve pausas activas para descansar la vista y apaga el equipo tras periodos de inactividad evitando el gasto fantasma de electricidad.
+                    Detecta sesiones prolongadas de estudio, promueve pausas activas para descansar
+                    la vista y apaga el equipo tras periodos de inactividad evitando el gasto
+                    fantasma de electricidad.
                   </p>
                 </div>
               )}
@@ -233,7 +240,9 @@ export function FamilySchemeSection() {
                     </div>
                   </div>
                   <p className="text-sm text-emerald-100/80 leading-relaxed">
-                    Elimina la tentación de pantallas bajo las sábanas. Al llegar la hora del sueño, la pantalla se bloquea amablemente y pasa a modo descanso, protegiendo el ciclo circadiano del menor.
+                    Elimina la tentación de pantallas bajo las sábanas. Al llegar la hora del sueño,
+                    la pantalla se bloquea amablemente y pasa a modo descanso, protegiendo el ciclo
+                    circadiano del menor.
                   </p>
                 </div>
               )}
@@ -250,13 +259,17 @@ export function FamilySchemeSection() {
                     </div>
                   </div>
                   <p className="text-sm text-emerald-100/80 leading-relaxed">
-                    Las Smart TVs son uno de los mayores consumidores del hogar (80-150W/h). ByeBut reduce el brillo y apaga la pantalla cuando la habitación queda vacía o tras el final de una película.
+                    Las Smart TVs son uno de los mayores consumidores del hogar (80-150W/h). ByeBut
+                    reduce el brillo y apaga la pantalla cuando la habitación queda vacía o tras el
+                    final de una película.
                   </p>
                 </div>
               )}
 
               <div className="mt-6 pt-4 border-t border-emerald-800/30 flex justify-between items-center">
-                <span className="text-xs text-emerald-300/70">Haz clic en cada nodo para explorar</span>
+                <span className="text-xs text-emerald-300/70">
+                  Haz clic en cada nodo para explorar
+                </span>
                 <Link
                   href="/signup?plan=trial-7"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
@@ -265,10 +278,8 @@ export function FamilySchemeSection() {
                 </Link>
               </div>
             </div>
-
           </div>
         </div>
-
       </div>
     </section>
   );

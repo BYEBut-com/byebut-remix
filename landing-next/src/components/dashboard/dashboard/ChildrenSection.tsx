@@ -57,10 +57,7 @@ export default function ChildrenSection({
         <div className="text-center py-8 text-red-500">
           <AlertTriangle className="w-12 h-12 mx-auto mb-3" />
           <p>Error: {error}</p>
-          <button
-            onClick={onRetry}
-            className="mt-3 text-sm text-blue-600 hover:text-blue-800"
-          >
+          <button onClick={onRetry} className="mt-3 text-sm text-blue-600 hover:text-blue-800">
             Reintentar
           </button>
         </div>
@@ -71,9 +68,7 @@ export default function ChildrenSection({
   if (children.length === 0) {
     return (
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
-        <EmptyDevicesState
-          onAddChild={onAddChild}
-        />
+        <EmptyDevicesState onAddChild={onAddChild} />
       </div>
     );
   }
@@ -82,9 +77,7 @@ export default function ChildrenSection({
     <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-            Perfiles Familiares
-          </h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Perfiles Familiares</h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             Gestiona los perfiles y reglas de tus hijos
           </p>
@@ -116,12 +109,15 @@ export default function ChildrenSection({
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {children.map((child, index) => {
-          const isLockDecisionForDevice = latestDecision && 
+          const isLockDecisionForDevice =
+            latestDecision &&
             latestDecision.action_proposed?.toLowerCase().includes('lock_device') &&
-            latestDecision.action_proposed?.toLowerCase().includes(child.deviceId?.toLowerCase() || '');
-          
-          const swarmExplanation = isLockDecisionForDevice 
-            ? latestDecision.explanation?.summary 
+            latestDecision.action_proposed
+              ?.toLowerCase()
+              .includes(child.deviceId?.toLowerCase() || '');
+
+          const swarmExplanation = isLockDecisionForDevice
+            ? latestDecision.explanation?.summary
             : undefined;
 
           return (
@@ -149,7 +145,7 @@ export default function ChildrenSection({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 bg-slate-50 dark:bg-slate-700 rounded-lg">
               <div className="text-2xl font-bold text-slate-900 dark:text-white">
-                {children.filter(c => c.status === 'paused').length}
+                {children.filter((c) => c.status === 'paused').length}
               </div>
               <div className="text-sm text-slate-600 dark:text-slate-400">
                 Con enforcement pausado
@@ -157,7 +153,7 @@ export default function ChildrenSection({
             </div>
             <div className="p-4 bg-slate-50 dark:bg-slate-700 rounded-lg">
               <div className="text-2xl font-bold text-slate-900 dark:text-white">
-                {children.filter(c => c.curfew_enabled).length}
+                {children.filter((c) => c.curfew_enabled).length}
               </div>
               <div className="text-sm text-slate-600 dark:text-slate-400">
                 Con horario de descanso
@@ -165,11 +161,9 @@ export default function ChildrenSection({
             </div>
             <div className="p-4 bg-slate-50 dark:bg-slate-700 rounded-lg">
               <div className="text-2xl font-bold text-slate-900 dark:text-white">
-                {children.filter(c => c.app_limits_enabled).length}
+                {children.filter((c) => c.app_limits_enabled).length}
               </div>
-              <div className="text-sm text-slate-600 dark:text-slate-400">
-                Con límites de apps
-              </div>
+              <div className="text-sm text-slate-600 dark:text-slate-400">Con límites de apps</div>
             </div>
           </div>
         </div>

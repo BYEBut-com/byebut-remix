@@ -1,13 +1,25 @@
 /**
  * SwarmAIDashboard - Dashboard para visualizar decisiones AI en tiempo real
- * 
+ *
  * Muestra decisiones del Swarm AI con sistema de aprobación humano
  * Insights AI en tiempo real
  * Control de nivel de autonomía
  */
 
 import { useState } from 'react';
-import { Brain, Sparkles, AlertTriangle, CheckCircle, XCircle, Loader2, Wifi, WifiOff, Zap, Target, TrendingUp } from 'lucide-react';
+import {
+  Brain,
+  Sparkles,
+  AlertTriangle,
+  CheckCircle,
+  XCircle,
+  Loader2,
+  Wifi,
+  WifiOff,
+  Zap,
+  Target,
+  TrendingUp,
+} from 'lucide-react';
 import { useSwarmAIReal } from '../../../hooks/hooks/useSwarmAIReal';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -34,9 +46,21 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
   const [selectedDecision, setSelectedDecision] = useState<string | null>(null);
 
   const autonomyLevels = [
-    { value: 'manual', label: 'Manual', description: 'Todas las decisiones requieren aprobación humana' },
-    { value: 'assisted', label: 'Asistido', description: 'AI sugiere, humano aprueba decisiones importantes' },
-    { value: 'autonomous', label: 'Autónomo', description: 'AI ejecuta decisiones con alta confianza automáticamente' },
+    {
+      value: 'manual',
+      label: 'Manual',
+      description: 'Todas las decisiones requieren aprobación humana',
+    },
+    {
+      value: 'assisted',
+      label: 'Asistido',
+      description: 'AI sugiere, humano aprueba decisiones importantes',
+    },
+    {
+      value: 'autonomous',
+      label: 'Autónomo',
+      description: 'AI ejecuta decisiones con alta confianza automáticamente',
+    },
     { value: 'shadow', label: 'Sombra', description: 'AI observa y aprende sin intervenir' },
   ] as const;
 
@@ -54,24 +78,28 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
             <p className="text-sm text-gray-400">Inteligencia Artificial Multi-Agente</p>
           </div>
         </div>
-        
+
         <div className="flex items-center gap-4">
           {/* Connection Status */}
-          <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
-            connected ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
-          }`}>
+          <div
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
+              connected ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
+            }`}
+          >
             {connected ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
             {connecting ? 'Conectando...' : connected ? 'Conectado' : 'Desconectado'}
           </div>
-          
+
           {/* Autonomy Level Selector */}
           <select
             value={autonomyLevel}
             onChange={(e) => setAutonomyLevel(e.target.value as any)}
             className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm"
           >
-            {autonomyLevels.map(level => (
-              <option key={level.value} value={level.value}>{level.label}</option>
+            {autonomyLevels.map((level) => (
+              <option key={level.value} value={level.value}>
+                {level.label}
+              </option>
             ))}
           </select>
         </div>
@@ -93,7 +121,7 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
           </div>
           <div className="text-2xl font-bold">{decisions.length}</div>
         </div>
-        
+
         <div className="bg-slate-800/50 rounded-lg p-4">
           <div className="flex items-center gap-2 mb-2">
             <Target className="w-4 h-4 text-yellow-400" />
@@ -101,7 +129,7 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
           </div>
           <div className="text-2xl font-bold">{pendingApprovals.length}</div>
         </div>
-        
+
         <div className="bg-slate-800/50 rounded-lg p-4">
           <div className="flex items-center gap-2 mb-2">
             <Sparkles className="w-4 h-4 text-blue-400" />
@@ -109,17 +137,16 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
           </div>
           <div className="text-2xl font-bold">{aiInsights.length}</div>
         </div>
-        
+
         <div className="bg-slate-800/50 rounded-lg p-4">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp className="w-4 h-4 text-green-400" />
             <span className="text-sm text-gray-400">Confianza</span>
           </div>
           <div className="text-2xl font-bold">
-            {decisions.length > 0 
-              ? `${Math.round(decisions.reduce((sum, d) => sum + d.confidence, 0) / decisions.length * 100)}%`
-              : '-'
-            }
+            {decisions.length > 0
+              ? `${Math.round((decisions.reduce((sum, d) => sum + d.confidence, 0) / decisions.length) * 100)}%`
+              : '-'}
           </div>
         </div>
       </div>
@@ -132,7 +159,7 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
             <Target className="w-5 h-5 text-yellow-400" />
             Aprobaciones Pendientes
           </h3>
-          
+
           <div className="space-y-3">
             <AnimatePresence>
               {pendingApprovals.length === 0 ? (
@@ -141,15 +168,18 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
                   <p>No hay aprobaciones pendientes</p>
                 </div>
               ) : (
-                pendingApprovals.map(decision => (
+                pendingApprovals.map((decision) => (
                   <motion.div
                     key={decision.id}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -20 }}
                     className={`bg-slate-800/50 rounded-lg p-4 border-l-4 ${
-                      decision.confidence > 0.8 ? 'border-green-500' :
-                      decision.confidence > 0.6 ? 'border-yellow-500' : 'border-red-500'
+                      decision.confidence > 0.8
+                        ? 'border-green-500'
+                        : decision.confidence > 0.6
+                          ? 'border-yellow-500'
+                          : 'border-red-500'
                     }`}
                   >
                     <div className="flex items-start justify-between mb-2">
@@ -166,7 +196,7 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
                         <div className="text-xs text-gray-500">confianza</div>
                       </div>
                     </div>
-                    
+
                     <div className="flex items-center gap-2 mt-3">
                       <button
                         onClick={() => approveDecision(decision.id)}
@@ -204,7 +234,7 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
               {showInsights ? 'Ocultar' : 'Mostrar'}
             </button>
           </div>
-          
+
           {showInsights && (
             <div className="space-y-3">
               <AnimatePresence>
@@ -214,27 +244,39 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
                     <p>Esperando insights del AI...</p>
                   </div>
                 ) : (
-                  aiInsights.slice(0, 5).map(insight => (
+                  aiInsights.slice(0, 5).map((insight) => (
                     <motion.div
                       key={insight.id}
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       className={`bg-slate-800/50 rounded-lg p-4 border-l-4 ${
-                        insight.severity === 'critical' ? 'border-red-500' :
-                        insight.severity === 'high' ? 'border-orange-500' :
-                        insight.severity === 'medium' ? 'border-yellow-500' : 'border-green-500'
+                        insight.severity === 'critical'
+                          ? 'border-red-500'
+                          : insight.severity === 'high'
+                            ? 'border-orange-500'
+                            : insight.severity === 'medium'
+                              ? 'border-yellow-500'
+                              : 'border-green-500'
                       }`}
                     >
                       <div className="flex items-start gap-3">
-                        {insight.severity === 'critical' && <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />}
-                        {insight.severity === 'high' && <AlertTriangle className="w-5 h-5 text-orange-400 flex-shrink-0" />}
-                        {insight.severity === 'medium' && <AlertTriangle className="w-5 h-5 text-yellow-400 flex-shrink-0" />}
-                        {insight.severity === 'low' && <Sparkles className="w-5 h-5 text-green-400 flex-shrink-0" />}
-                        
+                        {insight.severity === 'critical' && (
+                          <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />
+                        )}
+                        {insight.severity === 'high' && (
+                          <AlertTriangle className="w-5 h-5 text-orange-400 flex-shrink-0" />
+                        )}
+                        {insight.severity === 'medium' && (
+                          <AlertTriangle className="w-5 h-5 text-yellow-400 flex-shrink-0" />
+                        )}
+                        {insight.severity === 'low' && (
+                          <Sparkles className="w-5 h-5 text-green-400 flex-shrink-0" />
+                        )}
+
                         <div className="flex-1">
                           <p className="font-medium mb-1">{insight.title}</p>
                           <p className="text-sm text-gray-400 mb-2">{insight.description}</p>
-                          
+
                           {insight.suggestedActions && insight.suggestedActions.length > 0 && (
                             <div className="mt-2">
                               <p className="text-xs text-gray-500 mb-1">Acciones sugeridas:</p>
@@ -246,7 +288,7 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
                             </div>
                           )}
                         </div>
-                        
+
                         <div className="text-right">
                           <div className="text-sm font-medium text-blue-400">
                             {Math.round(insight.confidence * 100)}%
@@ -269,7 +311,7 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
           <Brain className="w-5 h-5 text-purple-400" />
           Decisiones Recientes
         </h3>
-        
+
         <div className="bg-slate-800/30 rounded-lg overflow-hidden">
           <table className="w-full">
             <thead>
@@ -281,14 +323,22 @@ export function SwarmAIDashboard({ tenantId }: SwarmAIDashboardProps) {
               </tr>
             </thead>
             <tbody>
-              {decisions.slice(0, 10).map(decision => (
-                <tr key={decision.id} className="border-b border-slate-700/50 hover:bg-slate-700/30">
+              {decisions.slice(0, 10).map((decision) => (
+                <tr
+                  key={decision.id}
+                  className="border-b border-slate-700/50 hover:bg-slate-700/30"
+                >
                   <td className="p-3">{decision.decision}</td>
                   <td className="p-3">
-                    <span className={`${
-                      decision.confidence > 0.8 ? 'text-green-400' :
-                      decision.confidence > 0.6 ? 'text-yellow-400' : 'text-red-400'
-                    }`}>
+                    <span
+                      className={`${
+                        decision.confidence > 0.8
+                          ? 'text-green-400'
+                          : decision.confidence > 0.6
+                            ? 'text-yellow-400'
+                            : 'text-red-400'
+                      }`}
+                    >
                       {Math.round(decision.confidence * 100)}%
                     </span>
                   </td>

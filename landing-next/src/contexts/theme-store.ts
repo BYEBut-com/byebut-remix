@@ -1,9 +1,9 @@
 /**
  * Theme Store - Zustand
- * 
+ *
  * Gestiona el tema (light/dark) con localStorage persistence.
  * Soporta preferencias del sistema y persistencia manual.
- * 
+ *
  * Usage:
  * ```tsx
  * const { theme, setTheme, toggleTheme } = useThemeStore();
@@ -29,11 +29,12 @@ export const useThemeStore = create<ThemeState>()(
       theme: 'system',
       systemTheme: 'light',
       setTheme: (theme) => set({ theme }),
-      toggleTheme: () => set((state) => {
-        if (state.theme === 'dark') return { theme: 'light' };
-        if (state.theme === 'light') return { theme: 'dark' };
-        return { theme: state.systemTheme === 'dark' ? 'light' : 'dark' };
-      }),
+      toggleTheme: () =>
+        set((state) => {
+          if (state.theme === 'dark') return { theme: 'light' };
+          if (state.theme === 'light') return { theme: 'dark' };
+          return { theme: state.systemTheme === 'dark' ? 'light' : 'dark' };
+        }),
       setSystemTheme: (systemTheme) => set({ systemTheme }),
     }),
     {
@@ -46,10 +47,10 @@ export const useThemeStore = create<ThemeState>()(
 // Hook para obtener el tema efectivo (resolving 'system')
 export function useEffectiveTheme() {
   const { theme, systemTheme } = useThemeStore();
-  
+
   if (theme === 'system') {
     return systemTheme;
   }
-  
+
   return theme;
 }

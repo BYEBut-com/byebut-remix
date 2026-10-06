@@ -257,9 +257,7 @@ describe('HeatmapAnalyzer', () => {
       const patterns = JSON.parse(analyzer.get_patterns());
       expect(patterns.length).toBeGreaterThan(0);
 
-      const instagramPattern = patterns.find(
-        (p: any) => p.app_name === 'Instagram'
-      );
+      const instagramPattern = patterns.find((p: any) => p.app_name === 'Instagram');
       expect(instagramPattern).toBeDefined();
       expect(instagramPattern.pattern_type).toBe('morning');
     });

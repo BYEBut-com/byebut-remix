@@ -15,7 +15,7 @@ export default function ActivityItem({ activity }: ActivityItemProps) {
   const icons = {
     alert: <AlertTriangle className="w-4 h-4 text-red-400" />,
     success: <CheckCircle className="w-4 h-4 text-emerald-400" />,
-    info: <Wifi className="w-4 h-4 text-orange-400" />
+    info: <Wifi className="w-4 h-4 text-orange-400" />,
   };
 
   return (

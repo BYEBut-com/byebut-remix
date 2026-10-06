@@ -69,10 +69,7 @@ export default function CollectionPage() {
       </div>
 
       {/* Interactive collection grid (client component) */}
-      <CollectionGrid
-        accountId={PLACEHOLDER_ACCOUNT_ID}
-        memberId={PLACEHOLDER_MEMBER_ID}
-      />
+      <CollectionGrid accountId={PLACEHOLDER_ACCOUNT_ID} memberId={PLACEHOLDER_MEMBER_ID} />
     </div>
   );
 }

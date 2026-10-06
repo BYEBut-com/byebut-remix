@@ -29,7 +29,7 @@ describe('StorageModeSelector', () => {
     render(<StorageModeSelector userId="test-user" />);
 
     // Wait for async load
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 100));
 
     expect(screen.getByText(/Modo de Almacenamiento/i)).toBeInTheDocument();
     expect(screen.getByText(/Local-First/i)).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('StorageModeSelector', () => {
     render(<StorageModeSelector userId="test-user" />);
 
     // Wait for async load
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 100));
 
     expect(screen.getByText(/Error al cargar modo/i)).toBeInTheDocument();
   });
@@ -56,7 +56,7 @@ describe('StorageModeSelector', () => {
 
     render(<StorageModeSelector userId="test-user" />);
 
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 100));
 
     expect(screen.getByText(/Activo/i)).toBeInTheDocument();
   });

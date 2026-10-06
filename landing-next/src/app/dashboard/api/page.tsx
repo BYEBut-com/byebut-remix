@@ -2,7 +2,17 @@
 
 import { useState } from 'react';
 import { useAuthStore } from '@/contexts/auth-store';
-import { Key, Copy, Check, Shield, Code, Book, AlertTriangle, RefreshCw, ArrowRight } from 'lucide-react';
+import {
+  Key,
+  Copy,
+  Check,
+  Shield,
+  Code,
+  Book,
+  AlertTriangle,
+  RefreshCw,
+  ArrowRight,
+} from 'lucide-react';
 import { Button } from '@/components/ui';
 import Link from 'next/link';
 
@@ -17,7 +27,9 @@ export default function APIPage() {
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
           <p className="text-slate-600 mb-4">Debes iniciar sesión para acceder a la API</p>
-          <Link href="/auth" className="text-slate-700 hover:underline">Ir a autenticación</Link>
+          <Link href="/auth" className="text-slate-700 hover:underline">
+            Ir a autenticación
+          </Link>
         </div>
       </div>
     );
@@ -84,7 +96,7 @@ export default function APIPage() {
             <Key className="w-5 h-5 text-slate-600" />
             <h2 className="text-xl font-semibold text-slate-900">Tu API Key</h2>
           </div>
-          
+
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 mb-4">
             <div className="flex items-center justify-between">
               <code className="font-mono text-sm text-slate-700">
@@ -117,20 +129,21 @@ export default function APIPage() {
               </div>
             </div>
           </div>
-          
+
           <div className="flex gap-3">
             <Button variant="outline" onClick={handleRegenerateKey}>
               <RefreshCw className="w-4 h-4 mr-2" />
               Regenerar key
             </Button>
           </div>
-          
+
           <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-medium text-amber-900">Importante</p>
               <p className="text-sm text-amber-700">
-                Mantén tu API key segura. No la compartas con nadie ni la expongas en código público.
+                Mantén tu API key segura. No la compartas con nadie ni la expongas en código
+                público.
               </p>
             </div>
           </div>
@@ -142,10 +155,10 @@ export default function APIPage() {
             <Code className="w-5 h-5 text-slate-600" />
             <h2 className="text-xl font-semibold text-slate-900">Inicio rápido</h2>
           </div>
-          
+
           <div className="bg-slate-900 rounded-lg p-4 overflow-x-auto">
             <pre className="text-sm text-green-400 font-mono">
-{`// Ejemplo en JavaScript
+              {`// Ejemplo en JavaScript
 const response = await fetch('https://api.byebut.com/api/devices', {
   headers: {
     'Authorization': 'Bearer ${apiKey}',
@@ -162,14 +175,18 @@ console.log(data);`}
         {/* Endpoints */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-8">
           <h2 className="text-xl font-semibold text-slate-900 mb-4">Endpoints disponibles</h2>
-          
+
           <div className="space-y-4">
             {endpoints.map((endpoint) => (
               <div key={endpoint.path} className="border border-slate-200 rounded-lg p-4">
                 <div className="flex items-center gap-3 mb-2">
-                  <span className={`px-2 py-1 rounded text-xs font-bold ${
-                    endpoint.method === 'GET' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'
-                  }`}>
+                  <span
+                    className={`px-2 py-1 rounded text-xs font-bold ${
+                      endpoint.method === 'GET'
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-blue-100 text-blue-700'
+                    }`}
+                  >
                     {endpoint.method}
                   </span>
                   <code className="font-mono text-sm text-slate-700">{endpoint.path}</code>
@@ -189,7 +206,7 @@ console.log(data);`}
             <Shield className="w-5 h-5 text-slate-600" />
             <h2 className="text-xl font-semibold text-slate-900">Autenticación</h2>
           </div>
-          
+
           <div className="space-y-4">
             <div>
               <p className="font-medium text-slate-900 mb-2">Bearer Token</p>
@@ -200,11 +217,12 @@ console.log(data);`}
                 <code className="text-sm text-slate-700">Authorization: Bearer {apiKey}</code>
               </div>
             </div>
-            
+
             <div>
               <p className="font-medium text-slate-900 mb-2">Rate Limiting</p>
               <p className="text-sm text-slate-600">
-                La API tiene un límite de 1000 solicitudes por hora por API key. Si excedes este límite, recibirás un error 429.
+                La API tiene un límite de 1000 solicitudes por hora por API key. Si excedes este
+                límite, recibirás un error 429.
               </p>
             </div>
           </div>
@@ -217,7 +235,8 @@ console.log(data);`}
             <h2 className="text-xl font-semibold">Documentación completa</h2>
           </div>
           <p className="text-blue-100 mb-4">
-            Explora la documentación completa de la API para aprender más sobre todas las funcionalidades disponibles.
+            Explora la documentación completa de la API para aprender más sobre todas las
+            funcionalidades disponibles.
           </p>
           <Button variant="secondary">
             Ver documentación

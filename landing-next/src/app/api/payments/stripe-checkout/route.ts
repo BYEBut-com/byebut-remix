@@ -13,15 +13,16 @@ const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { 
-      planId = 'family-monthly', 
-      amountUSD = 9.99, 
-      userEmail, 
+    const {
+      planId = 'family-monthly',
+      amountUSD = 9.99,
+      userEmail,
       currency = 'usd',
-      returnUrl = '/dashboard?payment=success' 
+      returnUrl = '/dashboard?payment=success',
     } = body;
 
-    const origin = request.headers.get('origin') || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const origin =
+      request.headers.get('origin') || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
     // Si Stripe está configurado con API key real
     if (STRIPE_SECRET_KEY && !STRIPE_SECRET_KEY.includes('placeholder')) {
@@ -38,7 +39,8 @@ export async function POST(request: Request) {
                 currency,
                 product_data: {
                   name: planId === 'annual' ? 'ByeBut Plan Anual Ilimitado' : 'ByeBut Plan Mensual',
-                  description: 'Bienestar digital, control de pantallas y telemetría de huella de carbono',
+                  description:
+                    'Bienestar digital, control de pantallas y telemetría de huella de carbono',
                   images: ['https://www.byebut.com/assets/nft/genesis.png'],
                 },
                 unit_amount: Math.round(amountUSD * 100),
@@ -71,7 +73,6 @@ export async function POST(request: Request) {
       demo: true,
       message: 'Checkout simulado exitosamente (modo demo sin API key de producción)',
     });
-
   } catch (error: any) {
     console.error('[Stripe Checkout Route] Error:', error);
     return NextResponse.json(

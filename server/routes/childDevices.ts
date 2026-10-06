@@ -23,16 +23,18 @@ import express, { Request, Response } from 'express';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuth } from '../middleware/auth.js';
 import { requireDeviceAuth } from '../middleware/deviceAuth.js';
-import { asyncHandler, ConflictError, UnauthorizedError, NotFoundError } from '../middleware/errorHandler.js';
+import {
+  asyncHandler,
+  ConflictError,
+  UnauthorizedError,
+  NotFoundError,
+} from '../middleware/errorHandler.js';
 import { validateBody, rules } from '../middleware/validation.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
 import { logger } from '../services/logger.js';
 import { invalidateOrganizationCache } from '../services/dashboardAnalytics.js';
 import crypto from 'crypto';
-import {
-  processHeartbeat,
-  invalidateToken,
-} from '../services/unlockTokenService.js';
+import { processHeartbeat, invalidateToken } from '../services/unlockTokenService.js';
 import { hasActiveLockDeviceDecision } from '../services/swarmDecisionStore.js';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { nonceStore } from '../services/nonceStore.js';
@@ -54,7 +56,6 @@ const router = express.Router();
 
 const VALID_PLATFORMS = ['windows', 'mac', 'android', 'ios'];
 
-
 // ============================================================================
 // RATE LIMITING
 // ============================================================================
@@ -69,14 +70,14 @@ const VALID_PLATFORMS = ['windows', 'mac', 'android', 'ios'];
  * On limit breach the handler emits a structured log so ops can detect
  * flood-attack patterns per device without scanning raw access logs.
  */
-const HEARTBEAT_WINDOW_MS  = 60 * 1000; // 1 minute
-const HEARTBEAT_MAX        = 10;        // max heartbeats per window
+const HEARTBEAT_WINDOW_MS = 60 * 1000; // 1 minute
+const HEARTBEAT_MAX = 10; // max heartbeats per window
 
 const heartbeatRateLimiter = rateLimit({
   windowMs: HEARTBEAT_WINDOW_MS,
   max: HEARTBEAT_MAX,
-  standardHeaders: true,   // RateLimit-* headers (RFC draft 7)
-  legacyHeaders: false,     // no X-RateLimit-* legacy headers
+  standardHeaders: true, // RateLimit-* headers (RFC draft 7)
+  legacyHeaders: false, // no X-RateLimit-* legacy headers
   keyGenerator: (req: Request): string => {
     // Prefer device_id from URL param — more precise than IP for mobile/NAT clients.
     // If the param is absent (e.g. malformed route), fall back to IP using ipKeyGenerator.
@@ -89,13 +90,13 @@ const heartbeatRateLimiter = rateLimit({
     const deviceId = (req.params?.['device_id'] as string) ?? 'unknown';
     logger.warn('[HeartbeatRateLimit] Flood detected — heartbeat rate limit exceeded', {
       deviceId,
-      event:  'heartbeat.rate_limit_exceeded',
-      ip:     req.ip,
+      event: 'heartbeat.rate_limit_exceeded',
+      ip: req.ip,
       window: `${HEARTBEAT_WINDOW_MS / 1000}s`,
-      max:    HEARTBEAT_MAX,
+      max: HEARTBEAT_MAX,
     } satisfies LogContext);
     res.status(429).json({
-      error:   'TOO_MANY_REQUESTS',
+      error: 'TOO_MANY_REQUESTS',
       message: `Too many heartbeat requests. Maximum ${HEARTBEAT_MAX} per ${HEARTBEAT_WINDOW_MS / 1000}s.`,
     });
   },
@@ -140,7 +141,7 @@ const MAX_TIMESTAMP_SKEW_MS = 60_000; // 60 seconds
  */
 function verifyHeartbeatSignature(
   body: SignedHeartbeatRequest,
-  publicKeyHex: string,
+  publicKeyHex: string
 ): 'UNAUTHORIZED_SIGNATURE' | 'MISSING_PUBLIC_KEY' | null {
   if (!publicKeyHex) return 'MISSING_PUBLIC_KEY';
 
@@ -174,10 +175,10 @@ function verifyHeartbeatSignature(
     if (signatureBytes.length !== 64) return 'UNAUTHORIZED_SIGNATURE';
 
     const ok = crypto.verify(
-      null,             // Ed25519 does not use a hash algorithm parameter
+      null, // Ed25519 does not use a hash algorithm parameter
       Buffer.from(canonical, 'utf8'),
       publicKey,
-      signatureBytes,
+      signatureBytes
     );
 
     return ok ? null : 'UNAUTHORIZED_SIGNATURE';
@@ -200,7 +201,7 @@ function verifyHeartbeatSignature(
 function verifyAckSignature(
   body: SignedAckRequest,
   publicKeyHex: string,
-  commandId: string,
+  commandId: string
 ): 'UNAUTHORIZED_SIGNATURE' | 'MISSING_PUBLIC_KEY' | null {
   if (!publicKeyHex) return 'MISSING_PUBLIC_KEY';
 
@@ -231,10 +232,10 @@ function verifyAckSignature(
     if (signatureBytes.length !== 64) return 'UNAUTHORIZED_SIGNATURE';
 
     const ok = crypto.verify(
-      null,             // Ed25519 does not use a hash algorithm parameter
+      null, // Ed25519 does not use a hash algorithm parameter
       Buffer.from(canonical, 'utf8'),
       publicKey,
-      signatureBytes,
+      signatureBytes
     );
 
     return ok ? null : 'UNAUTHORIZED_SIGNATURE';
@@ -249,13 +250,13 @@ function verifyAckSignature(
 
 /**
  * POST /api/child-devices/register
- * 
+ *
  * @deprecated Use POST /api/v1/devices/register instead
- * 
+ *
  * Register a new child device agent.
  * Does NOT require parent authentication - device registers itself first.
  * Parent later links the device using the registration code.
- * 
+ *
  * ✅ MIGRATED TO devices_unified (2026-08-27)
  * ⚠️  DEPRECATED: This endpoint is maintained for backward compatibility only.
  *     New implementations should use /api/v1/devices/register
@@ -263,14 +264,18 @@ function verifyAckSignature(
 router.post(
   '/register',
   asyncHandler(async (req: Request, res: Response) => {
-    logger.warn('[DEPRECATED] POST /api/child-devices/register - Use /api/v1/devices/register instead', {
-      deprecation_notice: 'This endpoint will be removed in a future version',
-      migration_path: '/api/v1/devices/register',
-    });
+    logger.warn(
+      '[DEPRECATED] POST /api/child-devices/register - Use /api/v1/devices/register instead',
+      {
+        deprecation_notice: 'This endpoint will be removed in a future version',
+        migration_path: '/api/v1/devices/register',
+      }
+    );
 
     return res.status(410).json({
       error: 'ENDPOINT_DEPRECATED',
-      message: 'Use authenticated POST /api/v1/devices/register followed by POST /api/v1/auth/device-token',
+      message:
+        'Use authenticated POST /api/v1/devices/register followed by POST /api/v1/auth/device-token',
     });
 
     /*
@@ -301,7 +306,8 @@ router.post(
     if (!parent_user_id || !UUID_RE.test(parent_user_id)) {
       return res.status(400).json({
         error: 'MISSING_PARENT',
-        message: 'parent_user_id (UUID) is required. Pass BYEBUT_PARENT_USER_ID env or --parent-user-id arg to the agent.',
+        message:
+          'parent_user_id (UUID) is required. Pass BYEBUT_PARENT_USER_ID env or --parent-user-id arg to the agent.',
       });
     }
 
@@ -351,7 +357,11 @@ router.post(
       .single();
 
     if (error) {
-      logger.error('[ChildDevices] Registration failed', error, { device_id, platform, error_code: error?.code });
+      logger.error('[ChildDevices] Registration failed', error, {
+        device_id,
+        platform,
+        error_code: error?.code,
+      });
       throw new ConflictError('Failed to register device');
     }
 
@@ -386,7 +396,8 @@ router.post(
       platform,
       device_type: data.device_type,
       public_key_registered: !!cleanPublicKey,
-      message: 'Device registered successfully. Use the registration code to link this device to your parent account.',
+      message:
+        'Device registered successfully. Use the registration code to link this device to your parent account.',
     });
   })
 );
@@ -406,10 +417,12 @@ router.get(
     // Fetch child device with enforcement rules
     const { data: childDevice, error: deviceError } = await supabaseAdmin
       .from('child_devices')
-      .select(`
+      .select(
+        `
         *,
         enforcement_rules (*)
-      `)
+      `
+      )
       .eq('device_id', device.device_id)
       .single();
 
@@ -531,17 +544,17 @@ router.post(
       });
       return res.status(401).json({
         error: sigError,
-        message: sigError === 'MISSING_PUBLIC_KEY'
-          ? 'Device has no public key registered. Re-register the device.'
-          : 'Ed25519 signature verification failed.',
+        message:
+          sigError === 'MISSING_PUBLIC_KEY'
+            ? 'Device has no public key registered. Re-register the device.'
+            : 'Ed25519 signature verification failed.',
       });
     }
 
     // ── 6. Unlock token / lock decision ──────────────────────────────────
-    const hasLockDecision = hasActiveLockDeviceDecision(
-      device_record.owner_id || 'default_family',
-      device_id
-    ) || device_record.status === 'locked';
+    const hasLockDecision =
+      hasActiveLockDeviceDecision(device_record.owner_id || 'default_family', device_id) ||
+      device_record.status === 'locked';
 
     // device_record.id = PK interno de devices_unified (UUID).
     // device_unlock_tokens.device_id tiene FK a devices_unified.id (no a device_id).
@@ -598,22 +611,23 @@ router.post(
     if (screen_time_minutes && screen_time_minutes > 0) {
       const now = new Date();
       const sessionStart = new Date(now.getTime() - screen_time_minutes * 60 * 1000);
-      
+
       // Try to insert screen time (table may not exist in v2 yet)
-      const { error: sessionError } = await supabaseAdmin
-        .from('screen_time_sessions')
-        .insert({
-          child_device_id: deviceUUID,
-          start_time: sessionStart.toISOString(),
-          end_time: now.toISOString(),
-          duration_minutes: screen_time_minutes,
-          active_window: active_window || null,
-          app_name: null,
-        });
-      
+      const { error: sessionError } = await supabaseAdmin.from('screen_time_sessions').insert({
+        child_device_id: deviceUUID,
+        start_time: sessionStart.toISOString(),
+        end_time: now.toISOString(),
+        duration_minutes: screen_time_minutes,
+        active_window: active_window || null,
+        app_name: null,
+      });
+
       if (sessionError) {
         // Don't fail the heartbeat if screen_time table doesn't exist
-        logger.debug('[ChildDevices] Screen time tracking not available', { device_id, error: sessionError.message });
+        logger.debug('[ChildDevices] Screen time tracking not available', {
+          device_id,
+          error: sessionError.message,
+        });
       } else {
         // Invalidate cache for this organization
         if (device_record.organization_id) {
@@ -628,7 +642,7 @@ router.post(
           .eq('child_device_id', deviceUUID)
           .eq('date', today)
           .single();
-        
+
         screenTimeToday = summaryData?.total_minutes || 0;
       }
     }
@@ -655,7 +669,9 @@ router.post(
       status: 'allowed',
       token: heartbeatResult.token,
       expires_at: heartbeatResult.expires_at,
-      last_heartbeat_at: device_record.last_heartbeat ? new Date(device_record.last_heartbeat).toISOString() : new Date().toISOString(),
+      last_heartbeat_at: device_record.last_heartbeat
+        ? new Date(device_record.last_heartbeat).toISOString()
+        : new Date().toISOString(),
       screen_time_today: screenTimeToday,
       pending_commands: pendingCommands,
     });
@@ -778,9 +794,10 @@ router.post(
       });
       return res.status(401).json({
         error: sigError,
-        message: sigError === 'MISSING_PUBLIC_KEY'
-          ? 'Device has no public key registered. Re-register the device.'
-          : 'Ed25519 signature verification failed.',
+        message:
+          sigError === 'MISSING_PUBLIC_KEY'
+            ? 'Device has no public key registered. Re-register the device.'
+            : 'Ed25519 signature verification failed.',
       });
     }
 
@@ -832,9 +849,7 @@ router.use(requireAuth);
  */
 router.post(
   '/:device_id/commands',
-  validateBody([
-    rules.enum('type', ['pause', 'resume', 'set_curfew', 'unlock'], true),
-  ]),
+  validateBody([rules.enum('type', ['pause', 'resume', 'set_curfew', 'unlock'], true)]),
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const { device_id } = req.params as { device_id: string };
@@ -953,9 +968,7 @@ router.get(
 router.post(
   '/link-by-code',
   pairingRateLimiter,
-  validateBody([
-    rules.string('registration_code', true, 6, 20),
-  ]),
+  validateBody([rules.string('registration_code', true, 6, 20)]),
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const rawCode = req.body?.registration_code;
@@ -975,7 +988,10 @@ router.post(
       .single();
 
     if (deviceError || !device) {
-      logger.warn('[ChildDevices] Link by code failed - invalid or used code', { userId, registrationCode });
+      logger.warn('[ChildDevices] Link by code failed - invalid or used code', {
+        userId,
+        registrationCode,
+      });
       throw new UnauthorizedError('Código de vinculación inválido o ya utilizado');
     }
 
@@ -985,10 +1001,15 @@ router.post(
     const ageMs = Date.now() - registeredAt;
 
     if (ageMs > PAIRING_TTL_MS) {
-      logger.warn('[ChildDevices] Link by code failed - expired code', { userId, registrationCode, ageMs });
+      logger.warn('[ChildDevices] Link by code failed - expired code', {
+        userId,
+        registrationCode,
+        ageMs,
+      });
       res.status(400).json({
         error: 'EXPIRED_PAIRING_CODE',
-        message: 'El código de vinculación ha expirado (válido por 15 minutos). Genera uno nuevo abriendo la app del dispositivo.',
+        message:
+          'El código de vinculación ha expirado (válido por 15 minutos). Genera uno nuevo abriendo la app del dispositivo.',
       });
       return;
     }
@@ -1006,7 +1027,10 @@ router.post(
       .single();
 
     if (updateError || !updatedDevice) {
-      logger.error('[ChildDevices] Link by code update failed', updateError, { userId, deviceId: device.id });
+      logger.error('[ChildDevices] Link by code update failed', updateError, {
+        userId,
+        deviceId: device.id,
+      });
       throw new ConflictError('No se pudo vincular el dispositivo');
     }
 
@@ -1026,7 +1050,11 @@ router.post(
       },
     });
 
-    logger.info('[ChildDevices] Device linked by code successfully', { userId, child_device_id: device.id, device_id: device.device_id });
+    logger.info('[ChildDevices] Device linked by code successfully', {
+      userId,
+      child_device_id: device.id,
+      device_id: device.device_id,
+    });
 
     res.status(200).json({
       device: updatedDevice,
@@ -1041,9 +1069,7 @@ router.post(
  */
 router.post(
   '/:id/link',
-  validateBody([
-    rules.string('registration_code', true, 6, 20),
-  ]),
+  validateBody([rules.string('registration_code', true, 6, 20)]),
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const { id } = req.params;
@@ -1058,7 +1084,11 @@ router.post(
       .single();
 
     if (deviceError || !device) {
-      logger.error('[ChildDevices] Link failed - invalid code', deviceError, { userId, id, registration_code });
+      logger.error('[ChildDevices] Link failed - invalid code', deviceError, {
+        userId,
+        id,
+        registration_code,
+      });
       throw new UnauthorizedError('Invalid registration code');
     }
 
@@ -1207,7 +1237,7 @@ router.post(
       existingDevice.device_id,
       'pause',
       { reason: 'parent_request', timestamp: new Date().toISOString() },
-      userId,
+      userId
     );
 
     await auditLog(supabaseAdmin, {
@@ -1284,7 +1314,7 @@ router.post(
       existingDevice.device_id,
       'resume',
       { reason: 'parent_request', timestamp: new Date().toISOString() },
-      userId,
+      userId
     );
 
     await auditLog(supabaseAdmin, {
@@ -1391,7 +1421,11 @@ router.get(
       .single();
 
     if (summaryError && summaryError.code !== 'PGRST116') {
-      logger.error('[ChildDevices] Screen time query failed', summaryError, { userId, id, date: queryDate });
+      logger.error('[ChildDevices] Screen time query failed', summaryError, {
+        userId,
+        id,
+        date: queryDate,
+      });
       throw new NotFoundError('Child device not found');
     }
 
@@ -1405,7 +1439,11 @@ router.get(
       .order('start_time', { ascending: true });
 
     if (sessionsError) {
-      logger.error('[ChildDevices] Sessions query failed', sessionsError, { userId, id, date: queryDate });
+      logger.error('[ChildDevices] Sessions query failed', sessionsError, {
+        userId,
+        id,
+        date: queryDate,
+      });
     }
 
     res.status(200).json({
@@ -1443,7 +1481,10 @@ router.post(
       .single();
 
     if (deviceError || !device) {
-      logger.error('[ChildDevices] Add extra time failed - device not found', deviceError, { userId, id });
+      logger.error('[ChildDevices] Add extra time failed - device not found', deviceError, {
+        userId,
+        id,
+      });
       throw new NotFoundError('Child device not found');
     }
 
@@ -1453,20 +1494,26 @@ router.post(
     // Update or insert daily summary with increased limit
     const { data: summary, error: summaryError } = await supabaseAdmin
       .from('screen_time_daily_summary')
-      .upsert({
-        child_device_id: id,
-        date: today,
-        daily_limit_minutes: (device.daily_limit_minutes || 120) + EXTRA_MINUTES,
-        limit_exceeded: false, // Reset limit exceeded flag when adding extra time
-        updated_at: new Date().toISOString(),
-      }, {
-        onConflict: 'child_device_id,date',
-      })
+      .upsert(
+        {
+          child_device_id: id,
+          date: today,
+          daily_limit_minutes: (device.daily_limit_minutes || 120) + EXTRA_MINUTES,
+          limit_exceeded: false, // Reset limit exceeded flag when adding extra time
+          updated_at: new Date().toISOString(),
+        },
+        {
+          onConflict: 'child_device_id,date',
+        }
+      )
       .select()
       .single();
 
     if (summaryError) {
-      logger.error('[ChildDevices] Add extra time failed - summary update failed', summaryError, { userId, id });
+      logger.error('[ChildDevices] Add extra time failed - summary update failed', summaryError, {
+        userId,
+        id,
+      });
       throw new ConflictError('Failed to add extra time');
     }
 
@@ -1485,7 +1532,11 @@ router.post(
       },
     });
 
-    logger.info('[ChildDevices] Extra time added', { userId, child_device_id: id, extra_minutes: EXTRA_MINUTES });
+    logger.info('[ChildDevices] Extra time added', {
+      userId,
+      child_device_id: id,
+      extra_minutes: EXTRA_MINUTES,
+    });
 
     res.status(200).json({
       device_id: id,
@@ -1559,7 +1610,7 @@ router.post(
         reconciled_by: userId,
         reconciled_at: new Date().toISOString(),
       },
-      userId,
+      userId
     );
 
     // ── 4. Evictar nonces activos del dispositivo ─────────────────────────
@@ -1607,7 +1658,7 @@ router.post(
       evicted_nonces: evictedNonces,
       message: `Reconciliación forzada completada. Comando '${commandType}' encolado; el agente lo aplicará en el próximo heartbeat.`,
     });
-  }),
+  })
 );
 
 export default router;

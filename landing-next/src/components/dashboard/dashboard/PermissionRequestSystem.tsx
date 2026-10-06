@@ -1,6 +1,6 @@
 /**
  * PermissionRequestSystem for Requesting Exceptions
- * 
+ *
  * Permission request system:
  * - Extra screen time requests
  * - Curfew extensions
@@ -16,7 +16,8 @@ interface PermissionRequest {
   id: string;
   requesting_child_id: string;
   child_name: string;
-  request_type: 'extra_screen_time' | 'curfew_extension' | 'app_access' | 'website_access' | 'bypass_mode';
+  request_type:
+    'extra_screen_time' | 'curfew_extension' | 'app_access' | 'website_access' | 'bypass_mode';
   reason: string;
   requested_duration_minutes: number;
   proposed_start_time: string;
@@ -26,17 +27,25 @@ interface PermissionRequest {
   expires_at: string;
 }
 
-export default function PermissionRequestSystem({ familyId, userId }: { familyId?: string; userId?: string }) {
+export default function PermissionRequestSystem({
+  familyId,
+  userId,
+}: {
+  familyId?: string;
+  userId?: string;
+}) {
   const [requests, setRequests] = useState<PermissionRequest[]>([]);
   const [showNewRequest, setShowNewRequest] = useState(false);
-  const [newRequestType, setNewRequestType] = useState<'extra_screen_time' | 'curfew_extension' | 'app_access' | 'website_access' | 'bypass_mode'>('extra_screen_time');
+  const [newRequestType, setNewRequestType] = useState<
+    'extra_screen_time' | 'curfew_extension' | 'app_access' | 'website_access' | 'bypass_mode'
+  >('extra_screen_time');
 
   const REQUEST_TYPES = [
     { id: 'extra_screen_time', label: 'Tiempo Extra', icon: Clock, color: 'blue' },
     { id: 'curfew_extension', label: 'Extensión Toque de Queda', icon: Timer, color: 'orange' },
     { id: 'app_access', label: 'Acceso a App', icon: Smartphone, color: 'purple' },
     { id: 'website_access', label: 'Acceso a Sitio Web', icon: Globe, color: 'green' },
-    { id: 'bypass_mode', label: 'Modo Bypass', icon: Unlock, color: 'red' }
+    { id: 'bypass_mode', label: 'Modo Bypass', icon: Unlock, color: 'red' },
   ];
 
   // Mock data
@@ -53,7 +62,7 @@ export default function PermissionRequestSystem({ familyId, userId }: { familyId
         proposed_end_time: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
         status: 'pending',
         created_at: new Date(Date.now() - 60000).toISOString(),
-        expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString()
+        expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
       },
       {
         id: 'req-2',
@@ -66,17 +75,21 @@ export default function PermissionRequestSystem({ familyId, userId }: { familyId
         proposed_end_time: new Date(Date.now() + 7200000).toISOString(),
         status: 'approved',
         created_at: new Date(Date.now() - 3600000).toISOString(),
-        expires_at: new Date(Date.now() + 7200000).toISOString()
-      }
+        expires_at: new Date(Date.now() + 7200000).toISOString(),
+      },
     ]);
   });
 
   const handleApprove = (requestId: string) => {
-    setRequests(reqs => reqs.map(r => r.id === requestId ? { ...r, status: 'approved' as const } : r));
+    setRequests((reqs) =>
+      reqs.map((r) => (r.id === requestId ? { ...r, status: 'approved' as const } : r))
+    );
   };
 
   const handleDeny = (requestId: string) => {
-    setRequests(reqs => reqs.map(r => r.id === requestId ? { ...r, status: 'denied' as const } : r));
+    setRequests((reqs) =>
+      reqs.map((r) => (r.id === requestId ? { ...r, status: 'denied' as const } : r))
+    );
   };
 
   return (
@@ -104,15 +117,17 @@ export default function PermissionRequestSystem({ familyId, userId }: { familyId
             <p>No hay solicitudes pendientes</p>
           </div>
         ) : (
-          requests.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map(req => (
-            <RequestCard
-              key={req.id}
-              request={req}
-              requestType={REQUEST_TYPES.find(t => t.id === req.request_type)}
-              onApprove={() => handleApprove(req.id)}
-              onDeny={() => handleDeny(req.id)}
-            />
-          ))
+          requests
+            .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+            .map((req) => (
+              <RequestCard
+                key={req.id}
+                request={req}
+                requestType={REQUEST_TYPES.find((t) => t.id === req.request_type)}
+                onApprove={() => handleApprove(req.id)}
+                onDeny={() => handleDeny(req.id)}
+              />
+            ))
         )}
       </div>
 
@@ -132,33 +147,51 @@ function RequestCard({ request, requestType, onApprove, onDeny }: any) {
   const color = requestType?.color || 'gray';
 
   return (
-    <div className={`border rounded-xl p-4 ${
-      request.status === 'pending' ? 'border-gray-200 bg-white' : 'border-gray-100 bg-gray-50'
-    }`}>
+    <div
+      className={`border rounded-xl p-4 ${
+        request.status === 'pending' ? 'border-gray-200 bg-white' : 'border-gray-100 bg-gray-50'
+      }`}
+    >
       <div className="flex items-start justify-between">
         <div className="flex items-start gap-3">
-          <div className={`w-10 h-10 rounded-lg bg-${color}-100 flex items-center justify-center flex-shrink-0`}>
+          <div
+            className={`w-10 h-10 rounded-lg bg-${color}-100 flex items-center justify-center flex-shrink-0`}
+          >
             <Icon className={`w-5 h-5 text-${color}-600`} />
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1">
               <h4 className="font-semibold text-gray-900">{request.child_name}</h4>
-              <span className={`text-xs px-2 py-0.5 rounded-full ${
-                request.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
-                request.status === 'approved' ? 'bg-green-100 text-green-700' :
-                request.status === 'denied' ? 'bg-red-100 text-red-700' :
-                'bg-gray-100 text-gray-700'
-              }`}>
-                {request.status === 'pending' ? 'Pendiente' :
-                 request.status === 'approved' ? 'Aprobado' :
-                 request.status === 'denied' ? 'Denegado' : request.status}
+              <span
+                className={`text-xs px-2 py-0.5 rounded-full ${
+                  request.status === 'pending'
+                    ? 'bg-yellow-100 text-yellow-700'
+                    : request.status === 'approved'
+                      ? 'bg-green-100 text-green-700'
+                      : request.status === 'denied'
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-gray-100 text-gray-700'
+                }`}
+              >
+                {request.status === 'pending'
+                  ? 'Pendiente'
+                  : request.status === 'approved'
+                    ? 'Aprobado'
+                    : request.status === 'denied'
+                      ? 'Denegado'
+                      : request.status}
               </span>
             </div>
             <p className="text-sm text-gray-600 mb-2">{request.reason}</p>
             <div className="flex items-center gap-4 text-xs text-gray-500">
               <span>{requestType?.label}</span>
               <span>{request.requested_duration_minutes} min</span>
-              <span>{new Date(request.expires_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>
+              <span>
+                {new Date(request.expires_at).toLocaleTimeString('es-ES', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </span>
             </div>
           </div>
         </div>
@@ -204,7 +237,9 @@ function NewRequestModal({ requestType, onClose, onSubmit }: any) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Duración (minutos)</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Duración (minutos)
+            </label>
             <input
               type="number"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"

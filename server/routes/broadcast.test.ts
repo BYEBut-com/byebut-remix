@@ -63,9 +63,9 @@ describe('POST /broadcast', () => {
       delete (process.env as any).INTERNAL_BROADCAST_SECRET;
       process.env.RUST_SIDECAR_URL = 'http://localhost:8080';
 
-      const mockFetch = vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ success: true }), { status: 200 })
-      );
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
       global.fetch = mockFetch;
 
       const response = await request(app)
@@ -79,10 +79,7 @@ describe('POST /broadcast', () => {
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      expect(mockFetch).toHaveBeenCalledWith(
-        'http://localhost:8080/broadcast',
-        expect.any(Object)
-      );
+      expect(mockFetch).toHaveBeenCalledWith('http://localhost:8080/broadcast', expect.any(Object));
     });
 
     it('should reject invalid account_id (not UUID)', async () => {
@@ -116,12 +113,10 @@ describe('POST /broadcast', () => {
     });
 
     it('should reject missing payload', async () => {
-      const response = await request(app)
-        .post('/broadcast')
-        .send({
-          account_id: '123e4567-e89b-12d3-a456-426614174000',
-          event_type: 'CarbonUpdate',
-        });
+      const response = await request(app).post('/broadcast').send({
+        account_id: '123e4567-e89b-12d3-a456-426614174000',
+        event_type: 'CarbonUpdate',
+      });
 
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('Bad Request');
@@ -139,9 +134,9 @@ describe('POST /broadcast', () => {
         'WidgetDataUpdate',
       ];
 
-      global.fetch = vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ success: true }), { status: 200 })
-      );
+      global.fetch = vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
 
       for (const eventType of validEventTypes) {
         const response = await request(app)
@@ -163,17 +158,15 @@ describe('POST /broadcast', () => {
       delete (process.env as any).INTERNAL_BROADCAST_SECRET;
       process.env.RUST_SIDECAR_URL = 'http://localhost:8080';
 
-      global.fetch = vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ success: true }), { status: 200 })
-      );
+      global.fetch = vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
 
-      const response = await request(app)
-        .post('/broadcast')
-        .send({
-          account_id: '123e4567-e89b-12d3-a456-426614174000',
-          event_type: 'CarbonUpdate',
-          payload: {},
-        });
+      const response = await request(app).post('/broadcast').send({
+        account_id: '123e4567-e89b-12d3-a456-426614174000',
+        event_type: 'CarbonUpdate',
+        payload: {},
+      });
 
       expect(response.status).toBe(200);
     });
@@ -181,13 +174,11 @@ describe('POST /broadcast', () => {
     it('should reject request with missing secret when INTERNAL_BROADCAST_SECRET is set', async () => {
       process.env.INTERNAL_BROADCAST_SECRET = 'test-secret-123';
 
-      const response = await request(app)
-        .post('/broadcast')
-        .send({
-          account_id: '123e4567-e89b-12d3-a456-426614174000',
-          event_type: 'CarbonUpdate',
-          payload: {},
-        });
+      const response = await request(app).post('/broadcast').send({
+        account_id: '123e4567-e89b-12d3-a456-426614174000',
+        event_type: 'CarbonUpdate',
+        payload: {},
+      });
 
       expect(response.status).toBe(401);
       expect(response.body.error).toBe('Unauthorized');
@@ -214,9 +205,9 @@ describe('POST /broadcast', () => {
       process.env.INTERNAL_BROADCAST_SECRET = 'test-secret-123';
       process.env.RUST_SIDECAR_URL = 'http://localhost:8080';
 
-      global.fetch = vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ success: true }), { status: 200 })
-      );
+      global.fetch = vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
 
       const response = await request(app)
         .post('/broadcast')
@@ -239,9 +230,7 @@ describe('POST /broadcast', () => {
     });
 
     it('should return 503 when sidecar is unreachable (ECONNREFUSED)', async () => {
-      global.fetch = vi.fn().mockRejectedValue(
-        new Error('fetch failed: ECONNREFUSED')
-      );
+      global.fetch = vi.fn().mockRejectedValue(new Error('fetch failed: ECONNREFUSED'));
 
       const response = await request(app)
         .post('/broadcast')
@@ -257,9 +246,7 @@ describe('POST /broadcast', () => {
     });
 
     it('should return 503 when sidecar request times out', async () => {
-      global.fetch = vi.fn().mockRejectedValue(
-        new Error('AbortError: The operation was aborted.')
-      );
+      global.fetch = vi.fn().mockRejectedValue(new Error('AbortError: The operation was aborted.'));
 
       const response = await request(app)
         .post('/broadcast')
@@ -294,9 +281,9 @@ describe('POST /broadcast', () => {
     });
 
     it('should forward correct payload to sidecar', async () => {
-      const mockFetch = vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ success: true }), { status: 200 })
-      );
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
       global.fetch = mockFetch;
 
       await request(app)
@@ -326,18 +313,16 @@ describe('POST /broadcast', () => {
     it('should use RUST_SIDECAR_URL from env', async () => {
       process.env.RUST_SIDECAR_URL = 'http://custom-sidecar:9000';
 
-      const mockFetch = vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ success: true }), { status: 200 })
-      );
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
       global.fetch = mockFetch;
 
-      await request(app)
-        .post('/broadcast')
-        .send({
-          account_id: '123e4567-e89b-12d3-a456-426614174000',
-          event_type: 'CarbonUpdate',
-          payload: {},
-        });
+      await request(app).post('/broadcast').send({
+        account_id: '123e4567-e89b-12d3-a456-426614174000',
+        event_type: 'CarbonUpdate',
+        payload: {},
+      });
 
       expect(mockFetch).toHaveBeenCalledWith(
         'http://custom-sidecar:9000/broadcast',
@@ -351,9 +336,9 @@ describe('POST /broadcast', () => {
       // Ensure no secret is set for these tests
       delete (process.env as any).INTERNAL_BROADCAST_SECRET;
       process.env.RUST_SIDECAR_URL = 'http://localhost:8080';
-      global.fetch = vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ success: true }), { status: 200 })
-      );
+      global.fetch = vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
     });
 
     it('should return 200 with success payload on success', async () => {
@@ -374,13 +359,11 @@ describe('POST /broadcast', () => {
     });
 
     it('should return 400 with validation error details', async () => {
-      const response = await request(app)
-        .post('/broadcast')
-        .send({
-          account_id: 'invalid',
-          event_type: 'InvalidType',
-          payload: undefined,
-        });
+      const response = await request(app).post('/broadcast').send({
+        account_id: 'invalid',
+        event_type: 'InvalidType',
+        payload: undefined,
+      });
 
       expect(response.status).toBe(400);
       expect(response.body).toMatchObject({

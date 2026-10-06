@@ -22,9 +22,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-xl font-semibold text-gray-900">2. Service Description</h2>
-            <p className="text-gray-700">
-              ByeBut provides digital wellness services including:
-            </p>
+            <p className="text-gray-700">ByeBut provides digital wellness services including:</p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
               <li>Screen time tracking and management</li>
               <li>Digital wellness insights and recommendations</li>
@@ -35,9 +33,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-xl font-semibold text-gray-900">3. User Responsibilities</h2>
-            <p className="text-gray-700">
-              Users are responsible for:
-            </p>
+            <p className="text-gray-700">Users are responsible for:</p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
               <li>Maintaining the security of their account credentials</li>
               <li>Providing accurate information during registration</li>
@@ -47,7 +43,9 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-gray-900">4. Data Usage and Aggregated Insights</h2>
+            <h2 className="text-xl font-semibold text-gray-900">
+              4. Data Usage and Aggregated Insights
+            </h2>
             <p className="text-gray-700">
               <strong>Consent-Based Data Sharing:</strong>
             </p>
@@ -75,21 +73,24 @@ export default function TermsPage() {
           <section>
             <h2 className="text-xl font-semibold text-gray-900">6. Intellectual Property</h2>
             <p className="text-gray-700">
-              All content, features, and functionality of ByeBut are owned by ByeBut and protected by intellectual property laws.
+              All content, features, and functionality of ByeBut are owned by ByeBut and protected
+              by intellectual property laws.
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold text-gray-900">7. Limitation of Liability</h2>
             <p className="text-gray-700">
-              ByeBut is not liable for any indirect, incidental, special, or consequential damages arising from use of the service.
+              ByeBut is not liable for any indirect, incidental, special, or consequential damages
+              arising from use of the service.
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold text-gray-900">8. Termination</h2>
             <p className="text-gray-700">
-              We reserve the right to terminate accounts that violate these terms. Users may terminate their account at any time.
+              We reserve the right to terminate accounts that violate these terms. Users may
+              terminate their account at any time.
             </p>
           </section>
 

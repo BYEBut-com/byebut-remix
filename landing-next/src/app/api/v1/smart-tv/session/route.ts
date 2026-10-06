@@ -13,7 +13,10 @@ export async function POST(request: Request) {
     const { smartTvId, durationMinutes, appName, mode } = body;
 
     if (!smartTvId || !durationMinutes || !mode) {
-      return NextResponse.json({ success: false, error: 'smartTvId, durationMinutes y mode son requeridos' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: 'smartTvId, durationMinutes y mode son requeridos' },
+        { status: 400 }
+      );
     }
 
     const backendRes = await fetch(`${EXPRESS_API}/api/v1/smart-tv/session`, {
@@ -29,9 +32,10 @@ export async function POST(request: Request) {
     }
 
     // Fallback: acknowledge without persisting (Express offline)
-    const co2GramsSaved = mode === 'eco_dimmed'
-      ? Number((durationMinutes * 0.105 * 0.42 / 60 * 1000).toFixed(2))  // 105W saved * minutes
-      : Number((durationMinutes * 0.03 * 0.42 / 60 * 1000).toFixed(2));  // ambient baseline
+    const co2GramsSaved =
+      mode === 'eco_dimmed'
+        ? Number((((durationMinutes * 0.105 * 0.42) / 60) * 1000).toFixed(2)) // 105W saved * minutes
+        : Number((((durationMinutes * 0.03 * 0.42) / 60) * 1000).toFixed(2)); // ambient baseline
 
     return NextResponse.json({
       success: true,
@@ -41,13 +45,15 @@ export async function POST(request: Request) {
         durationMinutes,
         mode,
         co2GramsSaved,
-        energySavedWh: Number((co2GramsSaved / 0.42 * 1000).toFixed(2)),
+        energySavedWh: Number(((co2GramsSaved / 0.42) * 1000).toFixed(2)),
         stub: true,
       },
     });
-
   } catch (error) {
     console.error('[Smart TV Session]', error);
-    return NextResponse.json({ success: false, error: 'Error registrando sesión de TV' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error registrando sesión de TV' },
+      { status: 500 }
+    );
   }
 }

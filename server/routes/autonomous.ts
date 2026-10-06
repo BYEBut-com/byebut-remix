@@ -158,7 +158,8 @@ autonomousRouter.post('/investigate', async (req: Request, res: Response) => {
 
     if (!investigation_type || typeof investigation_type !== 'string') {
       return res.status(400).json({
-        error: 'investigation_type is required (string: code_inspection | error_diagnosis | research)',
+        error:
+          'investigation_type is required (string: code_inspection | error_diagnosis | research)',
       });
     }
 
@@ -272,8 +273,7 @@ autonomousRouter.post('/execute-7-step', async (req: Request, res: Response) => 
       error: error instanceof Error ? error.message : String(error),
     });
 
-    const errorMessage =
-      error instanceof Error ? error.message : 'Unknown error during execution';
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error during execution';
     res.status(500).json({
       error: '7-step execution failed',
       message: errorMessage,

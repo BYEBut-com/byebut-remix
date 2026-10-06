@@ -53,7 +53,9 @@ export default function MetricsDashboard() {
 
           <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-green-400 mb-4">Error Rate</h3>
-            <div className="text-4xl font-bold text-white">{(metrics.error_rate * 100).toFixed(2)}%</div>
+            <div className="text-4xl font-bold text-white">
+              {(metrics.error_rate * 100).toFixed(2)}%
+            </div>
           </div>
 
           <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
@@ -71,7 +73,8 @@ export default function MetricsDashboard() {
       <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
         <h3 className="text-lg font-semibold text-white mb-4">ℹ️ About Metrics Dashboard</h3>
         <p className="text-gray-300">
-          The Metrics Dashboard aggregates telemetry from all system components, tracking request volumes, error rates, and custom application metrics.
+          The Metrics Dashboard aggregates telemetry from all system components, tracking request
+          volumes, error rates, and custom application metrics.
         </p>
       </div>
     </div>

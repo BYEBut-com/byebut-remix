@@ -1,9 +1,9 @@
 /**
  * @fileoverview Auto-generated barrel file
- * 
+ *
  * Este archivo es generado automáticamente por generate-barrels.ts
  * NO EDITAR MANUALMENTE - Los cambios serán sobrescritos
- * 
+ *
  * Para agregar nuevas exportaciones:
  * 1. Crea el archivo en esta carpeta
  * 2. Ejecuta: npx tsx scripts/auto-organization/generate-barrels.ts <directory>
@@ -14,7 +14,12 @@ export { default as DashboardCard } from './DashboardCard';
 export { default as DashboardButton } from './DashboardButton';
 export { default as DashboardForm, FormField } from './DashboardForm';
 export { default as DashboardTable } from './DashboardTable';
-export { default as LoadingSkeleton, CardSkeleton, TableRowSkeleton, TextSkeleton } from './LoadingSkeleton';
+export {
+  default as LoadingSkeleton,
+  CardSkeleton,
+  TableRowSkeleton,
+  TextSkeleton,
+} from './LoadingSkeleton';
 export { default as ErrorAlert } from './ErrorAlert';
 export { default as ErrorBoundary } from './ErrorBoundary';
 export { default as AllDashboard } from './AllDashboard';

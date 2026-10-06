@@ -7,7 +7,7 @@
  */
 export function sanitizeInput(input: string): string {
   if (!input) return '';
-  
+
   // Remove potentially dangerous characters
   return input
     .replace(/[<>]/g, '') // Remove < and >
@@ -43,45 +43,53 @@ export function validateEmail(email: string): boolean {
  * Validate password strength
  * Relaxed requirements for better UX while maintaining security
  */
-export function validatePassword(password: string): { 
-  valid: boolean; 
+export function validatePassword(password: string): {
+  valid: boolean;
   strength: 'weak' | 'medium' | 'strong';
   errors: string[];
 } {
   const errors: string[] = [];
   let strength: 'weak' | 'medium' | 'strong' = 'weak';
-  
+
   if (password.length < 8) {
     errors.push('La contraseña debe tener al menos 8 caracteres');
   }
-  
+
   if (password.length > 128) {
     errors.push('La contraseña debe tener menos de 128 caracteres');
   }
-  
+
   // Check for common weak passwords
-  const commonPasswords = ['password', '12345678', 'qwerty', 'admin', 'letmein', '123456', 'password123'];
+  const commonPasswords = [
+    'password',
+    '12345678',
+    'qwerty',
+    'admin',
+    'letmein',
+    '123456',
+    'password123',
+  ];
   if (commonPasswords.includes(password.toLowerCase())) {
     errors.push('La contraseña es muy común');
   }
-  
+
   // Calculate strength based on complexity (but don't require all)
   let complexityScore = 0;
   if (/[A-Z]/.test(password)) complexityScore++;
   if (/[a-z]/.test(password)) complexityScore++;
   if (/[0-9]/.test(password)) complexityScore++;
   if (/[^A-Za-z0-9]/.test(password)) complexityScore++;
-  
+
   // Password is valid if it meets minimum length and isn't common
   // We encourage complexity but don't require it for basic registration
   const valid = errors.length === 0;
-  
+
   if (valid) {
     if (complexityScore >= 3) strength = 'strong';
     else if (complexityScore >= 2) strength = 'medium';
     else strength = 'weak';
   }
-  
+
   return {
     valid,
     strength,
@@ -129,25 +137,29 @@ export function escapeHtml(unsafe: string): string {
 /**
  * Validate and sanitize numeric input
  */
-export function validateNumber(input: string, min?: number, max?: number): {
+export function validateNumber(
+  input: string,
+  min?: number,
+  max?: number
+): {
   valid: boolean;
   sanitized: number | null;
 } {
   const sanitized = sanitizeInput(input);
   const num = parseFloat(sanitized);
-  
+
   if (isNaN(num)) {
     return { valid: false, sanitized: null };
   }
-  
+
   if (min !== undefined && num < min) {
     return { valid: false, sanitized: null };
   }
-  
+
   if (max !== undefined && num > max) {
     return { valid: false, sanitized: null };
   }
-  
+
   return { valid: true, sanitized: num };
 }
 
@@ -156,6 +168,6 @@ export function validateNumber(input: string, min?: number, max?: number): {
  */
 export function generateNonce(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)))
-    .map(b => b.toString(16).padStart(2, '0'))
+    .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 }

@@ -56,26 +56,35 @@ export default function FamilyChallengesPage() {
     setLoading(false);
   }, []);
 
-  const filteredChallenges = challenges.filter(c => 
+  const filteredChallenges = challenges.filter((c) =>
     filter === 'all' ? true : c.status === filter
   );
 
   const getCategoryColor = (category: string) => {
     switch (category) {
-      case 'screen_time': return 'bg-blue-100 text-blue-800';
-      case 'physical': return 'bg-green-100 text-green-800';
-      case 'educational': return 'bg-purple-100 text-purple-800';
-      case 'family': return 'bg-yellow-100 text-yellow-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'screen_time':
+        return 'bg-blue-100 text-blue-800';
+      case 'physical':
+        return 'bg-green-100 text-green-800';
+      case 'educational':
+        return 'bg-purple-100 text-purple-800';
+      case 'family':
+        return 'bg-yellow-100 text-yellow-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'active': return 'bg-green-100 text-green-800';
-      case 'completed': return 'bg-blue-100 text-blue-800';
-      case 'expired': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'active':
+        return 'bg-green-100 text-green-800';
+      case 'completed':
+        return 'bg-blue-100 text-blue-800';
+      case 'expired':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
@@ -157,17 +166,24 @@ export default function FamilyChallengesPage() {
         {/* Challenges Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredChallenges.map((challenge) => (
-            <div key={challenge.id} className="bg-white rounded-lg shadow hover:shadow-lg transition">
+            <div
+              key={challenge.id}
+              className="bg-white rounded-lg shadow hover:shadow-lg transition"
+            >
               <div className="p-6">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex-1">
-                    <span className={`inline-block px-2 py-1 rounded text-xs font-medium mb-2 ${getCategoryColor(challenge.category)}`}>
+                    <span
+                      className={`inline-block px-2 py-1 rounded text-xs font-medium mb-2 ${getCategoryColor(challenge.category)}`}
+                    >
                       {challenge.category.replace('_', ' ')}
                     </span>
                     <h3 className="text-lg font-semibold text-gray-900">{challenge.title}</h3>
                     <p className="text-sm text-gray-600 mt-1">{challenge.description}</p>
                   </div>
-                  <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${getStatusColor(challenge.status)}`}>
+                  <span
+                    className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${getStatusColor(challenge.status)}`}
+                  >
                     {challenge.status}
                   </span>
                 </div>

@@ -40,9 +40,9 @@ describe('useAuth', () => {
       vi.mocked(supabaseLib.supabase.auth.onAuthStateChange).mockReturnValue({
         data: { subscription: { unsubscribe: vi.fn() } },
       });
-      
+
       const { result } = renderHook(() => useAuth());
-      
+
       expect(result.current.loading).toBe(true);
       expect(result.current.isAuthenticated).toBe(false);
     });
@@ -52,7 +52,7 @@ describe('useAuth', () => {
         user: { id: '123', email: 'test@example.com' },
         access_token: 'token',
       };
-      
+
       vi.mocked(supabaseLib.getCurrentSession).mockResolvedValue(mockSession as any);
       vi.mocked(supabaseLib.supabase.auth.onAuthStateChange).mockReturnValue({
         data: { subscription: { unsubscribe: vi.fn() } },
@@ -91,7 +91,7 @@ describe('useAuth', () => {
         user: { id: '123', email: 'test@example.com' },
         session: { access_token: 'token' },
       };
-      
+
       vi.mocked(supabaseLib.getCurrentSession).mockResolvedValue(null);
       vi.mocked(supabaseLib.supabase.auth.onAuthStateChange).mockReturnValue({
         data: { subscription: { unsubscribe: vi.fn() } },
@@ -105,7 +105,11 @@ describe('useAuth', () => {
       });
 
       await act(async () => {
-        const response = await result.current.register('test@example.com', 'password123', 'Test User');
+        const response = await result.current.register(
+          'test@example.com',
+          'password123',
+          'Test User'
+        );
         expect(response.data).toEqual(mockData);
         expect(response.error).toBe(null);
       });
@@ -118,7 +122,7 @@ describe('useAuth', () => {
 
     it('should handle registration errors', async () => {
       const mockError = { message: 'Email already exists' };
-      
+
       vi.mocked(supabaseLib.getCurrentSession).mockResolvedValue(null);
       vi.mocked(supabaseLib.supabase.auth.onAuthStateChange).mockReturnValue({
         data: { subscription: { unsubscribe: vi.fn() } },
@@ -132,7 +136,11 @@ describe('useAuth', () => {
       });
 
       await act(async () => {
-        const response = await result.current.register('test@example.com', 'password123', 'Test User');
+        const response = await result.current.register(
+          'test@example.com',
+          'password123',
+          'Test User'
+        );
         expect(response.data).toBe(null);
         expect(response.error).toBe('Email already exists');
         expect(result.current.actionState.success).toBe(false);
@@ -150,7 +158,7 @@ describe('useAuth', () => {
         user: { id: '123', email: 'test@example.com' },
         session: { access_token: 'token' },
       };
-      
+
       vi.mocked(supabaseLib.getCurrentSession).mockResolvedValue(null);
       vi.mocked(supabaseLib.supabase.auth.onAuthStateChange).mockReturnValue({
         data: { subscription: { unsubscribe: vi.fn() } },
@@ -176,7 +184,7 @@ describe('useAuth', () => {
 
     it('should handle login errors', async () => {
       const mockError = { message: 'Invalid credentials' };
-      
+
       vi.mocked(supabaseLib.getCurrentSession).mockResolvedValue(null);
       vi.mocked(supabaseLib.supabase.auth.onAuthStateChange).mockReturnValue({
         data: { subscription: { unsubscribe: vi.fn() } },
@@ -191,7 +199,7 @@ describe('useAuth', () => {
 
       await act(async () => {
         const response = await result.current.login('test@example.com', 'wrongpassword');
-        
+
         expect(response.data).toBe(null);
         expect(response.error).toBe('Invalid credentials');
         expect(result.current.actionState.success).toBe(false);
@@ -225,7 +233,7 @@ describe('useAuth', () => {
 
     it('should handle logout errors', async () => {
       const mockError = { message: 'Logout failed' };
-      
+
       vi.mocked(supabaseLib.getCurrentSession).mockResolvedValue(null);
       vi.mocked(supabaseLib.supabase.auth.onAuthStateChange).mockReturnValue({
         data: { subscription: { unsubscribe: vi.fn() } },
@@ -240,7 +248,7 @@ describe('useAuth', () => {
 
       await act(async () => {
         const response = await result.current.logout();
-        
+
         expect(response.error).toBe('Logout failed');
         expect(result.current.actionState.success).toBe(false);
       });

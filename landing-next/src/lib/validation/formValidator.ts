@@ -22,7 +22,8 @@ export interface FormField {
 
 export class FormValidator {
   static validateField(field: FormField, fieldName: string): string | null {
-    const { value, required, type, minLength, maxLength, min, max, pattern, customValidator } = field;
+    const { value, required, type, minLength, maxLength, min, max, pattern, customValidator } =
+      field;
 
     // Required validation
     if (required && (value === null || value === undefined || value === '')) {
@@ -176,5 +177,5 @@ export const commonValidators = {
       return `La edad debe estar entre ${min} y ${max}`;
     }
     return null;
-  }
+  },
 };

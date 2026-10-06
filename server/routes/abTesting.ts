@@ -41,21 +41,23 @@ router.get(
     try {
       // First, ensure user is assigned to all active experiments
       const activeExperiments = getActiveExperiments();
-      
+
       for (const experiment of activeExperiments) {
         await assignUserToExperiment(userId, experiment.id);
       }
 
       // Get all assignments
       const assignments = await getUserAssignments(userId);
-      
+
       // Enrich with experiment details
       const enrichedAssignments = await Promise.all(
-        assignments.map(async assignment => {
+        assignments.map(async (assignment) => {
           const abTestingService = await import('../services/abTestingService.js');
-          const experiment = abTestingService.default.DEFAULT_EXPERIMENTS.find((e: any) => e.id === assignment.experimentId);
+          const experiment = abTestingService.default.DEFAULT_EXPERIMENTS.find(
+            (e: any) => e.id === assignment.experimentId
+          );
           const variant = experiment?.variants.find((v: any) => v.id === assignment.variantId);
-          
+
           return {
             experimentId: assignment.experimentId,
             variantId: assignment.variantId,
@@ -98,7 +100,7 @@ router.get(
     if (!experimentIdStr) {
       return res.status(400).json({ success: false, error: 'experimentId is required' });
     }
-    
+
     if (!userIdStr) {
       return res.status(401).json({
         success: false,
@@ -108,7 +110,7 @@ router.get(
 
     try {
       const config = await getVariantConfig(userIdStr, experimentIdStr);
-      
+
       if (!config) {
         return res.status(404).json({
           success: false,
@@ -157,7 +159,7 @@ router.post(
 
     try {
       await trackExperimentEvent(userId, experimentId, eventType, eventName, metadata);
-      
+
       res.json({
         success: true,
         message: 'Event tracked successfully',
@@ -181,15 +183,15 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     try {
       const activeExperiments = getActiveExperiments();
-      
+
       // Return only public information (no sensitive config)
-      const publicExperiments = activeExperiments.map(exp => ({
+      const publicExperiments = activeExperiments.map((exp) => ({
         id: exp.id,
         name: exp.name,
         description: exp.description,
         type: exp.type,
         targetMetric: exp.targetMetric,
-        variants: exp.variants.map(v => ({
+        variants: exp.variants.map((v) => ({
           id: v.id,
           name: v.name,
           description: v.description,

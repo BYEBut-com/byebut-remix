@@ -42,7 +42,7 @@ async function generateReportHash(data: Partial<ESGReportData>): Promise<string>
     const msgBuffer = new TextEncoder().encode(content);
     const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
   }
 
   // Fallback determinístico si crypto no está disponible
@@ -139,10 +139,7 @@ export function ESGReportButton({
   // Estado: listo para descargar
   if (reportData) {
     return (
-      <PDFDownloadLink
-        document={<ESGReportDocument data={reportData} />}
-        fileName={fileName}
-      >
+      <PDFDownloadLink document={<ESGReportDocument data={reportData} />} fileName={fileName}>
         {({ loading, error }) => {
           if (error) {
             return (
@@ -158,7 +155,11 @@ export function ESGReportButton({
           }
           if (loading) {
             return (
-              <button className={`esg-btn esg-btn--loading ${className}`} disabled id="esg-report-generating-btn">
+              <button
+                className={`esg-btn esg-btn--loading ${className}`}
+                disabled
+                id="esg-report-generating-btn"
+              >
                 <Loader2 size={16} className="esg-spin" />
                 <span>Generando PDF...</span>
               </button>
@@ -178,7 +179,11 @@ export function ESGReportButton({
   // Estado: preparando datos
   if (isPreparing) {
     return (
-      <button className={`esg-btn esg-btn--loading ${className}`} disabled id="esg-report-preparing-btn">
+      <button
+        className={`esg-btn esg-btn--loading ${className}`}
+        disabled
+        id="esg-report-preparing-btn"
+      >
         <Loader2 size={16} className="esg-spin" />
         <span>Preparando reporte...</span>
       </button>

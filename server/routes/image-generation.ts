@@ -1,6 +1,6 @@
 /**
  * Image Generation Routes (VideoCreator)
- * 
+ *
  * Endpoints:
  * - POST   /api/v1/video/image/generate - Generate marketing image
  * - GET    /api/v1/video/image/:id     - Fetch generated image
@@ -26,12 +26,18 @@ const ImageGenerationRequestSchema = z.object({
   prompt: z.string().min(1).max(4000),
   format: z.enum(['square', 'portrait', 'landscape', 'story']).default('square'),
   quality: z.enum(['standard', 'hd']).default('standard'),
-  style_preset: z.enum(['natural', 'vivid', 'dramatic', 'cinematic', 'marketing']).default('marketing'),
-  brand_constraints: z.object({
-    brand_colors: z.array(z.string()).optional(),
-    logo_placement: z.enum(['none', 'top-left', 'top-right', 'bottom-left', 'bottom-right']).optional(),
-    text_overlay: z.string().optional(),
-  }).optional(),
+  style_preset: z
+    .enum(['natural', 'vivid', 'dramatic', 'cinematic', 'marketing'])
+    .default('marketing'),
+  brand_constraints: z
+    .object({
+      brand_colors: z.array(z.string()).optional(),
+      logo_placement: z
+        .enum(['none', 'top-left', 'top-right', 'bottom-left', 'bottom-right'])
+        .optional(),
+      text_overlay: z.string().optional(),
+    })
+    .optional(),
   provider: z.enum(['openai', 'auto']).default('auto'),
 });
 
@@ -51,14 +57,16 @@ const ImageResponseSchema = z.object({
   style_preset: z.string(),
   provider: z.string(),
   storage_url: z.string().url().nullable(),
-  metadata: z.object({
-    width: z.number().optional(),
-    height: z.number().optional(),
-    resolution: z.string().optional(),
-    aspect_ratio: z.string().optional(),
-    cost_usd: z.number().optional(),
-    generation_time_ms: z.number().optional(),
-  }).optional(),
+  metadata: z
+    .object({
+      width: z.number().optional(),
+      height: z.number().optional(),
+      resolution: z.string().optional(),
+      aspect_ratio: z.string().optional(),
+      cost_usd: z.number().optional(),
+      generation_time_ms: z.number().optional(),
+    })
+    .optional(),
   status: z.enum(['pending', 'completed', 'failed']),
   created_at: z.string(),
   updated_at: z.string(),
@@ -77,7 +85,7 @@ const verifyAuth = (req: Request, res: Response, next: NextFunction) => {
     }
     return res.status(401).json({ error: 'Missing authorization header' });
   }
-  
+
   // In production, decode JWT and extract user_id
   // For now, we'll rely on Supabase middleware upstream
   next();
@@ -99,7 +107,7 @@ router.get('/health', async (_req: Request, res: Response) => {
     // Check Rust sidecar health
     const rustHealth = await rustBridge.healthCheck();
     const rustOk = rustHealth.status === 'healthy';
-    
+
     // Check database (optional, report status even if DB fails)
     let dbStatus = 'unknown';
     try {
@@ -115,7 +123,7 @@ router.get('/health', async (_req: Request, res: Response) => {
       logger.warn('Database health check failed', { error: dbError });
     }
 
-    res.json({ 
+    res.json({
       status: rustOk ? 'ok' : 'degraded',
       service: 'image-generation',
       rust_sidecar: rustOk ? 'ok' : 'unavailable',
@@ -123,10 +131,10 @@ router.get('/health', async (_req: Request, res: Response) => {
     });
   } catch (error) {
     logger.error('Image generation health check failed:', error);
-    res.status(503).json({ 
-      status: 'unavailable', 
+    res.status(503).json({
+      status: 'unavailable',
       service: 'image-generation',
-      error: 'Service health check failed' 
+      error: 'Service health check failed',
     });
   }
 });
@@ -148,19 +156,22 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     // Call Rust sidecar for image generation (with graceful fallback in dev)
     let result: any;
     try {
-      const rustResponse = await fetch(`${process.env.RUST_SIDECAR_URL || 'http://localhost:8080'}/api/v1/media/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt: validatedData.prompt,
-          format: validatedData.format,
-          quality: validatedData.quality,
-          style_preset: validatedData.style_preset,
-          brand_constraints: validatedData.brand_constraints,
-          provider: validatedData.provider,
-        }),
-        signal: AbortSignal.timeout(10000), // 10s timeout
-      });
+      const rustResponse = await fetch(
+        `${process.env.RUST_SIDECAR_URL || 'http://localhost:8080'}/api/v1/media/generate`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: validatedData.prompt,
+            format: validatedData.format,
+            quality: validatedData.quality,
+            style_preset: validatedData.style_preset,
+            brand_constraints: validatedData.brand_constraints,
+            provider: validatedData.provider,
+          }),
+          signal: AbortSignal.timeout(10000), // 10s timeout
+        }
+      );
 
       if (!rustResponse.ok) {
         throw new Error(`Rust sidecar responded with ${rustResponse.status}`);
@@ -169,11 +180,19 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     } catch (rustError) {
       // Rust sidecar unavailable — return a real AI image via Flux in dev
       if (process.env.NODE_ENV === 'development') {
-        logger.warn('[ImageGen] Rust sidecar unreachable, using real AI image fallback', { error: rustError });
+        logger.warn('[ImageGen] Rust sidecar unreachable, using real AI image fallback', {
+          error: rustError,
+        });
         result = {
           storage_url: `https://image.pollinations.ai/prompt/${encodeURIComponent(validatedData.prompt)}?width=1024&height=1024&nologo=true&model=flux`,
           provider: 'Flux-AI',
-          metadata: { width: 1024, height: 1024, resolution: '1024x1024', cost_usd: 0, generation_time_ms: 0 },
+          metadata: {
+            width: 1024,
+            height: 1024,
+            resolution: '1024x1024',
+            cost_usd: 0,
+            generation_time_ms: 0,
+          },
         };
       } else {
         logger.error('[ImageGen] Rust sidecar image generation failed:', rustError);
@@ -183,7 +202,11 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
 
     // Si Rust sidecar devolvió la simulación de bytes inválidos (data:image/png...)
     // o no hay storage_url, proveer la imagen generada por IA real (Flux) para visualización inmediata en el navegador
-    if (!result?.storage_url || (typeof result.storage_url === 'string' && result.storage_url.startsWith('data:image/png;base64'))) {
+    if (
+      !result?.storage_url ||
+      (typeof result.storage_url === 'string' &&
+        result.storage_url.startsWith('data:image/png;base64'))
+    ) {
       result.storage_url = `https://image.pollinations.ai/prompt/${encodeURIComponent(validatedData.prompt)}?width=1024&height=1024&nologo=true&model=flux`;
       result.provider = 'Flux-AI';
     }
@@ -224,7 +247,7 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     } catch (dbError) {
       // If database fails, still return the generated image
       logger.warn('Database unavailable, returning image without persistence', { error: dbError });
-      
+
       const image = {
         id: uuidv4(),
         user_id: userId,
@@ -321,7 +344,7 @@ router.get('/', verifyAuth, async (req: Request, res: Response) => {
       params.push(validatedQuery.limit, validatedQuery.offset);
 
       const result = await client.query(query, params);
-      const images = result.rows.map(img => ImageResponseSchema.parse(img));
+      const images = result.rows.map((img) => ImageResponseSchema.parse(img));
 
       res.json({
         data: images,

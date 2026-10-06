@@ -1,5 +1,4 @@
 //! Curfew Autonomous Agent
-#![allow(deprecated)]
 //!
 //! Evaluates schedule rules, screen-time violations, and generates empathetic
 //! curfew lock decisions or grace-period extensions without cloud dependence.
@@ -12,12 +11,12 @@ use crate::swarm::types::{
     SwarmMessage, SwarmMessagePayload,
 };
 use crate::swarm::database::CurfewDatabase;
-use crate::modules::curfew_engine::{CurfewEngine, CurfewStatus};
+use crate::modules::wellness_engine::{CurfewEngine, CurfewStatus};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
-use tracing::{info, warn, error};
+use tracing::{info, warn};
 use chrono::Utc;
 
 pub struct CurfewAgent {
@@ -122,8 +121,8 @@ impl CurfewAgent {
             }
             CurfewStatus::Transitioning { transition_type, transition_time } => {
                 let transition_text = match transition_type {
-                    crate::modules::curfew_engine::TransitionType::Starting => "iniciando",
-                    crate::modules::curfew_engine::TransitionType::Ending => "finalizando",
+                    crate::modules::wellness_engine::TransitionType::Starting => "iniciando",
+                    crate::modules::wellness_engine::TransitionType::Ending => "finalizando",
                 };
 
                 DecisionExplanation {
@@ -229,20 +228,19 @@ impl SwarmAgent for CurfewAgent {
                     };
 
                     let current_time = Utc::now();
-                    
+
                     if let Some(config) = curfew_config {
                         // Use CurfewEngine to validate curfew status
-                        match self.engine.validate_curfew(&config, current_time) {
-                            Ok(curfew_status) => {
-                                let should_lock = matches!(curfew_status, CurfewStatus::Active { .. });
-                                
-                                if should_lock {
-                                    let action = format!("LOCK_DEVICE: {}", requested_action);
-                                    let is_strict = config.strict_mode;
-                                    let explanation = self.generate_explanation(
-                                        user_id,
-                                        device_id,
-                                        requested_action,
+                        let curfew_status = self.engine.validate_curfew(&config, current_time);
+                        let should_lock = matches!(curfew_status, CurfewStatus::Active { .. });
+
+                        if should_lock {
+                            let action = format!("LOCK_DEVICE: {}", requested_action);
+                            let is_strict = config.strict_mode;
+                            let explanation = self.generate_explanation(
+                                user_id,
+                                device_id,
+                                requested_action,
                                         &curfew_status,
                                         is_strict,
                                     );
@@ -274,14 +272,6 @@ impl SwarmAgent for CurfewAgent {
                                     info!("Curfew not active for device {} (user {}), no lock applied", device_id, user_id);
                                     None
                                 }
-                            }
-                            Err(e) => {
-                                error!("CurfewEngine validation error: {}", e);
-                                // Fallback: don't lock on engine error
-                                warn!("CurfewEngine error, skipping lock for safety");
-                                None
-                            }
-                        }
                     } else {
                         // No curfew config found, no lock applied
                         info!("No curfew config available, no lock applied for device {}", device_id);

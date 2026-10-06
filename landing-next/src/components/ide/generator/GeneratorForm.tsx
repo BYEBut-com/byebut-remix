@@ -38,11 +38,16 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
       'device_management',
       'activity_reports',
     ],
-    co2: ['co2_calculator', 'energy_tracking', 'esg_certificates', 'impact_reports', 'carbon_credits'],
+    co2: [
+      'co2_calculator',
+      'energy_tracking',
+      'esg_certificates',
+      'impact_reports',
+      'carbon_credits',
+    ],
   };
 
-  const regions =
-    template === 'co2' ? ['ES', 'US', 'EU', 'global'] : ['global', 'custom'];
+  const regions = template === 'co2' ? ['ES', 'US', 'EU', 'global'] : ['global', 'custom'];
 
   const handleFeatureToggle = (feature: string) => {
     setFormData((prev) => ({
@@ -77,11 +82,7 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
     <div className="max-w-2xl mx-auto bg-white rounded-lg shadow-lg p-8">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold">Customize Your App</h2>
-        <button
-          onClick={onBack}
-          className="text-gray-600 hover:text-gray-900"
-          disabled={loading}
-        >
+        <button onClick={onBack} className="text-gray-600 hover:text-gray-900" disabled={loading}>
           ← Back
         </button>
       </div>
@@ -95,18 +96,14 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* App Name */}
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">
-            App Name *
-          </label>
+          <label className="block text-sm font-semibold text-gray-700 mb-2">App Name *</label>
           <input
             id="generator-app-name"
             name="generator-app-name"
             type="text"
             placeholder="e.g., My Wellness App"
             value={formData.app_name}
-            onChange={(e) =>
-              setFormData({ ...formData, app_name: e.target.value })
-            }
+            onChange={(e) => setFormData({ ...formData, app_name: e.target.value })}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
             disabled={loading}
           />
@@ -114,15 +111,11 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
 
         {/* Description */}
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">
-            Description *
-          </label>
+          <label className="block text-sm font-semibold text-gray-700 mb-2">Description *</label>
           <textarea
             placeholder="Describe your app's purpose and goals"
             value={formData.description}
-            onChange={(e) =>
-              setFormData({ ...formData, description: e.target.value })
-            }
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             rows={4}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
             disabled={loading}
@@ -132,14 +125,10 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
         {/* Region */}
         {template === 'co2' && (
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Region
-            </label>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Region</label>
             <select
               value={formData.region}
-              onChange={(e) =>
-                setFormData({ ...formData, region: e.target.value })
-              }
+              onChange={(e) => setFormData({ ...formData, region: e.target.value })}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
               disabled={loading}
             >
@@ -157,9 +146,7 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
 
         {/* Features */}
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-3">
-            Features
-          </label>
+          <label className="block text-sm font-semibold text-gray-700 mb-3">Features</label>
           <div className="space-y-2">
             {featuresByTemplate[template]?.map((feature) => (
               <label key={feature} className="flex items-center">
@@ -181,9 +168,7 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
         {/* Colors */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Primary Color
-            </label>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Primary Color</label>
             <div className="flex items-center space-x-2">
               <input
                 type="color"
@@ -200,9 +185,7 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
                 className="w-16 h-10 rounded cursor-pointer"
                 disabled={loading}
               />
-              <span className="text-sm text-gray-600">
-                {formData.customization.primary_color}
-              </span>
+              <span className="text-sm text-gray-600">{formData.customization.primary_color}</span>
             </div>
           </div>
 

@@ -1,18 +1,18 @@
 'use client';
 
-import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { CheckCircle, Loader2 } from "lucide-react";
-import Link from "next/link";
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { CheckCircle, Loader2 } from 'lucide-react';
+import Link from 'next/link';
 
 export default function SuccessContent() {
   const searchParams = useSearchParams();
-  const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
-  const sessionId = searchParams.get("session_id");
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
+  const sessionId = searchParams.get('session_id');
 
   useEffect(() => {
     if (!sessionId) {
-      setStatus("error");
+      setStatus('error');
       return;
     }
 
@@ -21,30 +21,28 @@ export default function SuccessContent() {
       .then((res) => res.json())
       .then((data) => {
         if (data.success) {
-          setStatus("success");
+          setStatus('success');
         } else {
-          setStatus("error");
+          setStatus('error');
         }
       })
-      .catch(() => setStatus("error"));
+      .catch(() => setStatus('error'));
   }, [sessionId]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-50 to-orange-50">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8 text-center">
-        {status === "loading" && (
+        {status === 'loading' && (
           <>
             <Loader2 className="w-16 h-16 animate-spin text-orange-500 mx-auto mb-4" />
             <h1 className="text-2xl font-bold text-gray-800 mb-2">Verificando pago...</h1>
           </>
         )}
 
-        {status === "success" && (
+        {status === 'success' && (
           <>
             <CheckCircle className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
-            <h1 className="text-3xl font-bold text-gray-800 mb-4">
-              ¡Pago confirmado!
-            </h1>
+            <h1 className="text-3xl font-bold text-gray-800 mb-4">¡Pago confirmado!</h1>
             <p className="text-gray-600 mb-6">
               Tu suscripción está activa. Recibirás un email de confirmación en breve.
             </p>
@@ -57,14 +55,12 @@ export default function SuccessContent() {
           </>
         )}
 
-        {status === "error" && (
+        {status === 'error' && (
           <>
             <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <span className="text-red-600 text-3xl">✕</span>
             </div>
-            <h1 className="text-2xl font-bold text-gray-800 mb-4">
-              Error en la verificación
-            </h1>
+            <h1 className="text-2xl font-bold text-gray-800 mb-4">Error en la verificación</h1>
             <p className="text-gray-600 mb-6">
               No pudimos verificar tu pago. Si fuiste cobrado, contacta a soporte.
             </p>

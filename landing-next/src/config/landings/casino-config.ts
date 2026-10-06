@@ -1,4 +1,12 @@
-type Segment = 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office';
+type Segment =
+  | 'families'
+  | 'schools'
+  | 'enterprise'
+  | 'government'
+  | 'healthcare'
+  | 'casino'
+  | 'retail'
+  | 'office';
 
 export const casinoConfig = {
   segment: 'casino' as Segment,
@@ -40,26 +48,22 @@ export const casinoConfig = {
       {
         icon: '⚡',
         title: 'Eco-Dimming Adaptativo',
-        description:
-          'Ajuste automático de brillo basado en luz ambiental y tráfico de clientes',
+        description: 'Ajuste automático de brillo basado en luz ambiental y tráfico de clientes',
       },
       {
         icon: '📊',
         title: 'Monitoreo Energético',
-        description:
-          'Métricas en tiempo real de consumo energético por display y por zona',
+        description: 'Métricas en tiempo real de consumo energético por display y por zona',
       },
       {
         icon: '🌱',
         title: 'Carbon Tracking',
-        description:
-          'Cálculo automático de huella de carbono para reportes ESG',
+        description: 'Cálculo automático de huella de carbono para reportes ESG',
       },
       {
         icon: '💰',
         title: 'Ahorro Garantizado',
-        description:
-          'Reducción de 30-40% en costos energéticos de displays',
+        description: 'Reducción de 30-40% en costos energéticos de displays',
       },
     ],
   },
@@ -94,8 +98,7 @@ export const casinoConfig = {
       const daysPerYear = 365;
       const energySavingsPercent = 0.35; // 35% ahorro
 
-      const totalKwhPerYear =
-        (displays * wattsPerDisplay * hoursPerDay * daysPerYear) / 1000;
+      const totalKwhPerYear = (displays * wattsPerDisplay * hoursPerDay * daysPerYear) / 1000;
       const energySavingsKwh = totalKwhPerYear * energySavingsPercent;
       const costSavings = energySavingsKwh * costPerKwh;
       const co2SavingsKg = energySavingsKwh * 0.5; // 0.5 kg CO2 por kWh
@@ -141,12 +144,7 @@ export const casinoConfig = {
         name: 'Plan Large Casino',
         description: 'Enterprise pricing para casinos grandes',
         price: 'Custom',
-        features: [
-          'Todo en Medium',
-          'Multi-sitio deployment',
-          'API access',
-          'SLA garantizado',
-        ],
+        features: ['Todo en Medium', 'Multi-sitio deployment', 'API access', 'SLA garantizado'],
         ctaText: 'Solicitar Cotización',
         ctaLink: '/contact?type=casino&plan=large',
       },

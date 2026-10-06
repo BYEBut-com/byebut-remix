@@ -18,7 +18,7 @@ interface UseRustSidecarOptions<T> {
 
 /**
  * Hook para manejar llamadas al Rust Sidecar con fallback UI states
- * 
+ *
  * Proporciona:
  * - Estado de loading/error/data
  * - Retry automático con límite
@@ -30,7 +30,7 @@ export function useRustSidecar<T = unknown>(
   options: UseRustSidecarOptions<T> = {}
 ): UseRustSidecarResult<T> {
   const { onSuccess, onError, fallbackData } = options;
-  
+
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,28 +40,28 @@ export function useRustSidecar<T = unknown>(
   const execute = useCallback(async () => {
     setLoading(true);
     setError(null);
-    
+
     try {
       const result = await asyncFunction();
       setData(result);
       setRetryCount(0);
-      
+
       if (onSuccess) {
         onSuccess(result);
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error desconocido';
       setError(errorMessage);
-      
+
       if (onError) {
         onError(errorMessage);
       }
-      
+
       // Si hay fallback data, usarlo
       if (fallbackData) {
         setData(fallbackData);
       }
-      
+
       console.error('[useRustSidecar] Error:', err);
     } finally {
       setLoading(false);
@@ -70,7 +70,7 @@ export function useRustSidecar<T = unknown>(
 
   const retry = useCallback(() => {
     if (retryCount < maxRetries) {
-      setRetryCount(prev => prev + 1);
+      setRetryCount((prev) => prev + 1);
       execute();
     }
   }, [retryCount, maxRetries, execute]);
@@ -92,11 +92,11 @@ export function useRustSidecarSimple<T = unknown>(
   options: UseRustSidecarOptions<T> = {}
 ) {
   const result = useRustSidecar(asyncFunction, options);
-  
+
   // Auto-execute on mount
   React.useEffect(() => {
     result.execute();
   }, []);
-  
+
   return result;
 }

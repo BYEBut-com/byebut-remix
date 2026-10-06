@@ -158,9 +158,8 @@ describe('DRP Dashboard Preservation', () => {
 
     // Use the real useDRPStatus by restoring its actual implementation
     // The drp-client is still mocked (getStatus won't hit the network)
-    const actualModule = await vi.importActual<typeof import('@/hooks/useDRPStatus')>(
-      '@/hooks/useDRPStatus',
-    );
+    const actualModule =
+      await vi.importActual<typeof import('@/hooks/useDRPStatus')>('@/hooks/useDRPStatus');
     mockUseDRPStatus.mockImplementation(actualModule.useDRPStatus);
 
     const { unmount } = render(React.createElement(DRPStatusPanel));

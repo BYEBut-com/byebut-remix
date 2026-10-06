@@ -133,7 +133,8 @@ export default function FullStackPanel() {
             Full Stack Orchestrator
           </h1>
           <p className="text-gray-400 mt-2">
-            La generación y ejecución de pruebas aún no están implementadas; el servicio informa el estado real sin simular resultados.
+            La generación y ejecución de pruebas aún no están implementadas; el servicio informa el
+            estado real sin simular resultados.
           </p>
         </div>
 
@@ -220,15 +221,22 @@ export default function FullStackPanel() {
           <div className="bg-gray-800 rounded-lg border border-gray-700 p-6">
             <div className="flex justify-between items-center mb-6">
               <div>
-                <h2 className="text-xl font-bold text-gray-200">Execution: {execution.execution_id.slice(0, 8)}</h2>
+                <h2 className="text-xl font-bold text-gray-200">
+                  Execution: {execution.execution_id.slice(0, 8)}
+                </h2>
                 <p className="text-sm text-gray-400 mt-1">{execution.goal}</p>
               </div>
-              <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                execution.status === 'Completed' ? 'bg-green-900 text-green-100' :
-                execution.status === 'Running' ? 'bg-blue-900 text-blue-100' :
-                execution.status === 'Failed' ? 'bg-red-900 text-red-100' :
-                'bg-gray-700 text-gray-300'
-              }`}>
+              <span
+                className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                  execution.status === 'Completed'
+                    ? 'bg-green-900 text-green-100'
+                    : execution.status === 'Running'
+                      ? 'bg-blue-900 text-blue-100'
+                      : execution.status === 'Failed'
+                        ? 'bg-red-900 text-red-100'
+                        : 'bg-gray-700 text-gray-300'
+                }`}
+              >
                 {execution.status}
               </span>
             </div>
@@ -240,7 +248,9 @@ export default function FullStackPanel() {
                   key={step.step_id}
                   className="flex items-center gap-4 p-4 bg-gray-900 rounded-lg border border-gray-700"
                 >
-                  <span className={`inline-flex items-center justify-center w-8 h-8 rounded-full ${getStepStatusColor(step.status)}`}>
+                  <span
+                    className={`inline-flex items-center justify-center w-8 h-8 rounded-full ${getStepStatusColor(step.status)}`}
+                  >
                     {getStepStatusIcon(step.status)}
                   </span>
                   <div className="flex-1">
@@ -249,9 +259,7 @@ export default function FullStackPanel() {
                       <div className="text-sm text-gray-400">{step.duration_ms}ms</div>
                     )}
                   </div>
-                  {step.error && (
-                    <div className="text-sm text-red-400">{step.error}</div>
-                  )}
+                  {step.error && <div className="text-sm text-red-400">{step.error}</div>}
                 </div>
               ))}
             </div>
@@ -266,19 +274,27 @@ export default function FullStackPanel() {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                   <div>
                     <div className="text-green-200">Files Generated</div>
-                    <div className="text-2xl font-bold text-green-100">{execution.final_output.files_generated}</div>
+                    <div className="text-2xl font-bold text-green-100">
+                      {execution.final_output.files_generated}
+                    </div>
                   </div>
                   <div>
                     <div className="text-green-200">Tests Generated</div>
-                    <div className="text-2xl font-bold text-green-100">{execution.final_output.tests_generated}</div>
+                    <div className="text-2xl font-bold text-green-100">
+                      {execution.final_output.tests_generated}
+                    </div>
                   </div>
                   <div>
                     <div className="text-green-200">Tests Passed</div>
-                    <div className="text-2xl font-bold text-green-100">{execution.final_output.tests_passed}</div>
+                    <div className="text-2xl font-bold text-green-100">
+                      {execution.final_output.tests_passed}
+                    </div>
                   </div>
                   <div>
                     <div className="text-green-200">Debt Score</div>
-                    <div className="text-2xl font-bold text-green-100">{execution.final_output.debt_score.toFixed(0)}</div>
+                    <div className="text-2xl font-bold text-green-100">
+                      {execution.final_output.debt_score.toFixed(0)}
+                    </div>
                   </div>
                 </div>
                 <button className="mt-4 bg-green-700 hover:bg-green-600 text-white px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2">

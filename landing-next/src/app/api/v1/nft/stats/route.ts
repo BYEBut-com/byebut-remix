@@ -33,7 +33,8 @@ export async function GET() {
 
         if (sessions && sessions.length > 0) {
           totalSessionCount = count || sessions.length;
-          totalMinutes = sessions.reduce((s: number, r: any) => s + (r.duration_seconds || 0), 0) / 60;
+          totalMinutes =
+            sessions.reduce((s: number, r: any) => s + (r.duration_seconds || 0), 0) / 60;
           totalWh = sessions.reduce((s: number, r: any) => s + (r.energy_saved_wh || 0), 0);
           totalCo2Grams = sessions.reduce((s: number, r: any) => s + (r.co2_grams_saved || 0), 0);
         }
@@ -60,15 +61,22 @@ export async function GET() {
 
     // Calculate CO₂ avoided (IEA factor)
     const baseHours = totalMinutes > 0 ? totalMinutes / 60 : 12480;
-    const co2FromSessions = totalMinutes > 0
-      ? (totalWh / 1000) * IEA_CO2_PER_KWH + totalCo2Grams / 1000
-      : 934.3; // demo baseline
+    const co2FromSessions =
+      totalMinutes > 0 ? (totalWh / 1000) * IEA_CO2_PER_KWH + totalCo2Grams / 1000 : 934.3; // demo baseline
 
     const co2AvoidedKg = Number(co2FromSessions.toFixed(2));
     const equivalentTrees = Math.floor(co2AvoidedKg / 21.77);
-    const minersMinted = mintedCount > 0 ? mintedCount : (totalSessionCount > 0 ? Math.max(Math.floor(totalSessionCount / 15), 1) : 142);
-    const volumeUSD = totalVolumeUSD > 0 ? totalVolumeUSD : Number((co2AvoidedKg * 5 * 2.5).toFixed(2));
-    const dailyAvgYieldUSD = Number((co2AvoidedKg * 0.0015 * 0.5 / Math.max(minersMinted, 1)).toFixed(4));
+    const minersMinted =
+      mintedCount > 0
+        ? mintedCount
+        : totalSessionCount > 0
+          ? Math.max(Math.floor(totalSessionCount / 15), 1)
+          : 142;
+    const volumeUSD =
+      totalVolumeUSD > 0 ? totalVolumeUSD : Number((co2AvoidedKg * 5 * 2.5).toFixed(2));
+    const dailyAvgYieldUSD = Number(
+      ((co2AvoidedKg * 0.0015 * 0.5) / Math.max(minersMinted, 1)).toFixed(4)
+    );
 
     return NextResponse.json({
       success: true,
@@ -80,7 +88,10 @@ export async function GET() {
         equivalentTreesPlanted: equivalentTrees,
         hoursDisconnectedTotal: Math.round(baseHours),
         verifiedOnChainCount: mintedCount,
-        avgDailyHoursPerUser: totalSessionCount > 0 ? Number((baseHours / Math.max(activeDevices, 1) / 30).toFixed(1)) : 4.8,
+        avgDailyHoursPerUser:
+          totalSessionCount > 0
+            ? Number((baseHours / Math.max(activeDevices, 1) / 30).toFixed(1))
+            : 4.8,
         activeDevicesTracked: activeDevices > 0 ? activeDevices : 310,
         totalSessionsRecorded: totalSessionCount,
         protocolFeeRevenueUSD: Number((volumeUSD * 0.05).toFixed(2)),
@@ -88,9 +99,11 @@ export async function GET() {
         lastTelemetrySync: new Date().toISOString(),
       },
     });
-
   } catch (error) {
     console.error('[NFT Stats] Error:', error);
-    return NextResponse.json({ success: false, error: 'Error fetching NFT stats' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error fetching NFT stats' },
+      { status: 500 }
+    );
   }
 }

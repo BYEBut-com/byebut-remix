@@ -26,7 +26,9 @@ interface Organization {
 }
 
 export default function PartnersPage() {
-  const [activeTab, setActiveTab] = useState<'overview' | 'api-keys' | 'branding' | 'analytics'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'api-keys' | 'branding' | 'analytics'>(
+    'overview'
+  );
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [loading, setLoading] = useState(true);
@@ -211,7 +213,15 @@ function StatCard({ title, value, change }: { title: string; value: string; chan
   );
 }
 
-function Step({ number, title, description }: { number: number; title: string; description: string }) {
+function Step({
+  number,
+  title,
+  description,
+}: {
+  number: number;
+  title: string;
+  description: string;
+}) {
   return (
     <div className="flex items-start space-x-4">
       <div className="flex-shrink-0 w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-semibold">
@@ -299,8 +309,8 @@ function ApiKeysTab({
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
         <h3 className="text-sm font-medium text-blue-900 mb-2">Security Note</h3>
         <p className="text-sm text-blue-700">
-          API keys are sensitive credentials. Never share them publicly or commit them to version control.
-          Rotate your keys regularly for best security practices.
+          API keys are sensitive credentials. Never share them publicly or commit them to version
+          control. Rotate your keys regularly for best security practices.
         </p>
       </div>
     </div>
@@ -409,9 +419,15 @@ function AnalyticsTab() {
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Endpoint</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Calls</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Avg Latency</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                Endpoint
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                Calls
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                Avg Latency
+              </th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">

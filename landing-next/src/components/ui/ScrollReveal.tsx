@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from 'react';
 
 interface ScrollRevealProps {
   children: ReactNode;
-  direction?: "up" | "left" | "right" | "scale";
+  direction?: 'up' | 'left' | 'right' | 'scale';
   delay?: number;
   threshold?: number;
   className?: string;
@@ -12,10 +12,10 @@ interface ScrollRevealProps {
 
 export function ScrollReveal({
   children,
-  direction = "up",
+  direction = 'up',
   delay = 0,
   threshold = 0.15,
-  className = "",
+  className = '',
 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -27,22 +27,22 @@ export function ScrollReveal({
       ([entry]) => {
         if (entry.isIntersecting) {
           setTimeout(() => {
-            el.classList.add("revealed");
+            el.classList.add('revealed');
           }, delay);
           observer.unobserve(el);
         }
       },
-      { threshold, rootMargin: "0px 0px -100px 0px" }
+      { threshold, rootMargin: '0px 0px -100px 0px' }
     );
 
     // Check if element is already in view on mount
     const initialCheck = () => {
       const rect = el.getBoundingClientRect();
       const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
-      
+
       if (isVisible) {
         setTimeout(() => {
-          el.classList.add("revealed");
+          el.classList.add('revealed');
         }, delay);
         observer.unobserve(el);
       }
@@ -50,17 +50,17 @@ export function ScrollReveal({
 
     // Initial check
     initialCheck();
-    
+
     // Also observe for scroll events
     observer.observe(el);
     return () => observer.disconnect();
   }, [delay, threshold]);
 
   const directionClass = {
-    up: "reveal-up",
-    left: "reveal-left",
-    right: "reveal-right",
-    scale: "reveal-scale",
+    up: 'reveal-up',
+    left: 'reveal-left',
+    right: 'reveal-right',
+    scale: 'reveal-scale',
   }[direction];
 
   return (

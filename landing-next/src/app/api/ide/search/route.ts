@@ -22,7 +22,7 @@ const IGNORED_DIRS = new Set([
   'dist-valuation',
   'htmlcov',
   'playwright-report',
-  '.local-runtime'
+  '.local-runtime',
 ]);
 
 interface SearchResult {
@@ -31,7 +31,13 @@ interface SearchResult {
   snippet?: string;
 }
 
-function searchRecursive(dir: string, repoRoot: string, query: string, results: SearchResult[], maxResults = 30) {
+function searchRecursive(
+  dir: string,
+  repoRoot: string,
+  query: string,
+  results: SearchResult[],
+  maxResults = 30
+) {
   if (results.length >= maxResults) return;
 
   try {
@@ -51,7 +57,7 @@ function searchRecursive(dir: string, repoRoot: string, query: string, results: 
         if (entry.name.toLowerCase().includes(query.toLowerCase())) {
           results.push({
             file: relativePath,
-            snippet: `Archivo coincidente: ${entry.name}`
+            snippet: `Archivo coincidente: ${entry.name}`,
           });
         } else {
           // If small text file, search content
@@ -65,7 +71,7 @@ function searchRecursive(dir: string, repoRoot: string, query: string, results: 
                   results.push({
                     file: relativePath,
                     line: i + 1,
-                    snippet: lines[i].trim().slice(0, 150)
+                    snippet: lines[i].trim().slice(0, 150),
                   });
                   if (results.length >= maxResults) break;
                 }
@@ -86,7 +92,7 @@ export async function GET(request: NextRequest) {
   try {
     const access = await authorizeIDEAccess(
       request.headers,
-      (await cookies()).get('byebut_session')?.value,
+      (await cookies()).get('byebut_session')?.value
     );
     if (!access.allowed) {
       return NextResponse.json({ error: 'Autenticación requerida' }, { status: access.status });

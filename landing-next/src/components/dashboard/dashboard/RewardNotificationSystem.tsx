@@ -1,6 +1,6 @@
 /**
  * RewardNotificationSystem for Real-time Gamification Notifications
- * 
+ *
  * Real-time notification system for gamification events:
  * - XP gains and level ups
  * - Coin rewards
@@ -15,7 +15,14 @@ import { Bell, Sparkles, Coins, Award, Gift, X, CheckCircle, AlertCircle } from 
 
 interface Notification {
   id: string;
-  type: 'xp_gain' | 'coin_reward' | 'level_up' | 'challenge_complete' | 'medal_unlock' | 'reward_approved' | 'achievement_milestone';
+  type:
+    | 'xp_gain'
+    | 'coin_reward'
+    | 'level_up'
+    | 'challenge_complete'
+    | 'medal_unlock'
+    | 'reward_approved'
+    | 'achievement_milestone';
   title: string;
   message: string;
   amount?: number;
@@ -31,7 +38,10 @@ interface RewardNotificationSystemProps {
   deviceId?: string;
 }
 
-export default function RewardNotificationSystem({ userId, deviceId }: RewardNotificationSystemProps) {
+export default function RewardNotificationSystem({
+  userId,
+  deviceId,
+}: RewardNotificationSystemProps) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -46,7 +56,7 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
         message: 'Has completado el desafío de tiempo de pantalla',
         amount: 50,
         icon: '⭐',
-        timestamp: new Date(Date.now() - 5 * 60 * 1000)
+        timestamp: new Date(Date.now() - 5 * 60 * 1000),
       },
       {
         id: '2',
@@ -55,7 +65,7 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
         message: 'Recompensa por comportamiento positivo',
         amount: 10,
         icon: '🪙',
-        timestamp: new Date(Date.now() - 15 * 60 * 1000)
+        timestamp: new Date(Date.now() - 15 * 60 * 1000),
       },
       {
         id: '3',
@@ -63,8 +73,8 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
         title: '¡Nivel Subido!',
         message: 'Tu familia ha alcanzado el nivel 5',
         icon: '🎉',
-        timestamp: new Date(Date.now() - 30 * 60 * 1000)
-      }
+        timestamp: new Date(Date.now() - 30 * 60 * 1000),
+      },
     ];
 
     setNotifications(mockNotifications);
@@ -82,12 +92,17 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
   }, [userId, deviceId]);
 
   const generateRandomNotification = (): Notification => {
-    const types: Notification['type'][] = ['xp_gain', 'coin_reward', 'challenge_complete', 'medal_unlock'];
+    const types: Notification['type'][] = [
+      'xp_gain',
+      'coin_reward',
+      'challenge_complete',
+      'medal_unlock',
+    ];
     const type = types[Math.floor(Math.random() * types.length)];
-    
+
     const baseNotification = {
       id: `notif-${Date.now()}`,
-      timestamp: new Date()
+      timestamp: new Date(),
     };
 
     switch (type) {
@@ -98,7 +113,7 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
           title: '¡XP Ganado!',
           message: 'Has respetado el tiempo de pantalla hoy',
           amount: Math.floor(Math.random() * 30) + 10,
-          icon: '⭐'
+          icon: '⭐',
         };
       case 'coin_reward':
         return {
@@ -107,7 +122,7 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
           title: 'GuardTokens Recibidos',
           message: 'Recompensa por cumplir con el toque de queda',
           amount: Math.floor(Math.random() * 15) + 5,
-          icon: '🪙'
+          icon: '🪙',
         };
       case 'challenge_complete':
         return {
@@ -115,7 +130,7 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
           type: 'challenge_complete',
           title: '¡Desafío Completado!',
           message: 'Has completado el desafío familiar',
-          icon: '🏆'
+          icon: '🏆',
         };
       case 'medal_unlock':
         return {
@@ -123,7 +138,7 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
           type: 'medal_unlock',
           title: '¡Medalla Desbloqueada!',
           message: 'Has desbloqueado una nueva medalla de logro',
-          icon: '🎖️'
+          icon: '🎖️',
         };
       default:
         return baseNotification as any;
@@ -131,9 +146,9 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
   };
 
   const addNotification = useCallback((notification: Notification) => {
-    setNotifications(prev => [notification, ...prev]);
-    setUnreadCount(prev => prev + 1);
-    
+    setNotifications((prev) => [notification, ...prev]);
+    setUnreadCount((prev) => prev + 1);
+
     // Play sound effect (optional)
     if (typeof Audio !== 'undefined') {
       const audio = new Audio('/sounds/notification.mp3');
@@ -143,19 +158,17 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
   }, []);
 
   const markAsRead = useCallback((id: string) => {
-    setNotifications(prev => 
-      prev.map(n => n.id === id ? { ...n, read: true } : n)
-    );
-    setUnreadCount(prev => Math.max(0, prev - 1));
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    setUnreadCount((prev) => Math.max(0, prev - 1));
   }, []);
 
   const markAllAsRead = useCallback(() => {
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     setUnreadCount(0);
   }, []);
 
   const removeNotification = useCallback((id: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
   }, []);
 
   const getNotificationIcon = (type: Notification['type']) => {
@@ -282,7 +295,8 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
                           <p className="text-xs text-gray-600 mt-1">{notification.message}</p>
                           {notification.amount && (
                             <p className="text-sm font-bold text-gray-900 mt-1">
-                              +{notification.amount} {notification.type === 'xp_gain' ? 'XP' : 'Tokens'}
+                              +{notification.amount}{' '}
+                              {notification.type === 'xp_gain' ? 'XP' : 'Tokens'}
                             </p>
                           )}
                           <p className="text-xs text-gray-400 mt-2">
@@ -313,16 +327,15 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
       </div>
 
       {/* Toast Notifications for important events */}
-      {notifications.slice(0, 1).map((notification) => (
-        !notification.read && (
-          <div
-            key={`toast-${notification.id}`}
-            className={`fixed bottom-4 right-4 max-w-sm p-4 rounded-xl shadow-2xl border-2 z-50 animate-in slide-in-from-bottom-4 duration-300 ${getNotificationColor(notification.type)}`}
-          >
+      {notifications.slice(0, 1).map(
+        (notification) =>
+          !notification.read && (
+            <div
+              key={`toast-${notification.id}`}
+              className={`fixed bottom-4 right-4 max-w-sm p-4 rounded-xl shadow-2xl border-2 z-50 animate-in slide-in-from-bottom-4 duration-300 ${getNotificationColor(notification.type)}`}
+            >
               <div className="flex items-start gap-3">
-                <div className="flex-shrink-0 text-2xl">
-                  {notification.icon}
-                </div>
+                <div className="flex-shrink-0 text-2xl">{notification.icon}</div>
                 <div className="flex-1">
                   <h4 className="font-semibold text-gray-900">{notification.title}</h4>
                   <p className="text-sm text-gray-600 mt-1">{notification.message}</p>
@@ -344,7 +357,7 @@ export default function RewardNotificationSystem({ userId, deviceId }: RewardNot
               </div>
             </div>
           )
-        ))}
+      )}
     </>
   );
 }

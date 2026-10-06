@@ -20,6 +20,7 @@ npx playwright install
 ```
 
 Para instalar browsers específicos:
+
 ```bash
 npx playwright install chromium
 npx playwright install firefox
@@ -235,7 +236,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Feature Name', () => {
   test('should do something', async ({ page }) => {
     await page.goto('/');
-    
+
     // Your test logic here
     await expect(page.locator('selector')).toBeVisible();
   });
@@ -254,13 +255,13 @@ test.describe('Feature Name', () => {
 
 ```typescript
 // ✅ Bueno: Selectores específicos
-page.locator('button:has-text("Empezar gratis")')
-page.locator('[data-testid="submit-button"]')
-page.locator('.auth-modal')
+page.locator('button:has-text("Empezar gratis")');
+page.locator('[data-testid="submit-button"]');
+page.locator('.auth-modal');
 
 // ❌ Evitar: Selectores frágiles
-page.locator('div > div > button') // Estructura HTML
-page.locator('button.btn-primary') // Clases que pueden cambiar
+page.locator('div > div > button'); // Estructura HTML
+page.locator('button.btn-primary'); // Clases que pueden cambiar
 ```
 
 ## 🎯 Próximos Pasos

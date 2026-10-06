@@ -23,7 +23,12 @@ export default function DashboardTable({
     <div className={`overflow-x-auto rounded-lg border border-gray-200 ${className}`}>
       <table style={{ width: '100%', borderCollapse: 'collapse', backgroundColor: COLORS.white }}>
         <thead>
-          <tr style={{ backgroundColor: COLORS.lightGray, borderBottom: `2px solid ${COLORS.primary}` }}>
+          <tr
+            style={{
+              backgroundColor: COLORS.lightGray,
+              borderBottom: `2px solid ${COLORS.primary}`,
+            }}
+          >
             {headers.map((header, idx) => (
               <th
                 key={idx}

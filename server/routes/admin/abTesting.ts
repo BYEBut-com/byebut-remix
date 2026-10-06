@@ -39,13 +39,13 @@ router.get(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { status } = req.query;
-    
+
     let experiments = abTestingService.DEFAULT_EXPERIMENTS;
-    
+
     if (status) {
-      experiments = experiments.filter(exp => exp.status === status);
+      experiments = experiments.filter((exp) => exp.status === status);
     }
-    
+
     res.json({
       success: true,
       data: experiments,
@@ -65,20 +65,21 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const { experimentId } = req.params;
     const experimentIdStr = Array.isArray(experimentId) ? experimentId[0] : experimentId;
-    if (!experimentIdStr) return res.status(400).json({ success: false, error: 'experimentId is required' });
+    if (!experimentIdStr)
+      return res.status(400).json({ success: false, error: 'experimentId is required' });
 
     const experiment = getExperimentById(experimentIdStr);
-    
+
     if (!experiment) {
       return res.status(404).json({
         success: false,
         error: 'Experiment not found',
       });
     }
-    
+
     // Get experiment results
     const results = await calculateExperimentResults(experimentIdStr);
-    
+
     res.json({
       success: true,
       data: {
@@ -99,7 +100,7 @@ router.post(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const newExperiment = req.body;
-    
+
     // Validate experiment structure
     if (!newExperiment.name || !newExperiment.variants || !newExperiment.variants.length) {
       return res.status(400).json({
@@ -107,7 +108,7 @@ router.post(
         error: 'Invalid experiment structure',
       });
     }
-    
+
     // In production, this would save to database
     // For now, we'll just return success (experiments are in code)
     res.json({
@@ -129,14 +130,14 @@ router.put(
   asyncHandler(async (req: Request, res: Response) => {
     const { experimentId } = req.params;
     const { status } = req.body;
-    
+
     if (!['draft', 'running', 'paused', 'completed'].includes(status)) {
       return res.status(400).json({
         success: false,
         error: 'Invalid status',
       });
     }
-    
+
     // In production, this would update in database
     // For now, we'll just return success
     res.json({
@@ -158,14 +159,14 @@ router.post(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { userId, experimentId, variantId } = req.body;
-    
+
     if (!userId || !experimentId) {
       return res.status(400).json({
         success: false,
         error: 'userId and experimentId are required',
       });
     }
-    
+
     try {
       // If variantId is specified, force that assignment
       if (variantId) {
@@ -182,12 +183,12 @@ router.post(
       } else {
         // Use automatic assignment
         const result = await assignUserToExperiment(userId, experimentId);
-        
+
         if (!result) {
           throw new Error('Failed to assign user to experiment');
         }
       }
-      
+
       res.json({
         success: true,
         message: 'User assigned to experiment',
@@ -214,15 +215,15 @@ router.get(
     const { userId } = req.params;
     const userIdStr = Array.isArray(userId) ? userId[0] : userId;
     if (!userIdStr) return res.status(400).json({ success: false, error: 'userId is required' });
-    
+
     const assignments = await getUserAssignments(userIdStr);
-    
+
     // Enrich with experiment and variant details
     const enrichedAssignments = await Promise.all(
-      assignments.map(async assignment => {
+      assignments.map(async (assignment) => {
         const experiment = getExperimentById(assignment.experimentId);
-        const variant = experiment?.variants.find(v => v.id === assignment.variantId);
-        
+        const variant = experiment?.variants.find((v) => v.id === assignment.variantId);
+
         return {
           ...assignment,
           experimentName: experiment?.name,
@@ -231,7 +232,7 @@ router.get(
         };
       })
     );
-    
+
     res.json({
       success: true,
       data: enrichedAssignments,
@@ -250,17 +251,17 @@ router.delete(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { assignmentId } = req.params;
-    
+
     try {
       const { error } = await supabaseAdmin
         .from('experiment_assignments')
         .delete()
         .eq('id', assignmentId);
-      
+
       if (error) {
         throw new Error(error.message);
       }
-      
+
       res.json({
         success: true,
         message: 'Assignment removed',
@@ -288,17 +289,18 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const { experimentId } = req.params;
     const experimentIdStr = Array.isArray(experimentId) ? experimentId[0] : experimentId;
-    if (!experimentIdStr) return res.status(400).json({ success: false, error: 'experimentId is required' });
-    
+    if (!experimentIdStr)
+      return res.status(400).json({ success: false, error: 'experimentId is required' });
+
     const results = await calculateExperimentResults(experimentIdStr);
-    
+
     if (!results) {
       return res.status(404).json({
         success: false,
         error: 'No results available for this experiment',
       });
     }
-    
+
     res.json({
       success: true,
       data: results,
@@ -316,31 +318,31 @@ router.get(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { experimentId, userId, eventType, limit = 100 } = req.query;
-    
+
     try {
       let query = supabaseAdmin
         .from('experiment_events')
         .select('*')
         .order('timestamp', { ascending: false })
         .limit(parseInt(limit as string));
-      
+
       if (experimentId) {
         // Need to join with assignments to filter by experimentId
         const { data: assignmentIds } = await supabaseAdmin
           .from('experiment_assignments')
           .select('id')
           .eq('experiment_id', experimentId);
-        
-        const ids = assignmentIds?.map(a => a.id) || [];
+
+        const ids = assignmentIds?.map((a) => a.id) || [];
         query = query.in('assignment_id', ids);
       }
-      
+
       if (eventType) {
         query = query.eq('event_type', eventType);
       }
-      
+
       const { data, error } = await query;
-      
+
       if (error) {
         console.error('[ABTesting] Error fetching events:', error);
         return res.status(500).json({
@@ -348,7 +350,7 @@ router.get(
           error: error.message,
         });
       }
-      
+
       res.json({
         success: true,
         data: data || [],
@@ -375,42 +377,39 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     try {
       // Get overall statistics
-      const { data: assignments } = await supabaseAdmin
-        .from('experiment_assignments')
-        .select('*');
-      
-      const { data: events } = await supabaseAdmin
-        .from('experiment_events')
-        .select('*');
-      
+      const { data: assignments } = await supabaseAdmin.from('experiment_assignments').select('*');
+
+      const { data: events } = await supabaseAdmin.from('experiment_events').select('*');
+
       const totalAssignments = assignments?.length || 0;
-      const totalConversions = assignments?.filter(a => a.converted_at).length || 0;
+      const totalConversions = assignments?.filter((a) => a.converted_at).length || 0;
       const totalEvents = events?.length || 0;
-      
+
       // Get breakdown by experiment
       const experimentBreakdown = await Promise.all(
-        abTestingService.DEFAULT_EXPERIMENTS.map(async experiment => {
-          const expAssignments = assignments?.filter(a => a.experiment_id === experiment.id) || [];
-          const expConversions = expAssignments.filter(a => a.converted_at).length;
-          const expEvents = events?.filter(e => {
-            const assignment = assignments?.find(a => a.id === e.assignment_id);
-            return assignment?.experiment_id === experiment.id;
-          }) || [];
-          
+        abTestingService.DEFAULT_EXPERIMENTS.map(async (experiment) => {
+          const expAssignments =
+            assignments?.filter((a) => a.experiment_id === experiment.id) || [];
+          const expConversions = expAssignments.filter((a) => a.converted_at).length;
+          const expEvents =
+            events?.filter((e) => {
+              const assignment = assignments?.find((a) => a.id === e.assignment_id);
+              return assignment?.experiment_id === experiment.id;
+            }) || [];
+
           return {
             experimentId: experiment.id,
             experimentName: experiment.name,
             status: experiment.status,
             assignments: expAssignments.length,
             conversions: expConversions,
-            conversionRate: expAssignments.length > 0 
-              ? (expConversions / expAssignments.length) * 100 
-              : 0,
+            conversionRate:
+              expAssignments.length > 0 ? (expConversions / expAssignments.length) * 100 : 0,
             events: expEvents.length,
           };
         })
       );
-      
+
       res.json({
         success: true,
         data: {
@@ -418,9 +417,8 @@ router.get(
             totalAssignments,
             totalConversions,
             totalEvents,
-            overallConversionRate: totalAssignments > 0 
-              ? (totalConversions / totalAssignments) * 100 
-              : 0,
+            overallConversionRate:
+              totalAssignments > 0 ? (totalConversions / totalAssignments) * 100 : 0,
           },
           byExperiment: experimentBreakdown,
         },

@@ -8,34 +8,41 @@ interface EnforcementLevelIndicatorProps {
   className?: string;
 }
 
-const levelConfig: Record<EnforcementLevel, { label: string; color: string; icon: any; description: string }> = {
+const levelConfig: Record<
+  EnforcementLevel,
+  { label: string; color: string; icon: any; description: string }
+> = {
   off: {
     label: 'Off',
     color: 'bg-slate-700 text-slate-300 border-slate-600',
     icon: Shield,
-    description: 'Sin enforcement activo'
+    description: 'Sin enforcement activo',
   },
   soft: {
     label: 'Soft',
     color: 'bg-blue-950/30 text-blue-400 border-blue-600/40',
     icon: Shield,
-    description: 'Enforcement suave con recordatorios'
+    description: 'Enforcement suave con recordatorios',
   },
   moderate_signal: {
     label: 'Moderate',
     color: 'bg-amber-950/30 text-amber-400 border-amber-600/40',
     icon: ShieldAlert,
-    description: 'Enforcement moderado con señales'
+    description: 'Enforcement moderado con señales',
   },
   strict: {
     label: 'Strict',
     color: 'bg-red-950/30 text-red-400 border-red-600/40',
     icon: ShieldCheck,
-    description: 'Enforcement estricto'
-  }
+    description: 'Enforcement estricto',
+  },
 };
 
-export function EnforcementLevelIndicator({ level, onChange, className = '' }: EnforcementLevelIndicatorProps) {
+export function EnforcementLevelIndicator({
+  level,
+  onChange,
+  className = '',
+}: EnforcementLevelIndicatorProps) {
   const config = levelConfig[level];
   const Icon = config.icon;
 
@@ -58,7 +65,9 @@ export function EnforcementLevelIndicator({ level, onChange, className = '' }: E
   }
 
   return (
-    <div className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-2 ${config.color} ${className}`}>
+    <div
+      className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-2 ${config.color} ${className}`}
+    >
       <Icon className="w-3 h-3" />
       <span>{config.label}</span>
     </div>

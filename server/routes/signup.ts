@@ -13,7 +13,12 @@
 import express, { Request, Response } from 'express';
 import { supabaseAdmin, verifySupabaseToken } from '../services/supabaseClient.js';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
-import { asyncHandler, ConflictError, UnauthorizedError, ValidationError } from '../middleware/errorHandler.js';
+import {
+  asyncHandler,
+  ConflictError,
+  UnauthorizedError,
+  ValidationError,
+} from '../middleware/errorHandler.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
 import type { AuditLogEntry } from '../services/auditLogger.js';
 import {
@@ -23,7 +28,12 @@ import {
   isConfigured as isMercadoPagoConfigured,
   getTierPricing,
 } from '../services/mercadoPago.js';
-import { FAMILY_PRICING, TRIAL_DAYS_CONST as TRIAL_DAYS, TRIAL_PLAN_ID_CONST as TRIAL_PLAN_ID, getCorporateTier } from '../config/pricing.js';
+import {
+  FAMILY_PRICING,
+  TRIAL_DAYS_CONST as TRIAL_DAYS,
+  TRIAL_PLAN_ID_CONST as TRIAL_PLAN_ID,
+  getCorporateTier,
+} from '../config/pricing.js';
 
 const router = express.Router();
 
@@ -57,7 +67,7 @@ interface SignupResponse {
 
 /**
  * Complete signup flow: register user + create trial subscription
- * 
+ *
  * Body:
  *   {
  *     email: string,
@@ -67,7 +77,7 @@ interface SignupResponse {
  *     plan?: 'trial-7' | 'family-9.99' | 'family-14.99',
  *     deviceCount?: number
  *   }
- * 
+ *
  * Response: {
  *   success: boolean,
  *   userId: string,
@@ -81,7 +91,14 @@ interface SignupResponse {
 router.post(
   '/',
   asyncHandler(async (req: Request, res: Response) => {
-    const { email, password, displayName, country, plan = TRIAL_PLAN_ID, deviceCount = 2 } = req.body as SignupRequest;
+    const {
+      email,
+      password,
+      displayName,
+      country,
+      plan = TRIAL_PLAN_ID,
+      deviceCount = 2,
+    } = req.body as SignupRequest;
 
     // ─── Validation ─────────────────────────────────────────────────────────
 
@@ -126,7 +143,10 @@ router.post(
         additionalMetadata: { email: email.trim().toLowerCase() },
       } satisfies AuditLogEntry);
 
-      if (authError.message.includes('already registered') || authError.message.includes('already exists')) {
+      if (
+        authError.message.includes('already registered') ||
+        authError.message.includes('already exists')
+      ) {
         throw new ConflictError('Email already registered', 'EMAIL_ALREADY_EXISTS');
       }
       throw new Error(authError.message);
@@ -393,11 +413,12 @@ router.post(
       status,
       paymentUrl: mercadoPagoResult?.initPoint,
       mercadoPagoId: mercadoPagoResult?.id,
-      message: status === 'active'
-        ? `Subscription to ${pricing.description} confirmed!`
-        : status === 'pending'
-        ? 'Please complete payment on Mercado Pago'
-        : 'Payment failed. Please try again.',
+      message:
+        status === 'active'
+          ? `Subscription to ${pricing.description} confirmed!`
+          : status === 'pending'
+            ? 'Please complete payment on Mercado Pago'
+            : 'Payment failed. Please try again.',
     });
   })
 );

@@ -1,18 +1,18 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { 
-  ShieldCheck, 
-  FileText, 
-  Download, 
-  Trash2, 
-  Loader2, 
-  AlertCircle, 
+import {
+  ShieldCheck,
+  FileText,
+  Download,
+  Trash2,
+  Loader2,
+  AlertCircle,
   CheckCircle,
   BadgeCheck,
   Clock,
   XCircle,
-  X
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,10 +38,10 @@ interface VerifiableCredentialsProps {
 
 /**
  * VerifiableCredentials - Componente para gestión de credenciales verificables
- * 
+ *
  * NOTA: Este componente gestiona credenciales W3C VC para certificados ESG/carbono.
  * Las credenciales se almacenan en Supabase y se verifican criptográficamente.
- * 
+ *
  * Funcionalidades:
  * - Listar credenciales del usuario
  * - Emitir nuevas credenciales (VC issuance)
@@ -51,7 +51,7 @@ interface VerifiableCredentialsProps {
  */
 export default function VerifiableCredentials({
   userId,
-  organizationId
+  organizationId,
 }: VerifiableCredentialsProps) {
   const { user } = useAuthStore();
   const [credentials, setCredentials] = useState<VerifiableCredential[]>([]);
@@ -80,8 +80,8 @@ export default function VerifiableCredentials({
     try {
       const response = await fetch('/api/v1/vc/my', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
-        }
+          Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+        },
       });
 
       if (!response.ok) {
@@ -89,7 +89,7 @@ export default function VerifiableCredentials({
       }
 
       const data = await response.json();
-      
+
       if (data.success && data.data) {
         setCredentials(data.data.credentials || []);
       } else {
@@ -124,7 +124,7 @@ export default function VerifiableCredentials({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+          Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
         },
         body: JSON.stringify({
           user_id: targetUserId,
@@ -132,8 +132,8 @@ export default function VerifiableCredentials({
           co2_saved_kg: co2SavedKg,
           energy_saved_kwh: energySavedKwh,
           merkle_root: merkleRoot,
-          certificate_id: certificateId
-        })
+          certificate_id: certificateId,
+        }),
       });
 
       if (!response.ok) {
@@ -165,11 +165,11 @@ export default function VerifiableCredentials({
       const response = await fetch('/api/v1/vc/verify', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          verifiable_credential: vc.credential_json
-        })
+          verifiable_credential: vc.credential_json,
+        }),
       });
 
       if (!response.ok) {
@@ -205,12 +205,12 @@ export default function VerifiableCredentials({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+          Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
         },
         body: JSON.stringify({
           vc_id: vcId,
-          reason
-        })
+          reason,
+        }),
       });
 
       if (!response.ok) {
@@ -319,11 +319,7 @@ export default function VerifiableCredentials({
                 <p className="text-sm text-red-700 font-medium">Error</p>
                 <p className="text-sm text-red-600 mt-1">{error}</p>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setError(null)}
-              >
+              <Button variant="ghost" size="sm" onClick={() => setError(null)}>
                 <X className="w-4 h-4" />
               </Button>
             </div>
@@ -338,7 +334,8 @@ export default function VerifiableCredentials({
             <FileText className="w-12 h-12 text-gray-400 mb-4" />
             <p className="text-gray-600 mb-2">No tienes credenciales verificables</p>
             <p className="text-sm text-gray-500">
-              Las credenciales se generan automáticamente cuando alcanzas hitos de reducción de carbono
+              Las credenciales se generan automáticamente cuando alcanzas hitos de reducción de
+              carbono
             </p>
           </CardContent>
         </Card>
@@ -357,9 +354,7 @@ export default function VerifiableCredentials({
                         </h3>
                         {getStatusBadge(vc.status)}
                       </div>
-                      <p className="text-sm text-gray-600 mb-2">
-                        ID: {vc.vc_id}
-                      </p>
+                      <p className="text-sm text-gray-600 mb-2">ID: {vc.vc_id}</p>
                       <div className="flex items-center gap-4 text-xs text-gray-500">
                         <span>Emitido: {new Date(vc.issuance_date).toLocaleDateString()}</span>
                         {vc.expiration_date && (
@@ -373,7 +368,7 @@ export default function VerifiableCredentials({
                       )}
                     </div>
                   </div>
-                  
+
                   <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
@@ -387,11 +382,7 @@ export default function VerifiableCredentials({
                         <ShieldCheck className="w-4 h-4" />
                       )}
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => downloadCredential(vc)}
-                    >
+                    <Button variant="outline" size="sm" onClick={() => downloadCredential(vc)}>
                       <Download className="w-4 h-4" />
                     </Button>
                     {vc.status === 'active' && (
@@ -422,9 +413,7 @@ export default function VerifiableCredentials({
         <Card className="border-blue-200 bg-blue-50">
           <CardContent className="flex items-center gap-3 py-4">
             <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
-            <p className="text-sm text-blue-700">
-              Emitiendo nueva credencial...
-            </p>
+            <p className="text-sm text-blue-700">Emitiendo nueva credencial...</p>
           </CardContent>
         </Card>
       )}

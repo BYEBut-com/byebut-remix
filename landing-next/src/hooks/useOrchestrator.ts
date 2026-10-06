@@ -1,6 +1,6 @@
 /**
  * Hook for interacting with Rust Sidecar Orchestrator
- * 
+ *
  * This is the single source of truth for user state management.
  * All frontends (Landing, Onboarding, Dashboard) use this hook.
  * No duplicate state logic anywhere.
@@ -30,38 +30,41 @@ export function useOrchestrator(userId: string | null) {
   /**
    * Initialize user (first visit to landing)
    */
-  const initializeUser = useCallback(async (preferences: UserPreferences): Promise<boolean> => {
-    if (!userId) return false;
+  const initializeUser = useCallback(
+    async (preferences: UserPreferences): Promise<boolean> => {
+      if (!userId) return false;
 
-    setIsLoading(true);
-    setError(null);
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/orchestrator/initialize`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          preferences,
-        } as InitializeUserRequest),
-      });
+      try {
+        const response = await fetch(`${RUST_SIDECAR_URL}/api/orchestrator/initialize`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: userId,
+            preferences,
+          } as InitializeUserRequest),
+        });
 
-      const data: ApiResponse<{ message: string; user_id: string }> = await response.json();
+        const data: ApiResponse<{ message: string; user_id: string }> = await response.json();
 
-      if (!data.success) {
-        throw new Error(data.error || 'Failed to initialize user');
+        if (!data.success) {
+          throw new Error(data.error || 'Failed to initialize user');
+        }
+
+        // Fetch updated state
+        await fetchState();
+        return true;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to initialize user');
+        return false;
+      } finally {
+        setIsLoading(false);
       }
-
-      // Fetch updated state
-      await fetchState();
-      return true;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to initialize user');
-      return false;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [userId]);
+    },
+    [userId]
+  );
 
   /**
    * Get current user state
@@ -73,9 +76,7 @@ export function useOrchestrator(userId: string | null) {
     setError(null);
 
     try {
-      const response = await fetch(
-        `${RUST_SIDECAR_URL}/api/orchestrator/state?user_id=${userId}`
-      );
+      const response = await fetch(`${RUST_SIDECAR_URL}/api/orchestrator/state?user_id=${userId}`);
 
       const data: ApiResponse<UserOnboardingState> = await response.json();
 
@@ -96,41 +97,41 @@ export function useOrchestrator(userId: string | null) {
   /**
    * Transition user to new state
    */
-  const transition = useCallback(async (
-    toState: FlowState,
-    trigger: TransitionTrigger
-  ): Promise<UserOnboardingState | null> => {
-    if (!userId) return null;
+  const transition = useCallback(
+    async (toState: FlowState, trigger: TransitionTrigger): Promise<UserOnboardingState | null> => {
+      if (!userId) return null;
 
-    setIsLoading(true);
-    setError(null);
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/orchestrator/transition`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          to_state: toState,
-          trigger,
-        } as TransitionRequest),
-      });
+      try {
+        const response = await fetch(`${RUST_SIDECAR_URL}/api/orchestrator/transition`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: userId,
+            to_state: toState,
+            trigger,
+          } as TransitionRequest),
+        });
 
-      const data: ApiResponse<UserOnboardingState> = await response.json();
+        const data: ApiResponse<UserOnboardingState> = await response.json();
 
-      if (!data.success) {
-        throw new Error(data.error || 'Failed to transition user');
+        if (!data.success) {
+          throw new Error(data.error || 'Failed to transition user');
+        }
+
+        setState(data.data);
+        return data.data;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to transition user');
+        return null;
+      } finally {
+        setIsLoading(false);
       }
-
-      setState(data.data);
-      return data.data;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to transition user');
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [userId]);
+    },
+    [userId]
+  );
 
   /**
    * Get next allowed states
@@ -159,63 +160,67 @@ export function useOrchestrator(userId: string | null) {
   /**
    * Check if user can access a specific state
    */
-  const canAccess = useCallback(async (requiredState: FlowState): Promise<boolean> => {
-    if (!userId) return false;
+  const canAccess = useCallback(
+    async (requiredState: FlowState): Promise<boolean> => {
+      if (!userId) return false;
 
-    try {
-      const response = await fetch(
-        `${RUST_SIDECAR_URL}/api/orchestrator/can-access?user_id=${userId}&required_state=${requiredState}`
-      );
+      try {
+        const response = await fetch(
+          `${RUST_SIDECAR_URL}/api/orchestrator/can-access?user_id=${userId}&required_state=${requiredState}`
+        );
 
-      const data: ApiResponse<CanAccessResponse> = await response.json();
+        const data: ApiResponse<CanAccessResponse> = await response.json();
 
-      if (!data.success) {
-        throw new Error(data.error || 'Failed to check access');
+        if (!data.success) {
+          throw new Error(data.error || 'Failed to check access');
+        }
+
+        return data.data?.can_access || false;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to check access');
+        return false;
       }
-
-      return data.data?.can_access || false;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to check access');
-      return false;
-    }
-  }, [userId]);
+    },
+    [userId]
+  );
 
   /**
    * Update onboarding data
    */
-  const updateOnboardingData = useCallback(async (
-    onboardingData: OnboardingData
-  ): Promise<UserOnboardingState | null> => {
-    if (!userId) return null;
+  const updateOnboardingData = useCallback(
+    async (onboardingData: OnboardingData): Promise<UserOnboardingState | null> => {
+      if (!userId) return null;
 
-    setIsLoading(true);
-    setError(null);
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/orchestrator/onboarding-data`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          onboarding_data: onboardingData,
-        } as UpdateOnboardingDataRequest),
-      });
+      try {
+        const response = await fetch(`${RUST_SIDECAR_URL}/api/orchestrator/onboarding-data`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: userId,
+            onboarding_data: onboardingData,
+          } as UpdateOnboardingDataRequest),
+        });
 
-      const data: ApiResponse<UserOnboardingState> = await response.json();
+        const data: ApiResponse<UserOnboardingState> = await response.json();
 
-      if (!data.success) {
-        throw new Error(data.error || 'Failed to update onboarding data');
+        if (!data.success) {
+          throw new Error(data.error || 'Failed to update onboarding data');
+        }
+
+        setState(data.data);
+        return data.data;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to update onboarding data');
+        return null;
+      } finally {
+        setIsLoading(false);
       }
-
-      setState(data.data);
-      return data.data;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update onboarding data');
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [userId]);
+    },
+    [userId]
+  );
 
   // Auto-fetch state on mount if userId exists
   useEffect(() => {

@@ -1,13 +1,13 @@
 /**
  * useI18n - Custom hook for accessing i18n context
- * 
+ *
  * Provides easy access to language, currency, and translation state.
  * Throws error if used outside I18nProvider.
- * 
+ *
  * Usage:
  * ```tsx
  * const { currentLang, setCurrentLang, currentCurrency, setCurrentCurrency, t } = useI18n();
- * 
+ *
  * // Use translations
  * <h1>{t.family.hero.title}</h1>
  * ```

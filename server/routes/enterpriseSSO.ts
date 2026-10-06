@@ -17,11 +17,11 @@ import express, { Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { validateBody, schemas } from '../middleware/validation.js';
 import { requireOrganizationMembership } from '../services/accessControl.js';
-import { 
-  configureSSO, 
-  getSSOConfig, 
-  disableSSO, 
-  generateSSOLoginURL, 
+import {
+  configureSSO,
+  getSSOConfig,
+  disableSSO,
+  generateSSOLoginURL,
   getAllProviderMetadata,
   getProviderMetadata,
 } from '../services/enterpriseSSO.js';
@@ -80,25 +80,33 @@ router.post('/:id/sso/config', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners and admins can configure SSO' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only owners and admins can configure SSO' });
       return;
     }
 
     if (!provider || !config) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Provider and config are required' });
+      res
+        .status(400)
+        .json({ error: 'VALIDATION_ERROR', message: 'Provider and config are required' });
       return;
     }
 
-    const result = await configureSSO(id, {
-      provider,
-      organizationId: id,
-      enabled: enabled !== false,
-      config,
-    }, {
-      ipAddress: extractIp(req) ?? undefined,
-      userAgent: req.headers['user-agent'] ?? undefined,
-      userId,
-    });
+    const result = await configureSSO(
+      id,
+      {
+        provider,
+        organizationId: id,
+        enabled: enabled !== false,
+        config,
+      },
+      {
+        ipAddress: extractIp(req) ?? undefined,
+        userAgent: req.headers['user-agent'] ?? undefined,
+        userId,
+      }
+    );
 
     if (!result.success) {
       res.status(400).json({ error: 'CONFIG_FAILED', message: result.error });
@@ -123,14 +131,18 @@ router.get('/:id/sso/config', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners and admins can view SSO config' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only owners and admins can view SSO config' });
       return;
     }
 
     const config = await getSSOConfig(id);
 
     if (!config) {
-      res.status(404).json({ error: 'NOT_FOUND', message: 'SSO not configured for this organization' });
+      res
+        .status(404)
+        .json({ error: 'NOT_FOUND', message: 'SSO not configured for this organization' });
       return;
     }
 
@@ -161,7 +173,9 @@ router.delete('/:id/sso/config', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners and admins can disable SSO' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only owners and admins can disable SSO' });
       return;
     }
 
@@ -193,7 +207,9 @@ router.get('/:id/sso/login-url', async (req: Request, res: Response) => {
     const { redirect_to } = req.query;
 
     if (!redirect_to || typeof redirect_to !== 'string') {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'redirect_to parameter is required' });
+      res
+        .status(400)
+        .json({ error: 'VALIDATION_ERROR', message: 'redirect_to parameter is required' });
       return;
     }
 
@@ -216,9 +232,10 @@ router.get('/:id/sso/login-url', async (req: Request, res: Response) => {
  * Handle SAML assertion from IdP (DESHABILITADO - SAML no está soportado por vulnerabilidades de seguridad)
  */
 router.post('/:id/sso/saml/assertion', async (req: Request, res: Response) => {
-  res.status(501).json({ 
-    error: 'NOT_IMPLEMENTED', 
-    message: 'SAML authentication is not supported due to security vulnerabilities. Please use OAuth providers (Google, GitHub, GitLab).' 
+  res.status(501).json({
+    error: 'NOT_IMPLEMENTED',
+    message:
+      'SAML authentication is not supported due to security vulnerabilities. Please use OAuth providers (Google, GitHub, GitLab).',
   });
 });
 

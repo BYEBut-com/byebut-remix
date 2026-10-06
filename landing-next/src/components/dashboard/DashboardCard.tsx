@@ -53,17 +53,13 @@ export default function DashboardCard({
     >
       <div className="flex items-start justify-between mb-3">
         <div className="flex-1">
-          <p style={{ color: COLORS.textSecondary, fontSize: '14px' }}>
-            {title}
-          </p>
+          <p style={{ color: COLORS.textSecondary, fontSize: '14px' }}>{title}</p>
         </div>
         {icon && <div className="ml-2 flex-shrink-0">{icon}</div>}
       </div>
 
       <div className="flex items-baseline gap-2 mb-2">
-        <p style={{ color: COLORS.textPrimary, fontSize: '28px', fontWeight: 'bold' }}>
-          {value}
-        </p>
+        <p style={{ color: COLORS.textPrimary, fontSize: '28px', fontWeight: 'bold' }}>{value}</p>
         {trendValue && (
           <p style={{ color: trendColor, fontSize: '12px' }}>
             {trend === 'up' ? '↑' : trend === 'down' ? '↓' : ''} {trendValue}
@@ -72,9 +68,7 @@ export default function DashboardCard({
       </div>
 
       {description && (
-        <p style={{ color: COLORS.textSecondary, fontSize: '12px' }}>
-          {description}
-        </p>
+        <p style={{ color: COLORS.textSecondary, fontSize: '12px' }}>{description}</p>
       )}
     </div>
   );

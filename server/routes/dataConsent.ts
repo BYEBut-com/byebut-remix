@@ -1,10 +1,10 @@
 /**
  * ByeBut Backend - Data Consent Routes
- * 
+ *
  * Endpoints de opt-in/opt-out de data economy:
  *  - POST   /api/v1/data-consent/opt-in    → registrar consentimiento y emitir reward inicial
  *  - DELETE /api/v1/data-consent/opt-out   → revocar consentimiento y completar rewards pendientes
- * 
+ *
  * Spec: .kiro/specs/monetization-revenue-streams/tasks.md §18.1
  */
 
@@ -74,13 +74,13 @@ router.use(extractJWT(), authenticateUser());
  * Registra el consentimiento de data opt-in para un dispositivo.
  * Valida que el dispositivo sea elegible (no local mode).
  * Emite un reward inicial de $BYE al usuario.
- * 
+ *
  * Body requerido:
  * {
  *   "device_id": "device-123",
  *   "consent_version": "1.0"
  * }
- * 
+ *
  * Respuesta (200):
  * {
  *   "success": true,
@@ -88,7 +88,7 @@ router.use(extractJWT(), authenticateUser());
  *   "consented_at": "2026-09-04T12:00:00Z",
  *   "initial_reward_bye": 50.00
  * }
- * 
+ *
  * Errores:
  * - 400: device_id inválido o dispositivo no elegible (local mode)
  * - 401: Sin JWT válido
@@ -146,7 +146,7 @@ router.post(
     await recordDataConsent(userId, body.consent_version, ipAddress);
 
     // Emitir reward inicial de $BYE (50 BYE por opt-in)
-    const initialReward = 50.00;
+    const initialReward = 50.0;
     await recordBYETransaction({
       user_id: userId,
       amount_bye: initialReward,
@@ -178,14 +178,14 @@ router.post(
 /**
  * Revoca el consentimiento de data opt-in del usuario.
  * Completa cualquier reward pendiente devengado.
- * 
+ *
  * Respuesta (200):
  * {
  *   "success": true,
  *   "revoked_at": "2026-09-04T12:00:00Z",
  *   "pending_rewards_completed": 125.50
  * }
- * 
+ *
  * Errores:
  * - 401: Sin JWT válido
  * - 404: No hay consentimiento activo para revocar

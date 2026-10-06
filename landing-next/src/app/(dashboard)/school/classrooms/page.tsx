@@ -31,12 +31,54 @@ interface Classroom {
 }
 
 const CLASSROOMS: readonly Classroom[] = [
-  { name: 'Classroom 101', teacher: 'Ms. Johnson', students: 24, devices: 24, avg: '2h 30m', pct: 70 },
-  { name: 'Classroom 102', teacher: 'Mr. Smith', students: 22, devices: 22, avg: '1h 45m', pct: 55 },
-  { name: 'Classroom 103', teacher: 'Ms. Williams', students: 26, devices: 26, avg: '2h 10m', pct: 65 },
-  { name: 'Classroom 104', teacher: 'Mr. Davis', students: 20, devices: 20, avg: '1h 55m', pct: 60 },
-  { name: 'Classroom 105', teacher: 'Ms. Martinez', students: 18, devices: 18, avg: '2h 20m', pct: 68 },
-  { name: 'Classroom 106', teacher: 'Mr. Wilson', students: 28, devices: 28, avg: '2h 05m', pct: 62 },
+  {
+    name: 'Classroom 101',
+    teacher: 'Ms. Johnson',
+    students: 24,
+    devices: 24,
+    avg: '2h 30m',
+    pct: 70,
+  },
+  {
+    name: 'Classroom 102',
+    teacher: 'Mr. Smith',
+    students: 22,
+    devices: 22,
+    avg: '1h 45m',
+    pct: 55,
+  },
+  {
+    name: 'Classroom 103',
+    teacher: 'Ms. Williams',
+    students: 26,
+    devices: 26,
+    avg: '2h 10m',
+    pct: 65,
+  },
+  {
+    name: 'Classroom 104',
+    teacher: 'Mr. Davis',
+    students: 20,
+    devices: 20,
+    avg: '1h 55m',
+    pct: 60,
+  },
+  {
+    name: 'Classroom 105',
+    teacher: 'Ms. Martinez',
+    students: 18,
+    devices: 18,
+    avg: '2h 20m',
+    pct: 68,
+  },
+  {
+    name: 'Classroom 106',
+    teacher: 'Mr. Wilson',
+    students: 28,
+    devices: 28,
+    avg: '2h 05m',
+    pct: 62,
+  },
 ] as const;
 
 export const metadata: Metadata = {
@@ -86,13 +128,7 @@ export default function SchoolClassroomsPage() {
                 <label htmlFor="cls-capacity" className="text-sm font-medium leading-none">
                   Maximum Capacity
                 </label>
-                <Input
-                  id="cls-capacity"
-                  type="number"
-                  min="1"
-                  max="50"
-                  placeholder="e.g., 30"
-                />
+                <Input id="cls-capacity" type="number" min="1" max="50" placeholder="e.g., 30" />
               </div>
             </div>
             <DialogFooter>
@@ -175,11 +211,7 @@ export default function SchoolClassroomsPage() {
                   <Button variant="ghost" size="sm">
                     View
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`More options for ${cls.name}`}
-                  >
+                  <Button variant="ghost" size="sm" aria-label={`More options for ${cls.name}`}>
                     <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>

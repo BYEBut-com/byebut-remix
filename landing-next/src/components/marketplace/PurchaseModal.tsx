@@ -73,16 +73,19 @@ export function PurchaseModal({ nft, balance, onConfirm, onClose }: PurchaseModa
   const typeLabel = NFT_TYPE_LABELS[nft.nft_type];
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
+    >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShoppingBag className="h-5 w-5" aria-hidden="true" />
             Confirm Purchase
           </DialogTitle>
-          <DialogDescription>
-            Review the details before completing your purchase.
-          </DialogDescription>
+          <DialogDescription>Review the details before completing your purchase.</DialogDescription>
         </DialogHeader>
 
         {/* NFT summary */}
@@ -140,8 +143,9 @@ export function PurchaseModal({ nft, balance, onConfirm, onClose }: PurchaseModa
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              You need <strong>{(nft.price_eco_points - balance).toLocaleString()} more eco points</strong> to
-              complete this purchase.
+              You need{' '}
+              <strong>{(nft.price_eco_points - balance).toLocaleString()} more eco points</strong>{' '}
+              to complete this purchase.
             </span>
           </div>
         )}
@@ -165,8 +169,7 @@ export function PurchaseModal({ nft, balance, onConfirm, onClose }: PurchaseModa
           >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              Purchase complete! <strong>{nft.name}</strong> has been added to your
-              collection.
+              Purchase complete! <strong>{nft.name}</strong> has been added to your collection.
             </span>
           </div>
         )}

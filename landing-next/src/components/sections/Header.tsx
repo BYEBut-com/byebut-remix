@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
 /**
  * Header Premium - Rediseño completo con principios de diseño modernos
- * 
+ *
  * PRINCIPIOS DE DISEÑO:
  * 1. Minimalismo radical: solo elementos esenciales, sin ruido visual
  * 2. Coherencia de espaciado: grid consistente de 8px, alineación perfecta
@@ -10,7 +10,7 @@
  * 4. Micro-interacciones elegantes: transiciones suaves, feedback instantáneo
  * 5. Accesibilidad: contrastes WCAG AA+, focus states visibles, ARIA completo
  * 6. Performance: animaciones GPU-accelerated, layout shifts eliminados
- * 
+ *
  * ARQUITECTURA:
  * - Context-aware: adapta comportamiento según segmento
  * - Mobile-first: diseño responsive desde base, no desktop-first
@@ -18,17 +18,40 @@
  * - Componente modular: cada sub-elemento es independiente
  */
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { Button } from "@/components/ui";
-import AuthModal from "@/components/auth/auth-modal";
-import { useAuthStore } from "@/contexts/auth-store";
-import { User, LogOut, Settings, CreditCard, Users, Key, ChevronDown, Menu, X, ArrowUp, Shield, Zap, Brain, type LucideIcon } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { Button } from '@/components/ui';
+import AuthModal from '@/components/auth/auth-modal';
+import { useAuthStore } from '@/contexts/auth-store';
+import {
+  User,
+  LogOut,
+  Settings,
+  CreditCard,
+  Users,
+  Key,
+  ChevronDown,
+  Menu,
+  X,
+  ArrowUp,
+  Shield,
+  Zap,
+  Brain,
+  type LucideIcon,
+} from 'lucide-react';
 import Logo from '@/components/brand';
-import { COLORS } from "@/lib/design-constants";
+import { COLORS } from '@/lib/design-constants';
 
-type Segment = 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office';
+type Segment =
+  | 'families'
+  | 'schools'
+  | 'enterprise'
+  | 'government'
+  | 'healthcare'
+  | 'casino'
+  | 'retail'
+  | 'office';
 
 interface HeaderProps {
   segment?: Segment;
@@ -108,7 +131,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
-  
+
   const { isAuthenticated, user, logout } = useAuthStore();
   const colors = COLORS[segment];
   const navConfig = NAVIGATION_CONFIG[segment] || NAVIGATION_CONFIG.families;
@@ -146,7 +169,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
   // Scroll handler optimizado con passive listener
   useEffect(() => {
     let ticking = false;
-    
+
     const handleScroll = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
@@ -161,8 +184,8 @@ export function Header({ segment = 'families' }: HeaderProps) {
       }
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   // Close mobile menu on route change
@@ -170,22 +193,26 @@ export function Header({ segment = 'families' }: HeaderProps) {
     setIsOpen(false);
   }, [pathname]);
 
-  const userInitial = user?.user_metadata?.displayName?.charAt(0).toUpperCase() || 
-                     user?.email?.charAt(0).toUpperCase() || 'U';
+  const userInitial =
+    user?.user_metadata?.displayName?.charAt(0).toUpperCase() ||
+    user?.email?.charAt(0).toUpperCase() ||
+    'U';
   const userName = user?.user_metadata?.displayName || user?.email?.split('@')[0] || 'Usuario';
 
   return (
     <>
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-out ${
-          isScrolled 
-            ? 'bg-white/95 backdrop-blur-xl border-b border-gray-200/50 shadow-lg' 
+          isScrolled
+            ? 'bg-white/95 backdrop-blur-xl border-b border-gray-200/50 shadow-lg'
             : 'bg-white/85 backdrop-blur-md border-b border-transparent'
         }`}
-        style={{
-          '--segment-primary': colors.primary,
-          '--segment-button': colors.button,
-        } as React.CSSProperties}
+        style={
+          {
+            '--segment-primary': colors.primary,
+            '--segment-button': colors.button,
+          } as React.CSSProperties
+        }
       >
         <div
           className="absolute inset-x-0 bottom-0 h-px origin-left transition-[width] duration-150"
@@ -195,11 +222,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between gap-4">
             {/* Logo - Lado izquierdo con efecto premium */}
-            <Link
-              href="/"
-              className="flex-shrink-0 group relative"
-              aria-label="ByeBut - Inicio"
-            >
+            <Link href="/" className="flex-shrink-0 group relative" aria-label="ByeBut - Inicio">
               <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               <div className="relative transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
                 <Logo variant="full" size={36} theme="default" />
@@ -219,9 +242,9 @@ export function Header({ segment = 'families' }: HeaderProps) {
                   <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-emerald-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
                 </Link>
               ))}
-              
+
               <div className="w-px h-6 bg-gray-200 mx-2" />
-              
+
               {navConfig.secondary.map((item) => (
                 <Link
                   key={item.href}
@@ -252,11 +275,14 @@ export function Header({ segment = 'families' }: HeaderProps) {
                     >
                       {userInitial}
                     </div>
-                    <span className="relative text-sm font-medium text-gray-900" style={{ letterSpacing: '-0.01em' }}>
+                    <span
+                      className="relative text-sm font-medium text-gray-900"
+                      style={{ letterSpacing: '-0.01em' }}
+                    >
                       {userName}
                     </span>
-                    <ChevronDown 
-                      className={`relative w-4 h-4 text-gray-500 transition-transform duration-300 ${userMenuOpen ? 'rotate-180' : ''}`} 
+                    <ChevronDown
+                      className={`relative w-4 h-4 text-gray-500 transition-transform duration-300 ${userMenuOpen ? 'rotate-180' : ''}`}
                     />
                   </button>
 
@@ -333,7 +359,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-gray-100 transition-all duration-300 hover:scale-110 relative group"
-              aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
+              aria-label={isOpen ? 'Cerrar menú' : 'Abrir menú'}
               aria-expanded={isOpen}
             >
               <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/10 to-cyan-500/10 rounded-lg blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -346,8 +372,8 @@ export function Header({ segment = 'families' }: HeaderProps) {
 
         {/* Mobile Navigation Drawer con animaciones premium */}
         {isOpen && (
-          <nav 
-            className="lg:hidden border-t border-gray-200 bg-white px-4 py-6 animate-fade-in" 
+          <nav
+            className="lg:hidden border-t border-gray-200 bg-white px-4 py-6 animate-fade-in"
             aria-label="Navegación móvil"
           >
             <div className="max-w-7xl mx-auto flex flex-col gap-4">
@@ -362,7 +388,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
                   {item.label}
                 </Link>
               ))}
-              
+
               <div className="border-t border-gray-200 pt-4">
                 {navConfig.secondary.map((item, index) => (
                   <Link

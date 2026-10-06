@@ -10,12 +10,7 @@
 
 'use client';
 
-import {
-  useReadContract,
-  useWriteContract,
-  useWaitForTransactionReceipt,
-  useAccount,
-} from 'wagmi';
+import { useReadContract, useWriteContract, useWaitForTransactionReceipt, useAccount } from 'wagmi';
 import { polygonAmoy } from 'wagmi/chains';
 import {
   carbonMarketplaceAbi,
@@ -29,8 +24,9 @@ import {
 
 export function useListingInfo(tokenId: bigint | undefined) {
   const { chainId } = useAccount();
-  const contractAddress = CARBON_MARKETPLACE_ADDRESS[chainId ?? polygonAmoy.id]
-    ?? CARBON_MARKETPLACE_ADDRESS[polygonAmoy.id];
+  const contractAddress =
+    CARBON_MARKETPLACE_ADDRESS[chainId ?? polygonAmoy.id] ??
+    CARBON_MARKETPLACE_ADDRESS[polygonAmoy.id];
   const deployed = isContractDeployed(contractAddress);
 
   const { data, isLoading, refetch } = useReadContract({
@@ -55,10 +51,11 @@ export function useListingInfo(tokenId: bigint | undefined) {
 
 export function useListNFT() {
   const { chainId } = useAccount();
-  const marketplaceAddress = CARBON_MARKETPLACE_ADDRESS[chainId ?? polygonAmoy.id]
-    ?? CARBON_MARKETPLACE_ADDRESS[polygonAmoy.id];
-  const nftAddress = CARBON_NFT_ADDRESS[chainId ?? polygonAmoy.id]
-    ?? CARBON_NFT_ADDRESS[polygonAmoy.id];
+  const marketplaceAddress =
+    CARBON_MARKETPLACE_ADDRESS[chainId ?? polygonAmoy.id] ??
+    CARBON_MARKETPLACE_ADDRESS[polygonAmoy.id];
+  const nftAddress =
+    CARBON_NFT_ADDRESS[chainId ?? polygonAmoy.id] ?? CARBON_NFT_ADDRESS[polygonAmoy.id];
   const deployed = isContractDeployed(marketplaceAddress);
 
   // Step 1: approve marketplace en el NFT contract
@@ -125,17 +122,12 @@ export function useListNFT() {
 
 export function useBuyNFT() {
   const { chainId } = useAccount();
-  const contractAddress = CARBON_MARKETPLACE_ADDRESS[chainId ?? polygonAmoy.id]
-    ?? CARBON_MARKETPLACE_ADDRESS[polygonAmoy.id];
+  const contractAddress =
+    CARBON_MARKETPLACE_ADDRESS[chainId ?? polygonAmoy.id] ??
+    CARBON_MARKETPLACE_ADDRESS[polygonAmoy.id];
   const deployed = isContractDeployed(contractAddress);
 
-  const {
-    writeContract,
-    data: txHash,
-    isPending,
-    isError,
-    error,
-  } = useWriteContract();
+  const { writeContract, data: txHash, isPending, isError, error } = useWriteContract();
 
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
     hash: txHash,
@@ -168,17 +160,12 @@ export function useBuyNFT() {
 
 export function useCancelListing() {
   const { chainId } = useAccount();
-  const contractAddress = CARBON_MARKETPLACE_ADDRESS[chainId ?? polygonAmoy.id]
-    ?? CARBON_MARKETPLACE_ADDRESS[polygonAmoy.id];
+  const contractAddress =
+    CARBON_MARKETPLACE_ADDRESS[chainId ?? polygonAmoy.id] ??
+    CARBON_MARKETPLACE_ADDRESS[polygonAmoy.id];
   const deployed = isContractDeployed(contractAddress);
 
-  const {
-    writeContract,
-    data: txHash,
-    isPending,
-    isError,
-    error,
-  } = useWriteContract();
+  const { writeContract, data: txHash, isPending, isError, error } = useWriteContract();
 
   const { isSuccess } = useWaitForTransactionReceipt({ hash: txHash });
 

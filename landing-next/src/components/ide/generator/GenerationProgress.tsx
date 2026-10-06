@@ -66,11 +66,7 @@ export function GenerationProgress({ appId }: GenerationProgressProps) {
             {isComplete ? 'Generation Complete!' : 'Generating Your App...'}
           </h2>
 
-          {fileCount > 0 && (
-            <p className="text-gray-600 mb-4">
-              {fileCount} files generated
-            </p>
-          )}
+          {fileCount > 0 && <p className="text-gray-600 mb-4">{fileCount} files generated</p>}
 
           <div className="w-full bg-gray-200 rounded-full h-2 mb-4">
             <div

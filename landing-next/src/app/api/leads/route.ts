@@ -6,7 +6,9 @@ import { recordLeadSubmission, recordEnterpriseInquiry } from '@/lib/metrics';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const email = String(body?.email || '').trim().toLowerCase();
+    const email = String(body?.email || '')
+      .trim()
+      .toLowerCase();
     const source = String(body?.source || body?.utm_source || 'direct');
     const campaign = String(body?.campaign || body?.utm_campaign || 'general');
     const medium = String(body?.medium || body?.utm_medium || 'organic');
@@ -17,13 +19,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: 'Email inválido' }, { status: 400 });
     }
 
-    const attribution = getLeadAttribution(typeof window !== 'undefined' ? window.location.search : '', landingPage);
+    const attribution = getLeadAttribution(
+      typeof window !== 'undefined' ? window.location.search : '',
+      landingPage
+    );
     const lead = {
       email,
       name: String(body?.name || 'Lead'),
       company: body?.company || undefined,
       role: body?.role || undefined,
-      segment: (body?.segment === 'schools' || body?.segment === 'school') ? 'schools' : 'corporate',
+      segment: body?.segment === 'schools' || body?.segment === 'school' ? 'schools' : 'corporate',
       source,
       interests: Array.isArray(body?.interests) ? body.interests : ['newsletter'],
       demoFeaturesViewed: Array.isArray(body?.demoFeaturesViewed) ? body.demoFeaturesViewed : [],
@@ -45,7 +50,10 @@ export async function POST(request: Request) {
     });
 
     // Record enterprise inquiry metrics
-    const planInterest = Array.isArray(body?.interests) && body.interests[1] ? String(body.interests[1]) : 'unspecified';
+    const planInterest =
+      Array.isArray(body?.interests) && body.interests[1]
+        ? String(body.interests[1])
+        : 'unspecified';
     recordEnterpriseInquiry(lead.segment, planInterest);
 
     const crmEnabled = process.env.NEXT_PUBLIC_CRM_ENABLED === 'true';
@@ -72,6 +80,9 @@ export async function POST(request: Request) {
   } catch (error) {
     recordLeadSubmission(false);
     console.error('[Lead API] Error capturing lead', error);
-    return NextResponse.json({ success: false, message: 'No se pudo guardar el lead' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, message: 'No se pudo guardar el lead' },
+      { status: 500 }
+    );
   }
 }

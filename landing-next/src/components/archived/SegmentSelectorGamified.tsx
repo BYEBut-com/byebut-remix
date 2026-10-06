@@ -90,15 +90,15 @@ export function SegmentSelectorGamified() {
 
   const handleSegmentSelect = (segmentId: string) => {
     if (selectedSegment === segmentId) return;
-    
+
     setIsAnimating(true);
     setSelectedSegment(segmentId);
-    
+
     // Update URL without full page reload
     if (typeof window !== 'undefined') {
       window.history.pushState(null, '', `/${segmentId}`);
     }
-    
+
     setTimeout(() => setIsAnimating(false), 500);
   };
 
@@ -117,7 +117,10 @@ export function SegmentSelectorGamified() {
             </h2>
             <p className="text-xl text-slate-400 max-w-2xl mx-auto">
               Una plataforma que se adapta a diferentes tipos de clientes y requerimientos.
-              <span className="text-blue-400"> Elige tu segmento para ver soluciones personalizadas.</span>
+              <span className="text-blue-400">
+                {' '}
+                Elige tu segmento para ver soluciones personalizadas.
+              </span>
             </p>
           </motion.div>
         </div>
@@ -130,41 +133,58 @@ export function SegmentSelectorGamified() {
                 key={segment.id}
                 layout
                 initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ 
-                  opacity: 1, 
+                animate={{
+                  opacity: 1,
                   scale: selectedSegment === segment.id ? 1.05 : 1,
-                  boxShadow: selectedSegment === segment.id ? '0 25px 50px -12px rgba(0, 0, 0, 0.5)' : '0 10px 15px -3px rgba(0, 0, 0, 0.1)'
+                  boxShadow:
+                    selectedSegment === segment.id
+                      ? '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+                      : '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
                 }}
                 exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ 
+                transition={{
                   type: 'spring',
                   stiffness: 300,
                   damping: 30,
-                  duration: 0.4
+                  duration: 0.4,
                 }}
                 className={`
                   cursor-pointer group
                   rounded-3xl p-8 border-2 transition-all duration-300
-                  ${selectedSegment === segment.id 
-                    ? `border-${segment.color.split('-')[1]}-400 bg-gradient-to-br ${segment.gradient}` 
-                    : 'border-slate-700 bg-slate-800/50 hover:border-slate-600'}
+                  ${
+                    selectedSegment === segment.id
+                      ? `border-${segment.color.split('-')[1]}-400 bg-gradient-to-br ${segment.gradient}`
+                      : 'border-slate-700 bg-slate-800/50 hover:border-slate-600'
+                  }
                 `}
                 onClick={() => handleSegmentSelect(segment.id)}
               >
                 {/* Icon */}
-                <div className={`mb-6 p-4 rounded-2xl w-fit ${selectedSegment === segment.id ? `bg-${segment.color.split('-')[1]}-500/20` : 'bg-slate-700/50'}`}>
-                  <div className={selectedSegment === segment.id ? segment.color : 'text-slate-400 group-hover:text-white transition-colors'}>
+                <div
+                  className={`mb-6 p-4 rounded-2xl w-fit ${selectedSegment === segment.id ? `bg-${segment.color.split('-')[1]}-500/20` : 'bg-slate-700/50'}`}
+                >
+                  <div
+                    className={
+                      selectedSegment === segment.id
+                        ? segment.color
+                        : 'text-slate-400 group-hover:text-white transition-colors'
+                    }
+                  >
                     {segment.icon}
                   </div>
                 </div>
 
                 {/* Title */}
-                <h3 className={`text-2xl font-bold mb-3 ${selectedSegment === segment.id ? 'text-slate-900' : 'text-white'}`}>
+                <h3
+                  className={`text-2xl font-bold mb-3 ${selectedSegment === segment.id ? 'text-slate-900' : 'text-white'}`}
+                >
                   {segment.title}
                 </h3>
 
                 {/* Description */}
-                <p className={`mb-6 ${selectedSegment === segment.id ? 'text-slate-600' : 'text-slate-400'}`}>
+                <p
+                  className={`mb-6 ${selectedSegment === segment.id ? 'text-slate-600' : 'text-slate-400'}`}
+                >
                   {segment.description}
                 </p>
 
@@ -178,7 +198,9 @@ export function SegmentSelectorGamified() {
                       transition={{ duration: 0.3 }}
                       className="mb-6 overflow-hidden"
                     >
-                      <div className={`p-4 rounded-xl ${selectedSegment === segment.id ? 'bg-white/50' : 'bg-slate-700/30'}`}>
+                      <div
+                        className={`p-4 rounded-xl ${selectedSegment === segment.id ? 'bg-white/50' : 'bg-slate-700/30'}`}
+                      >
                         <h4 className="font-semibold mb-3 flex items-center gap-2 text-sm uppercase tracking-wider opacity-70">
                           <Check className="w-4 h-4" /> Incluye
                         </h4>
@@ -221,9 +243,11 @@ export function SegmentSelectorGamified() {
                   className={`
                     flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold
                     transition-all duration-300 transform hover:scale-105 active:scale-95
-                    ${selectedSegment === segment.id 
-                      ? `bg-${segment.color.split('-')[1]}-500 text-white shadow-lg shadow-${segment.color.split('-')[1]}-500/25` 
-                      : 'bg-slate-700 text-slate-300 hover:bg-slate-600 hover:text-white'}
+                    ${
+                      selectedSegment === segment.id
+                        ? `bg-${segment.color.split('-')[1]}-500 text-white shadow-lg shadow-${segment.color.split('-')[1]}-500/25`
+                        : 'bg-slate-700 text-slate-300 hover:bg-slate-600 hover:text-white'
+                    }
                   `}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -250,19 +274,22 @@ export function SegmentSelectorGamified() {
             >
               <Award className="w-16 h-16 mx-auto mb-6 text-yellow-300 animate-pulse" />
               <h3 className="text-3xl font-bold mb-4">
-                ¡{segments.find(s => s.id === selectedSegment)?.title}! 🎯
+                ¡{segments.find((s) => s.id === selectedSegment)?.title}! 🎯
               </h3>
               <p className="text-blue-100 text-lg mb-8 max-w-2xl mx-auto">
-                Perfecto. Te he seleccionado las soluciones más adecuadas para {segments.find(s => s.id === selectedSegment)?.title.toLowerCase()}.
+                Perfecto. Te he seleccionado las soluciones más adecuadas para{' '}
+                {segments.find((s) => s.id === selectedSegment)?.title.toLowerCase()}.
                 <br />
-                <span className="font-semibold">Todo lo que necesitas para mejorar el bienestar digital.</span>
+                <span className="font-semibold">
+                  Todo lo que necesitas para mejorar el bienestar digital.
+                </span>
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Link
                   href={`/${selectedSegment}`}
                   className="px-8 py-4 bg-white text-blue-700 rounded-xl font-bold hover:bg-blue-50 transition-colors shadow-xl"
                 >
-                  Explorar {segments.find(s => s.id === selectedSegment)?.title}
+                  Explorar {segments.find((s) => s.id === selectedSegment)?.title}
                 </Link>
                 <Link
                   href="/contact"

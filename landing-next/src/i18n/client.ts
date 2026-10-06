@@ -15,7 +15,7 @@ export function useChangeLocale() {
   return (newLocale: Locale) => {
     // Redirige al mismo path pero con el nuevo locale
     router.push(`/${newLocale}${pathname}`);
-    
+
     // Guarda la preferencia en localStorage
     if (typeof window !== 'undefined') {
       localStorage.setItem('preferred-locale', newLocale);
@@ -28,12 +28,12 @@ export function useChangeLocale() {
  */
 export function getStoredLocale(): Locale | null {
   if (typeof window === 'undefined') return null;
-  
+
   const stored = localStorage.getItem('preferred-locale');
   if (stored && locales.includes(stored as Locale)) {
     return stored as Locale;
   }
-  
+
   return null;
 }
 

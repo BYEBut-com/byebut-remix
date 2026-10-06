@@ -3,8 +3,7 @@ import { createClient, Session, User } from '@supabase/supabase-js';
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 // Soporta la nueva sb_publishable_ key y la legacy anon JWT key como fallback
 const supabaseAnonKey =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 // Validar que la URL sea válida antes de crear el cliente
 const isValidUrl = (url: string | undefined): boolean => {
@@ -20,20 +19,21 @@ const isValidUrl = (url: string | undefined): boolean => {
 if (!supabaseUrl || !supabaseAnonKey) {
   console.warn(
     'Supabase environment variables are missing. ' +
-    'Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to your .env file.'
+      'Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to your .env file.'
   );
 }
 
 // Solo crear el cliente si tenemos una URL válida
-export const supabase = isValidUrl(supabaseUrl) && supabaseAnonKey
-  ? createClient(supabaseUrl!, supabaseAnonKey, {
-      auth: {
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: true,
-      },
-    })
-  : null;
+export const supabase =
+  isValidUrl(supabaseUrl) && supabaseAnonKey
+    ? createClient(supabaseUrl!, supabaseAnonKey, {
+        auth: {
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: true,
+        },
+      })
+    : null;
 
 // ─── Auth State Types ────────────────────────────────────────────────────────
 
@@ -83,7 +83,7 @@ export async function signUpWithEmail(
   if (!supabase) {
     return { data: null, error: { message: 'Supabase no está configurado' } };
   }
-  
+
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -180,7 +180,7 @@ export async function signInWithGoogle() {
   if (!supabase) {
     return { data: null, error: { message: 'Supabase no está configurado' } };
   }
-  
+
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
@@ -191,7 +191,7 @@ export async function signInWithGoogle() {
       },
     },
   });
-  
+
   return { data, error };
 }
 
@@ -203,18 +203,18 @@ export async function signInWithGoogleIdToken(idToken: string, nonce?: string) {
   if (!supabase) {
     return { data: null, error: { message: 'Supabase no está configurado' } };
   }
-  
+
   const options: any = {
     provider: 'google',
     token: idToken,
   };
-  
+
   if (nonce) {
     options.nonce = nonce;
   }
-  
+
   const { data, error } = await supabase.auth.signInWithIdToken(options);
-  
+
   return { data, error };
 }
 
@@ -226,14 +226,14 @@ export async function signInWithFacebook() {
   if (!supabase) {
     return { data: null, error: { message: 'Supabase no está configurado' } };
   }
-  
+
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'facebook',
     options: {
       redirectTo: `${window.location.origin}/auth/callback`,
     },
   });
-  
+
   return { data, error };
 }
 

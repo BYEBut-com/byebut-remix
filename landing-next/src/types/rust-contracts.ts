@@ -1,9 +1,9 @@
 /**
  * Rust-Generated TypeScript Contracts
- * 
+ *
  * These types are automatically generated from Rust Sidecar structures.
  * Do not modify manually - they are synced from Rust.
- * 
+ *
  * Source: rust-sidecar/src/modules/orchestrator.rs
  * Source: rust-sidecar/src/modules/multi_product_pricing_engine.rs
  * Source: rust-sidecar/src/modules/tenant_router.rs
@@ -17,46 +17,46 @@
  * Product types in the ByeBut universe
  */
 export enum ProductType {
-  FamilyDigital = "family_digital",
-  SchoolEducation = "school_education",
-  EnterpriseCorporate = "enterprise_corporate",
-  GovernmentPublic = "government_public",
-  HealthcareHospital = "healthcare_hospital",
-  CasinoEcoDimming = "casino_eco_dimming",
-  RetailCommerce = "retail_commerce",
-  OfficeProductivity = "office_productivity",
+  FamilyDigital = 'family_digital',
+  SchoolEducation = 'school_education',
+  EnterpriseCorporate = 'enterprise_corporate',
+  GovernmentPublic = 'government_public',
+  HealthcareHospital = 'healthcare_hospital',
+  CasinoEcoDimming = 'casino_eco_dimming',
+  RetailCommerce = 'retail_commerce',
+  OfficeProductivity = 'office_productivity',
 }
 
 /**
  * Subscription tiers
  */
 export enum SubscriptionTier {
-  Free = "free",
-  Basic = "basic",
-  Premium = "premium",
-  Enterprise = "enterprise",
-  Custom = "custom",
+  Free = 'free',
+  Basic = 'basic',
+  Premium = 'premium',
+  Enterprise = 'enterprise',
+  Custom = 'custom',
 }
 
 /**
  * Billing cycles
  */
 export enum BillingCycle {
-  Monthly = "monthly",
-  Annual = "annual",
-  OneTime = "one_time",
-  PerformanceBased = "performance_based",
+  Monthly = 'monthly',
+  Annual = 'annual',
+  OneTime = 'one_time',
+  PerformanceBased = 'performance_based',
 }
 
 /**
  * Subscription status
  */
 export enum SubscriptionStatus {
-  Active = "active",
-  Trial = "trial",
-  PastDue = "past_due",
-  Cancelled = "cancelled",
-  Expired = "expired",
+  Active = 'active',
+  Trial = 'trial',
+  PastDue = 'past_due',
+  Cancelled = 'cancelled',
+  Expired = 'expired',
 }
 
 /**
@@ -185,19 +185,19 @@ export interface CustomDomainRequest {
  * User flow states - canonical truth for all frontends
  */
 export enum FlowState {
-  LandingVisitor = "landing_visitor",
-  SignupInitiated = "signup_initiated",
-  Registered = "registered",
-  OnboardingStarted = "onboarding_started",
-  OnboardingWelcome = "onboarding_welcome",
-  OnboardingDeviceSetup = "onboarding_device_setup",
-  OnboardingRulesSetup = "onboarding_rules_setup",
-  OnboardingChildProfile = "onboarding_child_profile",
-  OnboardingTutorial = "onboarding_tutorial",
-  OnboardingCompleted = "onboarding_completed",
-  DashboardActive = "dashboard_active",
-  Suspended = "suspended",
-  Deleted = "deleted",
+  LandingVisitor = 'landing_visitor',
+  SignupInitiated = 'signup_initiated',
+  Registered = 'registered',
+  OnboardingStarted = 'onboarding_started',
+  OnboardingWelcome = 'onboarding_welcome',
+  OnboardingDeviceSetup = 'onboarding_device_setup',
+  OnboardingRulesSetup = 'onboarding_rules_setup',
+  OnboardingChildProfile = 'onboarding_child_profile',
+  OnboardingTutorial = 'onboarding_tutorial',
+  OnboardingCompleted = 'onboarding_completed',
+  DashboardActive = 'dashboard_active',
+  Suspended = 'suspended',
+  Deleted = 'deleted',
 }
 
 /**
@@ -227,10 +227,10 @@ export interface StateTransition {
  * What caused the state transition
  */
 export enum TransitionTrigger {
-  UserAction = "user_action",
-  SystemAutomated = "system_automated",
-  AdminOverride = "admin_override",
-  TimeBased = "time_based",
+  UserAction = 'user_action',
+  SystemAutomated = 'system_automated',
+  AdminOverride = 'admin_override',
+  TimeBased = 'time_based',
 }
 
 /**

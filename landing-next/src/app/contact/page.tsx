@@ -2,26 +2,36 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Header } from "@/components/sections/Header";
-import { FooterPremium } from "@/components/sections/FooterPremium";
-import { 
-  Building2, 
-  GraduationCap, 
-  Users, 
-  Sparkles, 
-  CheckCircle2, 
-  Send, 
-  ShieldCheck, 
-  Clock, 
+import { Header } from '@/components/sections/Header';
+import { FooterPremium } from '@/components/sections/FooterPremium';
+import {
+  Building2,
+  GraduationCap,
+  Users,
+  Sparkles,
+  CheckCircle2,
+  Send,
+  ShieldCheck,
+  Clock,
   HelpCircle,
   FileText,
   Mail,
   Zap,
-  ArrowRight
+  ArrowRight,
 } from 'lucide-react';
-import GlobalUniversalCheckoutModal, { CheckoutPlanId } from '@/components/payment/GlobalUniversalCheckoutModal';
+import GlobalUniversalCheckoutModal, {
+  CheckoutPlanId,
+} from '@/components/payment/GlobalUniversalCheckoutModal';
 
-const VALID_PLANS = ['enterprise-startup', 'enterprise-scaleup', 'enterprise-custom', 'schools-pilot', 'schools-institution', 'schools-district', 'families-premium'] as const;
+const VALID_PLANS = [
+  'enterprise-startup',
+  'enterprise-scaleup',
+  'enterprise-custom',
+  'schools-pilot',
+  'schools-institution',
+  'schools-district',
+  'families-premium',
+] as const;
 
 function ContactContent() {
   const searchParams = useSearchParams();
@@ -33,10 +43,10 @@ function ContactContent() {
   const resolvedInitialPlan = isInitialPlanValid
     ? initialPlan
     : rawType === 'schools'
-    ? 'schools-pilot'
-    : rawType === 'families'
-    ? 'families-premium'
-    : 'enterprise-custom';
+      ? 'schools-pilot'
+      : rawType === 'families'
+        ? 'families-premium'
+        : 'enterprise-custom';
 
   const [segment, setSegment] = useState<'enterprise' | 'schools' | 'families' | 'general'>(
     rawType === 'schools' ? 'schools' : 'enterprise'
@@ -78,25 +88,27 @@ function ContactContent() {
 
     if (initialPlan) {
       if (VALID_PLANS.includes(initialPlan as any)) {
-        setFormData(prev => ({ ...prev, planInterest: initialPlan }));
+        setFormData((prev) => ({ ...prev, planInterest: initialPlan }));
         setPlanWarning(null);
       } else {
-        setFormData(prev => ({ ...prev, planInterest: 'enterprise-custom' }));
-        setPlanWarning(`El plan "${initialPlan}" no fue reconocido. Se seleccionó el Plan Corporativo Personalizado por defecto.`);
+        setFormData((prev) => ({ ...prev, planInterest: 'enterprise-custom' }));
+        setPlanWarning(
+          `El plan "${initialPlan}" no fue reconocido. Se seleccionó el Plan Corporativo Personalizado por defecto.`
+        );
       }
     }
   }, [rawType, initialPlan]);
 
   const handleSelectSegment = (nextSegment: 'enterprise' | 'schools' | 'families') => {
     setSegment(nextSegment);
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       planInterest:
         nextSegment === 'schools'
           ? 'schools-pilot'
           : nextSegment === 'families'
-          ? 'families-premium'
-          : 'enterprise-custom',
+            ? 'families-premium'
+            : 'enterprise-custom',
     }));
   };
 
@@ -144,7 +156,7 @@ function ContactContent() {
       } catch (err: any) {
         lastErrorMsg = err.message || lastErrorMsg;
         if (attempts < 3) {
-          await new Promise(r => setTimeout(r, 500 * Math.pow(2, attempts - 1)));
+          await new Promise((r) => setTimeout(r, 500 * Math.pow(2, attempts - 1)));
         }
       }
     }
@@ -165,7 +177,6 @@ function ContactContent() {
   return (
     <div className="min-h-screen bg-[#0D1117] text-slate-100 py-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
-        
         {/* Top Header */}
         <div className="text-center max-w-3xl mx-auto mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#1A5F1A]/20 border border-[#238636]/40 text-[#10B981] text-xs font-semibold uppercase tracking-wider mb-4">
@@ -176,7 +187,8 @@ function ContactContent() {
             Transformá el Bienestar Digital de tu Organización
           </h1>
           <p className="text-slate-400 text-base sm:text-lg">
-            Plataforma híbrida o local-first con impacto ESG verificado, reportes ejecutivos y soporte prioritario 24/7.
+            Plataforma híbrida o local-first con impacto ESG verificado, reportes ejecutivos y
+            soporte prioritario 24/7.
           </p>
         </div>
 
@@ -187,9 +199,12 @@ function ContactContent() {
               <Zap className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">¿Buscas suscripción inmediata sin esperas?</h3>
+              <h3 className="text-base font-bold text-white">
+                ¿Buscas suscripción inmediata sin esperas?
+              </h3>
               <p className="text-xs text-slate-400">
-                Paga ahora con Mercado Pago, Tarjeta de Crédito, Pix o Cripto y obtén tu licencia corporativa al instante.
+                Paga ahora con Mercado Pago, Tarjeta de Crédito, Pix o Cripto y obtén tu licencia
+                corporativa al instante.
               </p>
             </div>
           </div>
@@ -243,7 +258,6 @@ function ContactContent() {
 
         {/* Main Grid: Form + Value Props */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          
           {/* Interactive Form Card */}
           <div className="lg:col-span-7 bg-[#161B22] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl relative">
             {submitted ? (
@@ -251,14 +265,25 @@ function ContactContent() {
                 <div className="w-16 h-16 bg-[#1A5F1A]/30 border border-[#10B981] text-[#10B981] rounded-full flex items-center justify-center mx-auto mb-5 animate-bounce">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-2">¡Solicitud recibida con éxito!</h3>
+                <h3 className="text-2xl font-bold text-white mb-2">
+                  ¡Solicitud recibida con éxito!
+                </h3>
                 <p className="text-slate-400 text-sm max-w-md mx-auto mb-6">
-                  Un especialista corporativo se pondrá en contacto con {formData.email} en menos de 2 horas hábiles con una propuesta personalizada y acceso al sandbox de demo.
+                  Un especialista corporativo se pondrá en contacto con {formData.email} en menos de
+                  2 horas hábiles con una propuesta personalizada y acceso al sandbox de demo.
                 </p>
                 <div className="p-4 bg-[#0D1117] rounded-xl border border-slate-800 text-left max-w-md mx-auto mb-6 text-xs text-slate-300 space-y-1">
-                  <p><strong className="text-white">Organización:</strong> {formData.company || 'No especificada'}</p>
-                  <p><strong className="text-white">Plan de interés:</strong> {formData.planInterest}</p>
-                  <p><strong className="text-white">Equipo estimado:</strong> {formData.teamSize} personas</p>
+                  <p>
+                    <strong className="text-white">Organización:</strong>{' '}
+                    {formData.company || 'No especificada'}
+                  </p>
+                  <p>
+                    <strong className="text-white">Plan de interés:</strong> {formData.planInterest}
+                  </p>
+                  <p>
+                    <strong className="text-white">Equipo estimado:</strong> {formData.teamSize}{' '}
+                    personas
+                  </p>
                 </div>
                 <button
                   onClick={() => setSubmitted(false)}
@@ -271,10 +296,13 @@ function ContactContent() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="border-b border-slate-800 pb-4 mb-4">
                   <h2 className="text-xl font-bold text-white">
-                    {segment === 'schools' ? 'Solicitar Piloto Escolar de 60 Días' : 'Agendar Demo & Propuesta Comercial'}
+                    {segment === 'schools'
+                      ? 'Solicitar Piloto Escolar de 60 Días'
+                      : 'Agendar Demo & Propuesta Comercial'}
                   </h2>
                   <p className="text-xs text-slate-400 mt-1">
-                    Completá tus datos para recibir un presupuesto adaptado a la dimensión de tu equipo.
+                    Completá tus datos para recibir un presupuesto adaptado a la dimensión de tu
+                    equipo.
                   </p>
                 </div>
 
@@ -303,7 +331,9 @@ function ContactContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Nombre completo *</label>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                      Nombre completo *
+                    </label>
                     <input
                       type="text"
                       required
@@ -314,7 +344,9 @@ function ContactContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Email corporativo *</label>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                      Email corporativo *
+                    </label>
                     <input
                       type="email"
                       required
@@ -329,7 +361,9 @@ function ContactContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                      {segment === 'schools' ? 'Institución / Colegio *' : 'Empresa / Organización *'}
+                      {segment === 'schools'
+                        ? 'Institución / Colegio *'
+                        : 'Empresa / Organización *'}
                     </label>
                     <input
                       type="text"
@@ -341,7 +375,9 @@ function ContactContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Cargo / Rol</label>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                      Cargo / Rol
+                    </label>
                     <input
                       type="text"
                       placeholder="Ej. Director de RRHH / CTO"
@@ -355,7 +391,9 @@ function ContactContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                      {segment === 'schools' ? 'Cantidad de alumnos' : 'Tamaño de flota / empleados'}
+                      {segment === 'schools'
+                        ? 'Cantidad de alumnos'
+                        : 'Tamaño de flota / empleados'}
                     </label>
                     <select
                       value={formData.teamSize}
@@ -369,7 +407,9 @@ function ContactContent() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Plan preferido</label>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                      Plan preferido
+                    </label>
                     <select
                       value={formData.planInterest}
                       onChange={(e) => setFormData({ ...formData, planInterest: e.target.value })}
@@ -384,7 +424,9 @@ function ContactContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Detalles o necesidades específicas</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    Detalles o necesidades específicas
+                  </label>
                   <textarea
                     rows={3}
                     placeholder="Contanos sobre tu entorno: SSO, directivas de cumplimiento, si requieres On-Premise o Cloud, etc."
@@ -404,13 +446,16 @@ function ContactContent() {
                   ) : (
                     <>
                       <Send className="w-4 h-4" />
-                      <span>{segment === 'schools' ? 'Solicitar Piloto' : 'Solicitar Demo & Cotización'}</span>
+                      <span>
+                        {segment === 'schools' ? 'Solicitar Piloto' : 'Solicitar Demo & Cotización'}
+                      </span>
                     </>
                   )}
                 </button>
 
                 <p className="text-[11px] text-center text-slate-500">
-                  Respuesta garantizada en &lt; 2 horas hábiles. Respetamos tu privacidad y no compartimos tus datos.
+                  Respuesta garantizada en &lt; 2 horas hábiles. Respetamos tu privacidad y no
+                  compartimos tus datos.
                 </p>
               </form>
             )}
@@ -418,7 +463,6 @@ function ContactContent() {
 
           {/* Right Column: Guarantees & Contact Direct Lines */}
           <div className="lg:col-span-5 space-y-6">
-            
             <div className="bg-[#161B22] border border-slate-800 rounded-2xl p-6">
               <h3 className="text-base font-bold text-white mb-4 flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-[#10B981]" />
@@ -427,19 +471,31 @@ function ContactContent() {
               <ul className="space-y-3.5 text-xs text-slate-300">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
-                  <span><strong>SLA 99.9% de uptime</strong> garantizado por contrato con soporte prioritario 24/7.</span>
+                  <span>
+                    <strong>SLA 99.9% de uptime</strong> garantizado por contrato con soporte
+                    prioritario 24/7.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
-                  <span><strong>Despliegue Flexible:</strong> Cloud gestionada o Sidecar Local-First en servidores privados (zero egress).</span>
+                  <span>
+                    <strong>Despliegue Flexible:</strong> Cloud gestionada o Sidecar Local-First en
+                    servidores privados (zero egress).
+                  </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
-                  <span><strong>Certificación ESG:</strong> Reportes auditables de CO₂ y reducción de huella energética digital.</span>
+                  <span>
+                    <strong>Certificación ESG:</strong> Reportes auditables de CO₂ y reducción de
+                    huella energética digital.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
-                  <span><strong>Piloto sin riesgo:</strong> 30 días de prueba para medir reducción de costos y productividad antes del pago.</span>
+                  <span>
+                    <strong>Piloto sin riesgo:</strong> 30 días de prueba para medir reducción de
+                    costos y productividad antes del pago.
+                  </span>
                 </li>
               </ul>
             </div>
@@ -452,13 +508,19 @@ function ContactContent() {
               <div className="space-y-3 text-xs">
                 <div className="flex justify-between items-center py-2 border-b border-slate-800">
                   <span className="text-slate-400">Ventas & Alianzas:</span>
-                  <a href="mailto:enterprise@byebut.com" className="text-white hover:text-[#10B981] font-mono">
+                  <a
+                    href="mailto:enterprise@byebut.com"
+                    className="text-white hover:text-[#10B981] font-mono"
+                  >
                     enterprise@byebut.com
                   </a>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-slate-800">
                   <span className="text-slate-400">Soporte Técnico:</span>
-                  <a href="mailto:support@byebut.com" className="text-white hover:text-[#10B981] font-mono">
+                  <a
+                    href="mailto:support@byebut.com"
+                    className="text-white hover:text-[#10B981] font-mono"
+                  >
                     support@byebut.com
                   </a>
                 </div>
@@ -468,11 +530,8 @@ function ContactContent() {
                 </div>
               </div>
             </div>
-
           </div>
-
         </div>
-
       </div>
 
       {/* Global Universal Checkout Modal for Direct Enterprise payment */}
@@ -490,7 +549,13 @@ export default function ContactPage() {
   return (
     <main>
       <Header />
-      <Suspense fallback={<div className="min-h-screen bg-[#0D1117] flex items-center justify-center text-slate-400">Cargando...</div>}>
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#0D1117] flex items-center justify-center text-slate-400">
+            Cargando...
+          </div>
+        }
+      >
         <ContactContent />
       </Suspense>
       <FooterPremium />

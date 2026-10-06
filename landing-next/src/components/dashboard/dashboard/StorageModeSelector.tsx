@@ -102,21 +102,21 @@ export default function StorageModeSelector({ userId }: StorageModeSelectorProps
         setLoading(false);
       }
     };
-    
+
     loadMode();
   }, []);
 
   const handleModeChange = async (mode: StorageMode) => {
     setSaving(true);
     setError(null);
-    
+
     try {
       const response = await fetch('/api/storage/mode', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode, user_id: userId }),
       });
-      
+
       if (response.ok) {
         setCurrentMode(mode);
       } else {
@@ -179,7 +179,7 @@ export default function StorageModeSelector({ userId }: StorageModeSelectorProps
         {(Object.keys(MODE_INFO) as StorageMode[]).map((mode) => {
           const info = MODE_INFO[mode];
           const isSelected = currentMode === mode;
-          
+
           return (
             <div
               key={mode}
@@ -204,7 +204,7 @@ export default function StorageModeSelector({ userId }: StorageModeSelectorProps
                     )}
                   </div>
                   <p className="text-sm text-slate-600 mb-3">{info.description}</p>
-                  
+
                   <div className="grid md:grid-cols-2 gap-4 text-xs">
                     <div>
                       <p className="font-medium text-slate-700 mb-1">Ventajas:</p>
@@ -229,7 +229,7 @@ export default function StorageModeSelector({ userId }: StorageModeSelectorProps
                       </ul>
                     </div>
                   </div>
-                  
+
                   <p className="text-xs text-slate-500 mt-3 italic">
                     <Zap className="w-3 h-3 inline mr-1" />
                     {info.useCase}
@@ -243,9 +243,10 @@ export default function StorageModeSelector({ userId }: StorageModeSelectorProps
 
       <div className="mt-6 p-4 bg-slate-50 rounded-lg">
         <p className="text-xs text-slate-600">
-          <strong>Nota importante:</strong> El modo <span className="font-semibold">local</span> no envía telemetría ni heartbeats al servidor. 
-          El modo <span className="font-semibold">cloud</span> requiere consentimiento explícito de privacidad. 
-          El modo <span className="font-semibold">híbrido</span> combina ambos.
+          <strong>Nota importante:</strong> El modo <span className="font-semibold">local</span> no
+          envía telemetría ni heartbeats al servidor. El modo{' '}
+          <span className="font-semibold">cloud</span> requiere consentimiento explícito de
+          privacidad. El modo <span className="font-semibold">híbrido</span> combina ambos.
         </p>
       </div>
     </div>

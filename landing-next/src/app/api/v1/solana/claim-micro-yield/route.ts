@@ -8,7 +8,11 @@ import { createHash } from 'crypto';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { walletAddress = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', assetId, claimedUSD = 1.07 } = body;
+    const {
+      walletAddress = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU',
+      assetId,
+      claimedUSD = 1.07,
+    } = body;
 
     const txSignature = `5ClaimSol${createHash('sha256').update(`CLAIM:${walletAddress}:${Date.now()}`).digest('hex').slice(0, 40)}`;
 
@@ -27,8 +31,10 @@ export async function POST(request: Request) {
       },
       message: `Rendimiento de $${claimedUSD} USD reclamado instantáneamente en Solana en 320ms.`,
     });
-
   } catch (error) {
-    return NextResponse.json({ success: false, error: 'Error procesando reclamo en Solana' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error procesando reclamo en Solana' },
+      { status: 500 }
+    );
   }
 }

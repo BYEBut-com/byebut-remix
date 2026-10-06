@@ -1,6 +1,6 @@
 /**
  * Video Streaming & Scheduled Programming Routes
- * 
+ *
  * Endpoints:
  * - POST   /api/v1/video/upload     - Upload video with metadata
  * - GET    /api/v1/video/:videoId   - Fetch video metadata
@@ -14,11 +14,11 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import pool from '../services/dbPool.js';
 import { logger } from '../services/logger.js';
-import { 
-  VideoUploadSchema, 
-  VideoScheduleSchema, 
+import {
+  VideoUploadSchema,
+  VideoScheduleSchema,
   ListVideosQuerySchema,
-  VideoResponseSchema 
+  VideoResponseSchema,
 } from '../schemas/video.js';
 import { z } from 'zod';
 
@@ -76,7 +76,9 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
       result = await rustResponse.json();
     } catch (rustError) {
       if (process.env.NODE_ENV === 'development') {
-        logger.warn('[VideoGen] Rust sidecar unreachable, using dev fallback', { error: rustError });
+        logger.warn('[VideoGen] Rust sidecar unreachable, using dev fallback', {
+          error: rustError,
+        });
         result = {
           job_id: `dev-${Date.now()}`,
           status: 'queued',
@@ -166,10 +168,10 @@ router.get('/:videoId', verifyAuth, async (req: Request, res: Response) => {
 
     const client = await pool.connect();
     try {
-      const result = await client.query(
-        'SELECT * FROM videos WHERE id = $1 AND user_id = $2',
-        [videoId, userId]
-      );
+      const result = await client.query('SELECT * FROM videos WHERE id = $1 AND user_id = $2', [
+        videoId,
+        userId,
+      ]);
 
       if (result.rows.length === 0) {
         return res.status(404).json({ error: 'Video not found' });
@@ -269,7 +271,7 @@ router.get('/', verifyAuth, async (req: Request, res: Response) => {
       params.push(validatedQuery.limit, validatedQuery.offset);
 
       const result = await client.query(query, params);
-      const videos = result.rows.map(v => VideoResponseSchema.parse(v));
+      const videos = result.rows.map((v) => VideoResponseSchema.parse(v));
 
       res.json({
         data: videos,

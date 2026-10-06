@@ -1,16 +1,21 @@
 /**
  * Dashboard API Routes
- * 
+ *
  * Main router for unified platform dashboard endpoints.
  * Mounts all dashboard sub-routes.
- * 
+ *
  * Task: 1.13 Create API route structure
  * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.1 API Endpoints
  */
 
 import { Router } from 'express';
 import { logger } from '../../services/logger';
-import { extractJWT, authenticateUser, requireAccountAccess, composeAuthMiddleware } from '../../middleware/auth';
+import {
+  extractJWT,
+  authenticateUser,
+  requireAccountAccess,
+  composeAuthMiddleware,
+} from '../../middleware/auth';
 import { standardLimiter } from '../../middleware/rate-limit';
 
 import accountsRouter from './accounts';
@@ -44,7 +49,7 @@ router.use(authenticateUser());
 
 /**
  * GET /api/dashboard/health
- * 
+ *
  * Check if dashboard API is healthy
  */
 router.get('/health', (req, res) => {

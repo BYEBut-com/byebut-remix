@@ -46,14 +46,12 @@ router.use(extractJWT(), authenticateUser());
 router.get(
   '/status',
   asyncHandler(async (req: Request, res: Response) => {
-    const requestId =
-      (req.headers['x-request-id'] as string | undefined) ?? crypto.randomUUID();
+    const requestId = (req.headers['x-request-id'] as string | undefined) ?? crypto.randomUUID();
 
     try {
-      const response = await axios.get(
-        `${RUST_SIDECAR_URL}/api/v1/drp/status`,
-        { timeout: STATUS_TIMEOUT_MS },
-      );
+      const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/drp/status`, {
+        timeout: STATUS_TIMEOUT_MS,
+      });
 
       logger.info('DRP_STATUS_FORWARDED', {
         request_id: requestId,
@@ -74,12 +72,10 @@ router.get(
 
         // If the sidecar returned a valid HTTP error, forward it
         if (err.response) {
-          return res
-            .status(err.response.status)
-            .json({
-              ...(err.response.data as Record<string, unknown>),
-              request_id: requestId,
-            });
+          return res.status(err.response.status).json({
+            ...(err.response.data as Record<string, unknown>),
+            request_id: requestId,
+          });
         }
       }
 
@@ -94,7 +90,7 @@ router.get(
         request_id: requestId,
       });
     }
-  }),
+  })
 );
 
 // ── POST /smoke-test ───────────────────────────────────────────────────────────
@@ -110,8 +106,7 @@ router.get(
 router.post(
   '/smoke-test',
   asyncHandler(async (req: Request, res: Response) => {
-    const requestId =
-      (req.headers['x-request-id'] as string | undefined) ?? crypto.randomUUID();
+    const requestId = (req.headers['x-request-id'] as string | undefined) ?? crypto.randomUUID();
 
     // ── Input validation ────────────────────────────────────────────────────
     const { duration_seconds } = req.body as { duration_seconds?: unknown };
@@ -134,7 +129,7 @@ router.post(
     // ── Rate limiting ───────────────────────────────────────────────────────
     // Key by user_id (set by authenticateUser); fall back to IP for safety
     const authUser = (req as Request & { user?: { id?: string } }).user;
-    const rateLimitKey = authUser?.id ?? (req.ip ?? 'unknown');
+    const rateLimitKey = authUser?.id ?? req.ip ?? 'unknown';
     const now = Date.now();
 
     // Evict stale entries (older than 2× the rate-limit window) to prevent
@@ -170,11 +165,9 @@ router.post(
         payload.duration_seconds = duration_seconds;
       }
 
-      const response = await axios.post(
-        `${RUST_SIDECAR_URL}/api/v1/drp/smoke-test`,
-        payload,
-        { timeout: SMOKE_TEST_TIMEOUT_MS },
-      );
+      const response = await axios.post(`${RUST_SIDECAR_URL}/api/v1/drp/smoke-test`, payload, {
+        timeout: SMOKE_TEST_TIMEOUT_MS,
+      });
 
       logger.info('DRP_SMOKE_TEST_FORWARDED', {
         request_id: requestId,
@@ -197,12 +190,10 @@ router.post(
 
         if (err.response) {
           // Sidecar returned 503 (tests failed) — pass through as-is
-          return res
-            .status(err.response.status)
-            .json({
-              ...(err.response.data as Record<string, unknown>),
-              request_id: requestId,
-            });
+          return res.status(err.response.status).json({
+            ...(err.response.data as Record<string, unknown>),
+            request_id: requestId,
+          });
         }
       }
 
@@ -217,7 +208,7 @@ router.post(
         request_id: requestId,
       });
     }
-  }),
+  })
 );
 
 export default router;

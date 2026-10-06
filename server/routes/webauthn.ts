@@ -1,6 +1,6 @@
 /**
  * WebAuthn Routes - Express endpoints for passwordless authentication
- * 
+ *
  * Integrates with Rust Sidecar WebAuthn engine via webauthnBridge
  * Integrates with Supabase Auth for user management
  */
@@ -9,7 +9,11 @@ import express, { Request, Response } from 'express';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { asyncHandler, UnauthorizedError, BadRequestError } from '../middleware/errorHandler.js';
 import { validateBody, rules } from '../middleware/validation.js';
-import { getWebAuthnBridge, WebAuthnUnavailableError, WebAuthnTimeoutError } from '../services/webauthnBridge.js';
+import {
+  getWebAuthnBridge,
+  WebAuthnUnavailableError,
+  WebAuthnTimeoutError,
+} from '../services/webauthnBridge.js';
 import { logger } from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 
@@ -29,7 +33,7 @@ router.post(
 
     try {
       const webauthnBridge = getWebAuthnBridge();
-      
+
       const result = await webauthnBridge.startRegistration(
         user.id,
         user.email || 'Unknown User',
@@ -37,10 +41,10 @@ router.post(
       );
 
       logger.info(`[WebAuthn] Registration started for user ${user.id}`);
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       if (error instanceof WebAuthnUnavailableError) {
@@ -65,13 +69,8 @@ router.post(
   '/register/finish',
   requireAuth,
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const { 
-      credential_id, 
-      attestation_object, 
-      client_data_json, 
-      device_name 
-    } = req.body;
-    
+    const { credential_id, attestation_object, client_data_json, device_name } = req.body;
+
     const user = req.user!;
 
     if (!credential_id || !attestation_object || !client_data_json) {
@@ -80,7 +79,7 @@ router.post(
 
     try {
       const webauthnBridge = getWebAuthnBridge();
-      
+
       const result = await webauthnBridge.finishRegistration(
         user.id,
         credential_id,
@@ -90,26 +89,26 @@ router.post(
       );
 
       // Store credential in Supabase database
-      const { error: dbError } = await supabaseAdmin
-        .from('webauthn_passkeys')
-        .insert({
-          user_id: user.id,
-          credential_id: credential_id,
-          public_key: 'mock_public_key', // In production, extract from attestation
-          device_name: device_name,
-          created_at: new Date().toISOString()
-        });
+      const { error: dbError } = await supabaseAdmin.from('webauthn_passkeys').insert({
+        user_id: user.id,
+        credential_id: credential_id,
+        public_key: 'mock_public_key', // In production, extract from attestation
+        device_name: device_name,
+        created_at: new Date().toISOString(),
+      });
 
       if (dbError) {
         logger.error('[WebAuthn] Database error storing credential:', dbError);
         throw new BadRequestError('Failed to store passkey');
       }
 
-      logger.info(`[WebAuthn] Registration completed for user ${user.id}, credential: ${credential_id}`);
-      
+      logger.info(
+        `[WebAuthn] Registration completed for user ${user.id}, credential: ${credential_id}`
+      );
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       if (error instanceof WebAuthnUnavailableError) {
@@ -139,14 +138,14 @@ router.post(
 
     try {
       const webauthnBridge = getWebAuthnBridge();
-      
+
       const result = await webauthnBridge.startAuthentication(user_id);
 
       logger.info(`[WebAuthn] Authentication started for user ${user_id}`);
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       if (error instanceof WebAuthnUnavailableError) {
@@ -168,13 +167,7 @@ router.post(
 router.post(
   '/login/finish',
   asyncHandler(async (req: Request, res: Response) => {
-    const { 
-      user_id,
-      credential_id,
-      authenticator_data,
-      client_data_json,
-      signature
-    } = req.body;
+    const { user_id, credential_id, authenticator_data, client_data_json, signature } = req.body;
 
     if (!user_id || !credential_id || !authenticator_data || !client_data_json || !signature) {
       throw new BadRequestError('Missing required WebAuthn authentication data');
@@ -182,7 +175,7 @@ router.post(
 
     try {
       const webauthnBridge = getWebAuthnBridge();
-      
+
       const result = await webauthnBridge.finishAuthentication(
         user_id,
         credential_id,
@@ -204,10 +197,10 @@ router.post(
       // In production, here you would generate a Supabase session token
       // For now, return the authentication result
       logger.info(`[WebAuthn] Authentication completed for user ${user_id}`);
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       if (error instanceof WebAuthnUnavailableError) {
@@ -234,12 +227,12 @@ router.get(
 
     try {
       const webauthnBridge = getWebAuthnBridge();
-      
+
       const result = await webauthnBridge.listCredentials(user.id);
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       if (error instanceof WebAuthnUnavailableError) {
@@ -262,9 +255,8 @@ router.delete(
   '/credentials/:credentialId',
   requireAuth,
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const credentialId = typeof req.params.credentialId === 'string'
-      ? req.params.credentialId
-      : undefined;
+    const credentialId =
+      typeof req.params.credentialId === 'string' ? req.params.credentialId : undefined;
     const user = req.user!;
 
     if (!credentialId) {
@@ -273,7 +265,7 @@ router.delete(
 
     try {
       const webauthnBridge = getWebAuthnBridge();
-      
+
       await webauthnBridge.deleteCredential(user.id, credentialId);
 
       // Delete from Supabase
@@ -289,10 +281,10 @@ router.delete(
       }
 
       logger.info(`[WebAuthn] Credential deleted for user ${user.id}: ${credentialId}`);
-      
+
       res.status(200).json({
         success: true,
-        message: 'Passkey deleted successfully'
+        message: 'Passkey deleted successfully',
       });
     } catch (error) {
       if (error instanceof WebAuthnUnavailableError) {
@@ -315,17 +307,17 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     try {
       const webauthnBridge = getWebAuthnBridge();
-      
+
       const result = await webauthnBridge.healthCheck();
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       res.status(503).json({
         success: false,
-        error: 'WebAuthn service unavailable'
+        error: 'WebAuthn service unavailable',
       });
     }
   })

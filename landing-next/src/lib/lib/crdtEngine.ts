@@ -1,6 +1,6 @@
 /**
  * ByeBut Remix - Motor CRDT Determinista (LWW Vector Clock)
- * 
+ *
  * Responsabilidades:
  * - Implementa algoritmo CRDT Last-Write-Wins (LWW) para fusión de estado sin conflictos
  * - Combina deterministamente reglas locales, cuotas de tiempo, progreso de hábitos y XP
@@ -25,20 +25,20 @@ export interface LWWRegister<T> {
 export interface CRDTState {
   // Reglas de configuración local del dispositivo
   localRules: LWWRecord<LocalRuleConfig>;
-  
+
   // Cuotas de tiempo de pantalla por aplicación
   screenTimeQuotas: LWWMap<string, ScreenTimeQuota>;
-  
+
   // Progreso de hábitos del usuario
   habitProgress: LWWMap<string, HabitProgress>;
-  
+
   // Puntos de experiencia y logros
   experiencePoints: LWWRegister<number>;
   achievements: Map<string, LWWRegister<boolean>>;
-  
+
   // Estado de toque de queda
   curfewState: LWWRegister<CurfewState>;
-  
+
   // Vector clock global para ordenamiento causal
   vectorClock: VectorClock;
 }
@@ -51,7 +51,7 @@ export interface LocalRuleConfig {
   blockedApps: string[];
   scheduleEnabled: boolean;
   scheduleStart: string; // HH:mm
-  scheduleEnd: string;   // HH:mm
+  scheduleEnd: string; // HH:mm
 }
 
 export interface ScreenTimeQuota {
@@ -71,7 +71,7 @@ export interface HabitProgress {
 export interface CurfewState {
   isActive: boolean;
   startTime: string; // HH:mm
-  endTime: string;   // HH:mm
+  endTime: string; // HH:mm
   enforced: boolean;
   overrideReason: string | null;
 }
@@ -88,7 +88,7 @@ interface LWWMap<K, V> {
   [key: string]: LWWRegister<{ key: K; value: V }>;
 }
 
-type LWWSet<T> = Map<T, LWWRegister<boolean>>
+type LWWSet<T> = Map<T, LWWRegister<boolean>>;
 
 // ==========================================
 // MOTOR CRDT PRINCIPAL
@@ -301,11 +301,11 @@ export class CRDTEngine {
     if (current) {
       const progress = current.value.value;
       const alreadyCompleted = progress.completedDates.includes(today);
-      
+
       if (!alreadyCompleted) {
         const newCompletedDates = [...progress.completedDates, today];
         const newStreak = this.calculateStreak(newCompletedDates);
-        
+
         this.state.habitProgress[key] = this.setLWWRegister({
           key: habitId,
           value: {
@@ -380,12 +380,9 @@ export class CRDTEngine {
    */
   addAchievement(achievementId: string): void {
     const current = this.state.achievements.get(achievementId);
-    
+
     if (!current || !current.value) {
-      this.state.achievements.set(
-        achievementId,
-        this.setLWWRegister(true)
-      );
+      this.state.achievements.set(achievementId, this.setLWWRegister(true));
       this.notifyListeners();
     }
   }
@@ -455,10 +452,11 @@ export class CRDTEngine {
 
     // Fusionar achievements (OR-Set: unión de elementos)
     // Manejar tanto Map como objeto plano (después de serialización)
-    const remoteAchievements = remoteState.achievements instanceof Map 
-      ? remoteState.achievements 
-      : new Map(Object.entries(remoteState.achievements as Record<string, LWWRegister<boolean>>));
-    
+    const remoteAchievements =
+      remoteState.achievements instanceof Map
+        ? remoteState.achievements
+        : new Map(Object.entries(remoteState.achievements as Record<string, LWWRegister<boolean>>));
+
     for (const [achievementId, remoteReg] of remoteAchievements.entries()) {
       const localReg = this.state.achievements.get(achievementId);
       if (localReg) {
@@ -470,10 +468,7 @@ export class CRDTEngine {
     }
 
     // Fusionar curfewState (LWW)
-    this.state.curfewState = this.mergeLWWRegister(
-      this.state.curfewState,
-      remoteState.curfewState
-    );
+    this.state.curfewState = this.mergeLWWRegister(this.state.curfewState, remoteState.curfewState);
 
     this.notifyListeners();
   }

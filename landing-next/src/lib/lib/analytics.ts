@@ -94,7 +94,7 @@ async function relayEvent(event: string, properties?: Record<string, unknown>): 
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
-    
+
     await fetch(`${API_BASE}/api/analytics/event`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -106,7 +106,7 @@ async function relayEvent(event: string, properties?: Record<string, unknown>): 
       keepalive: true, // ensures delivery even if page unloads
       signal: controller.signal,
     });
-    
+
     clearTimeout(timeoutId);
   } catch (error) {
     // analytics relay failures are always silent - ad-blockers will block these requests
@@ -223,10 +223,24 @@ export function trackOnboardingCompleted(): void {
 }
 
 export default {
-  initAnalytics, identify, resetIdentity, track, group,
-  optInAnalytics, optOutAnalytics, hasAnalyticsConsent,
-  trackPricingViewed, trackCheckoutStarted, trackSubscriptionActivated, trackSignup,
-  trackSimulatorDemoViewed, trackSimulatorDemoRegisterClicked, trackSimulatorDemoFeatureInteracted, trackSimulatorFullAccessed, trackSimulatorAuthBlocked,
-  trackOnboardingStarted, trackOnboardingCompleted,
+  initAnalytics,
+  identify,
+  resetIdentity,
+  track,
+  group,
+  optInAnalytics,
+  optOutAnalytics,
+  hasAnalyticsConsent,
+  trackPricingViewed,
+  trackCheckoutStarted,
+  trackSubscriptionActivated,
+  trackSignup,
+  trackSimulatorDemoViewed,
+  trackSimulatorDemoRegisterClicked,
+  trackSimulatorDemoFeatureInteracted,
+  trackSimulatorFullAccessed,
+  trackSimulatorAuthBlocked,
+  trackOnboardingStarted,
+  trackOnboardingCompleted,
   Events,
 };

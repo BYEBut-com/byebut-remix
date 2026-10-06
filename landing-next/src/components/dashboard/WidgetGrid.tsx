@@ -11,11 +11,7 @@ import { CarbonFootprintWidget } from './widgets/CarbonFootprintWidget';
 // ── Types ────────────────────────────────────────────────────────────────────
 
 export type WidgetType =
-  | 'device_status'
-  | 'screen_time'
-  | 'carbon_footprint'
-  | 'leaderboard'
-  | 'challenges';
+  'device_status' | 'screen_time' | 'carbon_footprint' | 'leaderboard' | 'challenges';
 
 export interface Widget {
   id: string;
@@ -54,11 +50,7 @@ interface WidgetGridProps {
   accountId?: string;
 }
 
-export function WidgetGrid({
-  initialWidgets = [],
-  onLayoutChange,
-  accountId,
-}: WidgetGridProps) {
+export function WidgetGrid({ initialWidgets = [], onLayoutChange, accountId }: WidgetGridProps) {
   const [widgets, setWidgets] = useState<Widget[]>(initialWidgets);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [showAddPanel, setShowAddPanel] = useState(false);
@@ -99,10 +91,7 @@ export function WidgetGrid({
 
     // Swap positions
     const reordered = [...list];
-    [reordered[srcIdx], reordered[tgtIdx]] = [
-      reordered[tgtIdx],
-      reordered[srcIdx],
-    ];
+    [reordered[srcIdx], reordered[tgtIdx]] = [reordered[tgtIdx], reordered[srcIdx]];
     const reassigned = reordered.map((w, i) => ({ ...w, position: i }));
 
     dragSourceId.current = null;
@@ -119,10 +108,7 @@ export function WidgetGrid({
 
   function addWidget(type: WidgetType) {
     const id = `${type}-${Date.now()}`;
-    const next: Widget[] = [
-      ...widgets,
-      { id, type, enabled: true, position: widgets.length },
-    ];
+    const next: Widget[] = [...widgets, { id, type, enabled: true, position: widgets.length }];
     setShowAddPanel(false);
     update(next);
   }
@@ -135,9 +121,7 @@ export function WidgetGrid({
     update(filtered);
   }
 
-  const availableToAdd = ALL_TYPES.filter(
-    (t) => !widgets.some((w) => w.type === t && w.enabled),
-  );
+  const availableToAdd = ALL_TYPES.filter((t) => !widgets.some((w) => w.type === t && w.enabled));
 
   return (
     <div className="space-y-4">
@@ -155,9 +139,7 @@ export function WidgetGrid({
               onDragEnd={onDragEnd}
               className={[
                 'rounded-lg transition-all',
-                dragOverId === widget.id
-                  ? 'ring-2 ring-primary ring-offset-2'
-                  : '',
+                dragOverId === widget.id ? 'ring-2 ring-primary ring-offset-2' : '',
               ].join(' ')}
             >
               <div className="flex items-start gap-1">
@@ -177,14 +159,11 @@ export function WidgetGrid({
                     {widget.type === 'device_status' && (
                       <DeviceStatusWidget accountId={accountId} />
                     )}
-                    {widget.type === 'screen_time' && (
-                      <ScreenTimeWidget accountId={accountId} />
-                    )}
+                    {widget.type === 'screen_time' && <ScreenTimeWidget accountId={accountId} />}
                     {widget.type === 'carbon_footprint' && (
                       <CarbonFootprintWidget accountId={accountId} />
                     )}
-                    {(widget.type === 'leaderboard' ||
-                      widget.type === 'challenges') && (
+                    {(widget.type === 'leaderboard' || widget.type === 'challenges') && (
                       <div className="flex items-center justify-center min-h-[80px] rounded-md border border-dashed">
                         <p className="text-xs text-muted-foreground text-center px-4">
                           Coming soon

@@ -278,15 +278,19 @@ export const carbonMarketplaceAbi = [
 /** Dirección del CarbonNFT en cada red */
 export const CARBON_NFT_ADDRESS: Record<number, `0x${string}`> = {
   // Polygon Mainnet (137)
-  137: (process.env.NEXT_PUBLIC_CARBON_NFT_ADDRESS_MAINNET ?? '0x0000000000000000000000000000000000000000') as `0x${string}`,
+  137: (process.env.NEXT_PUBLIC_CARBON_NFT_ADDRESS_MAINNET ??
+    '0x0000000000000000000000000000000000000000') as `0x${string}`,
   // Polygon Amoy Testnet (80002)
-  80002: (process.env.NEXT_PUBLIC_CARBON_NFT_ADDRESS_TESTNET ?? '0x0000000000000000000000000000000000000000') as `0x${string}`,
+  80002: (process.env.NEXT_PUBLIC_CARBON_NFT_ADDRESS_TESTNET ??
+    '0x0000000000000000000000000000000000000000') as `0x${string}`,
 };
 
 /** Dirección del CarbonMarketplace en cada red */
 export const CARBON_MARKETPLACE_ADDRESS: Record<number, `0x${string}`> = {
-  137: (process.env.NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_MAINNET ?? '0x0000000000000000000000000000000000000000') as `0x${string}`,
-  80002: (process.env.NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_TESTNET ?? '0x0000000000000000000000000000000000000000') as `0x${string}`,
+  137: (process.env.NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_MAINNET ??
+    '0x0000000000000000000000000000000000000000') as `0x${string}`,
+  80002: (process.env.NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_TESTNET ??
+    '0x0000000000000000000000000000000000000000') as `0x${string}`,
 };
 
 /** Devuelve si una address de contrato es válida (no es el placeholder) */
@@ -496,9 +500,11 @@ export const byeButTokenAbi = [
 /** Dirección del ByeButToken ($BYE ERC-20) en cada red */
 export const BYE_TOKEN_ADDRESS: Record<number, `0x${string}`> = {
   // Polygon Mainnet (137)
-  137: (process.env.NEXT_PUBLIC_BYE_TOKEN_ADDRESS_MAINNET ?? '0x0000000000000000000000000000000000000000') as `0x${string}`,
+  137: (process.env.NEXT_PUBLIC_BYE_TOKEN_ADDRESS_MAINNET ??
+    '0x0000000000000000000000000000000000000000') as `0x${string}`,
   // Polygon Amoy Testnet (80002)
-  80002: (process.env.NEXT_PUBLIC_BYE_TOKEN_ADDRESS_TESTNET ?? '0x0000000000000000000000000000000000000000') as `0x${string}`,
+  80002: (process.env.NEXT_PUBLIC_BYE_TOKEN_ADDRESS_TESTNET ??
+    '0x0000000000000000000000000000000000000000') as `0x${string}`,
 };
 
 // ─── Solana SPL Token-2022 Reference ─────────────────────────────────────────
@@ -510,5 +516,10 @@ export const SOLANA_BYE_TOKEN = {
   treasury: process.env.SOLANA_TREASURY_ADDRESS || '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU',
   symbol: '$BYE',
   decimals: 9,
-  extensions: ['TransferHook (0.5% burn)', 'Metadata', 'InterestBearing (3.2-18% APY)', 'PermanentDelegate'],
+  extensions: [
+    'TransferHook (0.5% burn)',
+    'Metadata',
+    'InterestBearing (3.2-18% APY)',
+    'PermanentDelegate',
+  ],
 };

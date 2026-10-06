@@ -24,15 +24,15 @@ vi.mock('@/contexts/i18n-store', () => ({
 describe('AuthenticationForm Accessibility', () => {
   it('should have proper ARIA labels', () => {
     render(<AuthenticationForm />);
-    
+
     // Email input should have label
     const emailInput = screen.getByLabelText('Email');
     expect(emailInput).toBeInTheDocument();
-    
+
     // Password input should have label
     const passwordInput = screen.getByLabelText('Contraseña');
     expect(passwordInput).toBeInTheDocument();
-    
+
     // Submit button should be identifiable
     const submitButton = screen.getByRole('button', { name: /Iniciar Sesión/i });
     expect(submitButton).toBeInTheDocument();
@@ -40,7 +40,7 @@ describe('AuthenticationForm Accessibility', () => {
 
   it('should be keyboard navigable', () => {
     render(<AuthenticationForm />);
-    
+
     // All interactive elements should be focusable
     const emailInput = screen.getByLabelText('Email');
     emailInput.focus();

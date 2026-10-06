@@ -14,6 +14,7 @@
 //! - Policy: Rules (curfew, NLP) - 5ms, must complete
 //! - Swarm: Agent dispatch (max 4 concurrent) - 10ms
 //! - EsgMerkle: Batch CO₂ async - 50ms, can defer
+//! - Automation: Doc, Quality, Security, CI/CD - 50ms, can defer
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -33,6 +34,8 @@ pub enum TickGroup {
     Swarm { budget_ms: u16 },
     /// Batch CO₂ async - 50ms, can defer
     EsgMerkle { budget_ms: u16 },
+    /// Automation tasks (doc, quality, security, CI/CD) - 50ms, can defer
+    Automation { budget_ms: u16 },
 }
 
 impl TickGroup {
@@ -42,6 +45,7 @@ impl TickGroup {
             TickGroup::Policy { budget_ms } => *budget_ms,
             TickGroup::Swarm { budget_ms } => *budget_ms,
             TickGroup::EsgMerkle { budget_ms } => *budget_ms,
+            TickGroup::Automation { budget_ms } => *budget_ms,
         }
     }
 
@@ -51,6 +55,7 @@ impl TickGroup {
             TickGroup::Policy { .. } => false,  // Never defer policy
             TickGroup::Swarm { .. } => false,   // Never defer swarm dispatch
             TickGroup::EsgMerkle { .. } => true, // Can defer batch processing
+            TickGroup::Automation { .. } => true, // Can defer automation tasks
         }
     }
 
@@ -60,6 +65,7 @@ impl TickGroup {
             TickGroup::Policy { .. } => "Policy",
             TickGroup::Swarm { .. } => "Swarm",
             TickGroup::EsgMerkle { .. } => "EsgMerkle",
+            TickGroup::Automation { .. } => "Automation",
         }
     }
 }

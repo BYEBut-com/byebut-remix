@@ -1,8 +1,8 @@
 /**
  * PostHog Analytics Configuration
- * 
+ *
  * Product analytics, session recording, and feature flags.
- * 
+ *
  * Environment variable: NEXT_PUBLIC_POSTHOG_KEY
  */
 

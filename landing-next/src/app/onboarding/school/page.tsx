@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronRight, ChevronLeft } from 'lucide-react';
 
-type Step = 'welcome' | 'institution' | 'teachers' | 'rules' | 'parentPortal' | 'features' | 'complete';
+type Step =
+  'welcome' | 'institution' | 'teachers' | 'rules' | 'parentPortal' | 'features' | 'complete';
 
 interface SchoolOnboardingData {
   priority: string;
@@ -76,7 +77,15 @@ export default function SchoolOnboardingWizard() {
     },
   });
 
-  const steps: Step[] = ['welcome', 'institution', 'teachers', 'rules', 'parentPortal', 'features', 'complete'];
+  const steps: Step[] = [
+    'welcome',
+    'institution',
+    'teachers',
+    'rules',
+    'parentPortal',
+    'features',
+    'complete',
+  ];
   const currentStepIndex = steps.indexOf(currentStep);
 
   const handleSetData = (data: SchoolOnboardingData) => {
@@ -106,9 +115,13 @@ export default function SchoolOnboardingWizard() {
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                  index <= currentStepIndex ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-600'
-                }`}>
+                <div
+                  className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                    index <= currentStepIndex
+                      ? 'bg-green-600 text-white'
+                      : 'bg-gray-200 text-gray-600'
+                  }`}
+                >
                   {index < currentStepIndex ? (
                     <Check className="w-5 h-5" />
                   ) : (
@@ -116,9 +129,11 @@ export default function SchoolOnboardingWizard() {
                   )}
                 </div>
                 {index < steps.length - 1 && (
-                  <div className={`w-8 h-1 mx-1 ${
-                    index < currentStepIndex ? 'bg-green-600' : 'bg-gray-200'
-                  }`} />
+                  <div
+                    className={`w-8 h-1 mx-1 ${
+                      index < currentStepIndex ? 'bg-green-600' : 'bg-gray-200'
+                    }`}
+                  />
                 )}
               </div>
             ))}
@@ -130,19 +145,44 @@ export default function SchoolOnboardingWizard() {
             <WelcomeStep data={onboardingData} setData={handleSetData} onNext={handleNext} />
           )}
           {currentStep === 'institution' && (
-            <InstitutionStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />
+            <InstitutionStep
+              data={onboardingData}
+              setData={handleSetData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'teachers' && (
-            <TeachersStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />
+            <TeachersStep
+              data={onboardingData}
+              setData={handleSetData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'rules' && (
-            <RulesStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />
+            <RulesStep
+              data={onboardingData}
+              setData={handleSetData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'parentPortal' && (
-            <ParentPortalStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />
+            <ParentPortalStep
+              data={onboardingData}
+              setData={handleSetData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'features' && (
-            <FeaturesStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />
+            <FeaturesStep
+              data={onboardingData}
+              setData={handleSetData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'complete' && (
             <CompleteStep data={onboardingData} onComplete={handleComplete} />
@@ -160,7 +200,8 @@ function WelcomeStep({ data, setData, onNext }: StepProps) {
         Mejora el Bienestar Estudiantil y el Foco en Clase
       </h1>
       <p className="text-lg text-gray-600 mb-8">
-        Configura ByeBut Schools para mejorar resultados académicos, engagement parental y reporting ESG.
+        Configura ByeBut Schools para mejorar resultados académicos, engagement parental y reporting
+        ESG.
       </p>
 
       <div className="mb-8">
@@ -203,12 +244,8 @@ function WelcomeStep({ data, setData, onNext }: StepProps) {
 function InstitutionStep({ data, setData, onNext, onBack }: StepProps) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Configura tu Institución
-      </h1>
-      <p className="text-lg text-gray-600 mb-8">
-        Ingresa los datos básicos de tu escuela.
-      </p>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura tu Institución</h1>
+      <p className="text-lg text-gray-600 mb-8">Ingresa los datos básicos de tu escuela.</p>
 
       <div className="space-y-6">
         <div>
@@ -218,7 +255,9 @@ function InstitutionStep({ data, setData, onNext, onBack }: StepProps) {
           <input
             type="text"
             value={data.institution.name}
-            onChange={(e) => setData({ ...data, institution: { ...data.institution, name: e.target.value } })}
+            onChange={(e) =>
+              setData({ ...data, institution: { ...data.institution, name: e.target.value } })
+            }
             placeholder="Academia Nacional"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
           />
@@ -231,19 +270,24 @@ function InstitutionStep({ data, setData, onNext, onBack }: StepProps) {
           <input
             type="number"
             value={data.institution.students}
-            onChange={(e) => setData({ ...data, institution: { ...data.institution, students: parseInt(e.target.value) } })}
+            onChange={(e) =>
+              setData({
+                ...data,
+                institution: { ...data.institution, students: parseInt(e.target.value) },
+              })
+            }
             min="50"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Grados
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Grados</label>
           <select
             value={data.institution.grades}
-            onChange={(e) => setData({ ...data, institution: { ...data.institution, grades: e.target.value } })}
+            onChange={(e) =>
+              setData({ ...data, institution: { ...data.institution, grades: e.target.value } })
+            }
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
           >
             <option value="1-6">Primaria (1-6)</option>
@@ -274,9 +318,7 @@ function InstitutionStep({ data, setData, onNext, onBack }: StepProps) {
 function TeachersStep({ data, setData, onNext, onBack }: StepProps) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Setup Profesores
-      </h1>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Profesores</h1>
       <p className="text-lg text-gray-600 mb-8">
         Configura acceso para profesores y administradores.
       </p>
@@ -289,7 +331,9 @@ function TeachersStep({ data, setData, onNext, onBack }: StepProps) {
           <input
             type="email"
             value={data.teachers.adminEmail}
-            onChange={(e) => setData({ ...data, teachers: { ...data.teachers, adminEmail: e.target.value } })}
+            onChange={(e) =>
+              setData({ ...data, teachers: { ...data.teachers, adminEmail: e.target.value } })
+            }
             placeholder="admin@escuela.edu"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
           />
@@ -302,7 +346,12 @@ function TeachersStep({ data, setData, onNext, onBack }: StepProps) {
           <input
             type="number"
             value={data.teachers.teacherCount}
-            onChange={(e) => setData({ ...data, teachers: { ...data.teachers, teacherCount: parseInt(e.target.value) } })}
+            onChange={(e) =>
+              setData({
+                ...data,
+                teachers: { ...data.teachers, teacherCount: parseInt(e.target.value) },
+              })
+            }
             min="1"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
           />
@@ -330,9 +379,7 @@ function TeachersStep({ data, setData, onNext, onBack }: StepProps) {
 function RulesStep({ data, setData, onNext, onBack }: StepProps) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Configura Reglas Estudiantiles
-      </h1>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura Reglas Estudiantiles</h1>
       <p className="text-lg text-gray-600 mb-8">
         Define reglas de uso de dispositivos durante clase y breaks.
       </p>
@@ -345,7 +392,12 @@ function RulesStep({ data, setData, onNext, onBack }: StepProps) {
           <input
             type="number"
             value={data.rules.screenTimeClass}
-            onChange={(e) => setData({ ...data, rules: { ...data.rules, screenTimeClass: parseInt(e.target.value) } })}
+            onChange={(e) =>
+              setData({
+                ...data,
+                rules: { ...data.rules, screenTimeClass: parseInt(e.target.value) },
+              })
+            }
             min="0"
             max="8"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
@@ -358,7 +410,9 @@ function RulesStep({ data, setData, onNext, onBack }: StepProps) {
           </label>
           <select
             value={data.rules.allowedAppsBreaks}
-            onChange={(e) => setData({ ...data, rules: { ...data.rules, allowedAppsBreaks: e.target.value } })}
+            onChange={(e) =>
+              setData({ ...data, rules: { ...data.rules, allowedAppsBreaks: e.target.value } })
+            }
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
           >
             <option value="all">Todas las apps</option>
@@ -373,7 +427,9 @@ function RulesStep({ data, setData, onNext, onBack }: StepProps) {
           </label>
           <select
             value={data.rules.contentFilter}
-            onChange={(e) => setData({ ...data, rules: { ...data.rules, contentFilter: e.target.value } })}
+            onChange={(e) =>
+              setData({ ...data, rules: { ...data.rules, contentFilter: e.target.value } })
+            }
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
           >
             <option value="basic">Básico</option>
@@ -403,12 +459,8 @@ function RulesStep({ data, setData, onNext, onBack }: StepProps) {
 function ParentPortalStep({ data, setData, onNext, onBack }: StepProps) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Setup Parent Portal
-      </h1>
-      <p className="text-lg text-gray-600 mb-8">
-        Configura acceso para padres y notificaciones.
-      </p>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Parent Portal</h1>
+      <p className="text-lg text-gray-600 mb-8">Configura acceso para padres y notificaciones.</p>
 
       <div className="space-y-4">
         <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
@@ -417,14 +469,21 @@ function ParentPortalStep({ data, setData, onNext, onBack }: StepProps) {
             <div className="text-sm text-gray-600">Acceso real-time para padres</div>
           </div>
           <button
-            onClick={() => setData({ ...data, parentPortal: { ...data.parentPortal, enabled: !data.parentPortal.enabled } })}
+            onClick={() =>
+              setData({
+                ...data,
+                parentPortal: { ...data.parentPortal, enabled: !data.parentPortal.enabled },
+              })
+            }
             className={`w-12 h-6 rounded-full transition-colors ${
               data.parentPortal.enabled ? 'bg-green-600' : 'bg-gray-300'
             }`}
           >
-            <div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
-              data.parentPortal.enabled ? 'translate-x-6' : 'translate-x-1'
-            }`} />
+            <div
+              className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                data.parentPortal.enabled ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
           </button>
         </div>
 
@@ -434,24 +493,37 @@ function ParentPortalStep({ data, setData, onNext, onBack }: StepProps) {
             <div className="text-sm text-gray-600">Alertas de wellbeing y comportamiento</div>
           </div>
           <button
-            onClick={() => setData({ ...data, parentPortal: { ...data.parentPortal, notifications: !data.parentPortal.notifications } })}
+            onClick={() =>
+              setData({
+                ...data,
+                parentPortal: {
+                  ...data.parentPortal,
+                  notifications: !data.parentPortal.notifications,
+                },
+              })
+            }
             className={`w-12 h-6 rounded-full transition-colors ${
               data.parentPortal.notifications ? 'bg-green-600' : 'bg-gray-300'
             }`}
           >
-            <div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
-              data.parentPortal.notifications ? 'translate-x-6' : 'translate-x-1'
-            }`} />
+            <div
+              className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                data.parentPortal.notifications ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
           </button>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Permisos de Padres
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Permisos de Padres</label>
           <select
             value={data.parentPortal.parentPermissions}
-            onChange={(e) => setData({ ...data, parentPortal: { ...data.parentPortal, parentPermissions: e.target.value } })}
+            onChange={(e) =>
+              setData({
+                ...data,
+                parentPortal: { ...data.parentPortal, parentPermissions: e.target.value },
+              })
+            }
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
           >
             <option value="view">Solo ver</option>
@@ -482,34 +554,46 @@ function FeaturesStep({ data, setData, onNext, onBack }: StepProps) {
   const features = [
     { key: 'energyTracking' as const, label: 'Energy Tracking', desc: '30-40% energy reduction' },
     { key: 'esgReporting' as const, label: 'ESG Reporting', desc: 'Automatización de compliance' },
-    { key: 'studentWellbeing' as const, label: 'Student Wellbeing', desc: 'Analytics de wellbeing' },
+    {
+      key: 'studentWellbeing' as const,
+      label: 'Student Wellbeing',
+      desc: 'Analytics de wellbeing',
+    },
   ];
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Habilita Features
-      </h1>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita Features</h1>
       <p className="text-lg text-gray-600 mb-8">
         Activa tracking de energía, ESG reporting y wellbeing analytics.
       </p>
 
       <div className="space-y-4">
         {features.map((feature) => (
-          <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+          <div
+            key={feature.key}
+            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+          >
             <div>
               <div className="font-semibold text-gray-900">{feature.label}</div>
               <div className="text-sm text-gray-600">{feature.desc}</div>
             </div>
             <button
-              onClick={() => setData({ ...data, features: { ...data.features, [feature.key]: !data.features[feature.key] } })}
+              onClick={() =>
+                setData({
+                  ...data,
+                  features: { ...data.features, [feature.key]: !data.features[feature.key] },
+                })
+              }
               className={`w-12 h-6 rounded-full transition-colors ${
                 data.features[feature.key] ? 'bg-green-600' : 'bg-gray-300'
               }`}
             >
-              <div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
-                data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'
-              }`} />
+              <div
+                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                  data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
             </button>
           </div>
         ))}
@@ -533,7 +617,13 @@ function FeaturesStep({ data, setData, onNext, onBack }: StepProps) {
   );
 }
 
-function CompleteStep({ data, onComplete }: { data: SchoolOnboardingData, onComplete: () => void }) {
+function CompleteStep({
+  data,
+  onComplete,
+}: {
+  data: SchoolOnboardingData;
+  onComplete: () => void;
+}) {
   return (
     <div>
       <div className="text-center mb-8">
@@ -572,12 +662,22 @@ function CompleteStep({ data, onComplete }: { data: SchoolOnboardingData, onComp
 
       <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-8">
         <div className="flex items-start">
-          <svg className="w-6 h-6 text-green-600 mr-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <svg
+            className="w-6 h-6 text-green-600 mr-3 mt-0.5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
           </svg>
           <div className="text-sm text-green-800">
-            <strong>Pilot activado:</strong> Tienes 60 días gratis de ByeBut Schools.
-            Focus improvement esperado: 23%, Parent engagement mejorado.
+            <strong>Pilot activado:</strong> Tienes 60 días gratis de ByeBut Schools. Focus
+            improvement esperado: 23%, Parent engagement mejorado.
           </div>
         </div>
       </div>

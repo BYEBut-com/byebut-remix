@@ -15,22 +15,28 @@ export default function PrivacyPage() {
         <div className="prose prose-lg max-w-none space-y-6">
           <section>
             <h2 className="text-xl font-semibold text-gray-900">1. Information We Collect</h2>
-            <p className="text-gray-700">
-              ByeBut collects the following types of information:
-            </p>
+            <p className="text-gray-700">ByeBut collects the following types of information:</p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
-              <li><strong>Device Usage Data:</strong> Screen time, app usage, and productivity metrics</li>
-              <li><strong>Account Information:</strong> Email, name, organization (if applicable)</li>
-              <li><strong>Wellness Data:</strong> Sleep patterns, digital wellness metrics, habit completion</li>
-              <li><strong>Aggregated Analytics:</strong> Anonymized, aggregated insights for benchmarking (with explicit consent)</li>
+              <li>
+                <strong>Device Usage Data:</strong> Screen time, app usage, and productivity metrics
+              </li>
+              <li>
+                <strong>Account Information:</strong> Email, name, organization (if applicable)
+              </li>
+              <li>
+                <strong>Wellness Data:</strong> Sleep patterns, digital wellness metrics, habit
+                completion
+              </li>
+              <li>
+                <strong>Aggregated Analytics:</strong> Anonymized, aggregated insights for
+                benchmarking (with explicit consent)
+              </li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold text-gray-900">2. How We Use Your Data</h2>
-            <p className="text-gray-700">
-              We use your data for the following purposes:
-            </p>
+            <p className="text-gray-700">We use your data for the following purposes:</p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
               <li>Provide and improve our digital wellness services</li>
               <li>Generate personalized insights and recommendations</li>
@@ -41,14 +47,24 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-gray-900">3. Data Sharing and Aggregated Insights</h2>
+            <h2 className="text-xl font-semibold text-gray-900">
+              3. Data Sharing and Aggregated Insights
+            </h2>
             <p className="text-gray-700">
-              <strong>We NEVER sell individual user data.</strong> However, with your explicit consent, we may share:
+              <strong>We NEVER sell individual user data.</strong> However, with your explicit
+              consent, we may share:
             </p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
-              <li><strong>Anonymized, aggregated insights</strong> for industry benchmarking</li>
-              <li><strong>De-identified trends</strong> for research and reporting</li>
-              <li><strong>Statistical data</strong> that cannot be traced back to you or your organization</li>
+              <li>
+                <strong>Anonymized, aggregated insights</strong> for industry benchmarking
+              </li>
+              <li>
+                <strong>De-identified trends</strong> for research and reporting
+              </li>
+              <li>
+                <strong>Statistical data</strong> that cannot be traced back to you or your
+                organization
+              </li>
             </ul>
             <p className="text-gray-700 mt-4">
               You can opt-out of data sharing at any time through your dashboard settings.
@@ -58,7 +74,8 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-xl font-semibold text-gray-900">4. Data Storage and Security</h2>
             <p className="text-gray-700">
-              <strong>Hybrid Architecture:</strong> We offer cloud-first mode for families and on-prem/local-first mode for institutions requiring data sovereignty.
+              <strong>Hybrid Architecture:</strong> We offer cloud-first mode for families and
+              on-prem/local-first mode for institutions requiring data sovereignty.
             </p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
               <li>TLS encryption for all data in transit</li>
@@ -71,22 +88,32 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-xl font-semibold text-gray-900">5. Your Rights</h2>
-            <p className="text-gray-700">
-              You have the following rights regarding your data:
-            </p>
+            <p className="text-gray-700">You have the following rights regarding your data:</p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
-              <li><strong>Right to Access:</strong> Request a copy of your data</li>
-              <li><strong>Right to Delete:</strong> Request deletion of all your data</li>
-              <li><strong>Right to Portability:</strong> Export your data in a machine-readable format</li>
-              <li><strong>Right to Opt-Out:</strong> Revoke consent for data sharing at any time</li>
-              <li><strong>Right to Rectification:</strong> Request correction of inaccurate data</li>
+              <li>
+                <strong>Right to Access:</strong> Request a copy of your data
+              </li>
+              <li>
+                <strong>Right to Delete:</strong> Request deletion of all your data
+              </li>
+              <li>
+                <strong>Right to Portability:</strong> Export your data in a machine-readable format
+              </li>
+              <li>
+                <strong>Right to Opt-Out:</strong> Revoke consent for data sharing at any time
+              </li>
+              <li>
+                <strong>Right to Rectification:</strong> Request correction of inaccurate data
+              </li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold text-gray-900">6. Children's Privacy (COPPA)</h2>
             <p className="text-gray-700">
-              <strong>We DO NOT collect data from children under 13 without parental consent.</strong>
+              <strong>
+                We DO NOT collect data from children under 13 without parental consent.
+              </strong>
             </p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
               <li>Parents must provide explicit consent for children's accounts</li>
@@ -98,9 +125,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-xl font-semibold text-gray-900">7. GDPR Compliance</h2>
-            <p className="text-gray-700">
-              For users in the European Union, we comply with GDPR:
-            </p>
+            <p className="text-gray-700">For users in the European Union, we comply with GDPR:</p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
               <li>Lawful basis for processing: Consent and Legitimate Interest</li>
               <li>Data Protection Officer contact: privacy@byebut.com</li>
@@ -111,13 +136,17 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-xl font-semibold text-gray-900">8. Contact Us</h2>
-            <p className="text-gray-700">
-              For privacy-related questions, contact us at:
-            </p>
+            <p className="text-gray-700">For privacy-related questions, contact us at:</p>
             <ul className="list-none pl-6 text-gray-700 space-y-2">
-              <li><strong>Email:</strong> privacy@byebut.com</li>
-              <li><strong>Address:</strong> [Your Address]</li>
-              <li><strong>Phone:</strong> [Your Phone]</li>
+              <li>
+                <strong>Email:</strong> privacy@byebut.com
+              </li>
+              <li>
+                <strong>Address:</strong> [Your Address]
+              </li>
+              <li>
+                <strong>Phone:</strong> [Your Phone]
+              </li>
             </ul>
           </section>
         </div>

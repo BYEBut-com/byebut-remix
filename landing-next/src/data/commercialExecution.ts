@@ -58,7 +58,8 @@ export const nurtureSequence: NurtureStep[] = [
     step: 'Email 1',
     objective: 'Apertura y contexto',
     trigger: 'Capture del lead',
-    content: 'Explicar el problema real del tiempo de pantalla y la diferencia entre vigilancia y estructura.',
+    content:
+      'Explicar el problema real del tiempo de pantalla y la diferencia entre vigilancia y estructura.',
     cta: 'Leer guía de hábitos',
   },
   {
@@ -107,6 +108,7 @@ export const commercialMetrics: CommercialMetric[] = [
 
 export const commercialExecutionPolicy = {
   segmentPriority: 'families first, then schools, then enterprise for early acquisition.',
-  crmPolicy: 'Track source, segment and CTA outcome. If CRM is off, keep local lead and mark as pending retention.',
+  crmPolicy:
+    'Track source, segment and CTA outcome. If CRM is off, keep local lead and mark as pending retention.',
   nurturePolicy: 'Nurture by intent and activation, not by volume alone.',
 };

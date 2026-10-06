@@ -1,12 +1,12 @@
 /**
  * Compliance Metrics Routes - GDPR/LGPD Compliance Monitoring
- * 
+ *
  * Purpose:
  * - Expose compliance metrics for GDPR and LGPD
  * - Data retention status monitoring
  * - Audit trail tracking
  * - Automated compliance reporting
- * 
+ *
  * Requirements: Fase 2 - Data Retention Automation
  */
 
@@ -29,38 +29,44 @@ const pool = new Pool({
 router.get('/status', async (req: Request, res: Response) => {
   try {
     const client = await pool.connect();
-    
+
     try {
       // Obtener reporte de retención de datos
       const complianceQuery = `
         SELECT * FROM generate_retention_compliance_report();
       `;
-      
+
       const complianceResult = await client.query(complianceQuery);
-      
+
       // Calcular estado general
       const allCompliant = complianceResult.rows.every(
         (row: any) => row.compliance_status === 'compliant'
       );
-      
-      const overallStatus = allCompliant ? 'compliant' : 
-        complianceResult.rows.some((row: any) => row.compliance_status === 'action_required') ?
-        'action_required' : 'non_compliant';
-      
+
+      const overallStatus = allCompliant
+        ? 'compliant'
+        : complianceResult.rows.some((row: any) => row.compliance_status === 'action_required')
+          ? 'action_required'
+          : 'non_compliant';
+
       res.json({
         timestamp: new Date().toISOString(),
         overall_status: overallStatus,
         framework: {
           gdpr: {
             status: overallStatus,
-            articles: ['Art. 5(1)(e) - Storage Limitation', 'Art. 8 - Child Data Protection', 'Art. 17 - Right to Erasure'],
-            last_audit: new Date().toISOString()
+            articles: [
+              'Art. 5(1)(e) - Storage Limitation',
+              'Art. 8 - Child Data Protection',
+              'Art. 17 - Right to Erasure',
+            ],
+            last_audit: new Date().toISOString(),
           },
           lgpd: {
             status: overallStatus,
             articles: ['Art. 7 - Data Processing Principles', 'Art. 9 - Data Retention'],
-            last_audit: new Date().toISOString()
-          }
+            last_audit: new Date().toISOString(),
+          },
         },
         data_retention: complianceResult.rows.map((row: any) => ({
           table_name: row.table_name,
@@ -69,20 +75,18 @@ router.get('/status', async (req: Request, res: Response) => {
           retention_policy: row.retention_policy,
           cutoff_date: row.cutoff_date,
           last_cleanup: row.last_cleanup,
-          compliance_status: row.compliance_status
-        }))
+          compliance_status: row.compliance_status,
+        })),
       });
-      
     } finally {
       client.release();
     }
-    
   } catch (error: any) {
     console.error('[Compliance Metrics] ❌ Error:', error);
     res.status(500).json({
       success: false,
       error: error.message,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 });
@@ -95,15 +99,15 @@ router.get('/status', async (req: Request, res: Response) => {
 router.get('/retention-report', async (req: Request, res: Response) => {
   try {
     const client = await pool.connect();
-    
+
     try {
       // Ejecutar el reporte de retención
       const reportQuery = `
         SELECT * FROM generate_retention_compliance_report();
       `;
-      
+
       const reportResult = await client.query(reportQuery);
-      
+
       res.json({
         timestamp: new Date().toISOString(),
         report_generated: true,
@@ -115,20 +119,18 @@ router.get('/retention-report', async (req: Request, res: Response) => {
           cutoff_date: row.cutoff_date,
           last_cleanup: row.last_cleanup,
           compliance_status: row.compliance_status,
-          recommendations: getComplianceRecommendations(row)
-        }))
+          recommendations: getComplianceRecommendations(row),
+        })),
       });
-      
     } finally {
       client.release();
     }
-    
   } catch (error: any) {
     console.error('[Compliance Metrics] ❌ Error generating retention report:', error);
     res.status(500).json({
       success: false,
       error: error.message,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 });
@@ -141,9 +143,9 @@ router.get('/retention-report', async (req: Request, res: Response) => {
 router.get('/audit-trail', async (req: Request, res: Response) => {
   try {
     const { limit = '50', offset = '0' } = req.query;
-    
+
     const client = await pool.connect();
-    
+
     try {
       const auditQuery = `
         SELECT 
@@ -166,9 +168,12 @@ router.get('/audit-trail', async (req: Request, res: Response) => {
         ORDER BY event_timestamp DESC
         LIMIT $1 OFFSET $2
       `;
-      
-      const auditResult = await client.query(auditQuery, [parseInt(limit as string), parseInt(offset as string)]);
-      
+
+      const auditResult = await client.query(auditQuery, [
+        parseInt(limit as string),
+        parseInt(offset as string),
+      ]);
+
       res.json({
         timestamp: new Date().toISOString(),
         total_count: auditResult.rowCount,
@@ -177,27 +182,25 @@ router.get('/audit-trail', async (req: Request, res: Response) => {
           timestamp: row.event_timestamp,
           actor: {
             type: row.actor_type,
-            id: row.actor_id
+            id: row.actor_id,
           },
           resource: {
             type: row.resource_type,
-            id: row.resource_id
+            id: row.resource_id,
           },
           action: row.action,
-          metadata: row.additional_metadata
-        }))
+          metadata: row.additional_metadata,
+        })),
       });
-      
     } finally {
       client.release();
     }
-    
   } catch (error: any) {
     console.error('[Compliance Metrics] ❌ Error fetching audit trail:', error);
     res.status(500).json({
       success: false,
       error: error.message,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 });
@@ -211,19 +214,19 @@ router.post('/force-cleanup', async (req: Request, res: Response) => {
   try {
     // Verificar permisos de admin (debería venir del middleware de auth)
     const { table } = req.body;
-    
+
     if (!table) {
       return res.status(400).json({
         success: false,
-        error: 'Table name is required'
+        error: 'Table name is required',
       });
     }
-    
+
     const client = await pool.connect();
-    
+
     try {
       let result;
-      
+
       switch (table) {
         case 'children':
           result = await client.query('SELECT * FROM purge_expired_children_data()');
@@ -240,27 +243,25 @@ router.post('/force-cleanup', async (req: Request, res: Response) => {
         default:
           return res.status(400).json({
             success: false,
-            error: `Unknown table: ${table}`
+            error: `Unknown table: ${table}`,
           });
       }
-      
+
       res.json({
         success: true,
         timestamp: new Date().toISOString(),
         table: table,
-        result: result.rows[0]
+        result: result.rows[0],
       });
-      
     } finally {
       client.release();
     }
-    
   } catch (error: any) {
     console.error('[Compliance Metrics] ❌ Error forcing cleanup:', error);
     res.status(500).json({
       success: false,
       error: error.message,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 });
@@ -271,23 +272,28 @@ router.post('/force-cleanup', async (req: Request, res: Response) => {
 
 function getComplianceRecommendations(row: any): string[] {
   const recommendations: string[] = [];
-  
+
   if (row.compliance_status === 'action_required') {
-    recommendations.push(`Hay ${row.records_subject_to_retention} registros que requieren atención inmediata`);
+    recommendations.push(
+      `Hay ${row.records_subject_to_retention} registros que requieren atención inmediata`
+    );
     recommendations.push('Considere ejecutar el job de limpieza manualmente');
   }
-  
+
   if (row.compliance_status === 'non_compliant') {
     recommendations.push('CRÍTICO: La tabla está en estado de no compliance');
     recommendations.push('Ejecute inmediatamente el cleanup manual');
     recommendations.push('Revise la configuración de pg_cron');
   }
-  
-  if (row.last_cleanup && new Date(row.last_cleanup) < new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)) {
+
+  if (
+    row.last_cleanup &&
+    new Date(row.last_cleanup) < new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+  ) {
     recommendations.push('El último cleanup fue hace más de 7 días');
     recommendations.push('Verifique que los jobs de pg_cron están activos');
   }
-  
+
   return recommendations;
 }
 

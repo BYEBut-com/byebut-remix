@@ -8,7 +8,11 @@ interface DashboardModeToggleProps {
   isLoading?: boolean;
 }
 
-export default function DashboardModeToggle({ mode, onModeChange, isLoading = false }: DashboardModeToggleProps) {
+export default function DashboardModeToggle({
+  mode,
+  onModeChange,
+  isLoading = false,
+}: DashboardModeToggleProps) {
   return (
     <div className="flex items-center gap-3 bg-slate-800/50 rounded-xl p-1 border border-slate-700">
       {/* Simple Mode Button */}

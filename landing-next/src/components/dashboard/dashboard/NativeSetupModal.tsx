@@ -14,7 +14,7 @@ export default function NativeSetupModal({
   childDevices,
   nativeSetupStatus,
   onClose,
-  onConfigureDevice
+  onConfigureDevice,
 }: NativeSetupModalProps) {
   if (!isOpen) return null;
 
@@ -26,14 +26,11 @@ export default function NativeSetupModal({
             <ShieldCheck className="w-5 h-5 text-teal-400" />
             Configuración Nativa del Sistema
           </h3>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-white transition-colors"
-          >
+          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
             ✕
           </button>
         </div>
-        
+
         <div className="space-y-6">
           {/* Info Box */}
           <div className="bg-teal-500/10 border border-teal-500/30 rounded-xl p-4">
@@ -42,9 +39,10 @@ export default function NativeSetupModal({
               <div>
                 <p className="text-teal-200 font-medium mb-1">¿Por qué configurar esto?</p>
                 <p className="text-teal-300/80 text-sm leading-relaxed">
-                  La configuración nativa del sistema complementa la app de ByeBut. Mientras ByeBut monitorea 
-                  y alerta, el control nativo del sistema asegura que las reglas se cumplan incluso si la app se cierra 
-                  o se desinstala. Es como tener doble protección.
+                  La configuración nativa del sistema complementa la app de ByeBut. Mientras ByeBut
+                  monitorea y alerta, el control nativo del sistema asegura que las reglas se
+                  cumplan incluso si la app se cierra o se desinstala. Es como tener doble
+                  protección.
                 </p>
               </div>
             </div>
@@ -53,8 +51,11 @@ export default function NativeSetupModal({
           {/* Device Status */}
           <div className="space-y-4">
             <h4 className="text-white font-bold">Estado de Configuración por Dispositivo</h4>
-            {childDevices.map(device => (
-              <div key={device.id} className="bg-slate-800/50 border border-slate-700 rounded-xl p-4">
+            {childDevices.map((device) => (
+              <div
+                key={device.id}
+                className="bg-slate-800/50 border border-slate-700 rounded-xl p-4"
+              >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <Smartphone className="w-5 h-5 text-slate-400" />

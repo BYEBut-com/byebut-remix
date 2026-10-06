@@ -102,6 +102,21 @@ pub enum MessageType {
         success: bool,
         user_id: Option<String>,
     },
+
+    // Execution progress messages (NEW - for FullStackOrchestrator)
+    ExecutionProgress {
+        execution_id: String,
+        step_id: String,
+        step_name: String,
+        status: String,
+        progress_percent: u32,
+        output: Option<serde_json::Value>,
+        error: Option<String>,
+    },
+    ExecutionComplete {
+        execution_id: String,
+        final_output: serde_json::Value,
+    },
 }
 
 /// Curfew status data for transmission

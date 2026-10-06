@@ -3,7 +3,13 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Image as ImageIcon, Download, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -52,7 +58,9 @@ export default function ImageGenerator() {
   // No usa estado de React para evitar tokens stale (problema común en HMR).
   const getFreshToken = async (): Promise<string | null> => {
     if (!supabase) return null;
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
     return session?.access_token || null;
   };
 
@@ -106,7 +114,7 @@ export default function ImageGenerator() {
       const response = await fetch(`${apiUrl}/api/v1/video/image/${id}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${token || ''}`,
+          Authorization: `Bearer ${token || ''}`,
         },
       });
 
@@ -114,7 +122,7 @@ export default function ImageGenerator() {
         throw new Error('Failed to delete image');
       }
 
-      setGeneratedImages(generatedImages.filter(img => img.id !== id));
+      setGeneratedImages(generatedImages.filter((img) => img.id !== id));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete image');
     }
@@ -132,13 +140,13 @@ export default function ImageGenerator() {
             <ImageIcon className="w-5 h-5" />
             Marketing Image Generator
           </CardTitle>
-          <CardDescription>
-            Generate high-quality marketing images using AI
-          </CardDescription>
+          <CardDescription>Generate high-quality marketing images using AI</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <label className="text-sm font-medium mb-2 block" htmlFor="prompt">Prompt</label>
+            <label className="text-sm font-medium mb-2 block" htmlFor="prompt">
+              Prompt
+            </label>
             <Textarea
               id="prompt"
               name="prompt"
@@ -151,10 +159,17 @@ export default function ImageGenerator() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="format" className="text-sm font-medium mb-2 block">Format</label>
+              <label htmlFor="format" className="text-sm font-medium mb-2 block">
+                Format
+              </label>
               <Select
                 value={request.format}
-                onValueChange={(value: string) => setRequest({ ...request, format: value as 'square' | 'portrait' | 'landscape' | 'story' })}
+                onValueChange={(value: string) =>
+                  setRequest({
+                    ...request,
+                    format: value as 'square' | 'portrait' | 'landscape' | 'story',
+                  })
+                }
               >
                 <SelectTrigger id="format">
                   <SelectValue />
@@ -169,10 +184,14 @@ export default function ImageGenerator() {
             </div>
 
             <div>
-              <label htmlFor="quality" className="text-sm font-medium mb-2 block">Quality</label>
+              <label htmlFor="quality" className="text-sm font-medium mb-2 block">
+                Quality
+              </label>
               <Select
                 value={request.quality}
-                onValueChange={(value: string) => setRequest({ ...request, quality: value as 'standard' | 'hd' })}
+                onValueChange={(value: string) =>
+                  setRequest({ ...request, quality: value as 'standard' | 'hd' })
+                }
               >
                 <SelectTrigger id="quality">
                   <SelectValue />
@@ -185,10 +204,18 @@ export default function ImageGenerator() {
             </div>
 
             <div>
-              <label htmlFor="style" className="text-sm font-medium mb-2 block">Style</label>
+              <label htmlFor="style" className="text-sm font-medium mb-2 block">
+                Style
+              </label>
               <Select
                 value={request.style_preset}
-                onValueChange={(value: string) => setRequest({ ...request, style_preset: value as 'natural' | 'vivid' | 'dramatic' | 'cinematic' | 'marketing' })}
+                onValueChange={(value: string) =>
+                  setRequest({
+                    ...request,
+                    style_preset: value as
+                      'natural' | 'vivid' | 'dramatic' | 'cinematic' | 'marketing',
+                  })
+                }
               >
                 <SelectTrigger id="style">
                   <SelectValue />
@@ -205,10 +232,14 @@ export default function ImageGenerator() {
           </div>
 
           <div>
-            <label htmlFor="provider" className="text-sm font-medium mb-2 block">Provider</label>
+            <label htmlFor="provider" className="text-sm font-medium mb-2 block">
+              Provider
+            </label>
             <Select
               value={request.provider}
-              onValueChange={(value: string) => setRequest({ ...request, provider: value as 'openai' | 'auto' })}
+              onValueChange={(value: string) =>
+                setRequest({ ...request, provider: value as 'openai' | 'auto' })
+              }
             >
               <SelectTrigger id="provider">
                 <SelectValue />
@@ -266,7 +297,9 @@ export default function ImageGenerator() {
                   <div className="p-3 space-y-2">
                     <p className="text-sm line-clamp-2">{image.prompt}</p>
                     <div className="flex items-center justify-between text-xs text-gray-500">
-                      <span>{image.format} • {image.quality}</span>
+                      <span>
+                        {image.format} • {image.quality}
+                      </span>
                       <span>{image.provider}</span>
                     </div>
                     <div className="flex gap-2">
@@ -280,11 +313,7 @@ export default function ImageGenerator() {
                           Download
                         </Button>
                       )}
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => handleDelete(image.id)}
-                      >
+                      <Button size="sm" variant="secondary" onClick={() => handleDelete(image.id)}>
                         <Trash2 className="w-4 h-4 mr-1" />
                         Delete
                       </Button>

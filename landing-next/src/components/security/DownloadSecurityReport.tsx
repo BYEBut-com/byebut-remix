@@ -67,9 +67,7 @@ export const DownloadSecurityReport: React.FC<{ organizationId: string }> = ({
 
   const loadSecurityStats = async () => {
     try {
-      const response = await fetch(
-        `/api/v1/compliance/levels?org=${organizationId}`
-      );
+      const response = await fetch(`/api/v1/compliance/levels?org=${organizationId}`);
       const data = await response.json();
       setStats(data);
     } catch (error) {
@@ -258,8 +256,7 @@ END OF REPORT
     };
 
     return (
-      checklists[level]?.map((item) => `  ${item}`).join('\n') ||
-      'No specific checklist available'
+      checklists[level]?.map((item) => `  ${item}`).join('\n') || 'No specific checklist available'
     );
   };
 
@@ -282,37 +279,27 @@ END OF REPORT
             <input
               type="date"
               value={dateRange.start}
-              onChange={(e) =>
-                setDateRange({ ...dateRange, start: e.target.value })
-              }
+              onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              End Date
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
             <input
               type="date"
               value={dateRange.end}
-              onChange={(e) =>
-                setDateRange({ ...dateRange, end: e.target.value })
-              }
+              onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
             />
           </div>
 
           {/* Format Selection */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Format
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Format</label>
             <select
               value={selectedFormat}
-              onChange={(e) =>
-                setSelectedFormat(e.target.value as 'pdf' | 'json')
-              }
+              onChange={(e) => setSelectedFormat(e.target.value as 'pdf' | 'json')}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
             >
               <option value="pdf">PDF (Encrypted)</option>
@@ -367,8 +354,8 @@ END OF REPORT
           <div className="text-sm text-yellow-800">
             <p className="font-medium">Encrypted Report</p>
             <p>
-              Your report will be encrypted with AES-256-GCM and digitally signed
-              for authenticity verification.
+              Your report will be encrypted with AES-256-GCM and digitally signed for authenticity
+              verification.
             </p>
           </div>
         </div>

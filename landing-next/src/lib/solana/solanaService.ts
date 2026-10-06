@@ -12,9 +12,12 @@ import { createHash } from 'crypto';
 
 // Solana Cluster Configuration
 export const SOLANA_RPC_ENDPOINT = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
-export const BYEBUT_SOLANA_PROGRAM_ID = process.env.SOLANA_PROGRAM_ID || 'ByeBut1111111111111111111111111111111111111';
-export const BYEBUT_SOLANA_TREASURY = process.env.SOLANA_TREASURY_ADDRESS || '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
-export const BYE_TOKEN_MINT = process.env.BYE_TOKEN_MINT || 'BYEtoken1111111111111111111111111111111111111';
+export const BYEBUT_SOLANA_PROGRAM_ID =
+  process.env.SOLANA_PROGRAM_ID || 'ByeBut1111111111111111111111111111111111111';
+export const BYEBUT_SOLANA_TREASURY =
+  process.env.SOLANA_TREASURY_ADDRESS || '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
+export const BYE_TOKEN_MINT =
+  process.env.BYE_TOKEN_MINT || 'BYEtoken1111111111111111111111111111111111111';
 
 export interface SolanaPoDMetadata {
   sessionId: string;
@@ -84,9 +87,16 @@ export class SolanaService {
     const now = Date.now();
     const leafIndex = Math.floor(Math.random() * 100000);
     const treeAddress = 'TreeBYEBUT111111111111111111111111111111111111';
-    
+
     // Clasificación de rareza algorítmica
-    const rarity = params.co2Kg >= 100 ? 'Genesis' : params.co2Kg >= 50 ? 'Premium' : params.co2Kg >= 10 ? 'Standard' : 'Starter';
+    const rarity =
+      params.co2Kg >= 100
+        ? 'Genesis'
+        : params.co2Kg >= 50
+          ? 'Premium'
+          : params.co2Kg >= 10
+            ? 'Standard'
+            : 'Starter';
     const energySavedKWh = Number((params.co2Kg * 2.38).toFixed(2));
     const dailyYieldUSD = Number((params.co2Kg * 0.0015 * 5).toFixed(4)); // ~$0.75/kg
     const dailyYieldBYE = Number((dailyYieldUSD * 10).toFixed(2)); // 1 USD = 10 $BYE

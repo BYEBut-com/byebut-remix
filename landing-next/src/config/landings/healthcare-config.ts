@@ -1,6 +1,14 @@
 import { GRADIENTS } from '@/lib/design-constants';
 
-type Segment = 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office';
+type Segment =
+  | 'families'
+  | 'schools'
+  | 'enterprise'
+  | 'government'
+  | 'healthcare'
+  | 'casino'
+  | 'retail'
+  | 'office';
 
 export const healthcareConfig = {
   segment: 'healthcare' as Segment,
@@ -36,32 +44,27 @@ export const healthcareConfig = {
   },
   solution: {
     title: 'ByeBut: Bienestar Digital para Healthcare',
-    subtitle:
-      'Detección de burnout digital con protección HIPAA-ready y procesamiento local.',
+    subtitle: 'Detección de burnout digital con protección HIPAA-ready y procesamiento local.',
     features: [
       {
         icon: '🧠',
         title: 'Detección de Burnout',
-        description:
-          'Análisis NLP sub-milisegundo para detectar fatiga digital temprana',
+        description: 'Análisis NLP sub-milisegundo para detectar fatiga digital temprana',
       },
       {
         icon: '🔒',
         title: 'HIPAA-Ready',
-        description:
-          'Procesamiento local de datos sensibles. Zero egress a la nube',
+        description: 'Procesamiento local de datos sensibles. Zero egress a la nube',
       },
       {
         icon: '⚡',
         title: 'Motor <1ms',
-        description:
-          'Clasificación determinística en tiempo real para alertas inmediatas',
+        description: 'Clasificación determinística en tiempo real para alertas inmediatas',
       },
       {
         icon: '📊',
         title: 'Reportes de Bienestar',
-        description:
-          'Métricas de bienestar del personal para toma de decisiones',
+        description: 'Métricas de bienestar del personal para toma de decisiones',
       },
     ],
   },

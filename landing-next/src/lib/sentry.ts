@@ -1,8 +1,8 @@
 /**
  * Sentry Configuration
- * 
+ *
  * Error tracking and performance monitoring.
- * 
+ *
  * Environment variables:
  * - NEXT_PUBLIC_SENTRY_DSN
  * - NEXT_PUBLIC_SENTRY_ENVIRONMENT
@@ -17,25 +17,25 @@ if (SENTRY_DSN) {
   Sentry.init({
     dsn: SENTRY_DSN,
     environment: SENTRY_ENVIRONMENT,
-    
+
     // Sample rate for performance monitoring
     tracesSampleRate: SENTRY_ENVIRONMENT === 'production' ? 0.1 : 1.0,
-    
+
     // Sample rate for errors
     sampleRate: SENTRY_ENVIRONMENT === 'production' ? 0.1 : 1.0,
-    
+
     // Before send callback for filtering
     beforeSend(event, hint) {
       // Filter out certain errors
       if (event.exception) {
         const error = hint.originalException as Error;
-        
+
         // Ignore network errors in development
         if (SENTRY_ENVIRONMENT === 'development' && error.message.includes('Network')) {
           return null;
         }
       }
-      
+
       return event;
     },
   });

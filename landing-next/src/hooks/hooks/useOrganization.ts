@@ -1,7 +1,7 @@
 /**
  * useOrganization - Hook para gestión de organizaciones
  * Datos 100% reales – sin mocks – multi-tenant
- * 
+ *
  * Este hook maneja la creación, listado y gestión de organizaciones enterprise.
  */
 

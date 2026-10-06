@@ -10,7 +10,9 @@ export function useChildDeviceManager(tenantId?: string) {
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [linkRegistrationCode, setLinkRegistrationCode] = useState('');
   const [linkingDeviceId, setLinkingDeviceId] = useState<string | null>(null);
-  const [childDevicesScreenTime, setChildDevicesScreenTime] = useState<Record<string, { total_minutes: number; session_count: number }>>({});
+  const [childDevicesScreenTime, setChildDevicesScreenTime] = useState<
+    Record<string, { total_minutes: number; session_count: number }>
+  >({});
 
   const fetchChildDevices = async () => {
     try {
@@ -51,14 +53,14 @@ export function useChildDeviceManager(tenantId?: string) {
   const fetchScreenTimeData = async () => {
     try {
       const screenTimeData: Record<string, { total_minutes: number; session_count: number }> = {};
-      
+
       for (const device of childDevices) {
         const response = await childDevicesApi.getScreenTime(device.id);
         if (response.data) {
           screenTimeData[device.id] = response.data;
         }
       }
-      
+
       setChildDevicesScreenTime(screenTimeData);
     } catch (err) {
       console.error('Failed to fetch screen time data:', err);

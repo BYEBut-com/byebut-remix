@@ -1,6 +1,6 @@
 /**
  * ByeBut Remix - Local-First Sync Engine
- * 
+ *
  * Responsibilities:
  * - Monitors online/offline network connectivity.
  * - Flushes pending mutations from IndexedDB offline queue when network reconnects.

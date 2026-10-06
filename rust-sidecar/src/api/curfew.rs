@@ -1,8 +1,7 @@
 //! Curfew API endpoints
-#![allow(deprecated)]
 
 use actix_web::{web, HttpResponse, Responder};
-use crate::modules::curfew_engine::{CurfewEngine, CurfewConfig, CurfewStatus};
+use crate::modules::wellness_engine::{CurfewEngine, CurfewConfig, CurfewStatus};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
@@ -40,16 +39,12 @@ pub async fn create_curfew(
         updated_at: Utc::now(),
     };
 
-    match engine.validate_curfew(&config, Utc::now()) {
-        Ok(status) => HttpResponse::Ok().json(CurfewResponse {
-            id: config.id,
-            status: "created".to_string(),
-            data: status,
-        }),
-        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
-            "error": e.to_string()
-        })),
-    }
+    let status = engine.validate_curfew(&config, Utc::now());
+    HttpResponse::Ok().json(CurfewResponse {
+        id: config.id,
+        status: "created".to_string(),
+        data: status,
+    })
 }
 
 pub async fn get_curfew_status(
@@ -71,12 +66,8 @@ pub async fn get_curfew_status(
         updated_at: Utc::now(),
     };
 
-    match engine.validate_curfew(&config, Utc::now()) {
-        Ok(status) => HttpResponse::Ok().json(status),
-        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
-            "error": e.to_string()
-        })),
-    }
+    let status = engine.validate_curfew(&config, Utc::now());
+    HttpResponse::Ok().json(status)
 }
 
 pub fn curfew_routes() -> actix_web::Scope {

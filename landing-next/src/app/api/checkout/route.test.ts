@@ -27,7 +27,7 @@ describe('checkout proxy contract', () => {
           currency: 'USD',
           payerEmail: 'parent@example.com',
         }),
-      }),
+      })
     );
 
     expect(response.status).toBe(200);
@@ -36,7 +36,7 @@ describe('checkout proxy contract', () => {
       expect.objectContaining({
         method: 'POST',
         body: expect.stringContaining('"planId":"family-premium"'),
-      }),
+      })
     );
   });
 
@@ -52,7 +52,7 @@ describe('checkout proxy contract', () => {
           billingCycle: 'annual',
           payerEmail: 'parent@example.com',
         }),
-      }),
+      })
     );
 
     expect(response.status).toBe(400);
@@ -68,15 +68,19 @@ describe('checkout proxy contract', () => {
       new NextRequest('http://localhost:3000/api/checkout', {
         method: 'POST',
         body: JSON.stringify({ billingCycle: 'annual', payerEmail: 'parent@example.com' }),
-      }),
+      })
     );
     expect(missingPlanResponse.status).toBe(400);
 
     const invalidCycleResponse = await POST(
       new NextRequest('http://localhost:3000/api/checkout', {
         method: 'POST',
-        body: JSON.stringify({ planId: 'family-premium', billingCycle: 'quarterly', payerEmail: 'parent@example.com' }),
-      }),
+        body: JSON.stringify({
+          planId: 'family-premium',
+          billingCycle: 'quarterly',
+          payerEmail: 'parent@example.com',
+        }),
+      })
     );
     expect(invalidCycleResponse.status).toBe(400);
     expect(await invalidCycleResponse.json()).toMatchObject({ error: 'INVALID_BILLING_CYCLE' });

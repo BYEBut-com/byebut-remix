@@ -36,11 +36,8 @@ export function OptimizedImage({
 
   if (error) {
     return (
-      <div 
-        className={cn(
-          'bg-slate-200 dark:bg-slate-800 flex items-center justify-center',
-          className
-        )}
+      <div
+        className={cn('bg-slate-200 dark:bg-slate-800 flex items-center justify-center', className)}
         style={fill ? {} : { width, height }}
       >
         <span className="text-slate-400 text-sm">Image not available</span>
@@ -61,15 +58,12 @@ export function OptimizedImage({
         priority={priority}
         placeholder={placeholder}
         blurDataURL={blurDataURL}
-        className={cn(
-          'transition-opacity duration-300',
-          isLoading ? 'opacity-0' : 'opacity-100'
-        )}
+        className={cn('transition-opacity duration-300', isLoading ? 'opacity-0' : 'opacity-100')}
         onLoad={() => setIsLoading(false)}
         onError={() => setError(true)}
       />
       {isLoading && (
-        <div 
+        <div
           className="absolute inset-0 bg-slate-200 dark:bg-slate-800 animate-pulse"
           style={fill ? {} : { width, height }}
         />

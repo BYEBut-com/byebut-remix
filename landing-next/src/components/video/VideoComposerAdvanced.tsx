@@ -48,10 +48,7 @@ export function VideoComposerAdvanced() {
   // ─────────────────────────────────────────────────────────
   // Color Correction Controls
   // ─────────────────────────────────────────────────────────
-  const updateColorCorrection = (
-    clipId: string,
-    correction: Partial<ColorCorrection>
-  ) => {
+  const updateColorCorrection = (clipId: string, correction: Partial<ColorCorrection>) => {
     setClips(
       clips.map((clip) =>
         clip.id === clipId
@@ -95,11 +92,7 @@ export function VideoComposerAdvanced() {
     );
   };
 
-  const updateTextOverlay = (
-    clipId: string,
-    overlayId: string,
-    updates: Partial<TextOverlay>
-  ) => {
+  const updateTextOverlay = (clipId: string, overlayId: string, updates: Partial<TextOverlay>) => {
     setClips(
       clips.map((clip) =>
         clip.id === clipId
@@ -131,11 +124,7 @@ export function VideoComposerAdvanced() {
   // Audio Controls
   // ─────────────────────────────────────────────────────────
   const updateAudioVolume = (clipId: string, volume: number) => {
-    setClips(
-      clips.map((clip) =>
-        clip.id === clipId ? { ...clip, audioVolume: volume } : clip
-      )
-    );
+    setClips(clips.map((clip) => (clip.id === clipId ? { ...clip, audioVolume: volume } : clip)));
   };
 
   // ─────────────────────────────────────────────────────────
@@ -145,9 +134,7 @@ export function VideoComposerAdvanced() {
     <div className="space-y-6">
       {/* Aspect Ratio Selector */}
       <div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-3">
-          Relación de aspecto
-        </h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-3">Relación de aspecto</h3>
         <div className="grid grid-cols-4 gap-2">
           {ASPECT_RATIOS.map((ratio) => (
             <button
@@ -187,9 +174,7 @@ export function VideoComposerAdvanced() {
                 <div className="flex justify-between items-center">
                   <div>
                     <p className="font-medium text-gray-900">{clip.name}</p>
-                    <p className="text-sm text-gray-600">
-                      Duración: {clip.duration.toFixed(2)}s
-                    </p>
+                    <p className="text-sm text-gray-600">Duración: {clip.duration.toFixed(2)}s</p>
                   </div>
                   <button
                     onClick={(e) => {
@@ -211,9 +196,7 @@ export function VideoComposerAdvanced() {
       {/* Selected Clip Controls */}
       {selectedClip && (
         <div className="space-y-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-          <h3 className="font-semibold text-gray-900">
-            Editar: {selectedClip.name}
-          </h3>
+          <h3 className="font-semibold text-gray-900">Editar: {selectedClip.name}</h3>
 
           {/* Color Correction */}
           <div className="space-y-4">

@@ -22,7 +22,7 @@ async function testGDPRCascade() {
       device_id: testDeviceId,
       user_id: testUserId,
       device_type: 'phone',
-      storage_mode: 'cloud'
+      storage_mode: 'cloud',
     })
     .select();
 

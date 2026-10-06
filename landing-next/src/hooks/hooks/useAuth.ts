@@ -29,11 +29,18 @@ export type UseAuthResult = {
   loading: boolean;
   isAuthenticated: boolean;
   actionState: AuthActionState;
-  register: (email: string, password: string, displayName?: string) => Promise<{
+  register: (
+    email: string,
+    password: string,
+    displayName?: string
+  ) => Promise<{
     data: unknown | null;
     error: string | null;
   }>;
-  login: (email: string, password: string) => Promise<{
+  login: (
+    email: string,
+    password: string
+  ) => Promise<{
     data: unknown | null;
     error: string | null;
   }>;
@@ -159,8 +166,8 @@ export function useAuth(): UseAuthResult {
       }
 
       // Limpiar datos del simulador en localStorage
-      const simulatorKeys = Object.keys(localStorage).filter(k => k.startsWith('byebut_latam_'));
-      simulatorKeys.forEach(key => localStorage.removeItem(key));
+      const simulatorKeys = Object.keys(localStorage).filter((k) => k.startsWith('byebut_latam_'));
+      simulatorKeys.forEach((key) => localStorage.removeItem(key));
 
       setActionState({ loading: false, error: null, success: true });
       return { error: null };

@@ -1,6 +1,6 @@
 /**
  * DeviceRulesManager for Advanced Device Rules
- * 
+ *
  * Advanced rule management per device/child:
  * - Screen time limits with exceptions
  * - App category blocking
@@ -10,21 +10,39 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Settings, Clock, Shield, Smartphone, Plus, Edit, Trash2, ChevronUp, ChevronDown, AlertTriangle, Loader2, AlertCircle } from 'lucide-react';
+import {
+  Settings,
+  Clock,
+  Shield,
+  Smartphone,
+  Plus,
+  Edit,
+  Trash2,
+  ChevronUp,
+  ChevronDown,
+  AlertTriangle,
+  Loader2,
+  AlertCircle,
+} from 'lucide-react';
 
 const RULE_TYPES = [
   { id: 'screen_time_limit', label: 'Límite de Tiempo', icon: Clock, color: 'blue' },
   { id: 'app_category_block', label: 'Bloqueo de Apps', icon: Smartphone, color: 'red' },
   { id: 'website_filter', label: 'Filtro Web', icon: Shield, color: 'purple' },
   { id: 'time_based_restriction', label: 'Restricción Horaria', icon: Clock, color: 'orange' },
-  { id: 'content_filtering', label: 'Filtro de Contenido', icon: AlertTriangle, color: 'yellow' }
+  { id: 'content_filtering', label: 'Filtro de Contenido', icon: AlertTriangle, color: 'yellow' },
 ] as const;
 
 interface DeviceRule {
   id: string;
   child_device_id: string;
   child_profile_id?: string;
-  rule_type: 'screen_time_limit' | 'app_category_block' | 'website_filter' | 'time_based_restriction' | 'content_filtering';
+  rule_type:
+    | 'screen_time_limit'
+    | 'app_category_block'
+    | 'website_filter'
+    | 'time_based_restriction'
+    | 'content_filtering';
   rule_config: any;
   priority: number;
   schedule: any;
@@ -84,7 +102,7 @@ export default function DeviceRulesManager({ deviceId }: { deviceId?: string }) 
 
   const handleDeleteRule = async (ruleId: string) => {
     if (!confirm('¿Estás seguro de eliminar esta regla?')) return;
-    
+
     try {
       const response = await fetch(`/api/device-rules/${ruleId}`, {
         method: 'DELETE',
@@ -100,11 +118,11 @@ export default function DeviceRulesManager({ deviceId }: { deviceId?: string }) 
   };
 
   const getRuleTypeIcon = (type: string) => {
-    return RULE_TYPES.find(t => t.id === type)?.icon || Settings;
+    return RULE_TYPES.find((t) => t.id === type)?.icon || Settings;
   };
 
   const getRuleTypeColor = (type: string) => {
-    return RULE_TYPES.find(t => t.id === type)?.color || 'gray';
+    return RULE_TYPES.find((t) => t.id === type)?.color || 'gray';
   };
 
   return (
@@ -131,10 +149,7 @@ export default function DeviceRulesManager({ deviceId }: { deviceId?: string }) 
           <div className="text-center py-8 text-red-500">
             <AlertCircle className="w-12 h-12 mx-auto mb-3" />
             <p>Error: {error}</p>
-            <button 
-              onClick={loadRules}
-              className="mt-3 text-sm text-blue-600 hover:text-blue-800"
-            >
+            <button onClick={loadRules} className="mt-3 text-sm text-blue-600 hover:text-blue-800">
               Reintentar
             </button>
           </div>
@@ -144,43 +159,63 @@ export default function DeviceRulesManager({ deviceId }: { deviceId?: string }) 
             <p>No hay reglas configuradas</p>
           </div>
         ) : (
-          rules.sort((a, b) => b.priority - a.priority).map(rule => (
-            <RuleCard 
-              key={rule.id} 
-              rule={rule} 
-              isExpanded={expandedRule === rule.id}
-              onToggle={() => setExpandedRule(expandedRule === rule.id ? null : rule.id)}
-              onEdit={() => {}}
-              onDelete={() => handleDeleteRule(rule.id)}
-              onToggleActive={() => handleToggleActive(rule.id, rule.is_active)}
-            />
-          ))
+          rules
+            .sort((a, b) => b.priority - a.priority)
+            .map((rule) => (
+              <RuleCard
+                key={rule.id}
+                rule={rule}
+                isExpanded={expandedRule === rule.id}
+                onToggle={() => setExpandedRule(expandedRule === rule.id ? null : rule.id)}
+                onEdit={() => {}}
+                onDelete={() => handleDeleteRule(rule.id)}
+                onToggleActive={() => handleToggleActive(rule.id, rule.is_active)}
+              />
+            ))
         )}
       </div>
     </div>
   );
 }
 
-function RuleCard({ rule, isExpanded, onToggle, onEdit, onDelete, onToggleActive }: { rule: DeviceRule; isExpanded: boolean; onToggle: () => void; onEdit: () => void; onDelete: () => void; onToggleActive: () => void }) {
-  const Icon = RULE_TYPES.find(t => t.id === rule.rule_type)?.icon || Settings;
-  const color = RULE_TYPES.find(t => t.id === rule.rule_type)?.color || 'gray';
+function RuleCard({
+  rule,
+  isExpanded,
+  onToggle,
+  onEdit,
+  onDelete,
+  onToggleActive,
+}: {
+  rule: DeviceRule;
+  isExpanded: boolean;
+  onToggle: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onToggleActive: () => void;
+}) {
+  const Icon = RULE_TYPES.find((t) => t.id === rule.rule_type)?.icon || Settings;
+  const color = RULE_TYPES.find((t) => t.id === rule.rule_type)?.color || 'gray';
 
   return (
-    <div className={`border rounded-xl overflow-hidden transition-all ${rule.is_active ? 'border-gray-200' : 'border-gray-100 opacity-60'}`}>
+    <div
+      className={`border rounded-xl overflow-hidden transition-all ${rule.is_active ? 'border-gray-200' : 'border-gray-100 opacity-60'}`}
+    >
       <div className="p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-lg bg-${color}-100 flex items-center justify-center`}>
+            <div
+              className={`w-10 h-10 rounded-lg bg-${color}-100 flex items-center justify-center`}
+            >
               <Icon className={`w-5 h-5 text-${color}-600`} />
             </div>
             <div>
               <h4 className="font-semibold text-gray-900">
-                {RULE_TYPES.find(t => t.id === rule.rule_type)?.label}
+                {RULE_TYPES.find((t) => t.id === rule.rule_type)?.label}
               </h4>
               <p className="text-xs text-gray-500">Prioridad: {rule.priority}</p>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-2">
             <button
               onClick={onToggleActive}
@@ -211,7 +246,8 @@ function RuleCard({ rule, isExpanded, onToggle, onEdit, onDelete, onToggleActive
             <div className="text-sm">
               <span className="font-medium text-gray-700">Horario:</span>
               <p className="text-gray-600">
-                {rule.schedule.days_of_week?.join(', ')} | {rule.schedule.start_time} - {rule.schedule.end_time}
+                {rule.schedule.days_of_week?.join(', ')} | {rule.schedule.start_time} -{' '}
+                {rule.schedule.end_time}
               </p>
             </div>
           </div>

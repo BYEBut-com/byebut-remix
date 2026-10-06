@@ -1,6 +1,6 @@
 /**
  * ChildProfileManager for Advanced Family Management
- * 
+ *
  * Comprehensive profile management for multi-child families:
  * - Individual profile settings per child
  * - Custom permissions and notification preferences
@@ -10,7 +10,21 @@
  */
 
 import { useState, useEffect, useCallback, memo } from 'react';
-import { User, Settings, Bell, Shield, Edit, Plus, Trash2, Check, X, Camera, Palette, Star, Clock } from 'lucide-react';
+import {
+  User,
+  Settings,
+  Bell,
+  Shield,
+  Edit,
+  Plus,
+  Trash2,
+  Check,
+  X,
+  Camera,
+  Palette,
+  Star,
+  Clock,
+} from 'lucide-react';
 
 interface ChildProfile {
   id: string;
@@ -42,25 +56,52 @@ interface ChildProfileManagerProps {
   userId?: string;
 }
 
-const AVATAR_OPTIONS = ['👦', '👧', '🧒', '👶', '🧑', '👴', '👵', '🐱', '🐶', '🦊', '🐸', '🦋', '🌟', '⭐', '🎯'];
-const THEME_COLORS = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16'];
+const AVATAR_OPTIONS = [
+  '👦',
+  '👧',
+  '🧒',
+  '👶',
+  '🧑',
+  '👴',
+  '👵',
+  '🐱',
+  '🐶',
+  '🦊',
+  '🐸',
+  '🦋',
+  '🌟',
+  '⭐',
+  '🎯',
+];
+const THEME_COLORS = [
+  '#6366f1',
+  '#ec4899',
+  '#10b981',
+  '#f59e0b',
+  '#ef4444',
+  '#8b5cf6',
+  '#06b6d4',
+  '#84cc16',
+];
 
 export default function ChildProfileManager({ familyId, userId }: ChildProfileManagerProps) {
   const [profiles, setProfiles] = useState<ChildProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingProfile, setEditingProfile] = useState<ChildProfile | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [activeTab, setActiveTab] = useState<'profiles' | 'permissions' | 'notifications'>('profiles');
+  const [activeTab, setActiveTab] = useState<'profiles' | 'permissions' | 'notifications'>(
+    'profiles'
+  );
 
   const fetchProfiles = useCallback(async () => {
     try {
       setLoading(true);
       const response = await fetch('/api/child-profiles', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setProfiles(data.profiles || []);
@@ -95,16 +136,16 @@ export default function ChildProfileManager({ familyId, userId }: ChildProfileMa
           can_request_extra_time: true,
           can_negotiate_curfew: false,
           can_see_family_stats: false,
-          max_daily_screen_time_override: 30
+          max_daily_screen_time_override: 30,
         },
         notification_preferences: {
           curfew_reminders: true,
           screen_time_warnings: true,
           achievement_alerts: true,
-          parent_check_ins: true
+          parent_check_ins: true,
         },
         is_active: true,
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
       },
       {
         id: '2',
@@ -119,22 +160,47 @@ export default function ChildProfileManager({ familyId, userId }: ChildProfileMa
           can_request_extra_time: false,
           can_negotiate_curfew: false,
           can_see_family_stats: false,
-          max_daily_screen_time_override: 0
+          max_daily_screen_time_override: 0,
         },
         notification_preferences: {
           curfew_reminders: true,
           screen_time_warnings: true,
           achievement_alerts: true,
-          parent_check_ins: false
+          parent_check_ins: false,
         },
         is_active: true,
-        created_at: new Date().toISOString()
-      }
+        created_at: new Date().toISOString(),
+      },
     ]);
   };
 
-  const AVATAR_OPTIONS = ['👦', '👧', '🧒', '👶', '🧑', '👴', '👵', '🐱', '🐶', '🦊', '🐸', '🦋', '🌟', '⭐', '🎯'];
-  const THEME_COLORS = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16'];
+  const AVATAR_OPTIONS = [
+    '👦',
+    '👧',
+    '🧒',
+    '👶',
+    '🧑',
+    '👴',
+    '👵',
+    '🐱',
+    '🐶',
+    '🦊',
+    '🐸',
+    '🦋',
+    '🌟',
+    '⭐',
+    '🎯',
+  ];
+  const THEME_COLORS = [
+    '#6366f1',
+    '#ec4899',
+    '#10b981',
+    '#f59e0b',
+    '#ef4444',
+    '#8b5cf6',
+    '#06b6d4',
+    '#84cc16',
+  ];
 
   if (loading) {
     return (
@@ -164,7 +230,7 @@ export default function ChildProfileManager({ familyId, userId }: ChildProfileMa
             Agregar Perfil
           </button>
         </div>
-        
+
         <p className="text-sm text-white/80">
           Gestiona perfiles individuales con permisos y configuraciones personalizadas
         </p>
@@ -176,8 +242,8 @@ export default function ChildProfileManager({ familyId, userId }: ChildProfileMa
           {[
             { id: 'profiles', label: 'Perfiles', icon: User },
             { id: 'permissions', label: 'Permisos', icon: Shield },
-            { id: 'notifications', label: 'Notificaciones', icon: Bell }
-          ].map(tab => (
+            { id: 'notifications', label: 'Notificaciones', icon: Bell },
+          ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
@@ -197,19 +263,15 @@ export default function ChildProfileManager({ familyId, userId }: ChildProfileMa
       {/* Content */}
       <div className="p-6">
         {activeTab === 'profiles' && (
-          <ProfilesTab 
-            profiles={profiles} 
+          <ProfilesTab
+            profiles={profiles}
             onEdit={setEditingProfile}
             onDelete={handleDeleteProfile}
             onToggleActive={handleToggleActive}
           />
         )}
-        {activeTab === 'permissions' && (
-          <PermissionsTab profiles={profiles} />
-        )}
-        {activeTab === 'notifications' && (
-          <NotificationsTab profiles={profiles} />
-        )}
+        {activeTab === 'permissions' && <PermissionsTab profiles={profiles} />}
+        {activeTab === 'notifications' && <NotificationsTab profiles={profiles} />}
       </div>
 
       {/* Add/Edit Modal */}
@@ -228,37 +290,49 @@ export default function ChildProfileManager({ familyId, userId }: ChildProfileMa
 
   function handleDeleteProfile(profileId: string) {
     if (confirm('¿Estás seguro de eliminar este perfil?')) {
-      setProfiles(prev => prev.filter(p => p.id !== profileId));
+      setProfiles((prev) => prev.filter((p) => p.id !== profileId));
     }
   }
 
   function handleToggleActive(profileId: string) {
-    setProfiles(prev => 
-      prev.map(p => 
-        p.id === profileId ? { ...p, is_active: !p.is_active } : p
-      )
+    setProfiles((prev) =>
+      prev.map((p) => (p.id === profileId ? { ...p, is_active: !p.is_active } : p))
     );
   }
 
   function handleSaveProfile(profile: Omit<ChildProfile, 'id' | 'created_at'>) {
     if (editingProfile) {
-      setProfiles(prev => 
-        prev.map(p => p.id === editingProfile.id ? { ...profile, id: editingProfile.id, created_at: editingProfile.created_at } : p)
+      setProfiles((prev) =>
+        prev.map((p) =>
+          p.id === editingProfile.id
+            ? { ...profile, id: editingProfile.id, created_at: editingProfile.created_at }
+            : p
+        )
       );
     } else {
       const newProfile: ChildProfile = {
         ...profile,
         id: `profile-${Date.now()}`,
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
       };
-      setProfiles(prev => [...prev, newProfile]);
+      setProfiles((prev) => [...prev, newProfile]);
     }
     setShowAddModal(false);
     setEditingProfile(null);
   }
 }
 
-function ProfilesTab({ profiles, onEdit, onDelete, onToggleActive }: { profiles: ChildProfile[]; onEdit: (profile: ChildProfile) => void; onDelete: (id: string) => void; onToggleActive: (id: string) => void }) {
+function ProfilesTab({
+  profiles,
+  onEdit,
+  onDelete,
+  onToggleActive,
+}: {
+  profiles: ChildProfile[];
+  onEdit: (profile: ChildProfile) => void;
+  onDelete: (id: string) => void;
+  onToggleActive: (id: string) => void;
+}) {
   return (
     <div className="space-y-4">
       {profiles.length === 0 ? (
@@ -268,44 +342,53 @@ function ProfilesTab({ profiles, onEdit, onDelete, onToggleActive }: { profiles:
           <p className="text-sm mt-2">Crea el primer perfil para empezar</p>
         </div>
       ) : (
-        profiles.map(profile => (
-          <div 
+        profiles.map((profile) => (
+          <div
             key={profile.id}
             className={`border rounded-xl p-4 transition-all ${
-              profile.is_active 
-                ? 'border-gray-200 bg-white hover:shadow-md' 
+              profile.is_active
+                ? 'border-gray-200 bg-white hover:shadow-md'
                 : 'border-gray-100 bg-gray-50 opacity-60'
             }`}
           >
             <div className="flex items-start gap-4">
-              <div 
+              <div
                 className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl"
                 style={{ backgroundColor: `${profile.theme_color}20` }}
               >
                 {profile.avatar_emoji}
               </div>
-              
+
               <div className="flex-1">
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="font-semibold text-gray-900">{profile.display_name}</h4>
                     <p className="text-sm text-gray-500">
                       {profile.grade_level && `${profile.grade_level} • `}
-                      {profile.birth_date && new Date(profile.birth_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      {profile.birth_date &&
+                        new Date(profile.birth_date).toLocaleDateString('es-ES', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
                     </p>
                   </div>
-                  
+
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => onToggleActive(profile.id)}
                       className={`p-2 rounded-lg transition-colors ${
-                        profile.is_active 
-                          ? 'bg-green-100 text-green-600 hover:bg-green-200' 
+                        profile.is_active
+                          ? 'bg-green-100 text-green-600 hover:bg-green-200'
                           : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                       }`}
                       title={profile.is_active ? 'Desactivar' : 'Activar'}
                     >
-                      {profile.is_active ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />}
+                      {profile.is_active ? (
+                        <Check className="w-4 h-4" />
+                      ) : (
+                        <X className="w-4 h-4" />
+                      )}
                     </button>
                     <button
                       onClick={() => onEdit(profile)}
@@ -323,19 +406,22 @@ function ProfilesTab({ profiles, onEdit, onDelete, onToggleActive }: { profiles:
                     </button>
                   </div>
                 </div>
-                
+
                 {/* Quick Stats */}
                 <div className="flex gap-4 mt-3">
                   <div className="flex items-center gap-2 text-xs text-gray-600">
                     <Shield className="w-3 h-3" />
                     <span>
-                      {profile.permissions.can_request_extra_time ? 'Puede pedir tiempo extra' : 'Sin tiempo extra'}
+                      {profile.permissions.can_request_extra_time
+                        ? 'Puede pedir tiempo extra'
+                        : 'Sin tiempo extra'}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-gray-600">
                     <Bell className="w-3 h-3" />
                     <span>
-                      {Object.values(profile.notification_preferences).filter(Boolean).length} notificaciones activas
+                      {Object.values(profile.notification_preferences).filter(Boolean).length}{' '}
+                      notificaciones activas
                     </span>
                   </div>
                 </div>
@@ -351,13 +437,13 @@ function ProfilesTab({ profiles, onEdit, onDelete, onToggleActive }: { profiles:
 function PermissionsTab({ profiles }: { profiles: ChildProfile[] }) {
   return (
     <div className="space-y-4">
-      {profiles.map(profile => (
+      {profiles.map((profile) => (
         <div key={profile.id} className="border border-gray-200 rounded-xl p-4">
           <div className="flex items-center gap-3 mb-4">
             <div className="text-2xl">{profile.avatar_emoji}</div>
             <h4 className="font-semibold text-gray-900">{profile.display_name}</h4>
           </div>
-          
+
           <div className="space-y-3">
             <PermissionItem
               label="Puede pedir tiempo extra"
@@ -409,13 +495,13 @@ function PermissionItem({ label, value, icon: Icon }: any) {
 function NotificationsTab({ profiles }: { profiles: ChildProfile[] }) {
   return (
     <div className="space-y-4">
-      {profiles.map(profile => (
+      {profiles.map((profile) => (
         <div key={profile.id} className="border border-gray-200 rounded-xl p-4">
           <div className="flex items-center gap-3 mb-4">
             <div className="text-2xl">{profile.avatar_emoji}</div>
             <h4 className="font-semibold text-gray-900">{profile.display_name}</h4>
           </div>
-          
+
           <div className="space-y-3">
             <NotificationItem
               label="Recordatorios de toque de queda"
@@ -453,7 +539,15 @@ function NotificationItem({ label, value }: any) {
   );
 }
 
-function ProfileModal({ profile, onSave, onClose }: { profile: ChildProfile | null; onSave: (profile: Omit<ChildProfile, 'id' | 'created_at'>) => void; onClose: () => void }) {
+function ProfileModal({
+  profile,
+  onSave,
+  onClose,
+}: {
+  profile: ChildProfile | null;
+  onSave: (profile: Omit<ChildProfile, 'id' | 'created_at'>) => void;
+  onClose: () => void;
+}) {
   const [formData, setFormData] = useState<Omit<ChildProfile, 'id' | 'created_at'>>({
     child_id: profile?.child_id || '',
     parent_user_id: profile?.parent_user_id || '',
@@ -466,15 +560,15 @@ function ProfileModal({ profile, onSave, onClose }: { profile: ChildProfile | nu
       can_request_extra_time: true,
       can_negotiate_curfew: false,
       can_see_family_stats: false,
-      max_daily_screen_time_override: 30
+      max_daily_screen_time_override: 30,
     },
     notification_preferences: profile?.notification_preferences || {
       curfew_reminders: true,
       screen_time_warnings: true,
       achievement_alerts: true,
-      parent_check_ins: true
+      parent_check_ins: true,
     },
-    is_active: profile?.is_active ?? true
+    is_active: profile?.is_active ?? true,
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -509,14 +603,14 @@ function ProfileModal({ profile, onSave, onClose }: { profile: ChildProfile | nu
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Avatar</label>
             <div className="flex gap-2 flex-wrap">
-              {AVATAR_OPTIONS.map(avatar => (
+              {AVATAR_OPTIONS.map((avatar) => (
                 <button
                   key={avatar}
                   type="button"
                   onClick={() => setFormData({ ...formData, avatar_emoji: avatar })}
                   className={`w-10 h-10 rounded-lg text-2xl flex items-center justify-center transition-all ${
-                    formData.avatar_emoji === avatar 
-                      ? 'bg-indigo-100 border-2 border-indigo-500' 
+                    formData.avatar_emoji === avatar
+                      ? 'bg-indigo-100 border-2 border-indigo-500'
                       : 'bg-gray-100 border border-gray-200 hover:bg-gray-200'
                   }`}
                 >
@@ -529,14 +623,14 @@ function ProfileModal({ profile, onSave, onClose }: { profile: ChildProfile | nu
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Color del Tema</label>
             <div className="flex gap-2">
-              {THEME_COLORS.map(color => (
+              {THEME_COLORS.map((color) => (
                 <button
                   key={color}
                   type="button"
                   onClick={() => setFormData({ ...formData, theme_color: color })}
                   className={`w-8 h-8 rounded-full transition-all ${
-                    formData.theme_color === color 
-                      ? 'ring-2 ring-offset-2 ring-indigo-500' 
+                    formData.theme_color === color
+                      ? 'ring-2 ring-offset-2 ring-indigo-500'
                       : 'hover:scale-110'
                   }`}
                   style={{ backgroundColor: color }}
@@ -557,7 +651,9 @@ function ProfileModal({ profile, onSave, onClose }: { profile: ChildProfile | nu
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Fecha de Nacimiento</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Fecha de Nacimiento
+            </label>
             <input
               type="date"
               value={formData.birth_date}

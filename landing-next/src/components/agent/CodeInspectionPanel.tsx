@@ -54,7 +54,10 @@ interface CodeInspectionPanelProps {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const SEVERITY_CONFIG: Record<Severity, { color: string; bg: string; border: string; icon: string }> = {
+const SEVERITY_CONFIG: Record<
+  Severity,
+  { color: string; bg: string; border: string; icon: string }
+> = {
   error: { color: '#EF4444', bg: '#DC262615', border: '#DC262640', icon: '🔴' },
   warning: { color: '#F59E0B', bg: '#F59E0B15', border: '#F59E0B40', icon: '🟡' },
   info: { color: '#3B82F6', bg: '#3B82F615', border: '#3B82F640', icon: '🔵' },
@@ -81,7 +84,9 @@ function ScoreRing({ label, score, color }: { label: string; score: number; colo
         <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 64 64">
           <circle cx="32" cy="32" r="28" fill="none" stroke="#21262D" strokeWidth="4" />
           <circle
-            cx="32" cy="32" r="28"
+            cx="32"
+            cy="32"
+            r="28"
             fill="none"
             stroke={color}
             strokeWidth="4"
@@ -153,7 +158,9 @@ function FindingCard({
           </div>
           <p className="text-xs text-slate-400 truncate mt-0.5">{finding.description}</p>
           <div className="flex items-center gap-3 mt-1 text-[10px] text-slate-500 font-mono">
-            <span>{finding.file_path}:{finding.line_start}</span>
+            <span>
+              {finding.file_path}:{finding.line_start}
+            </span>
             <span>·</span>
             <span>{Math.round(finding.confidence * 100)}% confianza</span>
           </div>
@@ -163,7 +170,9 @@ function FindingCard({
           {finding.suggested_fix && !isApplied && (
             <span
               className={`px-2 py-0.5 rounded text-[10px] font-mono ${
-                isKillSwitchActive ? 'text-rose-400 bg-rose-950/40 border border-rose-800/40' : 'text-emerald-400 bg-emerald-950/40 border border-emerald-800/40'
+                isKillSwitchActive
+                  ? 'text-rose-400 bg-rose-950/40 border border-rose-800/40'
+                  : 'text-emerald-400 bg-emerald-950/40 border border-emerald-800/40'
               }`}
             >
               {isKillSwitchActive ? '🔒 Bloqueado' : '✨ Fix disponible'}
@@ -187,7 +196,9 @@ function FindingCard({
 
           {finding.suggested_fix && (
             <div className="rounded-lg overflow-hidden">
-              <div className="px-3 py-1 text-[10px] text-slate-500 bg-[#0D1117]">Sugerencia de fix</div>
+              <div className="px-3 py-1 text-[10px] text-slate-500 bg-[#0D1117]">
+                Sugerencia de fix
+              </div>
               <pre className="px-3 py-2 text-xs text-emerald-400/80 bg-[#0D1117] overflow-x-auto">
                 <code>{finding.suggested_fix}</code>
               </pre>
@@ -217,16 +228,18 @@ function FindingCard({
                       color: '#10B981',
                     }
               }
-              title={isKillSwitchActive ? 'Kill-Switch ACTIVO: Las modificaciones en disco están bloqueadas' : 'Aplicar cambio con snapshot seguro'}
+              title={
+                isKillSwitchActive
+                  ? 'Kill-Switch ACTIVO: Las modificaciones en disco están bloqueadas'
+                  : 'Aplicar cambio con snapshot seguro'
+              }
             >
               {isKillSwitchActive ? '🛑 Bloqueado (Kill-Switch)' : '✅ Aplicar Fix'}
             </button>
           )}
 
           {isApplied && (
-            <span className="text-xs text-emerald-500 flex items-center gap-1">
-              ✓ Fix aplicado
-            </span>
+            <span className="text-xs text-emerald-500 flex items-center gap-1">✓ Fix aplicado</span>
           )}
         </div>
       )}
@@ -248,11 +261,12 @@ export function CodeInspectionPanel({
   const [filterSeverity, setFilterSeverity] = useState<string | null>(null);
   const [filterCategory, setFilterCategory] = useState<string | null>(null);
 
-  const filteredFindings = report?.findings.filter((f) => {
-    if (filterSeverity && f.severity !== filterSeverity) return false;
-    if (filterCategory && f.category !== filterCategory) return false;
-    return true;
-  }) ?? [];
+  const filteredFindings =
+    report?.findings.filter((f) => {
+      if (filterSeverity && f.severity !== filterSeverity) return false;
+      if (filterCategory && f.category !== filterCategory) return false;
+      return true;
+    }) ?? [];
 
   const fixableFindings = filteredFindings.filter(
     (f) => f.suggested_fix && !appliedFixes.has(f.id)
@@ -265,9 +279,7 @@ export function CodeInspectionPanel({
         style={{ background: '#0D111780', border: '1px solid #21262D' }}
       >
         <div className="relative w-16 h-16">
-          <div
-            className="absolute inset-0 rounded-full border-2 border-t-emerald-500 border-r-transparent border-b-transparent border-l-transparent animate-spin"
-          />
+          <div className="absolute inset-0 rounded-full border-2 border-t-emerald-500 border-r-transparent border-b-transparent border-l-transparent animate-spin" />
           <div
             className="absolute inset-2 rounded-full border-2 border-t-transparent border-r-emerald-400 border-b-transparent border-l-transparent animate-spin"
             style={{ animationDuration: '1.5s', animationDirection: 'reverse' }}
@@ -298,7 +310,10 @@ export function CodeInspectionPanel({
       {/* ── Header ── */}
       <div
         className="flex items-center justify-between px-5 py-4 flex-shrink-0"
-        style={{ background: 'linear-gradient(90deg, #0D1117, #161B22)', borderBottom: '1px solid #21262D' }}
+        style={{
+          background: 'linear-gradient(90deg, #0D1117, #161B22)',
+          borderBottom: '1px solid #21262D',
+        }}
       >
         <div className="flex items-center gap-3">
           <div
@@ -313,7 +328,9 @@ export function CodeInspectionPanel({
           <div>
             <h2 className="text-white font-semibold text-sm">Inspección de Código</h2>
             <p className="text-slate-500 text-[10px]">
-              {report.files_analyzed} archivo{report.files_analyzed !== 1 && 's'} · {report.total_findings} hallazgo{report.total_findings !== 1 && 's'} · {(report.latency_us / 1000).toFixed(1)}ms
+              {report.files_analyzed} archivo{report.files_analyzed !== 1 && 's'} ·{' '}
+              {report.total_findings} hallazgo{report.total_findings !== 1 && 's'} ·{' '}
+              {(report.latency_us / 1000).toFixed(1)}ms
             </p>
           </div>
         </div>
@@ -341,7 +358,11 @@ export function CodeInspectionPanel({
                       color: '#10B981',
                     }
               }
-              title={isKillSwitchActive ? 'Kill-Switch ACTIVO: Las modificaciones en disco están bloqueadas' : 'Aplicar todos los cambios con snapshot seguro'}
+              title={
+                isKillSwitchActive
+                  ? 'Kill-Switch ACTIVO: Las modificaciones en disco están bloqueadas'
+                  : 'Aplicar todos los cambios con snapshot seguro'
+              }
             >
               {isKillSwitchActive ? '🛑 Bloqueado' : `🚀 Aplicar Todos (${fixableFindings.length})`}
             </button>
@@ -366,7 +387,10 @@ export function CodeInspectionPanel({
       </div>
 
       {/* ── Filters ── */}
-      <div className="flex gap-2 px-5 py-2.5 flex-shrink-0 overflow-x-auto" style={{ borderBottom: '1px solid #21262D15' }}>
+      <div
+        className="flex gap-2 px-5 py-2.5 flex-shrink-0 overflow-x-auto"
+        style={{ borderBottom: '1px solid #21262D15' }}
+      >
         {/* Severity filters */}
         {(['error', 'warning', 'info'] as const).map((sev) => {
           const count = report.findings.filter((f) => f.severity === sev).length;
@@ -414,7 +438,10 @@ export function CodeInspectionPanel({
       </div>
 
       {/* ── Findings list ── */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2" style={{ scrollBehavior: 'smooth' }}>
+      <div
+        className="flex-1 overflow-y-auto px-4 py-3 space-y-2"
+        style={{ scrollBehavior: 'smooth' }}
+      >
         {filteredFindings.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <span className="text-3xl mb-3">✅</span>

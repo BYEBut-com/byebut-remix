@@ -129,8 +129,7 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
       stepNumber: 1,
       stepName: 'select_compliance',
       title: 'Select Your Compliance Level',
-      description:
-        'Choose the compliance framework that applies to your organization',
+      description: 'Choose the compliance framework that applies to your organization',
       fields: [
         {
           fieldName: 'organization_id',
@@ -230,8 +229,7 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
         {
           fieldName: 'compliance_checkbox',
           fieldType: 'checkbox',
-          label:
-            'I confirm this configuration complies with our organizational policies',
+          label: 'I confirm this configuration complies with our organizational policies',
           required: true,
         },
         {
@@ -311,12 +309,9 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-green-50">
         <div className="rounded-xl border border-green-200 bg-white p-8 shadow-lg text-center max-w-md">
           <CheckCircle2 className="mx-auto h-16 w-16 text-green-600 mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            Configuration Saved!
-          </h2>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Configuration Saved!</h2>
           <p className="text-gray-600">
-            Your compliance configuration has been successfully applied.
-            Redirecting to dashboard...
+            Your compliance configuration has been successfully applied. Redirecting to dashboard...
           </p>
         </div>
       </div>
@@ -330,9 +325,7 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
         <div className="mb-8 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
             <Shield className="h-8 w-8 text-blue-600" />
-            <h1 className="text-3xl font-bold text-gray-900">
-              Compliance Configuration
-            </h1>
+            <h1 className="text-3xl font-bold text-gray-900">Compliance Configuration</h1>
           </div>
           <p className="text-gray-600">
             Step {currentStep} of {steps.length}: {step.title}
@@ -368,9 +361,7 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
 
           {/* Step Content */}
           <div className="mb-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
-              {step.title}
-            </h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">{step.title}</h2>
             <p className="text-gray-600 mb-6">{step.description}</p>
 
             {/* Special rendering for step 1 - compliance level selection */}
@@ -384,9 +375,7 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
                   <input
                     type="text"
                     value={formData.organization_id}
-                    onChange={(e) =>
-                      handleFieldChange('organization_id', e.target.value)
-                    }
+                    onChange={(e) => handleFieldChange('organization_id', e.target.value)}
                     placeholder="org_123456"
                     className="w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
                   />
@@ -404,9 +393,7 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
                     {COMPLIANCE_LEVELS.map((level) => (
                       <button
                         key={level.value}
-                        onClick={() =>
-                          handleFieldChange('compliance_level', level.value)
-                        }
+                        onClick={() => handleFieldChange('compliance_level', level.value)}
                         className={`rounded-lg border-2 p-4 text-left transition ${
                           formData.compliance_level === level.value
                             ? 'border-blue-600 bg-blue-50'
@@ -418,9 +405,7 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
                             <p className="font-medium text-gray-900">
                               {level.icon} {level.label}
                             </p>
-                            <p className="mt-1 text-sm text-gray-600">
-                              {level.description}
-                            </p>
+                            <p className="mt-1 text-sm text-gray-600">{level.description}</p>
                           </div>
                           {formData.compliance_level === level.value && (
                             <CheckCircle2 className="h-5 w-5 text-blue-600 flex-shrink-0" />
@@ -442,25 +427,17 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
                       <label className="flex items-start gap-3 cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={
-                            formData[field.fieldName as keyof FormData] === true
-                          }
-                          onChange={(e) =>
-                            handleFieldChange(field.fieldName, e.target.checked)
-                          }
+                          checked={formData[field.fieldName as keyof FormData] === true}
+                          onChange={(e) => handleFieldChange(field.fieldName, e.target.checked)}
                           className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500"
                         />
                         <div>
                           <p className="font-medium text-gray-900">
                             {field.label}
-                            {field.required && (
-                              <span className="text-red-500">*</span>
-                            )}
+                            {field.required && <span className="text-red-500">*</span>}
                           </p>
                           {field.helpText && (
-                            <p className="mt-1 text-sm text-gray-600">
-                              {field.helpText}
-                            </p>
+                            <p className="mt-1 text-sm text-gray-600">{field.helpText}</p>
                           )}
                         </div>
                       </label>
@@ -470,17 +447,11 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
                       <div>
                         <label className="block text-sm font-medium text-gray-900 mb-2">
                           {field.label}
-                          {field.required && (
-                            <span className="text-red-500">*</span>
-                          )}
+                          {field.required && <span className="text-red-500">*</span>}
                         </label>
                         <select
-                          value={
-                            String(formData[field.fieldName as keyof FormData] || '')
-                          }
-                          onChange={(e) =>
-                            handleFieldChange(field.fieldName, e.target.value)
-                          }
+                          value={String(formData[field.fieldName as keyof FormData] || '')}
+                          onChange={(e) => handleFieldChange(field.fieldName, e.target.value)}
                           className="w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
                         >
                           <option value="">Select an option...</option>
@@ -491,36 +462,24 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
                           ))}
                         </select>
                         {field.helpText && (
-                          <p className="mt-1 text-sm text-gray-600">
-                            {field.helpText}
-                          </p>
+                          <p className="mt-1 text-sm text-gray-600">{field.helpText}</p>
                         )}
                       </div>
                     )}
 
-                    {(field.fieldType === 'text' ||
-                      field.fieldType === 'password') && (
+                    {(field.fieldType === 'text' || field.fieldType === 'password') && (
                       <div>
                         <label className="block text-sm font-medium text-gray-900 mb-2">
                           {field.label}
-                          {field.required && (
-                            <span className="text-red-500">*</span>
-                          )}
+                          {field.required && <span className="text-red-500">*</span>}
                         </label>
                         <div className="relative">
                           <input
                             type={
-                              field.fieldType === 'password' &&
-                              !showPassword
-                                ? 'password'
-                                : 'text'
+                              field.fieldType === 'password' && !showPassword ? 'password' : 'text'
                             }
-                            value={
-                              String(formData[field.fieldName as keyof FormData] || '')
-                            }
-                            onChange={(e) =>
-                              handleFieldChange(field.fieldName, e.target.value)
-                            }
+                            value={String(formData[field.fieldName as keyof FormData] || '')}
+                            onChange={(e) => handleFieldChange(field.fieldName, e.target.value)}
                             placeholder={field.placeholder}
                             className="w-full rounded-lg border border-gray-300 px-4 py-2 pr-10 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
                           />
@@ -539,9 +498,7 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
                           )}
                         </div>
                         {field.helpText && (
-                          <p className="mt-1 text-sm text-gray-600">
-                            {field.helpText}
-                          </p>
+                          <p className="mt-1 text-sm text-gray-600">{field.helpText}</p>
                         )}
                         {field.sensitiveData && (
                           <p className="mt-1 text-xs text-red-600 flex items-center gap-1">

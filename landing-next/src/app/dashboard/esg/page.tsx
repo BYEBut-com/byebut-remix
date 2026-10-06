@@ -34,9 +34,7 @@ export default function EsgDashboardPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">
-            Debes iniciar sesión para ver métricas ESG
-          </p>
+          <p className="text-slate-600 mb-4">Debes iniciar sesión para ver métricas ESG</p>
           <a href="/auth" className="text-emerald-600 hover:underline">
             Ir a autenticación
           </a>
@@ -76,9 +74,7 @@ export default function EsgDashboardPage() {
     <div className="space-y-8 pb-12">
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900">
-          ESG Dashboard
-        </h1>
+        <h1 className="text-3xl font-bold tracking-tight text-gray-900">ESG Dashboard</h1>
         <p className="text-gray-500 mt-2">
           Resultados de demostración; no representan telemetría operativa.
         </p>
@@ -92,9 +88,7 @@ export default function EsgDashboardPage() {
           <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
             {data.esg_rating}
           </span>
-          <span className="text-xs text-gray-400">
-            Score: {data.esg_score.toFixed(1)} / 100
-          </span>
+          <span className="text-xs text-gray-400">Score: {data.esg_score.toFixed(1)} / 100</span>
         </div>
       </div>
 
@@ -133,10 +127,7 @@ export default function EsgDashboardPage() {
       <KeyAchievementsSection achievements={data.key_achievements} />
 
       {/* ── Auditability info ───────────────────────────────────────────── */}
-      <AuditabilityInfo
-        reportHash={data.report_hash}
-        generatedAt={data.generated_at}
-      />
+      <AuditabilityInfo reportHash={data.report_hash} generatedAt={data.generated_at} />
     </div>
   );
 }

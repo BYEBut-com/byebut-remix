@@ -19,7 +19,7 @@ interface State {
 
 /**
  * Error Boundary para componentes que dependen del Rust Sidecar
- * 
+ *
  * Maneja graceful degradation cuando el sidecar está unavailable:
  * - Muestra UI de fallback clara
  * - Ofrece retry con límite
@@ -67,7 +67,7 @@ export class RustSidecarErrorBoundary extends Component<Props, State> {
 
   handleRetry = () => {
     const { retryCount } = this.state;
-    
+
     if (retryCount < this.maxRetries) {
       this.setState({
         hasError: false,
@@ -83,8 +83,12 @@ export class RustSidecarErrorBoundary extends Component<Props, State> {
     if (!error) return 'unknown';
 
     const message = error.message.toLowerCase();
-    
-    if (message.includes('unavailable') || message.includes('network') || message.includes('econnrefused')) {
+
+    if (
+      message.includes('unavailable') ||
+      message.includes('network') ||
+      message.includes('econnrefused')
+    ) {
       return 'unavailable';
     }
     if (message.includes('timeout') || message.includes('timed out')) {
@@ -93,13 +97,13 @@ export class RustSidecarErrorBoundary extends Component<Props, State> {
     if (message.includes('degraded') || message.includes('partial')) {
       return 'degraded';
     }
-    
+
     return 'unknown';
   }
 
   getErrorIcon() {
     const errorType = this.getErrorType();
-    
+
     switch (errorType) {
       case 'unavailable':
         return <WifiOff className="w-8 h-8 text-red-500" />;
@@ -115,14 +119,14 @@ export class RustSidecarErrorBoundary extends Component<Props, State> {
   getErrorMessage(): string {
     const errorType = this.getErrorType();
     const { componentName } = this.props;
-    
+
     const messages = {
       unavailable: `El servicio inteligente no está disponible temporalmente. Por favor intenta más tarde.`,
       timeout: `La solicitud tomó demasiado tiempo. Verifica tu conexión e intenta nuevamente.`,
       degraded: `El servicio está funcionando con capacidad reducida. Algunas funciones pueden no estar disponibles.`,
       unknown: `Ocurrió un error inesperado en ${componentName || 'este componente'}.`,
     };
-    
+
     return messages[errorType];
   }
 
@@ -145,17 +149,13 @@ export class RustSidecarErrorBoundary extends Component<Props, State> {
 
     return (
       <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center">
-        <div className="flex justify-center mb-4">
-          {this.getErrorIcon()}
-        </div>
-        
+        <div className="flex justify-center mb-4">{this.getErrorIcon()}</div>
+
         <h3 className="text-lg font-semibold text-slate-900 mb-2">
           Servicio Temporalmente Indisponible
         </h3>
-        
-        <p className="text-sm text-slate-600 mb-4">
-          {this.getErrorMessage()}
-        </p>
+
+        <p className="text-sm text-slate-600 mb-4">{this.getErrorMessage()}</p>
 
         {error && process.env.NODE_ENV === 'development' && (
           <details className="mb-4 text-left">
@@ -164,9 +164,7 @@ export class RustSidecarErrorBoundary extends Component<Props, State> {
             </summary>
             <pre className="mt-2 text-xs bg-red-50 text-red-900 p-2 rounded overflow-auto max-h-32">
               {error.message}
-              {this.state.errorInfo?.componentStack && (
-                <>{this.state.errorInfo.componentStack}</>
-              )}
+              {this.state.errorInfo?.componentStack && <>{this.state.errorInfo.componentStack}</>}
             </pre>
           </details>
         )}

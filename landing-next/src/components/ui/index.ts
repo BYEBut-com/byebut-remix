@@ -1,9 +1,9 @@
 /**
  * @fileoverview Auto-generated barrel file
- * 
+ *
  * Este archivo es generado automáticamente por generate-barrels.ts
  * NO EDITAR MANUALMENTE - Los cambios serán sobrescritos
- * 
+ *
  * Para agregar nuevas exportaciones:
  * 1. Crea el archivo en esta carpeta
  * 2. Ejecuta: npx tsx scripts/auto-organization/generate-barrels.ts <directory>
@@ -23,7 +23,16 @@ export { OptimizedImage } from './image';
 export { Loading, SuspenseLoading } from './loading';
 export { ScrollReveal } from './ScrollReveal';
 export { ScrollToTop } from './ScrollToTop';
-export { Skeleton, SkeletonText, SkeletonCard, SkeletonAvatar, SkeletonButton, DeviceCardSkeleton, MetricsSkeleton, ActivityLogSkeleton } from './skeleton';
+export {
+  Skeleton,
+  SkeletonText,
+  SkeletonCard,
+  SkeletonAvatar,
+  SkeletonButton,
+  DeviceCardSkeleton,
+  MetricsSkeleton,
+  ActivityLogSkeleton,
+} from './skeleton';
 export { VirtualList, useVirtualItem } from './VirtualList';
 export { TechnicalTermTooltip } from './TechnicalTermTooltip';
 

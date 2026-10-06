@@ -1,7 +1,18 @@
 // Performance optimization applied: Optimize maintainability
 // Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
 
-import { ShieldCheck, ShieldOff, Wifi, WifiOff, AlertTriangle, Clock, Pause, Play, Loader2, Brain } from 'lucide-react';
+import {
+  ShieldCheck,
+  ShieldOff,
+  Wifi,
+  WifiOff,
+  AlertTriangle,
+  Clock,
+  Pause,
+  Play,
+  Loader2,
+  Brain,
+} from 'lucide-react';
 import { FamilyChild } from '@/types/dashboard';
 
 // Constants
@@ -32,13 +43,31 @@ export default function ChildCard({
   isHovered = false,
   onHover = () => {},
   onLeave = () => {},
-  swarmDecisionExplanation
+  swarmDecisionExplanation,
 }: ChildCardProps) {
-  const isOverLimit = child.screenTimeLimit !== undefined && child.screenTimeLimit !== null && child.screenTimeToday !== undefined && child.screenTimeToday !== null && child.screenTimeLimit > DEFAULT_SCREEN_TIME_LIMIT && child.screenTimeToday >= child.screenTimeLimit;
-  const progressPct = child.screenTimeLimit !== undefined && child.screenTimeLimit !== null && child.screenTimeLimit > DEFAULT_SCREEN_TIME_LIMIT && child.screenTimeToday !== undefined && child.screenTimeToday !== null
-    ? Math.min(PROGRESS_MAX, Math.round((child.screenTimeToday / child.screenTimeLimit) * PROGRESS_MAX))
-    : 0;
-  const hasScreenTimeData = child.screenTimeToday !== undefined && child.screenTimeToday !== null && child.screenTimeLimit !== undefined && child.screenTimeLimit !== null;
+  const isOverLimit =
+    child.screenTimeLimit !== undefined &&
+    child.screenTimeLimit !== null &&
+    child.screenTimeToday !== undefined &&
+    child.screenTimeToday !== null &&
+    child.screenTimeLimit > DEFAULT_SCREEN_TIME_LIMIT &&
+    child.screenTimeToday >= child.screenTimeLimit;
+  const progressPct =
+    child.screenTimeLimit !== undefined &&
+    child.screenTimeLimit !== null &&
+    child.screenTimeLimit > DEFAULT_SCREEN_TIME_LIMIT &&
+    child.screenTimeToday !== undefined &&
+    child.screenTimeToday !== null
+      ? Math.min(
+          PROGRESS_MAX,
+          Math.round((child.screenTimeToday / child.screenTimeLimit) * PROGRESS_MAX)
+        )
+      : 0;
+  const hasScreenTimeData =
+    child.screenTimeToday !== undefined &&
+    child.screenTimeToday !== null &&
+    child.screenTimeLimit !== undefined &&
+    child.screenTimeLimit !== null;
 
   const isLocked = child.enforcementStatus === 'disabled';
   const isUnlocked = child.enforcementStatus === 'active';
@@ -46,7 +75,9 @@ export default function ChildCard({
 
   const lastHeartbeatTime = child.lastSeenAt ? new Date(child.lastSeenAt).getTime() : null;
   const now = Date.now();
-  const secondsSinceHeartbeat = lastHeartbeatTime ? Math.floor((now - lastHeartbeatTime) / 1000) : null;
+  const secondsSinceHeartbeat = lastHeartbeatTime
+    ? Math.floor((now - lastHeartbeatTime) / 1000)
+    : null;
 
   let heartbeatStatus: 'active' | 'warning' | 'critical' | 'offline' | 'none';
   if (lastHeartbeatTime === null || secondsSinceHeartbeat === null) {
@@ -55,7 +86,8 @@ export default function ChildCard({
     heartbeatStatus = 'active';
   } else if (secondsSinceHeartbeat < HEARTBEAT_WARNING_THRESHOLD) {
     heartbeatStatus = 'warning';
-  } else if (secondsSinceHeartbeat < 300) { // 5 minutes
+  } else if (secondsSinceHeartbeat < 300) {
+    // 5 minutes
     heartbeatStatus = 'critical';
   } else {
     heartbeatStatus = 'offline';
@@ -77,22 +109,22 @@ export default function ChildCard({
       border: 'border-red-500/30',
       text: 'text-red-400',
       icon: ShieldOff,
-      label: 'Bloqueado'
+      label: 'Bloqueado',
     },
     active: {
       bg: 'bg-emerald-500/10',
       border: 'border-emerald-500/30',
       text: 'text-emerald-400',
       icon: ShieldCheck,
-      label: 'Desbloqueado'
+      label: 'Desbloqueado',
     },
     heartbeat_lost: {
       bg: 'bg-slate-500/10',
       border: 'border-slate-500/30',
       text: 'text-slate-400',
       icon: WifiOff,
-      label: 'Sin señal'
-    }
+      label: 'Sin señal',
+    },
   };
 
   // Heartbeat status indicator (more granular)
@@ -102,36 +134,36 @@ export default function ChildCard({
       border: 'border-emerald-500/30',
       text: 'text-emerald-400',
       icon: Wifi,
-      label: 'Conectado'
+      label: 'Conectado',
     },
     warning: {
       bg: 'bg-amber-500/10',
       border: 'border-amber-500/30',
       text: 'text-amber-400',
       icon: AlertTriangle,
-      label: 'Inestable'
+      label: 'Inestable',
     },
     critical: {
       bg: 'bg-orange-500/10',
       border: 'border-orange-500/30',
       text: 'text-orange-400',
       icon: AlertTriangle,
-      label: 'Crítico'
+      label: 'Crítico',
     },
     offline: {
       bg: 'bg-red-500/10',
       border: 'border-red-500/30',
       text: 'text-red-400',
       icon: WifiOff,
-      label: 'Desconectado'
+      label: 'Desconectado',
     },
     none: {
       bg: 'bg-slate-500/10',
       border: 'border-slate-500/30',
       text: 'text-slate-400',
       icon: WifiOff,
-      label: 'Sin datos'
-    }
+      label: 'Sin datos',
+    },
   };
 
   const config = statusConfig[actualStatus];
@@ -159,7 +191,7 @@ export default function ChildCard({
   }
 
   return (
-    <div 
+    <div
       className={`bg-slate-900/60 border border-slate-800 hover:border-slate-700 rounded-2xl p-6 transition-all space-y-4 relative overflow-hidden group ${isHovered ? 'scale-105 shadow-xl shadow-teal-500/20 border-teal-600/50' : ''}`}
       onMouseEnter={onHover}
       onMouseLeave={onLeave}
@@ -174,7 +206,9 @@ export default function ChildCard({
             {child.name?.charAt(0) || child.child_name?.charAt(0) || '?'}
           </div>
           <div>
-            <h3 className="font-bold text-white text-base">{child.name || child.child_name || 'Dispositivo'}</h3>
+            <h3 className="font-bold text-white text-base">
+              {child.name || child.child_name || 'Dispositivo'}
+            </h3>
             <p className="text-xs text-slate-400">{child.device}</p>
           </div>
         </div>
@@ -182,7 +216,9 @@ export default function ChildCard({
         <div className="flex items-center gap-2">
           {/* Heartbeat status indicator (more granular) */}
           {heartbeatStatus !== 'active' && (
-            <div className={`px-2 py-0.5 rounded-full border ${heartbeatConfig[heartbeatStatus].bg} ${heartbeatConfig[heartbeatStatus].border} ${heartbeatConfig[heartbeatStatus].text} text-[10px] font-bold flex items-center gap-1`}>
+            <div
+              className={`px-2 py-0.5 rounded-full border ${heartbeatConfig[heartbeatStatus].bg} ${heartbeatConfig[heartbeatStatus].border} ${heartbeatConfig[heartbeatStatus].text} text-[10px] font-bold flex items-center gap-1`}
+            >
               {(() => {
                 const HeartbeatIcon = heartbeatConfig[heartbeatStatus].icon;
                 return <HeartbeatIcon className="w-3 h-3" />;
@@ -190,13 +226,15 @@ export default function ChildCard({
               {heartbeatConfig[heartbeatStatus].label}
             </div>
           )}
-          
+
           {/* Real enforcement status indicator */}
-          <div className={`px-2 py-0.5 rounded-full border ${config.bg} ${config.border} ${config.text} text-[10px] font-bold flex items-center gap-1`}>
+          <div
+            className={`px-2 py-0.5 rounded-full border ${config.bg} ${config.border} ${config.text} text-[10px] font-bold flex items-center gap-1`}
+          >
             <StatusIcon className="w-3 h-3" />
             {config.label}
           </div>
-          
+
           {/* Resume button only enabled when device is actually locked */}
           <button
             onClick={onToggleStatus}
@@ -206,7 +244,11 @@ export default function ChildCard({
                 ? 'bg-teal-600/20 text-teal-400 border border-teal-600/30 hover:bg-teal-600/30'
                 : 'bg-slate-800 text-slate-500 border border-slate-700'
             }`}
-            title={actualStatus !== 'disabled' ? 'Solo disponible cuando el dispositivo está bloqueado' : ''}
+            title={
+              actualStatus !== 'disabled'
+                ? 'Solo disponible cuando el dispositivo está bloqueado'
+                : ''
+            }
           >
             {isPausing ? (
               <>
@@ -238,7 +280,9 @@ export default function ChildCard({
 
       {/* Last heartbeat info - enhanced */}
       {child.lastSeenAt && (
-        <div className={`flex items-center gap-2 text-[10px] ${heartbeatConfig[heartbeatStatus].text}`}>
+        <div
+          className={`flex items-center gap-2 text-[10px] ${heartbeatConfig[heartbeatStatus].text}`}
+        >
           <Clock className="w-3 h-3" />
           <span>
             Último heartbeat: {new Date(child.lastSeenAt).toLocaleString()}
@@ -265,8 +309,8 @@ export default function ChildCard({
                   isOverLimit
                     ? 'bg-orange-500'
                     : progressPct > 80
-                    ? 'bg-orange-400'
-                    : 'bg-gradient-to-r from-teal-600 to-teal-500'
+                      ? 'bg-orange-400'
+                      : 'bg-gradient-to-r from-teal-600 to-teal-500'
                 }`}
                 style={{ width: `${progressPct}%` }}
               />

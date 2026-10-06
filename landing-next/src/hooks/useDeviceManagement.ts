@@ -16,17 +16,27 @@ interface UseDeviceManagementReturn {
   pausingDeviceId: string | number | null;
   isRealTimeEnabled: boolean;
   loadBackendData: () => Promise<void>;
-  toggleChildStatus: (childId: string | number) => Promise<{ success: boolean; error?: string; message?: string; swarmDecisions?: any[] } | undefined>;
-  handlePauseAll: (childDevices: any[]) => Promise<{ success: boolean; error?: string; message?: string }>;
+  toggleChildStatus: (
+    childId: string | number
+  ) => Promise<
+    { success: boolean; error?: string; message?: string; swarmDecisions?: any[] } | undefined
+  >;
+  handlePauseAll: (
+    childDevices: any[]
+  ) => Promise<{ success: boolean; error?: string; message?: string }>;
 }
 
 function mapDeviceToChild(d: Device, isTransitioning = false): FamilyChild {
-  const deviceType = 
-    d.device_type === 'android' ? 'android' as const
-    : d.device_type === 'ios' ? 'ios' as const
-    : d.device_type === 'desktop' ? 'windows' as const
-    : d.device_type === 'web' ? 'windows' as const
-    : 'windows' as const;
+  const deviceType =
+    d.device_type === 'android'
+      ? ('android' as const)
+      : d.device_type === 'ios'
+        ? ('ios' as const)
+        : d.device_type === 'desktop'
+          ? ('windows' as const)
+          : d.device_type === 'web'
+            ? ('windows' as const)
+            : ('windows' as const);
 
   return {
     id: d.id,
@@ -50,7 +60,10 @@ function mapDeviceToChild(d: Device, isTransitioning = false): FamilyChild {
   };
 }
 
-export function useDeviceManagement({ tenantId, enableWebSocket = true }: UseDeviceManagementProps = {}): UseDeviceManagementReturn {
+export function useDeviceManagement({
+  tenantId,
+  enableWebSocket = true,
+}: UseDeviceManagementProps = {}): UseDeviceManagementReturn {
   const [children, setChildren] = useState<FamilyChild[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -58,9 +71,9 @@ export function useDeviceManagement({ tenantId, enableWebSocket = true }: UseDev
   const [pausingDeviceId, setPausingDeviceId] = useState<string | number | null>(null);
 
   // Real-time updates via WebSocket
-  const { isConnected: isRealTimeEnabled } = useRealTimeUpdates({ 
-    tenantId, 
-    enabled: enableWebSocket 
+  const { isConnected: isRealTimeEnabled } = useRealTimeUpdates({
+    tenantId,
+    enabled: enableWebSocket,
   });
 
   const loadBackendData = useCallback(async () => {
@@ -90,142 +103,151 @@ export function useDeviceManagement({ tenantId, enableWebSocket = true }: UseDev
     }
   }, []);
 
-  const toggleChildStatus = useCallback(async (childId: string | number) => {
-    const targetChild = children.find(c => c.id === childId);
-    if (!targetChild || pausingDeviceId !== null) {
-      return { success: false, error: 'Dispositivo no encontrado o ya en proceso' };
-    }
-
-    const isPausing = targetChild.status === 'active';
-    setPausingDeviceId(childId);
-
-    // Optimistic UI update
-    const optimisticStatus = isPausing ? 'paused' : 'active';
-    const optimisticEnforcementStatus = isPausing ? 'disabled' : 'active';
-    setChildren(prev =>
-      prev.map(child =>
-        child.id === childId 
-          ? { 
-              ...child, 
-              status: optimisticStatus as 'active' | 'paused',
-              enforcementStatus: optimisticEnforcementStatus,
-              isTransitioning: true 
-            } 
-          : child
-      )
-    );
-
-    try {
-      const res = isPausing
-        ? await devicesApi.pause(String(childId))
-        : await devicesApi.resume(String(childId));
-
-      if (res.error || !res.data?.device) {
-        // Revert optimistic update on error
-        setChildren(prev =>
-          prev.map(child =>
-            child.id === childId 
-              ? { 
-                  ...child, 
-                  status: targetChild.status, 
-                  enforcementStatus: targetChild.enforcementStatus,
-                  isTransitioning: false 
-                } 
-              : child
-          )
-        );
-        return { success: false, error: res.error || 'No se pudo actualizar el dispositivo' };
+  const toggleChildStatus = useCallback(
+    async (childId: string | number) => {
+      const targetChild = children.find((c) => c.id === childId);
+      if (!targetChild || pausingDeviceId !== null) {
+        return { success: false, error: 'Dispositivo no encontrado o ya en proceso' };
       }
 
-      // Reconcile with real backend state
-      setChildren(prev =>
-        prev.map(child =>
-          child.id === childId ? mapDeviceToChild(res.data!.device, false) : child
-        )
-      );
+      const isPausing = targetChild.status === 'active';
+      setPausingDeviceId(childId);
 
-      return { 
-        success: true, 
-        swarmDecisions: res.data?.swarm_decisions,
-        message: isPausing
-          ? `Internet pausado en ${targetChild.name}`
-          : `Internet reanudado en ${targetChild.name}`
-      };
-    } catch {
-      // Revert optimistic update on error
-      setChildren(prev =>
-        prev.map(child =>
-          child.id === childId 
-            ? { 
-                ...child, 
-                status: targetChild.status, 
-                enforcementStatus: targetChild.enforcementStatus,
-                isTransitioning: false 
-              } 
+      // Optimistic UI update
+      const optimisticStatus = isPausing ? 'paused' : 'active';
+      const optimisticEnforcementStatus = isPausing ? 'disabled' : 'active';
+      setChildren((prev) =>
+        prev.map((child) =>
+          child.id === childId
+            ? {
+                ...child,
+                status: optimisticStatus as 'active' | 'paused',
+                enforcementStatus: optimisticEnforcementStatus,
+                isTransitioning: true,
+              }
             : child
         )
       );
-      return { success: false, error: 'Error de conexión con el servidor' };
-    } finally {
-      setPausingDeviceId(null);
-    }
-  }, [children, pausingDeviceId]);
 
-  const handlePauseAll = useCallback(async (childDevices: any[]) => {
-    const activeDevices = children.filter(c => c.status === 'active');
-    const activeChildDevices = childDevices.filter((d: any) => d.enforcement_status === 'active');
-
-    if (activeDevices.length === 0 && activeChildDevices.length === 0) {
-      return { success: false, error: 'No hay dispositivos activos para pausar' };
-    }
-
-    let successCount = 0;
-    let errorCount = 0;
-
-    // Pausar dispositivos regulares
-    for (const child of activeDevices) {
       try {
-        const res = await devicesApi.pause(String(child.id));
-        if (!res.error && res.data?.device) {
-          successCount++;
-          setChildren(prev =>
-            prev.map(c => c.id === child.id ? mapDeviceToChild(res.data!.device) : c)
+        const res = isPausing
+          ? await devicesApi.pause(String(childId))
+          : await devicesApi.resume(String(childId));
+
+        if (res.error || !res.data?.device) {
+          // Revert optimistic update on error
+          setChildren((prev) =>
+            prev.map((child) =>
+              child.id === childId
+                ? {
+                    ...child,
+                    status: targetChild.status,
+                    enforcementStatus: targetChild.enforcementStatus,
+                    isTransitioning: false,
+                  }
+                : child
+            )
           );
-        } else {
+          return { success: false, error: res.error || 'No se pudo actualizar el dispositivo' };
+        }
+
+        // Reconcile with real backend state
+        setChildren((prev) =>
+          prev.map((child) =>
+            child.id === childId ? mapDeviceToChild(res.data!.device, false) : child
+          )
+        );
+
+        return {
+          success: true,
+          swarmDecisions: res.data?.swarm_decisions,
+          message: isPausing
+            ? `Internet pausado en ${targetChild.name}`
+            : `Internet reanudado en ${targetChild.name}`,
+        };
+      } catch {
+        // Revert optimistic update on error
+        setChildren((prev) =>
+          prev.map((child) =>
+            child.id === childId
+              ? {
+                  ...child,
+                  status: targetChild.status,
+                  enforcementStatus: targetChild.enforcementStatus,
+                  isTransitioning: false,
+                }
+              : child
+          )
+        );
+        return { success: false, error: 'Error de conexión con el servidor' };
+      } finally {
+        setPausingDeviceId(null);
+      }
+    },
+    [children, pausingDeviceId]
+  );
+
+  const handlePauseAll = useCallback(
+    async (childDevices: any[]) => {
+      const activeDevices = children.filter((c) => c.status === 'active');
+      const activeChildDevices = childDevices.filter((d: any) => d.enforcement_status === 'active');
+
+      if (activeDevices.length === 0 && activeChildDevices.length === 0) {
+        return { success: false, error: 'No hay dispositivos activos para pausar' };
+      }
+
+      let successCount = 0;
+      let errorCount = 0;
+
+      // Pausar dispositivos regulares
+      for (const child of activeDevices) {
+        try {
+          const res = await devicesApi.pause(String(child.id));
+          if (!res.error && res.data?.device) {
+            successCount++;
+            setChildren((prev) =>
+              prev.map((c) => (c.id === child.id ? mapDeviceToChild(res.data!.device) : c))
+            );
+          } else {
+            errorCount++;
+          }
+        } catch {
           errorCount++;
         }
-      } catch {
-        errorCount++;
       }
-    }
 
-    // Pausar dispositivos de menores
-    for (const device of activeChildDevices) {
-      try {
-        const res = await devicesApi.pause(device.id);
-        if (!res.error) {
-          successCount++;
-        } else {
+      // Pausar dispositivos de menores
+      for (const device of activeChildDevices) {
+        try {
+          const res = await devicesApi.pause(device.id);
+          if (!res.error) {
+            successCount++;
+          } else {
+            errorCount++;
+          }
+        } catch {
           errorCount++;
         }
-      } catch {
-        errorCount++;
       }
-    }
 
-    if (errorCount === 0) {
-      return { success: true, message: `Internet pausado en ${successCount} dispositivo(s)` };
-    } else if (successCount > 0) {
-      return { success: true, message: `Pausado en ${successCount} dispositivo(s), ${errorCount} error(es)` };
-    } else {
-      return { success: false, error: 'No se pudo pausar ningún dispositivo' };
-    }
-  }, [children]);
+      if (errorCount === 0) {
+        return { success: true, message: `Internet pausado en ${successCount} dispositivo(s)` };
+      } else if (successCount > 0) {
+        return {
+          success: true,
+          message: `Pausado en ${successCount} dispositivo(s), ${errorCount} error(es)`,
+        };
+      } else {
+        return { success: false, error: 'No se pudo pausar ningún dispositivo' };
+      }
+    },
+    [children]
+  );
 
   // Initial load and polling
   useEffect(() => {
     loadBackendData();
-    
+
     // Poll devices every 30 seconds (optimized from 10 seconds)
     // Only poll if WebSocket is not enabled or not connected
     const pollInterval = setInterval(() => {

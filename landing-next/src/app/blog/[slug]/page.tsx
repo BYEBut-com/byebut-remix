@@ -1,27 +1,27 @@
-import { Metadata } from "next";
-import { notFound } from "next/navigation";
-import Link from "next/link";
-import { Header } from "@/components/sections/Header";
-import { FooterPremium } from "@/components/sections/FooterPremium";
-import { getBlogPostBySlug, BLOG_POSTS, getRelatedBlogPosts } from "@/data/blogPosts";
-import { generateMetadata as seoGenerateMetadata } from "@/lib/seo";
-import { StructuredData } from "@/lib/structured-data";
-import { 
-  ArrowLeft, 
-  Calendar, 
-  Clock, 
-  User, 
-  Share2, 
-  Twitter, 
-  Linkedin, 
+import { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import Link from 'next/link';
+import { Header } from '@/components/sections/Header';
+import { FooterPremium } from '@/components/sections/FooterPremium';
+import { getBlogPostBySlug, BLOG_POSTS, getRelatedBlogPosts } from '@/data/blogPosts';
+import { generateMetadata as seoGenerateMetadata } from '@/lib/seo';
+import { StructuredData } from '@/lib/structured-data';
+import {
+  ArrowLeft,
+  Calendar,
+  Clock,
+  User,
+  Share2,
+  Twitter,
+  Linkedin,
   Mail,
-  BookOpen, 
-  ShieldCheck, 
-  Sparkles, 
-  AlertTriangle 
-} from "lucide-react";
+  BookOpen,
+  ShieldCheck,
+  Sparkles,
+  AlertTriangle,
+} from 'lucide-react';
 
-export const dynamic = "force-static";
+export const dynamic = 'force-static';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -36,10 +36,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const post = getBlogPostBySlug(slug);
-  
+
   if (!post) {
     return {
-      title: "Artículo no encontrado",
+      title: 'Artículo no encontrado',
     };
   }
 
@@ -66,28 +66,28 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   // JSON-LD structured data for article
   const articleSchema = {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    "headline": post.title,
-    "description": post.excerpt,
-    "datePublished": post.publishedAt,
-    "dateModified": post.publishedAt,
-    "author": {
-      "@type": "Person",
-      "name": post.author.name,
-      "jobTitle": post.author.role,
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.excerpt,
+    datePublished: post.publishedAt,
+    dateModified: post.publishedAt,
+    author: {
+      '@type': 'Person',
+      name: post.author.name,
+      jobTitle: post.author.role,
     },
-    "publisher": {
-      "@type": "Organization",
-      "name": "ByeBut",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "https://byebut.com/logo.png",
+    publisher: {
+      '@type': 'Organization',
+      name: 'ByeBut',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://byebut.com/logo.png',
       },
     },
-    "mainEntityOfPage": {
-      "@type": "WebPage",
-      "@id": `https://byebut.com/blog/${post.slug}`,
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': `https://byebut.com/blog/${post.slug}`,
     },
   };
 
@@ -95,16 +95,16 @@ export default async function BlogPostPage({ params }: PageProps) {
     <>
       <StructuredData schema={articleSchema} />
       <Header />
-      
+
       {/* Reading progress bar */}
       <div className="fixed top-0 left-0 w-full h-1 bg-slate-100 dark:bg-slate-800 z-50">
-        <div 
-          className="h-full bg-gradient-to-r from-slate-600 to-slate-700" 
-          style={{ width: "0%" }} // Will be controlled dynamically if client scripts run, fallback to static
+        <div
+          className="h-full bg-gradient-to-r from-slate-600 to-slate-700"
+          style={{ width: '0%' }} // Will be controlled dynamically if client scripts run, fallback to static
           id="scroll-indicator"
         />
       </div>
-      
+
       <main className="public-page min-h-screen text-slate-900 dark:text-slate-100 font-sans noise-overlay relative py-24">
         {/* Glow ambient meshes */}
         <div className="absolute top-20 left-1/4 w-96 h-96 bg-blue-400/10 dark:bg-blue-600/5 rounded-full blur-3xl pointer-events-none" />
@@ -113,14 +113,14 @@ export default async function BlogPostPage({ params }: PageProps) {
         <div className="max-w-4xl mx-auto px-5 relative z-10">
           {/* Breadcrumbs & Back button */}
           <div className="mb-8 flex items-center justify-between">
-            <Link 
-              href="/blog" 
+            <Link
+              href="/blog"
               className="inline-flex items-center gap-2 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition-colors text-sm font-semibold group"
             >
               <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
               Volver al Blog
             </Link>
-            
+
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
               <span>Inicio</span>
               <span>/</span>
@@ -134,7 +134,9 @@ export default async function BlogPostPage({ params }: PageProps) {
           <article className="glass-light dark:glass rounded-3xl p-8 md:p-12 mb-12 shadow-2xl border border-slate-200/50 dark:border-slate-800/50 relative overflow-hidden">
             {/* Category badge */}
             <div className="inline-flex mb-6">
-              <span className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest border ${post.categoryColor.bg} ${post.categoryColor.border}`}>
+              <span
+                className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest border ${post.categoryColor.bg} ${post.categoryColor.border}`}
+              >
                 {post.category}
               </span>
             </div>
@@ -154,18 +156,16 @@ export default async function BlogPostPage({ params }: PageProps) {
             {/* Metadata and Author */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="flex items-center gap-4">
-                <img 
-                  src={post.author.avatar} 
-                  alt={post.author.name} 
+                <img
+                  src={post.author.avatar}
+                  alt={post.author.name}
                   className="w-12 h-12 rounded-full border-2 border-blue-500/20 shadow-md object-cover"
                 />
                 <div>
                   <h3 className="font-bold text-slate-950 dark:text-white text-base">
                     {post.author.name}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {post.author.role}
-                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{post.author.role}</p>
                 </div>
               </div>
 
@@ -193,7 +193,10 @@ export default async function BlogPostPage({ params }: PageProps) {
             </h3>
             <ul className="space-y-3">
               {post.keyTakeaways.map((takeaway, idx) => (
-                <li key={idx} className="flex gap-3 text-slate-700 dark:text-slate-300 leading-relaxed text-sm md:text-base">
+                <li
+                  key={idx}
+                  className="flex gap-3 text-slate-700 dark:text-slate-300 leading-relaxed text-sm md:text-base"
+                >
                   <span className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">
                     {idx + 1}
                   </span>
@@ -214,7 +217,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                 <h2 className="text-2xl md:text-3xl font-bold font-display text-slate-950 dark:text-white tracking-tight">
                   {section.heading}
                 </h2>
-                
+
                 {section.paragraphs.map((p, pIdx) => (
                   <p key={pIdx}>{p}</p>
                 ))}
@@ -228,23 +231,35 @@ export default async function BlogPostPage({ params }: PageProps) {
                 )}
 
                 {section.callout && (
-                  <div className={`p-6 rounded-2xl border my-8 relative overflow-hidden ${
-                    section.callout.type === "warning" 
-                      ? "bg-amber-500/5 border-amber-500/20 text-amber-900 dark:text-amber-300"
-                      : section.callout.type === "tip"
-                      ? "bg-emerald-500/5 border-emerald-500/20 text-emerald-900 dark:text-emerald-300"
-                      : section.callout.type === "quote"
-                      ? "bg-slate-500/5 border-slate-500/20 italic text-slate-700 dark:text-slate-300"
-                      : "bg-blue-500/5 border-blue-500/20 text-blue-900 dark:text-blue-300"
-                  }`}>
+                  <div
+                    className={`p-6 rounded-2xl border my-8 relative overflow-hidden ${
+                      section.callout.type === 'warning'
+                        ? 'bg-amber-500/5 border-amber-500/20 text-amber-900 dark:text-amber-300'
+                        : section.callout.type === 'tip'
+                          ? 'bg-emerald-500/5 border-emerald-500/20 text-emerald-900 dark:text-emerald-300'
+                          : section.callout.type === 'quote'
+                            ? 'bg-slate-500/5 border-slate-500/20 italic text-slate-700 dark:text-slate-300'
+                            : 'bg-blue-500/5 border-blue-500/20 text-blue-900 dark:text-blue-300'
+                    }`}
+                  >
                     {section.callout.title && (
                       <h4 className="font-bold text-sm md:text-base uppercase tracking-wider mb-2 flex items-center gap-2">
-                        {section.callout.type === "warning" && <AlertTriangle className="w-5 h-5 text-amber-500" />}
-                        {section.callout.type === "tip" && <Sparkles className="w-5 h-5 text-emerald-500" />}
+                        {section.callout.type === 'warning' && (
+                          <AlertTriangle className="w-5 h-5 text-amber-500" />
+                        )}
+                        {section.callout.type === 'tip' && (
+                          <Sparkles className="w-5 h-5 text-emerald-500" />
+                        )}
                         {section.callout.title}
                       </h4>
                     )}
-                    <p className={section.callout.type === "quote" ? "text-xl font-light" : "text-sm md:text-base"}>
+                    <p
+                      className={
+                        section.callout.type === 'quote'
+                          ? 'text-xl font-light'
+                          : 'text-sm md:text-base'
+                      }
+                    >
                       {section.callout.text}
                     </p>
                   </div>
@@ -261,7 +276,7 @@ export default async function BlogPostPage({ params }: PageProps) {
               <Share2 className="w-4 h-4 text-blue-500" />
               ¿Te resultó útil este artículo? Compartilo con otros padres:
             </div>
-            
+
             <div className="flex items-center gap-3">
               <a
                 href={`https://twitter.com/intent/tweet?url=${encodedArticleUrl}&text=${encodedTitle}`}
@@ -297,9 +312,9 @@ export default async function BlogPostPage({ params }: PageProps) {
           {/* Author Biography box */}
           {post.author.bio && (
             <div className="mt-12 p-8 rounded-3xl glass-light dark:glass border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-center md:items-start gap-6 shadow-lg">
-              <img 
-                src={post.author.avatar} 
-                alt={post.author.name} 
+              <img
+                src={post.author.avatar}
+                alt={post.author.name}
                 className="w-20 h-20 rounded-full border-4 border-white dark:border-slate-800 shadow-xl object-cover"
               />
               <div className="text-center md:text-left space-y-2">
@@ -328,17 +343,18 @@ export default async function BlogPostPage({ params }: PageProps) {
               ¿Querés proteger a tu familia hoy mismo?
             </h3>
             <p className="text-slate-100 text-base md:text-lg max-w-xl mx-auto mb-8 relative z-10 font-light">
-              Descargá ByeBut y configurá alertas de seguridad inteligentes en menos de 3 minutos. Privacidad por diseño con arquitectura híbrida flexible.
+              Descargá ByeBut y configurá alertas de seguridad inteligentes en menos de 3 minutos.
+              Privacidad por diseño con arquitectura híbrida flexible.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4 relative z-10">
-              <Link 
-                href="/#downloads" 
+              <Link
+                href="/#downloads"
                 className="bg-white text-blue-700 hover:bg-slate-100 font-bold px-8 py-4 rounded-full transition-all shadow-lg text-base"
               >
                 Descargar Gratis
               </Link>
-              <Link 
-                href="/#pricing" 
+              <Link
+                href="/#pricing"
                 className="bg-blue-700/50 hover:bg-blue-700/80 text-white border border-white/20 font-bold px-8 py-4 rounded-full transition-all text-base"
               >
                 Ver Planes Premium
@@ -353,14 +369,16 @@ export default async function BlogPostPage({ params }: PageProps) {
             </h3>
             <div className="grid md:grid-cols-3 gap-6">
               {relatedPosts.map((rPost) => (
-                <Link 
+                <Link
                   href={`/blog/${rPost.slug}`}
                   key={rPost.id}
                   className="group flex flex-col h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/50 dark:border-slate-800/50 hover:border-blue-500/30 dark:hover:border-blue-500/30 shadow-md hover:shadow-xl transition-all overflow-hidden"
                 >
                   <div className="p-6 flex flex-col justify-between flex-grow space-y-4">
                     <div>
-                      <span className={`inline-block px-2.5 py-0.5 rounded text-xxs font-bold uppercase tracking-wider mb-3 border ${rPost.categoryColor.bg} ${rPost.categoryColor.border}`}>
+                      <span
+                        className={`inline-block px-2.5 py-0.5 rounded text-xxs font-bold uppercase tracking-wider mb-3 border ${rPost.categoryColor.bg} ${rPost.categoryColor.border}`}
+                      >
                         {rPost.category}
                       </span>
                       <h4 className="font-bold font-display text-slate-900 dark:text-white text-base group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
@@ -370,7 +388,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                         {rPost.excerpt}
                       </p>
                     </div>
-                    
+
                     <div className="flex items-center justify-between text-slate-400 text-xxs pt-4 border-t border-slate-100 dark:border-slate-800/50">
                       <span>{rPost.date}</span>
                       <span>{rPost.readTime}</span>
@@ -382,11 +400,13 @@ export default async function BlogPostPage({ params }: PageProps) {
           </div>
         </div>
       </main>
-      
+
       <FooterPremium />
-      
+
       {/* Scroll indicator controller client script */}
-      <script dangerouslySetInnerHTML={{ __html: `
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `
         (function() {
           window.addEventListener('scroll', function() {
             var winScroll = document.body.scrollTop || document.documentElement.scrollTop;
@@ -406,7 +426,9 @@ export default async function BlogPostPage({ params }: PageProps) {
             });
           }
         })();
-      `}} />
+      `,
+        }}
+      />
     </>
   );
 }

@@ -44,7 +44,7 @@ export default function EsgCertificatesPage() {
       const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
       const response = await fetch(`${backendUrl}/api/v1/esg/certificates`, {
         headers: {
-          'Authorization': `Bearer ${session.access_token}`,
+          Authorization: `Bearer ${session.access_token}`,
         },
       });
 
@@ -76,7 +76,7 @@ export default function EsgCertificatesPage() {
       const response = await fetch(`${backendUrl}/api/v1/esg/certificate-claim`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${session.access_token}`,
+          Authorization: `Bearer ${session.access_token}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -89,7 +89,7 @@ export default function EsgCertificatesPage() {
         const cert = await response.json();
         toast({
           title: 'Certificado generado',
-          description: `Certificado ESG emitido: ${(cert.co2_claimed_kg).toFixed(2)}kg CO2 ahorrados`,
+          description: `Certificado ESG emitido: ${cert.co2_claimed_kg.toFixed(2)}kg CO2 ahorrados`,
         });
         fetchCertificates(); // Refresh list
       } else {
@@ -129,7 +129,9 @@ export default function EsgCertificatesPage() {
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
           <p className="text-slate-600 mb-4">Debes iniciar sesión para ver certificados ESG</p>
-          <a href="/auth" className="text-emerald-600 hover:underline">Ir a autenticación</a>
+          <a href="/auth" className="text-emerald-600 hover:underline">
+            Ir a autenticación
+          </a>
         </div>
       </div>
     );
@@ -186,14 +188,19 @@ export default function EsgCertificatesPage() {
           </div>
         ) : (
           certificates.map((cert) => (
-            <div key={cert.id} className="bg-white rounded-lg border border-gray-200 p-6 hover:shadow-md transition-shadow">
+            <div
+              key={cert.id}
+              className="bg-white rounded-lg border border-gray-200 p-6 hover:shadow-md transition-shadow"
+            >
               <div className="flex items-start justify-between mb-4">
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <CheckCircle className="w-5 h-5 text-green-600" />
                     <h3 className="text-lg font-semibold">Período: {cert.period}</h3>
                   </div>
-                  <p className="text-gray-600">Región: <span className="font-medium">{cert.region}</span></p>
+                  <p className="text-gray-600">
+                    Región: <span className="font-medium">{cert.region}</span>
+                  </p>
                 </div>
                 <button
                   onClick={() => {
@@ -214,7 +221,9 @@ export default function EsgCertificatesPage() {
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div className="bg-green-50 rounded p-3">
                   <p className="text-sm text-gray-600">CO2 Ahorrado</p>
-                  <p className="text-2xl font-bold text-green-600">{cert.co2_claimed_kg.toFixed(2)}</p>
+                  <p className="text-2xl font-bold text-green-600">
+                    {cert.co2_claimed_kg.toFixed(2)}
+                  </p>
                   <p className="text-xs text-gray-500">kilogramos</p>
                 </div>
                 <div className="bg-blue-50 rounded p-3">
@@ -234,25 +243,31 @@ export default function EsgCertificatesPage() {
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <p className="text-gray-600">Emitido:</p>
-                  <p className="font-medium">{new Date(cert.issued_date).toLocaleDateString('es-AR')}</p>
+                  <p className="font-medium">
+                    {new Date(cert.issued_date).toLocaleDateString('es-AR')}
+                  </p>
                 </div>
                 <div>
                   <p className="text-gray-600">Válido hasta:</p>
-                  <p className="font-medium">{new Date(cert.valid_until).toLocaleDateString('es-AR')}</p>
+                  <p className="font-medium">
+                    {new Date(cert.valid_until).toLocaleDateString('es-AR')}
+                  </p>
                 </div>
               </div>
 
               {/* Data sources if available */}
-              {cert.data_sources && typeof cert.data_sources === 'object' && Object.keys(cert.data_sources).length > 0 && (
-                <div className="mt-3 pt-3 border-t border-gray-200 text-xs text-gray-600">
-                  <p className="font-medium mb-1">Fuentes de datos:</p>
-                  <p className="text-gray-500">
-                    {Object.entries(cert.data_sources)
-                      .map(([key, val]) => `${key}: ${val}`)
-                      .join(' • ')}
-                  </p>
-                </div>
-              )}
+              {cert.data_sources &&
+                typeof cert.data_sources === 'object' &&
+                Object.keys(cert.data_sources).length > 0 && (
+                  <div className="mt-3 pt-3 border-t border-gray-200 text-xs text-gray-600">
+                    <p className="font-medium mb-1">Fuentes de datos:</p>
+                    <p className="text-gray-500">
+                      {Object.entries(cert.data_sources)
+                        .map(([key, val]) => `${key}: ${val}`)
+                        .join(' • ')}
+                    </p>
+                  </div>
+                )}
             </div>
           ))
         )}

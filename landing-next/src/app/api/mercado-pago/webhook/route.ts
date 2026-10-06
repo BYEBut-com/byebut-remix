@@ -1,6 +1,6 @@
 /**
  * ByeBut Frontend - Mercado Pago Webhook Endpoint
- * 
+ *
  * Este endpoint recibe notificaciones de Mercado Pago y las reenvía al backend
  * URL canonical: {FRONTEND_URL}/api/mercado-pago/webhook
  */
@@ -59,18 +59,23 @@ export async function POST(request: NextRequest) {
       action: backendData.action,
     });
 
-    return NextResponse.json({
-      received: true,
-      ...backendData,
-    }, { status: backendResponse.ok ? 200 : 502 });
-
+    return NextResponse.json(
+      {
+        received: true,
+        ...backendData,
+      },
+      { status: backendResponse.ok ? 200 : 502 }
+    );
   } catch (error) {
     console.error('[MercadoPago Webhook] Error processing webhook:', error);
-    
-    return NextResponse.json({
-      received: true,
-      error: error instanceof Error ? error.message : 'Unknown error',
-    }, { status: 500 });
+
+    return NextResponse.json(
+      {
+        received: true,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      },
+      { status: 500 }
+    );
   }
 }
 

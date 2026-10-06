@@ -492,19 +492,26 @@ pub async fn load_patterns_handler(
 ) -> HttpResponse {
     tracing::info!("[Autonomous] Loading patterns from scrapping engine: {} languages", req.patterns.len());
 
-    // En producción, esto cargaría los patrones en el CodeGenerator singleton
-    // Por ahora, confirmamos que los patrones fueron recibidos
+    // Load patterns into global CodeGenerator singleton
+    if let Some(code_gen) = crate::modules::code_generator::get_global_code_generator() {
+        code_gen.load_patterns_from_scrapping(req.patterns.clone()).await;
+        
+        let language_count = req.patterns.len();
+        let total_patterns: usize = req.patterns.values().map(|v| v.len()).sum();
 
-    let language_count = req.patterns.len();
-    let total_patterns: usize = req.patterns.values().map(|v| v.len()).sum();
-
-    HttpResponse::Ok().json(serde_json::json!({
-        "status": "patterns_loaded",
-        "languages_count": language_count,
-        "total_patterns": total_patterns,
-        "message": "Code patterns from GitHub loaded successfully into CodeGenerator",
-        "note": "Patterns will be used as few-shot examples in LLM prompts"
-    }))
+        HttpResponse::Ok().json(serde_json::json!({
+            "status": "patterns_loaded",
+            "languages_count": language_count,
+            "total_patterns": total_patterns,
+            "message": "Code patterns from GitHub loaded successfully into CodeGenerator",
+            "note": "Patterns will be used as few-shot examples in LLM prompts"
+        }))
+    } else {
+        HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "CodeGenerator not initialized",
+            "message": "CodeGenerator singleton not available. Ensure LLM client is configured."
+        }))
+    }
 }
 
 /// POST /api/v1/autonomous/refactor-landing

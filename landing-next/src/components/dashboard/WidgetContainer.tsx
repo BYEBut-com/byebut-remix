@@ -53,9 +53,7 @@ export function WidgetContainer({
           )}
         </div>
       </CardHeader>
-      {!minimized && (
-        <CardContent className="flex-1 p-4">{children}</CardContent>
-      )}
+      {!minimized && <CardContent className="flex-1 p-4">{children}</CardContent>}
     </Card>
   );
 }

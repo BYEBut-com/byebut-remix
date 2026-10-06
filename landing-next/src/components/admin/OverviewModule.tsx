@@ -1,27 +1,27 @@
 /**
  * Admin Dashboard - Overview Module
- * 
+ *
  * Módulo de visión general con KPIs reales conectados al backend
  * MRR, ARR, Active Users, Churn Rate, Alertas Críticas
  */
 
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { 
-  DollarSign, 
-  Users, 
-  CreditCard, 
-  AlertTriangle, 
-  TrendingUp, 
+import { useState, useEffect } from 'react';
+import {
+  DollarSign,
+  Users,
+  CreditCard,
+  AlertTriangle,
+  TrendingUp,
   TrendingDown,
   RefreshCw,
   Activity,
   Shield,
   Database,
-  Bell
-} from "lucide-react";
-import { getBackendBaseUrl } from "@/lib/backendUrl";
+  Bell,
+} from 'lucide-react';
+import { getBackendBaseUrl } from '@/lib/backendUrl';
 
 interface KPIData {
   mrr: number;
@@ -83,7 +83,7 @@ export function OverviewModule() {
   const loadOverviewData = async () => {
     try {
       setRefreshing(true);
-      
+
       // Cargar KPIs del backend
       const [revenueData, paymentsData, recentActivity] = await Promise.all([
         fetchRevenueMetrics(),
@@ -113,9 +113,11 @@ export function OverviewModule() {
 
   const fetchRevenueMetrics = async () => {
     try {
-      const response = await fetch(`${backendUrl}/api/reports/financial/metrics?beginDate=2026-08-01&endDate=2026-08-14`);
+      const response = await fetch(
+        `${backendUrl}/api/reports/financial/metrics?beginDate=2026-08-01&endDate=2026-08-14`
+      );
       const data = await response.json();
-      
+
       return {
         mrr: data.metrics?.totalIncome || 0,
         arr: data.metrics?.totalIncome * 12 || 0,
@@ -129,9 +131,11 @@ export function OverviewModule() {
 
   const fetchPaymentMetrics = async () => {
     try {
-      const response = await fetch(`${backendUrl}/api/payments/metrics/approval-rate?startDate=2026-08-01&endDate=2026-08-14`);
+      const response = await fetch(
+        `${backendUrl}/api/payments/metrics/approval-rate?startDate=2026-08-01&endDate=2026-08-14`
+      );
       const data = await response.json();
-      
+
       return {
         approvalRate: data.approvalRate || 0,
         churnRate: 2.3, // Este vendría de análisis de suscripciones
@@ -272,21 +276,21 @@ export function OverviewModule() {
             description="Últimos 50 pagos procesados"
             icon={CreditCard}
             color="blue"
-            onClick={() => window.location.href = '/admin/payments'}
+            onClick={() => (window.location.href = '/admin/payments')}
           />
           <QuickAction
             title="Ver Alertas"
             description={`${kpiData?.atRiskSubscriptions || 0} suscripciones en riesgo`}
             icon={AlertTriangle}
             color="red"
-            onClick={() => window.location.href = '/admin/operations'}
+            onClick={() => (window.location.href = '/admin/operations')}
           />
           <QuickAction
             title="Generar Reporte"
             description="Reporte financiero diario"
             icon={Database}
             color="green"
-            onClick={() => window.location.href = '/admin/reports'}
+            onClick={() => (window.location.href = '/admin/reports')}
           />
         </div>
       </div>
@@ -336,8 +340,12 @@ function KPICard({ title, value, change, trend, icon: Icon, color }: KPICardProp
   return (
     <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
       <div className="flex items-center justify-between mb-4">
-        <Icon className={`w-5 h-5 ${colorClasses[color as keyof typeof colorClasses] || 'text-slate-400'}`} />
-        <span className={`text-sm flex items-center gap-1 ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
+        <Icon
+          className={`w-5 h-5 ${colorClasses[color as keyof typeof colorClasses] || 'text-slate-400'}`}
+        />
+        <span
+          className={`text-sm flex items-center gap-1 ${isPositive ? 'text-green-500' : 'text-red-500'}`}
+        >
           {isPositive ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
           {change}
         </span>
@@ -356,7 +364,7 @@ function QuickAction({ title, description, icon: Icon, color, onClick }: QuickAc
   };
 
   return (
-    <button 
+    <button
       onClick={onClick}
       className={`${colorClasses[color as keyof typeof colorClasses]} p-4 rounded-xl text-left transition-colors w-full`}
     >
@@ -394,7 +402,9 @@ function AlertItem({ title, description, severity }: AlertItemProps) {
   };
 
   return (
-    <div className={`p-4 rounded-lg border ${severityColors[severity as keyof typeof severityColors]} mb-2`}>
+    <div
+      className={`p-4 rounded-lg border ${severityColors[severity as keyof typeof severityColors]} mb-2`}
+    >
       <div className="font-semibold text-white mb-1">{title}</div>
       <div className="text-sm text-slate-300">{description}</div>
     </div>

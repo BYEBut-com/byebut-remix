@@ -1,6 +1,6 @@
 /**
  * FamilyCalendarManager for Family Calendar and Schedules
- * 
+ *
  * Family calendar with:
  * - Events and activities
  * - Special schedules
@@ -15,7 +15,8 @@ interface FamilyEvent {
   id: string;
   title: string;
   description?: string;
-  event_type: 'study_session' | 'family_activity' | 'curfew_adjustment' | 'vacation' | 'special_event';
+  event_type:
+    'study_session' | 'family_activity' | 'curfew_adjustment' | 'vacation' | 'special_event';
   start_time: string;
   end_time: string;
   is_all_day: boolean;
@@ -34,7 +35,7 @@ export default function FamilyCalendarManager({ familyId }: { familyId?: string 
     { id: 'family_activity', label: 'Actividad Familiar', color: 'green' },
     { id: 'curfew_adjustment', label: 'Ajuste de Toque de Queda', color: 'orange' },
     { id: 'vacation', label: 'Vacaciones', color: 'purple' },
-    { id: 'special_event', label: 'Evento Especial', color: 'pink' }
+    { id: 'special_event', label: 'Evento Especial', color: 'pink' },
   ];
 
   // Mock data
@@ -50,7 +51,7 @@ export default function FamilyCalendarManager({ familyId }: { familyId?: string 
         is_all_day: false,
         participant_child_ids: ['child-1'],
         special_rules: { screen_time_blocked: true },
-        status: 'scheduled'
+        status: 'scheduled',
       },
       {
         id: '2',
@@ -62,8 +63,8 @@ export default function FamilyCalendarManager({ familyId }: { familyId?: string 
         is_all_day: false,
         participant_child_ids: ['child-1', 'child-2'],
         special_rules: { extra_screen_time: 120 },
-        status: 'scheduled'
-      }
+        status: 'scheduled',
+      },
     ]);
   });
 
@@ -102,9 +103,9 @@ export default function FamilyCalendarManager({ familyId }: { familyId?: string 
               <Clock className="w-5 h-5 text-gray-600" />
             </button>
           </div>
-          
+
           <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
-            {['month', 'week', 'day'].map(v => (
+            {['month', 'week', 'day'].map((v) => (
               <button
                 key={v}
                 onClick={() => setView(v as any)}
@@ -126,13 +127,13 @@ export default function FamilyCalendarManager({ familyId }: { familyId?: string 
               <p>No hay eventos programados</p>
             </div>
           ) : (
-            events.map(event => (
-              <EventCard 
-                key={event.id} 
-                event={event} 
-                eventType={EVENT_TYPES.find(t => t.id === event.event_type)}
+            events.map((event) => (
+              <EventCard
+                key={event.id}
+                event={event}
+                eventType={EVENT_TYPES.find((t) => t.id === event.event_type)}
                 onEdit={() => {}}
-                onDelete={() => setEvents(prev => prev.filter(e => e.id !== event.id))}
+                onDelete={() => setEvents((prev) => prev.filter((e) => e.id !== event.id))}
               />
             ))
           )}
@@ -155,16 +156,20 @@ function EventCard({ event, eventType, onEdit, onDelete }: any) {
               {eventType?.label}
             </span>
           </div>
-          {event.description && (
-            <p className="text-sm text-gray-600 mb-2">{event.description}</p>
-          )}
+          {event.description && <p className="text-sm text-gray-600 mb-2">{event.description}</p>}
           <div className="flex items-center gap-4 text-xs text-gray-500">
             <div className="flex items-center gap-1">
               <Clock className="w-3 h-3" />
               <span>
-                {new Date(event.start_time).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+                {new Date(event.start_time).toLocaleTimeString('es-ES', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
                 {' - '}
-                {new Date(event.end_time).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+                {new Date(event.end_time).toLocaleTimeString('es-ES', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
               </span>
             </div>
             {event.participant_child_ids.length > 0 && (
@@ -175,12 +180,18 @@ function EventCard({ event, eventType, onEdit, onDelete }: any) {
             )}
           </div>
         </div>
-        
+
         <div className="flex gap-1">
-          <button onClick={onEdit} className="p-2 bg-white hover:bg-gray-100 rounded-lg text-gray-600">
+          <button
+            onClick={onEdit}
+            className="p-2 bg-white hover:bg-gray-100 rounded-lg text-gray-600"
+          >
             <Edit className="w-4 h-4" />
           </button>
-          <button onClick={onDelete} className="p-2 bg-white hover:bg-red-50 rounded-lg text-gray-600 hover:text-red-600">
+          <button
+            onClick={onDelete}
+            className="p-2 bg-white hover:bg-red-50 rounded-lg text-gray-600 hover:text-red-600"
+          >
             <Trash2 className="w-4 h-4" />
           </button>
         </div>

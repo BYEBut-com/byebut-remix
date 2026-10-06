@@ -59,7 +59,7 @@ type CarbonLogBody = z.infer<typeof CarbonLogBodySchema>;
 
 function periodBounds(
   periodType: 'daily' | 'weekly' | 'monthly' | 'yearly',
-  date: Date,
+  date: Date
 ): { start: string; end: string } {
   const d = new Date(date);
 
@@ -112,7 +112,7 @@ async function upsertCarbonStat(
   co2SavedKg: number,
   durationSeconds: number,
   periodType: 'daily' | 'weekly' | 'monthly' | 'yearly',
-  loggedAt: Date,
+  loggedAt: Date
 ): Promise<void> {
   const { start, end } = periodBounds(periodType, loggedAt);
 
@@ -129,7 +129,8 @@ async function upsertCarbonStat(
 
   if (existing) {
     // Merge activity_breakdown
-    const breakdown: Record<string, number> = (existing.activity_breakdown as Record<string, number>) || {};
+    const breakdown: Record<string, number> =
+      (existing.activity_breakdown as Record<string, number>) || {};
     breakdown[activityType] = (breakdown[activityType] || 0) + co2SavedKg;
 
     await supabaseAdmin
@@ -198,7 +199,7 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: any, res: any) => {
   // ── 2. Authorise: device_id in body must match JWT payload ────────────────
   if (body.device_id !== deviceAuth.device_id) {
     logger.warn(
-      `Carbon log device_id mismatch: body=${body.device_id} jwt=${deviceAuth.device_id}`,
+      `Carbon log device_id mismatch: body=${body.device_id} jwt=${deviceAuth.device_id}`
     );
     return res.status(403).json({
       error: 'Forbidden',
@@ -208,7 +209,7 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: any, res: any) => {
 
   const accountId: string = deviceAuth.account_id;
   logger.debug(
-    `Carbon log: device=${body.device_id} account=${accountId} activity=${body.activity_type} duration=${body.duration_seconds}s`,
+    `Carbon log: device=${body.device_id} account=${accountId} activity=${body.activity_type} duration=${body.duration_seconds}s`
   );
 
   try {
@@ -285,11 +286,11 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: any, res: any) => {
           carbonResult.co2_saved_kg,
           body.duration_seconds,
           period,
-          loggedAt,
+          loggedAt
         ).catch((err) =>
-          logger.warn(`carbon_stats upsert failed (${period}):`, { error: String(err) }),
-        ),
-      ),
+          logger.warn(`carbon_stats upsert failed (${period}):`, { error: String(err) })
+        )
+      )
     );
 
     // ── 7. Award eco_points ─────────────────────────────────────────────────
@@ -307,21 +308,19 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: any, res: any) => {
 
       const currentBalance: number = lastTx?.balance_after ?? 0;
 
-      const { error: pointsError } = await supabaseAdmin
-        .from('eco_points_transactions')
-        .insert({
-          account_id: accountId,
-          member_id: memberId,
-          transaction_type: 'earned_carbon',
-          points: ecoPointsAwarded,
-          balance_after: currentBalance + ecoPointsAwarded,
-          description: `CO₂ saved: ${carbonResult.co2_saved_kg.toFixed(6)} kg (${body.activity_type})`,
-          metadata: {
-            co2_kg: carbonResult.co2_saved_kg,
-            activity_type: body.activity_type,
-            carbon_log_id: logRecord.id,
-          },
-        });
+      const { error: pointsError } = await supabaseAdmin.from('eco_points_transactions').insert({
+        account_id: accountId,
+        member_id: memberId,
+        transaction_type: 'earned_carbon',
+        points: ecoPointsAwarded,
+        balance_after: currentBalance + ecoPointsAwarded,
+        description: `CO₂ saved: ${carbonResult.co2_saved_kg.toFixed(6)} kg (${body.activity_type})`,
+        metadata: {
+          co2_kg: carbonResult.co2_saved_kg,
+          activity_type: body.activity_type,
+          carbon_log_id: logRecord.id,
+        },
+      });
 
       if (pointsError) {
         // Non-critical: log but don't fail the request
@@ -342,7 +341,7 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: any, res: any) => {
 
     // ── 9. Respond ──────────────────────────────────────────────────────────
     logger.info(
-      `✓ Carbon log complete: device=${body.device_id} co2=${carbonResult.co2_saved_kg}kg points=${ecoPointsAwarded}`,
+      `✓ Carbon log complete: device=${body.device_id} co2=${carbonResult.co2_saved_kg}kg points=${ecoPointsAwarded}`
     );
 
     return res.status(201).json({
@@ -453,9 +452,8 @@ router.get('/recommendations', async (req: any, res: any) => {
     }));
 
     // ── 4. Analyze patterns using carbonCalculator ─────────────────────────────
-    const { analyzeCarbonPatterns, generateCarbonRecommendations } = await import(
-      '../services/carbonCalculator.js'
-    );
+    const { analyzeCarbonPatterns, generateCarbonRecommendations } =
+      await import('../services/carbonCalculator.js');
 
     const patterns = analyzeCarbonPatterns(analyzedLogs);
     const recommendations = generateCarbonRecommendations(patterns);

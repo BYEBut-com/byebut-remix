@@ -1,6 +1,6 @@
 /**
  * FloatingPanel Barrel Export
- * 
+ *
  * Central export point for all FloatingPanel types, components, and utilities.
  */
 
@@ -11,4 +11,8 @@ export * from './types';
 export * from './constants';
 
 // Context
-export { FloatingPanelContext, FloatingPanelProvider, useFloatingPanelContext } from './FloatingPanelContext';
+export {
+  FloatingPanelContext,
+  FloatingPanelProvider,
+  useFloatingPanelContext,
+} from './FloatingPanelContext';

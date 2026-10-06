@@ -83,13 +83,13 @@ export async function GET(request: Request) {
 
       walletData = {
         address: wallet,
-        balanceBYE: 482.30,
+        balanceBYE: 482.3,
         balanceUSD: 48.23,
         stakedBYE: 200.0,
         stakingAPY: `${stakingAPY}%`,
         pendingRewardsBYE: 3.45,
         pendingRewardsUSD: 0.345,
-        totalEarnedBYE: 682.30,
+        totalEarnedBYE: 682.3,
         totalBurnedBYE: 3.41,
         miners: 2,
         lastPoDSessionAge: '2h 15m',
@@ -115,7 +115,7 @@ export async function GET(request: Request) {
       simulation = {
         scenario: '2.5 kg CO₂ evitados con miner Premium y 7 días de racha',
         byeTokensEarned: byeEarned,
-        usdValueAtCurrentPrice: Number((byeEarned * 0.10).toFixed(2)),
+        usdValueAtCurrentPrice: Number((byeEarned * 0.1).toFixed(2)),
         formula: 'CO₂_kg × 10 × RarityMultiplier(2.5x) × (1 + StreakBonus(35%))',
         mintAuthorizationHash: authorization,
         confirmedInMs: 330,
@@ -144,6 +144,9 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
-    return NextResponse.json({ success: false, error: 'Error fetching token info' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error fetching token info' },
+      { status: 500 }
+    );
   }
 }

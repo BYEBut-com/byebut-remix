@@ -1,10 +1,10 @@
 /**
  * Dashboard IDE Preservation Tests
- * 
+ *
  * Property 2: Preservation
  * Tests that non-buggy inputs (other dashboard routes, public /ide/ route, auth, API)
  * continue to work correctly AFTER the fix is applied.
- * 
+ *
  * This test ensures NO REGRESSIONS in:
  * - Dashboard routes (/dashboard/, /dashboard/devices, etc.) with DashboardShell
  * - Public /ide/ route (already working independently)
@@ -244,7 +244,7 @@ describe('Dashboard IDE Preservation Tests - Non-Buggy Routes & Features', () =>
       );
 
       const ideLayout = getByTestId('ide-root-layout');
-      
+
       // Layout should have full viewport styling
       expect(ideLayout).toBeTruthy();
       // The inline style contains: minHeight: '100vh', width: '100vw'
@@ -305,7 +305,7 @@ describe('Dashboard IDE Preservation Tests - Non-Buggy Routes & Features', () =>
     it('should show auth is checked before IDE renders (public /ide/)', () => {
       // Mock: if auth fails, user redirects to /auth?mode=login
       // In real test: would check that 403 or redirect happens
-      
+
       // This test just documents the expected auth chain
       const mockAuthContext = {
         user: { email: 'user@example.com', id: 'user-123' },
@@ -319,7 +319,7 @@ describe('Dashboard IDE Preservation Tests - Non-Buggy Routes & Features', () =>
     it('should show auth is checked before IDE renders (/dashboard/ide/)', () => {
       // Same auth flow as public /ide/
       // Both routes use authorizeIDEAccess function
-      
+
       const mockAuthContext = {
         user: { email: 'user@example.com', id: 'user-123' },
         isAuthenticated: true,
@@ -331,7 +331,7 @@ describe('Dashboard IDE Preservation Tests - Non-Buggy Routes & Features', () =>
     it('should preserve session handling (cookies, JWT)', () => {
       // Both routes check cookies for session validity
       // No changes to auth logic in either route
-      
+
       const mockSession = {
         token: 'jwt_token_value',
         userId: 'user-123',
@@ -345,7 +345,7 @@ describe('Dashboard IDE Preservation Tests - Non-Buggy Routes & Features', () =>
   describe('PR-5: API & data contracts preserved', () => {
     it('should maintain IDE data fetching (file tree, content)', () => {
       // In both /ide/ and /dashboard/ide/: IDEDashboard fetches data identically
-      
+
       const mockFileTree = {
         root: '/workspace',
         files: ['file1.ts', 'file2.tsx'],
@@ -357,7 +357,7 @@ describe('Dashboard IDE Preservation Tests - Non-Buggy Routes & Features', () =>
 
     it('should preserve terminal command execution API', () => {
       // Terminal sends commands to same endpoint regardless of route context
-      
+
       const mockCommand = {
         input: 'npm run build',
         output: 'Build started...',
@@ -369,7 +369,7 @@ describe('Dashboard IDE Preservation Tests - Non-Buggy Routes & Features', () =>
 
     it('should preserve git changes API', () => {
       // Git diff endpoint returns same format for both route contexts
-      
+
       const mockGitDiff = {
         added: ['file3.ts'],
         modified: ['file1.ts'],
@@ -382,7 +382,7 @@ describe('Dashboard IDE Preservation Tests - Non-Buggy Routes & Features', () =>
 
     it('should preserve IDE settings API', () => {
       // Settings like theme, font size persist regardless of route
-      
+
       const mockSettings = {
         theme: 'dark',
         fontSize: 14,
@@ -396,7 +396,7 @@ describe('Dashboard IDE Preservation Tests - Non-Buggy Routes & Features', () =>
   describe('Summary: All preservation requirements met', () => {
     it('should confirm no regressions after fix applied', () => {
       // This test just documents that all preservation checks passed
-      
+
       // PR-1: Dashboard routes work ✓
       const dashboardWorks = true;
       // PR-2: Public /ide/ independent ✓

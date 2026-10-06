@@ -30,7 +30,12 @@ const THEMES: { id: LogoTheme; label: string; bg: string }[] = [
 // ─── Helper: copy SVG source ──────────────────────────────────────────────────
 
 function PaletteDot({ color }: { color: string }) {
-  return <span className="inline-block w-4 h-4 rounded-full border border-white/10" style={{ background: color }} />;
+  return (
+    <span
+      className="inline-block w-4 h-4 rounded-full border border-white/10"
+      style={{ background: color }}
+    />
+  );
 }
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
@@ -60,15 +65,20 @@ export default function BrandShowcasePage() {
   return (
     <div className="min-h-screen bg-[#0D1117] text-slate-100 py-12 px-4">
       <div className="max-w-5xl mx-auto">
-
         {/* Header */}
         <div className="mb-10 text-center">
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-3">Brand Identity</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-3">
+            Brand Identity
+          </p>
           <h1 className="text-4xl sm:text-5xl font-black text-white mb-4">
-            ByeBut <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">Logo Showcase</span>
+            ByeBut{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">
+              Logo Showcase
+            </span>
           </h1>
           <p className="text-slate-400 max-w-xl mx-auto text-sm">
-            Tres conceptos geométricos de alta fidelidad estética. Compara, selecciona tamaño y tema, y exporta assets listos para producción.
+            Tres conceptos geométricos de alta fidelidad estética. Compara, selecciona tamaño y
+            tema, y exporta assets listos para producción.
           </p>
         </div>
 
@@ -106,10 +116,8 @@ export default function BrandShowcasePage() {
 
         {/* Main Preview Area */}
         <div className="rounded-3xl border border-slate-700/60 overflow-hidden mb-6">
-
           {/* Controls Bar */}
           <div className="bg-slate-900/80 border-b border-slate-700/60 px-6 py-4 flex flex-wrap gap-4 items-center">
-
             {/* Variant */}
             <div className="flex gap-1.5">
               {(['icon', 'full', 'stacked'] as LogoVariant[]).map((v) => (
@@ -151,7 +159,15 @@ export default function BrandShowcasePage() {
                 onClick={handleCopySvg}
                 className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-all"
               >
-                {copied ? <><Check className="w-3.5 h-3.5 text-emerald-400" /> Copiado</> : <><Copy className="w-3.5 h-3.5" /> Copiar SVG</>}
+                {copied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" /> Copiado
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" /> Copiar SVG
+                  </>
+                )}
               </button>
               <a
                 href="/byebut-icon.svg"
@@ -164,7 +180,9 @@ export default function BrandShowcasePage() {
           </div>
 
           {/* Preview Canvas */}
-          <div className={`flex items-center justify-center p-16 min-h-64 transition-all ${currentThemeMeta.bg}`}>
+          <div
+            className={`flex items-center justify-center p-16 min-h-64 transition-all ${currentThemeMeta.bg}`}
+          >
             <Logo
               concept={activeConcept}
               variant={activeVariant}
@@ -194,7 +212,9 @@ export default function BrandShowcasePage() {
             ))}
           </div>
           <p className="text-xs text-slate-500 mt-4">
-            Tamaño activo en la vista previa: <span className="font-mono text-emerald-400">{activeSize}px</span>. Haz clic en cualquier tamaño para seleccionarlo.
+            Tamaño activo en la vista previa:{' '}
+            <span className="font-mono text-emerald-400">{activeSize}px</span>. Haz clic en
+            cualquier tamaño para seleccionarlo.
           </p>
         </div>
 
@@ -204,7 +224,9 @@ export default function BrandShowcasePage() {
           <div className="grid grid-cols-3 gap-6">
             {CONCEPTS.map((c) => (
               <div key={c.id} className="flex flex-col items-center gap-4">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">{c.name}</p>
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  {c.name}
+                </p>
                 {/* Dark bg */}
                 <div className="w-full flex flex-col gap-3 items-center bg-[#0D1117] rounded-xl p-4">
                   <Logo concept={c.id} variant="icon" size={64} theme="dark" />
@@ -224,10 +246,11 @@ export default function BrandShowcasePage() {
         <div className="rounded-2xl border border-slate-700/60 bg-slate-900/50 p-6">
           <h2 className="text-sm font-bold text-white mb-3">Generación Automática de Assets</h2>
           <p className="text-xs text-slate-400 mb-4">
-            Ejecuta el siguiente script para generar todos los formatos estáticos (.png, favicon, PWA) automáticamente:
+            Ejecuta el siguiente script para generar todos los formatos estáticos (.png, favicon,
+            PWA) automáticamente:
           </p>
           <pre className="bg-[#0D1117] text-emerald-400 text-xs font-mono p-4 rounded-xl border border-slate-800 overflow-x-auto">
-{`# Desde landing-next/
+            {`# Desde landing-next/
 node scripts/generate-brand-assets.js
 
 # Genera:

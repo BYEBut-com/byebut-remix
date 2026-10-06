@@ -7,7 +7,7 @@
 // ENUMS
 // ─────────────────────────────────────────────────────────────────────────
 
-export type PredictionCategory = 
+export type PredictionCategory =
   | 'performance'
   | 'security'
   | 'maintainability'
@@ -17,21 +17,35 @@ export type PredictionCategory =
   | 'workflow'
   | 'market_opportunity'
   | 'tech_debt'
-  | 'innovation';
-
-export type InsightType = 
-  | 'opportunity'
-  | 'warning'
-  | 'suggestion'
   | 'innovation'
-  | 'market_trend'
-  | 'technology_trend';
+  | 'revenue_growth'
+  | 'customer_retention'
+  | 'market_penetration'
+  | 'competitive_advantage'
+  | 'reliability'
+  | 'observability'
+  | 'test_coverage'
+  | 'documentation'
+  | 'coppa_compliance'
+  | 'gdprk_compliance'
+  | 'esg_reporting'
+  | 'parental_control_safety'
+  | 'digital_wellness_impact'
+  | 'carbon_footprint'
+  | 'device_agent_security'
+  | 'cloud_cost_optimization'
+  | 'database_performance'
+  | 'cdn_optimization'
+  | 'edge_computing';
+
+export type InsightType =
+  'opportunity' | 'warning' | 'suggestion' | 'innovation' | 'market_trend' | 'technology_trend';
 
 export type Urgency = 'critical' | 'high' | 'medium' | 'low';
 
 export type SeverityLevel = 'critical' | 'high' | 'medium' | 'low' | 'info';
 
-export type VulnerabilityType = 
+export type VulnerabilityType =
   | 'sql_injection'
   | 'xss'
   | 'csrf'
@@ -54,11 +68,11 @@ export interface CodeScanResult {
   lines_of_code: number;
   vulnerabilities_found: number;
   opportunities_found: number;
-  tech_debt_score: number;           // 0-100
-  security_score: number;             // 0-100
-  performance_score: number;           // 0-100
-  maintainability_score: number;       // 0-100
-  overall_health_score: number;        // 0-100
+  tech_debt_score: number; // 0-100
+  security_score: number; // 0-100
+  performance_score: number; // 0-100
+  maintainability_score: number; // 0-100
+  overall_health_score: number; // 0-100
   duration_ms: number;
   scan_type: 'full' | 'incremental' | 'frontend' | 'backend';
 }
@@ -89,8 +103,8 @@ export interface OptimizationOpportunity {
   category: PredictionCategory;
   current_performance?: string;
   potential_improvement?: string;
-  priority: number;               // 1-10
-  estimated_impact: string;       // "High", "Medium", "Low"
+  priority: number; // 1-10
+  estimated_impact: string; // "High", "Medium", "Low"
   effort_level: 'quick_win' | 'medium' | 'complex';
   implementation_example?: string;
   scan_id: string;
@@ -105,14 +119,14 @@ export interface OptimizationPrediction {
   title: string;
   description: string;
   category: PredictionCategory;
-  impact_score: number;            // 0-100
-  risk_score: number;              // 0-100
-  effort_score: number;            // 0-100
-  priority_score: number;          // 0-100 (computed)
+  impact_score: number; // 0-100
+  risk_score: number; // 0-100
+  effort_score: number; // 0-100
+  priority_score: number; // 0-100 (computed)
   estimated_cost_usd?: number;
   estimated_time_hours?: number;
   roi_months?: number;
-  confidence_pct: number;          // 0-100
+  confidence_pct: number; // 0-100
   implementation_steps: string[];
   related_files?: string[];
   metrics_before?: Record<string, number>;
@@ -152,9 +166,9 @@ export interface ComprehensiveInsight {
   detailed_analysis: string;
   actionable_items: ActionableItem[];
   related_insights?: string[];
-  confidence: number;              // 0-100
+  confidence: number; // 0-100
   urgency: Urgency;
-  data_sources: string[];          // e.g., ["code_analysis", "market_trends", "performance_metrics"]
+  data_sources: string[]; // e.g., ["code_analysis", "market_trends", "performance_metrics"]
   generated_by: 'rule_engine' | 'openai' | 'heuristic' | 'market_data';
   generated_at: string;
   expires_at?: string;
@@ -195,8 +209,8 @@ export interface CreativeIdea {
   title: string;
   description: string;
   domain: string;
-  innovation_score: number;        // 0-100
-  feasibility_score: number;       // 0-100
+  innovation_score: number; // 0-100
+  feasibility_score: number; // 0-100
   time_to_implement_days: number;
   potential_impact: string;
   similar_concepts?: string[];
@@ -220,7 +234,7 @@ export interface TechnologyRecommendation {
   adoption_timeline_months: number;
   learning_curve: 'low' | 'medium' | 'high';
   integration_complexity: 'low' | 'medium' | 'high';
-  community_size: string;           // "large", "medium", "small"
+  community_size: string; // "large", "medium", "small"
   best_for_project?: boolean;
   alternative_technologies?: string[];
   resources?: {
@@ -239,7 +253,7 @@ export interface MarketOpportunity {
   title: string;
   market_segment: string;
   description: string;
-  market_size_estimate: string;    // e.g., "$10B - $50B"
+  market_size_estimate: string; // e.g., "$10B - $50B"
   growth_rate_pct: number;
   competition_level: 'low' | 'medium' | 'high' | 'very_high';
   barriers_to_entry: string[];
@@ -260,7 +274,7 @@ export interface MarketTrend {
   description: string;
   trend_type: 'emerging' | 'accelerating' | 'mature' | 'declining';
   growth_trajectory: 'exponential' | 'linear' | 'stable' | 'declining';
-  relevance_to_byebut: number;      // 0-100
+  relevance_to_byebut: number; // 0-100
   affected_segments: string[];
   timeline_years: number;
   implications: string[];
@@ -268,6 +282,35 @@ export interface MarketTrend {
   threats: string[];
   data_sources: string[];
   confidence_level: 'high' | 'medium' | 'low';
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// COMPREHENSIVE PREDICTIONS (New Extraordinary System)
+// ─────────────────────────────────────────────────────────────────────────
+
+export type PredictionScope = 'code' | 'code_knowledge' | 'domain' | 'comprehensive';
+
+export type BusinessSegment =
+  | 'families'
+  | 'schools'
+  | 'government'
+  | 'healthcare'
+  | 'casino'
+  | 'retail'
+  | 'office'
+  | 'enterprise';
+
+export interface PredictionMetadata {
+  sources_used: string[];
+  confidence_score: number;
+  business_alignment_score: number;
+  total_predictions: number;
+  generated_at: string;
+}
+
+export interface ComprehensivePredictionBatch {
+  predictions: OptimizationPrediction[];
+  metadata: PredictionMetadata;
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -305,10 +348,10 @@ export interface FrontendAnalysisResponse {
   frontend_path: string;
   analysis_type: string;
   components_analyzed: number;
-  accessibility_score: number;     // 0-100
-  performance_score: number;       // 0-100
-  seo_score: number;               // 0-100
-  code_quality_score: number;      // 0-100
+  accessibility_score: number; // 0-100
+  performance_score: number; // 0-100
+  seo_score: number; // 0-100
+  code_quality_score: number; // 0-100
   ux_recommendations: string[];
   performance_issues: string[];
   accessibility_issues: string[];
@@ -350,6 +393,9 @@ export interface PredictionsPanelState {
     technology: boolean;
     market: boolean;
     autonomous_gen: boolean;
+    domain: boolean;
+    knowledge: boolean;
+    comprehensive: boolean;
   };
   errors: {
     scan?: string;
@@ -361,6 +407,9 @@ export interface PredictionsPanelState {
     technology?: string;
     market?: string;
     autonomous_gen?: string;
+    domain?: string;
+    knowledge?: string;
+    comprehensive?: string;
   };
   lastUpdate: {
     scan?: string;
@@ -392,7 +441,7 @@ export interface ListResponse<T> {
 // TAB TYPES
 // ─────────────────────────────────────────────────────────────────────────
 
-export type PredictionsTab = 
+export type PredictionsTab =
   | 'code_analysis'
   | 'predictions'
   | 'insights'
@@ -400,4 +449,7 @@ export type PredictionsTab =
   | 'creativity'
   | 'technology'
   | 'market'
-  | 'autonomous_gen';
+  | 'autonomous_gen'
+  | 'domain'
+  | 'knowledge'
+  | 'comprehensive';

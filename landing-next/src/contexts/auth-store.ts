@@ -1,9 +1,9 @@
 /**
  * Auth Store - Zustand
- * 
+ *
  * Reemplaza el useAuth hook con Zustand para mejor performance y simplicidad.
  * Gestiona estado de autenticación con localStorage persistence.
- * 
+ *
  * Usage:
  * ```tsx
  * const { user, session, isAuthenticated, login, logout, register } = useAuthStore();
@@ -26,8 +26,8 @@ interface BackendAuthPayload {
 
 function getApiBaseUrl(): string {
   if (typeof window !== 'undefined') {
-    return (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-      ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002')
+    return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002'
       : '';
   }
 
@@ -60,7 +60,9 @@ function toSupabaseSession(payload: BackendAuthPayload): Session | null {
   }
 
   const user = toSupabaseUser(payload);
-  const expiresAt = payload.expiresAt ? new Date(payload.expiresAt).getTime() / 1000 : Math.round(Date.now() / 1000) + 3600;
+  const expiresAt = payload.expiresAt
+    ? new Date(payload.expiresAt).getTime() / 1000
+    : Math.round(Date.now() / 1000) + 3600;
 
   return {
     access_token: payload.token,
@@ -80,7 +82,7 @@ interface AuthState {
   actionLoading: boolean;
   actionError: string | null;
   actionSuccess: boolean;
-  
+
   // Actions
   setUser: (user: User | null) => void;
   setSession: (session: Session | null) => void;
@@ -88,15 +90,26 @@ interface AuthState {
   setActionLoading: (loading: boolean) => void;
   setActionError: (error: string | null) => void;
   setActionSuccess: (success: boolean) => void;
-  setAuthData: (data: { token: string; refreshToken: string; isAuthenticated: boolean; user?: { id: string; email: string; displayName: string } }) => void;
-  
+  setAuthData: (data: {
+    token: string;
+    refreshToken: string;
+    isAuthenticated: boolean;
+    user?: { id: string; email: string; displayName: string };
+  }) => void;
+
   // Auth methods
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName?: string, userType?: string, options?: Record<string, any>) => Promise<void>;
+  register: (
+    email: string,
+    password: string,
+    displayName?: string,
+    userType?: string,
+    options?: Record<string, any>
+  ) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Record<string, any>) => Promise<void>;
-  
+
   // Reset
   clearActionState: () => void;
   reset: () => void;
@@ -128,7 +141,7 @@ export const useAuthStore = create<AuthState>()(
           displayName: data.user?.displayName,
         });
         const user = session?.user;
-        
+
         set({
           user,
           session,
@@ -175,7 +188,13 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      register: async (email: string, password: string, displayName?: string, userType = 'family', options = {}) => {
+      register: async (
+        email: string,
+        password: string,
+        displayName?: string,
+        userType = 'family',
+        options = {}
+      ) => {
         set({ actionLoading: true, actionError: null, actionSuccess: false });
         try {
           const apiBase = getApiBaseUrl();
@@ -262,8 +281,10 @@ export const useAuthStore = create<AuthState>()(
           }
 
           // Limpiar datos del simulador en localStorage
-          const simulatorKeys = Object.keys(localStorage).filter(k => k.startsWith('byebut_latam_'));
-          simulatorKeys.forEach(key => localStorage.removeItem(key));
+          const simulatorKeys = Object.keys(localStorage).filter((k) =>
+            k.startsWith('byebut_latam_')
+          );
+          simulatorKeys.forEach((key) => localStorage.removeItem(key));
           // Note: httpOnly cookies cannot be cleared from client-side JS
           // Backend handles cookie invalidation
 
@@ -327,24 +348,26 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      clearActionState: () => set({ actionLoading: false, actionError: null, actionSuccess: false }),
-      
-      reset: () => set({
-        user: null,
-        session: null,
-        loading: false,
-        isAuthenticated: false,
-        actionLoading: false,
-        actionError: null,
-        actionSuccess: false,
-      }),
+      clearActionState: () =>
+        set({ actionLoading: false, actionError: null, actionSuccess: false }),
+
+      reset: () =>
+        set({
+          user: null,
+          session: null,
+          loading: false,
+          isAuthenticated: false,
+          actionLoading: false,
+          actionError: null,
+          actionSuccess: false,
+        }),
     }),
     {
       name: 'byebut-auth',
-      partialize: (state) => ({ 
-        user: state.user, 
-        session: state.session, 
-        isAuthenticated: state.isAuthenticated 
+      partialize: (state) => ({
+        user: state.user,
+        session: state.session,
+        isAuthenticated: state.isAuthenticated,
       }),
     }
   )

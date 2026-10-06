@@ -1,6 +1,6 @@
 /**
  * SED Analysis Route (Express Backend)
- * 
+ *
  * Exposes GET /api/v1/analysis/sed
  * Connects to Rust Sidecar SED Analysis Engine via rustBridge with Circuit Breaker
  * Provides resilient, deterministic fallback in <1s when sidecar is offline.
@@ -26,7 +26,9 @@ export function __setRustBridgeForTest(bridge: RustSidecarBridge): void {
 export const analysisSedRouter = Router();
 
 // Fallback report representing verified static codebase state when sidecar runtime is unreachable
-function getStaticFallbackReport(circuitBreakerState: 'CLOSED' | 'OPEN' | 'HALF_OPEN'): SedAnalysisReport {
+function getStaticFallbackReport(
+  circuitBreakerState: 'CLOSED' | 'OPEN' | 'HALF_OPEN'
+): SedAnalysisReport {
   return {
     timestamp: new Date().toISOString(),
     rust_sidecar: {
@@ -38,7 +40,7 @@ function getStaticFallbackReport(circuitBreakerState: 'CLOSED' | 'OPEN' | 'HALF_
           evidence: [
             'rust-sidecar/src/modules/intelligence_engine.rs — consolidated classify_safety() and analyze_sentiment()',
             'rust-sidecar/src/modules/local_ai.rs — marked #[deprecated], preserved for legacy compatibility',
-            'benches/local_ai.rs — Criterion benchmarks confirm >50,000 evals/sec'
+            'benches/local_ai.rs — Criterion benchmarks confirm >50,000 evals/sec',
           ],
         },
         {
@@ -49,7 +51,7 @@ function getStaticFallbackReport(circuitBreakerState: 'CLOSED' | 'OPEN' | 'HALF_
             'rust-sidecar/src/modules/crypto_envelope.rs — BlindCryptoRelayEngine active',
             'Ed25519 signature validation + SHA-256 tamper verification',
             'Double anti-replay defense: nonce reuse tracking + ±300s clock drift window',
-            'cargo test: 3 unit tests pass'
+            'cargo test: 3 unit tests pass',
           ],
         },
         {
@@ -59,7 +61,7 @@ function getStaticFallbackReport(circuitBreakerState: 'CLOSED' | 'OPEN' | 'HALF_
           evidence: [
             'rust-sidecar/src/modules/intelligence_engine.rs — consolidated deterministic AST rule engine',
             'Idempotent suppression cache with TTL in microsecond evaluation loop',
-            'cargo test: 6 unit tests pass in intelligence_engine'
+            'cargo test: 6 unit tests pass in intelligence_engine',
           ],
         },
         {
@@ -70,7 +72,7 @@ function getStaticFallbackReport(circuitBreakerState: 'CLOSED' | 'OPEN' | 'HALF_
             'rust-sidecar/src/modules/co2_tracker.rs — batch screen-time processing',
             'SHA-256 Merkle root computation and cryptographic ESG audit seal',
             'CSRD & NIIF S1/S2 LATAM compliance reporting',
-            'cargo test: 8 unit tests pass'
+            'cargo test: 8 unit tests pass',
           ],
         },
         {
@@ -81,7 +83,7 @@ function getStaticFallbackReport(circuitBreakerState: 'CLOSED' | 'OPEN' | 'HALF_
             'rust-sidecar/src/agent_interface/security_sentry.rs — AtomicBool lock-free kill-switch',
             'Protected path blacklist (.env, .git, keys, migrations, AGENTS.md)',
             'SHA-256 file mutation auditing + 100-event circular audit log',
-            'cargo test: 23 unit tests pass'
+            'cargo test: 23 unit tests pass',
           ],
         },
       ],
@@ -92,7 +94,7 @@ function getStaticFallbackReport(circuitBreakerState: 'CLOSED' | 'OPEN' | 'HALF_
           migration_status: 'complete',
           evidence: [
             'rust-sidecar/src/modules/mod.rs — #[deprecated(note = "Use wellness_engine instead")]',
-            'rust-sidecar/src/modules/wellness_engine.rs — unified curfew rules and habit streaks (5 tests pass)'
+            'rust-sidecar/src/modules/wellness_engine.rs — unified curfew rules and habit streaks (5 tests pass)',
           ],
         },
         {
@@ -101,7 +103,7 @@ function getStaticFallbackReport(circuitBreakerState: 'CLOSED' | 'OPEN' | 'HALF_
           migration_status: 'complete',
           evidence: [
             'rust-sidecar/src/modules/mod.rs — #[deprecated(note = "Use intelligence_engine instead")]',
-            'rust-sidecar/src/modules/intelligence_engine.rs — unified NLP classification + AST rules (6 tests pass)'
+            'rust-sidecar/src/modules/intelligence_engine.rs — unified NLP classification + AST rules (6 tests pass)',
           ],
         },
       ],
@@ -136,21 +138,24 @@ function getStaticFallbackReport(circuitBreakerState: 'CLOSED' | 'OPEN' | 'HALF_
           file: 'rust-sidecar/src/main.rs',
           line: 165,
           category: 'autonomous_agent',
-          description: 'TODO: Initialize LLM client for autonomous development agent modules when they are stable',
+          description:
+            'TODO: Initialize LLM client for autonomous development agent modules when they are stable',
           priority: 'P1',
         },
         {
           file: 'rust-sidecar/src/main.rs',
           line: 193,
           category: 'training_engine',
-          description: 'TODO: Initialize Scrapping Engine when autonomous development modules are stable',
+          description:
+            'TODO: Initialize Scrapping Engine when autonomous development modules are stable',
           priority: 'P1',
         },
         {
           file: 'rust-sidecar/src/main.rs',
           line: 205,
           category: 'training_engine',
-          description: 'TODO: Initialize Training Engine when autonomous development modules are stable',
+          description:
+            'TODO: Initialize Training Engine when autonomous development modules are stable',
           priority: 'P1',
         },
         {
@@ -173,14 +178,16 @@ function getStaticFallbackReport(circuitBreakerState: 'CLOSED' | 'OPEN' | 'HALF_
       {
         priority: 'P1',
         title: 'Start Rust Sidecar on port 8080',
-        description: 'The Express Bridge cannot reach http://localhost:8080. Start the sidecar using `cargo run` in rust-sidecar/.',
+        description:
+          'The Express Bridge cannot reach http://localhost:8080. Start the sidecar using `cargo run` in rust-sidecar/.',
         effort: 'low',
         impact: 'high',
       },
       {
         priority: 'P2',
         title: 'Address Autonomous Agent and Training Engine TODOs',
-        description: 'Complete stabilization of autonomous development modules and documentation generators.',
+        description:
+          'Complete stabilization of autonomous development modules and documentation generators.',
         effort: 'medium',
         impact: 'medium',
       },
@@ -199,7 +206,9 @@ analysisSedRouter.get('/sed', async (_req: Request, res: Response) => {
     return res.status(200).json(report);
   } catch (error: any) {
     const circuitState = getRustBridge().getCircuitBreakerState();
-    logger.warn(`[SED Analysis] Rust sidecar unavailable (${error?.message || error}), returning verified fallback report in ${Date.now() - startTime}ms`);
+    logger.warn(
+      `[SED Analysis] Rust sidecar unavailable (${error?.message || error}), returning verified fallback report in ${Date.now() - startTime}ms`
+    );
     const fallbackReport = getStaticFallbackReport(circuitState);
     return res.status(200).json(fallbackReport);
   }
@@ -213,7 +222,9 @@ analysisSedRouter.get('/', async (_req: Request, res: Response) => {
     return res.status(200).json(report);
   } catch (error: any) {
     const circuitState = getRustBridge().getCircuitBreakerState();
-    logger.warn(`[SED Analysis] Rust sidecar unavailable (${error?.message || error}), returning verified fallback report in ${Date.now() - startTime}ms`);
+    logger.warn(
+      `[SED Analysis] Rust sidecar unavailable (${error?.message || error}), returning verified fallback report in ${Date.now() - startTime}ms`
+    );
     const fallbackReport = getStaticFallbackReport(circuitState);
     return res.status(200).json(fallbackReport);
   }

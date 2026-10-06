@@ -22,32 +22,35 @@
  * - Navegación intuitiva a soluciones personalizadas
  */
 
-"use client";
+'use client';
 
-import { useState, useRef } from "react";
-import dynamic from "next/dynamic";
-import { HeaderSegmentedTheme } from "@/components/sections/HeaderSegmentedTheme";
-import { HeroPremium } from "@/components/sections/HeroPremium";
-import { SmartQuiz } from "@/components/sections/SmartQuiz";
-import { ImpactCounter } from "@/components/sections/ImpactCounter";
-import { SocialProofReal } from "@/components/sections/SocialProofReal";
-import { BenefitsPremium } from "@/components/sections/BenefitsPremium";
-import { PricingReal } from "@/components/sections/PricingReal";
-import { FooterPremium } from "@/components/sections/FooterPremium";
+import { useState, useRef } from 'react';
+import dynamic from 'next/dynamic';
+import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
+import { HeroPremium } from '@/components/sections/HeroPremium';
+import { SmartQuiz } from '@/components/sections/SmartQuiz';
+import { ImpactCounter } from '@/components/sections/ImpactCounter';
+import { SocialProofReal } from '@/components/sections/SocialProofReal';
+import { BenefitsPremium } from '@/components/sections/BenefitsPremium';
+import { PricingReal } from '@/components/sections/PricingReal';
+import { FooterPremium } from '@/components/sections/FooterPremium';
 
 // E1.1: Lazy-load EsgCalculatorSection with loading skeleton
 const EsgCalculatorSection = dynamic(
-  () => import("@/components/sections/EsgCalculatorSection").then(mod => ({ default: mod.EsgCalculatorSection })),
+  () =>
+    import('@/components/sections/EsgCalculatorSection').then((mod) => ({
+      default: mod.EsgCalculatorSection,
+    })),
   {
     ssr: false,
-    loading: () => <EsgCalculatorSkeleton />
+    loading: () => <EsgCalculatorSkeleton />,
   }
 );
 
 // E1.1: Minimal loading skeleton for EsgCalculatorSection
 function EsgCalculatorSkeleton() {
   return (
-    <div 
+    <div
       className="h-96 animate-pulse bg-gradient-to-b from-slate-100 to-slate-50 rounded-lg"
       aria-label="Cargando sección de impacto ambiental"
     >
@@ -66,11 +69,19 @@ function EsgCalculatorSkeleton() {
 function SegmentSelector({ onSelect }: { onSelect: (segment: string | null) => void }) {
   const [selected, setSelected] = useState<string | null>(null);
   const segmentRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  
+
   const segments = [
-    { id: "families", label: "👨‍👩‍👧‍👦 Familia", description: "Para padres y el bienestar digital de hijos" },
-    { id: "companies", label: "🏢 Empresa", description: "Para equipos y productividad digital" },
-    { id: "schools", label: "🏫 Escuela", description: "Para docentes y seguridad digital estudiantil" },
+    {
+      id: 'families',
+      label: '👨‍👩‍👧‍👦 Familia',
+      description: 'Para padres y el bienestar digital de hijos',
+    },
+    { id: 'companies', label: '🏢 Empresa', description: 'Para equipos y productividad digital' },
+    {
+      id: 'schools',
+      label: '🏫 Escuela',
+      description: 'Para docentes y seguridad digital estudiantil',
+    },
   ];
 
   const handleSelect = (segmentId: string) => {
@@ -80,18 +91,18 @@ function SegmentSelector({ onSelect }: { onSelect: (segment: string | null) => v
 
   // E1.2: Keyboard navigation handler
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    const currentIndex = segmentRefs.current.findIndex(ref => ref === document.activeElement);
+    const currentIndex = segmentRefs.current.findIndex((ref) => ref === document.activeElement);
     if (currentIndex === -1) return;
 
-    if (["ArrowRight", "ArrowDown"].includes(e.key)) {
+    if (['ArrowRight', 'ArrowDown'].includes(e.key)) {
       e.preventDefault();
       const nextIndex = (currentIndex + 1) % segments.length;
       segmentRefs.current[nextIndex]?.focus();
-    } else if (["ArrowLeft", "ArrowUp"].includes(e.key)) {
+    } else if (['ArrowLeft', 'ArrowUp'].includes(e.key)) {
       e.preventDefault();
       const prevIndex = (currentIndex - 1 + segments.length) % segments.length;
       segmentRefs.current[prevIndex]?.focus();
-    } else if (e.key === "Enter" || e.key === " ") {
+    } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       handleSelect(segments[currentIndex].id);
     }
@@ -101,11 +112,15 @@ function SegmentSelector({ onSelect }: { onSelect: (segment: string | null) => v
     <section className="relative py-12 sm:py-16 bg-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-8">
         <div className="text-center mb-12">
-          <h2 id="segment-heading" className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3">¿Cuál es tu segmento?</h2>
-          <p className="text-base sm:text-lg text-slate-600">Elige tu opción para ver funcionalidades específicas</p>
+          <h2 id="segment-heading" className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3">
+            ¿Cuál es tu segmento?
+          </h2>
+          <p className="text-base sm:text-lg text-slate-600">
+            Elige tu opción para ver funcionalidades específicas
+          </p>
         </div>
-        
-        <div 
+
+        <div
           role="radiogroup"
           aria-labelledby="segment-heading"
           onKeyDown={handleKeyDown}
@@ -114,7 +129,9 @@ function SegmentSelector({ onSelect }: { onSelect: (segment: string | null) => v
           {segments.map((segment, idx) => (
             <button
               key={segment.id}
-              ref={(el) => { segmentRefs.current[idx] = el; }}
+              ref={(el) => {
+                segmentRefs.current[idx] = el;
+              }}
               onClick={() => handleSelect(segment.id)}
               role="radio"
               aria-checked={selected === segment.id}
@@ -122,12 +139,14 @@ function SegmentSelector({ onSelect }: { onSelect: (segment: string | null) => v
               tabIndex={selected === segment.id ? 0 : -1}
               className={`p-6 rounded-2xl border-2 transition-all duration-300 text-left focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
                 selected === segment.id
-                  ? "border-blue-600 bg-blue-50"
-                  : "border-slate-200 bg-white hover:border-slate-300"
+                  ? 'border-blue-600 bg-blue-50'
+                  : 'border-slate-200 bg-white hover:border-slate-300'
               }`}
             >
-              <div className="text-3xl mb-3">{segment.label.split(" ")[0]}</div>
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">{segment.label.split(" ").slice(1).join(" ")}</h3>
+              <div className="text-3xl mb-3">{segment.label.split(' ')[0]}</div>
+              <h3 className="text-lg font-semibold text-slate-900 mb-2">
+                {segment.label.split(' ').slice(1).join(' ')}
+              </h3>
               <p className="text-sm text-slate-600">{segment.description}</p>
             </button>
           ))}
@@ -150,32 +169,36 @@ export default function LandingPage() {
       <ImpactCounter />
       {selectedSegment && <SocialProofReal segment={selectedSegment as any} />}
       <BenefitsPremium />
-      
+
       {/* ESG Optional Section */}
       <section className="relative py-12 sm:py-16 bg-slate-50">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-8">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Opcional: Mide Impacto Ambiental</h2>
-              <p className="text-slate-600 mt-2">Diferenciador empresarial o bonus familiar (Roadmap Q4 2026)</p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+                Opcional: Mide Impacto Ambiental
+              </h2>
+              <p className="text-slate-600 mt-2">
+                Diferenciador empresarial o bonus familiar (Roadmap Q4 2026)
+              </p>
             </div>
             <button
               onClick={() => setShowEsgOptional(!showEsgOptional)}
               className={`px-6 py-3 rounded-lg font-medium transition-all ${
                 showEsgOptional
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-200 text-slate-700 hover:bg-slate-300"
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
               }`}
               aria-pressed={showEsgOptional}
             >
-              {showEsgOptional ? "Ocultar" : "Ver módulo"}
+              {showEsgOptional ? 'Ocultar' : 'Ver módulo'}
             </button>
           </div>
-          
+
           {showEsgOptional && <EsgCalculatorSection />}
         </div>
       </section>
-      
+
       <PricingReal segment={selectedSegment as any} />
       <FooterPremium segment={selectedSegment as any} />
     </main>

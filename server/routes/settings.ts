@@ -1,6 +1,6 @@
 /**
  * Settings Routes
- * 
+ *
  * User settings and preferences management.
  */
 
@@ -16,27 +16,31 @@ const updateProfileSchema = z.object({
   displayName: z.string().min(1).max(100).optional(),
   email: z.string().email().optional(),
   language: z.enum(['es', 'en', 'pt']).optional(),
-  notifications: z.object({
-    email: z.boolean().optional(),
-    connectivity: z.boolean().optional(),
-    screenTime: z.boolean().optional(),
-  }).optional(),
+  notifications: z
+    .object({
+      email: z.boolean().optional(),
+      connectivity: z.boolean().optional(),
+      screenTime: z.boolean().optional(),
+    })
+    .optional(),
 });
 
-const updatePasswordSchema = z.object({
-  currentPassword: z.string().min(8),
-  newPassword: z.string().min(8).max(100),
-  confirmPassword: z.string().min(8),
-}).refine((data) => data.newPassword === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
+const updatePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(8),
+    newPassword: z.string().min(8).max(100),
+    confirmPassword: z.string().min(8),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ['confirmPassword'],
+  });
 
 // GET /api/settings - Get user settings
 router.get('/', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;
-    
+
     if (!userId) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
@@ -84,7 +88,7 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
 router.put('/profile', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;
-    
+
     if (!userId) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
@@ -107,14 +111,12 @@ router.put('/profile', requireAuth, async (req: Request, res: Response) => {
 
     // Update preferences if provided
     if (validatedData.language || validatedData.notifications) {
-      const { error: prefError } = await supabaseAdmin
-        .from('user_preferences')
-        .upsert({
-          user_id: userId,
-          language: validatedData.language,
-          notifications: validatedData.notifications,
-          updated_at: new Date().toISOString(),
-        });
+      const { error: prefError } = await supabaseAdmin.from('user_preferences').upsert({
+        user_id: userId,
+        language: validatedData.language,
+        notifications: validatedData.notifications,
+        updated_at: new Date().toISOString(),
+      });
 
       if (prefError) {
         console.error('Error updating preferences:', prefError);
@@ -135,7 +137,7 @@ router.put('/profile', requireAuth, async (req: Request, res: Response) => {
 router.put('/password', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;
-    
+
     if (!userId) {
       return res.status(401).json({ error: 'Unauthorized' });
     }

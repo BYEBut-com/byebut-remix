@@ -1,10 +1,18 @@
-"use client";
+'use client';
 
-import { Header } from "./Header";
-import { COLORS } from "@/lib/design-system-v2";
+import { Header } from './Header';
+import { COLORS } from '@/lib/design-system-v2';
 
 // Type definitions
-type Segment = 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office';
+type Segment =
+  | 'families'
+  | 'schools'
+  | 'enterprise'
+  | 'government'
+  | 'healthcare'
+  | 'casino'
+  | 'retail'
+  | 'office';
 
 // Constants
 const DEFAULT_SEGMENT: Segment = 'families';
@@ -25,44 +33,44 @@ export function HeaderSegmentedTheme({ segment = DEFAULT_SEGMENT }: HeaderSegmen
   // Map segment to design-system colors
   const segmentColors = {
     families: {
-      primary: COLORS.primary,        // Emerald-600 — bienestar, familia
-      secondary: COLORS.accent,       // Teal
-      cta: COLORS.cta,                // Orange
+      primary: COLORS.primary, // Emerald-600 — bienestar, familia
+      secondary: COLORS.accent, // Teal
+      cta: COLORS.cta, // Orange
     },
     schools: {
-      primary: COLORS.info,           // Blue-600 — educativo, profesional
-      secondary: COLORS.accent,       // Teal
-      cta: COLORS.cta,                // Orange
+      primary: COLORS.info, // Blue-600 — educativo, profesional
+      secondary: COLORS.accent, // Teal
+      cta: COLORS.cta, // Orange
     },
     enterprise: {
-      primary: COLORS.accent,         // Teal — corporativo, confiable
-      secondary: COLORS.primary,      // Emerald-600
-      cta: COLORS.cta,                // Orange
+      primary: COLORS.accent, // Teal — corporativo, confiable
+      secondary: COLORS.primary, // Emerald-600
+      cta: COLORS.cta, // Orange
     },
     government: {
-      primary: '#1e40af',             // Blue-800 — oficial, institucional (hardcodeado, no en COLORS)
-      secondary: COLORS.accent,       // Teal
-      cta: COLORS.cta,                // Orange
+      primary: '#1e40af', // Blue-800 — oficial, institucional (hardcodeado, no en COLORS)
+      secondary: COLORS.accent, // Teal
+      cta: COLORS.cta, // Orange
     },
     healthcare: {
-      primary: COLORS.accent,         // Teal — médico, calmado
-      secondary: COLORS.primary,      // Emerald-600
-      cta: COLORS.cta,                // Orange
+      primary: COLORS.accent, // Teal — médico, calmado
+      secondary: COLORS.primary, // Emerald-600
+      cta: COLORS.cta, // Orange
     },
     casino: {
-      primary: COLORS.cta,            // Orange — energía, excitación
-      secondary: COLORS.luxury,       // Gold
-      cta: COLORS.cta,                // Orange
+      primary: COLORS.cta, // Orange — energía, excitación
+      secondary: COLORS.luxury, // Gold
+      cta: COLORS.cta, // Orange
     },
     retail: {
-      primary: '#dc2626',             // Red-600 — comercio, urgencia (hardcodeado, no en COLORS)
-      secondary: COLORS.cta,          // Orange
-      cta: COLORS.cta,                // Orange
+      primary: '#dc2626', // Red-600 — comercio, urgencia (hardcodeado, no en COLORS)
+      secondary: COLORS.cta, // Orange
+      cta: COLORS.cta, // Orange
     },
     office: {
-      primary: COLORS.accent,         // Teal — productividad, eficiente
-      secondary: COLORS.primary,      // Emerald-600
-      cta: COLORS.cta,                // Orange
+      primary: COLORS.accent, // Teal — productividad, eficiente
+      secondary: COLORS.primary, // Emerald-600
+      cta: COLORS.cta, // Orange
     },
   };
 

@@ -7,20 +7,20 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { 
-  Mail, 
-  Lock, 
-  User, 
-  Eye, 
-  EyeOff, 
-  X, 
-  Building2, 
-  GraduationCap, 
-  Check, 
+import {
+  Mail,
+  Lock,
+  User,
+  Eye,
+  EyeOff,
+  X,
+  Building2,
+  GraduationCap,
+  Check,
   AlertCircle,
   Sparkles,
   Users,
-  ArrowRight
+  ArrowRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
 import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
@@ -32,31 +32,33 @@ type AuthMode = 'login' | 'register' | 'forgot';
 type UserType = 'family' | 'school' | 'enterprise';
 
 const loginSchema = z.object({
-  email: z.string()
+  email: z
+    .string()
     .min(1, 'Email es requerido')
     .max(254, 'Email demasiado largo')
     .refine((email) => validateEmail(email), {
       message: 'Email inválido',
     })
     .transform((email) => sanitizeInput(email.toLowerCase().trim())),
-  password: z.string()
-    .min(8, 'Mínimo 8 caracteres')
-    .max(128, 'Contraseña demasiado larga'),
+  password: z.string().min(8, 'Mínimo 8 caracteres').max(128, 'Contraseña demasiado larga'),
 });
 
 const registerSchema = z.object({
-  fullName: z.string()
+  fullName: z
+    .string()
     .min(2, 'Nombre requerido')
     .max(100, 'Nombre demasiado largo')
     .transform((name) => sanitizeInput(name)),
-  email: z.string()
+  email: z
+    .string()
     .min(1, 'Email es requerido')
     .max(254, 'Email demasiado largo')
     .refine((email) => validateEmail(email), {
       message: 'Email inválido',
     })
     .transform((email) => sanitizeInput(email.toLowerCase().trim())),
-  password: z.string()
+  password: z
+    .string()
     .min(8, 'Mínimo 8 caracteres')
     .max(128, 'Contraseña demasiado larga')
     .refine((password) => validatePassword(password).valid, {
@@ -65,7 +67,8 @@ const registerSchema = z.object({
 });
 
 const forgotSchema = z.object({
-  email: z.string()
+  email: z
+    .string()
     .min(1, 'Email es requerido')
     .refine((email) => validateEmail(email), {
       message: 'Email inválido',
@@ -87,15 +90,15 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
   const [authMode, setAuthMode] = useState<AuthMode>(defaultMode);
   const [userType, setUserType] = useState<UserType>('family');
   const [showPassword, setShowPassword] = useState(false);
-  
-  const { 
-    login, 
-    register, 
-    resetPassword, 
-    actionLoading, 
-    actionError, 
-    actionSuccess, 
-    clearActionState 
+
+  const {
+    login,
+    register,
+    resetPassword,
+    actionLoading,
+    actionError,
+    actionSuccess,
+    clearActionState,
   } = useAuthStore();
 
   useEffect(() => {
@@ -166,15 +169,29 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
   };
 
   const userTypeOptions = [
-    { type: 'family' as UserType, icon: Users, label: 'Hogar', desc: 'Hábitos compartidos y tiempo de calidad' },
-    { type: 'school' as UserType, icon: GraduationCap, label: 'Aula', desc: 'Foco, acuerdos y bienestar digital' },
-    { type: 'enterprise' as UserType, icon: Building2, label: 'Equipo', desc: 'Descanso, foco e impacto medible' },
+    {
+      type: 'family' as UserType,
+      icon: Users,
+      label: 'Hogar',
+      desc: 'Hábitos compartidos y tiempo de calidad',
+    },
+    {
+      type: 'school' as UserType,
+      icon: GraduationCap,
+      label: 'Aula',
+      desc: 'Foco, acuerdos y bienestar digital',
+    },
+    {
+      type: 'enterprise' as UserType,
+      icon: Building2,
+      label: 'Equipo',
+      desc: 'Descanso, foco e impacto medible',
+    },
   ];
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
       <div className="relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-[#1A5F1A]/40 bg-[#161B22] p-6 text-slate-100 shadow-2xl animate-in zoom-in-95 duration-200 sm:p-8">
-        
         {/* Glow corner */}
         <div className="absolute -top-20 -right-20 w-48 h-48 bg-[#238636]/20 rounded-full blur-2xl pointer-events-none" />
         <div className="absolute -bottom-20 -left-20 w-48 h-48 bg-[#C9A227]/10 rounded-full blur-2xl pointer-events-none" />
@@ -194,16 +211,24 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
           </div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A5F1A]/30 border border-[#10B981]/30 text-[#10B981] text-xs font-semibold mb-2">
             <Sparkles className="w-3.5 h-3.5 text-[#C9A227]" />
-            {authMode === 'login' ? 'Bienvenido de nuevo' : authMode === 'register' ? 'Acceso Premium Inmediato' : 'Recuperar Cuenta'}
+            {authMode === 'login'
+              ? 'Bienvenido de nuevo'
+              : authMode === 'register'
+                ? 'Acceso Premium Inmediato'
+                : 'Recuperar Cuenta'}
           </div>
           <h2 className="text-2xl font-black text-white tracking-tight">
-            {authMode === 'login' ? 'Iniciar Sesión' : authMode === 'register' ? 'Crear Cuenta' : 'Recuperar Contraseña'}
+            {authMode === 'login'
+              ? 'Iniciar Sesión'
+              : authMode === 'register'
+                ? 'Crear Cuenta'
+                : 'Recuperar Contraseña'}
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            {authMode === 'login' 
-              ? 'Accede a tu panel central de bienestar digital' 
-              : authMode === 'register' 
-                ? 'Prueba de 7 días sin costo ni compromiso' 
+            {authMode === 'login'
+              ? 'Accede a tu panel central de bienestar digital'
+              : authMode === 'register'
+                ? 'Prueba de 7 días sin costo ni compromiso'
                 : 'Ingresa tu correo para recibir las instrucciones'}
           </p>
         </div>
@@ -211,7 +236,9 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
         {/* User Type Tabs (Registro) */}
         {authMode === 'register' && (
           <div className="mb-5">
-            <label className="block text-[11px] font-semibold text-slate-300 mb-1.5">Perfil de uso:</label>
+            <label className="block text-[11px] font-semibold text-slate-300 mb-1.5">
+              Perfil de uso:
+            </label>
             <div className="grid gap-2 sm:grid-cols-3">
               {userTypeOptions.map(({ type, icon: Icon, label, desc }) => {
                 const isSelected = userType === type;
@@ -227,13 +254,21 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${isSelected ? 'bg-[#10B981]/15' : 'bg-white/5'}`}>
-                        <Icon className={`h-4 w-4 ${isSelected ? 'text-[#C9A227]' : 'text-slate-500'}`} />
+                      <span
+                        className={`flex h-7 w-7 items-center justify-center rounded-lg ${isSelected ? 'bg-[#10B981]/15' : 'bg-white/5'}`}
+                      >
+                        <Icon
+                          className={`h-4 w-4 ${isSelected ? 'text-[#C9A227]' : 'text-slate-500'}`}
+                        />
                       </span>
                       {isSelected && <Check className="h-3.5 w-3.5 text-[#10B981]" />}
                     </div>
                     <span className="mt-2 block text-xs font-bold">{label}</span>
-                    <span className={`mt-0.5 block text-[10px] leading-tight ${isSelected ? 'text-white/65' : 'text-slate-500'}`}>{desc}</span>
+                    <span
+                      className={`mt-0.5 block text-[10px] leading-tight ${isSelected ? 'text-white/65' : 'text-slate-500'}`}
+                    >
+                      {desc}
+                    </span>
                   </button>
                 );
               })}
@@ -299,7 +334,9 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                 />
               </div>
               {loginForm.formState.errors.email && (
-                <p className="text-[10px] text-rose-400 mt-1">{loginForm.formState.errors.email.message}</p>
+                <p className="text-[10px] text-rose-400 mt-1">
+                  {loginForm.formState.errors.email.message}
+                </p>
               )}
             </div>
 
@@ -308,7 +345,10 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                 <label className="block text-xs font-semibold text-slate-300">Contraseña</label>
                 <button
                   type="button"
-                  onClick={() => { setAuthMode('forgot'); clearActionState(); }}
+                  onClick={() => {
+                    setAuthMode('forgot');
+                    clearActionState();
+                  }}
                   className="text-[10px] text-[#10B981] hover:underline cursor-pointer"
                 >
                   ¿Olvidaste la clave?
@@ -329,11 +369,17 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
                 >
-                  {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  {showPassword ? (
+                    <EyeOff className="w-3.5 h-3.5" />
+                  ) : (
+                    <Eye className="w-3.5 h-3.5" />
+                  )}
                 </button>
               </div>
               {loginForm.formState.errors.password && (
-                <p className="text-[10px] text-rose-400 mt-1">{loginForm.formState.errors.password.message}</p>
+                <p className="text-[10px] text-rose-400 mt-1">
+                  {loginForm.formState.errors.password.message}
+                </p>
               )}
             </div>
 
@@ -351,7 +397,9 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
         {authMode === 'register' && (
           <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Nombre Completo</label>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                Nombre Completo
+              </label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
@@ -364,7 +412,9 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                 />
               </div>
               {registerForm.formState.errors.fullName && (
-                <p className="text-[10px] text-rose-400 mt-1">{registerForm.formState.errors.fullName.message}</p>
+                <p className="text-[10px] text-rose-400 mt-1">
+                  {registerForm.formState.errors.fullName.message}
+                </p>
               )}
             </div>
 
@@ -382,7 +432,9 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                 />
               </div>
               {registerForm.formState.errors.email && (
-                <p className="text-[10px] text-rose-400 mt-1">{registerForm.formState.errors.email.message}</p>
+                <p className="text-[10px] text-rose-400 mt-1">
+                  {registerForm.formState.errors.email.message}
+                </p>
               )}
             </div>
 
@@ -403,11 +455,17 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
                 >
-                  {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  {showPassword ? (
+                    <EyeOff className="w-3.5 h-3.5" />
+                  ) : (
+                    <Eye className="w-3.5 h-3.5" />
+                  )}
                 </button>
               </div>
               {registerForm.formState.errors.password && (
-                <p className="text-[10px] text-rose-400 mt-1">{registerForm.formState.errors.password.message}</p>
+                <p className="text-[10px] text-rose-400 mt-1">
+                  {registerForm.formState.errors.password.message}
+                </p>
               )}
 
               {regPassword.length > 0 && (
@@ -453,7 +511,9 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                 />
               </div>
               {forgotForm.formState.errors.email && (
-                <p className="text-[10px] text-rose-400 mt-1">{forgotForm.formState.errors.email.message}</p>
+                <p className="text-[10px] text-rose-400 mt-1">
+                  {forgotForm.formState.errors.email.message}
+                </p>
               )}
             </div>
 
@@ -474,7 +534,10 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
               ¿Ya tienes cuenta?{' '}
               <button
                 type="button"
-                onClick={() => { setAuthMode('login'); clearActionState(); }}
+                onClick={() => {
+                  setAuthMode('login');
+                  clearActionState();
+                }}
                 className="text-[#10B981] font-bold hover:underline cursor-pointer"
               >
                 Inicia sesión →
@@ -485,7 +548,10 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
               ¿No tienes cuenta?{' '}
               <button
                 type="button"
-                onClick={() => { setAuthMode('register'); clearActionState(); }}
+                onClick={() => {
+                  setAuthMode('register');
+                  clearActionState();
+                }}
                 className="text-[#10B981] font-bold hover:underline cursor-pointer"
               >
                 Regístrate gratis →
@@ -494,7 +560,10 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
           ) : (
             <button
               type="button"
-              onClick={() => { setAuthMode('login'); clearActionState(); }}
+              onClick={() => {
+                setAuthMode('login');
+                clearActionState();
+              }}
               className="text-[#10B981] font-bold hover:underline cursor-pointer"
             >
               ← Volver a inicio de sesión

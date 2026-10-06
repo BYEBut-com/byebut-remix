@@ -1,6 +1,6 @@
 /**
  * useDeviceEnrollment - Hook para enrollment de dispositivos con QR code
- * 
+ *
  * Implementa:
  * - Wizard paso-a-paso para enrollment
  * - QR code generation para linking
@@ -16,18 +16,18 @@ interface DeviceEnrollmentResult {
   currentStep: number;
   totalSteps: number;
   enrollmentComplete: boolean;
-  
+
   // Datos del enrollment
   enrollmentToken: string | null;
   qrCodeUrl: string | null;
   manualCode: string | null;
   devicePlatform: 'windows' | 'macos' | 'linux' | null;
-  
+
   // Estado del dispositivo
   deviceLinked: boolean;
   deviceVerified: boolean;
   deviceInfo: DeviceInfo | null;
-  
+
   // Acciones
   startEnrollment: (platform: 'windows' | 'macos' | 'linux') => Promise<void>;
   generateQRCode: () => Promise<void>;
@@ -61,65 +61,71 @@ export function useDeviceEnrollment(parentId?: string): DeviceEnrollmentResult {
   const [deviceInfo, setDeviceInfo] = useState<DeviceInfo | null>(null);
 
   // Paso 1: Iniciar enrollment
-  const startEnrollment = useCallback(async (platform: 'windows' | 'macos' | 'linux') => {
-    setDevicePlatform(platform);
-    setCurrentStep(1);
-    
-    const response = await request<{
-      token: string;
-      manual_code: string;
-      qr_code_url: string;
-      expires_at: string;
-    }>('POST', '/api/devices/enrollment/start', {
-      parent_id: parentId,
-      platform,
-    });
+  const startEnrollment = useCallback(
+    async (platform: 'windows' | 'macos' | 'linux') => {
+      setDevicePlatform(platform);
+      setCurrentStep(1);
 
-    if (response.error || !response.data) {
-      setCurrentStep(0);
-      throw new Error(response.error || 'No se pudo iniciar la vinculacion del dispositivo.');
-    }
+      const response = await request<{
+        token: string;
+        manual_code: string;
+        qr_code_url: string;
+        expires_at: string;
+      }>('POST', '/api/devices/enrollment/start', {
+        parent_id: parentId,
+        platform,
+      });
 
-    setEnrollmentToken(response.data.token);
-    setManualCode(response.data.manual_code);
-    setQrCodeUrl(response.data.qr_code_url);
-  }, [parentId]);
+      if (response.error || !response.data) {
+        setCurrentStep(0);
+        throw new Error(response.error || 'No se pudo iniciar la vinculacion del dispositivo.');
+      }
+
+      setEnrollmentToken(response.data.token);
+      setManualCode(response.data.manual_code);
+      setQrCodeUrl(response.data.qr_code_url);
+    },
+    [parentId]
+  );
 
   // Paso 2: Generar QR code
   const generateQRCode = useCallback(async () => {
     if (!enrollmentToken) return;
-    
+
     setCurrentStep(2);
-    
+
     // QR code URL ya generado en startEnrollment
     // Aquí se podría usar una librería como qrcode.react para generar localmente
   }, [enrollmentToken]);
 
   // Paso 3: Verificar linking (QR scan o código manual)
-  const verifyLinking = useCallback(async (code: string): Promise<boolean> => {
-    setCurrentStep(3);
-    
-    const response = await request<{
-      linked: boolean;
-      device_info?: DeviceInfo;
-    }>('POST', '/api/devices/enrollment/verify', {
-      code,
-      enrollment_token: enrollmentToken,
-    });
+  const verifyLinking = useCallback(
+    async (code: string): Promise<boolean> => {
+      setCurrentStep(3);
 
-    if (response.error || !response.data) {
-      console.error('Error verifying linking:', response.error);
-      return false;
-    }
+      const response = await request<{
+        linked: boolean;
+        device_info?: DeviceInfo;
+      }>('POST', '/api/devices/enrollment/verify', {
+        code,
+        enrollment_token: enrollmentToken,
+      });
 
-    setDeviceLinked(response.data.linked);
-    if (response.data.linked) {
-      setDeviceInfo(response.data.device_info || null);
-      setDeviceVerified(true);
-      setCurrentStep(4);
-    }
-    return response.data.linked;
-  }, [enrollmentToken]);
+      if (response.error || !response.data) {
+        console.error('Error verifying linking:', response.error);
+        return false;
+      }
+
+      setDeviceLinked(response.data.linked);
+      if (response.data.linked) {
+        setDeviceInfo(response.data.device_info || null);
+        setDeviceVerified(true);
+        setCurrentStep(4);
+      }
+      return response.data.linked;
+    },
+    [enrollmentToken]
+  );
 
   // Paso 4: Check device status
   const checkDeviceStatus = useCallback(async (token: string): Promise<DeviceInfo | null> => {
@@ -142,10 +148,14 @@ export function useDeviceEnrollment(parentId?: string): DeviceEnrollmentResult {
   // Paso 5: Completar enrollment
   const completeEnrollment = useCallback(async () => {
     setCurrentStep(5);
-    const response = await request<{ success: boolean }>('POST', '/api/devices/enrollment/complete', {
-      enrollment_token: enrollmentToken,
-      parent_id: parentId,
-    });
+    const response = await request<{ success: boolean }>(
+      'POST',
+      '/api/devices/enrollment/complete',
+      {
+        enrollment_token: enrollmentToken,
+        parent_id: parentId,
+      }
+    );
 
     if (response.error || !response.data?.success) {
       console.error('Error completing enrollment:', response.error);

@@ -1,14 +1,14 @@
 /**
  * Device Agent Update Routes
- * 
+ *
  * Purpose:
  * - Serve device agent binaries with Ed25519 signature verification
  * - Validate SHA-256 checksums before download
  * - Return version metadata and update information
  * - Support multiple platforms and architectures
- * 
+ *
  * Requirements: P0 - Device Agent Security + Binary Integrity
- * 
+ *
  * Endpoints:
  *   GET  /api/device-updates/version          - Get current version info
  *   GET  /api/device-updates/download/:version - Download binary with checksum validation
@@ -65,7 +65,11 @@ interface DownloadRequest extends Request {
 
 router.get('/version', async (req: Request, res: Response) => {
   try {
-    const { deviceId, platform = 'windows', architecture = 'x64' } = req.query as Record<string, string>;
+    const {
+      deviceId,
+      platform = 'windows',
+      architecture = 'x64',
+    } = req.query as Record<string, string>;
 
     logger.info('[DeviceUpdates] Version check', { deviceId, platform, architecture });
 
@@ -123,12 +127,12 @@ router.get('/version', async (req: Request, res: Response) => {
 // ────────────────────────────────────────────────────────────────────────────
 // GET /api/device-updates/download/:version
 // Download binary with SHA-256 checksum validation
-// 
+//
 // Query params:
 //   - platform: windows | linux | macos (required)
 //   - architecture: x64 | arm64 (required)
 //   - deviceId: device identifier for audit logging
-// 
+//
 // Response headers:
 //   - X-SHA256-Checksum: SHA-256 hash of binary
 //   - X-Ed25519-Signature: Ed25519 signature of binary
@@ -199,9 +203,7 @@ router.get('/download/:version', async (req: DownloadRequest, res: Response) => 
 
     // Verify integrity: compute checksum of downloaded file
     const fileBuffer = await fileData.arrayBuffer();
-    const computedChecksum = await computeFileChecksum(
-      Buffer.from(fileBuffer)
-    );
+    const computedChecksum = await computeFileChecksum(Buffer.from(fileBuffer));
 
     // Validate checksum against stored value (timing-safe)
     const checksumValid = verifyChecksum(computedChecksum, binaryData.checksum_sha256);
@@ -278,7 +280,7 @@ router.get('/download/:version', async (req: DownloadRequest, res: Response) => 
 // POST /api/device-updates/verify-integrity
 // Device reports successful binary integrity verification
 // Used to confirm device received valid binary and verified signature
-// 
+//
 // Body:
 //   - version: binary version
 //   - platform: windows | linux | macos
@@ -290,14 +292,7 @@ router.get('/download/:version', async (req: DownloadRequest, res: Response) => 
 
 router.post('/verify-integrity', async (req: Request, res: Response) => {
   try {
-    const {
-      version,
-      platform,
-      architecture,
-      checksum,
-      signatureValid,
-      deviceId,
-    } = req.body;
+    const { version, platform, architecture, checksum, signatureValid, deviceId } = req.body;
 
     // Validate inputs
     if (!version || !platform || !architecture || !checksum) {

@@ -9,7 +9,13 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 // @ts-ignore
 import { BarChart3, RefreshCw, Sparkles, Brain, Bell, Settings, Loader2 } from 'lucide-react';
 // @ts-ignore
-import { devicesApi, childDevicesApi, screenTimeApi, type Device, type ChildDevice } from '@/lib/api';
+import {
+  devicesApi,
+  childDevicesApi,
+  screenTimeApi,
+  type Device,
+  type ChildDevice,
+} from '@/lib/api';
 // @ts-ignore
 import { useSwarmDecisions } from '@/hooks/hooks/useSwarmDecisions';
 
@@ -18,7 +24,9 @@ const GamificationPanel = lazy(() => import('@/components/dashboard/dashboard/Ga
 const CO2TrackingPanel = lazy(() => import('@/components/dashboard/dashboard/CO2TrackingPanel'));
 const ESGDashboard = lazy(() => import('@/components/dashboard/dashboard/ESGDashboard'));
 const AnalyticsReports = lazy(() => import('@/components/dashboard/dashboard/AnalyticsReports'));
-const EnterpriseDashboard = lazy(() => import('@/components/dashboard/dashboard/EnterpriseDashboard'));
+const EnterpriseDashboard = lazy(
+  () => import('@/components/dashboard/dashboard/EnterpriseDashboard')
+);
 const LinkDeviceModal = lazy(() => import('@/components/dashboard/dashboard/LinkDeviceModal'));
 
 // Componentes especializados principales
@@ -46,7 +54,11 @@ interface AllDashboardProps {
   onAddChild?: () => void;
 }
 
-export default function AllDashboardSimplified({ userName = 'María', tenantId, onAddChild }: AllDashboardProps) {
+export default function AllDashboardSimplified({
+  userName = 'María',
+  tenantId,
+  onAddChild,
+}: AllDashboardProps) {
   const [loading, setLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,13 +66,17 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
   const [pendingSwarmCommands, setPendingSwarmCommands] = useState<number>(0);
   const [connectivityAlerts, setConnectivityAlerts] = useState<string[]>([]);
   const [showLinkModal, setShowLinkModal] = useState(false);
-  const [activePanel, setActivePanel] = useState<'main' | 'gamification' | 'co2' | 'esg' | 'enterprise' | 'analytics'>('main');
-  
+  const [activePanel, setActivePanel] = useState<
+    'main' | 'gamification' | 'co2' | 'esg' | 'enterprise' | 'analytics'
+  >('main');
+
   // Device data
   const [devices, setDevices] = useState<Device[]>([]);
   const [childDevices, setChildDevices] = useState<ChildDevice[]>([]);
-  const [childDevicesScreenTime, setChildDevicesScreenTime] = useState<Record<string, { total_minutes: number; session_count: number }>>({});
-  
+  const [childDevicesScreenTime, setChildDevicesScreenTime] = useState<
+    Record<string, { total_minutes: number; session_count: number }>
+  >({});
+
   // Activity logs
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
 
@@ -72,12 +88,12 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
     refresh: refreshSwarm,
   } = useSwarmDecisions(tenantId);
 
-  const sidecarDown = swarmError !== null && (
-    swarmError.toLowerCase().includes('no disponible') ||
-    swarmError.toLowerCase().includes('unavailable') ||
-    swarmError.toLowerCase().includes('not responding') ||
-    swarmError.toLowerCase().includes('sidecar')
-  );
+  const sidecarDown =
+    swarmError !== null &&
+    (swarmError.toLowerCase().includes('no disponible') ||
+      swarmError.toLowerCase().includes('unavailable') ||
+      swarmError.toLowerCase().includes('not responding') ||
+      swarmError.toLowerCase().includes('sidecar'));
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -99,7 +115,7 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
       const childRes = await childDevicesApi.list();
       if (!childRes.error && childRes.data?.devices) {
         setChildDevices(childRes.data.devices);
-        
+
         // Load screen time for each device
         const screenTimeData: Record<string, { total_minutes: number; session_count: number }> = {};
         for (const device of childRes.data.devices) {
@@ -108,7 +124,7 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
             if (!screenTimeRes.error && screenTimeRes.data) {
               screenTimeData[device.device_id] = {
                 total_minutes: screenTimeRes.data.total_minutes,
-                session_count: screenTimeRes.data.session_count
+                session_count: screenTimeRes.data.session_count,
               };
             }
           } catch (err) {
@@ -117,7 +133,6 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
         }
         setChildDevicesScreenTime(screenTimeData);
       }
-
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error de conexión');
     } finally {
@@ -128,23 +143,18 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
 
   const handleToggleDevice = async (deviceId: string) => {
     try {
-      const device = devices.find(d => d.id === deviceId);
+      const device = devices.find((d) => d.id === deviceId);
       if (!device) return;
 
       const isPausing = device.is_active === false;
-      const res = isPausing
-        ? await devicesApi.resume(deviceId)
-        : await devicesApi.pause(deviceId);
+      const res = isPausing ? await devicesApi.resume(deviceId) : await devicesApi.pause(deviceId);
 
       if (res.error) {
         showToast(res.error || 'No se pudo actualizar el dispositivo', 'error');
         return;
       }
 
-      showToast(
-        isPausing ? 'Dispositivo reanudado' : 'Dispositivo pausado',
-        'success'
-      );
+      showToast(isPausing ? 'Dispositivo reanudado' : 'Dispositivo pausado', 'success');
       await loadBackendData();
     } catch (err) {
       showToast('Error de conexión al dispositivo', 'error');
@@ -191,7 +201,7 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
 
   useEffect(() => {
     loadBackendData();
-    
+
     // Poll data every 10 seconds
     const pollInterval = setInterval(() => {
       loadBackendData();
@@ -214,19 +224,26 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
       {/* Header */}
-      <DashboardHeader userName={userName} onRefresh={loadBackendData} isRefreshing={isRefreshing} />
+      <DashboardHeader
+        userName={userName}
+        onRefresh={loadBackendData}
+        isRefreshing={isRefreshing}
+      />
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Connectivity Alerts */}
         {connectivityAlerts.length > 0 && (
-          <ConnectivityAlerts connectivityAlerts={connectivityAlerts} onDismissAlert={(alert: string) => 
-            setConnectivityAlerts(prev => prev.filter(a => a !== alert))
-          } />
+          <ConnectivityAlerts
+            connectivityAlerts={connectivityAlerts}
+            onDismissAlert={(alert: string) =>
+              setConnectivityAlerts((prev) => prev.filter((a) => a !== alert))
+            }
+          />
         )}
 
         {/* Quick Actions */}
-        <QuickActions 
+        <QuickActions
           onAddChild={handleAddChild}
           onLinkDevice={handleLinkDevice}
           onRefresh={loadBackendData}
@@ -282,9 +299,13 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
         {/* Advanced Panels (Lazy-loaded) */}
         {activePanel !== 'main' && (
           <div className="mt-8">
-            <Suspense fallback={<div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
-            </div>}>
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+                </div>
+              }
+            >
               {activePanel === 'gamification' && <GamificationPanel />}
               {activePanel === 'co2' && <CO2TrackingPanel />}
               {activePanel === 'esg' && <ESGDashboard organizationId="default" />}
@@ -331,9 +352,13 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
 
       {/* Link Device Modal */}
       {showLinkModal && (
-        <Suspense fallback={<div className="flex items-center justify-center py-12">
-          <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
-        </div>}>
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+            </div>
+          }
+        >
           <LinkDeviceModal
             isOpen={showLinkModal}
             onClose={() => setShowLinkModal(false)}

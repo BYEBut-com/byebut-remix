@@ -85,7 +85,7 @@ describe('useOrganization', () => {
         error: null,
         status: 200,
       });
-      
+
       vi.mocked(apiLib.organizationsApi.create).mockResolvedValue({
         data: { organization: mockOrganization },
         error: null,
@@ -103,7 +103,7 @@ describe('useOrganization', () => {
           name: 'Test Organization',
           industry: 'Technology',
         });
-        
+
         expect(created).toEqual(mockOrganization);
       });
 
@@ -117,7 +117,7 @@ describe('useOrganization', () => {
         error: null,
         status: 200,
       });
-      
+
       vi.mocked(apiLib.organizationsApi.create).mockResolvedValue({
         data: null,
         error: 'Creation failed',
@@ -135,7 +135,7 @@ describe('useOrganization', () => {
           name: 'Test Organization',
           industry: 'Technology',
         });
-        
+
         expect(created).toBe(null);
       });
 
@@ -152,7 +152,7 @@ describe('useOrganization', () => {
         error: null,
         status: 200,
       });
-      
+
       vi.mocked(apiLib.organizationsApi.get).mockResolvedValue({
         data: { organization: mockOrganization },
         error: null,
@@ -167,7 +167,7 @@ describe('useOrganization', () => {
 
       await act(async () => {
         const org = await result.current.getOrganization('1');
-        
+
         expect(org).toEqual(mockOrganization);
         expect(apiLib.organizationsApi.get).toHaveBeenCalledWith('1');
       });
@@ -179,7 +179,7 @@ describe('useOrganization', () => {
         error: null,
         status: 200,
       });
-      
+
       vi.mocked(apiLib.organizationsApi.get).mockResolvedValue({
         data: null,
         error: 'Not found',
@@ -206,13 +206,13 @@ describe('useOrganization', () => {
   describe('updateOrganization', () => {
     it('should update organization successfully', async () => {
       const updatedOrg = { ...mockOrganization, name: 'Updated Name' };
-      
+
       vi.mocked(apiLib.organizationsApi.list).mockResolvedValue({
         data: { organizations: [mockOrganization] },
         error: null,
         status: 200,
       });
-      
+
       vi.mocked(apiLib.organizationsApi.update).mockResolvedValue({
         data: { organization: updatedOrg },
         error: null,
@@ -227,7 +227,7 @@ describe('useOrganization', () => {
 
       await act(async () => {
         const updated = await result.current.updateOrganization('1', { name: 'Updated Name' });
-        
+
         expect(updated).toEqual(updatedOrg);
       });
     });
@@ -240,7 +240,7 @@ describe('useOrganization', () => {
         error: null,
         status: 200,
       });
-      
+
       vi.mocked(apiLib.organizationsApi.delete).mockResolvedValue({
         data: { success: true },
         error: null,
@@ -255,7 +255,7 @@ describe('useOrganization', () => {
 
       await act(async () => {
         const deleted = await result.current.deleteOrganization('1');
-        
+
         expect(deleted).toBe(true);
       });
     });
@@ -266,7 +266,7 @@ describe('useOrganization', () => {
         error: null,
         status: 200,
       });
-      
+
       vi.mocked(apiLib.organizationsApi.delete).mockResolvedValue({
         data: null,
         error: 'Delete failed',
@@ -296,13 +296,13 @@ describe('useOrganization', () => {
         { date: '2024-01-01', value: 100 },
         { date: '2024-01-02', value: 150 },
       ];
-      
+
       vi.mocked(apiLib.organizationsApi.list).mockResolvedValue({
         data: { organizations: [] },
         error: null,
         status: 200,
       });
-      
+
       vi.mocked(apiLib.organizationsApi.getMetrics).mockResolvedValue({
         data: { metrics: mockMetrics },
         error: null,
@@ -316,10 +316,18 @@ describe('useOrganization', () => {
       });
 
       await act(async () => {
-        const metrics = await result.current.getOrganizationMetrics('1', '2024-01-01', '2024-01-31');
-        
+        const metrics = await result.current.getOrganizationMetrics(
+          '1',
+          '2024-01-01',
+          '2024-01-31'
+        );
+
         expect(metrics).toEqual(mockMetrics);
-        expect(apiLib.organizationsApi.getMetrics).toHaveBeenCalledWith('1', '2024-01-01', '2024-01-31');
+        expect(apiLib.organizationsApi.getMetrics).toHaveBeenCalledWith(
+          '1',
+          '2024-01-01',
+          '2024-01-31'
+        );
       });
     });
   });
@@ -327,13 +335,13 @@ describe('useOrganization', () => {
   describe('getEsgReport', () => {
     it('should get ESG report', async () => {
       const mockReport = { id: '1', score: 85, data: {} };
-      
+
       vi.mocked(apiLib.organizationsApi.list).mockResolvedValue({
         data: { organizations: [] },
         error: null,
         status: 200,
       });
-      
+
       vi.mocked(apiLib.organizationsApi.getEsgReport).mockResolvedValue({
         data: { report: mockReport },
         error: null,
@@ -348,7 +356,7 @@ describe('useOrganization', () => {
 
       await act(async () => {
         const report = await result.current.getEsgReport('1', '2024-Q1');
-        
+
         expect(report).toEqual(mockReport);
         expect(apiLib.organizationsApi.getEsgReport).toHaveBeenCalledWith('1', '2024-Q1');
       });
@@ -358,13 +366,13 @@ describe('useOrganization', () => {
   describe('member management', () => {
     it('should invite member successfully', async () => {
       const mockMember = { id: '1', email: 'member@example.com', role: 'admin' };
-      
+
       vi.mocked(apiLib.organizationsApi.list).mockResolvedValue({
         data: { organizations: [] },
         error: null,
         status: 200,
       });
-      
+
       vi.mocked(apiLib.organizationsApi.inviteMember).mockResolvedValue({
         data: { member: mockMember },
         error: null,
@@ -379,21 +387,25 @@ describe('useOrganization', () => {
 
       await act(async () => {
         const member = await result.current.inviteMember('1', 'member@example.com', 'admin');
-        
+
         expect(member).toEqual(mockMember);
-        expect(apiLib.organizationsApi.inviteMember).toHaveBeenCalledWith('1', 'member@example.com', 'admin');
+        expect(apiLib.organizationsApi.inviteMember).toHaveBeenCalledWith(
+          '1',
+          'member@example.com',
+          'admin'
+        );
       });
     });
 
     it('should update member role', async () => {
       const mockMember = { id: '1', email: 'member@example.com', role: 'editor' };
-      
+
       vi.mocked(apiLib.organizationsApi.list).mockResolvedValue({
         data: { organizations: [] },
         error: null,
         status: 200,
       });
-      
+
       vi.mocked(apiLib.organizationsApi.updateMemberRole).mockResolvedValue({
         data: { member: mockMember },
         error: null,
@@ -408,9 +420,13 @@ describe('useOrganization', () => {
 
       await act(async () => {
         const member = await result.current.updateMemberRole('1', 'user-1', 'editor');
-        
+
         expect(member).toEqual(mockMember);
-        expect(apiLib.organizationsApi.updateMemberRole).toHaveBeenCalledWith('1', 'user-1', 'editor');
+        expect(apiLib.organizationsApi.updateMemberRole).toHaveBeenCalledWith(
+          '1',
+          'user-1',
+          'editor'
+        );
       });
     });
 
@@ -420,7 +436,7 @@ describe('useOrganization', () => {
         error: null,
         status: 200,
       });
-      
+
       vi.mocked(apiLib.organizationsApi.removeMember).mockResolvedValue({
         data: { success: true },
         error: null,
@@ -435,7 +451,7 @@ describe('useOrganization', () => {
 
       await act(async () => {
         const removed = await result.current.removeMember('1', 'user-1');
-        
+
         expect(removed).toBe(true);
         expect(apiLib.organizationsApi.removeMember).toHaveBeenCalledWith('1', 'user-1');
       });

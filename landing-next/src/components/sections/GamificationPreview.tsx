@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useState } from 'react';
 import { useLandingMetrics } from '@/hooks/useLandingMetrics';
@@ -6,7 +6,7 @@ import { Leaf, Zap, Flame, TrendingUp, Award } from 'lucide-react';
 
 /**
  * GamificationPreview Section
- * 
+ *
  * Muestra una vista previa interactiva del sistema de gamificación:
  * - Sistema de XP y niveles
  * - Streaks de hábitos
@@ -21,8 +21,8 @@ export function GamificationPreview() {
 
   // Simular completar un hábito
   const handleCompleteHabit = () => {
-    setSimulatedXP(prev => prev + 50);
-    setSimulatedStreak(prev => prev + 1);
+    setSimulatedXP((prev) => prev + 50);
+    setSimulatedStreak((prev) => prev + 1);
   };
 
   // Calcular nivel basado en XP simulado
@@ -33,20 +33,22 @@ export function GamificationPreview() {
   const currentLevel = calculateLevel(simulatedXP + (gamification?.current_xp || 0));
   const totalXP = simulatedXP + (gamification?.current_xp || 0);
   const xpToNextLevel = Math.pow(currentLevel + 1, 2) * 100 - totalXP;
-  const progressPercentage = ((totalXP - Math.pow(currentLevel, 2) * 100) / (Math.pow(currentLevel + 1, 2) * 100 - Math.pow(currentLevel, 2) * 100)) * 100;
+  const progressPercentage =
+    ((totalXP - Math.pow(currentLevel, 2) * 100) /
+      (Math.pow(currentLevel + 1, 2) * 100 - Math.pow(currentLevel, 2) * 100)) *
+    100;
 
   return (
     <section id="brotes" className="bg-[#0D1117] border-t border-white/5">
       <div className="max-w-5xl mx-auto px-5 py-16 sm:py-20">
-
         {/* Header */}
         <div className="text-center mb-12">
           <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
             Tu progreso se convierte en <span className="text-[#10B981]">recompensas reales</span>
           </h2>
           <p className="text-lg text-white/60 max-w-2xl mx-auto">
-            Cada hábito completado suma XP, desbloquea niveles y genera impacto medible. 
-            Prueba el sistema antes de empezar.
+            Cada hábito completado suma XP, desbloquea niveles y genera impacto medible. Prueba el
+            sistema antes de empezar.
           </p>
         </div>
 
@@ -84,7 +86,9 @@ export function GamificationPreview() {
                 </div>
                 <div className="text-right">
                   <div className="text-sm text-white/40 mb-1">XP total</div>
-                  <div className="text-2xl font-bold text-[#10B981]">{totalXP.toLocaleString()} XP</div>
+                  <div className="text-2xl font-bold text-[#10B981]">
+                    {totalXP.toLocaleString()} XP
+                  </div>
                 </div>
               </div>
 
@@ -101,14 +105,18 @@ export function GamificationPreview() {
                   />
                 </div>
                 <div className="text-xs text-white/30 mt-2">
-                  {xpToNextLevel > 0 ? `${xpToNextLevel.toLocaleString()} XP para el siguiente nivel` : '¡Nivel completado!'}
+                  {xpToNextLevel > 0
+                    ? `${xpToNextLevel.toLocaleString()} XP para el siguiente nivel`
+                    : '¡Nivel completado!'}
                 </div>
               </div>
 
               {/* XP Breakdown */}
               <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10">
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-white mb-1">{gamification ? gamification.current_xp : '—'}</div>
+                  <div className="text-2xl font-bold text-white mb-1">
+                    {gamification ? gamification.current_xp : '—'}
+                  </div>
                   <div className="text-xs text-white/40">XP base</div>
                 </div>
                 <div className="text-center">
@@ -141,7 +149,9 @@ export function GamificationPreview() {
                 <div className="text-right">
                   <div className="text-sm text-white/40">Hábitos hoy</div>
                   <div className="text-2xl font-bold text-[#10B981]">
-                    {gamification ? gamification.habits_completed_today + Math.floor(simulatedXP / 50) : '—'}
+                    {gamification
+                      ? gamification.habits_completed_today + Math.floor(simulatedXP / 50)
+                      : '—'}
                   </div>
                 </div>
               </div>
@@ -152,7 +162,7 @@ export function GamificationPreview() {
                 <p className="text-sm text-white/60 mb-6">
                   Completa un hábito simulado para ver cómo funciona el sistema de recompensas
                 </p>
-                
+
                 <div className="space-y-4">
                   {[
                     { name: 'Lectura matutina', xp: 50, icon: '📚' },
@@ -229,16 +239,22 @@ export function GamificationPreview() {
                     <select className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white">
                       <option value="2">2 personas</option>
                       <option value="3">3 personas</option>
-                      <option value="4" selected>4 personas</option>
+                      <option value="4" selected>
+                        4 personas
+                      </option>
                       <option value="5">5 personas</option>
                       <option value="6">6+ personas</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm text-white/40 mb-2 block">Horas de pantalla/día por persona</label>
+                    <label className="text-sm text-white/40 mb-2 block">
+                      Horas de pantalla/día por persona
+                    </label>
                     <select className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white">
                       <option value="1">1 hora</option>
-                      <option value="2" selected>2 horas</option>
+                      <option value="2" selected>
+                        2 horas
+                      </option>
                       <option value="3">3 horas</option>
                       <option value="4">4 horas</option>
                       <option value="5">5+ horas</option>
@@ -266,7 +282,6 @@ export function GamificationPreview() {
             <span>ByeBut Engine — Medición de impacto ambiental y bienestar en tiempo real</span>
           </div>
         </div>
-
       </div>
     </section>
   );

@@ -61,7 +61,7 @@ router.post('/activate', async (req: Request, res: Response) => {
     logger.error('[ByBotBot] Error activando agente', { error: error.message });
     res.status(500).json({
       error: 'Failed to activate agent',
-      message: error.message
+      message: error.message,
     });
   }
 });
@@ -85,7 +85,7 @@ router.post('/deactivate', async (req: Request, res: Response) => {
     logger.error('[ByBotBot] Error desactivando agente', { error: error.message });
     res.status(500).json({
       error: 'Failed to deactivate agent',
-      message: error.message
+      message: error.message,
     });
   }
 });
@@ -96,17 +96,16 @@ router.post('/deactivate', async (req: Request, res: Response) => {
  */
 router.get('/status', async (req: Request, res: Response) => {
   try {
-    const response = await axios.get(
-      `${RUST_SIDECAR_URL}/api/v1/bybotbot/status`,
-      { timeout: 5000 }
-    );
+    const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/bybotbot/status`, {
+      timeout: 5000,
+    });
 
     res.json(response.data);
   } catch (error: any) {
     logger.error('[ByBotBot] Error obteniendo estado', { error: error.message });
     res.status(500).json({
       error: 'Failed to get agent status',
-      message: error.message
+      message: error.message,
     });
   }
 });
@@ -119,18 +118,16 @@ router.post('/tasks', async (req: Request, res: Response) => {
   try {
     logger.info('[ByBotBot] Creando tarea', { title: req.body.title });
 
-    const response = await axios.post(
-      `${RUST_SIDECAR_URL}/api/v1/bybotbot/tasks`,
-      req.body,
-      { timeout: 10000 }
-    );
+    const response = await axios.post(`${RUST_SIDECAR_URL}/api/v1/bybotbot/tasks`, req.body, {
+      timeout: 10000,
+    });
 
     res.status(201).json(response.data);
   } catch (error: any) {
     logger.error('[ByBotBot] Error creando tarea', { error: error.message });
     res.status(500).json({
       error: 'Failed to create task',
-      message: error.message
+      message: error.message,
     });
   }
 });
@@ -141,17 +138,16 @@ router.post('/tasks', async (req: Request, res: Response) => {
  */
 router.get('/tasks', async (req: Request, res: Response) => {
   try {
-    const response = await axios.get(
-      `${RUST_SIDECAR_URL}/api/v1/bybotbot/tasks`,
-      { timeout: 10000 }
-    );
+    const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/bybotbot/tasks`, {
+      timeout: 10000,
+    });
 
     res.json(response.data);
   } catch (error: any) {
     logger.error('[ByBotBot] Error listando tareas', { error: error.message });
     res.status(500).json({
       error: 'Failed to list tasks',
-      message: error.message
+      message: error.message,
     });
   }
 });
@@ -164,17 +160,16 @@ router.get('/tasks/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const response = await axios.get(
-      `${RUST_SIDECAR_URL}/api/v1/bybotbot/tasks/${id}`,
-      { timeout: 10000 }
-    );
+    const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/bybotbot/tasks/${id}`, {
+      timeout: 10000,
+    });
 
     res.json(response.data);
   } catch (error: any) {
     logger.error('[ByBotBot] Error obteniendo tarea', { error: error.message });
     res.status(500).json({
       error: 'Failed to get task',
-      message: error.message
+      message: error.message,
     });
   }
 });
@@ -200,7 +195,7 @@ router.post('/tasks/:id/approve', async (req: Request, res: Response) => {
     logger.error('[ByBotBot] Error aprobando tarea', { error: error.message });
     res.status(500).json({
       error: 'Failed to approve task',
-      message: error.message
+      message: error.message,
     });
   }
 });
@@ -226,7 +221,7 @@ router.post('/tasks/:id/cancel', async (req: Request, res: Response) => {
     logger.error('[ByBotBot] Error cancelando tarea', { error: error.message });
     res.status(500).json({
       error: 'Failed to cancel task',
-      message: error.message
+      message: error.message,
     });
   }
 });
@@ -239,17 +234,16 @@ router.get('/memory', async (req: Request, res: Response) => {
   try {
     const limit = parseInt(req.query.limit as string) || 50;
 
-    const response = await axios.get(
-      `${RUST_SIDECAR_URL}/api/v1/bybotbot/memory?limit=${limit}`,
-      { timeout: 10000 }
-    );
+    const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/bybotbot/memory?limit=${limit}`, {
+      timeout: 10000,
+    });
 
     res.json(response.data);
   } catch (error: any) {
     logger.error('[ByBotBot] Error obteniendo memoria', { error: error.message });
     res.status(500).json({
       error: 'Failed to get memory',
-      message: error.message
+      message: error.message,
     });
   }
 });
@@ -277,7 +271,7 @@ router.get('/memory/search', async (req: Request, res: Response) => {
     logger.error('[ByBotBot] Error buscando en memoria', { error: error.message });
     res.status(500).json({
       error: 'Failed to search memory',
-      message: error.message
+      message: error.message,
     });
   }
 });
@@ -288,17 +282,16 @@ router.get('/memory/search', async (req: Request, res: Response) => {
  */
 router.get('/stats', async (req: Request, res: Response) => {
   try {
-    const response = await axios.get(
-      `${RUST_SIDECAR_URL}/api/v1/bybotbot/stats`,
-      { timeout: 10000 }
-    );
+    const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/bybotbot/stats`, {
+      timeout: 10000,
+    });
 
     res.json(response.data);
   } catch (error: any) {
     logger.error('[ByBotBot] Error obteniendo estadísticas', { error: error.message });
     res.status(500).json({
       error: 'Failed to get stats',
-      message: error.message
+      message: error.message,
     });
   }
 });
@@ -322,7 +315,7 @@ router.post('/execute-next', async (req: Request, res: Response) => {
     logger.error('[ByBotBot] Error ejecutando tarea', { error: error.message });
     res.status(500).json({
       error: 'Failed to execute task',
-      message: error.message
+      message: error.message,
     });
   }
 });

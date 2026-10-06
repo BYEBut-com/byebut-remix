@@ -6,7 +6,7 @@
  *
  * Authentication: API Key (X-API-Key header)
  * Rate Limiting: Per organization
- * 
+ *
  * Endpoints:
  *   GET  /api/public/v1/branding              - Get organization branding
  *   GET  /api/public/v1/devices              - List devices
@@ -44,7 +44,7 @@ async function requireApiKey(req, res, next) {
   }
 
   const validation = await validateApiKey(apiKey);
-  
+
   if (!validation.valid) {
     res.status(401).json({
       error: 'INVALID_API_KEY',
@@ -365,10 +365,7 @@ router.get('/schedules', async (req, res) => {
     const organizationId = req.organizationId;
     const { deviceId } = req.query;
 
-    let query = supabaseAdmin
-      .from('schedules')
-      .select('*')
-      .eq('organization_id', organizationId);
+    let query = supabaseAdmin.from('schedules').select('*').eq('organization_id', organizationId);
 
     if (deviceId) {
       query = query.eq('device_id', deviceId);

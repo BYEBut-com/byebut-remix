@@ -46,7 +46,9 @@ router.get(
         .single();
 
       if (!device) {
-        return res.status(404).json({ error: 'DEVICE_NOT_FOUND', message: 'Device not found or not owned by user' });
+        return res
+          .status(404)
+          .json({ error: 'DEVICE_NOT_FOUND', message: 'Device not found or not owned by user' });
       }
 
       const { data: rules, error } = await supabaseAdmin
@@ -76,7 +78,17 @@ router.post(
   '/',
   validateBody([
     rules.string('child_device_id', true, 1, 255),
-    rules.enum('rule_type', ['screen_time_limit', 'app_category_block', 'website_filter', 'time_based_restriction', 'content_filtering'], true),
+    rules.enum(
+      'rule_type',
+      [
+        'screen_time_limit',
+        'app_category_block',
+        'website_filter',
+        'time_based_restriction',
+        'content_filtering',
+      ],
+      true
+    ),
     rules.number('priority', false, 1, 100),
   ]),
   asyncHandler(async (req: Request, res: Response) => {
@@ -93,7 +105,9 @@ router.post(
         .single();
 
       if (!device) {
-        return res.status(404).json({ error: 'DEVICE_NOT_FOUND', message: 'Device not found or not owned by user' });
+        return res
+          .status(404)
+          .json({ error: 'DEVICE_NOT_FOUND', message: 'Device not found or not owned by user' });
       }
 
       const { data: rule, error } = await supabaseAdmin
@@ -104,10 +118,18 @@ router.post(
           rule_config: rule_config || {},
           priority: priority || 50,
           schedule: schedule || {
-            days_of_week: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
+            days_of_week: [
+              'monday',
+              'tuesday',
+              'wednesday',
+              'thursday',
+              'friday',
+              'saturday',
+              'sunday',
+            ],
             start_time: '00:00',
             end_time: '23:59',
-            timezone: 'America/Montevideo'
+            timezone: 'America/Montevideo',
           },
           exceptions: exceptions || [],
           is_active: true,
@@ -260,10 +282,7 @@ router.delete(
         return res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied' });
       }
 
-      const { error } = await supabaseAdmin
-        .from('device_rules')
-        .delete()
-        .eq('id', id);
+      const { error } = await supabaseAdmin.from('device_rules').delete().eq('id', id);
 
       if (error) {
         return res.status(400).json({ error: 'DELETE_FAILED', message: error.message });
@@ -395,7 +414,9 @@ router.post(
         rule,
       });
     } catch (error) {
-      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to deactivate device rule' });
+      res
+        .status(500)
+        .json({ error: 'INTERNAL_ERROR', message: 'Failed to deactivate device rule' });
     }
   })
 );

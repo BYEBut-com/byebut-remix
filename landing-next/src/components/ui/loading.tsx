@@ -22,9 +22,5 @@ export function Loading({ size = 'md', text }: LoadingProps) {
 }
 
 export function SuspenseLoading({ children }: { children: React.ReactNode }) {
-  return (
-    <Suspense fallback={<Loading text="Cargando..." />}>
-      {children}
-    </Suspense>
-  );
+  return <Suspense fallback={<Loading text="Cargando..." />}>{children}</Suspense>;
 }

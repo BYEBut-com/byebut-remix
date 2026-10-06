@@ -98,11 +98,7 @@ router.post(
     const id = String(req.params.id);
     const { command, payload } = req.body;
 
-    const result = await smartTvService.dispatchTvCommand(
-      id,
-      command as any,
-      payload || {}
-    );
+    const result = await smartTvService.dispatchTvCommand(id, command as any, payload || {});
 
     res.status(200).json({
       success: true,

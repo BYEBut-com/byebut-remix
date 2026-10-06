@@ -115,7 +115,7 @@ export default function DeviceDetailPage() {
       console.log('[DeviceDetailPage] Polling device data from REST API');
       const response = await fetch(`${backendUrl}/api/v1/devices/${deviceId}`, {
         headers: {
-          'Authorization': `Bearer ${session.access_token}`,
+          Authorization: `Bearer ${session.access_token}`,
         },
       });
 
@@ -135,13 +135,16 @@ export default function DeviceDetailPage() {
           app_usage: device.metadata.app_usage || {},
           last_updated: device.metadata.last_updated || new Date().toISOString(),
         };
-        
+
         console.log('[DeviceDetailPage] Updating metrics from REST API:', polledMetrics);
         setMetrics(polledMetrics);
-        
+
         // Also extract last_sentiment if available
         if (device.metadata.last_sentiment) {
-          console.log('[DeviceDetailPage] Updating sentiment from REST API:', device.metadata.last_sentiment);
+          console.log(
+            '[DeviceDetailPage] Updating sentiment from REST API:',
+            device.metadata.last_sentiment
+          );
           setLastSentiment(device.metadata.last_sentiment);
         }
       }
@@ -280,7 +283,14 @@ export default function DeviceDetailPage() {
 
     // WebSocket reconnecting - do nothing (automatic reconnection in progress)
     // The hook handles reconnection logic
-  }, [status, reconnectAttempts, startPolling, stopPolling, startBackgroundReconnection, stopBackgroundReconnection]);
+  }, [
+    status,
+    reconnectAttempts,
+    startPolling,
+    stopPolling,
+    startBackgroundReconnection,
+    stopBackgroundReconnection,
+  ]);
 
   /**
    * Cleanup: Stop all timers on unmount
@@ -310,7 +320,9 @@ export default function DeviceDetailPage() {
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
           <p className="text-slate-600 mb-4">Debes iniciar sesión para ver dispositivos</p>
-          <a href="/auth" className="text-emerald-600 hover:underline">Ir a autenticación</a>
+          <a href="/auth" className="text-emerald-600 hover:underline">
+            Ir a autenticación
+          </a>
         </div>
       </div>
     );
@@ -322,9 +334,7 @@ export default function DeviceDetailPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Dispositivo {deviceId}</h1>
-          <p className="text-gray-500 mt-2">
-            Monitoreo en tiempo real
-          </p>
+          <p className="text-gray-500 mt-2">Monitoreo en tiempo real</p>
         </div>
 
         {/* Connection status indicator */}
@@ -362,14 +372,22 @@ export default function DeviceDetailPage() {
           <div className="flex items-start gap-3">
             <div className="text-orange-600 mt-0.5">
               <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                />
               </svg>
             </div>
             <div className="flex-1">
-              <h3 className="text-sm font-medium text-orange-800">Modo sin conexión — datos se actualizan cada 30s</h3>
+              <h3 className="text-sm font-medium text-orange-800">
+                Modo sin conexión — datos se actualizan cada 30s
+              </h3>
               <p className="text-sm text-orange-700 mt-1">
-                La conexión en tiempo real no está disponible. Los datos se actualizan automáticamente cada 30 segundos desde el servidor.
-                Estamos intentando reconectar en segundo plano.
+                La conexión en tiempo real no está disponible. Los datos se actualizan
+                automáticamente cada 30 segundos desde el servidor. Estamos intentando reconectar en
+                segundo plano.
               </p>
             </div>
           </div>
@@ -387,12 +405,14 @@ export default function DeviceDetailPage() {
                 <div className="flex-1">
                   {/* Sentiment badge */}
                   <div className="flex items-center gap-3 mb-4">
-                    <div className={`
+                    <div
+                      className={`
                       px-4 py-2 rounded-full font-semibold text-white
                       ${lastSentiment.sentiment === 'positive' ? 'bg-green-500' : ''}
                       ${lastSentiment.sentiment === 'neutral' ? 'bg-blue-500' : ''}
                       ${lastSentiment.sentiment === 'negative' ? 'bg-red-500' : ''}
-                    `}>
+                    `}
+                    >
                       {lastSentiment.sentiment === 'positive' && '😊 Positivo'}
                       {lastSentiment.sentiment === 'neutral' && '😐 Neutral'}
                       {lastSentiment.sentiment === 'negative' && '😞 Negativo'}
@@ -401,17 +421,20 @@ export default function DeviceDetailPage() {
                       <p className="text-sm font-medium text-gray-700">
                         Confianza: {(lastSentiment.confidence * 100).toFixed(0)}%
                       </p>
-                      <p className={`text-xs font-medium ${lastSentiment.child_safe ? 'text-green-600' : 'text-red-600'}`}>
+                      <p
+                        className={`text-xs font-medium ${lastSentiment.child_safe ? 'text-green-600' : 'text-red-600'}`}
+                      >
                         {lastSentiment.child_safe ? '✓ Seguro para menores' : '⚠ Revisar contenido'}
                       </p>
                     </div>
                   </div>
-                  
+
                   {/* Activity context */}
                   {(lastSentiment.activity || lastSentiment.summary) && (
                     <div className="bg-gray-50 rounded p-3 text-sm">
                       <p className="text-gray-600">
-                        <span className="font-medium">Actividad:</span> {lastSentiment.activity || 'desconocida'}
+                        <span className="font-medium">Actividad:</span>{' '}
+                        {lastSentiment.activity || 'desconocida'}
                       </p>
                       {lastSentiment.summary && (
                         <p className="text-gray-600 mt-1">
@@ -420,16 +443,17 @@ export default function DeviceDetailPage() {
                       )}
                     </div>
                   )}
-                  
+
                   {/* Timestamp */}
                   <p className="text-xs text-gray-500 mt-3">
-                    Última actualización: {new Date(lastSentiment.timestamp).toLocaleTimeString('es-AR')}
+                    Última actualización:{' '}
+                    {new Date(lastSentiment.timestamp).toLocaleTimeString('es-AR')}
                   </p>
                 </div>
               </div>
             </div>
           )}
-          
+
           {/* Screen time card */}
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <h2 className="text-lg font-semibold mb-4">Tiempo de pantalla</h2>
@@ -460,18 +484,25 @@ export default function DeviceDetailPage() {
       ) : (
         <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
           <div className="text-gray-400 mb-4">
-            <svg className="h-16 w-16 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            <svg
+              className="h-16 w-16 mx-auto"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+              />
             </svg>
           </div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
-            Esperando datos
-          </h3>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">Esperando datos</h3>
           <p className="text-gray-500">
-            {isPollingMode 
+            {isPollingMode
               ? 'Los datos se actualizarán automáticamente cuando el dispositivo envíe telemetría (polling cada 30s)'
-              : 'Los datos se actualizarán en tiempo real cuando el dispositivo envíe telemetría'
-            }
+              : 'Los datos se actualizarán en tiempo real cuando el dispositivo envíe telemetría'}
           </p>
         </div>
       )}
@@ -482,7 +513,12 @@ export default function DeviceDetailPage() {
           <div className="flex items-start gap-3">
             <div className="text-yellow-600 mt-0.5">
               <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                />
               </svg>
             </div>
             <div>

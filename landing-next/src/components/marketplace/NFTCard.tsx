@@ -73,7 +73,7 @@ export function NFTCard({ nft, action, onBuy, disabled = false, className }: NFT
       className={cn(
         'relative flex flex-col rounded-lg border bg-card text-card-foreground shadow-sm overflow-hidden',
         RARITY_BORDER_CLASSES[nft.rarity],
-        className,
+        className
       )}
       aria-label={`NFT: ${nft.name}`}
     >
@@ -116,7 +116,7 @@ export function NFTCard({ nft, action, onBuy, disabled = false, className }: NFT
           <span
             className={cn(
               'inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold',
-              RARITY_BADGE_CLASSES[nft.rarity],
+              RARITY_BADGE_CLASSES[nft.rarity]
             )}
           >
             {rarityLabel}

@@ -30,14 +30,15 @@ export default async function QrRouterPage({ params }: Props) {
           <div className="inline-block px-4 py-1.5 rounded-full bg-[#00e599]/15 border border-[#00e599]/40 text-[#00e599] text-xs font-black tracking-wider uppercase mb-6">
             ★ MODO PRO ACTIVADO ★
           </div>
-          
+
           <div className="text-6xl mb-4 animate-bounce">😎🎮</div>
-          
+
           <h1 className="text-3xl font-black tracking-tight mb-2 text-white">
             ¡Level Up tu Tiempo!
           </h1>
           <p className="text-sm text-[#94a3b8] mb-6">
-            Scanneaste el sticker oficial de ByeBut. En este modo jugás a tope, cuidás tus ojos y no regalás tus horas al scroll infinito.
+            Scanneaste el sticker oficial de ByeBut. En este modo jugás a tope, cuidás tus ojos y no
+            regalás tus horas al scroll infinito.
           </p>
 
           <div className="bg-[#081524] rounded-2xl p-5 border border-slate-800 text-left mb-6 space-y-3">
@@ -49,7 +50,8 @@ export default async function QrRouterPage({ params }: Props) {
               <div className="bg-gradient-to-r from-[#1b859d] to-[#00e599] h-full w-4/5 rounded-full"></div>
             </div>
             <p className="text-xs text-slate-300">
-              💡 <strong>Misión del día:</strong> Jugá 1 hora intensa a tu juego favorito y después 30 min de descanso activo (caminar, mate con la familia o leer).
+              💡 <strong>Misión del día:</strong> Jugá 1 hora intensa a tu juego favorito y después
+              30 min de descanso activo (caminar, mate con la familia o leer).
             </p>
           </div>
 
@@ -71,14 +73,15 @@ export default async function QrRouterPage({ params }: Props) {
           <div className="inline-block px-4 py-1.5 rounded-full bg-[#38bdf8]/15 border border-[#38bdf8]/40 text-[#38bdf8] text-xs font-black tracking-wider uppercase mb-6">
             🛡️ ESPACIO PROTEGIDO
           </div>
-          
+
           <div className="text-6xl mb-4">🤝🔒</div>
-          
+
           <h1 className="text-2xl font-black tracking-tight mb-2 text-white">
             Pacto Digital Familiar
           </h1>
           <p className="text-sm text-slate-300 mb-6">
-            Este equipo cuenta con ByeBut <strong>LocalFirst</strong>. Los datos de uso viven en tu dispositivo y nunca se suben a servidores en la nube.
+            Este equipo cuenta con ByeBut <strong>LocalFirst</strong>. Los datos de uso viven en tu
+            dispositivo y nunca se suben a servidores en la nube.
           </p>
 
           <div className="bg-[#051620] rounded-2xl p-5 border border-slate-800 text-left mb-6 space-y-3">
@@ -108,7 +111,7 @@ export default async function QrRouterPage({ params }: Props) {
           <div className="inline-block px-4 py-1.5 rounded-full bg-[#ff8a00]/15 border border-[#ff8a00]/40 text-[#ff8a00] text-xs font-black tracking-wider uppercase mb-6">
             ✨ ACTIVACIÓN EXPRESS
           </div>
-          
+
           <h1 className="text-2xl font-black tracking-tight mb-2 text-white">
             ¡Hola Familia, Bienvenidos!
           </h1>
@@ -118,15 +121,23 @@ export default async function QrRouterPage({ params }: Props) {
 
           <div className="space-y-3 text-left mb-6">
             <div className="flex items-center gap-3 bg-[#081320] p-3.5 rounded-xl border border-slate-800">
-              <span className="w-7 h-7 rounded-full bg-[#ff8a00] flex items-center justify-center text-xs font-black">1</span>
+              <span className="w-7 h-7 rounded-full bg-[#ff8a00] flex items-center justify-center text-xs font-black">
+                1
+              </span>
               <span className="text-xs text-slate-200">Creá tu cuenta de padre en 1 minuto.</span>
             </div>
             <div className="flex items-center gap-3 bg-[#081320] p-3.5 rounded-xl border border-slate-800">
-              <span className="w-7 h-7 rounded-full bg-[#1b859d] flex items-center justify-center text-xs font-black">2</span>
-              <span className="text-xs text-slate-200">Instalá el agente en la compu o tablet.</span>
+              <span className="w-7 h-7 rounded-full bg-[#1b859d] flex items-center justify-center text-xs font-black">
+                2
+              </span>
+              <span className="text-xs text-slate-200">
+                Instalá el agente en la compu o tablet.
+              </span>
             </div>
             <div className="flex items-center gap-3 bg-[#081320] p-3.5 rounded-xl border border-slate-800">
-              <span className="w-7 h-7 rounded-full bg-[#00e599] text-black flex items-center justify-center text-xs font-black">3</span>
+              <span className="w-7 h-7 rounded-full bg-[#00e599] text-black flex items-center justify-center text-xs font-black">
+                3
+              </span>
               <span className="text-xs text-slate-200">¡Listo! Datos seguros y paz mental.</span>
             </div>
           </div>
@@ -149,14 +160,15 @@ export default async function QrRouterPage({ params }: Props) {
           <div className="inline-block px-4 py-1.5 rounded-full bg-[#00e599]/15 border border-[#00e599]/40 text-[#00e599] text-xs font-black tracking-wider uppercase mb-6">
             🌱 HUELLA DE CARBONO • BYEBUT ECO
           </div>
-          
+
           <div className="text-6xl mb-4">🌍⚡</div>
-          
+
           <h1 className="text-2xl font-black tracking-tight mb-2 text-white">
             Menos Watts, Más Planeta
           </h1>
           <p className="text-sm text-slate-300 mb-6">
-            ¡Felicitaciones! Al apagar pantallas y jugar en la vida real, tu familia reduce emisiones de CO₂ Scope 2 y Scope 3.
+            ¡Felicitaciones! Al apagar pantallas y jugar en la vida real, tu familia reduce
+            emisiones de CO₂ Scope 2 y Scope 3.
           </p>
 
           <div className="bg-[#03150e] rounded-2xl p-5 border border-emerald-900/60 text-left mb-6 space-y-3">
@@ -197,14 +209,15 @@ export default async function QrRouterPage({ params }: Props) {
         <div className="inline-block px-4 py-1.5 rounded-full bg-[#f59e0b]/15 border border-[#f59e0b]/40 text-[#f59e0b] text-xs font-black tracking-wider uppercase mb-6">
           🏠 ZONA DE CONVIVENCIA
         </div>
-        
+
         <div className="text-6xl mb-4 animate-pulse">🌙⏳</div>
-        
+
         <h1 className="text-2xl font-black tracking-tight mb-2 text-white">
           Menos Pantalla, Más Sobremesa
         </h1>
         <p className="text-sm text-slate-300 mb-6">
-          Activaste la zona libre de pantallas. Momento de mirarnos a los ojos, compartir una cena o jugar a algo juntos.
+          Activaste la zona libre de pantallas. Momento de mirarnos a los ojos, compartir una cena o
+          jugar a algo juntos.
         </p>
 
         <div className="bg-[#100720] rounded-2xl p-6 border border-purple-900/50 text-center mb-6">

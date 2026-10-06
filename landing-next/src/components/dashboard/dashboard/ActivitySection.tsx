@@ -2,7 +2,7 @@
 
 /**
  * ActivitySection — Registro de Actividad y Bienestar
- * 
+ *
  * Timeline inspirador y accesible sin tecnicismos invasivos.
  */
 
@@ -43,9 +43,7 @@ export default function ActivitySection({
             <Activity className="w-5 h-5 text-blue-400" />
             {term.activityTitle}
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Registro de momentos y hábitos saludables
-          </p>
+          <p className="text-xs text-slate-400 mt-0.5">Registro de momentos y hábitos saludables</p>
         </div>
         {onRefresh && (
           <button
@@ -63,9 +61,7 @@ export default function ActivitySection({
           <div className="w-12 h-12 rounded-2xl bg-slate-800/60 flex items-center justify-center mx-auto mb-3 text-slate-400">
             <Sparkles className="w-6 h-6 text-amber-400/60" />
           </div>
-          <p className="text-slate-300 font-medium text-sm">
-            Todo en orden por ahora
-          </p>
+          <p className="text-slate-300 font-medium text-sm">Todo en orden por ahora</p>
           <p className="text-xs text-slate-500 mt-1">
             Los eventos y recomendaciones de bienestar aparecerán aquí
           </p>
@@ -89,9 +85,7 @@ export default function ActivitySection({
               <div className="text-base font-bold text-white">
                 {latestDecision?.was_executed ? 1 : 0}
               </div>
-              <div className="text-[11px] text-slate-400">
-                Completados
-              </div>
+              <div className="text-[11px] text-slate-400">Completados</div>
             </div>
           </div>
 
@@ -103,9 +97,7 @@ export default function ActivitySection({
               <div className="text-base font-bold text-white">
                 {latestDecision?.pending_approval ? 1 : 0}
               </div>
-              <div className="text-[11px] text-slate-400">
-                Por revisar
-              </div>
+              <div className="text-[11px] text-slate-400">Por revisar</div>
             </div>
           </div>
 
@@ -117,9 +109,7 @@ export default function ActivitySection({
               <div className="text-base font-bold text-white">
                 {latestDecision?.confidence ? Math.round(latestDecision.confidence * 100) : 95}%
               </div>
-              <div className="text-[11px] text-slate-400">
-                Precisión
-              </div>
+              <div className="text-[11px] text-slate-400">Precisión</div>
             </div>
           </div>
         </div>

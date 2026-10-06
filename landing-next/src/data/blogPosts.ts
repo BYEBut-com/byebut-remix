@@ -12,7 +12,8 @@ export interface BlogPost {
   slug: string;
   title: string;
   excerpt: string;
-  category: 'Control Parental' | 'Bienestar Digital' | 'Seguridad' | 'Familia' | 'Inteligencia Artificial';
+  category:
+    'Control Parental' | 'Bienestar Digital' | 'Seguridad' | 'Familia' | 'Inteligencia Artificial';
   categoryColor: {
     bg: string;
     text: string;
@@ -52,7 +53,8 @@ export const BLOG_AUTHORS: Record<string, Author> = {
   diego: {
     name: 'Dr. Diego Morales',
     role: 'Especialista en Ciberseguridad & Arquitectura Local-First',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    avatar:
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     bio: 'Investigador en privacidad de datos infantil y sistemas criptográficos distribuidos con más de 12 años de trayectoria.',
     twitter: 'https://twitter.com/byebut',
     linkedin: 'https://linkedin.com/company/byebut',
@@ -60,7 +62,8 @@ export const BLOG_AUTHORS: Record<string, Author> = {
   valeria: {
     name: 'Lic. Valeria Benítez',
     role: 'Psicóloga Infantil & Consultora de Bienestar Digital',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
+    avatar:
+      'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
     bio: 'Especialista en desarrollo cognitivo infantil, mediación de pantallas y dinámicas familiares en la era digital.',
     twitter: 'https://twitter.com/byebut',
     linkedin: 'https://linkedin.com/company/byebut',
@@ -68,7 +71,8 @@ export const BLOG_AUTHORS: Record<string, Author> = {
   martin: {
     name: 'Martín Soria',
     role: 'Lead AI Engineer en ByeBut',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+    avatar:
+      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     bio: 'Ingeniero de software especializado en modelos de lenguaje ligeros on-device y sistemas embebidos de alto rendimiento.',
     twitter: 'https://twitter.com/byebut',
     linkedin: 'https://linkedin.com/company/byebut',
@@ -80,7 +84,8 @@ export const BLOG_POSTS: BlogPost[] = [
     id: '1',
     slug: 'por-que-elegimos-local-first-para-byebut',
     title: 'Por Qué Elegimos una Arquitectura Local-First para Proteger a tu Familia',
-    excerpt: 'Descubre por qué procesar los datos directamente en el dispositivo (sin enviarlos a la nube) es la única manera éticamente responsable de proteger la privacidad de los menores.',
+    excerpt:
+      'Descubre por qué procesar los datos directamente en el dispositivo (sin enviarlos a la nube) es la única manera éticamente responsable de proteger la privacidad de los menores.',
     category: 'Seguridad',
     categoryColor: {
       bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
@@ -146,15 +151,23 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     seo: {
       metaTitle: 'Por Qué Elegimos Local-First para ByeBut | Blog de Seguridad Digital',
-      metaDescription: 'Análisis profundo sobre la arquitectura Local-First de ByeBut: cómo protegemos a los menores con IA on-device sin almacenar datos en la nube.',
-      keywords: ['local first', 'control parental seguro', 'privacidad infantil', 'ciberseguridad familiar', 'byebut blog'],
+      metaDescription:
+        'Análisis profundo sobre la arquitectura Local-First de ByeBut: cómo protegemos a los menores con IA on-device sin almacenar datos en la nube.',
+      keywords: [
+        'local first',
+        'control parental seguro',
+        'privacidad infantil',
+        'ciberseguridad familiar',
+        'byebut blog',
+      ],
     },
   },
   {
     id: '2',
     slug: '5-estrategias-para-conversaciones-saludables-sobre-pantallas',
     title: '5 Estrategias para Conversaciones Saludables sobre Pantallas sin Conflictos',
-    excerpt: 'Una guía práctica basada en psicología del desarrollo para acordar límites de tiempo digital en familia desde la empatía y la colaboración.',
+    excerpt:
+      'Una guía práctica basada en psicología del desarrollo para acordar límites de tiempo digital en familia desde la empatía y la colaboración.',
     category: 'Bienestar Digital',
     categoryColor: {
       bg: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
@@ -214,15 +227,23 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     seo: {
       metaTitle: '5 Estrategias para Conversaciones Saludables sobre Pantallas | ByeBut',
-      metaDescription: 'Aprende a establecer límites de tiempo de pantalla en familia sin peleas. Consejos de psicología infantil y bienestar digital.',
-      keywords: ['bienestar digital', 'limites de pantalla', 'crianza digital', 'control parental positivo', 'familia y tecnologia'],
+      metaDescription:
+        'Aprende a establecer límites de tiempo de pantalla en familia sin peleas. Consejos de psicología infantil y bienestar digital.',
+      keywords: [
+        'bienestar digital',
+        'limites de pantalla',
+        'crianza digital',
+        'control parental positivo',
+        'familia y tecnologia',
+      ],
     },
   },
   {
     id: '3',
     slug: 'como-funciona-la-encriptacion-e2e-en-byebut',
     title: 'Cómo Funciona la Encriptación de Extremo a Extremo en ByeBut',
-    excerpt: 'Una inmersión conceptual en nuestro protocolo de cifrado de cero conocimiento, generación de claves criptográficas y sincronización segura sin servidores intermedios.',
+    excerpt:
+      'Una inmersión conceptual en nuestro protocolo de cifrado de cero conocimiento, generación de claves criptográficas y sincronización segura sin servidores intermedios.',
     category: 'Seguridad',
     categoryColor: {
       bg: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
@@ -276,15 +297,23 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     seo: {
       metaTitle: 'Cómo Funciona la Encriptación E2E en ByeBut | Arquitectura de Seguridad',
-      metaDescription: 'Detalles técnicos sobre el cifrado E2E de cero conocimiento y la protección de datos local en ByeBut. Seguridad total para la familia.',
-      keywords: ['cifrado e2e', 'seguridad digital', 'criptografia infantil', 'arquitectura local-first', 'byebut tech'],
+      metaDescription:
+        'Detalles técnicos sobre el cifrado E2E de cero conocimiento y la protección de datos local en ByeBut. Seguridad total para la familia.',
+      keywords: [
+        'cifrado e2e',
+        'seguridad digital',
+        'criptografia infantil',
+        'arquitectura local-first',
+        'byebut tech',
+      ],
     },
   },
   {
     id: '4',
     slug: 'el-impacto-del-tiempo-de-pantalla-en-el-desarrollo-infantil',
     title: 'El Impacto del Tiempo de Pantalla en el Desarrollo Cognitivo Infantil',
-    excerpt: 'Qué dice la neurociencia actual sobre el efecto de la estimulación digital temprana en la atención, la corteza prefrontal y el descanso profundo.',
+    excerpt:
+      'Qué dice la neurociencia actual sobre el efecto de la estimulación digital temprana en la atención, la corteza prefrontal y el descanso profundo.',
     category: 'Familia',
     categoryColor: {
       bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
@@ -332,15 +361,23 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     seo: {
       metaTitle: 'El Impacto del Tiempo de Pantalla en el Desarrollo Infantil | ByeBut',
-      metaDescription: 'Hallazgos de neurociencia sobre cómo las pantallas afectan la atención, el sueño y el desarrollo cognitivo en niños y jóvenes.',
-      keywords: ['tiempo de pantalla', 'desarrollo infantil', 'neurociencia ninos', 'adiccion a pantallas', 'salud digital'],
+      metaDescription:
+        'Hallazgos de neurociencia sobre cómo las pantallas afectan la atención, el sueño y el desarrollo cognitivo en niños y jóvenes.',
+      keywords: [
+        'tiempo de pantalla',
+        'desarrollo infantil',
+        'neurociencia ninos',
+        'adiccion a pantallas',
+        'salud digital',
+      ],
     },
   },
   {
     id: '5',
     slug: 'ia-on-device-vs-monitoreo-invasivo',
     title: 'IA On-Device vs. Monitoreo Invasivo: La Nueva Frontera de la Seguridad Parental',
-    excerpt: 'Por qué los detectores de anomalías en el borde superan con creces a las herramientas espía tradicionales en precisión, velocidad y ética.',
+    excerpt:
+      'Por qué los detectores de anomalías en el borde superan con creces a las herramientas espía tradicionales en precisión, velocidad y ética.',
     category: 'Inteligencia Artificial',
     categoryColor: {
       bg: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
@@ -388,8 +425,15 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     seo: {
       metaTitle: 'IA On-Device vs. Monitoreo Invasivo | ByeBut Blog',
-      metaDescription: 'Descubre las ventajas éticas y técnicas de la IA On-Device frente al spyware parental tradicional. Seguridad inteligente sin invasión.',
-      keywords: ['ia on device', 'control parental ia', 'seguridad en el borde', 'edge ai', 'proteccion infantil'],
+      metaDescription:
+        'Descubre las ventajas éticas y técnicas de la IA On-Device frente al spyware parental tradicional. Seguridad inteligente sin invasión.',
+      keywords: [
+        'ia on device',
+        'control parental ia',
+        'seguridad en el borde',
+        'edge ai',
+        'proteccion infantil',
+      ],
     },
   },
 ];
@@ -406,7 +450,11 @@ export function getFeaturedBlogPost(): BlogPost {
   return BLOG_POSTS.find((post) => post.featured) || BLOG_POSTS[0];
 }
 
-export function getRelatedBlogPosts(currentSlug: string, category: string, limit: number = 3): BlogPost[] {
+export function getRelatedBlogPosts(
+  currentSlug: string,
+  category: string,
+  limit: number = 3
+): BlogPost[] {
   const sameCategory = BLOG_POSTS.filter(
     (post) => post.slug !== currentSlug && post.category === category
   );

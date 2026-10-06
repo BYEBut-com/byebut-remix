@@ -23,8 +23,8 @@ export function useNFTBalance(overrideAddress?: `0x${string}`): NFTBalanceResult
   const { address, chainId } = useAccount();
   const targetAddress = overrideAddress ?? address;
 
-  const contractAddress = CARBON_NFT_ADDRESS[chainId ?? polygonAmoy.id]
-    ?? CARBON_NFT_ADDRESS[polygonAmoy.id];
+  const contractAddress =
+    CARBON_NFT_ADDRESS[chainId ?? polygonAmoy.id] ?? CARBON_NFT_ADDRESS[polygonAmoy.id];
 
   const deployed = isContractDeployed(contractAddress);
 
@@ -52,8 +52,8 @@ export function useNFTBalance(overrideAddress?: `0x${string}`): NFTBalanceResult
  */
 export function useNFTStats() {
   const { chainId } = useAccount();
-  const contractAddress = CARBON_NFT_ADDRESS[chainId ?? polygonAmoy.id]
-    ?? CARBON_NFT_ADDRESS[polygonAmoy.id];
+  const contractAddress =
+    CARBON_NFT_ADDRESS[chainId ?? polygonAmoy.id] ?? CARBON_NFT_ADDRESS[polygonAmoy.id];
   const deployed = isContractDeployed(contractAddress);
 
   const { data: totalMinted } = useReadContract({

@@ -21,7 +21,10 @@ export default function ErrorAlert({
   onDismiss,
   severity = 'error',
 }: ErrorAlertProps) {
-  const severityConfig: Record<string, { backgroundColor: string; borderColor: string; icon: string }> = {
+  const severityConfig: Record<
+    string,
+    { backgroundColor: string; borderColor: string; icon: string }
+  > = {
     error: { backgroundColor: '#fee2e2', borderColor: '#fca5a5', icon: '⚠️' },
     warning: { backgroundColor: '#fef3c7', borderColor: '#fcd34d', icon: '⚡' },
     info: { backgroundColor: '#dbeafe', borderColor: '#93c5fd', icon: 'ℹ️' },
@@ -43,9 +46,7 @@ export default function ErrorAlert({
           <h4 style={{ color: COLORS.textPrimary, fontWeight: 600, marginBottom: '4px' }}>
             {title}
           </h4>
-          <p style={{ color: COLORS.textSecondary, fontSize: '14px' }}>
-            {message}
-          </p>
+          <p style={{ color: COLORS.textSecondary, fontSize: '14px' }}>{message}</p>
         </div>
       </div>
       <div className="flex gap-2 ml-4">

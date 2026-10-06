@@ -1,6 +1,6 @@
 /**
  * useReducedMotion Hook
- * 
+ *
  * Detects prefers-reduced-motion media query and syncs with FloatingPanel.
  * Respects user accessibility preferences to disable animations when needed.
  */
@@ -52,19 +52,25 @@ export function useReducedMotion(options: ReducedMotionOptions = {}) {
   /**
    * Get safe transition duration (0 if reduced motion)
    */
-  const getSafeTransitionDuration = useCallback((baseDuration: number): number => {
-    return shouldReduceMotion ? 0 : baseDuration;
-  }, [shouldReduceMotion]);
+  const getSafeTransitionDuration = useCallback(
+    (baseDuration: number): number => {
+      return shouldReduceMotion ? 0 : baseDuration;
+    },
+    [shouldReduceMotion]
+  );
 
   /**
    * Get CSS animation property
    */
-  const getAnimationProperty = useCallback((animationName: string): string => {
-    if (shouldReduceMotion) {
-      return 'none';
-    }
-    return animationName;
-  }, [shouldReduceMotion]);
+  const getAnimationProperty = useCallback(
+    (animationName: string): string => {
+      if (shouldReduceMotion) {
+        return 'none';
+      }
+      return animationName;
+    },
+    [shouldReduceMotion]
+  );
 
   return {
     shouldReduceMotion,

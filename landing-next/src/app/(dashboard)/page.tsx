@@ -2,13 +2,7 @@ import { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { Metadata } from 'next';
 import { Smartphone, Clock, Leaf, Award, Activity, Monitor, Tv } from 'lucide-react';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export const metadata: Metadata = {
@@ -21,11 +15,10 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 // Lazy-load WidgetGrid client component — no SSR needed for drag-and-drop grid
-const WidgetGrid = dynamic(
-  () =>
-    import('@/components/dashboard/WidgetGrid').then((m) => ({
-      default: m.WidgetGrid,
-    })),
+const WidgetGrid = dynamic(() =>
+  import('@/components/dashboard/WidgetGrid').then((m) => ({
+    default: m.WidgetGrid,
+  }))
 );
 
 // ---------------------------------------------------------------------------
@@ -110,14 +103,7 @@ interface StatCardProps {
   unavailable?: boolean;
 }
 
-function StatCard({
-  icon,
-  title,
-  value,
-  description,
-  trend,
-  unavailable = false,
-}: StatCardProps) {
+function StatCard({ icon, title, value, description, trend, unavailable = false }: StatCardProps) {
   return (
     <Card className="border-[#E2E8F0] hover:border-[#1A5F1A]/30 transition-colors">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -169,9 +155,7 @@ async function StatsGrid() {
       icon: <Smartphone className="h-4 w-4" />,
       title: 'Devices',
       value: unavailable ? '—' : String(stats.devices.total),
-      description: unavailable
-        ? 'Registered devices'
-        : `${stats.devices.online} online`,
+      description: unavailable ? 'Registered devices' : `${stats.devices.online} online`,
       trend: unavailable ? '' : `${stats.devices.total} registered`,
       unavailable,
     },
@@ -199,9 +183,7 @@ async function StatsGrid() {
       value: unavailable ? '—' : String(stats.ecoPoints.balance),
       description: 'Current balance',
       trend:
-        unavailable || stats.ecoPoints.rank === null
-          ? 'Rank: —'
-          : `Rank: #${stats.ecoPoints.rank}`,
+        unavailable || stats.ecoPoints.rank === null ? 'Rank: —' : `Rank: #${stats.ecoPoints.rank}`,
       unavailable,
     },
   ];
@@ -320,9 +302,7 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-[#0D1117]">Dashboard</h1>
-          <p className="text-[#4B5563]">
-            Bienvenido a tu dashboard de bienestar digital
-          </p>
+          <p className="text-[#4B5563]">Bienvenido a tu dashboard de bienestar digital</p>
         </div>
         <div className="flex gap-2">
           <button className="px-4 py-2 bg-[#1A5F1A] text-white rounded-lg text-sm font-medium hover:bg-[#238636] transition-colors">

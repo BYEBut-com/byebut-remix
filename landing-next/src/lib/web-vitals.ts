@@ -1,11 +1,11 @@
 /**
  * Core Web Vitals Monitoring
- * 
+ *
  * Tracks Google's Core Web Vitals:
  * - LCP (Largest Contentful Paint)
  * - FID (First Input Delay)
  * - CLS (Cumulative Layout Shift)
- * 
+ *
  * Data is sent to PostHog for analysis.
  */
 
@@ -32,7 +32,7 @@ const thresholds = {
 function getRating(metricName: string, value: number): 'good' | 'needs-improvement' | 'poor' {
   const threshold = thresholds[metricName as keyof typeof thresholds];
   if (!threshold) return 'good';
-  
+
   if (value <= threshold.good) return 'good';
   if (value <= threshold.poor) return 'needs-improvement';
   return 'poor';
@@ -40,7 +40,7 @@ function getRating(metricName: string, value: number): 'good' | 'needs-improveme
 
 function reportWebVitals(metric: WebVitalsMetric) {
   const rating = getRating(metric.name, metric.value);
-  
+
   trackEvent('web_vital', {
     metric: metric.name,
     value: metric.value,
@@ -49,7 +49,7 @@ function reportWebVitals(metric: WebVitalsMetric) {
     id: metric.id,
     url: window.location.href,
   });
-  
+
   // Log in development
   if (process.env.NODE_ENV === 'development') {
     console.log(`[Web Vitals] ${metric.name}: ${metric.value}ms (${rating})`);
@@ -59,12 +59,12 @@ function reportWebVitals(metric: WebVitalsMetric) {
 // Largest Contentful Paint (LCP)
 export function observeLCP() {
   if (typeof window === 'undefined' || !('PerformanceObserver' in window)) return;
-  
+
   try {
     const observer = new PerformanceObserver((list) => {
       const entries = list.getEntries();
       const lastEntry = entries[entries.length - 1] as PerformanceEntry;
-      
+
       reportWebVitals({
         name: 'LCP',
         value: lastEntry.startTime,
@@ -73,7 +73,7 @@ export function observeLCP() {
         id: `lcp-${Date.now()}`,
       });
     });
-    
+
     observer.observe({ entryTypes: ['largest-contentful-paint'] });
   } catch (error) {
     console.error('Failed to observe LCP:', error);
@@ -83,12 +83,12 @@ export function observeLCP() {
 // First Input Delay (FID)
 export function observeFID() {
   if (typeof window === 'undefined' || !('PerformanceObserver' in window)) return;
-  
+
   try {
     const observer = new PerformanceObserver((list) => {
       const entries = list.getEntries();
       const entry = entries[0] as any;
-      
+
       reportWebVitals({
         name: 'FID',
         value: entry.processingStart - entry.startTime,
@@ -97,7 +97,7 @@ export function observeFID() {
         id: `fid-${Date.now()}`,
       });
     });
-    
+
     observer.observe({ entryTypes: ['first-input'] });
   } catch (error) {
     console.error('Failed to observe FID:', error);
@@ -107,25 +107,25 @@ export function observeFID() {
 // Cumulative Layout Shift (CLS)
 export function observeCLS() {
   if (typeof window === 'undefined' || !('PerformanceObserver' in window)) return;
-  
+
   try {
     let clsValue = 0;
     let sessionValue = 0;
     let sessionEntries: PerformanceEntry[] = [];
-    
+
     const observer = new PerformanceObserver((list) => {
       const entries = list.getEntries();
-      
+
       for (const entry of entries) {
         if (!(entry as any).hadRecentInput) {
           sessionValue += (entry as any).value;
           sessionEntries.push(entry);
         }
       }
-      
+
       if (sessionValue > clsValue) {
         clsValue = sessionValue;
-        
+
         reportWebVitals({
           name: 'CLS',
           value: clsValue,
@@ -135,7 +135,7 @@ export function observeCLS() {
         });
       }
     });
-    
+
     observer.observe({ entryTypes: ['layout-shift'] });
   } catch (error) {
     console.error('Failed to observe CLS:', error);
@@ -145,12 +145,12 @@ export function observeCLS() {
 // First Contentful Paint (FCP)
 export function observeFCP() {
   if (typeof window === 'undefined' || !('PerformanceObserver' in window)) return;
-  
+
   try {
     const observer = new PerformanceObserver((list) => {
       const entries = list.getEntries();
       const entry = entries[0];
-      
+
       reportWebVitals({
         name: 'FCP',
         value: entry.startTime,
@@ -159,7 +159,7 @@ export function observeFCP() {
         id: `fcp-${Date.now()}`,
       });
     });
-    
+
     observer.observe({ entryTypes: ['paint'] });
   } catch (error) {
     console.error('Failed to observe FCP:', error);
@@ -169,11 +169,11 @@ export function observeFCP() {
 // Time to First Byte (TTFB)
 export function observeTTFB() {
   if (typeof window === 'undefined') return;
-  
+
   if (window.performance && window.performance.timing) {
     const timing = window.performance.timing;
     const ttfb = timing.responseStart - timing.navigationStart;
-    
+
     reportWebVitals({
       name: 'TTFB',
       value: ttfb,
@@ -187,7 +187,7 @@ export function observeTTFB() {
 // Initialize all observers
 export function initWebVitals() {
   if (typeof window === 'undefined') return;
-  
+
   // Wait for page to be fully loaded
   if (document.readyState === 'complete') {
     observeLCP();

@@ -15,7 +15,7 @@
 export const FREE_LIMITS = {
   maxDevices: 1,
   historyDays: 7,
-  maxSchedules: 1,           // 1 regla de curfew
+  maxSchedules: 1, // 1 regla de curfew
   reportFrequency: 'weekly' as const,
   contentFilter: 'basic' as const,
 } as const;
@@ -43,8 +43,8 @@ export const FAMILY_PRICING = {
     id: 'family-basic',
     monthlyUSD: 6.99,
     annualUSD: 69.99,
-    annualMonthlyEquivUSD: 5.83,           // 69.99 / 12, redondeado
-    annualSavingsPct: 17,                  // ~17% vs mensual
+    annualMonthlyEquivUSD: 5.83, // 69.99 / 12, redondeado
+    annualSavingsPct: 17, // ~17% vs mensual
     trialDays: 7,
     maxDevices: 10,
     mpPlanReason: 'Suscripción ByeBut Basic Familiar',
@@ -53,16 +53,16 @@ export const FAMILY_PRICING = {
     id: 'family-premium',
     monthlyUSD: 9.99,
     annualUSD: 99.99,
-    annualMonthlyEquivUSD: 8.33,           // 99.99 / 12, redondeado
-    annualSavingsPct: 17,                  // ~17% vs mensual
+    annualMonthlyEquivUSD: 8.33, // 99.99 / 12, redondeado
+    annualSavingsPct: 17, // ~17% vs mensual
     trialDays: 7,
     maxDevices: 20,
     mpPlanReason: 'Suscripción ByeBut Premium Familiar',
   },
   lifetime: {
     id: 'family-lifetime',
-    oneTimeUSD: 149.99,                    // ~1.5x annual premium, premium pricing
-    trialDays: 0,                          // pago inmediato, sin trial
+    oneTimeUSD: 149.99, // ~1.5x annual premium, premium pricing
+    trialDays: 0, // pago inmediato, sin trial
     maxDevices: PREMIUM_UNLOCKS.maxDevices,
     mpPlanReason: 'ByeBut Premium Familiar — Lifetime',
   },
@@ -75,8 +75,8 @@ export const CORPORATE_TIERS = [
     label: 'Starter',
     minSeats: 10,
     maxSeats: 50,
-    monthlyPerSeatUSD: 10.00,
-    annualPerSeatUSD: 8.00,
+    monthlyPerSeatUSD: 10.0,
+    annualPerSeatUSD: 8.0,
     annualSavingsPct: 20,
     discountPct: 20,
   },
@@ -84,8 +84,8 @@ export const CORPORATE_TIERS = [
     label: 'Growth',
     minSeats: 51,
     maxSeats: 250,
-    monthlyPerSeatUSD: 8.00,
-    annualPerSeatUSD: 6.40,
+    monthlyPerSeatUSD: 8.0,
+    annualPerSeatUSD: 6.4,
     annualSavingsPct: 20,
     discountPct: 20,
   },
@@ -93,8 +93,8 @@ export const CORPORATE_TIERS = [
     label: 'Scale',
     minSeats: 251,
     maxSeats: 1000,
-    monthlyPerSeatUSD: 6.00,
-    annualPerSeatUSD: 4.80,
+    monthlyPerSeatUSD: 6.0,
+    annualPerSeatUSD: 4.8,
     annualSavingsPct: 20,
     discountPct: 20,
   },
@@ -102,7 +102,7 @@ export const CORPORATE_TIERS = [
     label: 'Custom',
     minSeats: 1001,
     maxSeats: Infinity,
-    monthlyPerSeatUSD: 0,   // Precio a medida
+    monthlyPerSeatUSD: 0, // Precio a medida
     annualPerSeatUSD: 0,
     annualSavingsPct: 0,
     discountPct: 0,
@@ -111,7 +111,7 @@ export const CORPORATE_TIERS = [
 
 export const CORPORATE_PRICING = {
   trialDays: 7,
-  annualDiscountMultiplier: 0.8,  // 20% descuento global anual
+  annualDiscountMultiplier: 0.8, // 20% descuento global anual
   minSeatsStarter: 10,
   minSeatsGrowth: 51,
   minSeatsScale: 251,
@@ -129,21 +129,21 @@ export const SCHOOL_PRICING = {
   },
   basic: {
     id: 'school-basic',
-    pricePerStudentYearUSD: 25.00,
+    pricePerStudentYearUSD: 25.0,
     minStudents: 50,
-    annualMinUSD: 1250,    // 50 * 25.00
+    annualMinUSD: 1250, // 50 * 25.00
   },
   institutional: {
     id: 'school-institutional',
-    pricePerStudentYearUSD: 35.00,
+    pricePerStudentYearUSD: 35.0,
     minStudents: 100,
-    annualMinUSD: 3500,    // 100 * 35.00
+    annualMinUSD: 3500, // 100 * 35.00
     // Sin checkout activo — formulario de contacto
     checkoutEnabled: false,
   },
   onPremise: {
     id: 'school-onpremise',
-    priceUSD: null,       // A medida
+    priceUSD: null, // A medida
     checkoutEnabled: false,
   },
 } as const;

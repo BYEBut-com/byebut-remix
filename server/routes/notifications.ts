@@ -1,11 +1,11 @@
 /**
  * Notification Routes - Real-time Alert System
- * 
+ *
  * Purpose:
  * - REST API for sending real-time alerts from Unified Monitoring Dashboard
  * - Integration with Slack and Email notification services
  * - Alert configuration management
- * 
+ *
  * Requirements: Fase 2 - Notificaciones reales para dashboard unificado
  */
 
@@ -27,7 +27,7 @@ router.post('/send', async (req: Request, res: Response) => {
     if (!alertType || !severity || !title || !message) {
       return res.status(400).json({
         success: false,
-        error: 'Missing required fields: alertType, severity, title, message'
+        error: 'Missing required fields: alertType, severity, title, message',
       });
     }
 
@@ -36,7 +36,7 @@ router.post('/send', async (req: Request, res: Response) => {
     if (!validAlertTypes.includes(alertType)) {
       return res.status(400).json({
         success: false,
-        error: `Invalid alertType. Must be one of: ${validAlertTypes.join(', ')}`
+        error: `Invalid alertType. Must be one of: ${validAlertTypes.join(', ')}`,
       });
     }
 
@@ -45,7 +45,7 @@ router.post('/send', async (req: Request, res: Response) => {
     if (!validSeverities.includes(severity)) {
       return res.status(400).json({
         success: false,
-        error: `Invalid severity. Must be one of: ${validSeverities.join(', ')}`
+        error: `Invalid severity. Must be one of: ${validSeverities.join(', ')}`,
       });
     }
 
@@ -66,20 +66,19 @@ router.post('/send', async (req: Request, res: Response) => {
         severity,
         title,
         message,
-        metadata
+        metadata,
       },
       delivery: {
         slack: results.slack,
-        email: results.email
-      }
+        email: results.email,
+      },
     });
-
   } catch (error: any) {
     console.error('[Notifications] ❌ Error sending alert:', error);
     res.status(500).json({
       success: false,
       error: error.message,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 });
@@ -96,15 +95,14 @@ router.get('/config', (req: Request, res: Response) => {
     res.json({
       success: true,
       timestamp: new Date().toISOString(),
-      config: configStatus
+      config: configStatus,
     });
-
   } catch (error: any) {
     console.error('[Notifications] ❌ Error getting config:', error);
     res.status(500).json({
       success: false,
       error: error.message,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 });
@@ -121,15 +119,14 @@ router.post('/test', async (req: Request, res: Response) => {
     res.json({
       success: true,
       timestamp: new Date().toISOString(),
-      testResults
+      testResults,
     });
-
   } catch (error: any) {
     console.error('[Notifications] ❌ Error testing configuration:', error);
     res.status(500).json({
       success: false,
       error: error.message,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 });
@@ -146,31 +143,25 @@ router.post('/slack', async (req: Request, res: Response) => {
     if (!severity || !title || !message) {
       return res.status(400).json({
         success: false,
-        error: 'Missing required fields: severity, title, message'
+        error: 'Missing required fields: severity, title, message',
       });
     }
 
-    const result = await notificationService.sendSlackAlert(
-      severity,
-      title,
-      message,
-      metadata
-    );
+    const result = await notificationService.sendSlackAlert(severity, title, message, metadata);
 
     res.json({
       success: result,
       timestamp: new Date().toISOString(),
       delivery: {
-        slack: result
-      }
+        slack: result,
+      },
     });
-
   } catch (error: any) {
     console.error('[Notifications] ❌ Error sending Slack notification:', error);
     res.status(500).json({
       success: false,
       error: error.message,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 });
@@ -187,7 +178,7 @@ router.post('/email', async (req: Request, res: Response) => {
     if (!subject || !html || !text) {
       return res.status(400).json({
         success: false,
-        error: 'Missing required fields: subject, html, text'
+        error: 'Missing required fields: subject, html, text',
       });
     }
 
@@ -197,16 +188,15 @@ router.post('/email', async (req: Request, res: Response) => {
       success: result,
       timestamp: new Date().toISOString(),
       delivery: {
-        email: result
-      }
+        email: result,
+      },
     });
-
   } catch (error: any) {
     console.error('[Notifications] ❌ Error sending email notification:', error);
     res.status(500).json({
       success: false,
       error: error.message,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 });

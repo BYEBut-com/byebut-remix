@@ -60,7 +60,7 @@ describe('Minor Data Protection Routes', () => {
   describe('POST /api/minor-protection/deletion/request', () => {
     it('should create deletion request for authenticated user', async () => {
       const { requestMinorDataDeletion } = await import('../services/minorDataDeletionService.js');
-      
+
       vi.mocked(requestMinorDataDeletion).mockResolvedValue({
         success: true,
         deletionId: 'user-123',
@@ -68,13 +68,11 @@ describe('Minor Data Protection Routes', () => {
         gracePeriodEndsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
       });
 
-      const response = await request(app)
-        .post('/api/minor-protection/deletion/request')
-        .send({
-          requestedBy: 'user',
-          reason: 'user_request',
-          reasonDetails: 'User requested deletion',
-        });
+      const response = await request(app).post('/api/minor-protection/deletion/request').send({
+        requestedBy: 'user',
+        reason: 'user_request',
+        reasonDetails: 'User requested deletion',
+      });
 
       expect(response.status).toBe(201);
       expect(response.body.success).toBe(true);
@@ -82,50 +80,42 @@ describe('Minor Data Protection Routes', () => {
     });
 
     it('should validate required fields', async () => {
-      const response = await request(app)
-        .post('/api/minor-protection/deletion/request')
-        .send({
-          requestedBy: 'user',
-          // Missing reason
-        });
+      const response = await request(app).post('/api/minor-protection/deletion/request').send({
+        requestedBy: 'user',
+        // Missing reason
+      });
 
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('VALIDATION_ERROR');
     });
 
     it('should validate requester type', async () => {
-      const response = await request(app)
-        .post('/api/minor-protection/deletion/request')
-        .send({
-          requestedBy: 'invalid_type',
-          reason: 'user_request',
-        });
+      const response = await request(app).post('/api/minor-protection/deletion/request').send({
+        requestedBy: 'invalid_type',
+        reason: 'user_request',
+      });
 
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('VALIDATION_ERROR');
     });
 
     it('should require requesterEmail for parent requests', async () => {
-      const response = await request(app)
-        .post('/api/minor-protection/deletion/request')
-        .send({
-          requestedBy: 'parent',
-          reason: 'parent_request',
-          // Missing requesterEmail
-        });
+      const response = await request(app).post('/api/minor-protection/deletion/request').send({
+        requestedBy: 'parent',
+        reason: 'parent_request',
+        // Missing requesterEmail
+      });
 
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('VALIDATION_ERROR');
     });
 
     it('should require legalReference for legal authority requests', async () => {
-      const response = await request(app)
-        .post('/api/minor-protection/deletion/request')
-        .send({
-          requestedBy: 'legal_authority',
-          reason: 'legal_requirement',
-          // Missing legalReference
-        });
+      const response = await request(app).post('/api/minor-protection/deletion/request').send({
+        requestedBy: 'legal_authority',
+        reason: 'legal_requirement',
+        // Missing legalReference
+      });
 
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('VALIDATION_ERROR');
@@ -135,7 +125,7 @@ describe('Minor Data Protection Routes', () => {
   describe('POST /api/minor-protection/deletion/request/:userId', () => {
     it('should handle parent deletion request for child', async () => {
       const { requestMinorDataDeletion } = await import('../services/minorDataDeletionService.js');
-      
+
       vi.mocked(requestMinorDataDeletion).mockResolvedValue({
         success: true,
         deletionId: 'child-123',
@@ -170,8 +160,7 @@ describe('Minor Data Protection Routes', () => {
         },
       });
 
-      const response = await request(app)
-        .get('/api/minor-protection/deletion/status');
+      const response = await request(app).get('/api/minor-protection/deletion/status');
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
@@ -184,16 +173,14 @@ describe('Minor Data Protection Routes', () => {
   describe('POST /api/minor-protection/deletion/cancel', () => {
     it('should cancel deletion within grace period', async () => {
       const { cancelMinorDeletion } = await import('../services/minorDataDeletionService.js');
-      
+
       vi.mocked(cancelMinorDeletion).mockResolvedValue({
         success: true,
       });
 
-      const response = await request(app)
-        .post('/api/minor-protection/deletion/cancel')
-        .send({
-          reason: 'Changed mind',
-        });
+      const response = await request(app).post('/api/minor-protection/deletion/cancel').send({
+        reason: 'Changed mind',
+      });
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
@@ -203,28 +190,24 @@ describe('Minor Data Protection Routes', () => {
   describe('POST /api/minor-protection/retention/set', () => {
     it('should set retention policy for minor', async () => {
       const { setMinorRetentionPolicy } = await import('../services/minorDataDeletionService.js');
-      
+
       vi.mocked(setMinorRetentionPolicy).mockResolvedValue({
         success: true,
       });
 
-      const response = await request(app)
-        .post('/api/minor-protection/retention/set')
-        .send({
-          policy: 'minor_extended',
-          reason: 'Parent choice',
-        });
+      const response = await request(app).post('/api/minor-protection/retention/set').send({
+        policy: 'minor_extended',
+        reason: 'Parent choice',
+      });
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
     });
 
     it('should validate policy type', async () => {
-      const response = await request(app)
-        .post('/api/minor-protection/retention/set')
-        .send({
-          policy: 'invalid_policy',
-        });
+      const response = await request(app).post('/api/minor-protection/retention/set').send({
+        policy: 'invalid_policy',
+      });
 
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('VALIDATION_ERROR');
@@ -233,8 +216,9 @@ describe('Minor Data Protection Routes', () => {
 
   describe('POST /api/minor-protection/admin/process-deletions', () => {
     it('should process permanent deletions (admin only)', async () => {
-      const { processPermanentMinorDeletions } = await import('../services/minorDataDeletionService.js');
-      
+      const { processPermanentMinorDeletions } =
+        await import('../services/minorDataDeletionService.js');
+
       vi.mocked(processPermanentMinorDeletions).mockResolvedValue({
         success: true,
         processedCount: 5,
@@ -243,17 +227,18 @@ describe('Minor Data Protection Routes', () => {
       // Create admin-specific app with admin middleware
       const adminApp = express();
       adminApp.use(express.json());
-      
+
       // Mock admin middleware for this test
       adminApp.use((req: any, res: any, next: any) => {
         req.user = { id: 'admin-id', email: 'admin@example.com', role: 'admin' };
         next();
       });
-      
+
       adminApp.use('/api/minor-protection', minorDataProtectionRoutes);
 
-      const response = await request(adminApp)
-        .post('/api/minor-protection/admin/process-deletions');
+      const response = await request(adminApp).post(
+        '/api/minor-protection/admin/process-deletions'
+      );
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
@@ -263,7 +248,8 @@ describe('Minor Data Protection Routes', () => {
 
   describe('GET /api/minor-protection/admin/compliance-status', () => {
     it('should return compliance status (admin only)', async () => {
-      const { getMinorsWithRetentionPolicies } = await import('../services/minorDataDeletionService.js');
+      const { getMinorsWithRetentionPolicies } =
+        await import('../services/minorDataDeletionService.js');
 
       vi.mocked(getMinorsWithRetentionPolicies).mockResolvedValue({
         success: true,
@@ -288,7 +274,8 @@ describe('Minor Data Protection Routes', () => {
           data: { id: 'admin-id', email: 'admin@example.com', role: 'admin' },
           error: null,
         }),
-        then: (onFulfilled?: any) => Promise.resolve({ data: 0, count: 0, error: null }).then(onFulfilled),
+        then: (onFulfilled?: any) =>
+          Promise.resolve({ data: 0, count: 0, error: null }).then(onFulfilled),
       };
       vi.mocked(supabaseAdmin.from as any).mockReturnValue({
         select: vi.fn(() => queryBuilder),
@@ -305,8 +292,7 @@ describe('Minor Data Protection Routes', () => {
 
       adminApp.use('/api/minor-protection', minorDataProtectionRoutes);
 
-      const response = await request(adminApp)
-        .get('/api/minor-protection/admin/compliance-status');
+      const response = await request(adminApp).get('/api/minor-protection/admin/compliance-status');
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);

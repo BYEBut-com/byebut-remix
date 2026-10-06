@@ -3,7 +3,7 @@ import Logo, { Isotipo, AppIcon } from './Logo';
 
 /**
  * Logo Component Usage Examples
- * 
+ *
  * This file demonstrates the three main variants of the Logo component:
  * - variant="full" (isotipo + wordmark)
  * - variant="icon" (isotipo only)
@@ -106,9 +106,7 @@ export const LogoExamples: React.FC = () => {
 
       {/* Example 4: Theme Variants */}
       <div className="flex flex-col gap-4">
-        <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-300">
-          Theme Variants
-        </h3>
+        <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-300">Theme Variants</h3>
         <div className="flex items-center gap-4 flex-wrap bg-slate-200 dark:bg-slate-800 p-4 rounded-lg">
           <div className="flex flex-col items-center gap-2">
             <Logo variant="full" size="md" theme="default" />
@@ -127,9 +125,7 @@ export const LogoExamples: React.FC = () => {
 
       {/* Example 5: Clickable Logo */}
       <div className="flex flex-col gap-4">
-        <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-300">
-          Clickable Logo
-        </h3>
+        <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-300">Clickable Logo</h3>
         <Logo
           variant="full"
           size="lg"

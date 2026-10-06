@@ -52,7 +52,7 @@ vi.mock('../services/nftMarketplaceService.js', () => {
       }),
       getListings: vi.fn(async (filters: any = {}) => {
         if (filters.rarity) {
-          return sampleListings.filter(item => item.rarity === filters.rarity);
+          return sampleListings.filter((item) => item.rarity === filters.rarity);
         }
         return sampleListings;
       }),
@@ -62,18 +62,26 @@ vi.mock('../services/nftMarketplaceService.js', () => {
         dailyYieldKg: 0,
         dailyYieldUSD: 0,
       }),
-      mintNFT: vi.fn(async (_userId: string, _orgId: string, co2Grams: number, _hours: number, customName?: string) => {
-        const co2Kg = co2Grams / 1000;
-        const rarity = nftMintingService.determineRarity(co2Kg);
-        return {
-          id: 'mock-nft-id',
-          tokenId: 'mock-token-id',
-          name: customName || 'Eco Miner',
-          rarity,
-          co2Kg,
-          metadataUri: 'ipfs://QmTest123/metadata.json',
-        };
-      }),
+      mintNFT: vi.fn(
+        async (
+          _userId: string,
+          _orgId: string,
+          co2Grams: number,
+          _hours: number,
+          customName?: string
+        ) => {
+          const co2Kg = co2Grams / 1000;
+          const rarity = nftMintingService.determineRarity(co2Kg);
+          return {
+            id: 'mock-nft-id',
+            tokenId: 'mock-token-id',
+            name: customName || 'Eco Miner',
+            rarity,
+            co2Kg,
+            metadataUri: 'ipfs://QmTest123/metadata.json',
+          };
+        }
+      ),
     },
   };
 });
@@ -157,13 +165,11 @@ describe('Carbon NFT Marketplace & Minting', () => {
 
   describe('POST /api/v1/nft/mint', () => {
     it('should mint new Carbon NFT miner', async () => {
-      const res = await request(app)
-        .post('/api/v1/nft/mint')
-        .send({
-          co2Grams: 55000,
-          hoursDisconnected: 85,
-          customName: 'My Family Eco Miner',
-        });
+      const res = await request(app).post('/api/v1/nft/mint').send({
+        co2Grams: 55000,
+        hoursDisconnected: 85,
+        customName: 'My Family Eco Miner',
+      });
 
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
@@ -174,9 +180,7 @@ describe('Carbon NFT Marketplace & Minting', () => {
     });
 
     it('should reject invalid co2 amount', async () => {
-      const res = await request(app)
-        .post('/api/v1/nft/mint')
-        .send({ co2Grams: 0 });
+      const res = await request(app).post('/api/v1/nft/mint').send({ co2Grams: 0 });
 
       expect(res.status).toBe(400);
     });

@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
-import { 
-  Calendar, 
-  CheckCircle, 
-  XCircle, 
-  Link as LinkIcon, 
-  RefreshCw, 
+import {
+  Calendar,
+  CheckCircle,
+  XCircle,
+  Link as LinkIcon,
+  RefreshCw,
   Plus,
   ExternalLink,
   Clock,
-  AlertCircle
+  AlertCircle,
 } from 'lucide-react';
 
 interface CalendarIntegrationProps {
@@ -26,7 +26,10 @@ interface CalendarProvider {
   features: string[];
 }
 
-export default function CalendarIntegration({ tenantId, onCalendarEvent }: CalendarIntegrationProps) {
+export default function CalendarIntegration({
+  tenantId,
+  onCalendarEvent,
+}: CalendarIntegrationProps) {
   const [providers, setProviders] = useState<CalendarProvider[]>([
     {
       id: 'google',
@@ -34,7 +37,12 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
       icon: <Calendar className="w-5 h-5" />,
       color: 'from-blue-500/20 to-blue-600/20 border-blue-500/30',
       connected: false,
-      features: ['Sincronización bidireccional', 'Eventos familiares', 'Recordatorios', 'Invitaciones']
+      features: [
+        'Sincronización bidireccional',
+        'Eventos familiares',
+        'Recordatorios',
+        'Invitaciones',
+      ],
     },
     {
       id: 'outlook',
@@ -42,7 +50,12 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
       icon: <Calendar className="w-5 h-5" />,
       color: 'from-red-500/20 to-red-600/20 border-red-500/30',
       connected: false,
-      features: ['Sincronización con Office 365', 'Calendario de trabajo', 'Eventos familiares', 'Recordatorios']
+      features: [
+        'Sincronización con Office 365',
+        'Calendario de trabajo',
+        'Eventos familiares',
+        'Recordatorios',
+      ],
     },
     {
       id: 'apple',
@@ -50,7 +63,12 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
       icon: <Calendar className="w-5 h-5" />,
       color: 'from-gray-500/20 to-gray-600/20 border-gray-500/30',
       connected: false,
-      features: ['Sincronización iCloud', 'Eventos del iPhone', 'Recordatorios', 'Calendario compartido']
+      features: [
+        'Sincronización iCloud',
+        'Eventos del iPhone',
+        'Recordatorios',
+        'Calendario compartido',
+      ],
     },
     {
       id: 'calDAV',
@@ -58,10 +76,14 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
       icon: <Calendar className="w-5 h-5" />,
       color: 'from-purple-500/20 to-purple-600/20 border-purple-500/30',
       connected: false,
-      features: ['Soporte estándar CalDAV', 'Compatibilidad amplia', 'Sincronización personalizada']
-    }
+      features: [
+        'Soporte estándar CalDAV',
+        'Compatibilidad amplia',
+        'Sincronización personalizada',
+      ],
+    },
   ]);
-  
+
   const [connectingProvider, setConnectingProvider] = useState<string | null>(null);
   const [syncing, setSyncing] = useState<string | null>(null);
   const [upcomingEvents, setUpcomingEvents] = useState<any[]>([]);
@@ -76,24 +98,26 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
     try {
       const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
       const token = localStorage.getItem('token');
-      
+
       if (!token) return;
 
       const response = await fetch(`${backendUrl}/api/calendar/integrations`, {
         headers: {
-          'Authorization': `Bearer ${token}`
-        }
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (response.ok) {
         const data = await response.json();
         const connectedProviders = data.integrations || [];
-        
-        setProviders(prev => prev.map(provider => ({
-          ...provider,
-          connected: connectedProviders.includes(provider.id),
-          lastSync: data.lastSync?.[provider.id]
-        })));
+
+        setProviders((prev) =>
+          prev.map((provider) => ({
+            ...provider,
+            connected: connectedProviders.includes(provider.id),
+            lastSync: data.lastSync?.[provider.id],
+          }))
+        );
       }
     } catch (err) {
       console.error('Failed to load calendar integrations:', err);
@@ -104,13 +128,13 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
     try {
       const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
       const token = localStorage.getItem('token');
-      
+
       if (!token) return;
 
       const response = await fetch(`${backendUrl}/api/calendar/events/upcoming`, {
         headers: {
-          'Authorization': `Bearer ${token}`
-        }
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (response.ok) {
@@ -124,11 +148,11 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
 
   const handleConnectProvider = async (providerId: string) => {
     setConnectingProvider(providerId);
-    
+
     try {
       const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
       const token = localStorage.getItem('token');
-      
+
       if (!token) return;
 
       // Simulate OAuth flow - in production, this would redirect to OAuth provider
@@ -136,21 +160,25 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        }
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (response.ok) {
         const data = await response.json();
-        
+
         if (data.authUrl) {
           // Redirect to OAuth provider
           window.location.href = data.authUrl;
         } else {
           // Connection successful
-          setProviders(prev => prev.map(p => 
-            p.id === providerId ? { ...p, connected: true, lastSync: new Date().toISOString() } : p
-          ));
+          setProviders((prev) =>
+            prev.map((p) =>
+              p.id === providerId
+                ? { ...p, connected: true, lastSync: new Date().toISOString() }
+                : p
+            )
+          );
         }
       }
     } catch (err) {
@@ -164,20 +192,22 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
     try {
       const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
       const token = localStorage.getItem('token');
-      
+
       if (!token) return;
 
       const response = await fetch(`${backendUrl}/api/calendar/disconnect/${providerId}`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`
-        }
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (response.ok) {
-        setProviders(prev => prev.map(p => 
-          p.id === providerId ? { ...p, connected: false, lastSync: undefined } : p
-        ));
+        setProviders((prev) =>
+          prev.map((p) =>
+            p.id === providerId ? { ...p, connected: false, lastSync: undefined } : p
+          )
+        );
       }
     } catch (err) {
       console.error('Failed to disconnect calendar provider:', err);
@@ -186,27 +216,27 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
 
   const handleSyncProvider = async (providerId: string) => {
     setSyncing(providerId);
-    
+
     try {
       const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
       const token = localStorage.getItem('token');
-      
+
       if (!token) return;
 
       const response = await fetch(`${backendUrl}/api/calendar/sync/${providerId}`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`
-        }
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (response.ok) {
         const data = await response.json();
-        
-        setProviders(prev => prev.map(p => 
-          p.id === providerId ? { ...p, lastSync: new Date().toISOString() } : p
-        ));
-        
+
+        setProviders((prev) =>
+          prev.map((p) => (p.id === providerId ? { ...p, lastSync: new Date().toISOString() } : p))
+        );
+
         // Reload events after sync
         await loadUpcomingEvents();
       }
@@ -229,11 +259,11 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
     if (diffMins < 60) return `En ${diffMins} minutos`;
     if (diffHours < 24) return `En ${diffHours} horas`;
     if (diffDays < 7) return `En ${diffDays} días`;
-    
-    return date.toLocaleDateString('es-ES', { 
-      weekday: 'short', 
-      month: 'short', 
-      day: 'numeric' 
+
+    return date.toLocaleDateString('es-ES', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
     });
   };
 
@@ -243,7 +273,9 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-white mb-1">Integración de Calendarios</h2>
-          <p className="text-slate-400 text-sm">Conecta tus calendarios para sincronizar eventos familiares</p>
+          <p className="text-slate-400 text-sm">
+            Conecta tus calendarios para sincronizar eventos familiares
+          </p>
         </div>
         <button
           onClick={() => setShowAddEvent(true)}
@@ -283,7 +315,7 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
                   </div>
                 </div>
               </div>
-              
+
               {provider.connected && (
                 <button
                   onClick={() => handleSyncProvider(provider.id)}
@@ -291,7 +323,9 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
                   className="p-2 hover:bg-slate-700/50 rounded-lg transition-colors"
                   title="Sincronizar"
                 >
-                  <RefreshCw className={`w-4 h-4 text-slate-400 ${syncing === provider.id ? 'animate-spin' : ''}`} />
+                  <RefreshCw
+                    className={`w-4 h-4 text-slate-400 ${syncing === provider.id ? 'animate-spin' : ''}`}
+                  />
                 </button>
               )}
             </div>
@@ -380,9 +414,13 @@ export default function CalendarIntegration({ tenantId, onCalendarEvent }: Calen
                     {formatEventDate(event.start)}
                   </p>
                   <p className="text-slate-500 text-xs">
-                    {event.provider === 'google' ? 'Google Calendar' : 
-                     event.provider === 'outlook' ? 'Outlook' : 
-                     event.provider === 'apple' ? 'Apple Calendar' : 'Calendario'}
+                    {event.provider === 'google'
+                      ? 'Google Calendar'
+                      : event.provider === 'outlook'
+                        ? 'Outlook'
+                        : event.provider === 'apple'
+                          ? 'Apple Calendar'
+                          : 'Calendario'}
                   </p>
                 </div>
               </div>

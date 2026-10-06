@@ -1,8 +1,8 @@
 /**
  * Predictive Heatmap Analysis Engine - WebAssembly Bindings
- * 
+ *
  * Rust Wasm module for high-performance client-side audit analysis
- * 
+ *
  * Usage:
  * ```
  * const analyzer = await HeatmapAnalyzer.new();
@@ -23,14 +23,14 @@ export async function initializeHeatmapWasm() {
   try {
     // In a real build, this would be:
     // wasmModule = await import('@byebut/heatmap-wasm');
-    
+
     // For development, mock the module
     if (!wasmModule) {
       wasmModule = {
         HeatmapAnalyzer: MockHeatmapAnalyzer,
       };
     }
-    
+
     console.log('[Heatmap] WebAssembly module initialized');
     return true;
   } catch (error) {
@@ -73,7 +73,7 @@ export interface AppUsageEvent {
  */
 export async function createHeatmapAnalyzer() {
   await initializeHeatmapWasm();
-  
+
   if (!wasmModule) {
     throw new Error('Wasm module not initialized');
   }
@@ -124,8 +124,8 @@ class MockHeatmapAnalyzer {
 
   generate_heatmap(): string {
     // Reset grid
-    this.grid.forEach(row =>
-      row.forEach(cell => {
+    this.grid.forEach((row) =>
+      row.forEach((cell) => {
         cell.intensity = 0;
         cell.app_count = 0;
         cell.total_duration_ms = 0;
@@ -165,11 +165,7 @@ class MockHeatmapAnalyzer {
     return JSON.stringify(this.grid);
   }
 
-  private calculateAddictionScore(
-    intensity: number,
-    durationMs: number,
-    hour: number
-  ): number {
+  private calculateAddictionScore(intensity: number, durationMs: number, hour: number): number {
     let score = intensity;
 
     // Late night penalty (3 AM - 6 AM)
@@ -204,15 +200,15 @@ class MockHeatmapAnalyzer {
       const totalMs = events.reduce((sum, e) => sum + e.duration_ms, 0);
       const dailyAvg = totalMs / 7;
 
-      const peakHours = Array.from(new Set(events.map(e => e.hour)));
-      const peakDays = Array.from(new Set(events.map(e => e.day_of_week)));
+      const peakHours = Array.from(new Set(events.map((e) => e.hour)));
+      const peakDays = Array.from(new Set(events.map((e) => e.day_of_week)));
 
       let patternType = 'all_day';
-      if (peakHours.some(h => h >= 6 && h < 12)) {
+      if (peakHours.some((h) => h >= 6 && h < 12)) {
         patternType = 'morning';
-      } else if (peakHours.some(h => h >= 18 && h < 23)) {
+      } else if (peakHours.some((h) => h >= 18 && h < 23)) {
         patternType = 'evening';
-      } else if (peakDays.some(d => d >= 5)) {
+      } else if (peakDays.some((d) => d >= 5)) {
         patternType = 'weekend';
       }
 
@@ -248,10 +244,7 @@ class MockHeatmapAnalyzer {
   get_risk_score(): number {
     if (this.events.length === 0) return 0;
 
-    const totalDuration = this.events.reduce(
-      (sum, e) => sum + e.duration_ms,
-      0
-    );
+    const totalDuration = this.events.reduce((sum, e) => sum + e.duration_ms, 0);
     const avgDailyMs = totalDuration / 7;
 
     if (avgDailyMs < 3600) return 0.0; // < 1 hour
@@ -262,10 +255,7 @@ class MockHeatmapAnalyzer {
 
   get_summary(): string {
     const totalEvents = this.events.length;
-    const totalDurationMinutes = this.events.reduce(
-      (sum, e) => sum + e.duration_ms,
-      0
-    ) / 60000;
+    const totalDurationMinutes = this.events.reduce((sum, e) => sum + e.duration_ms, 0) / 60000;
     const uniqueApps = this.appPatterns.size;
     const riskScore = this.get_risk_score();
 
@@ -300,8 +290,7 @@ class MockHeatmapAnalyzer {
     let peakDay = 0;
 
     for (let day = 0; day < 7; day++) {
-      const dayTotal = this.grid
-        .reduce((sum, row) => sum + row[day].intensity, 0);
+      const dayTotal = this.grid.reduce((sum, row) => sum + row[day].intensity, 0);
       if (dayTotal > maxIntensity) {
         maxIntensity = dayTotal;
         peakDay = day;
@@ -321,9 +310,7 @@ class MockHeatmapAnalyzer {
 /**
  * High-level API for using the heatmap analyzer
  */
-export async function analyzeUsageEvents(
-  events: AppUsageEvent[]
-): Promise<{
+export async function analyzeUsageEvents(events: AppUsageEvent[]): Promise<{
   heatmap: HeatmapCell[][];
   patterns: AddictionPattern[];
   riskScore: number;

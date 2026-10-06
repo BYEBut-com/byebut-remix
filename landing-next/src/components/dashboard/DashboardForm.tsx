@@ -27,19 +27,22 @@ export default function DashboardForm({
     >
       {title && (
         <div className="mb-6">
-          <h2 style={{ color: COLORS.textPrimary, marginBottom: '8px', fontSize: '20px', fontWeight: 'bold' }}>
+          <h2
+            style={{
+              color: COLORS.textPrimary,
+              marginBottom: '8px',
+              fontSize: '20px',
+              fontWeight: 'bold',
+            }}
+          >
             {title}
           </h2>
           {description && (
-            <p style={{ color: COLORS.textSecondary, fontSize: '14px' }}>
-              {description}
-            </p>
+            <p style={{ color: COLORS.textSecondary, fontSize: '14px' }}>{description}</p>
           )}
         </div>
       )}
-      <div className="space-y-4">
-        {children}
-      </div>
+      <div className="space-y-4">{children}</div>
     </form>
   );
 }
@@ -59,11 +62,7 @@ export function FormField({ label, error, required, children }: FormFieldProps) 
         {required && <span style={{ color: '#ef4444' }}>*</span>}
       </label>
       {children}
-      {error && (
-        <p style={{ color: '#ef4444', fontSize: '12px' }}>
-          {error}
-        </p>
-      )}
+      {error && <p style={{ color: '#ef4444', fontSize: '12px' }}>{error}</p>}
     </div>
   );
 }

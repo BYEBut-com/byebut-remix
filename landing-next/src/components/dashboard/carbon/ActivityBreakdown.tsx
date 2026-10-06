@@ -7,14 +7,7 @@
  * Task: 3.5 Create carbon dashboard page
  */
 
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import { PieChart, Pie, Cell, Legend, Tooltip, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CarbonStatsResult, getActivityTypeLabel, formatCO2 } from '@/lib/carbon-client';

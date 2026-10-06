@@ -1,6 +1,6 @@
 /**
  * Database Types for Supabase
- * 
+ *
  * Auto-generated / standardized schema definitions for ByeBut
  */
 

@@ -6,8 +6,7 @@
 import React from 'react';
 import { COLORS, MOTION } from '@/lib/design-system-v2';
 
-export interface DashboardButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface DashboardButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'urgency';
   size?: 'sm' | 'md' | 'lg';
   loading?: boolean;

@@ -1,8 +1,8 @@
 /**
  * Device Onboarding Routes
- * 
+ *
  * Endpoints for QR/PIN generation and device registration.
- * 
+ *
  * Task: 1.13 Create API route structure
  * Routes: 2.4 - 2.7 Implement onboarding endpoints
  */
@@ -29,12 +29,12 @@ const router = Router();
 
 /**
  * POST /api/dashboard/onboarding/qr
- * 
+ *
  * Generate QR code for device registration
- * 
+ *
  * Body:
  * - account_id: UUID
- * 
+ *
  * Returns:
  * - session_id: UUID
  * - qr_data: Base64-encoded QR image
@@ -110,12 +110,12 @@ router.post('/qr', validate(GenerateQRSchema), async (req, res) => {
 
 /**
  * POST /api/dashboard/onboarding/pin
- * 
+ *
  * Generate 6-digit PIN for device registration
- * 
+ *
  * Body:
  * - account_id: UUID
- * 
+ *
  * Returns:
  * - pin_code: 6-digit string
  * - session_id: UUID
@@ -181,13 +181,13 @@ router.post('/pin', validate(GeneratePINSchema), async (req, res) => {
 
 /**
  * POST /api/dashboard/onboarding/verify
- * 
+ *
  * Verify QR/PIN code and activate session
- * 
+ *
  * Body:
  * - session_token: string OR pin_code: string
  * - account_id: UUID
- * 
+ *
  * Returns:
  * - account_id
  * - device_agent_download_url
@@ -197,9 +197,7 @@ router.post('/verify', validate(VerifyOnboardingSchema), async (req, res) => {
   try {
     const { session_token, pin_code, account_id } = req.body;
 
-    logger.debug(
-      `Verifying onboarding: session_token=${!!session_token}, pin=${!!pin_code}`
-    );
+    logger.debug(`Verifying onboarding: session_token=${!!session_token}, pin=${!!pin_code}`);
 
     // 1. Find onboarding_session by token or PIN
     let query = supabaseAdmin
@@ -254,16 +252,8 @@ router.post('/verify', validate(VerifyOnboardingSchema), async (req, res) => {
     res.status(200).json({
       session_id: session.id,
       account_id,
-      device_agent_download_url:
-        'https://github.com/byebut/device-agent/releases/latest',
-      supported_platforms: [
-        'windows',
-        'macos',
-        'linux',
-        'ios',
-        'android',
-        'smart_tv',
-      ],
+      device_agent_download_url: 'https://github.com/byebut/device-agent/releases/latest',
+      supported_platforms: ['windows', 'macos', 'linux', 'ios', 'android', 'smart_tv'],
       message: 'Onboarding verified. Download device agent and continue setup.',
     });
   } catch (error) {
@@ -281,15 +271,15 @@ router.post('/verify', validate(VerifyOnboardingSchema), async (req, res) => {
 
 /**
  * POST /api/dashboard/onboarding/register
- * 
+ *
  * Complete device registration and issue device JWT
- * 
+ *
  * Body:
  * - session_token: string
  * - device_uuid: string (hardware identifier)
  * - device_type: 'phone' | 'tablet' | 'computer' | 'smart_tv' | 'console'
  * - device_platform: 'windows' | 'macos' | 'linux' | 'ios' | 'android'
- * 
+ *
  * Returns:
  * - device_id: assigned device ID
  * - device_jwt: JWT token for device auth
@@ -297,12 +287,9 @@ router.post('/verify', validate(VerifyOnboardingSchema), async (req, res) => {
  */
 router.post('/register', validate(RegisterDeviceSchema), async (req, res) => {
   try {
-    const { session_token, device_uuid, device_type, device_platform, device_name } =
-      req.body;
+    const { session_token, device_uuid, device_type, device_platform, device_name } = req.body;
 
-    logger.debug(
-      `Registering device: type=${device_type}, platform=${device_platform}`
-    );
+    logger.debug(`Registering device: type=${device_type}, platform=${device_platform}`);
 
     // 1. Find and validate onboarding_session
     const { data: session, error: sessionError } = await supabaseAdmin
@@ -376,7 +363,9 @@ router.post('/register', validate(RegisterDeviceSchema), async (req, res) => {
       .eq('id', session.id);
 
     if (updateError) {
-      logger.warn('Failed to mark session as completed (non-critical):', { error: String(updateError) });
+      logger.warn('Failed to mark session as completed (non-critical):', {
+        error: String(updateError),
+      });
     }
 
     // Invalidate caches

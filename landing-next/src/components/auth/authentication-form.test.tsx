@@ -32,7 +32,7 @@ describe('AuthenticationForm', () => {
   it('should toggle to register form', async () => {
     const user = userEvent.setup();
     render(<AuthenticationForm />);
-    
+
     await user.click(screen.getByText('¿No tienes cuenta? Regístrate'));
     expect(screen.getByText('Registrarse')).toBeInTheDocument();
   });
@@ -40,11 +40,11 @@ describe('AuthenticationForm', () => {
   it('should show validation error for invalid email', async () => {
     const user = userEvent.setup();
     render(<AuthenticationForm />);
-    
+
     const emailInput = screen.getByLabelText('Email');
     await user.type(emailInput, 'invalid-email');
     await user.click(screen.getByRole('button', { name: /Iniciar Sesión/i }));
-    
+
     await waitFor(() => {
       expect(screen.getByText(/Email inválido/)).toBeInTheDocument();
     });
@@ -53,11 +53,11 @@ describe('AuthenticationForm', () => {
   it('should show validation error for short password', async () => {
     const user = userEvent.setup();
     render(<AuthenticationForm />);
-    
+
     const passwordInput = screen.getByLabelText('Contraseña');
     await user.type(passwordInput, '123');
     await user.click(screen.getByRole('button', { name: /Iniciar Sesión/i }));
-    
+
     await waitFor(() => {
       expect(screen.getByText(/Mínimo 8 caracteres/)).toBeInTheDocument();
     });
@@ -66,12 +66,12 @@ describe('AuthenticationForm', () => {
   it('should select user type in register mode', async () => {
     const user = userEvent.setup();
     render(<AuthenticationForm />);
-    
+
     await user.click(screen.getByText('¿No tienes cuenta? Regístrate'));
-    
+
     const enterpriseButton = screen.getByText('Empresa');
     await user.click(enterpriseButton);
-    
+
     expect(enterpriseButton).toHaveClass(/bg-gradient-to-br/);
   });
 });

@@ -29,7 +29,14 @@ interface OnboardingPaywallProps {
 export default function OnboardingPaywall({ onUpgrade, onSkip }: OnboardingPaywallProps) {
   const [selected, setSelected] = useState<PlanChoice>('annual');
 
-  const plans: { id: PlanChoice; name: string; price: string; detail: string; badge: string | null; perMonth: string | null }[] = [
+  const plans: {
+    id: PlanChoice;
+    name: string;
+    price: string;
+    detail: string;
+    badge: string | null;
+    perMonth: string | null;
+  }[] = [
     {
       id: 'annual',
       name: 'Anual',
@@ -77,8 +84,8 @@ export default function OnboardingPaywall({ onUpgrade, onSkip }: OnboardingPaywa
           Todo listo. ¿Querés seguir sin límites?
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-600 dark:text-slate-400">
-          Tu familia ya está protegida. El plan Premium quita los techos
-          para que no tengas que pensar en eso.
+          Tu familia ya está protegida. El plan Premium quita los techos para que no tengas que
+          pensar en eso.
         </p>
       </div>
 
@@ -100,11 +107,17 @@ export default function OnboardingPaywall({ onUpgrade, onSkip }: OnboardingPaywa
                 {plan.badge}
               </span>
             )}
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{plan.name}</span>
-            <span className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{plan.price}</span>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {plan.name}
+            </span>
+            <span className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+              {plan.price}
+            </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">{plan.detail}</span>
             {plan.perMonth && (
-              <span className="mt-1 text-[11px] text-orange-600 dark:text-orange-400">{plan.perMonth}</span>
+              <span className="mt-1 text-[11px] text-orange-600 dark:text-orange-400">
+                {plan.perMonth}
+              </span>
             )}
           </button>
         ))}
@@ -117,7 +130,10 @@ export default function OnboardingPaywall({ onUpgrade, onSkip }: OnboardingPaywa
         </h3>
         <ul className="space-y-2">
           {benefits.map((b) => (
-            <li key={b} className="flex items-start gap-2.5 text-sm text-slate-600 dark:text-slate-400">
+            <li
+              key={b}
+              className="flex items-start gap-2.5 text-sm text-slate-600 dark:text-slate-400"
+            >
               <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-orange-500" />
               <span>{b}</span>
             </li>
@@ -149,7 +165,8 @@ export default function OnboardingPaywall({ onUpgrade, onSkip }: OnboardingPaywa
         onClick={onSkip}
         className="w-full py-2.5 text-sm text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300"
       >
-        Seguir con el plan Free ({FREE_LIMITS.maxDevices} dispositivo, {FREE_LIMITS.historyDays} días de historial)
+        Seguir con el plan Free ({FREE_LIMITS.maxDevices} dispositivo, {FREE_LIMITS.historyDays}{' '}
+        días de historial)
       </button>
 
       {/* Trust indicators */}

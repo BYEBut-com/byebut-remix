@@ -6,7 +6,18 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+} from 'recharts';
 import { Button } from '@/components/ui';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -64,7 +75,7 @@ export default function EnergyDiscoveryDashboard() {
   // Analyze code
   const handleAnalyzeCode = async () => {
     if (!code.trim()) return;
-    
+
     setLoading(true);
     try {
       const response = await fetch('/api/v1/energy/code-to-energy', {
@@ -135,7 +146,9 @@ export default function EnergyDiscoveryDashboard() {
             <Zap className="w-10 h-10 text-yellow-400" />
             Energy Discovery Engine
           </h1>
-          <p className="text-gray-300">Autonomous discovery of renewable and quantum energy sources</p>
+          <p className="text-gray-300">
+            Autonomous discovery of renewable and quantum energy sources
+          </p>
         </div>
 
         {/* Main Content */}
@@ -154,8 +167,8 @@ export default function EnergyDiscoveryDashboard() {
                 <CardDescription>Discover new renewable and quantum energy sources</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <Button 
-                  onClick={handleDiscover} 
+                <Button
+                  onClick={handleDiscover}
                   disabled={loading}
                   className="bg-yellow-500 hover:bg-yellow-600 text-black"
                 >
@@ -169,15 +182,22 @@ export default function EnergyDiscoveryDashboard() {
                       <Card key={discovery.id} className="bg-slate-700 border-slate-600">
                         <CardContent className="pt-6">
                           <div className="flex items-start justify-between mb-2">
-                            <h3 className="text-lg font-semibold text-white">{discovery.energy_type}</h3>
-                            <Badge className={`${getEnergyColor(discovery.energy_type)} text-white`}>
+                            <h3 className="text-lg font-semibold text-white">
+                              {discovery.energy_type}
+                            </h3>
+                            <Badge
+                              className={`${getEnergyColor(discovery.energy_type)} text-white`}
+                            >
                               {(discovery.efficiency * 100).toFixed(1)}% efficient
                             </Badge>
                           </div>
                           <div className="space-y-2 text-sm text-gray-300">
                             <p>Power Density: {discovery.power_density.toExponential(2)} W/m²</p>
                             <p>Cost: ${discovery.cost_per_kwh.toFixed(3)}/kWh</p>
-                            <p>Environmental Impact: {(discovery.environmental_impact * 100).toFixed(1)}%</p>
+                            <p>
+                              Environmental Impact:{' '}
+                              {(discovery.environmental_impact * 100).toFixed(1)}%
+                            </p>
                             <p>Confidence: {(discovery.confidence * 100).toFixed(1)}%</p>
                           </div>
                         </CardContent>
@@ -208,7 +228,7 @@ export default function EnergyDiscoveryDashboard() {
                     className="w-full h-40 p-3 bg-slate-700 border border-slate-600 rounded text-white font-mono text-sm"
                   />
                 </div>
-                <Button 
+                <Button
                   onClick={handleAnalyzeCode}
                   disabled={loading || !code.trim()}
                   className="bg-purple-500 hover:bg-purple-600 text-white"
@@ -222,7 +242,10 @@ export default function EnergyDiscoveryDashboard() {
                     <h3 className="text-white font-semibold mb-3">Results</h3>
                     <div className="space-y-2 text-sm text-gray-300">
                       <p>Total Energy: {formatEnergy(codeResult.total_energy_joules)}</p>
-                      <p>Conversion Efficiency: {(codeResult.conversion_efficiency * 100).toFixed(1)}%</p>
+                      <p>
+                        Conversion Efficiency: {(codeResult.conversion_efficiency * 100).toFixed(1)}
+                        %
+                      </p>
                       <p>Discoveries Found: {codeResult.discoveries.length}</p>
                     </div>
                   </div>
@@ -241,44 +264,56 @@ export default function EnergyDiscoveryDashboard() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="text-sm font-medium text-gray-300 mb-2 block">Temperature (K)</label>
+                    <label className="text-sm font-medium text-gray-300 mb-2 block">
+                      Temperature (K)
+                    </label>
                     <Input
                       type="number"
                       value={simulationParams.temperature}
-                      onChange={(e) => setSimulationParams({
-                        ...simulationParams,
-                        temperature: parseFloat(e.target.value)
-                      })}
+                      onChange={(e) =>
+                        setSimulationParams({
+                          ...simulationParams,
+                          temperature: parseFloat(e.target.value),
+                        })
+                      }
                       className="bg-slate-700 border-slate-600 text-white"
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-300 mb-2 block">Pressure (Pa)</label>
+                    <label className="text-sm font-medium text-gray-300 mb-2 block">
+                      Pressure (Pa)
+                    </label>
                     <Input
                       type="number"
                       value={simulationParams.pressure}
-                      onChange={(e) => setSimulationParams({
-                        ...simulationParams,
-                        pressure: parseFloat(e.target.value)
-                      })}
+                      onChange={(e) =>
+                        setSimulationParams({
+                          ...simulationParams,
+                          pressure: parseFloat(e.target.value),
+                        })
+                      }
                       className="bg-slate-700 border-slate-600 text-white"
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-300 mb-2 block">Iterations</label>
+                    <label className="text-sm font-medium text-gray-300 mb-2 block">
+                      Iterations
+                    </label>
                     <Input
                       type="number"
                       value={simulationParams.iterations}
-                      onChange={(e) => setSimulationParams({
-                        ...simulationParams,
-                        iterations: parseInt(e.target.value)
-                      })}
+                      onChange={(e) =>
+                        setSimulationParams({
+                          ...simulationParams,
+                          iterations: parseInt(e.target.value),
+                        })
+                      }
                       className="bg-slate-700 border-slate-600 text-white"
                     />
                   </div>
                 </div>
 
-                <Button 
+                <Button
                   onClick={handleSimulate}
                   disabled={loading}
                   className="bg-green-500 hover:bg-green-600 text-white"
@@ -292,25 +327,33 @@ export default function EnergyDiscoveryDashboard() {
                     <Card className="bg-slate-700 border-slate-600">
                       <CardContent className="pt-4">
                         <p className="text-gray-400 text-sm">Total Energy</p>
-                        <p className="text-2xl font-bold text-white">{formatEnergy(analysis.total_energy)}</p>
+                        <p className="text-2xl font-bold text-white">
+                          {formatEnergy(analysis.total_energy)}
+                        </p>
                       </CardContent>
                     </Card>
                     <Card className="bg-slate-700 border-slate-600">
                       <CardContent className="pt-4">
                         <p className="text-gray-400 text-sm">Stability</p>
-                        <p className="text-2xl font-bold text-yellow-400">{(analysis.stability * 100).toFixed(1)}%</p>
+                        <p className="text-2xl font-bold text-yellow-400">
+                          {(analysis.stability * 100).toFixed(1)}%
+                        </p>
                       </CardContent>
                     </Card>
                     <Card className="bg-slate-700 border-slate-600">
                       <CardContent className="pt-4">
                         <p className="text-gray-400 text-sm">Quantum Effects</p>
-                        <p className="text-2xl font-bold text-purple-400">{(analysis.quantum_effects * 100).toFixed(1)}%</p>
+                        <p className="text-2xl font-bold text-purple-400">
+                          {(analysis.quantum_effects * 100).toFixed(1)}%
+                        </p>
                       </CardContent>
                     </Card>
                     <Card className="bg-slate-700 border-slate-600">
                       <CardContent className="pt-4">
                         <p className="text-gray-400 text-sm">Feasibility</p>
-                        <p className="text-2xl font-bold text-green-400">{(analysis.feasibility * 100).toFixed(1)}%</p>
+                        <p className="text-2xl font-bold text-green-400">
+                          {(analysis.feasibility * 100).toFixed(1)}%
+                        </p>
                       </CardContent>
                     </Card>
                   </div>
@@ -324,7 +367,8 @@ export default function EnergyDiscoveryDashboard() {
         <div className="mt-8 p-4 bg-slate-800 border border-slate-700 rounded flex items-start gap-3">
           <AlertCircle className="h-5 w-5 text-yellow-400 flex-shrink-0 mt-0.5" />
           <div className="text-gray-300 text-sm">
-            The Energy Discovery Engine is experimental. Results are for demonstration purposes. Connect to the Rust Sidecar for live data.
+            The Energy Discovery Engine is experimental. Results are for demonstration purposes.
+            Connect to the Rust Sidecar for live data.
           </div>
         </div>
       </div>

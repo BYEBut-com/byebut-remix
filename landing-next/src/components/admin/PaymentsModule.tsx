@@ -1,18 +1,18 @@
 /**
  * Admin Dashboard - Payments Module
- * 
+ *
  * Módulo de gestión de pagos de todos los usuarios
  * Conectado con backend de Mercado Pago existente
  */
 
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { 
-  CreditCard, 
-  Search, 
-  Filter, 
-  RefreshCw, 
+import { useState, useEffect } from 'react';
+import {
+  CreditCard,
+  Search,
+  Filter,
+  RefreshCw,
   Download,
   Check,
   X,
@@ -21,9 +21,9 @@ import {
   DollarSign,
   Calendar,
   User,
-  ChevronRight
-} from "lucide-react";
-import { getBackendBaseUrl } from "@/lib/backendUrl";
+  ChevronRight,
+} from 'lucide-react';
+import { getBackendBaseUrl } from '@/lib/backendUrl';
 
 interface Payment {
   id: string;
@@ -70,10 +70,10 @@ export function PaymentsModule() {
   const loadPayments = async () => {
     try {
       setIsLoading(true);
-      
+
       const endDate = new Date();
       const startDate = new Date();
-      
+
       if (dateRange === '7d') {
         startDate.setDate(endDate.getDate() - 7);
       } else if (dateRange === '30d') {
@@ -85,13 +85,13 @@ export function PaymentsModule() {
       const response = await fetch(
         `${backendUrl}/api/payments/search?beginDate=${startDate.toISOString().split('T')[0]}&endDate=${endDate.toISOString().split('T')[0]}&limit=100`
       );
-      
+
       const data = await response.json();
-      
+
       if (data.success && data.payments?.results) {
         setPayments(data.payments.results);
       }
-      
+
       setIsLoading(false);
     } catch (error) {
       console.error('[Payments] Error loading payments:', error);
@@ -104,16 +104,17 @@ export function PaymentsModule() {
 
     // Search filter
     if (searchTerm) {
-      filtered = filtered.filter(payment =>
-        payment.payer_email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        payment.external_reference?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        payment.id?.toLowerCase().includes(searchTerm.toLowerCase())
+      filtered = filtered.filter(
+        (payment) =>
+          payment.payer_email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          payment.external_reference?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          payment.id?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
     // Status filter
     if (statusFilter !== 'all') {
-      filtered = filtered.filter(payment => payment.status === statusFilter);
+      filtered = filtered.filter((payment) => payment.status === statusFilter);
     }
 
     setFilteredPayments(filtered);
@@ -124,7 +125,7 @@ export function PaymentsModule() {
       const response = await fetch(
         `${backendUrl}/api/reports/financial/export/account-money?beginDate=${new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}&endDate=${new Date().toISOString().split('T')[0]}`
       );
-      
+
       if (response.ok) {
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
@@ -165,9 +166,9 @@ export function PaymentsModule() {
 
   const metrics = {
     total: filteredPayments.length,
-    approved: filteredPayments.filter(p => p.status === 'approved').length,
-    rejected: filteredPayments.filter(p => p.status === 'rejected').length,
-    pending: filteredPayments.filter(p => p.status === 'pending').length,
+    approved: filteredPayments.filter((p) => p.status === 'approved').length,
+    rejected: filteredPayments.filter((p) => p.status === 'rejected').length,
+    pending: filteredPayments.filter((p) => p.status === 'pending').length,
     totalAmount: filteredPayments.reduce((sum, p) => sum + (p.transaction_amount || 0), 0),
   };
 
@@ -197,24 +198,9 @@ export function PaymentsModule() {
 
       {/* Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <MetricCard
-          title="Total Pagos"
-          value={metrics.total}
-          icon={CreditCard}
-          color="blue"
-        />
-        <MetricCard
-          title="Aprobados"
-          value={metrics.approved}
-          icon={Check}
-          color="green"
-        />
-        <MetricCard
-          title="Rechazados"
-          value={metrics.rejected}
-          icon={X}
-          color="red"
-        />
+        <MetricCard title="Total Pagos" value={metrics.total} icon={CreditCard} color="blue" />
+        <MetricCard title="Aprobados" value={metrics.approved} icon={Check} color="green" />
+        <MetricCard title="Rechazados" value={metrics.rejected} icon={X} color="red" />
         <MetricCard
           title="Monto Total"
           value={`$${metrics.totalAmount.toFixed(2)}`}
@@ -271,13 +257,27 @@ export function PaymentsModule() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-slate-700">
-                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Fecha</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">ID</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Email</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Monto</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Estado</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Referencia</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Acciones</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">
+                  Fecha
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">
+                  ID
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">
+                  Email
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">
+                  Monto
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">
+                  Estado
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">
+                  Referencia
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-400 uppercase">
+                  Acciones
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -296,21 +296,24 @@ export function PaymentsModule() {
                 </tr>
               ) : (
                 filteredPayments.map((payment) => (
-                  <tr key={payment.id} className="border-b border-slate-700 hover:bg-slate-700/50 transition-colors">
+                  <tr
+                    key={payment.id}
+                    className="border-b border-slate-700 hover:bg-slate-700/50 transition-colors"
+                  >
                     <td className="px-6 py-4 text-sm text-slate-300">
                       {new Date(payment.date_created).toLocaleDateString()}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-300 font-mono">
                       {payment.id.slice(0, 12)}...
                     </td>
-                    <td className="px-6 py-4 text-sm text-slate-300">
-                      {payment.payer_email}
-                    </td>
+                    <td className="px-6 py-4 text-sm text-slate-300">{payment.payer_email}</td>
                     <td className="px-6 py-4 text-sm text-slate-300 font-semibold">
                       ${payment.transaction_amount.toFixed(2)}
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(payment.status)}`}>
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(payment.status)}`}
+                      >
                         <StatusIcon status={payment.status} className="w-3 h-3 inline mr-1" />
                         {payment.status}
                       </span>
@@ -336,10 +339,7 @@ export function PaymentsModule() {
 
       {/* Payment Details Modal */}
       {selectedPayment && (
-        <PaymentDetailsModal
-          payment={selectedPayment}
-          onClose={() => setSelectedPayment(null)}
-        />
+        <PaymentDetailsModal payment={selectedPayment} onClose={() => setSelectedPayment(null)} />
       )}
     </div>
   );
@@ -357,7 +357,9 @@ function MetricCard({ title, value, icon: Icon, color }: MetricCardProps) {
   return (
     <div className="bg-slate-800 rounded-xl p-4 border border-slate-700">
       <div className="flex items-center justify-between mb-2">
-        <Icon className={`w-5 h-5 ${colorClasses[color as keyof typeof colorClasses] || 'text-slate-400'}`} />
+        <Icon
+          className={`w-5 h-5 ${colorClasses[color as keyof typeof colorClasses] || 'text-slate-400'}`}
+        />
         <span className="text-xs text-slate-400">{title}</span>
       </div>
       <div className="text-xl font-bold text-white">{value}</div>
@@ -384,19 +386,27 @@ function PaymentDetailsModal({ payment, onClose }: { payment: Payment; onClose: 
         <div className="p-6">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-bold text-white">Detalles del Pago</h3>
-            <button
-              onClick={onClose}
-              className="text-slate-400 hover:text-white transition-colors"
-            >
+            <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
               <X className="w-6 h-6" />
             </button>
           </div>
 
           <div className="space-y-4">
             <DetailRow label="ID del Pago" value={payment.id} />
-            <DetailRow label="Fecha de Creación" value={new Date(payment.date_created).toLocaleString()} />
-            <DetailRow label="Fecha de Aprobación" value={payment.date_approved ? new Date(payment.date_approved).toLocaleString() : 'N/A'} />
-            <DetailRow label="Monto" value={`$${payment.transaction_amount.toFixed(2)} ${payment.currency_id}`} />
+            <DetailRow
+              label="Fecha de Creación"
+              value={new Date(payment.date_created).toLocaleString()}
+            />
+            <DetailRow
+              label="Fecha de Aprobación"
+              value={
+                payment.date_approved ? new Date(payment.date_approved).toLocaleString() : 'N/A'
+              }
+            />
+            <DetailRow
+              label="Monto"
+              value={`$${payment.transaction_amount.toFixed(2)} ${payment.currency_id}`}
+            />
             <DetailRow label="Estado" value={payment.status} />
             <DetailRow label="Email del Pagador" value={payment.payer_email} />
             <DetailRow label="Referencia Externa" value={payment.external_reference} />

@@ -74,17 +74,15 @@ export default function DataProductPricingCalculator() {
   const [licenseType, setLicenseType] = useState<'anual' | 'ilimitada'>('anual');
 
   const toggleProduct = (productId: string) => {
-    setSelectedProducts(prev => 
-      prev.includes(productId) 
-        ? prev.filter(id => id !== productId)
-        : [...prev, productId]
+    setSelectedProducts((prev) =>
+      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
     );
   };
 
   const calculateTotal = () => {
     let total = 0;
-    selectedProducts.forEach(productId => {
-      const product = DATA_PRODUCTS.find(p => p.id === productId);
+    selectedProducts.forEach((productId) => {
+      const product = DATA_PRODUCTS.find((p) => p.id === productId);
       if (product) {
         total += product.basePrice;
       }
@@ -102,7 +100,7 @@ export default function DataProductPricingCalculator() {
   };
 
   const getSelectedProducts = () => {
-    return DATA_PRODUCTS.filter(p => selectedProducts.includes(p.id));
+    return DATA_PRODUCTS.filter((p) => selectedProducts.includes(p.id));
   };
 
   return (
@@ -113,7 +111,9 @@ export default function DataProductPricingCalculator() {
         </div>
         <div>
           <h3 className="text-xl font-bold text-slate-900">Calculadora de Productos de Datos</h3>
-          <p className="text-sm text-slate-600">Cotiza insights personalizados para tu organización</p>
+          <p className="text-sm text-slate-600">
+            Cotiza insights personalizados para tu organización
+          </p>
         </div>
       </div>
 
@@ -132,9 +132,7 @@ export default function DataProductPricingCalculator() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">
-            Tipo de Licencia
-          </label>
+          <label className="block text-sm font-medium text-slate-700 mb-2">Tipo de Licencia</label>
           <select
             value={licenseType}
             onChange={(e) => setLicenseType(e.target.value as 'anual' | 'ilimitada')}
@@ -147,7 +145,9 @@ export default function DataProductPricingCalculator() {
       </div>
 
       <div className="mb-6">
-        <h4 className="text-sm font-medium text-slate-700 mb-3">Selecciona los Productos de Datos:</h4>
+        <h4 className="text-sm font-medium text-slate-700 mb-3">
+          Selecciona los Productos de Datos:
+        </h4>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {DATA_PRODUCTS.map((product) => (
             <div
@@ -165,11 +165,13 @@ export default function DataProductPricingCalculator() {
                   <p className="text-sm text-gray-600">{product.description}</p>
                 </div>
                 <div className="ml-2">
-                  <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
-                    selectedProducts.includes(product.id)
-                      ? 'border-blue-500 bg-blue-500'
-                      : 'border-slate-300'
-                  }`}>
+                  <div
+                    className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
+                      selectedProducts.includes(product.id)
+                        ? 'border-blue-500 bg-blue-500'
+                        : 'border-slate-300'
+                    }`}
+                  >
                     {selectedProducts.includes(product.id) && (
                       <Check className="w-4 h-4 text-white" />
                     )}
@@ -202,7 +204,9 @@ export default function DataProductPricingCalculator() {
             ))}
             <div className="border-t border-slate-200 pt-2 mt-2">
               <div className="flex justify-between text-sm">
-                <span className="text-slate-700">Multiplicador por tamaño ({organizationSize})</span>
+                <span className="text-slate-700">
+                  Multiplicador por tamaño ({organizationSize})
+                </span>
                 <span className="font-medium text-slate-900">
                   {organizationSize > 100 ? 'x1.5' : organizationSize > 50 ? 'x1.2' : 'x1.0'}
                 </span>

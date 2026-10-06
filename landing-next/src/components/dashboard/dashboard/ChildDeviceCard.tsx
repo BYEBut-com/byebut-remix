@@ -25,14 +25,14 @@ export default function ChildDeviceCard({
   screenTimeData,
   onForceReactivation,
   isPausing = false,
-  lastCommand
+  lastCommand,
 }: ChildDeviceCardProps) {
   const isPaused = device.enforcement_status === 'paused';
   const isOffline = device.effective_status === 'offline';
-  const lastHeartbeat = device.last_heartbeat_at 
+  const lastHeartbeat = device.last_heartbeat_at
     ? new Date(device.last_heartbeat_at).toLocaleTimeString()
     : 'Nunca';
-  
+
   const screenTimeMinutes = screenTimeData?.total_minutes || 0;
   const screenTimeSessions = screenTimeData?.session_count || 0;
   const hasScreenTimeData = screenTimeData !== undefined;
@@ -44,7 +44,7 @@ export default function ChildDeviceCard({
     const lastSeen = new Date(device.last_heartbeat_at);
     const diffMs = now.getTime() - lastSeen.getTime();
     const diffSec = Math.floor(diffMs / 1000);
-    
+
     if (diffSec < 60) return `hace ${diffSec}s`;
     if (diffSec < 3600) return `hace ${Math.floor(diffSec / 60)}m`;
     if (diffSec < 86400) return `hace ${Math.floor(diffSec / 3600)}h`;
@@ -63,36 +63,39 @@ export default function ChildDeviceCard({
   const getCommandStatusDisplay = () => {
     if (!lastCommand) return null;
 
-    const statusConfig: Record<string, { icon: React.ReactNode; text: string; color: string; bg: string }> = {
+    const statusConfig: Record<
+      string,
+      { icon: React.ReactNode; text: string; color: string; bg: string }
+    > = {
       pending: {
         icon: <Clock className="w-3.5 h-3.5 text-amber-400" />,
         text: 'Pendiente',
         color: 'text-amber-400',
-        bg: 'bg-amber-500/10 border-amber-500/30'
+        bg: 'bg-amber-500/10 border-amber-500/30',
       },
       delivered: {
         icon: <Loader2 className="w-3.5 h-3.5 text-blue-400 animate-spin" />,
         text: 'Entregado',
         color: 'text-blue-400',
-        bg: 'bg-blue-500/10 border-blue-500/30'
+        bg: 'bg-blue-500/10 border-blue-500/30',
       },
       acked: {
         icon: <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />,
         text: 'Confirmado',
         color: 'text-emerald-400',
-        bg: 'bg-emerald-500/10 border-emerald-500/30'
+        bg: 'bg-emerald-500/10 border-emerald-500/30',
       },
       failed: {
         icon: <XCircle className="w-3.5 h-3.5 text-red-400" />,
         text: 'Error',
         color: 'text-red-400',
-        bg: 'bg-red-500/10 border-red-500/30'
+        bg: 'bg-red-500/10 border-red-500/30',
       },
       expired: {
         icon: <XCircle className="w-3.5 h-3.5 text-slate-500" />,
         text: 'Expirado',
         color: 'text-slate-500',
-        bg: 'bg-slate-800/30 border-slate-700/30'
+        bg: 'bg-slate-800/30 border-slate-700/30',
       },
     };
 
@@ -112,7 +115,9 @@ export default function ChildDeviceCard({
           </div>
           <div>
             <h3 className="font-bold text-white text-base">{device.device_name}</h3>
-            <p className="text-xs text-slate-400">{device.platform} • {getTimeSinceLastSeen()}</p>
+            <p className="text-xs text-slate-400">
+              {device.platform} • {getTimeSinceLastSeen()}
+            </p>
           </div>
         </div>
 
@@ -139,8 +144,8 @@ export default function ChildDeviceCard({
               isPausing
                 ? 'bg-slate-700/50 text-slate-400 border border-slate-600/30'
                 : isPaused
-                ? 'bg-teal-600/20 text-teal-400 border border-teal-600/30 hover:bg-teal-600/30'
-                : 'bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30'
+                  ? 'bg-teal-600/20 text-teal-400 border border-teal-600/30 hover:bg-teal-600/30'
+                  : 'bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30'
             }`}
           >
             {isPausing ? (

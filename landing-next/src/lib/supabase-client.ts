@@ -1,9 +1,9 @@
 /**
  * Supabase Client Configuration (Browser)
- * 
+ *
  * Supabase initialization for Next.js (App Router) browser client.
  * Uses NEXT_PUBLIC environment variables (safe to expose).
- * 
+ *
  * Task: 1.8 Implement Supabase Auth integration
  * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.2 API Authentication
  */
@@ -13,7 +13,7 @@ import { supabase as sharedSupabase } from './supabase';
 
 /**
  * Supabase client for browser (uses anon key for client-side operations)
- * 
+ *
  * - Uses Row-Level Security (RLS) policies for security
  * - JWT from browser can be used to access data
  * - All queries respect RLS policies automatically
@@ -21,7 +21,7 @@ import { supabase as sharedSupabase } from './supabase';
 if (!sharedSupabase) {
   throw new Error(
     'Missing Supabase environment variables. ' +
-    'Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'
+      'Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'
   );
 }
 
@@ -31,7 +31,7 @@ export const supabase = sharedSupabase;
 
 /**
  * Get current authenticated user
- * 
+ *
  * @returns Current user or null if not authenticated
  */
 export async function getCurrentUser() {
@@ -52,7 +52,7 @@ export async function getCurrentUser() {
 
 /**
  * Get current session
- * 
+ *
  * @returns Current session or null if not authenticated
  */
 export async function getCurrentSession() {
@@ -71,12 +71,12 @@ export async function getCurrentSession() {
 
 /**
  * Sign up new user with email/password
- * 
+ *
  * @param email - User email
  * @param password - User password
- * 
+ *
  * @returns Object with user, session, or error
- * 
+ *
  * @example
  * const { user, session, error } = await signUp('user@example.com', 'password123');
  */
@@ -97,12 +97,12 @@ export async function signUp(email: string, password: string) {
 
 /**
  * Sign in user with email/password
- * 
+ *
  * @param email - User email
  * @param password - User password
- * 
+ *
  * @returns Object with user, session, or error
- * 
+ *
  * @example
  * const { user, session, error } = await signIn('user@example.com', 'password123');
  */
@@ -117,18 +117,16 @@ export async function signIn(email: string, password: string) {
 
 /**
  * Sign in with OAuth provider
- * 
+ *
  * @param provider - OAuth provider ('google', 'github', 'discord', etc.)
- * 
+ *
  * @returns Object with URL to redirect or error
- * 
+ *
  * @example
  * const { url, error } = await signInWithOAuth('google');
  * if (url) window.location.href = url;
  */
-export async function signInWithOAuth(
-  provider: Provider
-) {
+export async function signInWithOAuth(provider: Provider) {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
     options: {
@@ -141,7 +139,7 @@ export async function signInWithOAuth(
 
 /**
  * Sign out current user
- * 
+ *
  * @returns Error if sign out fails, null otherwise
  */
 export async function signOut() {
@@ -151,9 +149,9 @@ export async function signOut() {
 
 /**
  * Reset password for user
- * 
+ *
  * @param email - User email
- * 
+ *
  * @returns Error if reset fails, null otherwise
  */
 export async function resetPassword(email: string) {
@@ -166,9 +164,9 @@ export async function resetPassword(email: string) {
 
 /**
  * Update user password
- * 
+ *
  * @param newPassword - New password
- * 
+ *
  * @returns Error if update fails, null otherwise
  */
 export async function updatePassword(newPassword: string) {
@@ -181,19 +179,17 @@ export async function updatePassword(newPassword: string) {
 
 /**
  * Update user profile (metadata)
- * 
+ *
  * @param userData - User metadata to update
- * 
+ *
  * @returns Updated user data or error
- * 
+ *
  * @example
- * const { user, error } = await updateUserProfile({ 
+ * const { user, error } = await updateUserProfile({
  *   data: { display_name: 'John Doe' }
  * });
  */
-export async function updateUserProfile(
-  userData: Record<string, any>
-) {
+export async function updateUserProfile(userData: Record<string, any>) {
   const { data, error } = await supabase.auth.updateUser(userData);
 
   return { user: data.user, error };
@@ -201,32 +197,30 @@ export async function updateUserProfile(
 
 /**
  * Listen for authentication state changes
- * 
+ *
  * @param callback - Function called when auth state changes
- * 
+ *
  * @returns Unsubscribe function
- * 
+ *
  * @example
  * const unsubscribe = onAuthStateChange((event, session) => {
  *   console.log('Auth state changed:', event, session);
  * });
  * // Call unsubscribe() to stop listening
  */
-export function onAuthStateChange(
-  callback: (event: string, session: any) => void
-) {
-  const { data: { subscription } } = supabase.auth.onAuthStateChange(
-    (event, session) => {
-      callback(event, session);
-    }
-  );
+export function onAuthStateChange(callback: (event: string, session: any) => void) {
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((event, session) => {
+    callback(event, session);
+  });
 
   return () => subscription?.unsubscribe();
 }
 
 /**
  * Refresh access token (called automatically by client, but available manually too)
- * 
+ *
  * @returns New session or error
  */
 export async function refreshSession() {

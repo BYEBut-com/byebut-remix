@@ -12,9 +12,18 @@ import {
 describe('Design Constants', () => {
   describe('GRADIENTS', () => {
     it('should have gradients for all 8 segments', () => {
-      const segments = ['families', 'schools', 'enterprise', 'government', 'healthcare', 'casino', 'retail', 'office'] as const;
-      
-      segments.forEach(segment => {
+      const segments = [
+        'families',
+        'schools',
+        'enterprise',
+        'government',
+        'healthcare',
+        'casino',
+        'retail',
+        'office',
+      ] as const;
+
+      segments.forEach((segment) => {
         expect(GRADIENTS[segment]).toBeDefined();
         expect(GRADIENTS[segment].hero).toBeDefined();
         expect(GRADIENTS[segment].light).toBeDefined();
@@ -35,9 +44,18 @@ describe('Design Constants', () => {
 
   describe('COLORS', () => {
     it('should have colors for all 8 segments', () => {
-      const segments = ['families', 'schools', 'enterprise', 'government', 'healthcare', 'casino', 'retail', 'office'] as const;
-      
-      segments.forEach(segment => {
+      const segments = [
+        'families',
+        'schools',
+        'enterprise',
+        'government',
+        'healthcare',
+        'casino',
+        'retail',
+        'office',
+      ] as const;
+
+      segments.forEach((segment) => {
         expect(COLORS[segment]).toBeDefined();
         expect(COLORS[segment].primary).toBeDefined();
         expect(COLORS[segment].primaryLight).toBeDefined();
@@ -79,10 +97,20 @@ describe('Design Constants', () => {
     });
 
     it('should have brand-colored CTAs for all segments', () => {
-      const segments = ['families', 'schools', 'enterprise', 'government', 'healthcare', 'casino', 'retail', 'office'] as const;
-      
-      segments.forEach(segment => {
-        const coloredKey = `colored${segment.charAt(0).toUpperCase() + segment.slice(1)}` as keyof typeof CTA_STYLES;
+      const segments = [
+        'families',
+        'schools',
+        'enterprise',
+        'government',
+        'healthcare',
+        'casino',
+        'retail',
+        'office',
+      ] as const;
+
+      segments.forEach((segment) => {
+        const coloredKey =
+          `colored${segment.charAt(0).toUpperCase() + segment.slice(1)}` as keyof typeof CTA_STYLES;
         expect(CTA_STYLES[coloredKey]).toBeDefined();
       });
     });
@@ -169,9 +197,18 @@ describe('Design Constants', () => {
     });
 
     it('should work for all 8 segments', () => {
-      const segments = ['families', 'schools', 'enterprise', 'government', 'healthcare', 'casino', 'retail', 'office'] as const;
-      
-      segments.forEach(segment => {
+      const segments = [
+        'families',
+        'schools',
+        'enterprise',
+        'government',
+        'healthcare',
+        'casino',
+        'retail',
+        'office',
+      ] as const;
+
+      segments.forEach((segment) => {
         const result = getSegmentColor(segment);
         expect(result).toBeDefined();
         expect(typeof result).toBe('string');

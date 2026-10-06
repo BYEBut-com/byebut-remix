@@ -2,10 +2,10 @@
 
 /**
  * ContextTheme — Sistema de Contexto Universal ByeBut
- * 
+ *
  * Provee copywriting dinámico, paletas de color y configuración de features
  * según el contexto de uso: corporativo, escuela, familia u otro.
- * 
+ *
  * Contexto por defecto: CORPORATIVO (máximo social proof y credibilidad)
  */
 
@@ -79,9 +79,24 @@ export interface CO2ESGConfig {
 }
 
 export interface QuickActionsConfig {
-  primary: { icon: string; title: string; description: string; variant: 'danger' | 'warning' | 'success' | 'normal' };
-  secondary: { icon: string; title: string; description: string; variant: 'danger' | 'warning' | 'success' | 'normal' };
-  tertiary: { icon: string; title: string; description: string; variant: 'danger' | 'warning' | 'success' | 'normal' };
+  primary: {
+    icon: string;
+    title: string;
+    description: string;
+    variant: 'danger' | 'warning' | 'success' | 'normal';
+  };
+  secondary: {
+    icon: string;
+    title: string;
+    description: string;
+    variant: 'danger' | 'warning' | 'success' | 'normal';
+  };
+  tertiary: {
+    icon: string;
+    title: string;
+    description: string;
+    variant: 'danger' | 'warning' | 'success' | 'normal';
+  };
 }
 
 export interface ContextConfig {
@@ -373,7 +388,7 @@ export function ContextThemeProvider({ children }: { children: ReactNode }) {
     const stored = localStorage.getItem(STORAGE_KEY) as ContextType | null;
     const hasSelected = localStorage.getItem(FIRST_VISIT_KEY);
 
-    if (stored && CONTEXT_OPTIONS.find(o => o.id === stored)) {
+    if (stored && CONTEXT_OPTIONS.find((o) => o.id === stored)) {
       setContextType(stored);
     }
     if (!hasSelected) {
@@ -391,7 +406,7 @@ export function ContextThemeProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(FIRST_VISIT_KEY, 'true');
   };
 
-  const option = CONTEXT_OPTIONS.find(o => o.id === contextType)!;
+  const option = CONTEXT_OPTIONS.find((o) => o.id === contextType)!;
   const baseConfig = CONTEXT_CONFIGS[contextType];
   const config: ContextConfig = { ...baseConfig, option };
 

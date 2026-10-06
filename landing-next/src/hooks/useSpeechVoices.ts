@@ -22,17 +22,17 @@ export function useSpeechVoices() {
 
     const loadVoices = () => {
       const availableVoices = window.speechSynthesis.getVoices();
-      const voiceOptions: VoiceOption[] = availableVoices.map(voice => ({
+      const voiceOptions: VoiceOption[] = availableVoices.map((voice) => ({
         name: voice.name,
         lang: voice.lang,
-        voice
+        voice,
       }));
-      
+
       setVoices(voiceOptions);
       setIsLoading(false);
 
       // Auto-seleccionar voz en español si está disponible
-      const spanishVoice = voiceOptions.find(v => v.lang.startsWith('es'));
+      const spanishVoice = voiceOptions.find((v) => v.lang.startsWith('es'));
       if (spanishVoice && !selectedVoice) {
         setSelectedVoice(spanishVoice.name);
       }
@@ -54,69 +54,79 @@ export function useSpeechVoices() {
   }, [selectedVoice]);
 
   // Resolver voz con fallback
-  const resolveVoice = useCallback((voiceName: string | null): SpeechSynthesisVoice | null => {
-    if (!voiceName) {
-      // Fallback a primera voz del idioma del navegador
+  const resolveVoice = useCallback(
+    (voiceName: string | null): SpeechSynthesisVoice | null => {
+      if (!voiceName) {
+        // Fallback a primera voz del idioma del navegador
+        const browserLang = navigator.language || 'en-US';
+        const fallbackVoice = voices.find((v) => v.lang === browserLang);
+        return fallbackVoice?.voice || voices[0]?.voice || null;
+      }
+
+      const selected = voices.find((v) => v.name === voiceName);
+      if (selected) return selected.voice;
+
+      // Fallback si la voz seleccionada no existe
       const browserLang = navigator.language || 'en-US';
-      const fallbackVoice = voices.find(v => v.lang === browserLang);
+      const fallbackVoice = voices.find((v) => v.lang === browserLang);
       return fallbackVoice?.voice || voices[0]?.voice || null;
-    }
-
-    const selected = voices.find(v => v.name === voiceName);
-    if (selected) return selected.voice;
-
-    // Fallback si la voz seleccionada no existe
-    const browserLang = navigator.language || 'en-US';
-    const fallbackVoice = voices.find(v => v.lang === browserLang);
-    return fallbackVoice?.voice || voices[0]?.voice || null;
-  }, [voices]);
+    },
+    [voices]
+  );
 
   // Función para hablar con retry
-  const speak = useCallback(async (text: string, voiceName: string | null = null, options: { rate?: number; pitch?: number } = {}) => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) {
-      console.warn('Speech synthesis not available');
-      return false;
-    }
+  const speak = useCallback(
+    async (
+      text: string,
+      voiceName: string | null = null,
+      options: { rate?: number; pitch?: number } = {}
+    ) => {
+      if (typeof window === 'undefined' || !window.speechSynthesis) {
+        console.warn('Speech synthesis not available');
+        return false;
+      }
 
-    const voice = resolveVoice(voiceName);
-    if (!voice) {
-      console.warn('No voice available');
-      return false;
-    }
+      const voice = resolveVoice(voiceName);
+      if (!voice) {
+        console.warn('No voice available');
+        return false;
+      }
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.voice = voice;
-    utterance.rate = options.rate || 1.0;
-    utterance.pitch = options.pitch || 1.0;
-    utterance.volume = 1.0;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.voice = voice;
+      utterance.rate = options.rate || 1.0;
+      utterance.pitch = options.pitch || 1.0;
+      utterance.volume = 1.0;
 
-    // Retry logic con error handling
-    let retries = 0;
-    const maxRetries = 2;
+      // Retry logic con error handling
+      let retries = 0;
+      const maxRetries = 2;
 
-    const attemptSpeak = (): Promise<boolean> => {
-      return new Promise((resolve) => {
-        utterance.onend = () => resolve(true);
-        utterance.onerror = (e) => {
-          console.warn('Speech synthesis error:', e);
-          if (retries < maxRetries) {
-            retries++;
-            setTimeout(() => {
-              window.speechSynthesis.cancel();
-              window.speechSynthesis.speak(utterance);
-            }, 500);
-          } else {
-            resolve(false);
-          }
-        };
-        
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utterance);
-      });
-    };
+      const attemptSpeak = (): Promise<boolean> => {
+        return new Promise((resolve) => {
+          utterance.onend = () => resolve(true);
+          utterance.onerror = (e) => {
+            console.warn('Speech synthesis error:', e);
+            if (retries < maxRetries) {
+              retries++;
+              setTimeout(() => {
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(utterance);
+              }, 500);
+            } else {
+              resolve(false);
+            }
+          };
 
-    return attemptSpeak();
-  }, [resolveVoice]);
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(utterance);
+        });
+      };
+
+      return attemptSpeak();
+    },
+    [resolveVoice]
+  );
 
   return {
     voices,
@@ -124,6 +134,6 @@ export function useSpeechVoices() {
     selectedVoice,
     setSelectedVoice,
     resolveVoice,
-    speak
+    speak,
   };
 }

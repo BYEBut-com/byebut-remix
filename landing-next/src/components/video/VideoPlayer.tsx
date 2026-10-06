@@ -2,7 +2,7 @@
 
 /**
  * VideoPlayer Component - Custom video player with playback controls
- * 
+ *
  * Features:
  * - Play/pause/seek controls
  * - Volume control with mute
@@ -348,11 +348,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 className="p-2 hover:bg-white/20 rounded transition-colors"
                 aria-label={isMuted ? 'Unmute' : 'Mute'}
               >
-                {isMuted ? (
-                  <VolumeX className="w-5 h-5" />
-                ) : (
-                  <Volume2 className="w-5 h-5" />
-                )}
+                {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
               </button>
 
               <input
@@ -373,11 +369,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               className="p-2 hover:bg-white/20 rounded transition-colors"
               aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             >
-              {isFullscreen ? (
-                <Minimize className="w-5 h-5" />
-              ) : (
-                <Maximize className="w-5 h-5" />
-              )}
+              {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
             </button>
           </div>
         </div>

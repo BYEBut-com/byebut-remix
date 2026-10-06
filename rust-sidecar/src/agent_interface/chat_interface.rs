@@ -19,7 +19,7 @@ use tokio::sync::RwLock;
 use crate::agent_interface::AgentCommandProcessor;
 use crate::error::Result;
 use crate::autonomous::{AutonomousAgent, SelfQuestioningSystem, DecisionEngine, self_questioning::LogicChain, decision_engine::Decision};
-use crate::modules::{dialogue_gate::{DialogueGate, DialogueIntent, ConversationMode, ConversationState}, system_bridge::SystemBridge, local_ai::{LocalAiClassifier, LocalAiConfig}};
+use crate::modules::{dialogue_gate::{DialogueGate, DialogueIntent, ConversationMode, ConversationState}, system_bridge::SystemBridge, intelligence_engine::{LocalAiClassifier, LocalAiConfig}};
 
 /// Chat message
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1574,9 +1574,9 @@ mod tests {
     async fn test_curfew_intent_spanish() {
         let mut chat = ChatInterface::new();
         let resp = chat.process_message("Por favor configurá un toque de queda para bloquear pantallas a las 21hs").await.unwrap();
-        
+
         assert_eq!(resp.role as usize, MessageRole::Agent as usize);
-        let meta = resp.metadata.expect("Metadata should exist");
+        let meta = resp.metadata.unwrap();
         // With dialogue gate, this is now classified as Action, not CurfewManagement
         assert_eq!(meta.intent.as_deref(), Some("Action"));
         assert!(meta.action_suggested.is_some());
@@ -1586,8 +1586,8 @@ mod tests {
     async fn test_esg_co2_intent_spanish() {
         let mut chat = ChatInterface::new();
         let resp = chat.process_message("¿Cuánto CO2 y huella de carbono ahorramos con el certificado merkle?").await.unwrap();
-        
-        let meta = resp.metadata.expect("Metadata should exist");
+
+        let meta = resp.metadata.unwrap();
         // With dialogue gate, this is now classified as Fact, not EsgCarbonMetrics
         assert_eq!(meta.intent.as_deref(), Some("Fact"));
     }
@@ -1596,8 +1596,8 @@ mod tests {
     async fn test_safety_intent_spanish() {
         let mut chat = ChatInterface::new();
         let resp = chat.process_message("¿Hay alguna alerta de seguridad o ciberacoso en los dispositivos?").await.unwrap();
-        
-        let meta = resp.metadata.expect("Metadata should exist");
+
+        let meta = resp.metadata.unwrap();
         // With dialogue gate, this is now classified as Fact, not ChildSafetyInquiry
         assert_eq!(meta.intent.as_deref(), Some("Fact"));
     }
@@ -1646,10 +1646,10 @@ mod tests {
         
         for message in social_messages {
             let resp = chat.process_message(message).await.unwrap();
-            let meta = resp.metadata.expect("Metadata should exist");
+            let meta = resp.metadata.unwrap();
             // Accept either Social or Fact classification (dialogue gate may classify short messages as Fact)
             let intent = meta.intent.as_deref();
-            assert!(intent == Some("Social") || intent == Some("Fact"), 
+            assert!(intent == Some("Social") || intent == Some("Fact"),
                     "Message '{}' should be classified as Social or Fact, got {:?}", message, intent);
         }
     }
@@ -1669,7 +1669,7 @@ mod tests {
         
         for message in repair_messages {
             let resp = chat.process_message(message).await.unwrap();
-            let meta = resp.metadata.expect("Metadata should exist");
+            let meta = resp.metadata.unwrap();
             assert_eq!(meta.intent.as_deref(), Some("Repair"), "Message '{}' should be classified as Repair", message);
         }
     }
@@ -1689,7 +1689,7 @@ mod tests {
         
         for message in meta_messages {
             let resp = chat.process_message(message).await.unwrap();
-            let meta = resp.metadata.expect("Metadata should exist");
+            let meta = resp.metadata.unwrap();
             assert_eq!(meta.intent.as_deref(), Some("Meta"), "Message '{}' should be classified as Meta", message);
         }
     }
@@ -1708,7 +1708,7 @@ mod tests {
         
         for message in fact_messages {
             let resp = chat.process_message(message).await.unwrap();
-            let meta = resp.metadata.expect("Metadata should exist");
+            let meta = resp.metadata.unwrap();
             assert_eq!(meta.intent.as_deref(), Some("Fact"), "Message '{}' should be classified as Fact", message);
         }
     }
@@ -1729,7 +1729,7 @@ mod tests {
         
         for message in action_messages {
             let resp = chat.process_message(message).await.unwrap();
-            let meta = resp.metadata.expect("Metadata should exist");
+            let meta = resp.metadata.unwrap();
             assert_eq!(meta.intent.as_deref(), Some("Action"), "Message '{}' should be classified as Action", message);
         }
     }
@@ -1748,7 +1748,7 @@ mod tests {
         
         for message in code_messages {
             let resp = chat.process_message(message).await.unwrap();
-            let meta = resp.metadata.expect("Metadata should exist");
+            let meta = resp.metadata.unwrap();
             assert_eq!(meta.intent.as_deref(), Some("Code"), "Message '{}' should be classified as Code", message);
         }
     }
@@ -1765,7 +1765,7 @@ mod tests {
         }
         
         // Check that session history has max 12 messages
-        let session = chat.get_session_history(&session_id).expect("Session should exist");
+        let session = chat.get_session_history(&session_id).unwrap();
         assert_eq!(session.turns.len(), 12, "Session should maintain max 12 messages in rolling buffer");
         
         // Check that rolling buffer is working (oldest messages removed)
@@ -1785,8 +1785,8 @@ mod tests {
         chat.process_message_with_session("Message for session 2", None, Some(session2.clone())).await.unwrap();
         
         // Verify isolation
-        let hist1 = chat.get_session_history(&session1).expect("Session 1 should exist");
-        let hist2 = chat.get_session_history(&session2).expect("Session 2 should exist");
+        let hist1 = chat.get_session_history(&session1).unwrap();
+        let hist2 = chat.get_session_history(&session2).unwrap();
         
         // Each session should have 2 messages (user + agent response)
         assert_eq!(hist1.turns.len(), 2);

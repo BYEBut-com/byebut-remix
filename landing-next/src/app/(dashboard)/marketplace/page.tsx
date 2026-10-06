@@ -37,8 +37,8 @@ export default function MarketplacePage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">NFT Marketplace</h1>
           <p className="mt-1 text-muted-foreground">
-            Spend your eco points on achievement badges, premium dashboard skins,
-            power-ups, and verified carbon credits.
+            Spend your eco points on achievement badges, premium dashboard skins, power-ups, and
+            verified carbon credits.
           </p>
         </div>
       </div>

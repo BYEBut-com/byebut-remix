@@ -76,7 +76,7 @@ router.post(
     try {
       const report: TamperingReportRequest = req.body;
       const deviceId = report.device_id;
-      const correlationId = req.headers['x-correlation-id'] as string || `tamper-${Date.now()}`;
+      const correlationId = (req.headers['x-correlation-id'] as string) || `tamper-${Date.now()}`;
 
       logger.warn('Tampering event reported by device agent', {
         correlationId,
@@ -112,10 +112,12 @@ router.post(
       // The database stores device_token_hash, not the plaintext token
       const providedToken = req.headers.authorization?.replace('Bearer ', '');
       if (!providedToken) {
-        return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Authorization token is required' });
+        return res
+          .status(401)
+          .json({ error: 'UNAUTHORIZED', message: 'Authorization token is required' });
       }
       const providedTokenHash = hashToken(providedToken);
-      
+
       if (providedTokenHash !== device.device_token_hash) {
         logger.warn('Tampering report with mismatched device token hash', {
           correlationId,
@@ -128,22 +130,20 @@ router.post(
       }
 
       // Store tampering event in database
-      const { error: insertError } = await supabaseAdmin
-        .from('tampering_events')
-        .insert({
-          device_id: deviceId,
-          event_type: report.event_type,
-          severity: report.severity,
-          details: report.details,
-          timestamp: report.timestamp,
-          agent_pid: report.agent_pid,
-          platform: report.platform || 'unknown',
-          user: report.user || 'unknown',
-          hostname: report.hostname || 'unknown',
-          organization_id: device.organization_id,
-          reported_at: new Date().toISOString(),
-          correlation_id: correlationId,
-        });
+      const { error: insertError } = await supabaseAdmin.from('tampering_events').insert({
+        device_id: deviceId,
+        event_type: report.event_type,
+        severity: report.severity,
+        details: report.details,
+        timestamp: report.timestamp,
+        agent_pid: report.agent_pid,
+        platform: report.platform || 'unknown',
+        user: report.user || 'unknown',
+        hostname: report.hostname || 'unknown',
+        organization_id: device.organization_id,
+        reported_at: new Date().toISOString(),
+        correlation_id: correlationId,
+      });
 
       if (insertError) {
         logger.error('Failed to store tampering event', {
@@ -234,7 +234,8 @@ router.get('/tampering-events', requireDeviceAuth, async (req: Request, res: Res
     const severity = (req.query.severity as string) || undefined;
     const hours = Number(req.query.hours) || 24;
     const limit = Number(req.query.limit) || 100;
-    const correlationId = req.headers['x-correlation-id'] as string || `list-tamper-${Date.now()}`;
+    const correlationId =
+      (req.headers['x-correlation-id'] as string) || `list-tamper-${Date.now()}`;
 
     if (!device_id) {
       return res.status(400).json({
@@ -262,10 +263,7 @@ router.get('/tampering-events', requireDeviceAuth, async (req: Request, res: Res
       .from('tampering_events')
       .select('*', { count: 'exact' })
       .eq('device_id', device_id as string)
-      .gte(
-        'timestamp',
-        new Date(Date.now() - Number(hours) * 60 * 60 * 1000).toISOString()
-      )
+      .gte('timestamp', new Date(Date.now() - Number(hours) * 60 * 60 * 1000).toISOString())
       .order('timestamp', { ascending: false })
       .limit(Math.min(Number(limit), 1000));
 

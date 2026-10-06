@@ -76,7 +76,9 @@ export default function SwarmSection({
                   Swarm Sidecar desconectado
                 </h3>
                 <p className="text-sm text-red-700 dark:text-red-300">
-                  {typeof pendingCommands === 'number' && pendingCommands > 0 && `${pendingCommands} comandos pendientes`}
+                  {typeof pendingCommands === 'number' &&
+                    pendingCommands > 0 &&
+                    `${pendingCommands} comandos pendientes`}
                 </p>
               </div>
             </div>
@@ -131,22 +133,17 @@ export default function SwarmSection({
 
         {swarmError && !sidecarDown && (
           <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-            <p className="text-sm text-yellow-800 dark:text-yellow-200">
-              Error: {swarmError}
-            </p>
+            <p className="text-sm text-yellow-800 dark:text-yellow-200">Error: {swarmError}</p>
           </div>
         )}
       </div>
 
       {showPanel && (
         <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-700">
-          <h3 className="font-medium text-slate-900 dark:text-white mb-4">
-            Panel de Swarm AI
-          </h3>
+          <h3 className="font-medium text-slate-900 dark:text-white mb-4">Panel de Swarm AI</h3>
           <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
-            El panel completo de Swarm AI está en desarrollo. 
-            Próximamente podrás ver todas las decisiones, configurar la autonomía, 
-            y analizar el comportamiento de la IA.
+            El panel completo de Swarm AI está en desarrollo. Próximamente podrás ver todas las
+            decisiones, configurar la autonomía, y analizar el comportamiento de la IA.
           </p>
           <div className="p-4 bg-slate-50 dark:bg-slate-700 rounded-lg">
             <div className="flex items-center gap-3">

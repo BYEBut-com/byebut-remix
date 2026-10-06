@@ -16,11 +16,7 @@
 
 import { Suspense, useState, useEffect } from 'react';
 import { Metadata } from 'next';
-import {
-  fetchCarbonStats,
-  CarbonPeriod,
-  CarbonStatsResult,
-} from '@/lib/carbon-client';
+import { fetchCarbonStats, CarbonPeriod, CarbonStatsResult } from '@/lib/carbon-client';
 import { CarbonOverview } from '@/components/dashboard/carbon/CarbonOverview';
 import { CarbonChart } from '@/components/dashboard/carbon/CarbonChart';
 import { ActivityBreakdown } from '@/components/dashboard/carbon/ActivityBreakdown';
@@ -146,8 +142,8 @@ function CarbonDashboardContent() {
             <p className="text-sm text-blue-800 dark:text-blue-200">
               ByeBut tracks CO₂ saved through efficient device usage. When you reduce screen time,
               optimize brightness, or enable power-saving modes, we calculate the environmental
-              impact compared to average usage. Every kilogram of CO₂ saved is equivalent to planting
-              trees and reducing your carbon footprint.
+              impact compared to average usage. Every kilogram of CO₂ saved is equivalent to
+              planting trees and reducing your carbon footprint.
             </p>
             <p className="text-xs text-blue-700 dark:text-blue-300 pt-2">
               Learn more about our carbon calculation methodology →

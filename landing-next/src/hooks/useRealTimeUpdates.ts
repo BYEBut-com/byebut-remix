@@ -20,14 +20,14 @@ interface UseRealTimeUpdatesReturn {
   sendCommand: (command: any) => void;
 }
 
-export function useRealTimeUpdates({ 
-  tenantId, 
-  enabled = true 
+export function useRealTimeUpdates({
+  tenantId,
+  enabled = true,
 }: UseRealTimeUpdatesProps = {}): UseRealTimeUpdatesReturn {
   const [isConnected, setIsConnected] = useState(false);
   const [lastUpdate, setLastUpdate] = useState<RealTimeUpdate | null>(null);
   const [connectionError, setConnectionError] = useState<string | null>(null);
-  
+
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectAttemptsRef = useRef(0);
@@ -44,7 +44,7 @@ export function useRealTimeUpdates({
     try {
       const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:3002';
       const ws = new WebSocket(`${wsUrl}/ws/updates?tenantId=${tenantId}`);
-      
+
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -58,7 +58,7 @@ export function useRealTimeUpdates({
         try {
           const update: RealTimeUpdate = JSON.parse(event.data);
           setLastUpdate(update);
-          
+
           // Handle different update types
           switch (update.type) {
             case 'device_status':
@@ -89,17 +89,19 @@ export function useRealTimeUpdates({
 
       ws.onclose = () => {
         setIsConnected(false);
-        
+
         // Attempt to reconnect with exponential backoff
         if (reconnectAttemptsRef.current < maxReconnectAttempts) {
           const backoffTime = Math.pow(2, reconnectAttemptsRef.current) * 1000;
           reconnectAttemptsRef.current++;
-          
+
           reconnectTimeoutRef.current = setTimeout(() => {
             connect();
           }, backoffTime);
         } else {
-          setConnectionError('No se pudo establecer conexión WebSocket. Usando polling como fallback.');
+          setConnectionError(
+            'No se pudo establecer conexión WebSocket. Usando polling como fallback.'
+          );
         }
       };
     } catch (err) {
@@ -112,12 +114,12 @@ export function useRealTimeUpdates({
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
     }
-    
+
     if (wsRef.current) {
       wsRef.current.close();
       wsRef.current = null;
     }
-    
+
     setIsConnected(false);
   }, []);
 

@@ -14,7 +14,7 @@ export default function LinkDeviceModal({
   registrationCode = '',
   onCodeChange = () => {},
   onLink = () => {},
-  onClose = () => {}
+  onClose = () => {},
 }: LinkDeviceModalProps) {
   const [useQRScanner, setUseQRScanner] = useState(false);
   const [scannerError, setScannerError] = useState<string | null>(null);
@@ -28,7 +28,7 @@ export default function LinkDeviceModal({
     } else {
       stopQRScanner();
     }
-    
+
     return () => stopQRScanner();
   }, [useQRScanner, isOpen]);
 
@@ -36,16 +36,16 @@ export default function LinkDeviceModal({
     try {
       setIsScanning(true);
       setScannerError(null);
-      
+
       // Request camera access
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: 'environment' } 
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
       });
-      
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         videoRef.current.play();
-        
+
         // Start QR detection loop
         detectQRCode();
       }
@@ -60,7 +60,7 @@ export default function LinkDeviceModal({
   const stopQRScanner = () => {
     if (videoRef.current && videoRef.current.srcObject) {
       const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
+      stream.getTracks().forEach((track) => track.stop());
       videoRef.current.srcObject = null;
     }
     setIsScanning(false);
@@ -73,18 +73,18 @@ export default function LinkDeviceModal({
       const video = videoRef.current;
       const canvas = canvasRef.current;
       const context = canvas.getContext('2d');
-      
+
       if (video.readyState === video.HAVE_ENOUGH_DATA && context) {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        
+
         const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-        
+
         // Here you would integrate a QR code detection library
         // For now, this is a placeholder for the actual implementation
         // In production, use a library like jsQR or html5-qrcode
-        
+
         // Simulate QR detection (remove this in production)
         // const code = detectQRFromImage(imageData);
         // if (code && code.length === 6) {
@@ -94,7 +94,7 @@ export default function LinkDeviceModal({
         //   return;
         // }
       }
-      
+
       // Continue scanning
       requestAnimationFrame(detectQRCode);
     } catch (error) {
@@ -116,10 +116,7 @@ export default function LinkDeviceModal({
       <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold text-white">Vincular dispositivo</h3>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-white transition-colors"
-          >
+          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -197,14 +194,9 @@ export default function LinkDeviceModal({
                 </div>
               ) : (
                 <div className="relative bg-black rounded-xl overflow-hidden aspect-square">
-                  <video
-                    ref={videoRef}
-                    className="w-full h-full object-cover"
-                    playsInline
-                    muted
-                  />
+                  <video ref={videoRef} className="w-full h-full object-cover" playsInline muted />
                   <canvas ref={canvasRef} className="hidden" />
-                  
+
                   {/* QR Scanner Overlay */}
                   <div className="absolute inset-0 flex items-center justify-center">
                     <div className="w-48 h-48 border-2 border-teal-400 rounded-lg relative">

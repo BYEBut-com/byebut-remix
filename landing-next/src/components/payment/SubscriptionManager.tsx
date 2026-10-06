@@ -1,18 +1,27 @@
 /**
  * SubscriptionManager Component
- * 
+ *
  * Componente para gestión de suscripción en el dashboard del cliente
  * Permite cambiar de plan, actualizar método de pago, ver historial
  */
 
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui";
-import { CardPaymentForm } from "@/components/payment/CardPaymentForm";
-import { CreditCard, Settings, History, Check, AlertCircle, Loader2, Crown, Users } from "lucide-react";
-import { paymentsApi } from "@/lib/api";
-import { FAMILY_PRICING } from "@/lib/lib/pricing";
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui';
+import { CardPaymentForm } from '@/components/payment/CardPaymentForm';
+import {
+  CreditCard,
+  Settings,
+  History,
+  Check,
+  AlertCircle,
+  Loader2,
+  Crown,
+  Users,
+} from 'lucide-react';
+import { paymentsApi } from '@/lib/api';
+import { FAMILY_PRICING } from '@/lib/lib/pricing';
 
 interface SubscriptionManagerProps {
   isOpen?: boolean;
@@ -75,9 +84,7 @@ export default function SubscriptionManager({
 
     try {
       // Determine which plan to create based on selection
-      const amount = selectedPlan === 'annual' 
-        ? pricing.annual.family 
-        : pricing.monthly.family;
+      const amount = selectedPlan === 'annual' ? pricing.annual.family : pricing.monthly.family;
 
       const billingCycle = selectedPlan;
 
@@ -95,14 +102,14 @@ export default function SubscriptionManager({
 
       setSuccess(true);
       loadSubscriptionStatus();
-      
+
       if (onSubscriptionUpdated) {
         onSubscriptionUpdated();
       }
-
     } catch (error) {
       console.error('[SubscriptionManager] Error processing subscription:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Error al procesar la suscripción';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Error al procesar la suscripción';
       setError(errorMessage);
     } finally {
       setIsLoading(false);
@@ -133,7 +140,12 @@ export default function SubscriptionManager({
                 className="text-slate-400 hover:text-slate-600 transition-colors"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
                 </svg>
               </button>
             </div>
@@ -270,9 +282,7 @@ function PlansTab({
           }`}
         >
           <div className="text-center">
-            <div className="text-2xl font-bold text-slate-900">
-              ${pricing.monthly.family}
-            </div>
+            <div className="text-2xl font-bold text-slate-900">${pricing.monthly.family}</div>
             <div className="text-xs text-slate-600">/mes</div>
           </div>
         </button>
@@ -289,9 +299,7 @@ function PlansTab({
             29% Ahorro
           </div>
           <div className="text-center">
-            <div className="text-2xl font-bold text-slate-900">
-              ${pricing.annual.family}
-            </div>
+            <div className="text-2xl font-bold text-slate-900">${pricing.annual.family}</div>
             <div className="text-xs text-slate-600">/año</div>
           </div>
         </button>
@@ -364,12 +372,8 @@ function PaymentTab({
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <Check className="w-8 h-8 text-green-600" />
           </div>
-          <h4 className="text-lg font-semibold text-slate-900 mb-2">
-            ¡Suscripción Activada!
-          </h4>
-          <p className="text-sm text-slate-600">
-            Tu suscripción ha sido activada exitosamente.
-          </p>
+          <h4 className="text-lg font-semibold text-slate-900 mb-2">¡Suscripción Activada!</h4>
+          <p className="text-sm text-slate-600">Tu suscripción ha sido activada exitosamente.</p>
         </div>
       ) : (
         <CardPaymentForm
@@ -391,7 +395,7 @@ function HistoryTab({ subscriptionStatus }: { subscriptionStatus: any }) {
   return (
     <div className="space-y-4">
       <h4 className="font-semibold text-slate-900 mb-4">Historial de Pagos</h4>
-      
+
       {subscriptionStatus?.exists ? (
         <div className="space-y-3">
           <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">

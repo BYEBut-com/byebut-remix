@@ -27,14 +27,18 @@ export function useDeviceManager(tenantId?: string) {
 
   function mapDeviceToChild(d: Device, isTransitioning = false): FamilyChild {
     const typeLabel =
-      d.device_type === 'android' ? 'Android'
-      : d.device_type === 'ios' ? 'iOS'
-      : d.device_type === 'desktop' ? 'Desktop'
-      : d.device_type === 'web' ? 'Web'
-      : 'Dispositivo';
+      d.device_type === 'android'
+        ? 'Android'
+        : d.device_type === 'ios'
+          ? 'iOS'
+          : d.device_type === 'desktop'
+            ? 'Desktop'
+            : d.device_type === 'web'
+              ? 'Web'
+              : 'Dispositivo';
 
     // Map enforcement_status from backend to frontend values
-    const mappedEnforcementStatus: 'pending' | 'active' | 'disabled' | 'error' = 
+    const mappedEnforcementStatus: 'pending' | 'active' | 'disabled' | 'error' =
       d.enforcement_status;
 
     return {
@@ -60,7 +64,7 @@ export function useDeviceManager(tenantId?: string) {
     try {
       setLoading(true);
       setError(null);
-      
+
       const response = await devicesApi.list();
       if (response.error) {
         setError(response.error);

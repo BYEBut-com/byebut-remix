@@ -5,30 +5,20 @@
       "name": "@coinbase/cdp-sdk",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "axios"
-      ],
+      "via": ["axios"],
       "effects": [],
       "range": ">=1.46.1",
-      "nodes": [
-        "node_modules/@coinbase/cdp-sdk"
-      ],
+      "nodes": ["node_modules/@coinbase/cdp-sdk"],
       "fixAvailable": true
     },
     "@gemini-wallet/core": {
       "name": "@gemini-wallet/core",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@metamask/rpc-errors"
-      ],
-      "effects": [
-        "@wagmi/connectors"
-      ],
+      "via": ["@metamask/rpc-errors"],
+      "effects": ["@wagmi/connectors"],
       "range": "*",
-      "nodes": [
-        "node_modules/@gemini-wallet/core"
-      ],
+      "nodes": ["node_modules/@gemini-wallet/core"],
       "fixAvailable": {
         "name": "wagmi",
         "version": "3.7.7",
@@ -39,12 +29,8 @@
       "name": "@metamask/rpc-errors",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@metamask/utils"
-      ],
-      "effects": [
-        "@gemini-wallet/core"
-      ],
+      "via": ["@metamask/utils"],
+      "effects": ["@gemini-wallet/core"],
       "range": ">=6.3.1",
       "nodes": [
         "node_modules/@metamask/eth-json-rpc-provider/node_modules/@metamask/rpc-errors",
@@ -62,17 +48,10 @@
       "name": "@metamask/sdk",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@metamask/sdk-communication-layer",
-        "uuid"
-      ],
-      "effects": [
-        "@wagmi/connectors"
-      ],
+      "via": ["@metamask/sdk-communication-layer", "uuid"],
+      "effects": ["@wagmi/connectors"],
       "range": "*",
-      "nodes": [
-        "node_modules/@metamask/sdk"
-      ],
+      "nodes": ["node_modules/@metamask/sdk"],
       "fixAvailable": {
         "name": "wagmi",
         "version": "3.7.7",
@@ -83,26 +62,18 @@
       "name": "@metamask/sdk-communication-layer",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "uuid"
-      ],
+      "via": ["uuid"],
       "effects": [],
       "range": "*",
-      "nodes": [
-        "node_modules/@metamask/sdk-communication-layer"
-      ],
+      "nodes": ["node_modules/@metamask/sdk-communication-layer"],
       "fixAvailable": true
     },
     "@metamask/utils": {
       "name": "@metamask/utils",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "uuid"
-      ],
-      "effects": [
-        "@metamask/rpc-errors"
-      ],
+      "via": ["uuid"],
+      "effects": ["@metamask/rpc-errors"],
       "range": ">=8.4.0",
       "nodes": [
         "node_modules/@metamask/eth-json-rpc-provider/node_modules/@metamask/json-rpc-engine/node_modules/@metamask/utils",
@@ -124,14 +95,10 @@
       "name": "@rainbow-me/rainbowkit",
       "severity": "moderate",
       "isDirect": true,
-      "via": [
-        "wagmi"
-      ],
+      "via": ["wagmi"],
       "effects": [],
       "range": "2.0.0-beta.0 - 2.0.0-beta.6 || >=2.1.0",
-      "nodes": [
-        "node_modules/@rainbow-me/rainbowkit"
-      ],
+      "nodes": ["node_modules/@rainbow-me/rainbowkit"],
       "fixAvailable": {
         "name": "@rainbow-me/rainbowkit",
         "version": "2.0.8",
@@ -150,13 +117,9 @@
         "@reown/appkit-utils",
         "@walletconnect/universal-provider"
       ],
-      "effects": [
-        "@walletconnect/ethereum-provider"
-      ],
+      "effects": ["@walletconnect/ethereum-provider"],
       "range": "1.7.0-alpha.0 - 1.8.10-wallet-button-fix.0",
-      "nodes": [
-        "node_modules/@reown/appkit"
-      ],
+      "nodes": ["node_modules/@reown/appkit"],
       "fixAvailable": {
         "name": "wagmi",
         "version": "3.7.7",
@@ -167,18 +130,10 @@
       "name": "@reown/appkit-controllers",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@walletconnect/universal-provider"
-      ],
-      "effects": [
-        "@reown/appkit-pay",
-        "@reown/appkit-scaffold-ui",
-        "@reown/appkit-ui"
-      ],
+      "via": ["@walletconnect/universal-provider"],
+      "effects": ["@reown/appkit-pay", "@reown/appkit-scaffold-ui", "@reown/appkit-ui"],
       "range": "<=1.8.10-wallet-button-fix.0",
-      "nodes": [
-        "node_modules/@reown/appkit-controllers"
-      ],
+      "nodes": ["node_modules/@reown/appkit-controllers"],
       "fixAvailable": {
         "name": "wagmi",
         "version": "3.7.7",
@@ -189,18 +144,10 @@
       "name": "@reown/appkit-pay",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@reown/appkit-controllers",
-        "@reown/appkit-ui",
-        "@reown/appkit-utils"
-      ],
-      "effects": [
-        "@reown/appkit"
-      ],
+      "via": ["@reown/appkit-controllers", "@reown/appkit-ui", "@reown/appkit-utils"],
+      "effects": ["@reown/appkit"],
       "range": "<=1.8.10-wallet-button-fix.0",
-      "nodes": [
-        "node_modules/@reown/appkit-pay"
-      ],
+      "nodes": ["node_modules/@reown/appkit-pay"],
       "fixAvailable": {
         "name": "wagmi",
         "version": "3.7.7",
@@ -211,33 +158,20 @@
       "name": "@reown/appkit-scaffold-ui",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@reown/appkit-controllers",
-        "@reown/appkit-ui",
-        "@reown/appkit-utils"
-      ],
+      "via": ["@reown/appkit-controllers", "@reown/appkit-ui", "@reown/appkit-utils"],
       "effects": [],
       "range": "1.7.0-alpha.0 - 1.8.10-wallet-button-fix.0",
-      "nodes": [
-        "node_modules/@reown/appkit-scaffold-ui"
-      ],
+      "nodes": ["node_modules/@reown/appkit-scaffold-ui"],
       "fixAvailable": true
     },
     "@reown/appkit-ui": {
       "name": "@reown/appkit-ui",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@reown/appkit-controllers"
-      ],
-      "effects": [
-        "@reown/appkit",
-        "@reown/appkit-scaffold-ui"
-      ],
+      "via": ["@reown/appkit-controllers"],
+      "effects": ["@reown/appkit", "@reown/appkit-scaffold-ui"],
       "range": "1.7.1-449657bc8f95adcfd295a2e883c4bcd439045044.0 - 1.8.10-wallet-button-fix.0",
-      "nodes": [
-        "node_modules/@reown/appkit-ui"
-      ],
+      "nodes": ["node_modules/@reown/appkit-ui"],
       "fixAvailable": {
         "name": "wagmi",
         "version": "3.7.7",
@@ -248,29 +182,20 @@
       "name": "@reown/appkit-utils",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@reown/appkit-controllers",
-        "@walletconnect/universal-provider"
-      ],
+      "via": ["@reown/appkit-controllers", "@walletconnect/universal-provider"],
       "effects": [],
       "range": "1.7.0-alpha.0 - 1.8.10-wallet-button-fix.0",
-      "nodes": [
-        "node_modules/@reown/appkit-utils"
-      ],
+      "nodes": ["node_modules/@reown/appkit-utils"],
       "fixAvailable": true
     },
     "@vercel/blob": {
       "name": "@vercel/blob",
       "severity": "moderate",
       "isDirect": true,
-      "via": [
-        "undici"
-      ],
+      "via": ["undici"],
       "effects": [],
       "range": "0.0.3 - 2.0.0",
-      "nodes": [
-        "node_modules/@vercel/blob"
-      ],
+      "nodes": ["node_modules/@vercel/blob"],
       "fixAvailable": {
         "name": "@vercel/blob",
         "version": "2.8.0",
@@ -289,9 +214,7 @@
           "title": "Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock",
           "url": "https://github.com/advisories/GHSA-82fw-gwwq-j7x9",
           "severity": "moderate",
-          "cwe": [
-            "CWE-22"
-          ],
+          "cwe": ["CWE-22"],
           "cvss": {
             "score": 5.9,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
@@ -299,31 +222,19 @@
           "range": ">=2.1.0 <4.1.11"
         }
       ],
-      "effects": [
-        "vitest"
-      ],
+      "effects": ["vitest"],
       "range": "2.1.0 - 4.1.10",
-      "nodes": [
-        "node_modules/vitest/node_modules/@vitest/mocker"
-      ],
+      "nodes": ["node_modules/vitest/node_modules/@vitest/mocker"],
       "fixAvailable": true
     },
     "@wagmi/connectors": {
       "name": "@wagmi/connectors",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@gemini-wallet/core",
-        "@metamask/sdk",
-        "@walletconnect/ethereum-provider"
-      ],
-      "effects": [
-        "wagmi"
-      ],
+      "via": ["@gemini-wallet/core", "@metamask/sdk", "@walletconnect/ethereum-provider"],
+      "effects": ["wagmi"],
       "range": "<=0.0.0-wc-links-20240926225814 || 4.0.0-alpha.0 - 4.0.0-rc.3 || 4.0.1 - 7.2.1",
-      "nodes": [
-        "node_modules/@wagmi/connectors"
-      ],
+      "nodes": ["node_modules/@wagmi/connectors"],
       "fixAvailable": {
         "name": "wagmi",
         "version": "3.7.7",
@@ -334,9 +245,7 @@
       "name": "@walletconnect/core",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@walletconnect/utils"
-      ],
+      "via": ["@walletconnect/utils"],
       "effects": [],
       "range": "2.18.1-canary-exp-1 - 2.18.1-rc-1 || 2.19.0-canary-ak-1 - 2.21.9",
       "nodes": [
@@ -357,13 +266,9 @@
         "@walletconnect/universal-provider",
         "@walletconnect/utils"
       ],
-      "effects": [
-        "@wagmi/connectors"
-      ],
+      "effects": ["@wagmi/connectors"],
       "range": "2.17.1-canary-0 - 2.17.1-canary-appkit.0 || 2.18.1-canary-exp-1 - 2.18.1-rc-1 || 2.19.0-canary-ak-1 - 2.22.4",
-      "nodes": [
-        "node_modules/@walletconnect/ethereum-provider"
-      ],
+      "nodes": ["node_modules/@walletconnect/ethereum-provider"],
       "fixAvailable": {
         "name": "wagmi",
         "version": "3.7.7",
@@ -374,10 +279,7 @@
       "name": "@walletconnect/sign-client",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@walletconnect/core",
-        "@walletconnect/utils"
-      ],
+      "via": ["@walletconnect/core", "@walletconnect/utils"],
       "effects": [],
       "range": "2.18.1-canary-exp-1 - 2.18.1-rc-1 || 2.19.0-canary-ak-1 - 2.21.9",
       "nodes": [
@@ -392,15 +294,8 @@
       "name": "@walletconnect/universal-provider",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@walletconnect/sign-client",
-        "@walletconnect/utils"
-      ],
-      "effects": [
-        "@reown/appkit",
-        "@reown/appkit-controllers",
-        "@reown/appkit-utils"
-      ],
+      "via": ["@walletconnect/sign-client", "@walletconnect/utils"],
+      "effects": ["@reown/appkit", "@reown/appkit-controllers", "@reown/appkit-utils"],
       "range": "2.18.1-canary-exp-1 - 2.18.1-rc-1 || 2.19.0-canary-ak-1 - 2.21.9",
       "nodes": [
         "node_modules/@reown/appkit-controllers/node_modules/@walletconnect/universal-provider",
@@ -418,10 +313,7 @@
       "name": "@walletconnect/utils",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "query-string",
-        "viem"
-      ],
+      "via": ["query-string", "viem"],
       "effects": [
         "@walletconnect/core",
         "@walletconnect/ethereum-provider",
@@ -453,9 +345,7 @@
           "title": "Axios: Prototype pollution auth subfields can inject Basic auth",
           "url": "https://github.com/advisories/GHSA-xj6q-8x83-jv6g",
           "severity": "moderate",
-          "cwe": [
-            "CWE-1321"
-          ],
+          "cwe": ["CWE-1321"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -469,9 +359,7 @@
           "title": "Axios: Prototype pollution gadgets can alter axios request construction",
           "url": "https://github.com/advisories/GHSA-mmx7-hfxf-jppx",
           "severity": "moderate",
-          "cwe": [
-            "CWE-1321"
-          ],
+          "cwe": ["CWE-1321"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -485,10 +373,7 @@
           "title": "Axios: Deep formToJSON Key Recursion Can Cause Denial of Service",
           "url": "https://github.com/advisories/GHSA-pmv8-rq9r-6j72",
           "severity": "moderate",
-          "cwe": [
-            "CWE-400",
-            "CWE-770"
-          ],
+          "cwe": ["CWE-400", "CWE-770"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -502,9 +387,7 @@
           "title": "Axios: HTTP/2 streamed uploads bypass `maxBodyLength`",
           "url": "https://github.com/advisories/GHSA-mwf2-3pr3-8698",
           "severity": "moderate",
-          "cwe": [
-            "CWE-400"
-          ],
+          "cwe": ["CWE-400"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -518,10 +401,7 @@
           "title": "Axios Node HTTP adapter can use an inherited proxy after interceptor config cloning",
           "url": "https://github.com/advisories/GHSA-gcfj-64vw-6mp9",
           "severity": "high",
-          "cwe": [
-            "CWE-200",
-            "CWE-1321"
-          ],
+          "cwe": ["CWE-200", "CWE-1321"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -535,9 +415,7 @@
           "title": "Axios: Nested axios option objects can consume polluted prototype values",
           "url": "https://github.com/advisories/GHSA-7q8q-rj6j-mhjq",
           "severity": "moderate",
-          "cwe": [
-            "CWE-1321"
-          ],
+          "cwe": ["CWE-1321"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -551,9 +429,7 @@
           "title": "Axios: Fetch adapter `ReadableStream` uploads bypass `maxBodyLength`",
           "url": "https://github.com/advisories/GHSA-jqh4-m9w3-8hp9",
           "severity": "moderate",
-          "cwe": [
-            "CWE-770"
-          ],
+          "cwe": ["CWE-770"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -567,10 +443,7 @@
           "title": "Axios: NO_PROXY bypass for 0.0.0.0 local addresses in axios",
           "url": "https://github.com/advisories/GHSA-f4gw-2p7v-4548",
           "severity": "moderate",
-          "cwe": [
-            "CWE-183",
-            "CWE-918"
-          ],
+          "cwe": ["CWE-183", "CWE-918"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -584,10 +457,7 @@
           "title": "Axios: Excessive recursion in formDataToJSON can cause denial of service",
           "url": "https://github.com/advisories/GHSA-42h9-826w-cgv3",
           "severity": "moderate",
-          "cwe": [
-            "CWE-400",
-            "CWE-674"
-          ],
+          "cwe": ["CWE-400", "CWE-674"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -601,9 +471,7 @@
           "title": "Axios form serializer maxDepth bypass via {} metatoken",
           "url": "https://github.com/advisories/GHSA-hcpx-6fm6-wx23",
           "severity": "moderate",
-          "cwe": [
-            "CWE-674"
-          ],
+          "cwe": ["CWE-674"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -611,13 +479,9 @@
           "range": ">=1.15.1 <1.18.0"
         }
       ],
-      "effects": [
-        "@coinbase/cdp-sdk"
-      ],
+      "effects": ["@coinbase/cdp-sdk"],
       "range": "1.0.0 - 1.17.0",
-      "nodes": [
-        "node_modules/@coinbase/cdp-sdk/node_modules/axios"
-      ],
+      "nodes": ["node_modules/@coinbase/cdp-sdk/node_modules/axios"],
       "fixAvailable": true
     },
     "decode-uri-component": {
@@ -632,12 +496,7 @@
           "title": "decode-uri-component: Denial of service via exponential decoding of malformed percent-encoded input",
           "url": "https://github.com/advisories/GHSA-vcc3-ghjq-m6fr",
           "severity": "moderate",
-          "cwe": [
-            "CWE-400",
-            "CWE-405",
-            "CWE-407",
-            "CWE-1176"
-          ],
+          "cwe": ["CWE-400", "CWE-405", "CWE-407", "CWE-1176"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -645,13 +504,9 @@
           "range": "<=0.4.2"
         }
       ],
-      "effects": [
-        "query-string"
-      ],
+      "effects": ["query-string"],
       "range": "<=0.4.2",
-      "nodes": [
-        "node_modules/decode-uri-component"
-      ],
+      "nodes": ["node_modules/decode-uri-component"],
       "fixAvailable": {
         "name": "wagmi",
         "version": "3.7.7",
@@ -670,11 +525,7 @@
           "title": "DOMPurify: `CUSTOM_ELEMENT_HANDLING` bypasses `afterSanitizeElements` for allowed custom elements.",
           "url": "https://github.com/advisories/GHSA-c2j3-45gr-mqc4",
           "severity": "low",
-          "cwe": [
-            "CWE-79",
-            "CWE-184",
-            "CWE-693"
-          ],
+          "cwe": ["CWE-79", "CWE-184", "CWE-693"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -688,11 +539,7 @@
           "title": "DOMPurify: Permanent `ALLOWED_ATTR` pollution via `setConfig()` bypassing the hook clone-guard (incomplete fix of the 3.4.7 hook-pollution patch)",
           "url": "https://github.com/advisories/GHSA-cmwh-pvxp-8882",
           "severity": "moderate",
-          "cwe": [
-            "CWE-79",
-            "CWE-471",
-            "CWE-665"
-          ],
+          "cwe": ["CWE-79", "CWE-471", "CWE-665"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -706,9 +553,7 @@
           "title": "DOMPurify: Trusted Types policy survives `clearConfig()` and can poison later `RETURN_TRUSTED_TYPE` output",
           "url": "https://github.com/advisories/GHSA-vxr8-fq34-vvx9",
           "severity": "low",
-          "cwe": [
-            "CWE-693"
-          ],
+          "cwe": ["CWE-693"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -722,9 +567,7 @@
           "title": "DOMPurify: IN_PLACE hook removal leaves a detached subtree executable, causing XSS",
           "url": "https://github.com/advisories/GHSA-55q2-fjhq-7xh7",
           "severity": "moderate",
-          "cwe": [
-            "CWE-79"
-          ],
+          "cwe": ["CWE-79"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -732,13 +575,9 @@
           "range": "<=3.4.12"
         }
       ],
-      "effects": [
-        "monaco-editor"
-      ],
+      "effects": ["monaco-editor"],
       "range": "<=3.4.12",
-      "nodes": [
-        "node_modules/monaco-editor/node_modules/dompurify"
-      ],
+      "nodes": ["node_modules/monaco-editor/node_modules/dompurify"],
       "fixAvailable": {
         "name": "monaco-editor",
         "version": "0.53.0",
@@ -757,9 +596,7 @@
           "title": "Hono: Incomplete fix for CVE-2026-39408: `toSSG()` still writes files outside the output directory",
           "url": "https://github.com/advisories/GHSA-gqvv-2mrq-wpjv",
           "severity": "moderate",
-          "cwe": [
-            "CWE-22"
-          ],
+          "cwe": ["CWE-22"],
           "cvss": {
             "score": 6.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:H/A:N"
@@ -773,9 +610,7 @@
           "title": "Hono: Unbounded dot-notation nesting in `parseBody()` can cause memory exhaustion",
           "url": "https://github.com/advisories/GHSA-g6gw-c38x-mqfc",
           "severity": "moderate",
-          "cwe": [
-            "CWE-400"
-          ],
+          "cwe": ["CWE-400"],
           "cvss": {
             "score": 5.3,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
@@ -789,9 +624,7 @@
           "title": "Hono: Query parser reads parameters after the URL fragment, causing cache-key and proxy interpretation differentials",
           "url": "https://github.com/advisories/GHSA-crvj-82cr-hjcx",
           "severity": "moderate",
-          "cwe": [
-            "CWE-444"
-          ],
+          "cwe": ["CWE-444"],
           "cvss": {
             "score": 5.9,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N"
@@ -801,9 +634,7 @@
       ],
       "effects": [],
       "range": "<=4.13.4",
-      "nodes": [
-        "node_modules/hono"
-      ],
+      "nodes": ["node_modules/hono"],
       "fixAvailable": true
     },
     "js-yaml": {
@@ -818,10 +649,7 @@
           "title": "js-yaml: maxTotalMergeKeys does not limit CPU use for empty merge sources",
           "url": "https://github.com/advisories/GHSA-2883-xcg3-v3hh",
           "severity": "high",
-          "cwe": [
-            "CWE-400",
-            "CWE-407"
-          ],
+          "cwe": ["CWE-400", "CWE-407"],
           "cvss": {
             "score": 7.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -831,23 +659,17 @@
       ],
       "effects": [],
       "range": "4.0.0 - 4.3.1",
-      "nodes": [
-        "node_modules/js-yaml"
-      ],
+      "nodes": ["node_modules/js-yaml"],
       "fixAvailable": true
     },
     "monaco-editor": {
       "name": "monaco-editor",
       "severity": "low",
       "isDirect": true,
-      "via": [
-        "dompurify"
-      ],
+      "via": ["dompurify"],
       "effects": [],
       "range": ">=0.54.0-dev-20250909",
-      "nodes": [
-        "node_modules/monaco-editor"
-      ],
+      "nodes": ["node_modules/monaco-editor"],
       "fixAvailable": {
         "name": "monaco-editor",
         "version": "0.53.0",
@@ -866,9 +688,7 @@
           "title": "Next.js: Unauthenticated Remote Code Execution on windows-hosted servers",
           "url": "https://github.com/advisories/GHSA-p293-qw3h-jr36",
           "severity": "critical",
-          "cwe": [
-            "CWE-22"
-          ],
+          "cwe": ["CWE-22"],
           "cvss": {
             "score": 9,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H"
@@ -882,9 +702,7 @@
           "title": "Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used",
           "url": "https://github.com/advisories/GHSA-2xp9-vwfh-vxw4",
           "severity": "critical",
-          "cwe": [
-            "CWE-1395"
-          ],
+          "cwe": ["CWE-1395"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -894,25 +712,17 @@
       ],
       "effects": [],
       "range": "16.0.0 - 16.3.2",
-      "nodes": [
-        "node_modules/next"
-      ],
+      "nodes": ["node_modules/next"],
       "fixAvailable": true
     },
     "query-string": {
       "name": "query-string",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "decode-uri-component"
-      ],
-      "effects": [
-        "@walletconnect/utils"
-      ],
+      "via": ["decode-uri-component"],
+      "effects": ["@walletconnect/utils"],
       "range": "5.0.0 - 9.4.1",
-      "nodes": [
-        "node_modules/query-string"
-      ],
+      "nodes": ["node_modules/query-string"],
       "fixAvailable": {
         "name": "wagmi",
         "version": "3.7.7",
@@ -931,9 +741,7 @@
           "title": "sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545",
           "url": "https://github.com/advisories/GHSA-rgj7-g3m4-5g8c",
           "severity": "high",
-          "cwe": [
-            "CWE-122"
-          ],
+          "cwe": ["CWE-122"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -943,9 +751,7 @@
       ],
       "effects": [],
       "range": "<0.35.4",
-      "nodes": [
-        "node_modules/sharp"
-      ],
+      "nodes": ["node_modules/sharp"],
       "fixAvailable": true
     },
     "undici": {
@@ -960,9 +766,7 @@
           "title": "Undici has an unbounded decompression chain in HTTP responses on Node.js Fetch API via Content-Encoding leads to resource exhaustion",
           "url": "https://github.com/advisories/GHSA-g9mf-h72j-4rw9",
           "severity": "moderate",
-          "cwe": [
-            "CWE-770"
-          ],
+          "cwe": ["CWE-770"],
           "cvss": {
             "score": 5.9,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -976,9 +780,7 @@
           "title": "Undici has an HTTP Request/Response Smuggling issue",
           "url": "https://github.com/advisories/GHSA-2mjp-6q6p-2qxm",
           "severity": "moderate",
-          "cwe": [
-            "CWE-444"
-          ],
+          "cwe": ["CWE-444"],
           "cvss": {
             "score": 6.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L"
@@ -992,9 +794,7 @@
           "title": "Undici has Unbounded Memory Consumption in WebSocket permessage-deflate Decompression",
           "url": "https://github.com/advisories/GHSA-vrm6-8vpv-qv8q",
           "severity": "high",
-          "cwe": [
-            "CWE-409"
-          ],
+          "cwe": ["CWE-409"],
           "cvss": {
             "score": 7.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -1008,9 +808,7 @@
           "title": "Undici has Unhandled Exception in WebSocket Client Due to Invalid server_max_window_bits Validation",
           "url": "https://github.com/advisories/GHSA-v9p9-hfj2-hcw8",
           "severity": "high",
-          "cwe": [
-            "CWE-248"
-          ],
+          "cwe": ["CWE-248"],
           "cvss": {
             "score": 7.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -1024,9 +822,7 @@
           "title": "Undici has CRLF Injection in undici via `upgrade` option",
           "url": "https://github.com/advisories/GHSA-4992-7rv2-5pvq",
           "severity": "moderate",
-          "cwe": [
-            "CWE-93"
-          ],
+          "cwe": ["CWE-93"],
           "cvss": {
             "score": 4.6,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:L/I:L/A:N"
@@ -1040,9 +836,7 @@
           "title": "undici vulnerable to HTTP header injection via Set-Cookie percent-decoding",
           "url": "https://github.com/advisories/GHSA-p88m-4jfj-68fv",
           "severity": "moderate",
-          "cwe": [
-            "CWE-93"
-          ],
+          "cwe": ["CWE-93"],
           "cvss": {
             "score": 5.9,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N"
@@ -1056,10 +850,7 @@
           "title": "undici WebSocket client vulnerable to denial of service via fragment count bypass",
           "url": "https://github.com/advisories/GHSA-vxpw-j846-p89q",
           "severity": "high",
-          "cwe": [
-            "CWE-400",
-            "CWE-770"
-          ],
+          "cwe": ["CWE-400", "CWE-770"],
           "cvss": {
             "score": 7.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -1073,9 +864,7 @@
           "title": "undici vulnerable to Set-Cookie SameSite attribute downgrade via permissive substring matching",
           "url": "https://github.com/advisories/GHSA-g8m3-5g58-fq7m",
           "severity": "low",
-          "cwe": [
-            "CWE-183"
-          ],
+          "cwe": ["CWE-183"],
           "cvss": {
             "score": 3.7,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
@@ -1089,9 +878,7 @@
           "title": "undici vulnerable to downstream response desynchronization via retry interceptor",
           "url": "https://github.com/advisories/GHSA-8xcm-r25x-g524",
           "severity": "moderate",
-          "cwe": [
-            "CWE-444"
-          ],
+          "cwe": ["CWE-444"],
           "cvss": {
             "score": 4.8,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"
@@ -1105,9 +892,7 @@
           "title": "undici vulnerable to CRLF Injection via blob-like body 'type' property",
           "url": "https://github.com/advisories/GHSA-m8rv-5g2x-5cg5",
           "severity": "moderate",
-          "cwe": [
-            "CWE-93"
-          ],
+          "cwe": ["CWE-93"],
           "cvss": {
             "score": 4.2,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:L/A:N"
@@ -1121,9 +906,7 @@
           "title": "undici vulnerable to cookie attribute injection via unsanitized domain and unparsed setCookie fields",
           "url": "https://github.com/advisories/GHSA-v3r7-h72x-cjcm",
           "severity": "moderate",
-          "cwe": [
-            "CWE-74"
-          ],
+          "cwe": ["CWE-74"],
           "cvss": {
             "score": 4.8,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"
@@ -1137,9 +920,7 @@
           "title": "undici vulnerable to HTTP response queue poisoning via keep-alive socket reuse",
           "url": "https://github.com/advisories/GHSA-35p6-xmwp-9g52",
           "severity": "low",
-          "cwe": [
-            "CWE-367"
-          ],
+          "cwe": ["CWE-367"],
           "cvss": {
             "score": 3.7,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
@@ -1147,13 +928,9 @@
           "range": "<6.27.0"
         }
       ],
-      "effects": [
-        "@vercel/blob"
-      ],
+      "effects": ["@vercel/blob"],
       "range": "<=6.27.0",
-      "nodes": [
-        "node_modules/@vercel/blob/node_modules/undici"
-      ],
+      "nodes": ["node_modules/@vercel/blob/node_modules/undici"],
       "fixAvailable": {
         "name": "@vercel/blob",
         "version": "2.8.0",
@@ -1172,10 +949,7 @@
           "title": "uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided",
           "url": "https://github.com/advisories/GHSA-w5hq-g745-h8pq",
           "severity": "moderate",
-          "cwe": [
-            "CWE-787",
-            "CWE-1285"
-          ],
+          "cwe": ["CWE-787", "CWE-1285"],
           "cvss": {
             "score": 7.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
@@ -1183,11 +957,7 @@
           "range": "<11.1.1"
         }
       ],
-      "effects": [
-        "@metamask/sdk",
-        "@metamask/sdk-communication-layer",
-        "@metamask/utils"
-      ],
+      "effects": ["@metamask/sdk", "@metamask/sdk-communication-layer", "@metamask/utils"],
       "range": "<11.1.1",
       "nodes": [
         "node_modules/@metamask/eth-json-rpc-provider/node_modules/uuid",
@@ -1207,12 +977,8 @@
       "name": "viem",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "ws"
-      ],
-      "effects": [
-        "@walletconnect/utils"
-      ],
+      "via": ["ws"],
+      "effects": ["@walletconnect/utils"],
       "range": "<=0.0.0-wagmiv2-20230628182101 || 0.2.2 - 2.49.3",
       "nodes": [
         "node_modules/@reown/appkit-controllers/node_modules/@walletconnect/utils/node_modules/viem",
@@ -1239,9 +1005,7 @@
           "title": "Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock",
           "url": "https://github.com/advisories/GHSA-82fw-gwwq-j7x9",
           "severity": "moderate",
-          "cwe": [
-            "CWE-22"
-          ],
+          "cwe": ["CWE-22"],
           "cvss": {
             "score": 5.9,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
@@ -1251,25 +1015,17 @@
       ],
       "effects": [],
       "range": "2.1.0-beta.1 - 4.1.10",
-      "nodes": [
-        "node_modules/vitest"
-      ],
+      "nodes": ["node_modules/vitest"],
       "fixAvailable": true
     },
     "wagmi": {
       "name": "wagmi",
       "severity": "moderate",
       "isDirect": true,
-      "via": [
-        "@wagmi/connectors"
-      ],
-      "effects": [
-        "@rainbow-me/rainbowkit"
-      ],
+      "via": ["@wagmi/connectors"],
+      "effects": ["@rainbow-me/rainbowkit"],
       "range": "<=0.0.0-wc-links-20240926225814 || 2.0.0-alpha.0 - 2.0.0-rc.3 || 2.0.1 - 3.5.0",
-      "nodes": [
-        "node_modules/wagmi"
-      ],
+      "nodes": ["node_modules/wagmi"],
       "fixAvailable": {
         "name": "wagmi",
         "version": "3.7.7",
@@ -1288,9 +1044,7 @@
           "title": "ws: Uninitialized memory disclosure",
           "url": "https://github.com/advisories/GHSA-58qx-3vcg-4xpx",
           "severity": "moderate",
-          "cwe": [
-            "CWE-908"
-          ],
+          "cwe": ["CWE-908"],
           "cvss": {
             "score": 4.4,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:N/A:N"
@@ -1304,11 +1058,7 @@
           "title": "ws: Memory exhaustion DoS from tiny fragments and data chunks",
           "url": "https://github.com/advisories/GHSA-96hv-2xvq-fx4p",
           "severity": "high",
-          "cwe": [
-            "CWE-400",
-            "CWE-770",
-            "CWE-1050"
-          ],
+          "cwe": ["CWE-400", "CWE-770", "CWE-1050"],
           "cvss": {
             "score": 7.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -1316,9 +1066,7 @@
           "range": ">=8.0.0 <8.21.0"
         }
       ],
-      "effects": [
-        "viem"
-      ],
+      "effects": ["viem"],
       "range": "8.0.0 - 8.20.1",
       "nodes": [
         "node_modules/@reown/appkit-controllers/node_modules/ws",

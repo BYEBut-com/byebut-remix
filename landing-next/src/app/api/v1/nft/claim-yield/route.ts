@@ -12,7 +12,9 @@ export async function POST(request: Request) {
 
     const { minerId, walletAddress, claimedAmountUSD = 0.24 } = body as any;
 
-    const txHash = `0x${createHash('sha256').update(`CLAIM-YIELD:${walletAddress || 'USER'}:${Date.now()}`).digest('hex')}`;
+    const txHash = `0x${createHash('sha256')
+      .update(`CLAIM-YIELD:${walletAddress || 'USER'}:${Date.now()}`)
+      .digest('hex')}`;
     const claimTimestamp = new Date().toISOString();
 
     const claimedData = {

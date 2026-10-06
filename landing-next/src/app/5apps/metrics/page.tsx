@@ -19,7 +19,7 @@ export default function MetricsDashboard() {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setMetrics(prev => ({
+      setMetrics((prev) => ({
         ...prev,
         total_requests: prev.total_requests + Math.floor(Math.random() * 50),
         total_errors: Math.random() > 0.95 ? prev.total_errors + 1 : prev.total_errors,
@@ -40,7 +40,9 @@ export default function MetricsDashboard() {
         </div>
         <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
           <h3 className="text-lg font-semibold text-green-400 mb-4">Error Rate</h3>
-          <div className="text-4xl font-bold text-white">{(metrics.error_rate * 100).toFixed(3)}%</div>
+          <div className="text-4xl font-bold text-white">
+            {(metrics.error_rate * 100).toFixed(3)}%
+          </div>
         </div>
         <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
           <h3 className="text-lg font-semibold text-green-400 mb-4">Total Errors</h3>
@@ -53,7 +55,10 @@ export default function MetricsDashboard() {
       </div>
       <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
         <h3 className="text-lg font-semibold text-white mb-4">ℹ️ About Metrics Dashboard</h3>
-        <p className="text-gray-300">The Metrics Dashboard aggregates telemetry from all system components, tracking request volumes, error rates, and custom application metrics.</p>
+        <p className="text-gray-300">
+          The Metrics Dashboard aggregates telemetry from all system components, tracking request
+          volumes, error rates, and custom application metrics.
+        </p>
       </div>
     </div>
   );

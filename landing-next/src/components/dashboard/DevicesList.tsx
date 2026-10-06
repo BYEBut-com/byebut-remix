@@ -15,9 +15,9 @@ interface Device {
   platform?: string;
   status?: string;
   // DevicesList helpers (key/fecha/online) — returned by API
-  key: string;        // == device_id
-  fecha: string;      // == created_at
-  online: boolean;    // derived from status === 'online'
+  key: string; // == device_id
+  fecha: string; // == created_at
+  online: boolean; // derived from status === 'online'
 }
 
 export default function DevicesListClient({ userId }: { userId: string }) {
@@ -49,7 +49,7 @@ export default function DevicesListClient({ userId }: { userId: string }) {
         const response = await fetch(apiUrl, {
           method: 'GET',
           headers: {
-            'Authorization': `Bearer ${session.access_token}`,
+            Authorization: `Bearer ${session.access_token}`,
             'Content-Type': 'application/json',
           },
         });

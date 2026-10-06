@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import { useLandingMetrics } from '@/hooks/useLandingMetrics';
@@ -18,9 +18,7 @@ function useCounter(base: number, ratePerSecond: number, decimals = 0) {
     return () => clearInterval(interval);
   }, [base, ratePerSecond]);
 
-  return decimals > 0
-    ? value.toFixed(decimals)
-    : Math.floor(value).toLocaleString('es');
+  return decimals > 0 ? value.toFixed(decimals) : Math.floor(value).toLocaleString('es');
 }
 
 function Counter({
@@ -49,7 +47,9 @@ function Counter({
     const el = ref.current;
     if (!el) return;
     const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) setVisible(true); },
+      ([entry]) => {
+        if (entry.isIntersecting) setVisible(true);
+      },
       { threshold: 0.3 }
     );
     observer.observe(el);
@@ -65,21 +65,27 @@ function Counter({
       style={{ minHeight: '120px' }} // Espacio reservado para evitar CLS
     >
       {/* Glow effect on hover */}
-      <div className={`absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-xl ${color.replace('text-', 'bg-').replace('[#', '/').replace(']', '')}/20`} />
-      
+      <div
+        className={`absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-xl ${color.replace('text-', 'bg-').replace('[#', '/').replace(']', '')}/20`}
+      />
+
       {/* Icon */}
       {Icon && (
-        <div className={`mb-3 transition-transform duration-300 ${isHovered ? 'scale-110 -translate-y-1' : ''}`}>
+        <div
+          className={`mb-3 transition-transform duration-300 ${isHovered ? 'scale-110 -translate-y-1' : ''}`}
+        >
           <Icon className={`w-6 h-6 ${color}`} />
         </div>
       )}
-      
+
       {/* Value */}
-      <div className={`text-3xl sm:text-4xl font-bold tabular-nums ${color} mb-1 transition-all duration-300 ${isHovered ? 'scale-110' : ''}`}>
+      <div
+        className={`text-3xl sm:text-4xl font-bold tabular-nums ${color} mb-1 transition-all duration-300 ${isHovered ? 'scale-110' : ''}`}
+      >
         {value}
         <span className="text-lg ml-1 font-semibold opacity-70">{unit}</span>
       </div>
-      
+
       {/* Label */}
       <div className="text-sm text-[#6B7280] text-center leading-tight transition-colors duration-300 group-hover:text-white/70">
         {label}
@@ -98,21 +104,32 @@ export function ImpactCounter() {
   const progressPercentage = hasMetrics ? Math.min((metrics.co2_kg / 20000) * 100, 100) : 0;
 
   return (
-    <section id="impacto" ref={elementRef} className="relative bg-[#0D1117] border-t border-white/5 border-b border-white/5 overflow-hidden">
+    <section
+      id="impacto"
+      ref={elementRef}
+      className="relative bg-[#0D1117] border-t border-white/5 border-b border-white/5 overflow-hidden"
+    >
       {/* Background effects with parallax */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[#10B981]/5 rounded-full blur-[200px] transition-transform duration-1000" style={{ transform: isVisible ? 'scale(1)' : 'scale(0.8)' }} />
+        <div
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[#10B981]/5 rounded-full blur-[200px] transition-transform duration-1000"
+          style={{ transform: isVisible ? 'scale(1)' : 'scale(0.8)' }}
+        />
       </div>
 
-      <div className={`relative max-w-5xl mx-auto px-5 py-16 sm:py-20 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-
+      <div
+        className={`relative max-w-5xl mx-auto px-5 py-16 sm:py-20 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}
+      >
         {/* Eyebrow con indicador de estado de datos */}
         <div className="flex flex-col items-center gap-3 mb-8">
           <p className="text-xs text-white/30 uppercase tracking-widest font-medium animate-fade-in">
             Impacto en tiempo real
           </p>
           {isRealTime && (
-            <div className="flex items-center gap-2 bg-[#10B981]/10 border border-[#10B981]/20 px-4 py-2 rounded-full animate-fade-in" style={{ animationDelay: '0.2s' }}>
+            <div
+              className="flex items-center gap-2 bg-[#10B981]/10 border border-[#10B981]/20 px-4 py-2 rounded-full animate-fade-in"
+              style={{ animationDelay: '0.2s' }}
+            >
               <span className="w-2 h-2 bg-[#10B981] rounded-full animate-pulse" />
               <span className="text-xs text-[#10B981] font-medium">
                 Datos en vivo desde Rust Sidecar
@@ -120,7 +137,10 @@ export function ImpactCounter() {
             </div>
           )}
           {!isRealTime && (
-            <div className="flex items-center gap-2 bg-[#C9A227]/10 border border-[#C9A227]/20 px-4 py-2 rounded-full animate-fade-in" style={{ animationDelay: '0.2s' }}>
+            <div
+              className="flex items-center gap-2 bg-[#C9A227]/10 border border-[#C9A227]/20 px-4 py-2 rounded-full animate-fade-in"
+              style={{ animationDelay: '0.2s' }}
+            >
               <span className="w-2 h-2 bg-[#C9A227] rounded-full" />
               <span className="text-xs text-[#C9A227] font-medium">
                 Datos no disponibles — servidor no conectado
@@ -128,7 +148,10 @@ export function ImpactCounter() {
             </div>
           )}
           {connectionError && (
-            <p className="text-xs text-orange-400/70 animate-fade-in" style={{ animationDelay: '0.4s' }}>
+            <p
+              className="text-xs text-orange-400/70 animate-fade-in"
+              style={{ animationDelay: '0.4s' }}
+            >
               {connectionError}
             </p>
           )}
@@ -148,8 +171,10 @@ export function ImpactCounter() {
                   ¿Cómo calculamos el CO₂ evitado?
                 </h3>
                 <p className="text-white/60 text-sm leading-relaxed">
-                  Cada hora de pantalla apagada ahorra aproximadamente <span className="text-[#10B981] font-semibold">0.05 kg de CO₂</span>. 
-                  Basado en el consumo energético promedio de dispositivos modernos y la huella de carbono de la red eléctrica.
+                  Cada hora de pantalla apagada ahorra aproximadamente{' '}
+                  <span className="text-[#10B981] font-semibold">0.05 kg de CO₂</span>. Basado en el
+                  consumo energético promedio de dispositivos modernos y la huella de carbono de la
+                  red eléctrica.
                 </p>
               </div>
               <div className="flex-shrink-0 text-center">
@@ -162,58 +187,72 @@ export function ImpactCounter() {
         </div>
 
         {hasMetrics ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8" role="list" aria-label="Métricas de impacto de la comunidad">
-            <Counter 
-              base={metrics.co2_kg} 
-              rate={0} 
-              label="kg de CO₂ evitados este mes" 
-              unit="kg" 
-              color="text-[#10B981]" 
+          <div
+            className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8"
+            role="list"
+            aria-label="Métricas de impacto de la comunidad"
+          >
+            <Counter
+              base={metrics.co2_kg}
+              rate={0}
+              label="kg de CO₂ evitados este mes"
+              unit="kg"
+              color="text-[#10B981]"
               icon={Leaf}
-              decimals={1} 
+              decimals={1}
             />
-            <Counter 
-              base={metrics.families} 
-              rate={0} 
-              label="familias conectadas" 
-              unit="" 
-              color="text-white" 
+            <Counter
+              base={metrics.families}
+              rate={0}
+              label="familias conectadas"
+              unit=""
+              color="text-white"
               icon={Users}
             />
-            <Counter 
-              base={metrics.hours_off} 
-              rate={0} 
-              label="horas desconectadas" 
-              unit="h" 
-              color="text-[#C9A227]" 
+            <Counter
+              base={metrics.hours_off}
+              rate={0}
+              label="horas desconectadas"
+              unit="h"
+              color="text-[#C9A227]"
               icon={Clock}
             />
-            <Counter 
-              base={metrics.hours_off} 
-              rate={0} 
-              label="hábitos formados" 
-              unit="" 
-              color="text-[#10B981]" 
+            <Counter
+              base={metrics.hours_off}
+              rate={0}
+              label="hábitos formados"
+              unit=""
+              color="text-[#10B981]"
               icon={Zap}
             />
           </div>
         ) : (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-8 py-12 text-center text-sm text-white/60 animate-fade-in" style={{ animationDelay: '0.3s' }}>
+          <div
+            className="rounded-2xl border border-white/10 bg-white/[0.03] px-8 py-12 text-center text-sm text-white/60 animate-fade-in"
+            style={{ animationDelay: '0.3s' }}
+          >
             <div className="flex flex-col items-center gap-4">
               <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center">
                 <Leaf className="w-6 h-6 text-white/40" />
               </div>
-              <p className="text-white/50">Conecta el servidor de métricas para ver el impacto real de la comunidad.</p>
+              <p className="text-white/50">
+                Conecta el servidor de métricas para ver el impacto real de la comunidad.
+              </p>
             </div>
           </div>
         )}
 
         {/* Barra de progreso hacia meta mensual */}
         {hasMetrics && (
-          <div className="mt-16 max-w-xl mx-auto animate-fade-in" style={{ animationDelay: '0.6s' }}>
+          <div
+            className="mt-16 max-w-xl mx-auto animate-fade-in"
+            style={{ animationDelay: '0.6s' }}
+          >
             <div className="flex justify-between text-xs text-white/30 mb-3">
               <span className="font-medium">Meta mensual: 20.000 kg CO₂</span>
-              <span className="text-[#10B981] font-semibold">{progressPercentage.toFixed(0)}% alcanzado</span>
+              <span className="text-[#10B981] font-semibold">
+                {progressPercentage.toFixed(0)}% alcanzado
+              </span>
             </div>
             <div className="h-2 bg-white/8 rounded-full overflow-hidden hover:bg-white/10 transition-colors duration-300">
               <div
@@ -225,11 +264,13 @@ export function ImpactCounter() {
               </div>
             </div>
             <div className="mt-3 text-center text-xs text-white/40">
-              <span className="text-[#10B981]">{(20000 * progressPercentage / 100).toFixed(0)}</span> kg de {20000} kg objetivo
+              <span className="text-[#10B981]">
+                {((20000 * progressPercentage) / 100).toFixed(0)}
+              </span>{' '}
+              kg de {20000} kg objetivo
             </div>
           </div>
         )}
-
       </div>
     </section>
   );

@@ -54,7 +54,11 @@ enterpriseNFTRouter.post('/bulk-mint', async (req: Request, res: Response) => {
   for (const emp of employees) {
     try {
       // Validación básica de wallet address
-      if (!emp.walletAddress || !emp.walletAddress.startsWith('0x') || emp.walletAddress.length !== 42) {
+      if (
+        !emp.walletAddress ||
+        !emp.walletAddress.startsWith('0x') ||
+        emp.walletAddress.length !== 42
+      ) {
         results.push({
           employeeName: emp.employeeName,
           walletAddress: emp.walletAddress,
@@ -77,21 +81,21 @@ enterpriseNFTRouter.post('/bulk-mint', async (req: Request, res: Response) => {
       });
 
       // Opcional: guardar asociación empleado → tokenId en Supabase
-      const { error: insertError } = await supabaseAdmin
-        .from('enterprise_nft_assignments')
-        .insert({
-          org_id: orgId,
-          employee_name: emp.employeeName,
-          employee_email: emp.email ?? null,
-          wallet_address: emp.walletAddress,
-          token_id: nft.tokenId,
-          co2_grams: emp.co2Grams,
-          minted_at: new Date().toISOString(),
-        });
+      const { error: insertError } = await supabaseAdmin.from('enterprise_nft_assignments').insert({
+        org_id: orgId,
+        employee_name: emp.employeeName,
+        employee_email: emp.email ?? null,
+        wallet_address: emp.walletAddress,
+        token_id: nft.tokenId,
+        co2_grams: emp.co2Grams,
+        minted_at: new Date().toISOString(),
+      });
 
       if (insertError) {
         // Tabla puede no existir aún — no bloqueamos el mint
-        logger.warn(`[EnterpriseNFT] No se pudo guardar en enterprise_nft_assignments: ${insertError.message}`);
+        logger.warn(
+          `[EnterpriseNFT] No se pudo guardar en enterprise_nft_assignments: ${insertError.message}`
+        );
       }
 
       results.push({
@@ -103,7 +107,6 @@ enterpriseNFTRouter.post('/bulk-mint', async (req: Request, res: Response) => {
 
       mintedCount++;
       logger.info(`[EnterpriseNFT] Minted token #${nft.tokenId} → ${emp.employeeName}`);
-
     } catch (err: any) {
       logger.error(`[EnterpriseNFT] Error minteando para ${emp.employeeName}:`, err);
       results.push({
@@ -127,7 +130,7 @@ enterpriseNFTRouter.post('/bulk-mint', async (req: Request, res: Response) => {
       errors: errorCount,
     },
     results,
-    tokenIds: results.filter(r => r.status === 'minted').map(r => r.tokenId),
+    tokenIds: results.filter((r) => r.status === 'minted').map((r) => r.tokenId),
   });
 });
 
@@ -151,12 +154,15 @@ enterpriseNFTRouter.get('/team-stats', async (req: Request, res: Response) => {
     const metadata = org.settings || {};
     const miners = (metadata.carbon_miners || []) as any[];
 
-    const activeMiners = miners.filter(m => m.status === 'active' && !m.isRetired);
+    const activeMiners = miners.filter((m) => m.status === 'active' && !m.isRetired);
 
     const stats = {
       totalMiners: activeMiners.length,
       totalCO2AvoidedKg: activeMiners.reduce((s: number, m: any) => s + (m.co2Kg ?? 0), 0),
-      totalEnergySavedKWh: activeMiners.reduce((s: number, m: any) => s + (m.energySavedKWh ?? 0), 0),
+      totalEnergySavedKWh: activeMiners.reduce(
+        (s: number, m: any) => s + (m.energySavedKWh ?? 0),
+        0
+      ),
       totalDailyYieldUSD: activeMiners.reduce((s: number, m: any) => s + (m.dailyYieldUSD ?? 0), 0),
       byRarity: {
         Genesis: activeMiners.filter((m: any) => m.rarity === 'Genesis').length,
@@ -167,7 +173,6 @@ enterpriseNFTRouter.get('/team-stats', async (req: Request, res: Response) => {
     };
 
     return res.json({ success: true, stats });
-
   } catch (err: any) {
     logger.error('[EnterpriseNFT] Error obteniendo team-stats:', err);
     return res.status(500).json({ error: 'Error interno del servidor' });
@@ -201,7 +206,6 @@ enterpriseNFTRouter.get('/team-miners', async (req: Request, res: Response) => {
         mintedAt: a.minted_at,
       })),
     });
-
   } catch (err: any) {
     logger.error('[EnterpriseNFT] Error obteniendo team-miners:', err);
     return res.status(500).json({ error: 'Error interno del servidor' });

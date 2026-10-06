@@ -1,6 +1,6 @@
 /**
  * useFloatingPanel Hook
- * 
+ *
  * Provides access to the FloatingPanel context.
  * Throws error if used outside of FloatingPanelProvider.
  */
@@ -16,14 +16,14 @@ import type { FloatingPanelContextType } from '../types';
  */
 export function useFloatingPanel(): FloatingPanelContextType {
   const context = useContext(FloatingPanelContext);
-  
+
   if (!context) {
     throw new Error(
       '[FloatingPanel] useFloatingPanel must be used within FloatingPanelProvider. ' +
-      'Make sure your component is wrapped with <FloatingPanelProvider>.',
+        'Make sure your component is wrapped with <FloatingPanelProvider>.'
     );
   }
-  
+
   return context;
 }
 

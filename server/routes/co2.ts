@@ -15,10 +15,7 @@ import { asyncHandler } from '../middleware/errorHandler.js';
 import { validateBody, rules } from '../middleware/validation.js';
 import { rustBridge as defaultRustBridge } from '../index.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
-import {
-  SidecarUnavailableError,
-  CircuitBreakerOpenError,
-} from '../services/rustBridge.js';
+import { SidecarUnavailableError, CircuitBreakerOpenError } from '../services/rustBridge.js';
 
 const router = express.Router();
 
@@ -193,7 +190,7 @@ router.post(
 
 /**
  * Test-only export: permite que los tests reemplacen la instancia de rustBridge
- * Uso en tests: 
+ * Uso en tests:
  *   const { __setRustBridgeForTest } = await import('../../routes/co2.js');
  *   __setRustBridgeForTest(mockBridge);
  *

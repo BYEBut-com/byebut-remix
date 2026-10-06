@@ -72,7 +72,7 @@ export interface GráficoDESolapa {
   título: string;
   datosDelRango: {
     inicio: string; // "A1"
-    fin: string;    // "D10"
+    fin: string; // "D10"
   };
   posición: {
     fila: number;

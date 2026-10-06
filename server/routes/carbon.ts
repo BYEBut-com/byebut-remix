@@ -154,7 +154,9 @@ router.post('/credits', async (req: Request, res: Response) => {
       .single();
 
     if (credError || !credentials) {
-      res.status(404).json({ error: 'CREDENTIALS_NOT_FOUND', message: 'Carbon credentials not found' });
+      res
+        .status(404)
+        .json({ error: 'CREDENTIALS_NOT_FOUND', message: 'Carbon credentials not found' });
       return;
     }
 
@@ -284,7 +286,8 @@ router.get('/report', async (req: Request, res: Response) => {
     }
 
     // Calculate period stats
-    const periodCredits = transactions?.reduce((sum, tx) => sum + (tx.type === 'earned' ? tx.amount : 0), 0) || 0;
+    const periodCredits =
+      transactions?.reduce((sum, tx) => sum + (tx.type === 'earned' ? tx.amount : 0), 0) || 0;
     const periodCO2 = transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0), 0) || 0;
 
     res.status(200).json({
@@ -349,7 +352,9 @@ router.post('/nft/:tokenId/retire', async (req: Request, res: Response) => {
       .single();
 
     if (nftError || !nft) {
-      res.status(404).json({ error: 'NOT_FOUND', message: 'Carbon NFT not found or already retired' });
+      res
+        .status(404)
+        .json({ error: 'NOT_FOUND', message: 'Carbon NFT not found or already retired' });
       return;
     }
 
@@ -381,7 +386,10 @@ router.post('/nft/:tokenId/retire', async (req: Request, res: Response) => {
       const { error: credUpdateError } = await supabaseAdmin
         .from('carbon_credentials')
         .update({
-          available_credits: Math.max(0, credentials.available_credits - (co2_offset_kg || nft.co2_credits_kg)),
+          available_credits: Math.max(
+            0,
+            credentials.available_credits - (co2_offset_kg || nft.co2_credits_kg)
+          ),
           co2_avoided_kg: credentials.co2_avoided_kg + (co2_offset_kg || nft.co2_credits_kg),
           updated_at: new Date().toISOString(),
         })
@@ -420,7 +428,10 @@ router.post('/verify', async (req: Request, res: Response) => {
     const userId = req.user!.id;
 
     if (!organization_id || !verification_code) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Organization ID and verification code required' });
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Organization ID and verification code required',
+      });
       return;
     }
 

@@ -21,7 +21,11 @@ import {
 type AccountType = 'family' | 'enterprise' | 'school' | 'government';
 
 const ACCOUNT_TYPES: { value: AccountType; label: string; description: string }[] = [
-  { value: 'family', label: 'Familia', description: 'Control parental y bienestar digital en el hogar' },
+  {
+    value: 'family',
+    label: 'Familia',
+    description: 'Control parental y bienestar digital en el hogar',
+  },
   { value: 'enterprise', label: 'Empresa', description: 'Productividad y bienestar corporativo' },
   { value: 'school', label: 'Escuela', description: 'Gestión de dispositivos y foco en el aula' },
   { value: 'government', label: 'Gobierno', description: 'Despliegue institucional a gran escala' },
@@ -61,9 +65,7 @@ export default function RegisterPage() {
     <Card>
       <CardHeader className="space-y-1">
         <CardTitle className="text-2xl">Crear cuenta</CardTitle>
-        <CardDescription>
-          Completá tus datos para empezar a usar ByeBut
-        </CardDescription>
+        <CardDescription>Completá tus datos para empezar a usar ByeBut</CardDescription>
       </CardHeader>
 
       <CardContent>
@@ -148,10 +150,7 @@ export default function RegisterPage() {
 
       <CardFooter className="flex justify-center text-sm text-slate-600 dark:text-slate-400">
         ¿Ya tenés cuenta?&nbsp;
-        <Link
-          href="/login"
-          className="font-medium text-primary underline-offset-4 hover:underline"
-        >
+        <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
           Iniciar sesión
         </Link>
       </CardFooter>

@@ -34,7 +34,15 @@ appSecretsRouter.post('/secrets/:id', requireAdmin, async (req: Request, res: Re
     }
 
     const { id } = req.params;
-    const { secret_key, secret_value, secret_type, provider, description, rotation_interval_days, metadata } = req.body;
+    const {
+      secret_key,
+      secret_value,
+      secret_type,
+      provider,
+      description,
+      rotation_interval_days,
+      metadata,
+    } = req.body;
 
     // Validate input
     if (!secret_key || typeof secret_key !== 'string') {
@@ -45,7 +53,10 @@ appSecretsRouter.post('/secrets/:id', requireAdmin, async (req: Request, res: Re
       return res.status(400).json({ error: 'secret_value is required' });
     }
 
-    if (!secret_type || !['api_key', 'token', 'password', 'certificate', 'other'].includes(secret_type)) {
+    if (
+      !secret_type ||
+      !['api_key', 'token', 'password', 'certificate', 'other'].includes(secret_type)
+    ) {
       return res.status(400).json({ error: 'Invalid secret_type' });
     }
 
@@ -179,24 +190,28 @@ appSecretsRouter.delete('/secrets/:id/:key', requireAdmin, async (req: Request, 
  * GET /api/v1/generator/secrets/check-rotation
  * Check for secrets that need rotation (ADMIN ONLY - cron job endpoint)
  */
-appSecretsRouter.get('/secrets/check-rotation', requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const user = (req as AuthenticatedRequest).user;
-    if (!user) {
-      return res.status(401).json({ error: 'Unauthorized' });
+appSecretsRouter.get(
+  '/secrets/check-rotation',
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    try {
+      const user = (req as AuthenticatedRequest).user;
+      if (!user) {
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
+
+      const secretsNeedingRotation = await checkSecretsNeedingRotation();
+
+      return res.json({
+        count: secretsNeedingRotation.length,
+        secrets: secretsNeedingRotation,
+      });
+    } catch (error: any) {
+      logger.error('[AppSecrets] check rotation error:', error);
+      return res.status(500).json({
+        error: 'Failed to check rotation',
+        details: error instanceof Error ? error.message : 'Unknown error',
+      });
     }
-
-    const secretsNeedingRotation = await checkSecretsNeedingRotation();
-
-    return res.json({
-      count: secretsNeedingRotation.length,
-      secrets: secretsNeedingRotation,
-    });
-  } catch (error: any) {
-    logger.error('[AppSecrets] check rotation error:', error);
-    return res.status(500).json({
-      error: 'Failed to check rotation',
-      details: error instanceof Error ? error.message : 'Unknown error',
-    });
   }
-});
+);

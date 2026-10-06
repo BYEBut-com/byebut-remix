@@ -10,7 +10,7 @@ interface UpsellProviderProps {
 
 /**
  * UpsellProvider - Wraps the app to provide contextual upsell functionality
- * 
+ *
  * Usage:
  * ```tsx
  * <UpsellProvider>
@@ -19,13 +19,7 @@ interface UpsellProviderProps {
  * ```
  */
 export default function UpsellProvider({ children }: UpsellProviderProps) {
-  const {
-    currentCampaign,
-    showModal,
-    handleAction,
-    handleDismiss,
-    closeModal,
-  } = useUpsell();
+  const { currentCampaign, showModal, handleAction, handleDismiss, closeModal } = useUpsell();
 
   return (
     <>

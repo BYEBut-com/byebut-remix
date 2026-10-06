@@ -25,7 +25,21 @@ const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080'
 const router = Router();
 
 // Supported regions for ESG calculations
-const REGIONS = ['ES', 'PT', 'FR', 'DE', 'UK', 'US', 'CA', 'AU', 'BR', 'EU', 'LATAM', 'APAC', 'global'] as const;
+const REGIONS = [
+  'ES',
+  'PT',
+  'FR',
+  'DE',
+  'UK',
+  'US',
+  'CA',
+  'AU',
+  'BR',
+  'EU',
+  'LATAM',
+  'APAC',
+  'global',
+] as const;
 type Region = (typeof REGIONS)[number];
 
 /**
@@ -39,33 +53,33 @@ function calculateMerkleHash(data: {
   timestamp: string;
   data_source: string;
 }): string {
-  const canonical = JSON.stringify({
-    user_id: data.user_id,
-    period: data.period,
-    region: data.region,
-    co2_claimed_g: Math.round(data.co2_claimed_g),
-    timestamp: data.timestamp,
-    data_source: data.data_source,
-    protocol: 'IPCC_2023_AR6',
-    version: '1.0',
-  }, Object.keys(data).sort());
+  const canonical = JSON.stringify(
+    {
+      user_id: data.user_id,
+      period: data.period,
+      region: data.region,
+      co2_claimed_g: Math.round(data.co2_claimed_g),
+      timestamp: data.timestamp,
+      data_source: data.data_source,
+      protocol: 'IPCC_2023_AR6',
+      version: '1.0',
+    },
+    Object.keys(data).sort()
+  );
 
-  return crypto
-    .createHash('sha256')
-    .update(canonical)
-    .digest('hex');
+  return crypto.createHash('sha256').update(canonical).digest('hex');
 }
 
 /**
  * POST /api/v1/esg/certificate-claim
- * 
+ *
  * Generate ESG certificate from accumulated CO2 savings in a period.
- * 
+ *
  * Body:
  *   user_id   string (optional) - defaults to authenticated user
  *   period    string (required) - "2024-Q3", "2024-09", "2024" format
  *   region    string (required) - region code (ES, US, EU, global, etc.)
- * 
+ *
  * Response:
  *   certificate_id      string - unique cert ID (UUID-based)
  *   co2_claimed_g       number - total CO2 savings in grams
@@ -115,7 +129,7 @@ router.post(
       // Quarter format
       const q = parseInt(quarter_or_month[1]);
       startDate = new Date(`${year}-${(q - 1) * 3 + 1}-01`);
-      endDate = new Date(`${year}-${(q) * 3 + 1}-01`);
+      endDate = new Date(`${year}-${q * 3 + 1}-01`);
     } else if (quarter_or_month) {
       // Month format
       startDate = new Date(`${year}-${quarter_or_month}-01`);
@@ -323,11 +337,11 @@ router.get(
 
 /**
  * GET /api/v1/esg/report/demo
- * 
+ *
  * Get ESG reporting demo data from Rust Sidecar.
  * Aggregates GRI 305, SASB, TCFD into single response.
  * Caches for 1 hour.
- * 
+ *
  * Response: ESG score, CO2 metrics, Merkle verification
  */
 router.get(
@@ -350,7 +364,9 @@ router.get(
       // Call Rust Sidecar @ GET /api/v1/esg/demo
       let response: { statusCode: number; body: unknown } | null = null;
       try {
-        const axiosResponse = await axios.get(`${RUST_SIDECAR_URL}/api/v1/esg/demo`, { timeout: 5000 });
+        const axiosResponse = await axios.get(`${RUST_SIDECAR_URL}/api/v1/esg/demo`, {
+          timeout: 5000,
+        });
         response = { statusCode: axiosResponse.status, body: axiosResponse.data };
       } catch {
         response = null;
@@ -384,16 +400,16 @@ router.get(
 
 /**
  * POST /api/v1/esg/report/consolidated
- * 
+ *
  * Generate consolidated ESG report for organization.
  * Requires auth, generates custom report based on submitted events.
- * 
+ *
  * Body:
  *   organization_id  string (required)
  *   period          string (optional) - "current_quarter" | "current_year"
  *   standard        string (optional) - "gri305", "sasb", "tcfd", "consolidated"
  *   events_count    number (optional) - number of demo events (1-10000)
- * 
+ *
  * Response: Full ESG report with GRI 305, SASB, TCFD scores and Merkle root
  */
 router.post(
@@ -413,17 +429,26 @@ router.post(
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { organization_id, period = 'current_quarter', standard = 'consolidated', events_count = 500 } = req.body;
+    const {
+      organization_id,
+      period = 'current_quarter',
+      standard = 'consolidated',
+      events_count = 500,
+    } = req.body;
 
     try {
       let consolidatedResponse: { statusCode: number; body: unknown } | null = null;
       try {
-        const axiosResponse = await axios.post(`${RUST_SIDECAR_URL}/api/v1/esg/report`, {
-          organization_id,
-          period,
-          standard,
-          events_count,
-        }, { timeout: 10000 });
+        const axiosResponse = await axios.post(
+          `${RUST_SIDECAR_URL}/api/v1/esg/report`,
+          {
+            organization_id,
+            period,
+            standard,
+            events_count,
+          },
+          { timeout: 10000 }
+        );
         consolidatedResponse = { statusCode: axiosResponse.status, body: axiosResponse.data };
       } catch {
         consolidatedResponse = null;
@@ -482,10 +507,7 @@ function buildEsgDemoFallback() {
       'Eventos sintéticos; el Merkle root no acredita telemetría real',
     ],
     is_auditable: false,
-    report_hash: crypto
-      .createHash('sha256')
-      .update(`byebut-report-${Date.now()}`)
-      .digest('hex'),
+    report_hash: crypto.createHash('sha256').update(`byebut-report-${Date.now()}`).digest('hex'),
     generated_at: new Date().toISOString(),
     served_from: 'express_fallback',
     cached: false,

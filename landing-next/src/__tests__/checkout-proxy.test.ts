@@ -27,7 +27,7 @@ describe('checkout proxy contract', () => {
           currency: 'USD',
           payerEmail: 'parent@example.com',
         }),
-      }),
+      })
     );
 
     expect(response.status).toBe(200);
@@ -36,7 +36,7 @@ describe('checkout proxy contract', () => {
       expect.objectContaining({
         method: 'POST',
         body: expect.stringContaining('"planId":"family-premium"'),
-      }),
+      })
     );
   });
 
@@ -52,7 +52,7 @@ describe('checkout proxy contract', () => {
           billingCycle: 'annual',
           payerEmail: 'parent@example.com',
         }),
-      }),
+      })
     );
 
     expect(response.status).toBe(400);
@@ -72,7 +72,7 @@ describe('checkout proxy contract', () => {
           billingCycle: 'quarterly',
           payerEmail: 'parent@example.com',
         }),
-      }),
+      })
     );
 
     expect(response.status).toBe(400);

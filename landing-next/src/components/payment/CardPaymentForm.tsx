@@ -1,9 +1,9 @@
 /**
  * CardPaymentForm Component
- * 
+ *
  * Formulario de pago integrado con Mercado Pago Card Token
  * Permite que los usuarios paguen directamente en el dashboard sin redirección
- * 
+ *
  * Flujo:
  * 1. MercadoPago.js se carga
  * 2. CardForm se inicializa con el monto
@@ -13,11 +13,11 @@
  * 6. Backend crea suscripción con card token
  */
 
-"use client";
+'use client';
 
-import { useState, useEffect, useRef } from "react";
-import { Button } from "@/components/ui";
-import { CreditCard, Lock, Check, AlertCircle, Loader2 } from "lucide-react";
+import { useState, useEffect, useRef } from 'react';
+import { Button } from '@/components/ui';
+import { CreditCard, Lock, Check, AlertCircle, Loader2 } from 'lucide-react';
 
 interface CardPaymentFormProps {
   amount: number;
@@ -46,7 +46,7 @@ export function CardPaymentForm({
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [cardInfo, setCardInfo] = useState<{ last4: string; brand: string } | null>(null);
-  
+
   const cardContainerRef = useRef<HTMLDivElement>(null);
   const publicKey = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY || '';
 
@@ -77,7 +77,6 @@ export function CardPaymentForm({
         cardFormInstance.on('invalid', (event: any) => {
           console.log('[CardForm] Card is invalid:', event);
         });
-
       } catch (error) {
         console.error('[CardForm] Error initializing Mercado Pago:', error);
         setError('Error al inicializar el formulario de pago');
@@ -90,7 +89,7 @@ export function CardPaymentForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!cardForm) {
       setError('El formulario no está inicializado');
       return;
@@ -107,20 +106,20 @@ export function CardPaymentForm({
     try {
       // Create card token
       const { token, paymentMethod } = await cardForm.createCardToken();
-      
+
       console.log('[CardForm] Token generated:', token);
       console.log('[CardForm] Payment method:', paymentMethod);
 
       // Get card info for display
       const last4 = paymentMethod?.last_four_digits || '****';
       const brand = paymentMethod?.payment_method_id || 'unknown';
-      
+
       setToken(token);
       setCardInfo({ last4, brand });
-      
+
       // Send token to parent component
       onTokenGenerated(token);
-      
+
       if (onSuccess) {
         onSuccess();
       }
@@ -186,7 +185,8 @@ export function CardPaymentForm({
           <div className="flex justify-between items-center">
             <span className="text-sm text-slate-600">Total a pagar</span>
             <span className="text-2xl font-bold text-slate-900">
-              {currency === 'USD' ? '$' : 'U$'}{amount.toFixed(2)}
+              {currency === 'USD' ? '$' : 'U$'}
+              {amount.toFixed(2)}
             </span>
           </div>
           <div className="text-xs text-slate-500 mt-1">
@@ -199,9 +199,7 @@ export function CardPaymentForm({
 
         {/* Email Input (not in CardForm, needed for Mercado Pago) */}
         <div className="mb-6">
-          <label className="block text-sm font-medium text-slate-700 mb-2">
-            Email del pagador
-          </label>
+          <label className="block text-sm font-medium text-slate-700 mb-2">Email del pagador</label>
           <input
             type="email"
             value={payerEmail}
@@ -262,8 +260,8 @@ export function CardPaymentForm({
         {/* Security Notice */}
         <div className="mt-4 text-center">
           <p className="text-xs text-slate-500">
-            Tus datos de tarjeta están protegidos con encriptación de 256-bit. 
-            ByeBut no almacena tus datos de tarjeta.
+            Tus datos de tarjeta están protegidos con encriptación de 256-bit. ByeBut no almacena
+            tus datos de tarjeta.
           </p>
         </div>
       </div>
@@ -289,7 +287,7 @@ async function loadMercadoPago() {
   const script = document.createElement('script');
   script.src = 'https://sdk.mercadopago.com/js/v2';
   script.async = true;
-  
+
   return new Promise((resolve, reject) => {
     script.onload = () => {
       if (window.MercadoPago) {
@@ -299,11 +297,11 @@ async function loadMercadoPago() {
         reject(new Error('Failed to load Mercado Pago SDK'));
       }
     };
-    
+
     script.onerror = () => {
       reject(new Error('Failed to load Mercado Pago SDK script'));
     };
-    
+
     document.head.appendChild(script);
   });
 }

@@ -1,6 +1,6 @@
 /**
  * Secure Storage Module
- * 
+ *
  * Provides secure storage alternatives to localStorage for sensitive data like auth tokens
  * Uses cookies with httpOnly, secure, and sameSite flags for enhanced security
  */

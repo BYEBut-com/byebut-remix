@@ -1,9 +1,9 @@
 /**
  * Challenges API Routes - Test Suite
- * 
+ *
  * Task: 3.17 Implement challenges endpoints
  * Requirements: 10.1-10.5
- * 
+ *
  * Tests:
  * 1. POST /api/dashboard/challenges - Create challenge
  * 2. GET /api/dashboard/challenges - List challenges
@@ -64,7 +64,6 @@ describe('Challenges API Endpoints', () => {
 
     it('should require admin/parent/owner role', () => {
       // Arrange: User with role 'child' or 'student'
-
       // Expected behavior:
       // - Returns 403 Forbidden
       // - Error message: "This operation requires one of these roles: owner, admin, parent, manager, teacher"
@@ -72,7 +71,6 @@ describe('Challenges API Endpoints', () => {
 
     it('should reject unauthorized access to account', () => {
       // Arrange: User not member of the account
-
       // Expected behavior:
       // - Returns 403 Forbidden
       // - Error message: "You do not have access to this account"
@@ -91,7 +89,6 @@ describe('Challenges API Endpoints', () => {
   describe('GET /api/dashboard/challenges - List Challenges', () => {
     it('should list all active challenges for an account', () => {
       // Arrange: account_id query parameter
-
       // Expected behavior:
       // - Returns 200 OK
       // - Response includes array of challenges
@@ -101,7 +98,6 @@ describe('Challenges API Endpoints', () => {
 
     it('should verify account membership', () => {
       // Arrange: User not member of account
-
       // Expected behavior:
       // - Returns 403 Forbidden
       // - Error message: "You do not have access to this account"
@@ -109,7 +105,6 @@ describe('Challenges API Endpoints', () => {
 
     it('should filter by status if provided', () => {
       // Arrange: status=active query parameter
-
       // Expected behavior:
       // - Returns only challenges with status='active'
       // - Skips cache (since filtered query)
@@ -124,14 +119,12 @@ describe('Challenges API Endpoints', () => {
 
     it('should require authentication', () => {
       // Arrange: No JWT token
-
       // Expected behavior:
       // - Returns 401 Unauthorized
     });
 
     it('should require account_id parameter', () => {
       // Arrange: Missing account_id query parameter
-
       // Expected behavior:
       // - Returns 400 Bad Request
       // - Error message: "account_id query parameter is required"
@@ -153,7 +146,6 @@ describe('Challenges API Endpoints', () => {
 
     it('should validate member belongs to account', () => {
       // Arrange: member_id not in the challenge's account
-
       // Expected behavior:
       // - Returns 403 Forbidden
       // - Error message: "Member does not belong to this account or is not active"
@@ -161,7 +153,6 @@ describe('Challenges API Endpoints', () => {
 
     it('should reject already-joined members', () => {
       // Arrange: member_id already in participants
-
       // Expected behavior:
       // - Returns 409 Conflict (not 400)
       // - Error message: "Member is already a participant in this challenge"
@@ -169,7 +160,6 @@ describe('Challenges API Endpoints', () => {
 
     it('should reject joining non-active challenges', () => {
       // Arrange: Challenge with status != 'active'
-
       // Expected behavior:
       // - Returns 400 Bad Request
       // - Error message: "Cannot join a challenge that is not active"
@@ -177,14 +167,12 @@ describe('Challenges API Endpoints', () => {
 
     it('should reject if challenge not found', () => {
       // Arrange: Invalid challenge ID
-
       // Expected behavior:
       // - Returns 404 Not Found
     });
 
     it('should require authentication', () => {
       // Arrange: No JWT token
-
       // Expected behavior:
       // - Returns 401 Unauthorized
     });
@@ -202,7 +190,7 @@ describe('Challenges API Endpoints', () => {
         start_date: '2026-09-01T00:00:00Z',
         end_date: '2026-09-08T00:00:00Z',
       };
-      
+
       expect(new Date(valid.end_date) > new Date(valid.start_date)).toBe(true);
     });
 
@@ -212,7 +200,9 @@ describe('Challenges API Endpoints', () => {
         member_id: '550e8400-e29b-41d4-a716-446655440000',
       };
 
-      expect(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(valid.member_id)).toBe(true);
+      expect(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(valid.member_id)
+      ).toBe(true);
     });
   });
 
@@ -224,11 +214,11 @@ describe('Challenges API Endpoints', () => {
       const validContributions = [0, 50, 100];
       const invalidContributions = [-1, 101];
 
-      validContributions.forEach(contrib => {
+      validContributions.forEach((contrib) => {
         expect(contrib >= 0 && contrib <= goalTarget).toBe(true);
       });
 
-      invalidContributions.forEach(contrib => {
+      invalidContributions.forEach((contrib) => {
         expect(contrib >= 0 && contrib <= goalTarget).toBe(false);
       });
     });

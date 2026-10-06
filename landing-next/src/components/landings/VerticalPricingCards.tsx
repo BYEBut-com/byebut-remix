@@ -24,12 +24,8 @@ export default function VerticalPricingCards({
     <section className="bg-gray-50 py-16">
       <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">
-            Precios por Tamaño
-          </h2>
-          <p className="text-xl text-gray-600">
-            Planes diseñados para cada etapa de crecimiento
-          </p>
+          <h2 className="text-3xl font-bold text-gray-900 mb-4">Precios por Tamaño</h2>
+          <p className="text-xl text-gray-600">Planes diseñados para cada etapa de crecimiento</p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-8">
@@ -40,20 +36,12 @@ export default function VerticalPricingCards({
                 tier.popular ? 'border-2 border-indigo-500' : ''
               }`}
             >
-              {tier.popular && (
-                <div className="text-slate-900 font-semibold mb-2">
-                  Más Popular
-                </div>
-              )}
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                {tier.name}
-              </h3>
+              {tier.popular && <div className="text-slate-900 font-semibold mb-2">Más Popular</div>}
+              <h3 className="text-2xl font-bold text-gray-900 mb-2">{tier.name}</h3>
               <p className="text-gray-600 mb-4">{tier.description}</p>
               <div className="text-4xl font-bold text-slate-900 mb-4">
                 {tier.price}
-                {tier.period && (
-                  <span className="text-lg text-gray-500">{tier.period}</span>
-                )}
+                {tier.period && <span className="text-lg text-gray-500">{tier.period}</span>}
               </div>
               <ul className="space-y-3 mb-6">
                 {tier.features.map((feature, idx) => (

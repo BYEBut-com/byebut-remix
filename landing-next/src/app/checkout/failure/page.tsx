@@ -15,15 +15,11 @@ export default function FailurePage() {
           <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
             <XCircle className="w-10 h-10 text-red-600" />
           </div>
-          
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">
-            Pago Fallido
-          </h1>
-          
-          <p className="text-xl text-gray-600 mb-8">
-            {errorMessage}
-          </p>
-          
+
+          <h1 className="text-3xl font-bold text-gray-900 mb-4">Pago Fallido</h1>
+
+          <p className="text-xl text-gray-600 mb-8">{errorMessage}</p>
+
           {paymentId && (
             <div className="bg-red-50 rounded-lg p-4 mb-8">
               <p className="text-sm text-red-700">
@@ -31,7 +27,7 @@ export default function FailurePage() {
               </p>
             </div>
           )}
-          
+
           <div className="bg-gray-50 rounded-lg p-6 mb-8">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">¿Qué puedes hacer?</h2>
             <ul className="text-left space-y-3 text-gray-700">
@@ -53,7 +49,7 @@ export default function FailurePage() {
               </li>
             </ul>
           </div>
-          
+
           <div className="flex flex-col sm:flex-row gap-4">
             <Link
               href="/checkout"
@@ -69,7 +65,7 @@ export default function FailurePage() {
               Ir al Dashboard
             </Link>
           </div>
-          
+
           <div className="mt-8 pt-8 border-t border-gray-200">
             <p className="text-sm text-gray-600">
               ¿Necesitas ayuda? Contacta a soporte en{' '}
@@ -78,9 +74,7 @@ export default function FailurePage() {
               </a>
             </p>
             {preferenceId && (
-              <p className="text-xs text-gray-500 mt-2">
-                ID de preferencia: {preferenceId}
-              </p>
+              <p className="text-xs text-gray-500 mt-2">ID de preferencia: {preferenceId}</p>
             )}
           </div>
         </div>

@@ -179,9 +179,21 @@ export default function SchoolStudentsPage() {
       {/* Classroom summary cards */}
       <div className="grid gap-4 md:grid-cols-3">
         {[
-          { name: 'Classroom 101', teacher: 'Ms. Johnson', students: 24, devices: 24, avg: '2h 30m' },
+          {
+            name: 'Classroom 101',
+            teacher: 'Ms. Johnson',
+            students: 24,
+            devices: 24,
+            avg: '2h 30m',
+          },
           { name: 'Classroom 102', teacher: 'Mr. Smith', students: 22, devices: 22, avg: '1h 45m' },
-          { name: 'Classroom 103', teacher: 'Ms. Williams', students: 26, devices: 26, avg: '2h 10m' },
+          {
+            name: 'Classroom 103',
+            teacher: 'Ms. Williams',
+            students: 26,
+            devices: 26,
+            avg: '2h 10m',
+          },
         ].map((c) => (
           <Card key={c.name} className="hover:shadow-lg transition-shadow">
             <CardHeader>
@@ -267,11 +279,7 @@ export default function SchoolStudentsPage() {
                         >
                           <Calendar className="h-4 w-4" aria-hidden="true" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`More options for ${s.name}`}
-                        >
+                        <Button variant="ghost" size="sm" aria-label={`More options for ${s.name}`}>
                           <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </div>

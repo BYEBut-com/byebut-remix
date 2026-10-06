@@ -4,13 +4,15 @@
 import { Bell, Wifi, Clock, Mail } from 'lucide-react';
 
 // Constants
-const MODAL_BACKDROP_CLASS = 'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4';
+const MODAL_BACKDROP_CLASS =
+  'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4';
 const MODAL_CONTENT_CLASS = 'bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full';
 const HEADER_CLASS = 'text-lg font-bold text-white flex items-center gap-2';
 const ICON_CLASS = 'w-5 h-5 text-teal-400';
 const BUTTON_CLOSE_CLASS = 'text-slate-400 hover:text-white transition-colors';
 const CARD_CLASS = 'bg-slate-800/50 rounded-xl p-4 border border-slate-700';
-const SWITCH_CLASS = 'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none';
+const SWITCH_CLASS =
+  'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none';
 const SWITCH_THUMB_CLASS = 'inline-block h-4 w-4 transform rounded-full transition-transform';
 const TITLE_CLASS = 'text-white font-medium flex items-center gap-2';
 const DESCRIPTION_CLASS = 'text-slate-400 text-sm';
@@ -34,14 +36,14 @@ export default function NotificationSettingsModal({
   preferences,
   onPreferencesChange,
   onSave,
-  onClose
+  onClose,
 }: NotificationSettingsModalProps) {
   if (!isOpen) return null;
 
   const togglePreference = (key: keyof NotificationPreferences) => {
     onPreferencesChange({
       ...preferences,
-      [key]: !preferences[key]
+      [key]: !preferences[key],
     });
   };
 
@@ -53,10 +55,7 @@ export default function NotificationSettingsModal({
             <Bell className={ICON_CLASS} />
             Configuración de Alertas
           </h3>
-          <button
-            onClick={onClose}
-            className={BUTTON_CLOSE_CLASS}
-          >
+          <button onClick={onClose} className={BUTTON_CLOSE_CLASS}>
             ✕
           </button>
         </div>
@@ -68,14 +67,18 @@ export default function NotificationSettingsModal({
                 <Wifi className="w-5 h-5 text-amber-400" />
                 <div>
                   <p className="text-white font-medium text-sm">Alertas de Conectividad</p>
-                  <p className="text-slate-400 text-xs">Recibe notificaciones cuando los dispositivos se desconecten</p>
+                  <p className="text-slate-400 text-xs">
+                    Recibe notificaciones cuando los dispositivos se desconecten
+                  </p>
                 </div>
               </div>
               <button
                 onClick={() => togglePreference('connectivityAlerts')}
                 className={`w-12 h-6 rounded-full transition-colors ${preferences.connectivityAlerts ? 'bg-teal-600' : 'bg-slate-700'}`}
               >
-                <div className={`w-5 h-5 rounded-full bg-white transition-transform ${preferences.connectivityAlerts ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                <div
+                  className={`w-5 h-5 rounded-full bg-white transition-transform ${preferences.connectivityAlerts ? 'translate-x-6' : 'translate-x-0.5'}`}
+                />
               </button>
             </div>
           </div>
@@ -86,14 +89,18 @@ export default function NotificationSettingsModal({
                 <Clock className="w-5 h-5 text-red-400" />
                 <div>
                   <p className="text-white font-medium text-sm">Alertas de Curfew</p>
-                  <p className="text-slate-400 text-xs">Notificaciones cuando se active el horario de descanso</p>
+                  <p className="text-slate-400 text-xs">
+                    Notificaciones cuando se active el horario de descanso
+                  </p>
                 </div>
               </div>
               <button
                 onClick={() => togglePreference('curfewAlerts')}
                 className={`w-12 h-6 rounded-full transition-colors ${preferences.curfewAlerts ? 'bg-teal-600' : 'bg-slate-700'}`}
               >
-                <div className={`w-5 h-5 rounded-full bg-white transition-transform ${preferences.curfewAlerts ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                <div
+                  className={`w-5 h-5 rounded-full bg-white transition-transform ${preferences.curfewAlerts ? 'translate-x-6' : 'translate-x-0.5'}`}
+                />
               </button>
             </div>
           </div>
@@ -104,14 +111,18 @@ export default function NotificationSettingsModal({
                 <Mail className="w-5 h-5 text-blue-400" />
                 <div>
                   <p className="text-white font-medium text-sm">Alertas por Email</p>
-                  <p className="text-slate-400 text-xs">Recibe copia de alertas importantes en tu email</p>
+                  <p className="text-slate-400 text-xs">
+                    Recibe copia de alertas importantes en tu email
+                  </p>
                 </div>
               </div>
               <button
                 onClick={() => togglePreference('emailAlerts')}
                 className={`w-12 h-6 rounded-full transition-colors ${preferences.emailAlerts ? 'bg-teal-600' : 'bg-slate-700'}`}
               >
-                <div className={`w-5 h-5 rounded-full bg-white transition-transform ${preferences.emailAlerts ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                <div
+                  className={`w-5 h-5 rounded-full bg-white transition-transform ${preferences.emailAlerts ? 'translate-x-6' : 'translate-x-0.5'}`}
+                />
               </button>
             </div>
           </div>

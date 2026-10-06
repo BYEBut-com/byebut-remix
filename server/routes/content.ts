@@ -1,12 +1,12 @@
 /**
  * ByeBut Backend - Content Management Routes
- * 
+ *
  * Purpose:
  * - Blog content management
  * - PDF guides delivery
  * - Content categories and tags
  * - Content analytics
- * 
+ *
  * Endpoints:
  *   GET    /api/content/blog/posts              - List blog posts
  *   GET    /api/content/blog/posts/:id          - Get single blog post
@@ -36,11 +36,13 @@ router.get('/blog/posts', async (req: Request, res: Response) => {
 
     let query = supabaseAdmin
       .from('blog_posts')
-      .select(`
+      .select(
+        `
         *,
         categories!inner(name, slug),
         tags!inner(name, slug)
-      `)
+      `
+      )
       .eq('published', published === 'true')
       .order('published_at', { ascending: false })
       .range(Number(offset), Number(offset) + Number(limit) - 1);
@@ -74,11 +76,13 @@ router.get('/blog/posts/:id', async (req: Request, res: Response) => {
 
     const { data, error } = await supabaseAdmin
       .from('blog_posts')
-      .select(`
+      .select(
+        `
         *,
         categories(name, slug),
         tags(name, slug)
-      `)
+      `
+      )
       .eq('id', id)
       .single();
 
@@ -103,7 +107,16 @@ router.get('/blog/posts/:id', async (req: Request, res: Response) => {
 // Admin routes (require authentication)
 router.post('/blog/posts', requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
-    const { title, content, excerpt, category_id, tag_ids, featured_image, published, published_at } = req.body;
+    const {
+      title,
+      content,
+      excerpt,
+      category_id,
+      tag_ids,
+      featured_image,
+      published,
+      published_at,
+    } = req.body;
     const userId = req.user!.id;
 
     // Generate slug from title
@@ -182,10 +195,7 @@ router.delete('/blog/posts/:id', requireAuth, requireAdmin, async (req: Request,
   try {
     const { id } = req.params;
 
-    const { error } = await supabaseAdmin
-      .from('blog_posts')
-      .delete()
-      .eq('id', id);
+    const { error } = await supabaseAdmin.from('blog_posts').delete().eq('id', id);
 
     if (error) {
       console.error('[Content] Delete blog post error:', error);
@@ -258,14 +268,15 @@ router.get('/guides/:id/download', requireAuth, async (req: Request, res: Respon
         .single();
 
       if (!subscription) {
-        res.status(403).json({ error: 'FORBIDDEN', message: 'Premium guide requires active subscription' });
+        res
+          .status(403)
+          .json({ error: 'FORBIDDEN', message: 'Premium guide requires active subscription' });
         return;
       }
     }
 
     // Generate presigned URL for download using R2 storage
     const downloadUrl = await getDownloadUrl(guide.file_key, 3600);
-
 
     // Log download
     await supabaseAdmin.from('guide_downloads').insert({
@@ -336,10 +347,7 @@ router.get('/categories', async (req: Request, res: Response) => {
 
 router.get('/tags', async (req: Request, res: Response) => {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('content_tags')
-      .select('*')
-      .order('name');
+    const { data, error } = await supabaseAdmin.from('content_tags').select('*').order('name');
 
     if (error) {
       console.error('[Content] Tags error:', error);

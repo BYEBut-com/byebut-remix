@@ -1,8 +1,8 @@
 /**
  * Accounts API Routes
- * 
+ *
  * Endpoints for account management (CRUD operations).
- * 
+ *
  * Task: 1.13 Create API route structure
  * Routes: 2.1 - 2.2 Implement account management endpoints
  */
@@ -23,13 +23,13 @@ const router = Router();
 
 /**
  * POST /api/dashboard/accounts
- * 
+ *
  * Create new account
- * 
+ *
  * Body:
  * - account_type: 'individual' | 'family' | 'enterprise' | 'school' | 'government'
  * - account_name: string
- * 
+ *
  * Returns: Created account with owner member
  */
 router.post('/', validate(CreateAccountSchema), async (req, res) => {
@@ -91,18 +91,18 @@ router.post('/', validate(CreateAccountSchema), async (req, res) => {
       leaderboard: { x: 0, y: 2, w: 3, h: 2, enabled: true },
     };
 
-    const { error: layoutError } = await supabaseAdmin
-      .from('widget_layouts')
-      .insert({
-        account_id: accountData.id,
-        user_id: userId,
-        widgets: defaultLayout,
-        layout_name: 'Default',
-        is_default: true,
-      });
+    const { error: layoutError } = await supabaseAdmin.from('widget_layouts').insert({
+      account_id: accountData.id,
+      user_id: userId,
+      widgets: defaultLayout,
+      layout_name: 'Default',
+      is_default: true,
+    });
 
     if (layoutError) {
-      logger.warn('Default widget layout creation failed (non-critical):', { error: String(layoutError) });
+      logger.warn('Default widget layout creation failed (non-critical):', {
+        error: String(layoutError),
+      });
       // Don't fail if layout creation fails; it's not critical
     }
 
@@ -136,13 +136,13 @@ router.post('/', validate(CreateAccountSchema), async (req, res) => {
 
 /**
  * GET /api/dashboard/accounts
- * 
+ *
  * List all accounts user owns or is member of
- * 
+ *
  * Query params:
  * - limit: number (default: 20)
  * - offset: number (default: 0)
- * 
+ *
  * Returns: Array of accounts
  */
 router.get('/', async (req, res) => {
@@ -156,7 +156,8 @@ router.get('/', async (req, res) => {
     // Query accounts where user is owner or active member
     const { data: accounts, error } = await supabaseAdmin
       .from('account_members')
-      .select(`
+      .select(
+        `
         account:accounts(
           id,
           account_type,
@@ -168,7 +169,8 @@ router.get('/', async (req, res) => {
         ),
         member_role,
         status
-      `)
+      `
+      )
       .eq('user_id', userId)
       .eq('status', 'active')
       .range(offset, offset + limit - 1);
@@ -212,9 +214,9 @@ router.get('/', async (req, res) => {
 
 /**
  * GET /api/dashboard/accounts/:id
- * 
+ *
  * Get account details (with membership check)
- * 
+ *
  * Returns: Account details with member list
  */
 router.get('/:id', requireAccountAccess(), async (req, res) => {
@@ -225,7 +227,8 @@ router.get('/:id', requireAccountAccess(), async (req, res) => {
 
     const { data: account, error } = await supabaseAdmin
       .from('accounts')
-      .select(`
+      .select(
+        `
         *,
         members: account_members(
           id,
@@ -235,7 +238,8 @@ router.get('/:id', requireAccountAccess(), async (req, res) => {
           joined_at,
           metadata
         )
-      `)
+      `
+      )
       .eq('id', accountId)
       .single();
 
@@ -265,14 +269,14 @@ router.get('/:id', requireAccountAccess(), async (req, res) => {
 
 /**
  * PUT /api/dashboard/accounts/:id
- * 
+ *
  * Update account (owner only)
- * 
+ *
  * Body:
  * - account_name: string (optional)
  * - subscription_tier: string (optional, owner/admin only)
  * - metadata: JSONB (optional)
- * 
+ *
  * Returns: Updated account
  */
 router.put(
@@ -331,14 +335,14 @@ router.put(
 
 /**
  * DELETE /api/dashboard/accounts/:id
- * 
+ *
  * Delete account (owner only, with cascade)
- * 
+ *
  * Cascades delete:
  * - All members
  * - All devices
  * - All data (carbon logs, NFTs, etc.)
- * 
+ *
  * Returns: Success message
  */
 router.delete(
@@ -352,10 +356,7 @@ router.delete(
       logger.debug(`Deleting account=${accountId} by user=${userId}`);
 
       // Delete account (cascade handled by DB triggers)
-      const { error } = await supabaseAdmin
-        .from('accounts')
-        .delete()
-        .eq('id', accountId);
+      const { error } = await supabaseAdmin.from('accounts').delete().eq('id', accountId);
 
       if (error) {
         logger.error('Account deletion failed:', error);

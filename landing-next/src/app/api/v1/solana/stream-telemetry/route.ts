@@ -8,7 +8,12 @@ import { solanaService } from '@/lib/solana/solanaService';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { deviceId = 'tv-main', mode = 'eco_dimmed', durationSeconds = 60, screenWattageSaved = 105 } = body;
+    const {
+      deviceId = 'tv-main',
+      mode = 'eco_dimmed',
+      durationSeconds = 60,
+      screenWattageSaved = 105,
+    } = body;
 
     const result = await solanaService.processTelemetryStream({
       deviceId,
@@ -22,9 +27,11 @@ export async function POST(request: Request) {
       data: result,
       network: 'Solana High-Speed Stream',
     });
-
   } catch (error: any) {
     console.error('[Solana Stream Telemetry] Error:', error);
-    return NextResponse.json({ success: false, error: 'Error procesando telemetría en Solana' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error procesando telemetría en Solana' },
+      { status: 500 }
+    );
   }
 }

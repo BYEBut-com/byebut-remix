@@ -18,25 +18,25 @@ export enum Lenguaje {
 export interface InfoDelArchivo {
   /** Ruta relativa del archivo desde la raíz */
   ruta: string;
-  
+
   /** Ruta completa absoluta del archivo */
   rutaCompleta?: string;
-  
+
   /** Lenguaje de programación detectado */
   lenguaje: Lenguaje;
-  
+
   /** Tamaño del archivo en bytes */
   tamaño: number;
-  
+
   /** Fecha de creación */
   creado?: Date;
-  
+
   /** Fecha de última modificación */
   modificado?: Date;
-  
+
   /** Líneas Significativas de Código */
   sloc?: number;
-  
+
   /** Complejidad ciclomática */
   complejidadCiclomática?: number;
 }
@@ -47,13 +47,13 @@ export interface InfoDelArchivo {
 export interface ResumenDeEscaneo {
   /** Total de archivos encontrados */
   totalArchivos: number;
-  
+
   /** Tamaño total en bytes */
   totalTamaño: number;
-  
+
   /** Desglose de archivos por lenguaje */
   archivoPorLenguaje: Record<Lenguaje, number>;
-  
+
   /** Patrones de exclusión aplicados */
   exclusionesAplicadas: string[];
 }
@@ -64,19 +64,19 @@ export interface ResumenDeEscaneo {
 export interface InventarioDeArchivos {
   /** Lista de todos los archivos analizados */
   archivos: InfoDelArchivo[];
-  
+
   /** Resumen agregado */
   resumen?: ResumenDeEscaneo;
-  
+
   /** Total de archivos */
   totalArchivos: number;
-  
+
   /** Total de SLOC */
   totalSLOC: number;
-  
+
   /** Tamaño total en bytes */
   totalTamaño: number;
-  
+
   /** Total de errores */
   totalErrores?: number;
 }
@@ -87,10 +87,10 @@ export interface InventarioDeArchivos {
 export interface EstadísticasDelMódulo {
   /** Total de archivos en el módulo */
   total: number;
-  
+
   /** Desglose de archivos por lenguaje */
   porLenguaje: Record<string, number>;
-  
+
   /** Tamaño total en bytes */
   tamaño: number;
 }
@@ -100,14 +100,15 @@ export interface EstadísticasDelMódulo {
  */
 export interface Módulo {
   /** Nombre descriptivo del módulo */
-  nombre: "landing-next" | "server" | "rust-sidecar" | "device-agent" | "supabase" | ".kiro" | "otros";
-  
+  nombre:
+    'landing-next' | 'server' | 'rust-sidecar' | 'device-agent' | 'supabase' | '.kiro' | 'otros';
+
   /** Ruta del directorio del módulo */
   raíz: string;
-  
+
   /** Lista de archivos que componen el módulo */
   archivos: InfoDelArchivo[];
-  
+
   /** Estadísticas del módulo */
   estadísticas: EstadísticasDelMódulo;
 }

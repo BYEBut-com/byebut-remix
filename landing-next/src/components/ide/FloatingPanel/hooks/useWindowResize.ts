@@ -1,6 +1,6 @@
 /**
  * useWindowResize Hook
- * 
+ *
  * Generic window resize listener with throttling and cleanup.
  * Provides viewport dimensions and resize callbacks.
  */
@@ -93,7 +93,7 @@ export function useWindowResize(options: UseWindowResizeOptions = {}) {
  */
 export function useWindowResizeDebounced(
   callback: (size: WindowSize) => void,
-  delayMs: number = 300,
+  delayMs: number = 300
 ) {
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -125,11 +125,9 @@ export function useWindowResizeDebounced(
 /**
  * Hook to detect orientation changes
  */
-export function useOrientationChange(
-  onOrientationChange?: (isPortrait: boolean) => void,
-) {
+export function useOrientationChange(onOrientationChange?: (isPortrait: boolean) => void) {
   const [isPortrait, setIsPortrait] = useState(
-    typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : true,
+    typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : true
   );
 
   useEffect(() => {

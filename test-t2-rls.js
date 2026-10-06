@@ -13,11 +13,10 @@ async function testRLS() {
 
   // Test 1: Verificar RLS habilitado en devices_unified
   console.log('Test 1: Verificando RLS en devices_unified...');
-  const { data: rlsCheck, error: rlsError } = await supabase
-    .rpc('exec_sql', { 
-      sql_query: `SELECT relrowsecurity FROM pg_class WHERE relname='devices_unified';` 
-    });
-  
+  const { data: rlsCheck, error: rlsError } = await supabase.rpc('exec_sql', {
+    sql_query: `SELECT relrowsecurity FROM pg_class WHERE relname='devices_unified';`,
+  });
+
   if (!rlsError && rlsCheck) {
     console.log('✅ PASS: RLS enabled on devices_unified\n');
     passed++;
@@ -31,7 +30,7 @@ async function testRLS() {
     .from('pg_policies')
     .select('*')
     .eq('tablename', 'devices_unified');
-  
+
   if (!polError && policies && policies.length > 0) {
     console.log(`✅ PASS: Found ${policies.length} RLS policies for devices_unified\n`);
     passed++;
@@ -45,7 +44,7 @@ async function testRLS() {
     .from('devices_unified')
     .select('id, user_id')
     .limit(5);
-  
+
   if (!devError) {
     console.log(`✅ PASS: Can query devices_unified (${devices?.length || 0} records visible)\n`);
     passed++;

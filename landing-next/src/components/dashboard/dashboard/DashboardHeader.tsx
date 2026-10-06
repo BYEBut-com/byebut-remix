@@ -9,9 +9,23 @@ import SystemHealthIndicator from '../SystemHealthIndicator';
 import DashboardModeToggle from '../DashboardModeToggle';
 import { useTranslations } from 'next-intl';
 import {
-  Plus, RefreshCw, Wifi, ShieldCheck, Sparkles, Leaf, Scale,
-  LayoutGrid, Users, MessageSquare, Building2, BarChart3, Calendar,
-  Crown, Layers, Tv, Gem
+  Plus,
+  RefreshCw,
+  Wifi,
+  ShieldCheck,
+  Sparkles,
+  Leaf,
+  Scale,
+  LayoutGrid,
+  Users,
+  MessageSquare,
+  Building2,
+  BarChart3,
+  Calendar,
+  Crown,
+  Layers,
+  Tv,
+  Gem,
 } from 'lucide-react';
 import { useContextTheme } from '@/contexts/context-theme';
 
@@ -22,7 +36,22 @@ const REFRESH_ANIMATION_DURATION = 1000;
 const HEALTH_CHECK_INTERVAL = 30000;
 
 type EnforcementLevel = 'off' | 'soft' | 'moderate_signal' | 'strict';
-type PanelType = 'main' | 'executive' | 'calendar' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse' | 'smart-tv' | 'nft';
+type PanelType =
+  | 'main'
+  | 'executive'
+  | 'calendar'
+  | 'gamification'
+  | 'co2'
+  | 'esg'
+  | 'family'
+  | 'communication'
+  | 'enterprise'
+  | 'swarm-ai'
+  | 'digital-dna'
+  | 'quantum-security'
+  | 'metaverse'
+  | 'smart-tv'
+  | 'nft';
 type DashboardMode = 'simple' | 'advanced';
 
 interface DashboardHeaderProps {
@@ -58,7 +87,7 @@ export default function DashboardHeader({
   activePanel = 'main',
   onPanelChange,
   dashboardMode = 'simple',
-  onDashboardModeChange = () => {}
+  onDashboardModeChange = () => {},
 }: DashboardHeaderProps) {
   const { config } = useContextTheme();
   const term = config.terminology;
@@ -85,7 +114,6 @@ export default function DashboardHeader({
 
         {/* Right: Context Switcher + Mode + Panels + Actions */}
         <div className="flex items-center gap-2.5 flex-wrap justify-end">
-          
           {/* Prominent Context Selector Button */}
           <button
             onClick={onOpenContextSelector}
@@ -104,10 +132,7 @@ export default function DashboardHeader({
 
           {/* Dashboard Mode Toggle */}
           {onDashboardModeChange && (
-            <DashboardModeToggle 
-              mode={dashboardMode} 
-              onModeChange={onDashboardModeChange} 
-            />
+            <DashboardModeToggle mode={dashboardMode} onModeChange={onDashboardModeChange} />
           )}
 
           {/* Panel Navigation */}
@@ -117,8 +142,8 @@ export default function DashboardHeader({
                 onClick={() => onPanelChange('main')}
                 title={t('navigation.dashboard')}
                 className={`p-1.5 rounded-lg transition-all ${
-                  activePanel === 'main' 
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                  activePanel === 'main'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
@@ -128,8 +153,8 @@ export default function DashboardHeader({
                 onClick={() => onPanelChange('executive')}
                 title={t('dashboard.overview')}
                 className={`p-1.5 rounded-lg transition-all ${
-                  activePanel === 'executive' 
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                  activePanel === 'executive'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
@@ -139,8 +164,8 @@ export default function DashboardHeader({
                 onClick={() => onPanelChange('calendar')}
                 title="Calendarios"
                 className={`p-1.5 rounded-lg transition-all ${
-                  activePanel === 'calendar' 
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                  activePanel === 'calendar'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
@@ -150,8 +175,8 @@ export default function DashboardHeader({
                 onClick={() => onPanelChange('gamification')}
                 title={term.gamificationTitle}
                 className={`p-1.5 rounded-lg transition-all ${
-                  activePanel === 'gamification' 
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                  activePanel === 'gamification'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
@@ -161,8 +186,8 @@ export default function DashboardHeader({
                 onClick={() => onPanelChange('co2')}
                 title={t('navigation.carbon')}
                 className={`p-1.5 rounded-lg transition-all ${
-                  activePanel === 'co2' 
-                    ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' 
+                  activePanel === 'co2'
+                    ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
@@ -172,8 +197,8 @@ export default function DashboardHeader({
                 onClick={() => onPanelChange('esg')}
                 title="ESG Score"
                 className={`p-1.5 rounded-lg transition-all ${
-                  activePanel === 'esg' 
-                    ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' 
+                  activePanel === 'esg'
+                    ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
@@ -183,8 +208,8 @@ export default function DashboardHeader({
                 onClick={() => onPanelChange('family')}
                 title={t('dashboard.children')}
                 className={`p-1.5 rounded-lg transition-all ${
-                  activePanel === 'family' 
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                  activePanel === 'family'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
@@ -194,8 +219,8 @@ export default function DashboardHeader({
                 onClick={() => onPanelChange('communication')}
                 title="Comunicación"
                 className={`p-1.5 rounded-lg transition-all ${
-                  activePanel === 'communication' 
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                  activePanel === 'communication'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
@@ -205,8 +230,8 @@ export default function DashboardHeader({
                 onClick={() => onPanelChange('enterprise')}
                 title="Enterprise"
                 className={`p-1.5 rounded-lg transition-all ${
-                  activePanel === 'enterprise' 
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                  activePanel === 'enterprise'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
@@ -216,8 +241,8 @@ export default function DashboardHeader({
                 onClick={() => onPanelChange('smart-tv')}
                 title="Control Smart TVs"
                 className={`p-1.5 rounded-lg transition-all ${
-                  activePanel === 'smart-tv' 
-                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20' 
+                  activePanel === 'smart-tv'
+                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
@@ -227,8 +252,8 @@ export default function DashboardHeader({
                 onClick={() => onPanelChange('nft')}
                 title="Carbon NFT Miners"
                 className={`p-1.5 rounded-lg transition-all ${
-                  activePanel === 'nft' 
-                    ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20' 
+                  activePanel === 'nft'
+                    ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
@@ -238,8 +263,8 @@ export default function DashboardHeader({
           )}
 
           {enforcementLevel && (
-            <EnforcementLevelIndicator 
-              level={enforcementLevel} 
+            <EnforcementLevelIndicator
+              level={enforcementLevel}
               onChange={onEnforcementLevelChange}
             />
           )}
@@ -267,7 +292,10 @@ export default function DashboardHeader({
             title="Sincronizar"
             className="p-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-105"
           >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} data-testid="refresh-spinner" />
+            <RefreshCw
+              className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`}
+              data-testid="refresh-spinner"
+            />
           </button>
 
           {/* Contextual Add Member button */}

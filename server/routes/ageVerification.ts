@@ -1,6 +1,6 @@
 /**
  * Age Verification Routes
- * 
+ *
  * Endpoints for age verification and parental consent management
  * COPPA & GDPR Compliance
  */
@@ -8,20 +8,25 @@
 import express, { Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
-import { 
-  updateUserBirthDate, 
+import {
+  updateUserBirthDate,
   getAgeVerificationStatus,
-  getRestrictedFeatures 
+  getRestrictedFeatures,
 } from '../middleware/ageVerification.js';
-import { 
-  createConsentRequest, 
-  verifyConsentToken, 
-  revokeConsent, 
-  getUserConsentStatus, 
+import {
+  createConsentRequest,
+  verifyConsentToken,
+  revokeConsent,
+  getUserConsentStatus,
   hasValidParentalConsent,
-  needsConsentRenewal 
+  needsConsentRenewal,
 } from '../services/parentalConsent.js';
-import { auditLog, extractIp, logAgeVerification, logParentalConsent } from '../services/auditLogger.js';
+import {
+  auditLog,
+  extractIp,
+  logAgeVerification,
+  logParentalConsent,
+} from '../services/auditLogger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import type { AuditLogEntry } from '../services/auditLogger.js';
 
@@ -142,7 +147,12 @@ router.post(
       });
     }
 
-    const validMethods = ['digital_signature', 'email_verification', 'phone_verification', 'identity_verification'];
+    const validMethods = [
+      'digital_signature',
+      'email_verification',
+      'phone_verification',
+      'identity_verification',
+    ];
     if (!validMethods.includes(consentMethod)) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
@@ -205,7 +215,11 @@ router.post(
       });
     }
 
-    const result = await verifyConsentToken(token, extractIp(req) ?? undefined, req.headers['user-agent'] ?? undefined);
+    const result = await verifyConsentToken(
+      token,
+      extractIp(req) ?? undefined,
+      req.headers['user-agent'] ?? undefined
+    );
 
     if (!result.success) {
       return res.status(400).json({

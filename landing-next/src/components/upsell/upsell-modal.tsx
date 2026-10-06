@@ -112,9 +112,7 @@ export default function UpsellModal({
           </button>
 
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-white/20 rounded-lg">
-              {getOfferIcon()}
-            </div>
+            <div className="p-2 bg-white/20 rounded-lg">{getOfferIcon()}</div>
             <div>
               <div className="inline-block px-3 py-1 bg-white/20 rounded-full text-xs font-bold text-white mb-1">
                 {getOfferBadge()}
@@ -126,15 +124,15 @@ export default function UpsellModal({
 
         {/* Content */}
         <div className="p-6">
-          <p className="text-slate-700 dark:text-slate-300 mb-6 text-lg">
-            {campaign.message}
-          </p>
+          <p className="text-slate-700 dark:text-slate-300 mb-6 text-lg">{campaign.message}</p>
 
           {/* Features */}
           <div className="space-y-3 mb-6">
             <div className="flex items-start gap-3">
               <CheckCircle className="w-5 h-5 text-emerald-500 mt-0.5 flex-shrink-0" />
-              <span className="text-slate-600 dark:text-slate-400">Funciones avanzadas de monitoreo</span>
+              <span className="text-slate-600 dark:text-slate-400">
+                Funciones avanzadas de monitoreo
+              </span>
             </div>
             <div className="flex items-start gap-3">
               <CheckCircle className="w-5 h-5 text-emerald-500 mt-0.5 flex-shrink-0" />
@@ -146,7 +144,9 @@ export default function UpsellModal({
             </div>
             <div className="flex items-start gap-3">
               <CheckCircle className="w-5 h-5 text-emerald-500 mt-0.5 flex-shrink-0" />
-              <span className="text-slate-600 dark:text-slate-400">Reportes detallados y analytics</span>
+              <span className="text-slate-600 dark:text-slate-400">
+                Reportes detallados y analytics
+              </span>
             </div>
           </div>
 
@@ -154,7 +154,9 @@ export default function UpsellModal({
           <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-4 mb-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Plan {campaign.targetPlan.charAt(0).toUpperCase() + campaign.targetPlan.slice(1)}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Plan {campaign.targetPlan.charAt(0).toUpperCase() + campaign.targetPlan.slice(1)}
+                </p>
                 <p className="text-2xl font-bold text-slate-900 dark:text-white">
                   {campaign.offerType === 'discount' ? (
                     <>
@@ -189,7 +191,7 @@ export default function UpsellModal({
             >
               {campaign.ctaText}
             </Button>
-            
+
             {campaign.dismissible && (
               <Button
                 onClick={handleDismiss}

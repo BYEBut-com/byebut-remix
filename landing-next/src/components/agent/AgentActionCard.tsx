@@ -42,11 +42,13 @@ export function AgentActionCard({ action, onExecute }: AgentActionCardProps) {
       }}
       onMouseEnter={(e) => {
         (e.currentTarget as HTMLButtonElement).style.borderColor = `${color}99`;
-        (e.currentTarget as HTMLButtonElement).style.background = `linear-gradient(135deg, ${color}20 0%, ${color}10 100%)`;
+        (e.currentTarget as HTMLButtonElement).style.background =
+          `linear-gradient(135deg, ${color}20 0%, ${color}10 100%)`;
       }}
       onMouseLeave={(e) => {
         (e.currentTarget as HTMLButtonElement).style.borderColor = `${color}40`;
-        (e.currentTarget as HTMLButtonElement).style.background = `linear-gradient(135deg, ${color}10 0%, ${color}05 100%)`;
+        (e.currentTarget as HTMLButtonElement).style.background =
+          `linear-gradient(135deg, ${color}10 0%, ${color}05 100%)`;
       }}
     >
       <span className="text-xl flex-shrink-0">{icon}</span>

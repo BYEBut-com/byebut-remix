@@ -35,10 +35,14 @@ interface AnalysisResult {
  */
 router.get('/discover', async (req: Request, res: Response) => {
   try {
-    const response = await axios.post(`${SIDECAR_URL}/energy/discover`, {}, {
-      timeout: 30000,
-    });
-    
+    const response = await axios.post(
+      `${SIDECAR_URL}/energy/discover`,
+      {},
+      {
+        timeout: 30000,
+      }
+    );
+
     res.json({
       success: true,
       discoveries: response.data,
@@ -60,23 +64,27 @@ router.get('/discover', async (req: Request, res: Response) => {
 router.post('/analyze', async (req: Request, res: Response) => {
   try {
     const { name, formula, atoms, energy_level } = req.body;
-    
+
     if (!name || !formula || !atoms || typeof energy_level !== 'number') {
       return res.status(400).json({
         success: false,
         error: 'Missing required fields: name, formula, atoms, energy_level',
       });
     }
-    
-    const response = await axios.post(`${SIDECAR_URL}/energy/analyze`, {
-      name,
-      formula,
-      atoms,
-      energy_level,
-    }, {
-      timeout: 30000,
-    });
-    
+
+    const response = await axios.post(
+      `${SIDECAR_URL}/energy/analyze`,
+      {
+        name,
+        formula,
+        atoms,
+        energy_level,
+      },
+      {
+        timeout: 30000,
+      }
+    );
+
     res.json({
       success: true,
       analysis: response.data,
@@ -98,23 +106,27 @@ router.post('/analyze', async (req: Request, res: Response) => {
 router.post('/simulate', async (req: Request, res: Response) => {
   try {
     const { temperature, pressure, iterations, material_count } = req.body;
-    
+
     if (!temperature || !pressure || !iterations) {
       return res.status(400).json({
         success: false,
         error: 'Missing required fields: temperature, pressure, iterations',
       });
     }
-    
-    const response = await axios.post(`${SIDECAR_URL}/energy/simulate`, {
-      temperature,
-      pressure,
-      iterations,
-      material_count: material_count || 1,
-    }, {
-      timeout: 60000, // Longer timeout for simulation
-    });
-    
+
+    const response = await axios.post(
+      `${SIDECAR_URL}/energy/simulate`,
+      {
+        temperature,
+        pressure,
+        iterations,
+        material_count: material_count || 1,
+      },
+      {
+        timeout: 60000, // Longer timeout for simulation
+      }
+    );
+
     res.json({
       success: true,
       simulation: response.data,
@@ -136,20 +148,24 @@ router.post('/simulate', async (req: Request, res: Response) => {
 router.post('/code-to-energy', async (req: Request, res: Response) => {
   try {
     const { code } = req.body;
-    
+
     if (!code || typeof code !== 'string') {
       return res.status(400).json({
         success: false,
         error: 'Missing required field: code (string)',
       });
     }
-    
-    const response = await axios.post(`${SIDECAR_URL}/energy/code-to-energy`, {
-      code,
-    }, {
-      timeout: 30000,
-    });
-    
+
+    const response = await axios.post(
+      `${SIDECAR_URL}/energy/code-to-energy`,
+      {
+        code,
+      },
+      {
+        timeout: 30000,
+      }
+    );
+
     res.json({
       success: true,
       result: response.data,
@@ -173,7 +189,7 @@ router.get('/status', async (req: Request, res: Response) => {
     const response = await axios.get(`${SIDECAR_URL}/energy/status`, {
       timeout: 5000,
     });
-    
+
     res.json({
       success: true,
       status: response.data,

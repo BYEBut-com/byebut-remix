@@ -13,8 +13,12 @@ interface DevicesSectionProps {
   devices: Device[];
   childDevices: ChildDevice[];
   childDevicesScreenTime?: Record<string, { total_minutes: number; session_count: number }>;
-  onPauseChildDevice?: (deviceId: string) => Promise<void | { success: boolean; message?: string; error?: string }>;
-  onResumeChildDevice?: (deviceId: string) => Promise<void | { success: boolean; message?: string; error?: string }>;
+  onPauseChildDevice?: (
+    deviceId: string
+  ) => Promise<void | { success: boolean; message?: string; error?: string }>;
+  onResumeChildDevice?: (
+    deviceId: string
+  ) => Promise<void | { success: boolean; message?: string; error?: string }>;
   onForceReactivation?: (deviceId: string) => Promise<void>;
   onShowLinkModal: () => void;
   onToggleDevice: (deviceId: string) => Promise<void>;
@@ -53,10 +57,7 @@ export default function DevicesSection({
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
         <div className="text-center py-8 text-red-500">
           <p>Error: {error}</p>
-          <button
-            onClick={onRefresh}
-            className="mt-3 text-sm text-blue-600 hover:text-blue-800"
-          >
+          <button onClick={onRefresh} className="mt-3 text-sm text-blue-600 hover:text-blue-800">
             Reintentar
           </button>
         </div>
@@ -76,9 +77,7 @@ export default function DevicesSection({
     <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-            Dispositivos
-          </h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Dispositivos</h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             Gestiona tus dispositivos conectados
           </p>
@@ -135,16 +134,12 @@ export default function DevicesSection({
                   Escanear código QR
                 </span>
               </div>
-              <button className="text-sm text-emerald-600 hover:text-emerald-700">
-                Escanear
-              </button>
+              <button className="text-sm text-emerald-600 hover:text-emerald-700">Escanear</button>
             </div>
             <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-700 rounded-lg">
               <div className="flex items-center gap-3">
                 <Smartphone className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-                <span className="text-sm text-slate-700 dark:text-slate-300">
-                  Gestión nativa
-                </span>
+                <span className="text-sm text-slate-700 dark:text-slate-300">Gestión nativa</span>
               </div>
               <button className="text-sm text-emerald-600 hover:text-emerald-700">
                 Configurar

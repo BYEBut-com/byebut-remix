@@ -1,15 +1,11 @@
 /**
  * FloatingPanelManager
- * 
+ *
  * Orchestrates floating panel state, responsive logic, and dimension management.
  * Handles breakpoint transitions, dimension clamping, and optional debugging snapshots.
  */
 
-import type {
-  FloatingPanelState,
-  Breakpoint,
-  FloatingPanelSnapshot,
-} from './types';
+import type { FloatingPanelState, Breakpoint, FloatingPanelSnapshot } from './types';
 import {
   BREAKPOINTS,
   DIMENSION_CONSTRAINTS,
@@ -67,7 +63,7 @@ export class FloatingPanelManager {
 
     if (DEBUG_MODE) {
       console.log(
-        `[FloatingPanelManager] Breakpoint change: ${currentBreakpoint} → ${newBreakpoint}`,
+        `[FloatingPanelManager] Breakpoint change: ${currentBreakpoint} → ${newBreakpoint}`
       );
     }
 
@@ -115,20 +111,16 @@ export class FloatingPanelManager {
     const clampedEditorWidth = clampDimension(
       state.editorWidth,
       minEditorWidth,
-      Math.min(maxEditorWidth, containerWidth - minPanelWidth),
+      Math.min(maxEditorWidth, containerWidth - minPanelWidth)
     );
 
     const clampedPanelWidth = clampDimension(
       state.panelWidth,
       minPanelWidth,
-      Math.min(maxPanelWidth, containerWidth - minEditorWidth),
+      Math.min(maxPanelWidth, containerWidth - minEditorWidth)
     );
 
-    const clampedPanelHeight = clampDimension(
-      state.panelHeight,
-      minPanelHeight,
-      maxPanelHeight,
-    );
+    const clampedPanelHeight = clampDimension(state.panelHeight, minPanelHeight, maxPanelHeight);
 
     return this.setState({
       editorWidth: clampedEditorWidth,
@@ -140,10 +132,7 @@ export class FloatingPanelManager {
   /**
    * Handle resize drag with clamping
    */
-  handleResizeDrag(
-    deltaX: number,
-    containerWidth: number,
-  ): FloatingPanelState {
+  handleResizeDrag(deltaX: number, containerWidth: number): FloatingPanelState {
     const newEditorWidth = this.state.editorWidth + deltaX;
     const newPanelWidth = containerWidth - newEditorWidth;
 
@@ -164,7 +153,7 @@ export class FloatingPanelManager {
     deltaX: number,
     deltaY: number,
     containerWidth: number,
-    containerHeight: number,
+    containerHeight: number
   ): FloatingPanelState {
     const FAB_SIZE = 48;
     const FAB_OFFSET = 20;
@@ -229,17 +218,9 @@ export class FloatingPanelManager {
     const resetState: FloatingPanelState = {
       isExpanded: false,
       isTransitioning: false,
-      panelWidth:
-        breakpoint === 'mobile'
-          ? 0
-          : containerWidth * defaults.tabletPanelWidth,
-      editorWidth:
-        containerWidth *
-        (breakpoint === 'mobile' ? 1 : defaults.tabletEditorWidth),
-      panelHeight:
-        breakpoint === 'mobile'
-          ? containerWidth * defaults.mobileOverlayHeight
-          : 0,
+      panelWidth: breakpoint === 'mobile' ? 0 : containerWidth * defaults.tabletPanelWidth,
+      editorWidth: containerWidth * (breakpoint === 'mobile' ? 1 : defaults.tabletEditorWidth),
+      panelHeight: breakpoint === 'mobile' ? containerWidth * defaults.mobileOverlayHeight : 0,
       breakpoint,
       mode: breakpoint === 'mobile' ? 'overlay' : 'split',
       fabX: 20,
@@ -303,13 +284,13 @@ export class FloatingPanelManager {
 
     if (this.state.editorWidth < DIMENSION_CONSTRAINTS.minEditorWidth) {
       errors.push(
-        `Editor width (${this.state.editorWidth}) is below minimum (${DIMENSION_CONSTRAINTS.minEditorWidth})`,
+        `Editor width (${this.state.editorWidth}) is below minimum (${DIMENSION_CONSTRAINTS.minEditorWidth})`
       );
     }
 
     if (this.state.panelWidth > 0 && this.state.panelWidth < DIMENSION_CONSTRAINTS.minPanelWidth) {
       errors.push(
-        `Panel width (${this.state.panelWidth}) is below minimum (${DIMENSION_CONSTRAINTS.minPanelWidth})`,
+        `Panel width (${this.state.panelWidth}) is below minimum (${DIMENSION_CONSTRAINTS.minPanelWidth})`
       );
     }
 
@@ -352,7 +333,7 @@ export class FloatingPanelManager {
  * Factory function to create manager with default state
  */
 export function createFloatingPanelManager(
-  containerWidth: number = typeof window !== 'undefined' ? window.innerWidth : 1200,
+  containerWidth: number = typeof window !== 'undefined' ? window.innerWidth : 1200
 ): FloatingPanelManager {
   const breakpoint = getBreakpoint(containerWidth);
   const defaults = DEFAULT_DIMENSIONS;
@@ -360,14 +341,9 @@ export function createFloatingPanelManager(
   const initialState: FloatingPanelState = {
     isExpanded: false,
     isTransitioning: false,
-    panelWidth:
-      breakpoint === 'mobile' ? 0 : containerWidth * defaults.tabletPanelWidth,
-    editorWidth:
-      containerWidth * (breakpoint === 'mobile' ? 1 : defaults.tabletEditorWidth),
-    panelHeight:
-      breakpoint === 'mobile'
-        ? containerWidth * defaults.mobileOverlayHeight
-        : 0,
+    panelWidth: breakpoint === 'mobile' ? 0 : containerWidth * defaults.tabletPanelWidth,
+    editorWidth: containerWidth * (breakpoint === 'mobile' ? 1 : defaults.tabletEditorWidth),
+    panelHeight: breakpoint === 'mobile' ? containerWidth * defaults.mobileOverlayHeight : 0,
     breakpoint,
     mode: breakpoint === 'mobile' ? 'overlay' : 'split',
     fabX: 20,

@@ -1,8 +1,8 @@
 /**
  * ByeBut Backend - Storage Mode Routes
- * 
+ *
  * Endpoints para gestión de modo de almacenamiento (LocalFirst)
- * 
+ *
  * Endpoints:
  *   GET    /api/storage/mode                    - Get current storage mode
  *   PUT    /api/storage/mode                    - Set storage mode
@@ -31,7 +31,7 @@ router.get(
   '/mode',
   asyncHandler(async (req: Request, res: Response) => {
     const user = req.user as any;
-    
+
     try {
       // Get user's storage mode from database
       const { data, error } = await supabaseAdmin
@@ -39,11 +39,11 @@ router.get(
         .select('storage_mode')
         .eq('user_id', user.id)
         .single();
-      
+
       if (error) {
         return res.json({ mode: 'local', configured: false, requiresExplicitChoice: true });
       }
-      
+
       return res.json({
         mode: data?.storage_mode || 'cloud',
         configured: Boolean(data?.storage_mode),
@@ -65,7 +65,7 @@ router.put(
   asyncHandler(async (req: Request, res: Response) => {
     const user = req.user as any;
     const { mode } = req.body;
-    
+
     if (!mode || !['local', 'cloud', 'hybrid'].includes(mode)) {
       throw new NotFoundError('Invalid storage mode');
     }
@@ -73,10 +73,11 @@ router.put(
     if (mode !== 'local' && !(await hasRemoteStorageConsent(user.id))) {
       return res.status(409).json({
         error: 'CONSENT_REQUIRED',
-        message: 'Active privacy, terms, parental, and data-sharing consent is required for cloud or hybrid storage',
+        message:
+          'Active privacy, terms, parental, and data-sharing consent is required for cloud or hybrid storage',
       });
     }
-    
+
     try {
       // Update user's storage mode
       const { data, error } = await supabaseAdmin
@@ -88,13 +89,13 @@ router.put(
         })
         .select()
         .single();
-      
+
       if (error) {
         throw error;
       }
-      
+
       logger.info(`[Storage] User ${user.id} changed mode to ${mode}`);
-      
+
       return res.json({ mode, success: true });
     } catch (err) {
       logger.error('[Storage] Error setting mode:', err);
@@ -159,19 +160,18 @@ router.get(
   '/health',
   asyncHandler(async (req: Request, res: Response) => {
     const user = req.user as any;
-    
+
     try {
       // Check database health
-      const { data: dbCheck } = await supabaseAdmin
-        .rpc('check_database_health');
-      
+      const { data: dbCheck } = await supabaseAdmin.rpc('check_database_health');
+
       // Check local storage health (if applicable)
       const localHealth = {
         indexedDB: 'ok', // Would check via WebSocket
         syncQueue: 'ok',
         lastSync: new Date().toISOString(),
       };
-      
+
       return res.json({
         database: dbCheck || 'healthy',
         local: localHealth,

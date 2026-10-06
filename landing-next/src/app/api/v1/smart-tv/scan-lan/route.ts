@@ -26,12 +26,15 @@ export async function POST(request: Request) {
       success: true,
       count: 0,
       data: [],
-      message: 'Escaneo LAN completado (modo demo - Express offline). Ingresa el código manualmente desde la TV.',
+      message:
+        'Escaneo LAN completado (modo demo - Express offline). Ingresa el código manualmente desde la TV.',
       stub: true,
     });
-
   } catch (error) {
     console.error('[Smart TV Scan LAN]', error);
-    return NextResponse.json({ success: false, error: 'Error escaneando red local' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error escaneando red local' },
+      { status: 500 }
+    );
   }
 }

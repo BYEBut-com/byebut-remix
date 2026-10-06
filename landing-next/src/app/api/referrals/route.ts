@@ -3,7 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const supabaseAnonKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 function getSupabaseAdmin() {
   if (!supabaseUrl || !supabaseServiceKey) return null;
@@ -28,7 +29,7 @@ export async function GET(request: Request) {
   try {
     const authHeader = request.headers.get('authorization');
     const cookieHeader = request.headers.get('cookie') || '';
-    
+
     // Extraer token de Bearer o cookie de sesión
     let token = authHeader?.replace(/^Bearer\s+/i, '');
     if (!token && cookieHeader) {
@@ -42,12 +43,18 @@ export async function GET(request: Request) {
 
     const client = getSupabaseClient(token);
     if (!client) {
-      return NextResponse.json({ success: false, message: 'Servicio no disponible' }, { status: 503 });
+      return NextResponse.json(
+        { success: false, message: 'Servicio no disponible' },
+        { status: 503 }
+      );
     }
 
     const { data: userData, error: userError } = await client.auth.getUser();
     if (userError || !userData?.user) {
-      return NextResponse.json({ success: false, message: 'Sesión inválida o expirada' }, { status: 401 });
+      return NextResponse.json(
+        { success: false, message: 'Sesión inválida o expirada' },
+        { status: 401 }
+      );
     }
 
     const user = userData.user;
@@ -73,8 +80,18 @@ export async function GET(request: Request) {
         tiers: [
           { name: 'Semilla', referrals: 1, reward: '30 días VIP + 100 $BYE', completed: false },
           { name: 'Brote', referrals: 5, reward: '90 días VIP + 500 $BYE', completed: false },
-          { name: 'Árbol Guardián', referrals: 15, reward: '1 Año Premium + 2,000 $BYE', completed: false },
-          { name: 'Bosque Quantum', referrals: 30, reward: 'Suscripción Vitalicia + 5,000 $BYE', completed: false },
+          {
+            name: 'Árbol Guardián',
+            referrals: 15,
+            reward: '1 Año Premium + 2,000 $BYE',
+            completed: false,
+          },
+          {
+            name: 'Bosque Quantum',
+            referrals: 30,
+            reward: 'Suscripción Vitalicia + 5,000 $BYE',
+            completed: false,
+          },
         ],
       });
     }
@@ -94,11 +111,21 @@ export async function GET(request: Request) {
       .eq('reason', 'referral');
 
     const totalReferrals = referrals?.length || 0;
-    const activeReferrals = referrals?.filter((r) => r.status === 'active' || r.status === 'rewarded').length || 0;
-    const bonusDaysEarned = (referrals || []).reduce((acc, r) => acc + (Number(r.referrer_bonus_days) || 30), 0);
-    const ecoSproutsEarned = (referrals || []).reduce((acc, r) => acc + (Number(r.eco_sprouts_awarded) || 25), 0);
+    const activeReferrals =
+      referrals?.filter((r) => r.status === 'active' || r.status === 'rewarded').length || 0;
+    const bonusDaysEarned = (referrals || []).reduce(
+      (acc, r) => acc + (Number(r.referrer_bonus_days) || 30),
+      0
+    );
+    const ecoSproutsEarned = (referrals || []).reduce(
+      (acc, r) => acc + (Number(r.eco_sprouts_awarded) || 25),
+      0
+    );
     const tokensFromTxs = (tokenTxs || []).reduce((acc, t) => acc + (Number(t.amount_bye) || 0), 0);
-    const tokensFromRefs = (referrals || []).reduce((acc, r) => acc + (Number(r.referrer_tokens_awarded) || 100), 0);
+    const tokensFromRefs = (referrals || []).reduce(
+      (acc, r) => acc + (Number(r.referrer_tokens_awarded) || 100),
+      0
+    );
     const tokensEarned = Math.max(tokensFromTxs, tokensFromRefs);
 
     // Mapear referidos recientes para render seguro sin exponer PII
@@ -114,10 +141,30 @@ export async function GET(request: Request) {
     }));
 
     const tiers = [
-      { name: 'Semilla', referrals: 1, reward: '30 días VIP + 100 $BYE', completed: totalReferrals >= 1 },
-      { name: 'Brote', referrals: 5, reward: '90 días VIP + 500 $BYE', completed: totalReferrals >= 5 },
-      { name: 'Árbol Guardián', referrals: 15, reward: '1 Año Premium + 2,000 $BYE', completed: totalReferrals >= 15 },
-      { name: 'Bosque Quantum', referrals: 30, reward: 'Suscripción Vitalicia + 5,000 $BYE', completed: totalReferrals >= 30 },
+      {
+        name: 'Semilla',
+        referrals: 1,
+        reward: '30 días VIP + 100 $BYE',
+        completed: totalReferrals >= 1,
+      },
+      {
+        name: 'Brote',
+        referrals: 5,
+        reward: '90 días VIP + 500 $BYE',
+        completed: totalReferrals >= 5,
+      },
+      {
+        name: 'Árbol Guardián',
+        referrals: 15,
+        reward: '1 Año Premium + 2,000 $BYE',
+        completed: totalReferrals >= 15,
+      },
+      {
+        name: 'Bosque Quantum',
+        referrals: 30,
+        reward: 'Suscripción Vitalicia + 5,000 $BYE',
+        completed: totalReferrals >= 30,
+      },
     ];
 
     return NextResponse.json({
@@ -178,7 +225,8 @@ export async function POST(request: Request) {
       (u) =>
         u.id.toLowerCase().startsWith(cleanCode) ||
         u.id.replace(/-/g, '').toLowerCase().startsWith(cleanCode) ||
-        (u.user_metadata?.referral_code && u.user_metadata.referral_code.toLowerCase() === cleanCode)
+        (u.user_metadata?.referral_code &&
+          u.user_metadata.referral_code.toLowerCase() === cleanCode)
     );
 
     if (!referrer) {
@@ -192,7 +240,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const referrerName = referrer.user_metadata?.displayName || referrer.user_metadata?.full_name || 'Un amigo de ByeBut';
+    const referrerName =
+      referrer.user_metadata?.displayName ||
+      referrer.user_metadata?.full_name ||
+      'Un amigo de ByeBut';
 
     return NextResponse.json({
       success: true,

@@ -33,8 +33,8 @@ export async function POST(request: Request) {
     }
 
     // Inline fallback calculation (mirrors smartTvService.calculateCommercialROI)
-    const SCREEN_WATTAGE_ACTIVE = 160;    // W
-    const SCREEN_WATTAGE_DIMMED = 55;     // W
+    const SCREEN_WATTAGE_ACTIVE = 160; // W
+    const SCREEN_WATTAGE_DIMMED = 55; // W
     const SAVINGS_PER_SCREEN_W = SCREEN_WATTAGE_ACTIVE - SCREEN_WATTAGE_DIMMED; // 105W
 
     const annualIdleHoursPerScreen = idleHoursPerDay * 365;
@@ -47,11 +47,17 @@ export async function POST(request: Request) {
     const totalHardwareSavings = hardwareSavingsPerScreen * screenCount;
 
     // ByeBut billing
-    const annualByebutRevenue = billingModel === 'gain_share_30_percent'
-      ? (totalElectricitySavings + totalHardwareSavings) * 0.30
-      : pricePerScreenMonthlyUSD * 12 * screenCount;
+    const annualByebutRevenue =
+      billingModel === 'gain_share_30_percent'
+        ? (totalElectricitySavings + totalHardwareSavings) * 0.3
+        : pricePerScreenMonthlyUSD * 12 * screenCount;
 
-    const co2TonnesAvoided = Number(((SAVINGS_PER_SCREEN_W / 1000) * annualIdleHoursPerScreen * screenCount * 0.42 / 1000).toFixed(2));
+    const co2TonnesAvoided = Number(
+      (
+        ((SAVINGS_PER_SCREEN_W / 1000) * annualIdleHoursPerScreen * screenCount * 0.42) /
+        1000
+      ).toFixed(2)
+    );
 
     return NextResponse.json({
       success: true,
@@ -64,11 +70,12 @@ export async function POST(request: Request) {
         totalClientSavingsUSD: Number((totalElectricitySavings + totalHardwareSavings).toFixed(2)),
         annualByebutRevenueUSD: Number(annualByebutRevenue.toFixed(2)),
         co2TonnesAvoided,
-        equivalentTreesPlanted: Math.floor(co2TonnesAvoided * 1000 / 21.77),
-        paybackMonths: Math.ceil((pricePerScreenMonthlyUSD * screenCount) / (totalElectricitySavings / 12)),
+        equivalentTreesPlanted: Math.floor((co2TonnesAvoided * 1000) / 21.77),
+        paybackMonths: Math.ceil(
+          (pricePerScreenMonthlyUSD * screenCount) / (totalElectricitySavings / 12)
+        ),
       },
     });
-
   } catch (error) {
     console.error('[Commercial ROI]', error);
     return NextResponse.json({ success: false, error: 'Error calculando ROI' }, { status: 500 });

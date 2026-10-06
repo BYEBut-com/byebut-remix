@@ -74,7 +74,8 @@ export interface PricingPlan {
 // NEW: MULTI-SEGMENT ENTERPRISE & B2B/B2G TYPES
 // ==========================================
 
-export type AppSegmentType = 'enterprise' | 'hospital' | 'government' | 'office' | 'family' | 'school';
+export type AppSegmentType =
+  'enterprise' | 'hospital' | 'government' | 'office' | 'family' | 'school';
 
 // ==========================================
 // SCHOOL / INSTITUTIONAL SEGMENT TYPES
@@ -85,12 +86,7 @@ export type SchoolPlan = 'pilot' | 'institutional' | 'on_premise';
 
 /** Roles que puede tener la persona que contacta desde una institución educativa */
 export type InstitutionRole =
-  | 'director'
-  | 'tic_coordinator'
-  | 'teacher'
-  | 'admin'
-  | 'ministry'
-  | 'other';
+  'director' | 'tic_coordinator' | 'teacher' | 'admin' | 'ministry' | 'other';
 
 /** Formulario de contacto institucional — usado en SchoolLanding y CorporateThankYou */
 export interface InstitutionContactForm {
@@ -207,7 +203,15 @@ export interface BackendEndpointSpec {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   path: string;
   summary: string;
-  module: 'Auth' | 'Focus & Ergonomics' | 'Mobile Sync & Health' | 'Perks & Rewards' | 'Mercado Pago Webhook' | 'Analytics & Compliance' | 'Decentralized Referrals & Network' | string;
+  module:
+    | 'Auth'
+    | 'Focus & Ergonomics'
+    | 'Mobile Sync & Health'
+    | 'Perks & Rewards'
+    | 'Mercado Pago Webhook'
+    | 'Analytics & Compliance'
+    | 'Decentralized Referrals & Network'
+    | string;
   requestPayload?: string;
   responseExample: string;
 }

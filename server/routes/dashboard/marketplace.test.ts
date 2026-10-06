@@ -1,7 +1,7 @@
 /**
  * NFT Marketplace Collection Endpoint Tests
  * Task: 3.11 Implement NFT collection endpoint
- * 
+ *
  * Property 4 (Ownership): Only NFTs where owner_member_id = requested member_id
  * Property 7 (Rarity): Returns exact rarity_breakdown count by level
  */

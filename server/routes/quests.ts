@@ -34,9 +34,7 @@ router.get(
 router.put(
   '/:id',
   validateParams([rules.uuid('id')]),
-  validateBody([
-    rules.enum('status', ['inactive', 'active', 'completed'], false),
-  ]),
+  validateBody([rules.enum('status', ['inactive', 'active', 'completed'], false)]),
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params as Record<string, string>;
     if (!id) return res.status(400).json({ error: 'id is required' });

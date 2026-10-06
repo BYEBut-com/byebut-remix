@@ -21,7 +21,7 @@ export default function TaskExecutorDashboard() {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setMetrics(prev => {
+      setMetrics((prev) => {
         const newRunning = Math.max(0, prev.running_tasks + Math.floor(Math.random() * 3) - 1);
         const newPending = Math.max(0, prev.pending_tasks + Math.floor(Math.random() * 4) - 1);
         return {
@@ -63,7 +63,10 @@ export default function TaskExecutorDashboard() {
       </div>
       <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
         <h3 className="text-lg font-semibold text-white mb-4">ℹ️ About Task Executor</h3>
-        <p className="text-gray-300">The Task Executor manages asynchronous task processing, scheduling, and coordination. It tracks task lifecycle from submission through completion.</p>
+        <p className="text-gray-300">
+          The Task Executor manages asynchronous task processing, scheduling, and coordination. It
+          tracks task lifecycle from submission through completion.
+        </p>
       </div>
     </div>
   );

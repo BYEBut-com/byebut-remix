@@ -2,7 +2,7 @@
 
 /**
  * OrganizationSynchronyPanel — Sincronía y Conexión Universal
- * 
+ *
  * Visualización del bienestar colectivo:
  * - Círculo de sincronía animado
  * - Objetivos compartidos del equipo/organización/familia/escuela
@@ -12,7 +12,14 @@
 
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { Users, Sparkles, CheckCircle2, ShieldCheck, HeartHandshake, ArrowUpRight } from 'lucide-react';
+import {
+  Users,
+  Sparkles,
+  CheckCircle2,
+  ShieldCheck,
+  HeartHandshake,
+  ArrowUpRight,
+} from 'lucide-react';
 import { useContextTheme } from '@/contexts/context-theme';
 
 interface SharedGoal {
@@ -35,30 +42,126 @@ export default function OrganizationSynchronyPanel() {
   // Dynamic goals by context
   const goalsByContext: Record<string, SharedGoal[]> = {
     corporate: [
-      { id: '1', title: 'Viernes sin reuniones después de las 15h', category: 'Descanso mental', current: 85, target: 100, unit: '% adhesión', completed: false },
-      { id: '2', title: 'Pausas activas coordinadas', category: 'Energía', current: 140, target: 150, unit: 'sesiones', completed: false },
-      { id: '3', title: 'Desconexión digital tras jornada', category: 'Equilibrio', current: 92, target: 90, unit: '% meta', completed: true },
+      {
+        id: '1',
+        title: 'Viernes sin reuniones después de las 15h',
+        category: 'Descanso mental',
+        current: 85,
+        target: 100,
+        unit: '% adhesión',
+        completed: false,
+      },
+      {
+        id: '2',
+        title: 'Pausas activas coordinadas',
+        category: 'Energía',
+        current: 140,
+        target: 150,
+        unit: 'sesiones',
+        completed: false,
+      },
+      {
+        id: '3',
+        title: 'Desconexión digital tras jornada',
+        category: 'Equilibrio',
+        current: 92,
+        target: 90,
+        unit: '% meta',
+        completed: true,
+      },
     ],
     school: [
-      { id: '1', title: 'Bloque de estudio sin distracciones', category: 'Enfoque', current: 4, target: 5, unit: 'días', completed: false },
-      { id: '2', title: 'Lectura colectiva semanal', category: 'Aprendizaje', current: 320, target: 400, unit: 'minutos', completed: false },
-      { id: '3', title: 'Pausas al aire libre', category: 'Salud', current: 5, target: 5, unit: 'días', completed: true },
+      {
+        id: '1',
+        title: 'Bloque de estudio sin distracciones',
+        category: 'Enfoque',
+        current: 4,
+        target: 5,
+        unit: 'días',
+        completed: false,
+      },
+      {
+        id: '2',
+        title: 'Lectura colectiva semanal',
+        category: 'Aprendizaje',
+        current: 320,
+        target: 400,
+        unit: 'minutos',
+        completed: false,
+      },
+      {
+        id: '3',
+        title: 'Pausas al aire libre',
+        category: 'Salud',
+        current: 5,
+        target: 5,
+        unit: 'días',
+        completed: true,
+      },
     ],
     family: [
-      { id: '1', title: 'Cenas sin dispositivos', category: 'Conexión', current: 6, target: 7, unit: 'días', completed: false },
-      { id: '2', title: 'Paseo o deporte en familia', category: 'Actividad', current: 3, target: 3, unit: 'veces', completed: true },
-      { id: '3', title: 'Noche de juegos y desconexión', category: 'Convivencia', current: 1, target: 2, unit: 'sesiones', completed: false },
+      {
+        id: '1',
+        title: 'Cenas sin dispositivos',
+        category: 'Conexión',
+        current: 6,
+        target: 7,
+        unit: 'días',
+        completed: false,
+      },
+      {
+        id: '2',
+        title: 'Paseo o deporte en familia',
+        category: 'Actividad',
+        current: 3,
+        target: 3,
+        unit: 'veces',
+        completed: true,
+      },
+      {
+        id: '3',
+        title: 'Noche de juegos y desconexión',
+        category: 'Convivencia',
+        current: 1,
+        target: 2,
+        unit: 'sesiones',
+        completed: false,
+      },
     ],
     other: [
-      { id: '1', title: 'Horas de descanso cumplidas', category: 'Bienestar', current: 7.5, target: 8, unit: 'hrs prom.', completed: false },
-      { id: '2', title: 'Pausas de hidratación y estiramiento', category: 'Cuerpo', current: 18, target: 20, unit: 'veces', completed: false },
-      { id: '3', title: 'Desconexión antes de dormir', category: 'Sueño', current: 7, target: 7, unit: 'días', completed: true },
+      {
+        id: '1',
+        title: 'Horas de descanso cumplidas',
+        category: 'Bienestar',
+        current: 7.5,
+        target: 8,
+        unit: 'hrs prom.',
+        completed: false,
+      },
+      {
+        id: '2',
+        title: 'Pausas de hidratación y estiramiento',
+        category: 'Cuerpo',
+        current: 18,
+        target: 20,
+        unit: 'veces',
+        completed: false,
+      },
+      {
+        id: '3',
+        title: 'Desconexión antes de dormir',
+        category: 'Sueño',
+        current: 7,
+        target: 7,
+        unit: 'días',
+        completed: true,
+      },
     ],
   };
 
   const goals = goalsByContext[config.type] || goalsByContext.corporate;
 
-  const filteredGoals = goals.filter(g => {
+  const filteredGoals = goals.filter((g) => {
     if (activeFilter === 'active') return !g.completed;
     if (activeFilter === 'completed') return g.completed;
     return true;
@@ -81,7 +184,9 @@ export default function OrganizationSynchronyPanel() {
             <Users className="w-5 h-5" style={{ color: palette.primary }} />
             <h3 className="text-xl font-bold text-white">{term.teamTitle}</h3>
           </div>
-          <p className="text-slate-400 text-sm">{term.impactTitle} — Creando hábitos saludables en conjunto</p>
+          <p className="text-slate-400 text-sm">
+            {term.impactTitle} — Creando hábitos saludables en conjunto
+          </p>
         </div>
 
         {/* Synchrony badge */}
@@ -139,12 +244,14 @@ export default function OrganizationSynchronyPanel() {
             Objetivos Compartidos
           </h4>
           <div className="flex gap-1 bg-slate-800/80 p-1 rounded-xl">
-            {(['all', 'active', 'completed'] as const).map(f => (
+            {(['all', 'active', 'completed'] as const).map((f) => (
               <button
                 key={f}
                 onClick={() => setActiveFilter(f)}
                 className={`px-3 py-1 text-xs rounded-lg font-medium transition-all ${
-                  activeFilter === f ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'
+                  activeFilter === f
+                    ? 'bg-slate-700 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {f === 'all' ? 'Todos' : f === 'active' ? 'En curso' : 'Logrados'}

@@ -1,6 +1,6 @@
 /**
  * Hook for interacting with Rust Sidecar Multi-Product Pricing Engine
- * 
+ *
  * This is the single source of truth for pricing and tenant management.
  * All frontends use this hook for pricing calculations and tenant resolution.
  * No duplicate pricing logic anywhere.
@@ -29,54 +29,62 @@ export function useMultiProductPricing() {
   /**
    * Calculate pricing for a product/tier/cycle combination
    */
-  const calculatePricing = useCallback(async (request: PricingRequest): Promise<PricingResponse | null> => {
-    setIsLoading(true);
-    setError(null);
+  const calculatePricing = useCallback(
+    async (request: PricingRequest): Promise<PricingResponse | null> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/multi-product/calculate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
-      });
+      try {
+        const response = await fetch(`${RUST_SIDECAR_URL}/api/multi-product/calculate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(request),
+        });
 
-      if (!response.ok) {
-        throw new Error(`Failed to calculate pricing: ${response.statusText}`);
+        if (!response.ok) {
+          throw new Error(`Failed to calculate pricing: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to calculate pricing');
+        return null;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to calculate pricing');
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   /**
    * Get all pricing for a product
    */
-  const getProductPricing = useCallback(async (productType: string): Promise<ProductPricing | null> => {
-    setIsLoading(true);
-    setError(null);
+  const getProductPricing = useCallback(
+    async (productType: string): Promise<ProductPricing | null> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/multi-product/pricing/${productType}`);
+      try {
+        const response = await fetch(
+          `${RUST_SIDECAR_URL}/api/multi-product/pricing/${productType}`
+        );
 
-      if (!response.ok) {
-        throw new Error(`Failed to get product pricing: ${response.statusText}`);
+        if (!response.ok) {
+          throw new Error(`Failed to get product pricing: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to get product pricing');
+        return null;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to get product pricing');
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   /**
    * Resolve tenant from current hostname
@@ -129,82 +137,93 @@ export function useMultiProductPricing() {
   /**
    * Create user subscription
    */
-  const createSubscription = useCallback(async (subscription: UserSubscription): Promise<boolean> => {
-    setIsLoading(true);
-    setError(null);
+  const createSubscription = useCallback(
+    async (subscription: UserSubscription): Promise<boolean> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/multi-product/subscription`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(subscription),
-      });
+      try {
+        const response = await fetch(`${RUST_SIDECAR_URL}/api/multi-product/subscription`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(subscription),
+        });
 
-      if (!response.ok) {
-        throw new Error(`Failed to create subscription: ${response.statusText}`);
+        if (!response.ok) {
+          throw new Error(`Failed to create subscription: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data.message === 'Subscription created successfully';
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to create subscription');
+        return false;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data.message === 'Subscription created successfully';
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create subscription');
-      return false;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   /**
    * Get user subscriptions
    */
-  const getUserSubscriptions = useCallback(async (userId: string): Promise<UserSubscription[] | null> => {
-    setIsLoading(true);
-    setError(null);
+  const getUserSubscriptions = useCallback(
+    async (userId: string): Promise<UserSubscription[] | null> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/multi-product/subscriptions/${userId}`);
+      try {
+        const response = await fetch(
+          `${RUST_SIDECAR_URL}/api/multi-product/subscriptions/${userId}`
+        );
 
-      if (!response.ok) {
-        throw new Error(`Failed to get user subscriptions: ${response.statusText}`);
+        if (!response.ok) {
+          throw new Error(`Failed to get user subscriptions: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to get user subscriptions');
+        return null;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to get user subscriptions');
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   /**
    * Register custom domain for tenant
    */
-  const registerCustomDomain = useCallback(async (request: CustomDomainRequest): Promise<boolean> => {
-    setIsLoading(true);
-    setError(null);
+  const registerCustomDomain = useCallback(
+    async (request: CustomDomainRequest): Promise<boolean> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/multi-product/custom-domain`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
-      });
+      try {
+        const response = await fetch(`${RUST_SIDECAR_URL}/api/multi-product/custom-domain`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(request),
+        });
 
-      if (!response.ok) {
-        throw new Error(`Failed to register custom domain: ${response.statusText}`);
+        if (!response.ok) {
+          throw new Error(`Failed to register custom domain: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data.message === 'Custom domain registered successfully';
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to register custom domain');
+        return false;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data.message === 'Custom domain registered successfully';
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to register custom domain');
-      return false;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   return {
     isLoading,

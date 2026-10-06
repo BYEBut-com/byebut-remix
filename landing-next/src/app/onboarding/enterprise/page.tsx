@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronRight, ChevronLeft } from 'lucide-react';
 
-type Step = 'welcome' | 'company' | 'employees' | 'policies' | 'features' | 'integrations' | 'complete';
+type Step =
+  'welcome' | 'company' | 'employees' | 'policies' | 'features' | 'integrations' | 'complete';
 
 export default function EnterpriseOnboardingWizard() {
   const router = useRouter();
@@ -40,7 +41,15 @@ export default function EnterpriseOnboardingWizard() {
     },
   });
 
-  const steps: Step[] = ['welcome', 'company', 'employees', 'policies', 'features', 'integrations', 'complete'];
+  const steps: Step[] = [
+    'welcome',
+    'company',
+    'employees',
+    'policies',
+    'features',
+    'integrations',
+    'complete',
+  ];
   const currentStepIndex = steps.indexOf(currentStep);
 
   const handleNext = () => {
@@ -69,9 +78,13 @@ export default function EnterpriseOnboardingWizard() {
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                  index <= currentStepIndex ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-600'
-                }`}>
+                <div
+                  className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                    index <= currentStepIndex
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-gray-200 text-gray-600'
+                  }`}
+                >
                   {index < currentStepIndex ? (
                     <Check className="w-5 h-5" />
                   ) : (
@@ -79,9 +92,11 @@ export default function EnterpriseOnboardingWizard() {
                   )}
                 </div>
                 {index < steps.length - 1 && (
-                  <div className={`w-8 h-1 mx-1 ${
-                    index < currentStepIndex ? 'bg-indigo-600' : 'bg-gray-200'
-                  }`} />
+                  <div
+                    className={`w-8 h-1 mx-1 ${
+                      index < currentStepIndex ? 'bg-indigo-600' : 'bg-gray-200'
+                    }`}
+                  />
                 )}
               </div>
             ))}
@@ -94,19 +109,44 @@ export default function EnterpriseOnboardingWizard() {
             <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
           )}
           {currentStep === 'company' && (
-            <CompanyStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <CompanyStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'employees' && (
-            <EmployeesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <EmployeesStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'policies' && (
-            <PoliciesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <PoliciesStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'features' && (
-            <FeaturesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <FeaturesStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'integrations' && (
-            <IntegrationsStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <IntegrationsStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'complete' && (
             <CompleteStep data={onboardingData} onComplete={handleComplete} />
@@ -117,14 +157,15 @@ export default function EnterpriseOnboardingWizard() {
   );
 }
 
-function WelcomeStep({ data, setData, onNext }: { data: any, setData: any, onNext: () => void }) {
+function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNext: () => void }) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">
         Reduce Burnout Digital + Automatiza ESG Reporting
       </h1>
       <p className="text-lg text-gray-600 mb-8">
-        Configura ByeBut Enterprise para reducir turnover 20-30% ($100k-$300k savings) y automatizar reportes ESG.
+        Configura ByeBut Enterprise para reducir turnover 20-30% ($100k-$300k savings) y automatizar
+        reportes ESG.
       </p>
 
       <div className="mb-8">
@@ -164,15 +205,21 @@ function WelcomeStep({ data, setData, onNext }: { data: any, setData: any, onNex
   );
 }
 
-function CompanyStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function CompanyStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Configura tu Empresa
-      </h1>
-      <p className="text-lg text-gray-600 mb-8">
-        Ingresa los datos básicos de tu organización.
-      </p>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura tu Empresa</h1>
+      <p className="text-lg text-gray-600 mb-8">Ingresa los datos básicos de tu organización.</p>
 
       <div className="space-y-6">
         <div>
@@ -182,7 +229,9 @@ function CompanyStep({ data, setData, onNext, onBack }: { data: any, setData: an
           <input
             type="text"
             value={data.company.name}
-            onChange={(e) => setData({ ...data, company: { ...data.company, name: e.target.value } })}
+            onChange={(e) =>
+              setData({ ...data, company: { ...data.company, name: e.target.value } })
+            }
             placeholder="Acme Corporation"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
@@ -195,19 +244,24 @@ function CompanyStep({ data, setData, onNext, onBack }: { data: any, setData: an
           <input
             type="number"
             value={data.company.employees}
-            onChange={(e) => setData({ ...data, company: { ...data.company, employees: parseInt(e.target.value) } })}
+            onChange={(e) =>
+              setData({
+                ...data,
+                company: { ...data.company, employees: parseInt(e.target.value) },
+              })
+            }
             min="10"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Segmento
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Segmento</label>
           <select
             value={data.company.segment}
-            onChange={(e) => setData({ ...data, company: { ...data.company, segment: e.target.value } })}
+            onChange={(e) =>
+              setData({ ...data, company: { ...data.company, segment: e.target.value } })
+            }
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           >
             <option value="tech">Tech</option>
@@ -219,13 +273,13 @@ function CompanyStep({ data, setData, onNext, onBack }: { data: any, setData: an
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Email de billing
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Email de billing</label>
           <input
             type="email"
             value={data.company.billingEmail}
-            onChange={(e) => setData({ ...data, company: { ...data.company, billingEmail: e.target.value } })}
+            onChange={(e) =>
+              setData({ ...data, company: { ...data.company, billingEmail: e.target.value } })
+            }
             placeholder="billing@acme.com"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
@@ -250,15 +304,21 @@ function CompanyStep({ data, setData, onNext, onBack }: { data: any, setData: an
   );
 }
 
-function EmployeesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function EmployeesStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Setup Employee Access
-      </h1>
-      <p className="text-lg text-gray-600 mb-8">
-        Configura cómo tus employees accederán a ByeBut.
-      </p>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Employee Access</h1>
+      <p className="text-lg text-gray-600 mb-8">Configura cómo tus employees accederán a ByeBut.</p>
 
       <div className="space-y-4">
         <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
@@ -267,14 +327,21 @@ function EmployeesStep({ data, setData, onNext, onBack }: { data: any, setData: 
             <div className="text-sm text-gray-600">Importar lista de employees</div>
           </div>
           <button
-            onClick={() => setData({ ...data, employees: { ...data.employees, bulkInvite: !data.employees.bulkInvite } })}
+            onClick={() =>
+              setData({
+                ...data,
+                employees: { ...data.employees, bulkInvite: !data.employees.bulkInvite },
+              })
+            }
             className={`w-12 h-6 rounded-full transition-colors ${
               data.employees.bulkInvite ? 'bg-indigo-600' : 'bg-gray-300'
             }`}
           >
-            <div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
-              data.employees.bulkInvite ? 'translate-x-6' : 'translate-x-1'
-            }`} />
+            <div
+              className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                data.employees.bulkInvite ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
           </button>
         </div>
 
@@ -284,14 +351,21 @@ function EmployeesStep({ data, setData, onNext, onBack }: { data: any, setData: 
             <div className="text-sm text-gray-600">Single Sign-On (SAML/OIDC)</div>
           </div>
           <button
-            onClick={() => setData({ ...data, employees: { ...data.employees, ssoEnabled: !data.employees.ssoEnabled } })}
+            onClick={() =>
+              setData({
+                ...data,
+                employees: { ...data.employees, ssoEnabled: !data.employees.ssoEnabled },
+              })
+            }
             className={`w-12 h-6 rounded-full transition-colors ${
               data.employees.ssoEnabled ? 'bg-indigo-600' : 'bg-gray-300'
             }`}
           >
-            <div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
-              data.employees.ssoEnabled ? 'translate-x-6' : 'translate-x-1'
-            }`} />
+            <div
+              className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                data.employees.ssoEnabled ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
           </button>
         </div>
       </div>
@@ -314,12 +388,20 @@ function EmployeesStep({ data, setData, onNext, onBack }: { data: any, setData: 
   );
 }
 
-function PoliciesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function PoliciesStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Configura Políticas
-      </h1>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura Políticas</h1>
       <p className="text-lg text-gray-600 mb-8">
         Define reglas de uso de dispositivos durante y después del trabajo.
       </p>
@@ -332,7 +414,12 @@ function PoliciesStep({ data, setData, onNext, onBack }: { data: any, setData: a
           <input
             type="number"
             value={data.policies.screenTimeWork}
-            onChange={(e) => setData({ ...data, policies: { ...data.policies, screenTimeWork: parseInt(e.target.value) } })}
+            onChange={(e) =>
+              setData({
+                ...data,
+                policies: { ...data.policies, screenTimeWork: parseInt(e.target.value) },
+              })
+            }
             min="0"
             max="8"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
@@ -342,27 +429,36 @@ function PoliciesStep({ data, setData, onNext, onBack }: { data: any, setData: a
         <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
           <div>
             <div className="font-semibold text-gray-900">Curfew después del trabajo</div>
-            <div className="text-sm text-gray-600">Desactivar dispositivos fuera de horario laboral</div>
+            <div className="text-sm text-gray-600">
+              Desactivar dispositivos fuera de horario laboral
+            </div>
           </div>
           <button
-            onClick={() => setData({ ...data, policies: { ...data.policies, curfewAfterWork: !data.policies.curfewAfterWork } })}
+            onClick={() =>
+              setData({
+                ...data,
+                policies: { ...data.policies, curfewAfterWork: !data.policies.curfewAfterWork },
+              })
+            }
             className={`w-12 h-6 rounded-full transition-colors ${
               data.policies.curfewAfterWork ? 'bg-indigo-600' : 'bg-gray-300'
             }`}
           >
-            <div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
-              data.policies.curfewAfterWork ? 'translate-x-6' : 'translate-x-1'
-            }`} />
+            <div
+              className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                data.policies.curfewAfterWork ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
           </button>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Apps permitidas
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Apps permitidas</label>
           <select
             value={data.policies.allowedApps}
-            onChange={(e) => setData({ ...data, policies: { ...data.policies, allowedApps: e.target.value } })}
+            onChange={(e) =>
+              setData({ ...data, policies: { ...data.policies, allowedApps: e.target.value } })
+            }
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           >
             <option value="all">Todas las apps</option>
@@ -390,37 +486,63 @@ function PoliciesStep({ data, setData, onNext, onBack }: { data: any, setData: a
   );
 }
 
-function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function FeaturesStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Habilita Features
-      </h1>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita Features</h1>
       <p className="text-lg text-gray-600 mb-8">
         Activa burnout detection, ESG reporting y energy tracking.
       </p>
 
       <div className="space-y-4">
         {[
-          { key: 'burnoutDetection', label: 'Burnout Detection', desc: '20-30% turnover reduction' },
+          {
+            key: 'burnoutDetection',
+            label: 'Burnout Detection',
+            desc: '20-30% turnover reduction',
+          },
           { key: 'esgReporting', label: 'ESG Reporting', desc: 'Automatización de compliance' },
           { key: 'energyTracking', label: 'Energy Tracking', desc: '30-40% energy reduction' },
-          { key: 'carbonCertificates', label: 'Carbon Certificates', desc: 'Carbon neutrality data' },
+          {
+            key: 'carbonCertificates',
+            label: 'Carbon Certificates',
+            desc: 'Carbon neutrality data',
+          },
         ].map((feature) => (
-          <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+          <div
+            key={feature.key}
+            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+          >
             <div>
               <div className="font-semibold text-gray-900">{feature.label}</div>
               <div className="text-sm text-gray-600">{feature.desc}</div>
             </div>
             <button
-              onClick={() => setData({ ...data, features: { ...data.features, [feature.key]: !data.features[feature.key] } })}
+              onClick={() =>
+                setData({
+                  ...data,
+                  features: { ...data.features, [feature.key]: !data.features[feature.key] },
+                })
+              }
               className={`w-12 h-6 rounded-full transition-colors ${
                 data.features[feature.key] ? 'bg-indigo-600' : 'bg-gray-300'
               }`}
             >
-              <div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
-                data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'
-              }`} />
+              <div
+                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                  data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
             </button>
           </div>
         ))}
@@ -444,15 +566,21 @@ function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: a
   );
 }
 
-function IntegrationsStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function IntegrationsStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Integraciones
-      </h1>
-      <p className="text-lg text-gray-600 mb-8">
-        Conecta ByeBut con tus herramientas existentes.
-      </p>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Integraciones</h1>
+      <p className="text-lg text-gray-600 mb-8">Conecta ByeBut con tus herramientas existentes.</p>
 
       <div className="space-y-4">
         {[
@@ -461,20 +589,33 @@ function IntegrationsStep({ data, setData, onNext, onBack }: { data: any, setDat
           { key: 'calendar', label: 'Calendar', desc: 'Integración con Google/Outlook' },
           { key: 'esgTool', label: 'ESG Tool', desc: 'Si tienes herramienta ESG existente' },
         ].map((integration) => (
-          <div key={integration.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+          <div
+            key={integration.key}
+            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+          >
             <div>
               <div className="font-semibold text-gray-900">{integration.label}</div>
               <div className="text-sm text-gray-600">{integration.desc}</div>
             </div>
             <button
-              onClick={() => setData({ ...data, integrations: { ...data.integrations, [integration.key]: !data.integrations[integration.key] } })}
+              onClick={() =>
+                setData({
+                  ...data,
+                  integrations: {
+                    ...data.integrations,
+                    [integration.key]: !data.integrations[integration.key],
+                  },
+                })
+              }
               className={`w-12 h-6 rounded-full transition-colors ${
                 data.integrations[integration.key] ? 'bg-indigo-600' : 'bg-gray-300'
               }`}
             >
-              <div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
-                data.integrations[integration.key] ? 'translate-x-6' : 'translate-x-1'
-              }`} />
+              <div
+                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                  data.integrations[integration.key] ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
             </button>
           </div>
         ))}
@@ -498,7 +639,7 @@ function IntegrationsStep({ data, setData, onNext, onBack }: { data: any, setDat
   );
 }
 
-function CompleteStep({ data, onComplete }: { data: any, onComplete: () => void }) {
+function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void }) {
   return (
     <div>
       <div className="text-center mb-8">
@@ -537,12 +678,22 @@ function CompleteStep({ data, onComplete }: { data: any, onComplete: () => void 
 
       <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-8">
         <div className="flex items-start">
-          <svg className="w-6 h-6 text-green-600 mr-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <svg
+            className="w-6 h-6 text-green-600 mr-3 mt-0.5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
           </svg>
           <div className="text-sm text-green-800">
-            <strong>Trial activado:</strong> Tienes 30 días gratis de ByeBut Enterprise.
-            ROI esperado: 12x-44x Year 1 ($100k-$300k savings en turnover).
+            <strong>Trial activado:</strong> Tienes 30 días gratis de ByeBut Enterprise. ROI
+            esperado: 12x-44x Year 1 ($100k-$300k savings en turnover).
           </div>
         </div>
       </div>

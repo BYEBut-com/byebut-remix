@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const supabaseAnonKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 /**
  * POST /api/auth/login
@@ -45,15 +46,13 @@ export async function POST(request: Request) {
         userMessage = 'Por favor confirma tu correo electrónico antes de ingresar.';
       }
 
-      return NextResponse.json(
-        { success: false, message: userMessage },
-        { status: 401 }
-      );
+      return NextResponse.json({ success: false, message: userMessage }, { status: 401 });
     }
 
     const user = data.user;
     const session = data.session;
-    const displayName = user.user_metadata?.displayName || user.user_metadata?.full_name || cleanEmail.split('@')[0];
+    const displayName =
+      user.user_metadata?.displayName || user.user_metadata?.full_name || cleanEmail.split('@')[0];
     const userType = user.user_metadata?.user_type || 'family';
 
     const loginResponse = NextResponse.json({
@@ -79,11 +78,13 @@ export async function POST(request: Request) {
     });
 
     return loginResponse;
-
   } catch (err: any) {
     console.error('[Login Route] Error:', err);
     return NextResponse.json(
-      { success: false, message: err?.message || 'Error interno del servidor al procesar el inicio de sesión' },
+      {
+        success: false,
+        message: err?.message || 'Error interno del servidor al procesar el inicio de sesión',
+      },
       { status: 500 }
     );
   }

@@ -1,4 +1,12 @@
-type Segment = 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office';
+type Segment =
+  | 'families'
+  | 'schools'
+  | 'enterprise'
+  | 'government'
+  | 'healthcare'
+  | 'casino'
+  | 'retail'
+  | 'office';
 
 export const retailConfig = {
   segment: 'retail' as Segment,
@@ -40,26 +48,22 @@ export const retailConfig = {
       {
         icon: '📊',
         title: 'Tracking de Turnover',
-        description:
-          'Análisis predictivo de riesgo de turnover basado en métricas de bienestar',
+        description: 'Análisis predictivo de riesgo de turnover basado en métricas de bienestar',
       },
       {
         icon: '⚡',
         title: 'Optimización de Horarios',
-        description:
-          'Recomendaciones de horarios basadas en fatiga digital y productividad',
+        description: 'Recomendaciones de horarios basadas en fatiga digital y productividad',
       },
       {
         icon: '🎯',
         title: 'Productividad en Tiempo Real',
-        description:
-          'Métricas de productividad por empleado y por tienda',
+        description: 'Métricas de productividad por empleado y por tienda',
       },
       {
         icon: '💚',
         title: 'Bienestar del Equipo',
-        description:
-          'Alertas proactivas de burnout para retención de talento',
+        description: 'Alertas proactivas de burnout para retención de talento',
       },
     ],
   },
@@ -133,12 +137,7 @@ export const retailConfig = {
         name: 'Plan Chain',
         description: '201+ empleados',
         price: 'Custom',
-        features: [
-          'Todo en Medium',
-          'Multi-tienda',
-          'API access',
-          'Consultoría retail',
-        ],
+        features: ['Todo en Medium', 'Multi-tienda', 'API access', 'Consultoría retail'],
         ctaText: 'Contactar Ventas',
         ctaLink: '/contact?type=retail&plan=chain',
       },

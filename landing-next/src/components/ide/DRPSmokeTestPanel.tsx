@@ -236,39 +236,35 @@ export const DRPSmokeTestPanel = () => {
           {/* Status row */}
           <div className="mb-2 flex items-center justify-between">
             <StatusBadge passed={result.passed} />
-            <span className="font-mono text-[10px] text-slate-400">
-              {result.duration_ms}ms
-            </span>
+            <span className="font-mono text-[10px] text-slate-400">{result.duration_ms}ms</span>
           </div>
 
           {/* Test counts */}
           <div className="mb-2 flex gap-3 text-[11px]">
             <span className="text-slate-400">
-              <span className="font-mono text-emerald-300">{result.tests_run - result.tests_failed}</span>
+              <span className="font-mono text-emerald-300">
+                {result.tests_run - result.tests_failed}
+              </span>
               /{result.tests_run} passed
             </span>
             {result.tests_failed > 0 && (
-              <span className="text-red-400 font-medium">
-                {result.tests_failed} failed
-              </span>
+              <span className="text-red-400 font-medium">{result.tests_failed} failed</span>
             )}
           </div>
 
           {/* Phase */}
           <div className="mb-2 text-[10px] text-slate-500">
-            Phase:{' '}
-            <span className="font-mono text-slate-300">{result.phase}</span>
+            Phase: <span className="font-mono text-slate-300">{result.phase}</span>
           </div>
 
           {/* Failures */}
           {result.failures.length > 0 ? (
             <ul className="mb-2 space-y-1" aria-label="Test failures">
               {result.failures.map((msg, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-start gap-1.5 text-[11px] text-red-300"
-                >
-                  <span aria-hidden="true" className="shrink-0">⚠</span>
+                <li key={idx} className="flex items-start gap-1.5 text-[11px] text-red-300">
+                  <span aria-hidden="true" className="shrink-0">
+                    ⚠
+                  </span>
                   <span>{msg}</span>
                 </li>
               ))}
@@ -292,11 +288,7 @@ export const DRPSmokeTestPanel = () => {
             className="flex items-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-300 transition-colors"
             aria-expanded={historyExpanded}
           >
-            {historyExpanded ? (
-              <ChevronDownIcon size={11} />
-            ) : (
-              <ChevronRightIcon size={11} />
-            )}
+            {historyExpanded ? <ChevronDownIcon size={11} /> : <ChevronRightIcon size={11} />}
             Ejecuciones anteriores ({history.length})
           </button>
 

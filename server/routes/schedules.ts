@@ -80,13 +80,20 @@ router.post('/', async (req: Request, res: Response) => {
       days_of_week,
       enforcement_action,
       timezone = 'UTC',
-      exceptions = []
+      exceptions = [],
     } = req.body || {};
 
     const userId = req.user!.id;
 
     // Validate required fields
-    if (!child_device_id || !name || !schedule_type || !start_time || !end_time || !enforcement_action) {
+    if (
+      !child_device_id ||
+      !name ||
+      !schedule_type ||
+      !start_time ||
+      !end_time ||
+      !enforcement_action
+    ) {
       res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Missing required fields' });
       return;
     }
@@ -116,7 +123,7 @@ router.post('/', async (req: Request, res: Response) => {
         enforcement_action,
         timezone,
         exceptions,
-        is_active: true
+        is_active: true,
       })
       .select()
       .single();
@@ -130,7 +137,7 @@ router.post('/', async (req: Request, res: Response) => {
     logger.info('Enforcement schedule created', {
       scheduleId: schedule.id,
       deviceId: child_device_id,
-      userId
+      userId,
     });
 
     res.status(201).json({ schedule });
@@ -234,10 +241,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
       return;
     }
 
-    const { error } = await supabaseAdmin
-      .from('enforcement_schedules')
-      .delete()
-      .eq('id', id);
+    const { error } = await supabaseAdmin.from('enforcement_schedules').delete().eq('id', id);
 
     if (error) {
       console.error('[Schedules] Delete error:', error);

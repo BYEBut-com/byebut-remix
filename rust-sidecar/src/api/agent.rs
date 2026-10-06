@@ -17,7 +17,7 @@ use crate::agent_interface::{AgentCommandProcessor, ChatInterface, CodeInspector
 use crate::extraordinary::IntelligenceCore;
 use crate::modules::dialogue_gate::{ConversationMode, ConversationState};
 use crate::modules::system_bridge::SystemBridge;
-use crate::modules::local_ai::{LocalAiClassifier, LocalAiConfig};
+use crate::modules::intelligence_engine::{LocalAiClassifier, LocalAiConfig};
 
 pub struct AgentAuth;
 

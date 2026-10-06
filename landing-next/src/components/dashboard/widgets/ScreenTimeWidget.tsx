@@ -100,11 +100,7 @@ export function ScreenTimeWidget({ accountId }: { accountId?: string }) {
         >
           <div
             className={`h-full rounded-full transition-all ${
-              pct >= 90
-                ? 'bg-red-500'
-                : pct >= 70
-                  ? 'bg-[#C9A227]'
-                  : 'bg-[#1A5F1A]'
+              pct >= 90 ? 'bg-red-500' : pct >= 70 ? 'bg-[#C9A227]' : 'bg-[#1A5F1A]'
             }`}
             style={{ width: `${pct}%` }}
           />

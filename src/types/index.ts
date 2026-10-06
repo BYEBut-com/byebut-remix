@@ -4,15 +4,15 @@
  */
 
 // Scanner types
-export type { InfoDelArchivo, ResumenDeEscaneo, InventarioDeArchivos, Módulo } from "./scanner";
-export { Lenguaje } from "./scanner";
+export type { InfoDelArchivo, ResumenDeEscaneo, InventarioDeArchivos, Módulo } from './scanner';
+export { Lenguaje } from './scanner';
 
 // Attribution types
 export type {
   DatosDeAtribución,
   SobrescrituraDeAtribución,
   AtribuciónEstimada,
-} from "./attribution";
+} from './attribution';
 
 // Costs types
 export type {
@@ -21,7 +21,7 @@ export type {
   AnálisisDeDeudaTécnica,
   CostosDeInfraestructura,
   ProblemaDeDeudaTécnica,
-} from "./costs";
+} from './costs';
 
 // Valuation types
 export type {
@@ -30,4 +30,4 @@ export type {
   FlujoDeCajaDescontado,
   ValoraciónDEBerkus,
   ValoraciónDeScorecard,
-} from "./valuation";
+} from './valuation';

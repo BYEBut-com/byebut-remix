@@ -46,7 +46,8 @@ function AnimatedCounter({
       const elapsed = currentTime - startTime;
       const progress = Math.min(elapsed / duration, 1);
 
-      const currentValue = Math.floor(value * progress * Math.pow(10, precision)) / Math.pow(10, precision);
+      const currentValue =
+        Math.floor(value * progress * Math.pow(10, precision)) / Math.pow(10, precision);
       setDisplayValue(currentValue);
 
       if (progress < 1) {

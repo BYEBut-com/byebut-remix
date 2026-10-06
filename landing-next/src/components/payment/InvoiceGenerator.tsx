@@ -127,9 +127,7 @@ export default function InvoiceGenerator({ userId }: InvoiceGeneratorProps) {
             <div className="flex items-center gap-3 mb-2">
               <FileText className="w-5 h-5 text-gray-600" />
               <div>
-                <p className="font-medium text-gray-900">
-                  Factura #{invoice.payment_id.slice(-8)}
-                </p>
+                <p className="font-medium text-gray-900">Factura #{invoice.payment_id.slice(-8)}</p>
                 <p className="text-sm text-gray-500">
                   {invoice.generated_at
                     ? new Date(invoice.generated_at).toLocaleDateString('es-ES')
@@ -142,23 +140,21 @@ export default function InvoiceGenerator({ userId }: InvoiceGeneratorProps) {
                 {invoice.currency === 'USD' ? '$' : 'U$'}
                 {invoice.amount.toFixed(2)}
               </span>
-              <span className="text-gray-500">
-                {invoice.metadata.payment_method}
-              </span>
+              <span className="text-gray-500">{invoice.metadata.payment_method}</span>
               <span
                 className={`px-2 py-1 rounded-full text-xs ${
                   invoice.status === 'generated'
                     ? 'bg-green-100 text-green-800'
                     : invoice.status === 'pending'
-                    ? 'bg-yellow-100 text-yellow-800'
-                    : 'bg-red-100 text-red-800'
+                      ? 'bg-yellow-100 text-yellow-800'
+                      : 'bg-red-100 text-red-800'
                 }`}
               >
                 {invoice.status === 'generated'
                   ? 'Generada'
                   : invoice.status === 'pending'
-                  ? 'Pendiente'
-                  : 'Fallida'}
+                    ? 'Pendiente'
+                    : 'Fallida'}
               </span>
             </div>
           </div>

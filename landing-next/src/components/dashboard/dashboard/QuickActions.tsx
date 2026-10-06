@@ -47,7 +47,7 @@ export default function QuickActions({
   onPauseAll = () => {},
   onAddExtraTime = () => {},
   onSwarmReports = () => {},
-  demoLoading = false
+  demoLoading = false,
 }: QuickActionsProps) {
   const { config } = useContextTheme();
   const contextType = config.type;
@@ -116,7 +116,7 @@ export default function QuickActions({
       description: copy.reportsDesc,
       variant: 'normal' as const,
       onClick: onSwarmReports,
-    }
+    },
   ];
 
   const getVariantStyles = (variant: QuickAction['variant']) => {
@@ -184,7 +184,9 @@ export default function QuickActions({
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-white font-bold text-sm leading-tight">{action.title}</p>
-                  <p className="text-slate-400 text-xs mt-1 leading-relaxed line-clamp-2">{action.description}</p>
+                  <p className="text-slate-400 text-xs mt-1 leading-relaxed line-clamp-2">
+                    {action.description}
+                  </p>
                 </div>
               </div>
             </motion.button>

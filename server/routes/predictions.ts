@@ -26,7 +26,12 @@ router.post('/markets', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const market = await predictionMarketService.createMarket(title, description, category, initialOdds);
+    const market = await predictionMarketService.createMarket(
+      title,
+      description,
+      category,
+      initialOdds
+    );
     res.status(201).json(market);
   } catch (error) {
     logger.error('Failed to create market', { error });
@@ -41,7 +46,11 @@ router.post('/markets', async (req: Request, res: Response) => {
 router.get('/markets', async (req: Request, res: Response) => {
   try {
     const limitQuery = req.query.limit as any;
-    const limitStr: string = Array.isArray(limitQuery) ? limitQuery[0] : (typeof limitQuery === 'string' ? limitQuery : '50');
+    const limitStr: string = Array.isArray(limitQuery)
+      ? limitQuery[0]
+      : typeof limitQuery === 'string'
+        ? limitQuery
+        : '50';
     const limit = Math.min(parseInt(limitStr) || 50, 100);
     const markets = await predictionMarketService.getAllActiveMarkets(limit);
     res.json(markets);

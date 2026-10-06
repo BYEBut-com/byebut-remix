@@ -59,17 +59,22 @@ const ALLOWED_TERMS = [
 
 function findTsxFiles(dir, files = []) {
   const items = fs.readdirSync(dir, { withFileTypes: true });
-  
+
   for (const item of items) {
     const fullPath = path.join(dir, item.name);
-    
-    if (item.isDirectory() && !item.name.startsWith('.') && item.name !== 'node_modules' && item.name !== '.next') {
+
+    if (
+      item.isDirectory() &&
+      !item.name.startsWith('.') &&
+      item.name !== 'node_modules' &&
+      item.name !== '.next'
+    ) {
       findTsxFiles(fullPath, files);
     } else if (item.isFile() && (item.name.endsWith('.tsx') || item.name.endsWith('.ts'))) {
       files.push(fullPath);
     }
   }
-  
+
   return files;
 }
 
@@ -77,14 +82,14 @@ function checkFileForEnglish(filePath) {
   const content = fs.readFileSync(filePath, 'utf-8');
   const lines = content.split('\n');
   const violations = [];
-  
+
   lines.forEach((line, index) => {
     const trimmed = line.trim();
     if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')) {
       return;
     }
 
-    ENGLISH_KEYWORDS.forEach(keyword => {
+    ENGLISH_KEYWORDS.forEach((keyword) => {
       const regex = new RegExp(`\\b${keyword}\\b`, 'i');
       if (regex.test(line)) {
         // Exclude TypeScript variable identifiers like isAnnual / setIsAnnual
@@ -93,49 +98,51 @@ function checkFileForEnglish(filePath) {
         }
 
         // Verificar si está en contexto permitido
-        const isAllowed = ALLOWED_TERMS.some(term => line.includes(term));
-        
+        const isAllowed = ALLOWED_TERMS.some((term) => line.includes(term));
+
         if (!isAllowed) {
           violations.push({
             line: index + 1,
             keyword: keyword,
-            context: line.trim().substring(0, 80)
+            context: line.trim().substring(0, 80),
           });
         }
       }
     });
   });
-  
+
   return violations;
 }
 
 function main() {
   const srcDir = path.join(__dirname, '..', 'src', 'components', 'sections');
   const files = findTsxFiles(srcDir);
-  
+
   console.log(`🔍 Analizando ${files.length} archivos de la landing...`);
-  
+
   let totalViolations = 0;
   const filesWithViolations = [];
-  
-  files.forEach(file => {
+
+  files.forEach((file) => {
     const violations = checkFileForEnglish(file);
-    
+
     if (violations.length > 0) {
       totalViolations += violations.length;
       filesWithViolations.push({
         file: path.relative(path.join(__dirname, '..'), file),
-        violations
+        violations,
       });
     }
   });
-  
+
   if (filesWithViolations.length === 0) {
     console.log('✅ No se encontró contenido en inglés');
     process.exit(0);
   } else {
-    console.log(`\n❌ Se encontraron ${totalViolations} violaciones en ${filesWithViolations.length} archivos:\n`);
-    
+    console.log(
+      `\n❌ Se encontraron ${totalViolations} violaciones en ${filesWithViolations.length} archivos:\n`
+    );
+
     filesWithViolations.forEach(({ file, violations }) => {
       console.log(`📄 ${file}`);
       violations.forEach(({ line, keyword, context }) => {
@@ -144,10 +151,12 @@ function main() {
       });
       console.log('');
     });
-    
+
     console.log('\n⚠️  Por favor traduce todo el contenido al español');
-    console.log('   La landing debe estar completamente en español para el mercado latinoamericano');
-    
+    console.log(
+      '   La landing debe estar completamente en español para el mercado latinoamericano'
+    );
+
     process.exit(1);
   }
 }

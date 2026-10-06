@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 /**
  * EsgCalculatorSection — Calculadora de Impacto ESG Interactiva
@@ -11,8 +11,19 @@
  * Propósito: Convertir leads B2B en la landing mostrando su impacto potencial inmediato.
  */
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { Leaf, TrendingUp, DollarSign, TreePine, Zap, ChevronRight, BarChart3, Building2, GraduationCap, Home } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  Leaf,
+  TrendingUp,
+  DollarSign,
+  TreePine,
+  Zap,
+  ChevronRight,
+  BarChart3,
+  Building2,
+  GraduationCap,
+  Home,
+} from 'lucide-react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -34,27 +45,27 @@ interface EsgCalculatorResult {
 const RUST_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL;
 
 const SEGMENTS = [
-  { id: "enterprise", label: "Empresa / Startup", icon: Building2 },
-  { id: "education", label: "Colegio / Universidad", icon: GraduationCap },
-  { id: "families", label: "Familias / Hogares", icon: Home },
+  { id: 'enterprise', label: 'Empresa / Startup', icon: Building2 },
+  { id: 'education', label: 'Colegio / Universidad', icon: GraduationCap },
+  { id: 'families', label: 'Familias / Hogares', icon: Home },
 ] as const;
 
 const REGIONS = [
-  { id: "latam", label: "LATAM" },
-  { id: "eu", label: "Europa" },
-  { id: "na", label: "Norteamérica" },
+  { id: 'latam', label: 'LATAM' },
+  { id: 'eu', label: 'Europa' },
+  { id: 'na', label: 'Norteamérica' },
 ] as const;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function formatNum(n: number, decimals = 0) {
-  return n.toLocaleString("es-AR", { maximumFractionDigits: decimals });
+  return n.toLocaleString('es-AR', { maximumFractionDigits: decimals });
 }
 
 function formatUSD(n: number) {
-  return n.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
+  return n.toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD',
     maximumFractionDigits: 0,
   });
 }
@@ -63,7 +74,7 @@ function formatUSD(n: number) {
 
 function AnimatedValue({
   value,
-  suffix = "",
+  suffix = '',
   decimals = 0,
 }: {
   value: number;
@@ -102,8 +113,8 @@ function AnimatedValue({
 
 export function EsgCalculatorSection() {
   const [employees, setEmployees] = useState(100);
-  const [segment, setSegment] = useState<string>("enterprise");
-  const [region, setRegion] = useState<string>("latam");
+  const [segment, setSegment] = useState<string>('enterprise');
+  const [region, setRegion] = useState<string>('latam');
   const [result, setResult] = useState<EsgCalculatorResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [calculationError, setCalculationError] = useState(false);
@@ -125,35 +136,38 @@ export function EsgCalculatorSection() {
     return () => obs.disconnect();
   }, []);
 
-  const calculate = useCallback(async (requestId: number) => {
-    setLoading(true);
-    setCalculationError(false);
-    try {
-      if (!RUST_URL) throw new Error("Rust Sidecar URL is not configured");
-      const res = await fetch(`${RUST_URL}/api/landing/esg-calculator`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          employees,
-          segment,
-          region,
-          hours_per_day: 1.5,
-          laptop_fraction: 0.6,
-        }),
-        signal: AbortSignal.timeout(4000),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const nextResult = (await res.json()) as EsgCalculatorResult;
-      if (requestId === requestIdRef.current) setResult(nextResult);
-    } catch {
-      if (requestId === requestIdRef.current) {
-        setResult(null);
-        setCalculationError(true);
+  const calculate = useCallback(
+    async (requestId: number) => {
+      setLoading(true);
+      setCalculationError(false);
+      try {
+        if (!RUST_URL) throw new Error('Rust Sidecar URL is not configured');
+        const res = await fetch(`${RUST_URL}/api/landing/esg-calculator`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            employees,
+            segment,
+            region,
+            hours_per_day: 1.5,
+            laptop_fraction: 0.6,
+          }),
+          signal: AbortSignal.timeout(4000),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const nextResult = (await res.json()) as EsgCalculatorResult;
+        if (requestId === requestIdRef.current) setResult(nextResult);
+      } catch {
+        if (requestId === requestIdRef.current) {
+          setResult(null);
+          setCalculationError(true);
+        }
+      } finally {
+        if (requestId === requestIdRef.current) setLoading(false);
       }
-    } finally {
-      if (requestId === requestIdRef.current) setLoading(false);
-    }
-  }, [employees, segment, region]);
+    },
+    [employees, segment, region]
+  );
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -168,14 +182,13 @@ export function EsgCalculatorSection() {
     };
   }, [calculate]);
 
-  const scoreColor =
-    !result
-      ? "#10B981"
-      : result.esg_score_estimate >= 80
-      ? "#10B981"
+  const scoreColor = !result
+    ? '#10B981'
+    : result.esg_score_estimate >= 80
+      ? '#10B981'
       : result.esg_score_estimate >= 60
-      ? "#C9A227"
-      : "#f59e0b";
+        ? '#C9A227'
+        : '#f59e0b';
 
   return (
     <section
@@ -191,7 +204,7 @@ export function EsgCalculatorSection() {
 
       <div
         className={`relative mx-auto max-w-5xl px-4 sm:px-6 transition-all duration-700 ${
-          visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
+          visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
         }`}
       >
         {/* Header */}
@@ -204,24 +217,21 @@ export function EsgCalculatorSection() {
           </div>
           <h2
             className="mb-4 text-3xl font-bold text-white sm:text-4xl md:text-5xl"
-            style={{ letterSpacing: "-0.02em" }}
+            style={{ letterSpacing: '-0.02em' }}
           >
-            ¿Cuánto impacto puede tener{" "}
-            <span className="text-[#10B981]">tu organización?</span>
+            ¿Cuánto impacto puede tener <span className="text-[#10B981]">tu organización?</span>
           </h2>
           <p className="mx-auto max-w-2xl text-base text-white/60 sm:text-lg">
-            Estimamos energía, CO₂ y productividad a partir de los parámetros seleccionados.
-            No son una medición auditada ni una garantía de ahorro.
+            Estimamos energía, CO₂ y productividad a partir de los parámetros seleccionados. No son
+            una medición auditada ni una garantía de ahorro.
           </p>
         </div>
 
         {/* Calculator card */}
         <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-10 backdrop-blur-xl">
           <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
-
             {/* LEFT: Controls */}
             <div className="flex flex-col gap-6">
-
               {/* Segment */}
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/50">
@@ -234,8 +244,8 @@ export function EsgCalculatorSection() {
                       onClick={() => setSegment(s.id)}
                       className={`rounded-xl border px-3 py-3 text-center text-xs font-medium transition-all duration-200 ${
                         segment === s.id
-                          ? "border-[#10B981]/60 bg-[#10B981]/15 text-[#10B981]"
-                          : "border-white/10 bg-white/5 text-white/60 hover:border-white/20 hover:text-white/80"
+                          ? 'border-[#10B981]/60 bg-[#10B981]/15 text-[#10B981]'
+                          : 'border-white/10 bg-white/5 text-white/60 hover:border-white/20 hover:text-white/80'
                       }`}
                     >
                       <div className="mb-1 flex justify-center">
@@ -259,8 +269,8 @@ export function EsgCalculatorSection() {
                       onClick={() => setRegion(r.id)}
                       className={`flex-1 rounded-lg border py-2 text-xs font-semibold transition-all duration-200 ${
                         region === r.id
-                          ? "border-[#C9A227]/50 bg-[#C9A227]/10 text-[#C9A227]"
-                          : "border-white/10 bg-white/5 text-white/50 hover:border-white/20 hover:text-white/70"
+                          ? 'border-[#C9A227]/50 bg-[#C9A227]/10 text-[#C9A227]'
+                          : 'border-white/10 bg-white/5 text-white/50 hover:border-white/20 hover:text-white/70'
                       }`}
                     >
                       {r.label}
@@ -273,7 +283,7 @@ export function EsgCalculatorSection() {
               <div>
                 <div className="mb-3 flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-widest text-white/50">
-                    {segment === "families" ? "Hogares" : "Empleados / Alumnos"}
+                    {segment === 'families' ? 'Hogares' : 'Empleados / Alumnos'}
                   </p>
                   <span
                     className="rounded-lg border border-[#10B981]/40 bg-[#10B981]/10 px-3 py-1 text-lg font-bold tabular-nums text-[#10B981]"
@@ -317,11 +327,18 @@ export function EsgCalculatorSection() {
                     <div className="relative flex h-20 w-20 flex-shrink-0 items-center justify-center">
                       <svg className="absolute inset-0" viewBox="0 0 80 80" aria-hidden="true">
                         <circle
-                          cx="40" cy="40" r="35"
-                          fill="none" stroke="white" strokeOpacity="0.08" strokeWidth="8"
+                          cx="40"
+                          cy="40"
+                          r="35"
+                          fill="none"
+                          stroke="white"
+                          strokeOpacity="0.08"
+                          strokeWidth="8"
                         />
                         <circle
-                          cx="40" cy="40" r="35"
+                          cx="40"
+                          cy="40"
+                          r="35"
                           fill="none"
                           stroke={scoreColor}
                           strokeWidth="8"
@@ -329,7 +346,7 @@ export function EsgCalculatorSection() {
                           strokeDasharray={`${2 * Math.PI * 35}`}
                           strokeDashoffset={`${2 * Math.PI * 35 * (1 - result.esg_score_estimate / 100)}`}
                           transform="rotate(-90 40 40)"
-                          style={{ transition: "stroke-dashoffset 0.6s ease-out" }}
+                          style={{ transition: 'stroke-dashoffset 0.6s ease-out' }}
                         />
                       </svg>
                       <span className="text-xl font-bold text-white">
@@ -342,10 +359,10 @@ export function EsgCalculatorSection() {
                       </p>
                       <p className="text-2xl font-bold" style={{ color: scoreColor }}>
                         {result.esg_score_estimate >= 80
-                          ? "Excelente"
+                          ? 'Excelente'
                           : result.esg_score_estimate >= 60
-                          ? "Bueno"
-                          : "En progreso"}
+                            ? 'Bueno'
+                            : 'En progreso'}
                       </p>
                       <p className="mt-0.5 text-xs text-white/40">
                         CO₂ + productividad + gobernanza
@@ -358,33 +375,37 @@ export function EsgCalculatorSection() {
                     {[
                       {
                         Icon: Leaf,
-                        label: "CO₂ estimado/mes",
+                        label: 'CO₂ estimado/mes',
                         value: (
-                          <AnimatedValue value={result.co2_kg_per_month} suffix=" kg" decimals={0} />
+                          <AnimatedValue
+                            value={result.co2_kg_per_month}
+                            suffix=" kg"
+                            decimals={0}
+                          />
                         ),
                         sub: `${result.co2_tonnes_per_year} t/año`,
-                        color: "#10B981",
+                        color: '#10B981',
                       },
                       {
                         Icon: TreePine,
-                        label: "Árboles equivalentes/año",
+                        label: 'Árboles equivalentes/año',
                         value: <AnimatedValue value={result.equivalent_trees} />,
-                        sub: "equivalencia estimada",
-                        color: "#22c55e",
+                        sub: 'equivalencia estimada',
+                        color: '#22c55e',
                       },
                       {
                         Icon: DollarSign,
-                        label: "Productividad estimada",
+                        label: 'Productividad estimada',
                         value: formatUSD(result.productivity_savings_usd_per_month),
-                        sub: "por mes",
-                        color: "#C9A227",
+                        sub: 'por mes',
+                        color: '#C9A227',
                       },
                       {
                         Icon: TrendingUp,
-                        label: "ROI anual estimado",
+                        label: 'ROI anual estimado',
                         value: formatUSD(result.annual_roi_usd),
-                        sub: "total",
-                        color: "#f59e0b",
+                        sub: 'total',
+                        color: '#f59e0b',
                       },
                     ].map((m, i) => (
                       <div
@@ -410,7 +431,11 @@ export function EsgCalculatorSection() {
                     <div className="flex flex-1 justify-between text-xs">
                       <span className="text-white/50">kWh ahorrados/mes</span>
                       <span className="font-semibold text-white">
-                        <AnimatedValue value={result.kwh_saved_per_month} suffix=" kWh" decimals={0} />
+                        <AnimatedValue
+                          value={result.kwh_saved_per_month}
+                          suffix=" kWh"
+                          decimals={0}
+                        />
                       </span>
                     </div>
                   </div>
@@ -425,14 +450,15 @@ export function EsgCalculatorSection() {
                   </a>
 
                   <p className="text-center text-[10px] text-white/35">
-                    Estimación orientativa según región, mezcla de dispositivos y supuestos del segmento.
+                    Estimación orientativa según región, mezcla de dispositivos y supuestos del
+                    segmento.
                   </p>
                 </>
               ) : (
                 <div className="flex h-full min-h-[300px] items-center justify-center rounded-2xl border border-white/10 bg-white/[0.02] p-8 text-center text-sm text-white/40">
                   {calculationError
-                    ? "La calculadora Rust no está disponible ahora. Inténtalo de nuevo en unos minutos."
-                    : "Ajusta el número de empleados para calcular el impacto con Rust Sidecar."}
+                    ? 'La calculadora Rust no está disponible ahora. Inténtalo de nuevo en unos minutos.'
+                    : 'Ajusta el número de empleados para calcular el impacto con Rust Sidecar.'}
                 </div>
               )}
             </div>

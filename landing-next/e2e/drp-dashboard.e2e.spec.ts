@@ -58,7 +58,7 @@ const SMOKE_TEST_PASS = {
 async function mockDrpEndpoints(
   page: Page,
   statusPayload: object = HEALTHY_STATUS,
-  smokePayload: object = SMOKE_TEST_PASS,
+  smokePayload: object = SMOKE_TEST_PASS
 ) {
   await page.route('**/api/v1/drp/status', async (route) => {
     await route.fulfill({

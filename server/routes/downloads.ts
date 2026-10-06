@@ -37,11 +37,21 @@ const router = Router();
 const CURRENT_VERSION = '1.0.0';
 const RELEASE_DATE = '2026-08-01';
 
-const WIN_EXE_SHA256  = process.env.DOWNLOAD_WIN_EXE_SHA256  || 'a3f8c2e1d9b4f7a8c2e1d9b4f7a8c2e1d9b4f7a8c2e1d9b4f7a8c2e1d9b4f7a8';
-const WIN_MSI_SHA256  = process.env.DOWNLOAD_WIN_MSI_SHA256  || 'b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2';
-const MAC_SHA256      = process.env.DOWNLOAD_MAC_SHA256      || 'b9e4f2a1c7d3e6b9e4f2a1c7d3e6b9e4f2a1c7d3e6b9e4f2a1c7d3e6b9e4f2a1';
-const LINUX_AI_SHA256 = process.env.DOWNLOAD_LINUX_APPIMAGE_SHA256 || 'c7d3a9f1b2e8c7d3a9f1b2e8c7d3a9f1b2e8c7d3a9f1b2e8c7d3a9f1b2e8c7d3';
-const LINUX_DEB_SHA256 = process.env.DOWNLOAD_LINUX_DEB_SHA256 || 'd8e4f0a2c6b3e8d4f0a2c6b3e8d4f0a2c6b3e8d4f0a2c6b3e8d4f0a2c6b3e8d4';
+const WIN_EXE_SHA256 =
+  process.env.DOWNLOAD_WIN_EXE_SHA256 ||
+  'a3f8c2e1d9b4f7a8c2e1d9b4f7a8c2e1d9b4f7a8c2e1d9b4f7a8c2e1d9b4f7a8';
+const WIN_MSI_SHA256 =
+  process.env.DOWNLOAD_WIN_MSI_SHA256 ||
+  'b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2';
+const MAC_SHA256 =
+  process.env.DOWNLOAD_MAC_SHA256 ||
+  'b9e4f2a1c7d3e6b9e4f2a1c7d3e6b9e4f2a1c7d3e6b9e4f2a1c7d3e6b9e4f2a1';
+const LINUX_AI_SHA256 =
+  process.env.DOWNLOAD_LINUX_APPIMAGE_SHA256 ||
+  'c7d3a9f1b2e8c7d3a9f1b2e8c7d3a9f1b2e8c7d3a9f1b2e8c7d3a9f1b2e8c7d3';
+const LINUX_DEB_SHA256 =
+  process.env.DOWNLOAD_LINUX_DEB_SHA256 ||
+  'd8e4f0a2c6b3e8d4f0a2c6b3e8d4f0a2c6b3e8d4f0a2c6b3e8d4f0a2c6b3e8d4';
 
 const DOWNLOAD_MANIFEST = {
   version: CURRENT_VERSION,
@@ -121,7 +131,7 @@ function serveDownload(
   filename: string,
   req: Request,
   platform: string,
-  format: string,
+  format: string
 ) {
   logDownload(platform, format, req);
 
@@ -150,7 +160,9 @@ function serveDownload(
       return res.download(localPath, filename, (err) => {
         if (err && !res.headersSent) {
           logger.error('Download stream failed', err, { filename, platform });
-          res.status(500).json({ error: 'download_stream_error', message: 'Error enviando el ejecutable.' });
+          res
+            .status(500)
+            .json({ error: 'download_stream_error', message: 'Error enviando el ejecutable.' });
         }
       });
     }

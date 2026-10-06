@@ -53,6 +53,7 @@ pub mod bybotbot; // NEW: ByBotBot Autonomous Agent API (2026-09-30)
 pub mod subagents; // NEW: Subagent Orchestrator API (2026-09-30)
 pub mod esg_drp;   // NEW: ESG Reporting & DRP Orchestration API (2026-10-01)
 pub mod review_api; // NEW: Semantic Review API (2026-10-02)
+pub mod generator_predictions; // NEW: Generator Predictions API (2026-10-06)
 
 // ========== NUCLEAR IAEA INTEGRATION APIs (2026-09-28) ==========
 pub mod nuclear_base;               // Base nuclear endpoints

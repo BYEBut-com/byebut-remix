@@ -1,9 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createHash } from 'crypto';
-import {
-  calculatePoDMintAmount,
-  generateMintAuthorization,
-} from '@/lib/solana/byeTokenSpec';
+import { calculatePoDMintAmount, generateMintAuthorization } from '@/lib/solana/byeTokenSpec';
 
 /**
  * POST /api/v1/solana/stake
@@ -52,7 +49,7 @@ export async function POST(request: Request) {
     apy = Math.min(apy, 18.0); // Cap
 
     const dailyYieldBYE = Number(((amountBYE * (apy / 100)) / 365).toFixed(4));
-    const dailyYieldUSD = Number((dailyYieldBYE * 0.10).toFixed(4));
+    const dailyYieldUSD = Number((dailyYieldBYE * 0.1).toFixed(4));
 
     const txSignature = `5Stake${createHash('sha256').update(`STAKE:${walletAddress}:${Date.now()}`).digest('hex').slice(0, 42)}`;
 
@@ -64,9 +61,8 @@ export async function POST(request: Request) {
         minerAssetId,
         minerRarity,
         lockupDays,
-        lockupEndDate: lockupDays > 0
-          ? new Date(Date.now() + lockupDays * 86400000).toISOString()
-          : null,
+        lockupEndDate:
+          lockupDays > 0 ? new Date(Date.now() + lockupDays * 86400000).toISOString() : null,
         apyRate: `${apy}%`,
         dailyYieldBYE,
         dailyYieldUSD,
@@ -82,7 +78,6 @@ export async function POST(request: Request) {
       },
       message: `${amountBYE} $BYE stakeados con ${apy}% APY. Lockup: ${lockupDays} días.`,
     });
-
   } catch (error) {
     return NextResponse.json(
       { success: false, error: 'Error procesando staking' },
@@ -122,7 +117,6 @@ export async function GET(request: Request) {
         totalYieldEarned: 47.82,
       },
     });
-
   } catch (error) {
     return NextResponse.json(
       { success: false, error: 'Error consultando staking' },

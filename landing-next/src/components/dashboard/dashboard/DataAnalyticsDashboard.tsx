@@ -55,7 +55,9 @@ export default function DataAnalyticsDashboard({ organizationId }: DataAnalytics
   }, [organizationId]);
 
   if (loading) {
-    return <div className="rounded-xl border border-gray-200 bg-white p-6">Cargando métricas...</div>;
+    return (
+      <div className="rounded-xl border border-gray-200 bg-white p-6">Cargando métricas...</div>
+    );
   }
 
   if (error || !summary) {
@@ -68,13 +70,37 @@ export default function DataAnalyticsDashboard({ organizationId }: DataAnalytics
   }
 
   const analyticsData: AnalyticsData[] = [
-    ...(summary.productivity ? [{ category: 'Productividad', value: summary.productivity.productivityScore, unit: '%', trend: summary.productivity.trend }] : []),
-    ...(summary.burnout ? [{ category: `Riesgo de burnout (${summary.burnout.riskLevel})`, value: summary.burnout.score, unit: '%', trend: summary.burnout.score > 50 ? 'declining' as const : 'stable' as const }] : []),
-    ...(summary.esg ? [{ category: 'ESG', value: summary.esg.overallScore, unit: '%', trend: summary.esg.trend }] : []),
+    ...(summary.productivity
+      ? [
+          {
+            category: 'Productividad',
+            value: summary.productivity.productivityScore,
+            unit: '%',
+            trend: summary.productivity.trend,
+          },
+        ]
+      : []),
+    ...(summary.burnout
+      ? [
+          {
+            category: `Riesgo de burnout (${summary.burnout.riskLevel})`,
+            value: summary.burnout.score,
+            unit: '%',
+            trend: summary.burnout.score > 50 ? ('declining' as const) : ('stable' as const),
+          },
+        ]
+      : []),
+    ...(summary.esg
+      ? [{ category: 'ESG', value: summary.esg.overallScore, unit: '%', trend: summary.esg.trend }]
+      : []),
   ];
 
   if (analyticsData.length === 0) {
-    return <div className="rounded-xl border border-gray-200 bg-white p-6">No hay métricas disponibles para este período.</div>;
+    return (
+      <div className="rounded-xl border border-gray-200 bg-white p-6">
+        No hay métricas disponibles para este período.
+      </div>
+    );
   }
 
   return (
@@ -93,21 +119,25 @@ export default function DataAnalyticsDashboard({ organizationId }: DataAnalytics
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {analyticsData.map((data) => (
-          <div
-            key={data.category}
-            className="rounded-xl border-2 border-gray-200 bg-gray-50 p-4"
-          >
+          <div key={data.category} className="rounded-xl border-2 border-gray-200 bg-gray-50 p-4">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-medium text-gray-700">{data.category}</span>
-              <div className={`flex items-center gap-1 text-xs font-bold ${
-                data.trend === 'improving' ? 'text-emerald-600' : 'text-gray-500'
-              }`}>
-                {data.trend === 'improving' ? <TrendingUp className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+              <div
+                className={`flex items-center gap-1 text-xs font-bold ${
+                  data.trend === 'improving' ? 'text-emerald-600' : 'text-gray-500'
+                }`}
+              >
+                {data.trend === 'improving' ? (
+                  <TrendingUp className="w-4 h-4" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4" />
+                )}
                 {data.trend}
               </div>
             </div>
             <div className="text-3xl font-bold text-gray-900 mb-1">
-              {data.value.toFixed(0)}{data.unit}
+              {data.value.toFixed(0)}
+              {data.unit}
             </div>
             <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
               <div
@@ -118,7 +148,6 @@ export default function DataAnalyticsDashboard({ organizationId }: DataAnalytics
           </div>
         ))}
       </div>
-
     </div>
   );
 }

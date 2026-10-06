@@ -20,6 +20,7 @@ Ambas implementaciones están totalmente funcionales, probadas y documentadas, l
 ## 🎯 T6.3: Calculador RCNLD
 
 ### Responsabilidad
+
 Calcular el costo de reproducción neto después de aplicar depreciación, obsolescencia y costo de remediación de deuda técnica.
 
 ### Archivos Creados/Modificados
@@ -54,13 +55,13 @@ Escenarios:
 
 ### Tasas de Obsolescencia por Módulo
 
-| Módulo | Tasa | Justificación |
-|--------|------|---------------|
-| Frontend Next.js | 15% | Framework estable, cambios frecuentes |
-| Backend Express | 20% | Stack establecido |
-| Rust | 10% | Bajo cambio esperado |
-| Python Device | 25% | Volatilidad en dispositivos |
-| Supabase | 15% | DB estable |
+| Módulo           | Tasa | Justificación                         |
+| ---------------- | ---- | ------------------------------------- |
+| Frontend Next.js | 15%  | Framework estable, cambios frecuentes |
+| Backend Express  | 20%  | Stack establecido                     |
+| Rust             | 10%  | Bajo cambio esperado                  |
+| Python Device    | 25%  | Volatilidad en dispositivos           |
+| Supabase         | 15%  | DB estable                            |
 
 ### Key Features
 
@@ -69,7 +70,7 @@ Escenarios:
 ✅ Cálculo de costo de deuda técnica  
 ✅ Tres escenarios: bajo, medio, alto  
 ✅ Consolidación de múltiples módulos  
-✅ Justificación detallada en salida  
+✅ Justificación detallada en salida
 
 ### Tests
 
@@ -91,6 +92,7 @@ Escenarios:
 ## 📊 T7.2: Generador de Reportes Markdown
 
 ### Responsabilidad
+
 Generar reportes markdown exhaustivos que documentan todos los resultados de valoración en formato legible y professional.
 
 ### Archivos Creados/Modificados
@@ -117,15 +119,18 @@ Generar reportes markdown exhaustivos que documentan todos los resultados de val
 
 ```markdown
 # Valuación Técnico-Financiera de ByeBut
+
 _Generado: [fecha]_
 
 ## Resumen Ejecutivo
+
 - Valor RCN
 - Valor RCNLD
 - Principales hallazgos
 - Recomendaciones
 
 ## I. Análisis del Codebase
+
 - Inventario de archivos
 - Desglose por lenguaje
 - Desglose por módulo
@@ -135,27 +140,32 @@ _Generado: [fecha]_
 - Métricas de calidad
 
 ## II. Análisis de Atribución de Código
+
 - Resumen de atribución
 - Gráfico de distribución
 
 ## III. Estimación de Esfuerzo
+
 - COCOMO II
 - COCOMO II Ajustado por IA
 - Function Points
 
 ## IV. Estimación de Costos
+
 - RCN base
 - Desglose por módulo
 - RCNLD final
 - Costo de deuda técnica
 
 ## V. Supuestos y Metodología
+
 - Métodos de estimación
 - Tasas utilizadas
 - Supuestos de obsolescencia
 - Limitaciones
 
 ## VI. Apéndices
+
 - Metodología completa
 - Referencias
 ```
@@ -170,16 +180,16 @@ _Generado: [fecha]_
 ✅ Porcentajes formateados correctamente  
 ✅ Validación de estructura markdown  
 ✅ Preparación de exportación a archivo  
-✅ Manejo de datos faltantes/vacíos  
+✅ Manejo de datos faltantes/vacíos
 
 ### Formateo de Números
 
-| Tipo | Ejemplo | Nota |
-|------|---------|------|
-| Millones | 2.16M | Si ≥ 1,000,000 |
-| Miles | 125,000 | Separador con coma |
-| Porcentajes | 28.0% | Con símbolo % |
-| Moneda | $2.16M | Con símbolo de moneda |
+| Tipo        | Ejemplo | Nota                  |
+| ----------- | ------- | --------------------- |
+| Millones    | 2.16M   | Si ≥ 1,000,000        |
+| Miles       | 125,000 | Separador con coma    |
+| Porcentajes | 28.0%   | Con símbolo %         |
+| Moneda      | $2.16M  | Con símbolo de moneda |
 
 ### Tests
 
@@ -241,6 +251,7 @@ Se proporcionó script `src/test/generateSampleReport.ts` que:
 5. Muestra estadísticas
 
 **Estadísticas del Reporte de Ejemplo:**
+
 - 6,323 caracteres
 - 254 líneas
 - 7 secciones principales
@@ -339,14 +350,14 @@ Cada componente incluye:
 
 ## 📊 Métricas
 
-| Métrica | Valor |
-|---------|-------|
-| Tests Unitarios | 65 |
-| Líneas de Código (componentes) | ~850 |
-| Líneas de Código (tests) | ~1,200 |
-| Cobertura (estimada) | >85% |
-| Errores de Compilación | 0 |
-| Fallos de Test | 0 |
+| Métrica                        | Valor  |
+| ------------------------------ | ------ |
+| Tests Unitarios                | 65     |
+| Líneas de Código (componentes) | ~850   |
+| Líneas de Código (tests)       | ~1,200 |
+| Cobertura (estimada)           | >85%   |
+| Errores de Compilación         | 0      |
+| Fallos de Test                 | 0      |
 
 ---
 
@@ -358,7 +369,7 @@ Ambas tareas han sido completadas exitosamente con:
 ✅ **Testing exhaustivo** (65 tests, 0 fallos)  
 ✅ **Código limpio** con documentación clara  
 ✅ **Manejo de errores** apropiado  
-✅ **Integración lista** para pipeline  
+✅ **Integración lista** para pipeline
 
 El motor de valoración está preparado para proceder con fases posteriores de integración y validación con datos reales.
 

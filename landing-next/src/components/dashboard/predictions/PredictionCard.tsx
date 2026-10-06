@@ -2,9 +2,15 @@ import { OptimizationPrediction } from '@/hooks/useImperialIntelligence';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui';
-import { 
-  Zap, Shield, DollarSign, Target, Code, 
-  Clock, CheckCircle, AlertTriangle 
+import {
+  Zap,
+  Shield,
+  DollarSign,
+  Target,
+  Code,
+  Clock,
+  CheckCircle,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface PredictionCardProps {
@@ -14,11 +20,11 @@ interface PredictionCardProps {
   isBatched?: boolean;
 }
 
-export function PredictionCard({ 
-  prediction, 
-  onExecute, 
+export function PredictionCard({
+  prediction,
+  onExecute,
   onBatchAdd,
-  isBatched = false 
+  isBatched = false,
 }: PredictionCardProps) {
   const getCategoryIcon = (category: string) => {
     switch (category.toLowerCase()) {
@@ -118,7 +124,7 @@ export function PredictionCard({
             <p className="font-semibold">{prediction.estimated_time_hours.toFixed(1)}h</p>
           </div>
         </div>
-        
+
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
           <div>
             <p className="text-xs text-muted-foreground">ROI</p>
@@ -130,7 +136,9 @@ export function PredictionCard({
           </div>
           <div>
             <p className="text-xs text-muted-foreground">File</p>
-            <p className="font-semibold text-sm truncate">{prediction.description.split(' in ').pop()}</p>
+            <p className="font-semibold text-sm truncate">
+              {prediction.description.split(' in ').pop()}
+            </p>
           </div>
         </div>
 
@@ -138,30 +146,30 @@ export function PredictionCard({
           <p className="text-xs text-muted-foreground mb-2">Implementation Steps:</p>
           <ol className="text-sm space-y-1 list-decimal list-inside">
             {prediction.implementation_steps.slice(0, 3).map((step, idx) => (
-              <li key={idx} className="text-muted-foreground">{step}</li>
+              <li key={idx} className="text-muted-foreground">
+                {step}
+              </li>
             ))}
             {prediction.implementation_steps.length > 3 && (
-              <li className="text-muted-foreground">+{prediction.implementation_steps.length - 3} more steps</li>
+              <li className="text-muted-foreground">
+                +{prediction.implementation_steps.length - 3} more steps
+              </li>
             )}
           </ol>
         </div>
 
         <div className="flex gap-2 mt-4">
           {onExecute && (
-            <Button 
-              onClick={() => onExecute(prediction.id)}
-              size="sm"
-              className="flex-1"
-            >
+            <Button onClick={() => onExecute(prediction.id)} size="sm" className="flex-1">
               <CheckCircle className="w-4 h-4 mr-2" />
               Execute
             </Button>
           )}
           {onBatchAdd && (
-            <Button 
+            <Button
               onClick={() => onBatchAdd(prediction.id)}
               size="sm"
-              variant={isBatched ? "default" : "outline"}
+              variant={isBatched ? 'default' : 'outline'}
               className="flex-1"
             >
               {isBatched ? (

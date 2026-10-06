@@ -11,7 +11,8 @@ import OnboardingPaywall from '@/components/onboarding/OnboardingPaywall';
 import GlobalUniversalCheckoutModal from '@/components/payment/GlobalUniversalCheckoutModal';
 
 // Pasos del onboarding
-type OnboardingStep = 'welcome' | 'device-setup' | 'rules-setup' | 'child-setup' | 'tutorial' | 'upgrade' | 'complete';
+type OnboardingStep =
+  'welcome' | 'device-setup' | 'rules-setup' | 'child-setup' | 'tutorial' | 'upgrade' | 'complete';
 
 interface OnboardingData {
   step: OnboardingStep;
@@ -64,7 +65,7 @@ export default function FamilyOnboardingWizard() {
     { id: 'upgrade', title: 'Plan', description: 'Protección sin límites' },
   ];
 
-  const currentStepIndex = steps.findIndex(s => s.id === currentStep);
+  const currentStepIndex = steps.findIndex((s) => s.id === currentStep);
 
   const [consentError, setConsentError] = useState<string | null>(null);
   const [consentSubmitting, setConsentSubmitting] = useState(false);
@@ -77,7 +78,9 @@ export default function FamilyOnboardingWizard() {
 
     if (currentStep === 'welcome') {
       if (!user?.email) {
-        setConsentError('Necesitamos una cuenta de adulto activa para registrar el consentimiento.');
+        setConsentError(
+          'Necesitamos una cuenta de adulto activa para registrar el consentimiento.'
+        );
         return;
       }
 
@@ -88,17 +91,19 @@ export default function FamilyOnboardingWizard() {
       setConsentSubmitting(false);
 
       if (response.error) {
-        setConsentError('No pudimos registrar la solicitud de consentimiento. Revisá tu conexión e intentá nuevamente.');
+        setConsentError(
+          'No pudimos registrar la solicitud de consentimiento. Revisá tu conexión e intentá nuevamente.'
+        );
         return;
       }
 
-      setOnboardingData(prev => ({ ...prev, parentalConsentRequested: true }));
+      setOnboardingData((prev) => ({ ...prev, parentalConsentRequested: true }));
     }
 
     const nextStep = steps[currentStepIndex + 1]?.id;
     if (nextStep) {
       setCurrentStep(nextStep);
-      setOnboardingData(prev => ({ ...prev, step: nextStep }));
+      setOnboardingData((prev) => ({ ...prev, step: nextStep }));
     }
   };
 
@@ -106,7 +111,7 @@ export default function FamilyOnboardingWizard() {
     const prevStep = steps[currentStepIndex - 1]?.id;
     if (prevStep) {
       setCurrentStep(prevStep);
-      setOnboardingData(prev => ({ ...prev, step: prevStep }));
+      setOnboardingData((prev) => ({ ...prev, step: prevStep }));
     }
   };
 
@@ -130,7 +135,7 @@ export default function FamilyOnboardingWizard() {
         family_setup_completed: true,
       });
       setCurrentStep('complete');
-      
+
       // Redirect after celebration
       setTimeout(() => {
         router.push('/dashboard');
@@ -150,9 +155,7 @@ export default function FamilyOnboardingWizard() {
                 <CheckCircle className="w-10 h-10 text-emerald-600 dark:text-emerald-400" />
               </div>
             </div>
-            <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">
-              ¡Todo listo!
-            </h2>
+            <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">¡Todo listo!</h2>
             <p className="text-slate-600 dark:text-slate-400 mb-6">
               Tu familia está configurada y lista para usar ByeBut.
             </p>
@@ -207,7 +210,7 @@ export default function FamilyOnboardingWizard() {
               </button>
             </div>
           </div>
-          
+
           {/* Progress bar */}
           <div className="flex items-center gap-2">
             {steps.map((step, index) => (
@@ -215,7 +218,9 @@ export default function FamilyOnboardingWizard() {
                 <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
-                      index <= currentStepIndex ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
+                      index <= currentStepIndex
+                        ? 'bg-emerald-500'
+                        : 'bg-slate-300 dark:bg-slate-600'
                     }`}
                     style={{ width: index <= currentStepIndex ? '100%' : '0%' }}
                   />
@@ -223,18 +228,20 @@ export default function FamilyOnboardingWizard() {
               </div>
             ))}
           </div>
-          
+
           {/* Step titles */}
           <div className="flex justify-between mt-2">
             {steps.map((step, index) => (
               <div key={step.id} className="flex-1 text-center">
-                <p className={`text-xs font-medium transition-colors ${
-                  index === currentStepIndex 
-                    ? 'text-emerald-600 dark:text-emerald-400' 
-                    : index < currentStepIndex 
-                    ? 'text-slate-500' 
-                    : 'text-slate-400'
-                }`}>
+                <p
+                  className={`text-xs font-medium transition-colors ${
+                    index === currentStepIndex
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : index < currentStepIndex
+                        ? 'text-slate-500'
+                        : 'text-slate-400'
+                  }`}
+                >
                   {step.title}
                 </p>
               </div>
@@ -247,7 +254,7 @@ export default function FamilyOnboardingWizard() {
       <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-8">
           {currentStep === 'welcome' && (
-            <WelcomeStep 
+            <WelcomeStep
               data={onboardingData}
               onUpdate={setOnboardingData}
               onNext={handleNext}
@@ -256,7 +263,7 @@ export default function FamilyOnboardingWizard() {
             />
           )}
           {currentStep === 'device-setup' && (
-            <DeviceSetupStep 
+            <DeviceSetupStep
               data={onboardingData}
               onUpdate={setOnboardingData}
               onNext={handleNext}
@@ -264,7 +271,7 @@ export default function FamilyOnboardingWizard() {
             />
           )}
           {currentStep === 'rules-setup' && (
-            <RulesSetupStep 
+            <RulesSetupStep
               data={onboardingData}
               onUpdate={setOnboardingData}
               onNext={handleNext}
@@ -272,19 +279,14 @@ export default function FamilyOnboardingWizard() {
             />
           )}
           {currentStep === 'child-setup' && (
-            <ChildSetupStep 
+            <ChildSetupStep
               data={onboardingData}
               onUpdate={setOnboardingData}
               onNext={handleNext}
               onBack={handleBack}
             />
           )}
-          {currentStep === 'tutorial' && (
-            <TutorialStep 
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          )}
+          {currentStep === 'tutorial' && <TutorialStep onNext={handleNext} onBack={handleBack} />}
           {currentStep === 'upgrade' && (
             <OnboardingPaywall
               onUpgrade={(plan) => {
@@ -340,7 +342,8 @@ function WelcomeStep({ data, onUpdate, onNext, consentError, consentSubmitting }
           className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
         />
         <span>
-          Soy padre, madre o tutor legal y solicito registrar el consentimiento parental para configurar la cuenta familiar.
+          Soy padre, madre o tutor legal y solicito registrar el consentimiento parental para
+          configurar la cuenta familiar.
         </span>
       </label>
       {consentError && (
@@ -401,7 +404,7 @@ function RulesSetupStep({ data, onUpdate, onNext, onBack }: any) {
       <p className="text-slate-600 dark:text-slate-400 mb-6">
         Establece límites iniciales. Podrás ajustarlos más tarde.
       </p>
-      
+
       <div className="space-y-6 mb-6">
         <div className="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
           <div>
@@ -411,14 +414,16 @@ function RulesSetupStep({ data, onUpdate, onNext, onBack }: any) {
           <input
             type="time"
             value={data.basicRules.curfewTime}
-            onChange={(e) => onUpdate({ 
-              ...data, 
-              basicRules: { ...data.basicRules, curfewTime: e.target.value } 
-            })}
+            onChange={(e) =>
+              onUpdate({
+                ...data,
+                basicRules: { ...data.basicRules, curfewTime: e.target.value },
+              })
+            }
             className="px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
           />
         </div>
-        
+
         <div className="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
           <div>
             <h3 className="font-medium text-slate-900 dark:text-white">Límites de aplicaciones</h3>
@@ -428,17 +433,19 @@ function RulesSetupStep({ data, onUpdate, onNext, onBack }: any) {
             <input
               type="checkbox"
               checked={data.basicRules.appLimitsEnabled}
-              onChange={(e) => onUpdate({ 
-                ...data, 
-                basicRules: { ...data.basicRules, appLimitsEnabled: e.target.checked } 
-              })}
+              onChange={(e) =>
+                onUpdate({
+                  ...data,
+                  basicRules: { ...data.basicRules, appLimitsEnabled: e.target.checked },
+                })
+              }
               className="sr-only peer"
             />
             <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-emerald-300 dark:peer-focus:ring-emerald-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-600"></div>
           </label>
         </div>
       </div>
-      
+
       <div className="flex gap-3">
         <Button variant="outline" onClick={onBack} className="flex-1">
           <ChevronLeft className="w-4 h-4 mr-2" />
@@ -462,7 +469,7 @@ function ChildSetupStep({ data, onUpdate, onNext, onBack }: any) {
       <p className="text-slate-600 dark:text-slate-400 mb-6">
         Crea el perfil de tu hijo para aplicar las reglas.
       </p>
-      
+
       <div className="space-y-4 mb-6">
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
@@ -471,15 +478,17 @@ function ChildSetupStep({ data, onUpdate, onNext, onBack }: any) {
           <input
             type="text"
             value={data.childProfile.name}
-            onChange={(e) => onUpdate({ 
-              ...data, 
-              childProfile: { ...data.childProfile, name: e.target.value } 
-            })}
+            onChange={(e) =>
+              onUpdate({
+                ...data,
+                childProfile: { ...data.childProfile, name: e.target.value },
+              })
+            }
             placeholder="Nombre de tu hijo"
             className="w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
           />
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
             Edad
@@ -487,26 +496,30 @@ function ChildSetupStep({ data, onUpdate, onNext, onBack }: any) {
           <input
             type="number"
             value={data.childProfile.age}
-            onChange={(e) => onUpdate({ 
-              ...data, 
-              childProfile: { ...data.childProfile, age: parseInt(e.target.value) } 
-            })}
+            onChange={(e) =>
+              onUpdate({
+                ...data,
+                childProfile: { ...data.childProfile, age: parseInt(e.target.value) },
+              })
+            }
             min="3"
             max="18"
             className="w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
           />
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
             Tipo de dispositivo
           </label>
           <select
             value={data.childProfile.deviceType}
-            onChange={(e) => onUpdate({ 
-              ...data, 
-              childProfile: { ...data.childProfile, deviceType: e.target.value } 
-            })}
+            onChange={(e) =>
+              onUpdate({
+                ...data,
+                childProfile: { ...data.childProfile, deviceType: e.target.value },
+              })
+            }
             className="w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
           >
             <option value="android">Android</option>
@@ -515,7 +528,7 @@ function ChildSetupStep({ data, onUpdate, onNext, onBack }: any) {
           </select>
         </div>
       </div>
-      
+
       <div className="flex gap-3">
         <Button variant="outline" onClick={onBack} className="flex-1">
           <ChevronLeft className="w-4 h-4 mr-2" />
@@ -535,23 +548,23 @@ function TutorialStep({ onNext, onBack }: any) {
     {
       icon: '📱',
       title: 'Monitorea en tiempo real',
-      description: 'Ve el tiempo de pantalla y actividad de tus hijos al instante.'
+      description: 'Ve el tiempo de pantalla y actividad de tus hijos al instante.',
     },
     {
       icon: '⏰',
       title: 'Establece límites',
-      description: 'Configura horarios, tiempos de uso y reglas por aplicación.'
+      description: 'Configura horarios, tiempos de uso y reglas por aplicación.',
     },
     {
       icon: '🔒',
       title: 'Control parental',
-      description: 'Pausa internet o bloquea aplicaciones cuando sea necesario.'
+      description: 'Pausa internet o bloquea aplicaciones cuando sea necesario.',
     },
     {
       icon: '📊',
       title: 'Analiza el uso',
-      description: 'Obtén reportes detallados sobre los hábitos digitales.'
-    }
+      description: 'Obtén reportes detallados sobre los hábitos digitales.',
+    },
   ];
 
   return (
@@ -562,17 +575,20 @@ function TutorialStep({ onNext, onBack }: any) {
       <p className="text-slate-600 dark:text-slate-400 mb-6">
         Conoce las principales funciones en menos de 1 minuto.
       </p>
-      
+
       <div className="grid grid-cols-2 gap-4 mb-6">
         {tutorialSteps.map((step, index) => (
-          <div key={index} className="p-4 border border-slate-200 dark:border-slate-700 rounded-lg text-center">
+          <div
+            key={index}
+            className="p-4 border border-slate-200 dark:border-slate-700 rounded-lg text-center"
+          >
             <div className="text-3xl mb-2">{step.icon}</div>
             <h3 className="font-medium text-slate-900 dark:text-white mb-1">{step.title}</h3>
             <p className="text-sm text-slate-600 dark:text-slate-400">{step.description}</p>
           </div>
         ))}
       </div>
-      
+
       <div className="flex gap-3">
         <Button variant="outline" onClick={onBack} className="flex-1">
           <ChevronLeft className="w-4 h-4 mr-2" />

@@ -38,9 +38,29 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
       title: 'Editor',
       icon: Type,
       settings: [
-        { id: 'fontSize', label: 'Font Size', type: 'range', min: 10, max: 20, value: fontSize, onChange: setFontSize },
-        { id: 'lineNumbers', label: 'Line Numbers', type: 'toggle', value: lineNumbers, onChange: setLineNumbers },
-        { id: 'minimap', label: 'Minimap', type: 'toggle', value: minimapEnabled, onChange: setMinimapEnabled },
+        {
+          id: 'fontSize',
+          label: 'Font Size',
+          type: 'range',
+          min: 10,
+          max: 20,
+          value: fontSize,
+          onChange: setFontSize,
+        },
+        {
+          id: 'lineNumbers',
+          label: 'Line Numbers',
+          type: 'toggle',
+          value: lineNumbers,
+          onChange: setLineNumbers,
+        },
+        {
+          id: 'minimap',
+          label: 'Minimap',
+          type: 'toggle',
+          value: minimapEnabled,
+          onChange: setMinimapEnabled,
+        },
       ],
     },
     {
@@ -48,7 +68,14 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
       title: 'Appearance',
       icon: Monitor,
       settings: [
-        { id: 'theme', label: 'Theme', type: 'select', options: ['dark', 'light', 'high-contrast'], value: theme, onChange: setTheme },
+        {
+          id: 'theme',
+          label: 'Theme',
+          type: 'select',
+          options: ['dark', 'light', 'high-contrast'],
+          value: theme,
+          onChange: setTheme,
+        },
       ],
     },
     {
@@ -56,7 +83,12 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
       title: 'Layout',
       icon: Layout,
       settings: [
-        { id: 'resetLayout', label: 'Reset Layout', type: 'button', action: () => alert('Layout reset - to be implemented') },
+        {
+          id: 'resetLayout',
+          label: 'Reset Layout',
+          type: 'button',
+          action: () => alert('Layout reset - to be implemented'),
+        },
       ],
     },
     {
@@ -64,7 +96,12 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
       title: 'Performance',
       icon: Zap,
       settings: [
-        { id: 'clearCache', label: 'Clear Cache', type: 'button', action: () => alert('Cache cleared - to be implemented') },
+        {
+          id: 'clearCache',
+          label: 'Clear Cache',
+          type: 'button',
+          action: () => alert('Cache cleared - to be implemented'),
+        },
       ],
     },
   ];
@@ -91,50 +128,66 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
         <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {settingsSections.map((section) => (
-              <div key={section.id} className="bg-slate-900/50 border border-slate-800 rounded-lg p-4">
+              <div
+                key={section.id}
+                className="bg-slate-900/50 border border-slate-800 rounded-lg p-4"
+              >
                 <div className="flex items-center gap-2 mb-3">
                   <section.icon size={16} className="text-slate-400" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">{section.title}</h3>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                    {section.title}
+                  </h3>
                 </div>
                 <div className="space-y-3">
                   {section.settings.map((setting) => (
                     <div key={setting.id} className="flex items-center justify-between">
                       <span className="text-xs text-slate-400">{setting.label}</span>
-                      {setting.type === 'range' && setting.min !== undefined && setting.max !== undefined && typeof setting.value === 'number' && setting.onChange && (
-                        <input
-                          type="range"
-                          min={setting.min}
-                          max={setting.max}
-                          value={setting.value}
-                          onChange={(e) => setting.onChange?.(Number(e.target.value))}
-                          className="w-24 accent-blue-500"
-                        />
-                      )}
-                      {setting.type === 'toggle' && typeof setting.value === 'boolean' && setting.onChange && (
-                        <button
-                          onClick={() => setting.onChange?.(!setting.value)}
-                          className={`w-10 h-5 rounded-full transition-colors ${
-                            setting.value ? 'bg-blue-600' : 'bg-slate-700'
-                          }`}
-                        >
-                          <div
-                            className={`w-4 h-4 rounded-full bg-white transition-transform ${
-                              setting.value ? 'translate-x-5' : 'translate-x-0.5'
-                            }`}
+                      {setting.type === 'range' &&
+                        setting.min !== undefined &&
+                        setting.max !== undefined &&
+                        typeof setting.value === 'number' &&
+                        setting.onChange && (
+                          <input
+                            type="range"
+                            min={setting.min}
+                            max={setting.max}
+                            value={setting.value}
+                            onChange={(e) => setting.onChange?.(Number(e.target.value))}
+                            className="w-24 accent-blue-500"
                           />
-                        </button>
-                      )}
-                      {setting.type === 'select' && setting.options && typeof setting.value === 'string' && setting.onChange && (
-                        <select
-                          value={setting.value}
-                          onChange={(e) => setting.onChange?.(e.target.value)}
-                          className="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-white outline-none focus:border-blue-500"
-                        >
-                          {setting.options.map((opt: string) => (
-                            <option key={opt} value={opt}>{opt}</option>
-                          ))}
-                        </select>
-                      )}
+                        )}
+                      {setting.type === 'toggle' &&
+                        typeof setting.value === 'boolean' &&
+                        setting.onChange && (
+                          <button
+                            onClick={() => setting.onChange?.(!setting.value)}
+                            className={`w-10 h-5 rounded-full transition-colors ${
+                              setting.value ? 'bg-blue-600' : 'bg-slate-700'
+                            }`}
+                          >
+                            <div
+                              className={`w-4 h-4 rounded-full bg-white transition-transform ${
+                                setting.value ? 'translate-x-5' : 'translate-x-0.5'
+                              }`}
+                            />
+                          </button>
+                        )}
+                      {setting.type === 'select' &&
+                        setting.options &&
+                        typeof setting.value === 'string' &&
+                        setting.onChange && (
+                          <select
+                            value={setting.value}
+                            onChange={(e) => setting.onChange?.(e.target.value)}
+                            className="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-white outline-none focus:border-blue-500"
+                          >
+                            {setting.options.map((opt: string) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       {setting.type === 'button' && setting.action && (
                         <button
                           onClick={() => setting.action?.()}

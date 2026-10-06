@@ -90,7 +90,10 @@ export function useUpsell() {
   };
 
   // Track user interaction with upsell
-  const trackInteraction = async (campaignId: string, action: 'shown' | 'dismissed' | 'clicked' | 'converted') => {
+  const trackInteraction = async (
+    campaignId: string,
+    action: 'shown' | 'dismissed' | 'clicked' | 'converted'
+  ) => {
     try {
       const token = localStorage.getItem('auth_token');
       await fetch('/api/upsell/interaction', {
@@ -114,7 +117,7 @@ export function useUpsell() {
     if (!currentCampaign) return;
 
     await trackInteraction(currentCampaign.id, 'clicked');
-    
+
     // Redirect to pricing or upgrade page
     window.location.href = `/pricing?campaign=${currentCampaign.id}`;
   };

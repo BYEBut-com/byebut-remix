@@ -1,6 +1,6 @@
 /**
  * useStorageModeSelector - Hook para selector de modo de almacenamiento
- * 
+ *
  * Implementa:
  * - Selector de storage mode (local, cloud, hybrid)
  * - Explicación de beneficios/desventajas
@@ -15,10 +15,10 @@ interface StorageModeSelectorResult {
   currentMode: 'local' | 'cloud' | 'hybrid';
   migrationProgress: number; // 0-100
   isMigrating: boolean;
-  
+
   // Información de modos
   modeInfo: StorageModeInfo;
-  
+
   // Acciones
   setStorageMode: (mode: 'local' | 'cloud' | 'hybrid') => Promise<void>;
   startMigration: (from: 'cloud' | 'hybrid', to: 'local') => Promise<void>;
@@ -95,7 +95,8 @@ const MODE_INFO: StorageModeInfo = {
   },
   hybrid: {
     name: 'Híbrido',
-    description: 'Datos críticos local, analytics en nube. Balance entre privacidad y conveniencia.',
+    description:
+      'Datos críticos local, analytics en nube. Balance entre privacidad y conveniencia.',
     benefits: [
       'Privacidad de datos sensibles',
       'Conveniencia de analytics en nube',
@@ -132,66 +133,72 @@ export function useStorageModeSelector(userId?: string): StorageModeSelectorResu
         setCurrentMode('local');
       }
     };
-    
+
     loadMode();
   }, []);
 
   // Cambiar modo de almacenamiento
-  const setStorageMode = useCallback(async (mode: 'local' | 'cloud' | 'hybrid') => {
-    try {
-      const response = await fetch('/api/storage/mode', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, user_id: userId }),
-      });
-      
-      if (response.ok) {
-        setCurrentMode(mode);
-      } else {
-        throw new Error('Storage mode was not accepted by the backend');
+  const setStorageMode = useCallback(
+    async (mode: 'local' | 'cloud' | 'hybrid') => {
+      try {
+        const response = await fetch('/api/storage/mode', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode, user_id: userId }),
+        });
+
+        if (response.ok) {
+          setCurrentMode(mode);
+        } else {
+          throw new Error('Storage mode was not accepted by the backend');
+        }
+      } catch (err) {
+        console.error('Storage mode change rejected:', err);
       }
-    } catch (err) {
-      console.error('Storage mode change rejected:', err);
-    }
-  }, [userId]);
+    },
+    [userId]
+  );
 
   // Iniciar migración cloud → local
-  const startMigration = useCallback(async (from: 'cloud' | 'hybrid', to: 'local') => {
-    setIsMigrating(true);
-    setMigrationProgress(0);
-    
-    try {
-      const response = await fetch('/api/storage/migrate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from,
-          to,
-          user_id: userId,
-        }),
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        
-        // Simular progreso de migración
-        const progressInterval = setInterval(() => {
-          setMigrationProgress(prev => {
-            if (prev >= 100) {
-              clearInterval(progressInterval);
-              return 100;
-            }
-            return prev + 10;
-          });
-        }, 500);
-        
-        setCurrentMode('local');
+  const startMigration = useCallback(
+    async (from: 'cloud' | 'hybrid', to: 'local') => {
+      setIsMigrating(true);
+      setMigrationProgress(0);
+
+      try {
+        const response = await fetch('/api/storage/migrate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from,
+            to,
+            user_id: userId,
+          }),
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+
+          // Simular progreso de migración
+          const progressInterval = setInterval(() => {
+            setMigrationProgress((prev) => {
+              if (prev >= 100) {
+                clearInterval(progressInterval);
+                return 100;
+              }
+              return prev + 10;
+            });
+          }, 500);
+
+          setCurrentMode('local');
+        }
+      } catch (err) {
+        console.error('Error starting migration:', err);
+        setIsMigrating(false);
       }
-    } catch (err) {
-      console.error('Error starting migration:', err);
-      setIsMigrating(false);
-    }
-  }, [userId]);
+    },
+    [userId]
+  );
 
   const cancelMigration = useCallback(() => {
     setIsMigrating(false);
@@ -202,7 +209,7 @@ export function useStorageModeSelector(userId?: string): StorageModeSelectorResu
   const getModeRecommendation = useCallback((): StorageModeRecommendation => {
     // En producción, esto analizaría el perfil del usuario
     // Por ahora, recomendación basada en heurísticas simples
-    
+
     if (userId?.includes('school') || userId?.includes('plan_ceibal')) {
       return {
         recommended: 'local',
@@ -210,7 +217,7 @@ export function useStorageModeSelector(userId?: string): StorageModeSelectorResu
         confidence: 0.95,
       };
     }
-    
+
     if (userId?.includes('enterprise') || userId?.includes('analytics')) {
       return {
         recommended: 'hybrid',
@@ -218,7 +225,7 @@ export function useStorageModeSelector(userId?: string): StorageModeSelectorResu
         confidence: 0.85,
       };
     }
-    
+
     return {
       recommended: 'cloud',
       reason: 'Perfil familiar estándar beneficia de conveniencia cloud',

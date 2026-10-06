@@ -18,14 +18,11 @@ export function GenerationComplete({ appId, onNewApp }: GenerationCompleteProps)
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-      const response = await fetch(
-        `${apiUrl}/api/v1/generator/apps/${appId}/download`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}`,
-          },
-        }
-      );
+      const response = await fetch(`${apiUrl}/api/v1/generator/apps/${appId}/download`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}`,
+        },
+      });
 
       if (!response.ok) throw new Error('Download failed');
 
@@ -59,9 +56,7 @@ export function GenerationComplete({ appId, onNewApp }: GenerationCompleteProps)
       <div className="text-6xl text-green-500 mb-6">🎉</div>
 
       <h2 className="text-3xl font-bold mb-2">Success!</h2>
-      <p className="text-gray-600 mb-8">
-        Your app has been generated and is ready to download.
-      </p>
+      <p className="text-gray-600 mb-8">Your app has been generated and is ready to download.</p>
 
       {error && (
         <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded text-sm">

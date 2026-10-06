@@ -19,14 +19,20 @@ test.describe('Enterprise Sales Funnel Flow', () => {
 
     // Navigate with Scale-Up plan
     await page.goto('/contact?type=enterprise&plan=enterprise-scaleup');
-    await expect(page.locator('select').filter({ hasText: /Scale-Up/ })).toHaveValue('enterprise-scaleup');
+    await expect(page.locator('select').filter({ hasText: /Scale-Up/ })).toHaveValue(
+      'enterprise-scaleup'
+    );
 
     // Navigate with Custom Enterprise plan
     await page.goto('/contact?type=enterprise&plan=enterprise-custom');
-    await expect(page.locator('select').filter({ hasText: /Corporativo/ })).toHaveValue('enterprise-custom');
+    await expect(page.locator('select').filter({ hasText: /Corporativo/ })).toHaveValue(
+      'enterprise-custom'
+    );
   });
 
-  test('should display friendly warning and fallback when plan query param is unrecognized', async ({ page }) => {
+  test('should display friendly warning and fallback when plan query param is unrecognized', async ({
+    page,
+  }) => {
     await page.goto('/contact?type=enterprise&plan=invalid-plan-xyz');
 
     // Warning alert is visible
@@ -37,7 +43,9 @@ test.describe('Enterprise Sales Funnel Flow', () => {
     await expect(select).toHaveValue('enterprise-custom');
   });
 
-  test('should open GlobalUniversalCheckoutModal with enterprise plan when clicking Pagar Licencia Online', async ({ page }) => {
+  test('should open GlobalUniversalCheckoutModal with enterprise plan when clicking Pagar Licencia Online', async ({
+    page,
+  }) => {
     await page.goto('/contact?type=enterprise');
 
     // Fast Action Banner button

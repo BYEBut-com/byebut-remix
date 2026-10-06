@@ -13,6 +13,9 @@
 use actix_web::{web, App, HttpServer, middleware, HttpRequest, HttpResponse};
 use actix_web::http::header;
 use actix_cors::Cors;
+use actix_governor::{Governor, GovernorConfigBuilder};
+use tokio::signal;
+use tracing::{info, error};
 use byebut_sidecar::agent_interface::{AgentCommandProcessor, ChatInterface, CodeInspector, SecuritySentry};
 use byebut_sidecar::init_logging;
 use byebut_sidecar::modules::auth::AuthEngine;
@@ -34,6 +37,7 @@ use byebut_sidecar::modules::tenant_router::TenantRouter;
 use byebut_sidecar::modules::imperial_intelligence_engine::ImperialIntelligenceEngine;
 use byebut_sidecar::modules::market_research_engine::MarketResearchEngine;
 use byebut_sidecar::modules::prediction_engine::PredictionEngine;
+use byebut_sidecar::modules::prediction_orchestrator::PredictionOrchestrator;
 use byebut_sidecar::modules::legal_compliance_engine::LegalComplianceEngine;
 use byebut_sidecar::modules::content_generation_engine::ContentGenerationEngine;
 use byebut_sidecar::modules::technology_fusion_engine::TechnologyFusionEngine;
@@ -49,10 +53,26 @@ use byebut_sidecar::autonomous::subagents::{
     CodeSearchAgent, WebSearchAgent, StackOverflowAgent, DocumentationAgent, GitHubAgent, ErrorPatternAgent,
     ReviewLocalStateAgent, ReviewSecondContractAgent,
     AutoDiscoveryAgent, DebtTrackerAgent,
+    AutomationDocumentationAgent, CodeQualityAgent, SecurityAgent, CICDPredictionAgent,
 };
 use byebut_sidecar::autonomous::full_stack_orchestrator::FullStackOrchestrator;
 use std::sync::Arc;
 use byebut_sidecar::data_aggregation::LicenseManager;
+use sqlx::postgres::PgPoolOptions;
+use sqlx::PgPool;
+use byebut_sidecar::modules::biological::BiologicalImmuneSystem;
+use byebut_sidecar::modules::code_generator::CodeGenerator;
+use byebut_sidecar::nervio_bridge::NervioBridge;
+use byebut_sidecar::nervio_swarm_interceptor::NervioSwarmInterceptor;
+use byebut_sidecar::code_evolution::CodeEvolutionEngine;
+use byebut_sidecar::api::v1::apps_5::Apps5Container;
+use byebut_sidecar::tick_scheduler::TickScheduler;
+use byebut_sidecar::modules::console_alert_system::ConsoleAlertSystem;
+use byebut_sidecar::modules::automation_config::AutomationConfig;
+use byebut_sidecar::autonomous::self_healing_orchestrator::SelfHealingOrchestrator;
+use byebut_sidecar::autonomous::continuous_learning::ContinuousLearning;
+use std::env;
+use std::sync::Mutex;
 
 // Constants
 #[allow(dead_code)]
@@ -61,25 +81,96 @@ const DEFAULT_HOST: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 8080;
 #[allow(dead_code)]
 const DEFAULT_WORKERS: usize = 4;
-use byebut_sidecar::llm_integration::{AdvancedLLMClient, LLMConfig, LLMProvider as LLMProviderLegacy};
-use byebut_sidecar::modules::biological::BiologicalImmuneSystem;
-use byebut_sidecar::modules::code_generator::CodeGenerator;
-// TEMPORALMENTE COMENTADO - PANIC EN initialize_superpowers
-// use byebut_sidecar::modules::extraordinary_orchestrator::ExtraordinaryOrchestrator;
-use byebut_sidecar::nervio_bridge::NervioBridge;
-use byebut_sidecar::nervio_swarm_interceptor::NervioSwarmInterceptor;
-use byebut_sidecar::code_evolution::CodeEvolutionEngine;
-use byebut_sidecar::api::v1::apps_5::Apps5Container;
-use byebut_sidecar::tick_scheduler::TickScheduler;
-use sqlx::postgres::PgPoolOptions;
-use std::env;
-use std::sync::Mutex;
 
 // Middleware para restringir endpoint a localhost solamente
 fn localhost_only(req: HttpRequest) -> bool {
     let conn_info = req.connection_info();
     let host = conn_info.host();
     host.starts_with("127.0.0.1") || host.starts_with("localhost") || host.starts_with("[::1]")
+}
+
+// ─── Helper Functions for Initialization ─────────────────────────────────────
+
+async fn init_database() -> (PgPool, String) {
+    let mut database_url = env::var("DATABASE_URL")
+        .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/byebut".to_string());
+
+    // sqlx only accepts disable, allow, prefer, require, verify-ca, verify-full
+    if database_url.contains("sslmode=no-verify") {
+        database_url = database_url.replace("sslmode=no-verify", "sslmode=require");
+    }
+
+    let pool = match PgPoolOptions::new()
+        .max_connections(10)
+        .connect(&database_url)
+        .await
+    {
+        Ok(pool) => {
+            tracing::info!("Connected to PostgreSQL database");
+            pool
+        }
+        Err(err) => {
+            tracing::warn!(
+                "PostgreSQL unavailable at startup ({}). Starting in degraded mode with lazy connection pool.",
+                err
+            );
+            PgPoolOptions::new()
+                .max_connections(10)
+                .connect_lazy(&database_url)
+                .unwrap_or_else(|lazy_err| {
+                    tracing::error!(
+                        "Lazy PostgreSQL pool could not initialize ({}). Falling back to a local development URL.",
+                        lazy_err
+                    );
+                    PgPoolOptions::new()
+                        .max_connections(10)
+                        .connect_lazy("postgres://postgres:postgres@localhost:5432/byebut")
+                        .expect("Failed to initialize any PostgreSQL pool for degraded startup")
+                })
+        }
+    };
+
+    (pool, database_url)
+}
+
+async fn init_llm_clients() -> Vec<Arc<byebut_sidecar::llm_integration::AdvancedLLMClient>> {
+    let mut llm_clients: Vec<Arc<byebut_sidecar::llm_integration::AdvancedLLMClient>> = Vec::new();
+
+    // Try Groq first (primary)
+    if let Ok(api_key) = env::var("GROQ_API_KEY") {
+        if !api_key.is_empty() && api_key != "gsk-your-groq-api-key-here" {
+            let config = byebut_sidecar::llm_integration::LLMConfig {
+                provider: byebut_sidecar::llm_integration::LLMProvider::Groq,
+                api_key,
+                model: "openai/gpt-oss-120b".to_string(),
+                base_url: None,
+                max_retries: 3,
+                timeout_seconds: 30,
+                rate_limit_rpm: 60,
+            };
+            tracing::info!("LLM client initialized with Groq (openai/gpt-oss-120b) - PRIMARY");
+            llm_clients.push(Arc::new(byebut_sidecar::llm_integration::AdvancedLLMClient::new(config)));
+        }
+    }
+
+    // Try OpenAI as fallback
+    if let Ok(api_key) = env::var("OPENAI_API_KEY") {
+        if !api_key.is_empty() && api_key != "sk-your-openai-api-key-here" {
+            let config = byebut_sidecar::llm_integration::LLMConfig {
+                provider: byebut_sidecar::llm_integration::LLMProvider::OpenAI,
+                api_key,
+                model: "gpt-4o-mini".to_string(),
+                base_url: None,
+                max_retries: 3,
+                timeout_seconds: 30,
+                rate_limit_rpm: 60,
+            };
+            tracing::info!("LLM client initialized with OpenAI (gpt-4o-mini) - FALLBACK");
+            llm_clients.push(Arc::new(byebut_sidecar::llm_integration::AdvancedLLMClient::new(config)));
+        }
+    }
+
+    llm_clients
 }
 
 #[actix_web::main]
@@ -135,46 +226,10 @@ async fn main() -> std::io::Result<()> {
     if cors_allowed_origins.is_empty() {
         tracing::warn!("No CORS origins are allowed; configure CORS_ALLOWED_ORIGINS explicitly when needed");
     }
-    
-    // ─── Database (PostgreSQL) ─────────────────────────────────────────
-    let mut database_url = env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/byebut".to_string());
-    
-    // sqlx only accepts disable, allow, prefer, require, verify-ca, verify-full
-    if database_url.contains("sslmode=no-verify") {
-        database_url = database_url.replace("sslmode=no-verify", "sslmode=require");
-    }
 
-    let db_pool = match PgPoolOptions::new()
-        .max_connections(10)
-        .connect(&database_url)
-        .await
-    {
-        Ok(pool) => {
-            tracing::info!("Connected to PostgreSQL database");
-            pool
-        }
-        Err(err) => {
-            tracing::warn!(
-                "PostgreSQL unavailable at startup ({}). Starting in degraded mode with lazy connection pool.",
-                err
-            );
-            PgPoolOptions::new()
-                .max_connections(10)
-                .connect_lazy(&database_url)
-                .unwrap_or_else(|lazy_err| {
-                    tracing::error!(
-                        "Lazy PostgreSQL pool could not initialize ({}). Falling back to a local development URL.",
-                        lazy_err
-                    );
-                    PgPoolOptions::new()
-                        .max_connections(10)
-                        .connect_lazy("postgres://postgres:postgres@localhost:5432/byebut")
-                        .expect("Failed to initialize any PostgreSQL pool for degraded startup")
-                })
-        }
-    };
-    
+    // ─── Database (PostgreSQL) ─────────────────────────────────────────
+    let (db_pool, database_url) = init_database().await;
+
     // ─── Auth Engine (JWT) ─────────────────────────────────────────────
     // SECURITY: JWT_SECRET must be set via environment variable.
     // Never use a hardcoded fallback in production.
@@ -188,41 +243,7 @@ async fn main() -> std::io::Result<()> {
     let system_bridge = Arc::new(SystemBridge::new());
 
     // Initialize LLM clients with fallback strategy
-    let mut llm_clients: Vec<Arc<AdvancedLLMClient>> = Vec::new();
-
-    // Try Groq first (primary)
-    if let Ok(api_key) = env::var("GROQ_API_KEY") {
-        if !api_key.is_empty() && api_key != "gsk-your-groq-api-key-here" {
-            let config = LLMConfig {
-                provider: LLMProviderLegacy::Groq,
-                api_key,
-                model: "openai/gpt-oss-120b".to_string(),
-                base_url: None,
-                max_retries: 3,
-                timeout_seconds: 30,
-                rate_limit_rpm: 60,
-            };
-            tracing::info!("LLM client initialized with Groq (openai/gpt-oss-120b) - PRIMARY");
-            llm_clients.push(Arc::new(AdvancedLLMClient::new(config)));
-        }
-    }
-
-    // Try OpenAI as fallback
-    if let Ok(api_key) = env::var("OPENAI_API_KEY") {
-        if !api_key.is_empty() && api_key != "sk-your-openai-api-key-here" {
-            let config = LLMConfig {
-                provider: LLMProviderLegacy::OpenAI,
-                api_key,
-                model: "gpt-4o-mini".to_string(),
-                base_url: None,
-                max_retries: 3,
-                timeout_seconds: 30,
-                rate_limit_rpm: 60,
-            };
-            tracing::info!("LLM client initialized with OpenAI (gpt-4o-mini) - FALLBACK");
-            llm_clients.push(Arc::new(AdvancedLLMClient::new(config)));
-        }
-    }
+    let llm_clients = init_llm_clients().await;
 
     // Use first available client (Groq preferred, then OpenAI)
     let llm_client = llm_clients.first().cloned();
@@ -233,31 +254,16 @@ async fn main() -> std::io::Result<()> {
 
     // Initialize Scrapping Engine for pattern collection from GitHub
     let scrapping_config = byebut_sidecar::modules::scrapping_engine::ScrappingConfig::default();
+    let sqlite_pool = Arc::new(sqlx::SqlitePool::connect_with(
+        sqlx::sqlite::SqliteConnectOptions::new()
+            .filename(":memory:")
+            .create_if_missing(true)
+    ).await.expect("Failed to create SQLite pool for scrapping"));
     let scrapping_engine = Arc::new(byebut_sidecar::modules::scrapping_engine::ScrappingEngine::new(
         scrapping_config,
-        Arc::new(sqlx::SqlitePool::connect_with(
-            sqlx::sqlite::SqliteConnectOptions::new()
-                .filename(":memory:")
-                .create_if_missing(true)
-        ).await.expect("Failed to create SQLite pool for scrapping"))
+        sqlite_pool.clone()
     ));
     tracing::info!("Scrapping Engine initialized for pattern collection");
-
-    // Initialize CodeGenerator for autonomous execution
-    let _code_generator = if let Some(llm) = llm_client.clone() {
-        tracing::info!("CodeGenerator initialized with LLM client (with fallback support)");
-        let code_gen = Arc::new(CodeGenerator::new(llm));
-        
-        // Load patterns from Scrapping Engine into CodeGenerator
-        let patterns = scrapping_engine.get_all_patterns().await;
-        code_gen.load_patterns_from_scrapping(patterns).await;
-        tracing::info!("Loaded language patterns from Scrapping Engine into CodeGenerator");
-        
-        Some(code_gen)
-    } else {
-        tracing::warn!("CodeGenerator not available (no LLM client)");
-        None
-    };
 
     let mut chat_interface = ChatInterface::new().with_system_bridge(system_bridge.clone());
     if let Some(llm) = llm_client.clone() {
@@ -307,6 +313,11 @@ async fn main() -> std::io::Result<()> {
         let patterns = scrapping_engine.get_all_patterns().await;
         code_gen.load_patterns_from_scrapping(patterns).await;
         tracing::info!("Loaded language patterns from Scrapping Engine into CodeGenerator");
+        
+        // Initialize global singleton for API access
+        if let Err(e) = byebut_sidecar::modules::code_generator::init_global_code_generator(code_gen.clone()) {
+            tracing::warn!("Failed to initialize global CodeGenerator: {}", e);
+        }
         
         Some(code_gen)
     } else {
@@ -460,6 +471,37 @@ async fn main() -> std::io::Result<()> {
     // Initialize Tick Scheduler (Unreal Engine Tick Groups Pattern)
     let tick_scheduler = Arc::new(TickScheduler::with_interval(100)); // 100ms frame interval
 
+    // Initialize Automation System (ConsoleAlertSystem + AutomationConfig)
+    let automation_config = Arc::new(AutomationConfig::default());
+    let console_alert_system = Arc::new(ConsoleAlertSystem::default());
+    
+    tracing::info!("[Automation] Console Alert System initialized with {} alert history", 
+        console_alert_system.get_statistics().total);
+    tracing::info!("[Automation] Automation Config loaded: CI/CD prediction={}, Quality scan={}, Security scan={}",
+        automation_config.cicd_prediction_enabled,
+        automation_config.quality_scan_interval_minutes,
+        automation_config.security_scan_interval_minutes
+    );
+
+    // Initialize Self-Healing Orchestrator
+    let _self_healing_orchestrator = Arc::new(std::sync::Mutex::new(
+        SelfHealingOrchestrator::new(
+            automation_config.auto_healing_max_retries,
+            automation_config.auto_healing_rollback_on_failure,
+        )
+    ));
+    
+    // Initialize Continuous Learning System
+    let _continuous_learning = Arc::new(std::sync::Mutex::new(
+        ContinuousLearning::new()
+    ));
+    
+    tracing::info!("[Automation] Self-Healing Orchestrator initialized (max retries: {}, rollback: {})",
+        automation_config.auto_healing_max_retries,
+        automation_config.auto_healing_rollback_on_failure
+    );
+    tracing::info!("[Automation] Continuous Learning System initialized");
+
     // Initialize Nervio-Swarm Interceptor (meta-coordinador, fire-and-forget)
     let nervio_swarm = Arc::new(NervioSwarmInterceptor::new(
         nervio_bridge.clone(),
@@ -493,6 +535,9 @@ async fn main() -> std::io::Result<()> {
     
     // Initialize Prediction Engine for optimization predictions with data
     let prediction_engine = Arc::new(PredictionEngine::new());
+
+    // Initialize Prediction Orchestrator for comprehensive predictions
+    let prediction_orchestrator = Arc::new(PredictionOrchestrator::new(None));
 
     // Shared operational agent that receives predictor output and builds the execution plan
     let autonomous_agent = Arc::new(Mutex::new(AutonomousAgent::new("ByeBut-Predictive-Executor")));
@@ -561,6 +606,9 @@ async fn main() -> std::io::Result<()> {
 
     // Register SwarmOrchestrator (Swarm group - 10ms budget, must complete)
     tick_scheduler.register_task(swarm_orchestrator.clone()).await;
+
+    // Register Automation Console Alert System (Automation group - 50ms budget, can defer)
+    tick_scheduler.register_task(console_alert_system.clone()).await;
 
     // Start Tick Scheduler loop
     let tick_scheduler_clone = tick_scheduler.clone();
@@ -693,7 +741,11 @@ async fn main() -> std::io::Result<()> {
     }
 
     // Connect Blind Relay to Swarm Orchestrator for zero-knowledge telemetry.
-    relay_state.lock().unwrap().set_swarm_orchestrator(swarm_orchestrator.clone());
+    if let Ok(mut relay) = relay_state.lock() {
+        relay.set_swarm_orchestrator(swarm_orchestrator.clone());
+    } else {
+        tracing::error!("Failed to acquire relay_state lock for swarm orchestrator");
+    }
     
     tracing::info!("Starting ByeBut Sidecar v{}", byebut_sidecar::VERSION);
     tracing::info!("Binding to {}", bind_address);
@@ -712,6 +764,10 @@ async fn main() -> std::io::Result<()> {
         5000,
         50,
     ));
+
+    // Clonar recursos para graceful shutdown (antes de mover al closure)
+    let db_pool_shutdown = db_pool.clone();
+    let tick_scheduler_shutdown = tick_scheduler.clone();
 
     // Initialize Biomimesis Simulator shared state
     let biomimesis_state = Arc::new(byebut_sidecar::api::biomimesis::BiomimesisAppState {
@@ -762,7 +818,7 @@ async fn main() -> std::io::Result<()> {
     };
 
     // Initialize Subagent Orchestrator with 4 concurrent workers (NEW: Unified Superpowers & Subagents)
-    let subagent_orchestrator = Arc::new(SubagentOrchestrator::new(4).await);
+    let subagent_orchestrator = Arc::new(SubagentOrchestrator::new(4));
 
     // Register Generator Subagents
     if let Some(llm) = llm_client.clone() {
@@ -805,6 +861,32 @@ async fn main() -> std::io::Result<()> {
     subagent_orchestrator.register_subagent(Box::new(AutoDiscoveryAgent)).await;
     subagent_orchestrator.register_subagent(Box::new(DebtTrackerAgent)).await;
 
+    // Register AUTOMATION Subagents (2026-10-06) - Zero-Touch Autonomous Development Loop
+    let doc_agent = AutomationDocumentationAgent::new(
+        ".".to_string(),
+        "docs".to_string(),
+    ).with_console_alert_system(console_alert_system.clone());
+    subagent_orchestrator.register_subagent(Box::new(doc_agent)).await;
+
+    let quality_agent = CodeQualityAgent::new(
+        automation_config.quality_min_score,
+        automation_config.quality_block_commit,
+    ).with_console_alert_system(console_alert_system.clone());
+    subagent_orchestrator.register_subagent(Box::new(quality_agent)).await;
+
+    let security_agent = SecurityAgent::new(
+        automation_config.security_block_on_critical,
+        automation_config.security_block_on_high,
+    ).with_console_alert_system(console_alert_system.clone());
+    subagent_orchestrator.register_subagent(Box::new(security_agent)).await;
+
+    let cicd_agent = CICDPredictionAgent::new(
+        automation_config.cicd_failure_threshold,
+    ).with_console_alert_system(console_alert_system.clone());
+    subagent_orchestrator.register_subagent(Box::new(cicd_agent)).await;
+
+    tracing::info!("[Automation] Registered 4 automation subagents: Documentation, Quality, Security, CI/CD Prediction");
+
     // Initialize Full Stack Orchestrator (2026-10-04)
     let full_stack_orchestrator = Arc::new(FullStackOrchestrator::new());
 
@@ -819,7 +901,7 @@ async fn main() -> std::io::Result<()> {
         orchestrator_worker.start().await;
     });
 
-    HttpServer::new(move || {
+    let _server = HttpServer::new(move || {
         let allowed_origins = cors_allowed_origins.clone();
         let cors = Cors::default()
             .allowed_origin_fn(move |origin, _| {
@@ -830,9 +912,17 @@ async fn main() -> std::io::Result<()> {
             .allowed_methods(["GET", "POST", "PUT", "PATCH", "DELETE"])
             .allowed_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
             .max_age(3600);
-        
+
+        // Rate limiting configuration (10 requests per second, burst of 30)
+        let governor_conf = GovernorConfigBuilder::default()
+            .seconds_per_request(1)
+            .burst_size(30)
+            .finish()
+            .expect("Failed to build rate limiter configuration");
+
         let app = App::new()
             .wrap(cors)
+            .wrap(Governor::new(&governor_conf))
             .wrap(middleware::Logger::default())
             .wrap(middleware::Compress::default())
             .app_data(web::Data::new(relay_state.clone()))
@@ -865,6 +955,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(imperial_intelligence.clone()))
             .app_data(web::Data::new(market_research.clone()))
             .app_data(web::Data::new(prediction_engine.clone()))
+            .app_data(web::Data::new(prediction_orchestrator.clone()))
             .app_data(web::Data::new(autonomous_agent.clone()))
             .app_data(web::Data::new(legal_compliance.clone()))
             .app_data(web::Data::new(content_generation.clone()))
@@ -1035,6 +1126,12 @@ async fn main() -> std::io::Result<()> {
                         web::scope("/v1")
                             .configure(api::esg_drp::configure_esg_drp_routes)
                     )
+                    // Generator Predictions API (2026-10-06)
+                    .service(
+                        web::scope("/api/v1/predictions")
+                            .app_data(web::Data::new(subagent_orchestrator.clone()))
+                            .configure(api::generator_predictions::configure_predictions_routes)
+                    )
                     // TODO: Configure autonomous development agent modules when they are stable
                     // .configure(byebut_sidecar::modules::web_browser::config)
                     // .configure(byebut_sidecar::modules::file_system::config)
@@ -1059,5 +1156,77 @@ async fn main() -> std::io::Result<()> {
     })
     .bind(bind_address)?
     .run()
-    .await
+    .await?;
+
+    // Iniciar graceful shutdown cuando el servidor termina
+    graceful_shutdown(db_pool_shutdown, sqlite_pool, tick_scheduler_shutdown).await;
+
+    Ok(())
+}
+
+/// Graceful shutdown handler - Maneja señales SIGTERM y SIGINT
+/// Espera a que las conexiones activas terminen antes de cerrar
+async fn graceful_shutdown(
+    db_pool: PgPool,
+    sqlite_pool: Arc<sqlx::SqlitePool>,
+    _tick_scheduler: Arc<TickScheduler>,
+) {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+
+        let mut sigterm = match signal(SignalKind::terminate()) {
+            Ok(s) => s,
+            Err(e) => {
+                error!("Failed to install SIGTERM handler: {}", e);
+                return;
+            }
+        };
+        let mut sigint = match signal(SignalKind::interrupt()) {
+            Ok(s) => s,
+            Err(e) => {
+                error!("Failed to install SIGINT handler: {}", e);
+                return;
+            }
+        };
+
+        tokio::select! {
+            _ = sigterm.recv() => {
+                info!("Received SIGTERM, initiating graceful shutdown");
+            }
+            _ = sigint.recv() => {
+                info!("Received SIGINT, initiating graceful shutdown");
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    {
+        let ctrl_c = signal::ctrl_c();
+        match ctrl_c.await {
+            Ok(_) => info!("Received Ctrl+C, initiating graceful shutdown"),
+            Err(e) => {
+                error!("Failed to install Ctrl+C handler: {}", e);
+                info!("Proceeding with shutdown anyway");
+            }
+        }
+    }
+
+    // Cleanup de recursos
+    info!("Starting resource cleanup");
+
+    // 1. Detener Tick Scheduler
+    info!("Stopping tick scheduler");
+    // tick_scheduler.stop().await; // TODO: Implementar método stop() en TickScheduler
+
+    // 2. Cerrar conexiones de base de datos
+    info!("Closing database connections");
+    db_pool.close().await;
+    sqlite_pool.close().await;
+
+    // 3. TODO: Detener background tasks (subagent_orchestrator, etc.)
+    // TODO: Cerrar conexiones WebSocket
+    // TODO: Guardar estado en caché
+
+    info!("Graceful shutdown completed");
 }

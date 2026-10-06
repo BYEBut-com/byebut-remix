@@ -1,21 +1,36 @@
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { ScrollReveal } from '@/components/ui/ScrollReveal';
 
 export function Problem() {
   const items = [
-    { icon: "📱", title: "Actividad de Apps", text: "Qué aplicaciones abren, con qué frecuencia y cuánto tiempo le dedican." },
-    { icon: "🌐", title: "Navegación e Historial", text: "Qué páginas web visitan, qué buscan en Google y videos que reproducen." },
-    { icon: "📍", title: "Ubicación en Tiempo Real", text: "Historial completo de GPS que rastrea cada uno de sus movimientos diarios." },
-    { icon: "💬", title: "Monitoreo Invasivo", text: "Capturas de pantalla silenciosas, lectura de chats y mensajes privados." },
+    {
+      icon: '📱',
+      title: 'Actividad de Apps',
+      text: 'Qué aplicaciones abren, con qué frecuencia y cuánto tiempo le dedican.',
+    },
+    {
+      icon: '🌐',
+      title: 'Navegación e Historial',
+      text: 'Qué páginas web visitan, qué buscan en Google y videos que reproducen.',
+    },
+    {
+      icon: '📍',
+      title: 'Ubicación en Tiempo Real',
+      text: 'Historial completo de GPS que rastrea cada uno de sus movimientos diarios.',
+    },
+    {
+      icon: '💬',
+      title: 'Monitoreo Invasivo',
+      text: 'Capturas de pantalla silenciosas, lectura de chats y mensajes privados.',
+    },
   ];
 
   return (
     <section id="problema" className="py-24 bg-slate-50 relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute top-1/2 left-[-10%] w-[350px] h-[350px] bg-red-500/5 rounded-full blur-[80px]" />
-      
+
       <div className="max-w-6xl mx-auto px-5 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
-          
           {/* Text & List Column */}
           <div className="lg:col-span-7">
             <ScrollReveal direction="left">
@@ -26,8 +41,9 @@ export function Problem() {
                 El peligro oculto del control parental invasivo
               </h2>
               <p className="text-lg text-slate-600 mb-8 leading-relaxed">
-                Las aplicaciones de control tradicionales recolectan e intentan descifrar{" "}
-                <strong className="text-slate-900 font-bold">absolutamente todo</strong> lo que hacen tus hijos, subiendo esa huella digital sensible a servidores en la nube:
+                Las aplicaciones de control tradicionales recolectan e intentan descifrar{' '}
+                <strong className="text-slate-900 font-bold">absolutamente todo</strong> lo que
+                hacen tus hijos, subiendo esa huella digital sensible a servidores en la nube:
               </p>
             </ScrollReveal>
 
@@ -37,7 +53,9 @@ export function Problem() {
                 <ScrollReveal key={title} direction="up" delay={i * 100} className="h-full">
                   <div className="bg-white p-5 rounded-xl border border-slate-100 hover:border-red-100 shadow-sm hover:shadow-md transition-all duration-300 h-full flex flex-col">
                     <div className="flex items-center gap-3 mb-3">
-                      <span className="text-2xl" aria-hidden="true">{icon}</span>
+                      <span className="text-2xl" aria-hidden="true">
+                        {icon}
+                      </span>
                       <h3 className="font-bold text-slate-800 text-base">{title}</h3>
                     </div>
                     <p className="text-slate-500 text-sm leading-relaxed">{text}</p>
@@ -50,7 +68,8 @@ export function Problem() {
               <div className="p-4 rounded-xl bg-red-50/50 border border-red-100/50 text-slate-700 text-sm flex items-start gap-3">
                 <span className="text-red-500 text-base font-bold">⚠️</span>
                 <span>
-                  <strong>Consecuencia:</strong> Crean una base de datos histórica de la infancia de tu hijo propensa a filtraciones de datos e invasión comercial de privacidad.
+                  <strong>Consecuencia:</strong> Crean una base de datos histórica de la infancia de
+                  tu hijo propensa a filtraciones de datos e invasión comercial de privacidad.
                 </span>
               </div>
             </ScrollReveal>
@@ -85,7 +104,14 @@ export function Problem() {
                   </defs>
 
                   {/* Danger Rays */}
-                  <g stroke="#EF4444" strokeWidth="1.5" strokeDasharray="3 3" opacity="0.4" className="animate-spin-slow origin-center" style={{ transformOrigin: "100px 100px" }}>
+                  <g
+                    stroke="#EF4444"
+                    strokeWidth="1.5"
+                    strokeDasharray="3 3"
+                    opacity="0.4"
+                    className="animate-spin-slow origin-center"
+                    style={{ transformOrigin: '100px 100px' }}
+                  >
                     <line x1="100" y1="100" x2="100" y2="10" />
                     <line x1="100" y1="100" x2="190" y2="100" />
                     <line x1="100" y1="100" x2="100" y2="190" />
@@ -103,9 +129,27 @@ export function Problem() {
                   />
 
                   {/* Vulnerable Data Stream lines entering the cloud */}
-                  <path d="M70 160 L90 135" stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
-                  <path d="M100 165 L100 135" stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
-                  <path d="M130 160 L110 135" stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
+                  <path
+                    d="M70 160 L90 135"
+                    stroke="#EF4444"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    opacity="0.8"
+                  />
+                  <path
+                    d="M100 165 L100 135"
+                    stroke="#EF4444"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    opacity="0.8"
+                  />
+                  <path
+                    d="M130 160 L110 135"
+                    stroke="#EF4444"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    opacity="0.8"
+                  />
 
                   {/* Floating Warning dots */}
                   <circle cx="55" cy="70" r="3" fill="#EF4444" opacity="0.7" />
@@ -120,14 +164,16 @@ export function Problem() {
                   </g>
                 </svg>
 
-                <h4 className="font-extrabold text-slate-800 text-lg mb-2">Servidores Centralizados</h4>
+                <h4 className="font-extrabold text-slate-800 text-lg mb-2">
+                  Servidores Centralizados
+                </h4>
                 <p className="text-slate-500 text-xs leading-relaxed">
-                  Tus datos privados vulnerables a hackeos, filtraciones y venta de perfiles publicitarios.
+                  Tus datos privados vulnerables a hackeos, filtraciones y venta de perfiles
+                  publicitarios.
                 </p>
               </div>
             </ScrollReveal>
           </div>
-
         </div>
       </div>
     </section>

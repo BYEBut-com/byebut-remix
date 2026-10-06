@@ -37,18 +37,12 @@ interface MintResult {
 export function useMintNFT(): MintResult {
   const { chainId } = useAccount();
 
-  const contractAddress = CARBON_NFT_ADDRESS[chainId ?? polygonAmoy.id]
-    ?? CARBON_NFT_ADDRESS[polygonAmoy.id];
+  const contractAddress =
+    CARBON_NFT_ADDRESS[chainId ?? polygonAmoy.id] ?? CARBON_NFT_ADDRESS[polygonAmoy.id];
 
   const deployed = isContractDeployed(contractAddress);
 
-  const {
-    writeContract,
-    data: txHash,
-    isPending,
-    isError,
-    error,
-  } = useWriteContract();
+  const { writeContract, data: txHash, isPending, isError, error } = useWriteContract();
 
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
     hash: txHash,

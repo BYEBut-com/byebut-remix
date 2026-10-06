@@ -39,7 +39,7 @@ router.get(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const atRiskSubscriptions = await getAtRiskSubscriptions();
-    
+
     // Enrich with user data
     const enrichedSubscriptions = await Promise.all(
       atRiskSubscriptions.map(async (sub) => {
@@ -102,7 +102,7 @@ router.get(
     }
 
     const dunningState = await getDunningState(subscriptionIdStr);
-    
+
     if (!dunningState) {
       res.status(404).json({
         success: false,
@@ -155,7 +155,7 @@ router.post(
     const adminId = req.user?.id || 'system';
 
     const result = await manualRetrySubscription(subscriptionIdStr, adminId);
-    
+
     if (result.success) {
       res.json({
         success: true,
@@ -191,7 +191,7 @@ router.post(
     const adminId = req.user?.id || 'system';
 
     const result = await cancelDunningProcess(subscriptionIdStr, reason, adminId);
-    
+
     if (result.success) {
       res.json({
         success: true,
@@ -218,7 +218,7 @@ router.post(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const result = await processScheduledRetries();
-    
+
     res.json({
       success: true,
       data: result,
@@ -239,7 +239,7 @@ router.get(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const config = getDunningConfig();
-    
+
     res.json({
       success: true,
       data: config,
@@ -260,20 +260,23 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const atRiskSubscriptions = await getAtRiskSubscriptions();
     const dueForRetry = await getSubscriptionsDueForRetry();
-    
+
     // Calculate metrics
     const totalAtRisk = atRiskSubscriptions.length;
     const totalDueForRetry = dueForRetry.length;
-    
+
     // Group by status
-    const byStatus = atRiskSubscriptions.reduce((acc, sub) => {
-      acc[sub.status] = (acc[sub.status] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
-    
+    const byStatus = atRiskSubscriptions.reduce(
+      (acc, sub) => {
+        acc[sub.status] = (acc[sub.status] || 0) + 1;
+        return acc;
+      },
+      {} as Record<string, number>
+    );
+
     // Calculate recovery rate (this would need historical data)
     // For now, we'll return current state metrics
-    
+
     res.json({
       success: true,
       data: {
@@ -281,9 +284,9 @@ router.get(
         totalDueForRetry,
         byStatus,
         retryScheduleDistribution: {
-          '1_day': atRiskSubscriptions.filter(s => s.failedPaymentCount === 1).length,
-          '3_days': atRiskSubscriptions.filter(s => s.failedPaymentCount === 2).length,
-          '7_days': atRiskSubscriptions.filter(s => s.failedPaymentCount === 3).length,
+          '1_day': atRiskSubscriptions.filter((s) => s.failedPaymentCount === 1).length,
+          '3_days': atRiskSubscriptions.filter((s) => s.failedPaymentCount === 2).length,
+          '7_days': atRiskSubscriptions.filter((s) => s.failedPaymentCount === 3).length,
         },
       },
     });
@@ -302,7 +305,7 @@ router.get(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { subscriptionId } = req.params;
-    
+
     // Get subscription details first
     const { data: subscription, error: subError } = await supabaseAdmin
       .from('subscriptions')
@@ -321,7 +324,7 @@ router.get(
     // Get payment records (you would need to create a payments table)
     // For now, we'll return the subscription info
     // In production, you would query a payments table
-    
+
     res.json({
       success: true,
       data: {

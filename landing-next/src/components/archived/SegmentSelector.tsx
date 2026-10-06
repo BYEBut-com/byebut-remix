@@ -15,8 +15,8 @@ const segments = [
       'Engineering productivity focus',
       'ESG compliance for funding',
       'Energy cost optimization',
-      'Developer-first approach'
-    ]
+      'Developer-first approach',
+    ],
   },
   {
     id: 'families',
@@ -29,8 +29,8 @@ const segments = [
       'Academic performance support',
       'Family harmony & peace of mind',
       'Sleep optimization',
-      'Parent-friendly controls'
-    ]
+      'Parent-friendly controls',
+    ],
   },
   {
     id: 'schools',
@@ -43,9 +43,9 @@ const segments = [
       'Teacher empowerment',
       'Student safety & compliance',
       'Parent partnership portal',
-      'Grant-ready reporting'
-    ]
-  }
+      'Grant-ready reporting',
+    ],
+  },
 ];
 
 export function SegmentSelector() {
@@ -55,12 +55,10 @@ export function SegmentSelector() {
     <section className="py-20 bg-gradient-to-b from-gray-50 to-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <h2 className="text-4xl font-bold text-gray-900 mb-4">
-            Choose Your Segment
-          </h2>
+          <h2 className="text-4xl font-bold text-gray-900 mb-4">Choose Your Segment</h2>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            ByeBut is designed for different needs. Select the segment that best describes you
-            to see tailored features, pricing, and solutions.
+            ByeBut is designed for different needs. Select the segment that best describes you to
+            see tailored features, pricing, and solutions.
           </p>
         </div>
 
@@ -115,7 +113,7 @@ export function SegmentSelector() {
                         className="w-5 h-5 text-indigo-600 group-hover:translate-x-2 transition-transform"
                         fill="none"
                         stroke="currentColor"
-                          viewBox="0 0 24 24"
+                        viewBox="0 0 24 24"
                       >
                         <path
                           strokeLinecap="round"

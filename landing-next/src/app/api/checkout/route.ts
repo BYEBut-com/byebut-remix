@@ -10,23 +10,18 @@ const SUPPORTED_BILLING_CYCLES = new Set(['monthly', 'annual']);
 /**
  * POST /api/checkout
  * Creates Mercado Pago checkout preference for authenticated users or corporate guests.
- * 
+ *
  * Returns: { checkout_url, preference_id, external_reference }
  */
 export async function POST(request: NextRequest) {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseAnonKey =
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
     // Read payload body early
     const body = await request.json().catch(() => ({}));
-    const {
-      billingCycle,
-      currency = 'USD',
-      planId,
-    } = body;
+    const { billingCycle, currency = 'USD', planId } = body;
 
     if (planId !== FAMILY_PREMIUM_PLAN_ID) {
       return NextResponse.json(
@@ -34,7 +29,7 @@ export async function POST(request: NextRequest) {
           error: 'CHECKOUT_NOT_AVAILABLE',
           message: 'Solo el plan Premium Familiar puede iniciar checkout.',
         },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -44,7 +39,7 @@ export async function POST(request: NextRequest) {
           error: 'INVALID_BILLING_CYCLE',
           message: 'billingCycle debe ser monthly o annual.',
         },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -55,12 +50,12 @@ export async function POST(request: NextRequest) {
     if (!accessToken) {
       const cookieHeader = request.headers.get('cookie');
       if (cookieHeader) {
-        const cookies = cookieHeader.split(';').map(c => c.trim());
-        const byebutCookie = cookies.find(c => c.startsWith('byebut_session='));
+        const cookies = cookieHeader.split(';').map((c) => c.trim());
+        const byebutCookie = cookies.find((c) => c.startsWith('byebut_session='));
         if (byebutCookie) {
           accessToken = byebutCookie.split('=')[1];
         } else {
-          const sbCookie = cookies.find(c => c.startsWith('sb-') && c.includes('-auth-token'));
+          const sbCookie = cookies.find((c) => c.startsWith('sb-') && c.includes('-auth-token'));
           if (sbCookie) {
             try {
               const parsed = JSON.parse(decodeURIComponent(sbCookie.split('=')[1]));
@@ -78,7 +73,10 @@ export async function POST(request: NextRequest) {
 
     if (accessToken && supabaseUrl && supabaseAnonKey) {
       const supabase = createClient(supabaseUrl, supabaseAnonKey);
-      const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken);
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser(accessToken);
       if (!authError && user?.email) {
         userEmail = user.email;
         userId = user.id;
@@ -99,7 +97,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate unique external reference for idempotency
-    const prefix = userId ? `BB-FAM-${userId.slice(0, 8)}` : `BB-FAM-${Date.now().toString().slice(-8)}`;
+    const prefix = userId
+      ? `BB-FAM-${userId.slice(0, 8)}`
+      : `BB-FAM-${Date.now().toString().slice(-8)}`;
     const externalReference = `${prefix}-${Date.now().toString().slice(-6)}`;
 
     // 3. Create only the supported recurring family subscription. The backend
@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
+        ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
       },
       body: JSON.stringify({
         planId,
@@ -142,16 +142,19 @@ export async function POST(request: NextRequest) {
     }
 
     const data = await backendResponse.json();
-    const checkoutUrl = data.order?.init_point || data.order?.initPoint || data.plan?.initPoint || data.plan?.init_point || data.checkout_url || data.initPoint;
+    const checkoutUrl =
+      data.order?.init_point ||
+      data.order?.initPoint ||
+      data.plan?.initPoint ||
+      data.plan?.init_point ||
+      data.checkout_url ||
+      data.initPoint;
     const preferenceId = data.order?.id || data.plan?.id || data.preference_id;
 
     if (!checkoutUrl) {
       recordCheckoutIntent('failure', 'mercadopago');
       console.error('[Checkout] Invalid backend response:', data);
-      return NextResponse.json(
-        { error: 'Invalid response from payment service' },
-        { status: 500 }
-      );
+      return NextResponse.json({ error: 'Invalid response from payment service' }, { status: 500 });
     }
 
     recordCheckoutIntent('success', 'mercadopago');
@@ -161,16 +164,12 @@ export async function POST(request: NextRequest) {
       preference_id: preferenceId,
       external_reference: externalReference,
     });
-
   } catch (error) {
     recordCheckoutIntent('failure', 'mercadopago');
     console.error('[Checkout] Unexpected error:', error);
-    
+
     if (error instanceof Error && error.name === 'AbortError') {
-      return NextResponse.json(
-        { error: 'Request timeout - Please try again' },
-        { status: 504 }
-      );
+      return NextResponse.json({ error: 'Request timeout - Please try again' }, { status: 504 });
     }
 
     return NextResponse.json(

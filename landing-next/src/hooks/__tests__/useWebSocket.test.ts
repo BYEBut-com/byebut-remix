@@ -123,10 +123,7 @@ describe('useWebSocket Hook - Exponential Backoff Calculation', () => {
     let previousBackoff = 0;
 
     for (let attempt = 0; attempt <= 20; attempt++) {
-      const backoff = Math.min(
-        baseInterval * Math.pow(2, attempt),
-        maxInterval
-      );
+      const backoff = Math.min(baseInterval * Math.pow(2, attempt), maxInterval);
 
       // Backoff should never decrease
       expect(backoff).toBeGreaterThanOrEqual(previousBackoff);
@@ -168,16 +165,16 @@ describe('useWebSocket Hook - Reconnection Configuration', () => {
     const maxAttempts = 10;
 
     const expectedSequence = [
-      1000,   // Attempt 0: 1s
-      2000,   // Attempt 1: 2s
-      4000,   // Attempt 2: 4s
-      8000,   // Attempt 3: 8s
-      16000,  // Attempt 4: 16s
-      30000,  // Attempt 5: 30s (capped)
-      30000,  // Attempt 6: 30s (capped)
-      30000,  // Attempt 7: 30s (capped)
-      30000,  // Attempt 8: 30s (capped)
-      30000,  // Attempt 9: 30s (capped)
+      1000, // Attempt 0: 1s
+      2000, // Attempt 1: 2s
+      4000, // Attempt 2: 4s
+      8000, // Attempt 3: 8s
+      16000, // Attempt 4: 16s
+      30000, // Attempt 5: 30s (capped)
+      30000, // Attempt 6: 30s (capped)
+      30000, // Attempt 7: 30s (capped)
+      30000, // Attempt 8: 30s (capped)
+      30000, // Attempt 9: 30s (capped)
     ];
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -221,11 +218,7 @@ describe('useWebSocket Hook - Message Format', () => {
   });
 
   it('should support all backend event types', () => {
-    const eventTypes = [
-      'metrics_update',
-      'burnout_alert',
-      'esg_update',
-    ];
+    const eventTypes = ['metrics_update', 'burnout_alert', 'esg_update'];
 
     eventTypes.forEach((type) => {
       const message: WebSocketMessage = {
@@ -299,18 +292,14 @@ describe('useWebSocket Hook - URL Construction', () => {
     expect(encoded).not.toContain('?');
     expect(encoded).not.toContain('&');
     expect(encoded).not.toContain('#');
-    
+
     // Verify encoding happened
     expect(encoded).toContain('%40'); // @ -> %40
     expect(encoded).toContain('%2F'); // / -> %2F
   });
 
   it('should validate WebSocket URL format', () => {
-    const urls = [
-      'ws://localhost:8082',
-      'wss://api.example.com:8082',
-      'ws://192.168.1.1:8082',
-    ];
+    const urls = ['ws://localhost:8082', 'wss://api.example.com:8082', 'ws://192.168.1.1:8082'];
 
     urls.forEach((url) => {
       expect(url).toMatch(/^wss?:\/\//);

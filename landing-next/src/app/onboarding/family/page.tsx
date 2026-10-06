@@ -31,7 +31,7 @@ export default function FamilyOnboardingWizard() {
 
   const validateStep = (step: Step): boolean => {
     setError(null);
-    
+
     switch (step) {
       case 'welcome':
         if (!onboardingData.priority) {
@@ -64,7 +64,7 @@ export default function FamilyOnboardingWizard() {
 
   const handleNext = () => {
     if (!validateStep(currentStep)) return;
-    
+
     if (currentStepIndex < steps.length - 1) {
       setCurrentStep(steps[currentStepIndex + 1]);
     }
@@ -80,10 +80,10 @@ export default function FamilyOnboardingWizard() {
   const handleComplete = async () => {
     setError(null);
     setIsLoading(true);
-    
+
     try {
       // Save onboarding data and trigger trial activation
-      await new Promise(resolve => setTimeout(resolve, 1000)); // API call
+      await new Promise((resolve) => setTimeout(resolve, 1000)); // API call
       router.push('/dashboard/family');
     } catch (err) {
       setError('Hubo un error al guardar la configuración. Por favor intenta nuevamente.');
@@ -96,12 +96,18 @@ export default function FamilyOnboardingWizard() {
       <div className="max-w-4xl mx-auto">
         {/* Progress Steps */}
         <div className="mb-8">
-          <div className="flex items-center justify-between" role="navigation" aria-label="Progreso del onboarding">
+          <div
+            className="flex items-center justify-between"
+            role="navigation"
+            aria-label="Progreso del onboarding"
+          >
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
-                <div 
+                <div
                   className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                    index <= currentStepIndex ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-600'
+                    index <= currentStepIndex
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-gray-200 text-gray-600'
                   }`}
                   aria-current={index === currentStepIndex ? 'step' : undefined}
                 >
@@ -112,9 +118,12 @@ export default function FamilyOnboardingWizard() {
                   )}
                 </div>
                 {index < steps.length - 1 && (
-                  <div className={`w-16 h-1 mx-2 ${
-                    index < currentStepIndex ? 'bg-indigo-600' : 'bg-gray-200'
-                  }`} aria-hidden="true" />
+                  <div
+                    className={`w-16 h-1 mx-2 ${
+                      index < currentStepIndex ? 'bg-indigo-600' : 'bg-gray-200'
+                    }`}
+                    aria-hidden="true"
+                  />
                 )}
               </div>
             ))}
@@ -125,8 +134,19 @@ export default function FamilyOnboardingWizard() {
         {error && (
           <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4" role="alert">
             <div className="flex items-start">
-              <svg className="w-6 h-6 text-red-600 mr-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <svg
+                className="w-6 h-6 text-red-600 mr-3 mt-0.5 flex-shrink-0"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
               <div className="text-sm text-red-800">
                 <span className="font-semibold">Error:</span> {error}
@@ -141,13 +161,28 @@ export default function FamilyOnboardingWizard() {
             <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
           )}
           {currentStep === 'devices' && (
-            <DevicesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <DevicesStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'rules' && (
-            <RulesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <RulesStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'features' && (
-            <FeaturesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <FeaturesStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
           {currentStep === 'complete' && (
             <CompleteStep data={onboardingData} onComplete={handleComplete} isLoading={isLoading} />
@@ -158,12 +193,10 @@ export default function FamilyOnboardingWizard() {
   );
 }
 
-function WelcomeStep({ data, setData, onNext }: { data: any, setData: any, onNext: () => void }) {
+function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNext: () => void }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Protege a tu familia digitalmente
-      </h1>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Protege a tu familia digitalmente</h1>
       <p className="text-lg text-gray-600 mb-8">
         Configura ByeBut para controlar el tiempo de pantalla, filtrar contenido y ahorrar energía.
       </p>
@@ -205,7 +238,17 @@ function WelcomeStep({ data, setData, onNext }: { data: any, setData: any, onNex
   );
 }
 
-function DevicesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function DevicesStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
   const [newDevice, setNewDevice] = useState('');
 
   const addDevice = () => {
@@ -221,9 +264,7 @@ function DevicesStep({ data, setData, onNext, onBack }: { data: any, setData: an
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Registra tus dispositivos
-      </h1>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Registra tus dispositivos</h1>
       <p className="text-lg text-gray-600 mb-8">
         Agrega las TVs, laptops y phones que quieres controlar.
       </p>
@@ -247,7 +288,10 @@ function DevicesStep({ data, setData, onNext, onBack }: { data: any, setData: an
 
         <div className="space-y-2">
           {data.devices.map((device: string, index: number) => (
-            <div key={index} className="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
+            <div
+              key={index}
+              className="flex items-center justify-between bg-gray-50 p-3 rounded-lg"
+            >
               <span className="text-gray-900">{device}</span>
               <button
                 onClick={() => removeDevice(index)}
@@ -278,12 +322,20 @@ function DevicesStep({ data, setData, onNext, onBack }: { data: any, setData: an
   );
 }
 
-function RulesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function RulesStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Configura las reglas
-      </h1>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura las reglas</h1>
       <p className="text-lg text-gray-600 mb-8">
         Define horarios, límites de tiempo y filtrado de contenido.
       </p>
@@ -296,7 +348,9 @@ function RulesStep({ data, setData, onNext, onBack }: { data: any, setData: any,
           <input
             type="time"
             value={data.rules.curfewTime}
-            onChange={(e) => setData({ ...data, rules: { ...data.rules, curfewTime: e.target.value } })}
+            onChange={(e) =>
+              setData({ ...data, rules: { ...data.rules, curfewTime: e.target.value } })
+            }
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
@@ -308,7 +362,12 @@ function RulesStep({ data, setData, onNext, onBack }: { data: any, setData: any,
           <input
             type="number"
             value={data.rules.screenTimeLimit}
-            onChange={(e) => setData({ ...data, rules: { ...data.rules, screenTimeLimit: parseInt(e.target.value) } })}
+            onChange={(e) =>
+              setData({
+                ...data,
+                rules: { ...data.rules, screenTimeLimit: parseInt(e.target.value) },
+              })
+            }
             min="1"
             max="12"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
@@ -321,7 +380,9 @@ function RulesStep({ data, setData, onNext, onBack }: { data: any, setData: any,
           </label>
           <select
             value={data.rules.contentFilter}
-            onChange={(e) => setData({ ...data, rules: { ...data.rules, contentFilter: e.target.value } })}
+            onChange={(e) =>
+              setData({ ...data, rules: { ...data.rules, contentFilter: e.target.value } })
+            }
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           >
             <option value="basic">Básico (bloqueo por categoría)</option>
@@ -348,12 +409,20 @@ function RulesStep({ data, setData, onNext, onBack }: { data: any, setData: any,
   );
 }
 
-function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function FeaturesStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
-        Habilita features adicionales
-      </h1>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita features adicionales</h1>
       <p className="text-lg text-gray-600 mb-8">
         Activa tracking de energía, huella de carbono y reportes.
       </p>
@@ -361,23 +430,41 @@ function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: a
       <div className="space-y-4">
         {[
           { key: 'energyTracking', label: 'Energy Tracking', desc: 'Ahorra 30-40% en energía' },
-          { key: 'carbonFootprint', label: 'Carbon Footprint', desc: 'Certificado de carbon neutrality' },
-          { key: 'weeklyReports', label: 'Weekly Reports', desc: 'Reportes semanales de wellbeing' },
+          {
+            key: 'carbonFootprint',
+            label: 'Carbon Footprint',
+            desc: 'Certificado de carbon neutrality',
+          },
+          {
+            key: 'weeklyReports',
+            label: 'Weekly Reports',
+            desc: 'Reportes semanales de wellbeing',
+          },
         ].map((feature) => (
-          <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+          <div
+            key={feature.key}
+            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+          >
             <div>
               <div className="font-semibold text-gray-900">{feature.label}</div>
               <div className="text-sm text-gray-600">{feature.desc}</div>
             </div>
             <button
-              onClick={() => setData({ ...data, features: { ...data.features, [feature.key]: !data.features[feature.key] } })}
+              onClick={() =>
+                setData({
+                  ...data,
+                  features: { ...data.features, [feature.key]: !data.features[feature.key] },
+                })
+              }
               className={`w-12 h-6 rounded-full transition-colors ${
                 data.features[feature.key] ? 'bg-indigo-600' : 'bg-gray-300'
               }`}
             >
-              <div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
-                data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'
-              }`} />
+              <div
+                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                  data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
             </button>
           </div>
         ))}
@@ -401,16 +488,22 @@ function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: a
   );
 }
 
-function CompleteStep({ data, onComplete, isLoading }: { data: any, onComplete: () => void, isLoading: boolean }) {
+function CompleteStep({
+  data,
+  onComplete,
+  isLoading,
+}: {
+  data: any;
+  onComplete: () => void;
+  isLoading: boolean;
+}) {
   return (
     <div>
       <div className="text-center mb-8">
         <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <Check className="w-10 h-10 text-green-600" />
         </div>
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">
-          ¡Configuración Completada!
-        </h1>
+        <h1 className="text-3xl font-bold text-gray-900 mb-4">¡Configuración Completada!</h1>
         <p className="text-lg text-gray-600">
           Tu familia está protegida. Ya puedes comenzar a usar ByeBut.
         </p>
@@ -444,12 +537,22 @@ function CompleteStep({ data, onComplete, isLoading }: { data: any, onComplete: 
 
       <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-8">
         <div className="flex items-start">
-          <svg className="w-6 h-6 text-green-600 mr-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <svg
+            className="w-6 h-6 text-green-600 mr-3 mt-0.5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
           </svg>
           <div className="text-sm text-green-800">
-            <strong>Trial activado:</strong> Tienes 7 días gratis de ByeBut Premium.
-            Después de 7 días, tu suscripción se convertirá automáticamente a Basic ($6.99/mes).
+            <strong>Trial activado:</strong> Tienes 7 días gratis de ByeBut Premium. Después de 7
+            días, tu suscripción se convertirá automáticamente a Basic ($6.99/mes).
           </div>
         </div>
       </div>
@@ -462,9 +565,26 @@ function CompleteStep({ data, onComplete, isLoading }: { data: any, onComplete: 
       >
         {isLoading ? (
           <>
-            <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            <svg
+              className="animate-spin h-5 w-5 text-white"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+              ></circle>
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              ></path>
             </svg>
             Guardando configuración...
           </>

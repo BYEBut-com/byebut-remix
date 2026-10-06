@@ -435,7 +435,7 @@ describe('useSimulatorAPI', () => {
           title: 'Test Challenge',
           description: 'Test description',
         });
-        
+
         expect(challenge).toEqual(mockChallenge);
       });
 

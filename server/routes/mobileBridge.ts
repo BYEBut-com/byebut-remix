@@ -1,6 +1,6 @@
 /**
  * ByeBut Backend - Mobile Bridge & Carbon Hashrate Routes
- * 
+ *
  * Simulated endpoints for mobile telemetry ingestion and Proof of Disconnection (PoD) yield.
  * Helps kids, parents, and adults monitor mobile screen time and earn carbon credits.
  */
@@ -19,8 +19,8 @@ router.use(requireAuth);
 /**
  * CONSTANTS FOR CONVERSION
  */
-const CARBON_INTENSITY = 0.450; // kg CO2 per kWh (global average)
-const MOBILE_POWER_KW = 0.005;  // Average power consumption of a smartphone active screen (5W = 0.005 kW)
+const CARBON_INTENSITY = 0.45; // kg CO2 per kWh (global average)
+const MOBILE_POWER_KW = 0.005; // Average power consumption of a smartphone active screen (5W = 0.005 kW)
 const SHIELDED_HOURS_BASELINE = 8.0; // Standard daily mobile screen time baseline for calculation
 
 /**
@@ -33,7 +33,11 @@ router.post(
     const { screen_time_hours, device_name, date } = req.body || {};
     const userId = req.user!.id;
 
-    if (screen_time_hours === undefined || typeof screen_time_hours !== 'number' || screen_time_hours < 0) {
+    if (
+      screen_time_hours === undefined ||
+      typeof screen_time_hours !== 'number' ||
+      screen_time_hours < 0
+    ) {
       res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid screen time hours' });
       return;
     }
@@ -46,7 +50,9 @@ router.post(
       .single();
 
     if (orgError || !org) {
-      res.status(404).json({ error: 'NOT_FOUND', message: 'Organization not found. Setup organization first.' });
+      res
+        .status(404)
+        .json({ error: 'NOT_FOUND', message: 'Organization not found. Setup organization first.' });
       return;
     }
 
@@ -104,7 +110,7 @@ router.post(
         })
         .select()
         .single();
-      
+
       if (createError) {
         logger.error('[MobileBridge] Failed to create carbon credentials:', createError);
         res.status(500).json({ error: 'DB_ERROR', message: createError.message });
@@ -171,14 +177,16 @@ router.get(
     }
 
     const totalCo2 = txs?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0), 0) || 0;
-    const avgScreenTime = txs && txs.length > 0
-      ? txs.reduce((sum, tx) => sum + (tx.verification_data?.screen_time_hours || 0), 0) / txs.length
-      : 0;
+    const avgScreenTime =
+      txs && txs.length > 0
+        ? txs.reduce((sum, tx) => sum + (tx.verification_data?.screen_time_hours || 0), 0) /
+          txs.length
+        : 0;
 
     res.status(200).json({
       total_co2_saved_kg: totalCo2,
       equivalent_trees: totalCo2 / 21.0,
-      equivalent_car_km: totalCo2 / 0.120,
+      equivalent_car_km: totalCo2 / 0.12,
       avg_screen_time_hours: avgScreenTime,
       total_sessions_reported: txs?.length || 0,
       recent_telemetry: txs || [],
@@ -214,7 +222,9 @@ router.post(
       .single();
 
     if (credError || !creds) {
-      res.status(404).json({ error: 'CREDENTIALS_NOT_FOUND', message: 'Carbon credentials not initialized' });
+      res
+        .status(404)
+        .json({ error: 'CREDENTIALS_NOT_FOUND', message: 'Carbon credentials not initialized' });
       return;
     }
 
@@ -296,11 +306,11 @@ router.get(
     const updatedMiners = activeMiners.map((miner: any) => {
       const lastPayout = new Date(miner.last_yield_payout || miner.purchased_at);
       const secondsElapsed = (now.getTime() - lastPayout.getTime()) / 1000;
-      
+
       if (secondsElapsed > 10) {
-        const yieldRate = 0.0001; 
+        const yieldRate = 0.0001;
         const earned = secondsElapsed * yieldRate * (miner.hashrate_th || 1.0);
-        
+
         miner.total_yield_co2_kg = (miner.total_yield_co2_kg || 0.0) + earned;
         miner.last_yield_payout = now.toISOString();
         totalUpdatedYield += earned;
@@ -323,7 +333,10 @@ router.get(
     res.status(200).json({
       active_miners_count: updatedMiners.length,
       miners: updatedMiners,
-      total_simulated_yield_kg: updatedMiners.reduce((sum: number, m: any) => sum + m.total_yield_co2_kg, 0),
+      total_simulated_yield_kg: updatedMiners.reduce(
+        (sum: number, m: any) => sum + m.total_yield_co2_kg,
+        0
+      ),
     });
   })
 );

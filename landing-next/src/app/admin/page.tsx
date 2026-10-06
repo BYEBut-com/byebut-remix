@@ -1,20 +1,20 @@
 /**
  * Admin Dashboard - Main Page
- * 
+ *
  * Dashboard administrativo premium para gestión completa de ByeBut
  * Solo accesible para roles admin/super_admin
  * Separado completamente del dashboard del cliente
  */
 
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { 
-  LayoutDashboard, 
-  BarChart3, 
-  CreditCard, 
-  Users, 
-  DollarSign, 
+import { useState, useEffect } from 'react';
+import {
+  LayoutDashboard,
+  BarChart3,
+  CreditCard,
+  Users,
+  DollarSign,
   AlertTriangle,
   TrendingUp,
   TrendingDown,
@@ -26,13 +26,15 @@ import {
   Activity,
   FileText,
   Bell,
-  ChevronRight
-} from "lucide-react";
-import { OverviewModule } from "@/components/admin/OverviewModule";
-import { PaymentsModule } from "@/components/admin/PaymentsModule";
+  ChevronRight,
+} from 'lucide-react';
+import { OverviewModule } from '@/components/admin/OverviewModule';
+import { PaymentsModule } from '@/components/admin/PaymentsModule';
 
 export default function AdminDashboard() {
-  const [activeModule, setActiveModule] = useState<'overview' | 'finance' | 'payments' | 'reports' | 'operations'>('overview');
+  const [activeModule, setActiveModule] = useState<
+    'overview' | 'finance' | 'payments' | 'reports' | 'operations'
+  >('overview');
   const [isLoading, setIsLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -73,7 +75,7 @@ export default function AdminDashboard() {
             No tienes permisos para acceder al dashboard administrativo.
           </p>
           <button
-            onClick={() => window.location.href = '/dashboard'}
+            onClick={() => (window.location.href = '/dashboard')}
             className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
           >
             Ir al Dashboard de Cliente
@@ -185,9 +187,7 @@ export default function AdminDashboard() {
                   {activeModule === 'reports' && 'Reportes Financieros'}
                   {activeModule === 'operations' && 'Operaciones y Alertas'}
                 </h2>
-                <p className="text-sm text-slate-400">
-                  Panel administrativo premium
-                </p>
+                <p className="text-sm text-slate-400">Panel administrativo premium</p>
               </div>
               <div className="flex items-center gap-4">
                 <button className="relative p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors">
@@ -221,7 +221,9 @@ function FinanceModule() {
     <div className="space-y-6">
       <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
         <h3 className="font-semibold mb-4 text-white">Dashboard Financiero</h3>
-        <p className="text-slate-400">Módulo de finanzas completo con métricas MRR, ARR, cash flow...</p>
+        <p className="text-slate-400">
+          Módulo de finanzas completo con métricas MRR, ARR, cash flow...
+        </p>
       </div>
     </div>
   );
@@ -233,7 +235,9 @@ function ReportsModule() {
     <div className="space-y-6">
       <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
         <h3 className="font-semibold mb-4 text-white">Reportes Financieros</h3>
-        <p className="text-slate-400">Reportes consolidados, reconciliación automática, exportación a CSV...</p>
+        <p className="text-slate-400">
+          Reportes consolidados, reconciliación automática, exportación a CSV...
+        </p>
       </div>
     </div>
   );
@@ -276,7 +280,9 @@ function QuickAction({ title, description, icon: Icon, color }: any) {
   };
 
   return (
-    <button className={`${colorClasses[color as keyof typeof colorClasses]} p-4 rounded-xl text-left transition-colors`}>
+    <button
+      className={`${colorClasses[color as keyof typeof colorClasses]} p-4 rounded-xl text-left transition-colors`}
+    >
       <Icon className="w-6 h-6 mb-2" />
       <div className="font-semibold mb-1">{title}</div>
       <div className="text-sm opacity-90">{description}</div>

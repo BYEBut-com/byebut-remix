@@ -1,14 +1,14 @@
 /**
  * Dashboard IDE Bug Condition Test
- * 
+ *
  * Property 1: Bug Condition
  * Tests that IDE rendered WITHIN DashboardShell context exhibits overflow, truncation, and panel interference issues.
- * 
+ *
  * Bug Condition C(X):
  * WHEN IDE is rendered inside DashboardShell (inherits grid layout)
  * AND viewport width is < 1280px
  * THEN horizontal scroll is broken, content is truncated, panel resizing interferes with Dashboard
- * 
+ *
  * This test MUST FAIL in unfixed code (demonstrates the bug exists).
  * After fix: IDE is completely decoupled, so this test setup becomes unrealistic.
  */

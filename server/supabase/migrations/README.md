@@ -3,6 +3,7 @@
 ## 📋 Overview
 
 This directory contains SQL migrations for the ByeBut Carbon Hashrate system, including:
+
 - Carbon transaction tracking
 - Carbon credentials and credits management
 - ESG scoring system
@@ -15,6 +16,7 @@ This directory contains SQL migrations for the ByeBut Carbon Hashrate system, in
 ### Option 1: Manual Execution (Recommended)
 
 1. **Print migrations to console:**
+
    ```bash
    cd "c:\Users\byebu\Desktop\ByeBut Remix"
    npx tsx server/scripts/printMigrations.ts
@@ -44,6 +46,7 @@ supabase db push
 Creates the complete Carbon Hashrate infrastructure:
 
 **Tables Created:**
+
 1. `carbon_transactions` - All carbon credit transactions
 2. `carbon_credentials` - Organization carbon balances & certifications
 3. `carbon_credits` - Individual tradeable carbon credit tokens
@@ -54,6 +57,7 @@ Creates the complete Carbon Hashrate infrastructure:
 8. `carbon_metrics_aggregated` - Pre-aggregated metrics for reporting
 
 **Features:**
+
 - ✅ Row Level Security (RLS) policies
 - ✅ Indexes for performance
 - ✅ Automatic `updated_at` triggers
@@ -63,6 +67,7 @@ Creates the complete Carbon Hashrate infrastructure:
 ## 🔒 Security
 
 All tables have Row Level Security (RLS) enabled with policies that ensure:
+
 - Users can only access their own organization's data
 - Marketplace transactions are visible to both parties
 - Admin access is controlled via service role
@@ -91,35 +96,38 @@ After running the migration, test the tables:
 
 ```sql
 -- Check if tables were created
-SELECT table_name 
-FROM information_schema.tables 
-WHERE table_schema = 'public' 
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
 AND table_name LIKE 'carbon%';
 
 -- Check RLS is enabled
-SELECT tablename, rowsecurity 
-FROM pg_tables 
-WHERE schemaname = 'public' 
+SELECT tablename, rowsecurity
+FROM pg_tables
+WHERE schemaname = 'public'
 AND tablename LIKE 'carbon%';
 
 -- Check indexes
-SELECT indexname, tablename 
-FROM pg_indexes 
-WHERE schemaname = 'public' 
+SELECT indexname, tablename
+FROM pg_indexes
+WHERE schemaname = 'public'
 AND tablename LIKE 'carbon%';
 ```
 
 ## 🐛 Troubleshooting
 
 ### "Table already exists" error
+
 - The migration uses `IF NOT EXISTS` clauses, so it's safe to re-run
 - If you need to reset, drop the tables manually first
 
 ### "Permission denied" error
+
 - Make sure you're using the service role key
 - Check that RLS policies aren't blocking your admin user
 
 ### "Foreign key violation" error
+
 - Ensure the `organizations` table exists
 - Run previous migrations first if they haven't been applied
 
@@ -156,6 +164,7 @@ COMMIT;
 ## 📞 Support
 
 If you encounter issues:
+
 1. Check the Supabase logs in Dashboard > Logs
 2. Verify your Supabase project is on the latest version
 3. Ensure you have sufficient database resources

@@ -80,7 +80,9 @@ export default function EnterpriseDashboard() {
           <div className="grid md:grid-cols-3 gap-4">
             <div className="bg-purple-50 rounded-lg p-4">
               <div className="text-sm text-purple-700 mb-1">Employee Wellbeing Score</div>
-              <div className="text-2xl font-bold text-purple-900">{data.burnout.wellbeingScore}/100</div>
+              <div className="text-2xl font-bold text-purple-900">
+                {data.burnout.wellbeingScore}/100
+              </div>
             </div>
             <div className="bg-red-50 rounded-lg p-4">
               <div className="text-sm text-red-700 mb-1">Turnover Rate</div>
@@ -88,7 +90,9 @@ export default function EnterpriseDashboard() {
             </div>
             <div className="bg-orange-50 rounded-lg p-4">
               <div className="text-sm text-orange-700 mb-1">Burnout Risk Alerts</div>
-              <div className="text-2xl font-bold text-orange-900">{data.burnout.burnoutRiskAlerts}</div>
+              <div className="text-2xl font-bold text-orange-900">
+                {data.burnout.burnoutRiskAlerts}
+              </div>
             </div>
           </div>
         </div>
@@ -106,11 +110,15 @@ export default function EnterpriseDashboard() {
             </div>
             <div className="bg-blue-50 rounded-lg p-4">
               <div className="text-sm text-blue-700 mb-1">Carbon Footprint</div>
-              <div className="text-2xl font-bold text-blue-900">{data.esg.carbonFootprint} tons CO₂</div>
+              <div className="text-2xl font-bold text-blue-900">
+                {data.esg.carbonFootprint} tons CO₂
+              </div>
             </div>
             <div className="bg-yellow-50 rounded-lg p-4">
               <div className="text-sm text-yellow-700 mb-1">Compliance Status</div>
-              <div className="text-2xl font-bold text-yellow-900 capitalize">{data.esg.complianceStatus}</div>
+              <div className="text-2xl font-bold text-yellow-900 capitalize">
+                {data.esg.complianceStatus}
+              </div>
             </div>
           </div>
           <button className="mt-4 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
@@ -149,15 +157,21 @@ export default function EnterpriseDashboard() {
           <div className="grid md:grid-cols-3 gap-4">
             <div className="bg-indigo-50 rounded-lg p-4">
               <div className="text-sm text-indigo-700 mb-1">Focus Time</div>
-              <div className="text-2xl font-bold text-indigo-900">{data.productivity.focusTime}%</div>
+              <div className="text-2xl font-bold text-indigo-900">
+                {data.productivity.focusTime}%
+              </div>
             </div>
             <div className="bg-gray-50 rounded-lg p-4">
               <div className="text-sm text-gray-700 mb-1">Distracted Time</div>
-              <div className="text-2xl font-bold text-gray-900">{data.productivity.distractedTime}%</div>
+              <div className="text-2xl font-bold text-gray-900">
+                {data.productivity.distractedTime}%
+              </div>
             </div>
             <div className="bg-green-50 rounded-lg p-4">
               <div className="text-sm text-green-700 mb-1">Productivity Score</div>
-              <div className="text-2xl font-bold text-green-900">{data.productivity.productivityScore}/100</div>
+              <div className="text-2xl font-bold text-green-900">
+                {data.productivity.productivityScore}/100
+              </div>
             </div>
           </div>
         </div>
@@ -171,7 +185,9 @@ export default function EnterpriseDashboard() {
           <div className="grid md:grid-cols-3 gap-4">
             <div className="bg-purple-50 rounded-lg p-4">
               <div className="text-sm text-purple-700 mb-1">Departments</div>
-              <div className="text-2xl font-bold text-purple-900">{data.team.departments.length}</div>
+              <div className="text-2xl font-bold text-purple-900">
+                {data.team.departments.length}
+              </div>
             </div>
             <div className="bg-pink-50 rounded-lg p-4">
               <div className="text-sm text-pink-700 mb-1">Employee Engagement</div>
@@ -195,7 +211,9 @@ export default function EnterpriseDashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-sm text-green-700 mb-1">Certificate ID</div>
-                  <div className="text-lg font-semibold text-green-900">{data.carbonCertificate.certificateId}</div>
+                  <div className="text-lg font-semibold text-green-900">
+                    {data.carbonCertificate.certificateId}
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   <button className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
@@ -229,11 +247,15 @@ export default function EnterpriseDashboard() {
             </div>
             <div className="bg-blue-50 rounded-lg p-4">
               <div className="text-sm text-blue-700 mb-1">Seats Used</div>
-              <div className="text-lg font-semibold text-blue-900">{data.billing.seatsUsed} / {data.billing.seatsAllocated}</div>
+              <div className="text-lg font-semibold text-blue-900">
+                {data.billing.seatsUsed} / {data.billing.seatsAllocated}
+              </div>
             </div>
             <div className="bg-green-50 rounded-lg p-4">
               <div className="text-sm text-green-700 mb-1">Next Billing</div>
-              <div className="text-lg font-semibold text-green-900">{data.billing.nextBillingDate}</div>
+              <div className="text-lg font-semibold text-green-900">
+                {data.billing.nextBillingDate}
+              </div>
             </div>
             <div className="bg-gray-50 rounded-lg p-4">
               <div className="text-sm text-gray-700 mb-1">Actions</div>

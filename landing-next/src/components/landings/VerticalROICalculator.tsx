@@ -57,12 +57,8 @@ export default function VerticalROICalculator({
     <section className="bg-gray-50 py-16">
       <div className="w-full max-w-4xl mx-auto px-6 sm:px-8 lg:px-12">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">
-            Calculadora de ROI
-          </h2>
-          <p className="text-xl text-gray-600">
-            Calcula el ahorro potencial con ByeBut
-          </p>
+          <h2 className="text-3xl font-bold text-gray-900 mb-4">Calculadora de ROI</h2>
+          <p className="text-xl text-gray-600">Calcula el ahorro potencial con ByeBut</p>
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg p-8">
@@ -111,9 +107,7 @@ export default function VerticalROICalculator({
                 <div className="text-4xl font-bold mb-2">
                   ${result.savings.toLocaleString()} {result.unit}
                 </div>
-                <div className="text-lg opacity-90">
-                  Ahorro estimado {result.timeframe}
-                </div>
+                <div className="text-lg opacity-90">Ahorro estimado {result.timeframe}</div>
                 {result.co2Savings && (
                   <div className="mt-4 text-sm opacity-80">
                     + {result.co2Savings.toLocaleString()} kg CO₂ ahorrados

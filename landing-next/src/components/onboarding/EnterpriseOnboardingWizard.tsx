@@ -82,7 +82,7 @@ export default function EnterpriseOnboardingWizard() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: JSON.stringify({
           name: organizationData.name,
@@ -108,7 +108,7 @@ export default function EnterpriseOnboardingWizard() {
     try {
       const response = await fetch('/api/v1/organizations/demo/bulk-import/template', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -138,7 +138,7 @@ export default function EnterpriseOnboardingWizard() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: JSON.stringify(importData),
       });
@@ -170,7 +170,7 @@ export default function EnterpriseOnboardingWizard() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: JSON.stringify(ssoData),
       });
@@ -195,7 +195,7 @@ export default function EnterpriseOnboardingWizard() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: JSON.stringify({
           settings: {
@@ -220,12 +220,8 @@ export default function EnterpriseOnboardingWizard() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
       <div className="max-w-4xl w-full bg-white rounded-2xl shadow-2xl p-8">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Enterprise Onboarding
-          </h1>
-          <p className="text-gray-600">
-            Configure your organization in 4 simple steps
-          </p>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Enterprise Onboarding</h1>
+          <p className="text-gray-600">Configure your organization in 4 simple steps</p>
         </div>
 
         {/* Progress Steps */}
@@ -251,7 +247,7 @@ export default function EnterpriseOnboardingWizard() {
         {step === 'organization' && (
           <div className="space-y-4">
             <h2 className="text-2xl font-semibold mb-4">Organization Details</h2>
-            
+
             <div>
               <Label htmlFor="orgName">Organization Name</Label>
               <Input
@@ -267,7 +263,9 @@ export default function EnterpriseOnboardingWizard() {
               <select
                 id="industry"
                 value={organizationData.industry}
-                onChange={(e) => setOrganizationData({ ...organizationData, industry: e.target.value })}
+                onChange={(e) =>
+                  setOrganizationData({ ...organizationData, industry: e.target.value })
+                }
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
                 <option value="">Select industry</option>
@@ -288,7 +286,9 @@ export default function EnterpriseOnboardingWizard() {
                 id="size"
                 type="number"
                 value={organizationData.size}
-                onChange={(e) => setOrganizationData({ ...organizationData, size: parseInt(e.target.value) || 0 })}
+                onChange={(e) =>
+                  setOrganizationData({ ...organizationData, size: parseInt(e.target.value) || 0 })
+                }
                 placeholder="E.g., 50"
                 min="1"
               />
@@ -299,7 +299,9 @@ export default function EnterpriseOnboardingWizard() {
               <Input
                 id="country"
                 value={organizationData.country}
-                onChange={(e) => setOrganizationData({ ...organizationData, country: e.target.value })}
+                onChange={(e) =>
+                  setOrganizationData({ ...organizationData, country: e.target.value })
+                }
                 placeholder="E.g., Argentina"
               />
             </div>
@@ -317,7 +319,7 @@ export default function EnterpriseOnboardingWizard() {
         {step === 'import' && (
           <div className="space-y-4">
             <h2 className="text-2xl font-semibold mb-4">Bulk User Import</h2>
-            
+
             <div className="flex gap-2">
               <Button onClick={handleDownloadTemplate} variant="outline">
                 Download CSV Template
@@ -344,7 +346,9 @@ export default function EnterpriseOnboardingWizard() {
               <select
                 id="defaultRole"
                 value={importData.defaultRole}
-                onChange={(e) => setImportData({ ...importData, defaultRole: e.target.value as any })}
+                onChange={(e) =>
+                  setImportData({ ...importData, defaultRole: e.target.value as any })
+                }
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
                 <option value="member">Member</option>
@@ -358,7 +362,9 @@ export default function EnterpriseOnboardingWizard() {
                 type="checkbox"
                 id="sendInvitations"
                 checked={importData.sendInvitations}
-                onChange={(e) => setImportData({ ...importData, sendInvitations: e.target.checked })}
+                onChange={(e) =>
+                  setImportData({ ...importData, sendInvitations: e.target.checked })
+                }
               />
               <Label htmlFor="sendInvitations">Send invitation emails</Label>
             </div>
@@ -401,7 +407,7 @@ export default function EnterpriseOnboardingWizard() {
         {step === 'sso' && (
           <div className="space-y-4">
             <h2 className="text-2xl font-semibold mb-4">SSO Configuration (Optional)</h2>
-            
+
             <div className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -439,7 +445,12 @@ export default function EnterpriseOnboardingWizard() {
                       <Input
                         id="entryPoint"
                         value={ssoData.config.entryPoint || ''}
-                        onChange={(e) => setSSOData({ ...ssoData, config: { ...ssoData.config, entryPoint: e.target.value } })}
+                        onChange={(e) =>
+                          setSSOData({
+                            ...ssoData,
+                            config: { ...ssoData.config, entryPoint: e.target.value },
+                          })
+                        }
                         placeholder="https://..."
                       />
                     </div>
@@ -448,7 +459,12 @@ export default function EnterpriseOnboardingWizard() {
                       <Input
                         id="issuer"
                         value={ssoData.config.issuer || ''}
-                        onChange={(e) => setSSOData({ ...ssoData, config: { ...ssoData.config, issuer: e.target.value } })}
+                        onChange={(e) =>
+                          setSSOData({
+                            ...ssoData,
+                            config: { ...ssoData.config, issuer: e.target.value },
+                          })
+                        }
                         placeholder="https://..."
                       />
                     </div>
@@ -457,7 +473,12 @@ export default function EnterpriseOnboardingWizard() {
                       <textarea
                         id="cert"
                         value={ssoData.config.cert || ''}
-                        onChange={(e) => setSSOData({ ...ssoData, config: { ...ssoData.config, cert: e.target.value } })}
+                        onChange={(e) =>
+                          setSSOData({
+                            ...ssoData,
+                            config: { ...ssoData.config, cert: e.target.value },
+                          })
+                        }
                         placeholder="Paste certificate here..."
                         rows={5}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -471,7 +492,12 @@ export default function EnterpriseOnboardingWizard() {
                   <Input
                     id="clientId"
                     value={ssoData.config.clientId || ''}
-                    onChange={(e) => setSSOData({ ...ssoData, config: { ...ssoData.config, clientId: e.target.value } })}
+                    onChange={(e) =>
+                      setSSOData({
+                        ...ssoData,
+                        config: { ...ssoData.config, clientId: e.target.value },
+                      })
+                    }
                     placeholder="Client ID from provider"
                   />
                 </div>
@@ -482,7 +508,12 @@ export default function EnterpriseOnboardingWizard() {
                     id="clientSecret"
                     type="password"
                     value={ssoData.config.clientSecret || ''}
-                    onChange={(e) => setSSOData({ ...ssoData, config: { ...ssoData.config, clientSecret: e.target.value } })}
+                    onChange={(e) =>
+                      setSSOData({
+                        ...ssoData,
+                        config: { ...ssoData.config, clientSecret: e.target.value },
+                      })
+                    }
                     placeholder="Client secret from provider"
                   />
                 </div>
@@ -493,11 +524,7 @@ export default function EnterpriseOnboardingWizard() {
               <Button onClick={() => setStep('import')} variant="outline">
                 Back
               </Button>
-              <Button
-                onClick={handleSSOConfig}
-                disabled={loading}
-                className="flex-1"
-              >
+              <Button onClick={handleSSOConfig} disabled={loading} className="flex-1">
                 {loading ? 'Configuring...' : 'Continue to Branding'}
               </Button>
             </div>
@@ -507,7 +534,7 @@ export default function EnterpriseOnboardingWizard() {
         {step === 'branding' && (
           <div className="space-y-4">
             <h2 className="text-2xl font-semibold mb-4">Branding (Optional)</h2>
-            
+
             <div>
               <Label htmlFor="primaryColor">Primary Color</Label>
               <div className="flex gap-2">
@@ -515,12 +542,16 @@ export default function EnterpriseOnboardingWizard() {
                   id="primaryColor"
                   type="color"
                   value={brandingData.primaryColor}
-                  onChange={(e) => setBrandingData({ ...brandingData, primaryColor: e.target.value })}
+                  onChange={(e) =>
+                    setBrandingData({ ...brandingData, primaryColor: e.target.value })
+                  }
                   className="w-20 h-10"
                 />
                 <Input
                   value={brandingData.primaryColor}
-                  onChange={(e) => setBrandingData({ ...brandingData, primaryColor: e.target.value })}
+                  onChange={(e) =>
+                    setBrandingData({ ...brandingData, primaryColor: e.target.value })
+                  }
                   placeholder="#3b82f6"
                 />
               </div>
@@ -533,12 +564,16 @@ export default function EnterpriseOnboardingWizard() {
                   id="secondaryColor"
                   type="color"
                   value={brandingData.secondaryColor}
-                  onChange={(e) => setBrandingData({ ...brandingData, secondaryColor: e.target.value })}
+                  onChange={(e) =>
+                    setBrandingData({ ...brandingData, secondaryColor: e.target.value })
+                  }
                   className="w-20 h-10"
                 />
                 <Input
                   value={brandingData.secondaryColor}
-                  onChange={(e) => setBrandingData({ ...brandingData, secondaryColor: e.target.value })}
+                  onChange={(e) =>
+                    setBrandingData({ ...brandingData, secondaryColor: e.target.value })
+                  }
                   placeholder="#6366f1"
                 />
               </div>
@@ -558,11 +593,7 @@ export default function EnterpriseOnboardingWizard() {
               <Button onClick={() => setStep('sso')} variant="outline">
                 Back
               </Button>
-              <Button
-                onClick={handleBrandingSubmit}
-                disabled={loading}
-                className="flex-1"
-              >
+              <Button onClick={handleBrandingSubmit} disabled={loading} className="flex-1">
                 {loading ? 'Saving...' : 'Complete Setup'}
               </Button>
             </div>
@@ -572,16 +603,9 @@ export default function EnterpriseOnboardingWizard() {
         {step === 'complete' && (
           <div className="text-center space-y-4">
             <div className="text-6xl mb-4">🎉</div>
-            <h2 className="text-2xl font-semibold text-green-600">
-              Setup Complete!
-            </h2>
-            <p className="text-gray-600">
-              Your organization is ready to use ByeBut.
-            </p>
-            <Button
-              onClick={() => (window.location.href = '/dashboard')}
-              className="w-full"
-            >
+            <h2 className="text-2xl font-semibold text-green-600">Setup Complete!</h2>
+            <p className="text-gray-600">Your organization is ready to use ByeBut.</p>
+            <Button onClick={() => (window.location.href = '/dashboard')} className="w-full">
               Go to Dashboard
             </Button>
           </div>

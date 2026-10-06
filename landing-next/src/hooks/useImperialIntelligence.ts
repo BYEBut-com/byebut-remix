@@ -1,6 +1,6 @@
 /**
  * Hook for interacting with Imperial Intelligence Engine
- * 
+ *
  * This is the interface to the Imperial Intelligence System that:
  * - Scans codebase for vulnerabilities and opportunities
  * - Researches market and competitors
@@ -91,7 +91,9 @@ export function useImperialIntelligence() {
     setError(null);
 
     try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/imperial-intelligence/vulnerabilities?limit=${limit}`);
+      const response = await fetch(
+        `${RUST_SIDECAR_URL}/api/imperial-intelligence/vulnerabilities?limit=${limit}`
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to get vulnerabilities: ${response.statusText}`);
@@ -115,7 +117,9 @@ export function useImperialIntelligence() {
     setError(null);
 
     try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/imperial-intelligence/opportunities?limit=${limit}`);
+      const response = await fetch(
+        `${RUST_SIDECAR_URL}/api/imperial-intelligence/opportunities?limit=${limit}`
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to get opportunities: ${response.statusText}`);
@@ -139,11 +143,14 @@ export function useImperialIntelligence() {
     setError(null);
 
     try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/imperial-intelligence/market/research`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ niche }),
-      });
+      const response = await fetch(
+        `${RUST_SIDECAR_URL}/api/imperial-intelligence/market/research`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ niche }),
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to research niche: ${response.statusText}`);
@@ -167,11 +174,14 @@ export function useImperialIntelligence() {
     setError(null);
 
     try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/imperial-intelligence/market/competitor`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ competitor_name: competitorName }),
-      });
+      const response = await fetch(
+        `${RUST_SIDECAR_URL}/api/imperial-intelligence/market/competitor`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ competitor_name: competitorName }),
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to analyze competitor: ${response.statusText}`);
@@ -190,58 +200,70 @@ export function useImperialIntelligence() {
   /**
    * Generate predictions from code analysis
    */
-  const generatePredictions = useCallback(async (source: 'code' | 'market', limit = 20): Promise<OptimizationPrediction[] | null> => {
-    setIsLoading(true);
-    setError(null);
+  const generatePredictions = useCallback(
+    async (source: 'code' | 'market', limit = 20): Promise<OptimizationPrediction[] | null> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source, limit }),
-      });
+      try {
+        const response = await fetch(
+          `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/generate`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ source, limit }),
+          }
+        );
 
-      if (!response.ok) {
-        throw new Error(`Failed to generate predictions: ${response.statusText}`);
+        if (!response.ok) {
+          throw new Error(`Failed to generate predictions: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data.predictions;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to generate predictions');
+        return null;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data.predictions;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to generate predictions');
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   /**
    * Create batch of predictions for execution
    */
-  const createBatch = useCallback(async (predictionIds: string[]): Promise<PredictionBatch | null> => {
-    setIsLoading(true);
-    setError(null);
+  const createBatch = useCallback(
+    async (predictionIds: string[]): Promise<PredictionBatch | null> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/batch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prediction_ids: predictionIds }),
-      });
+      try {
+        const response = await fetch(
+          `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/batch`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prediction_ids: predictionIds }),
+          }
+        );
 
-      if (!response.ok) {
-        throw new Error(`Failed to create batch: ${response.statusText}`);
+        if (!response.ok) {
+          throw new Error(`Failed to create batch: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data.batch;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to create batch');
+        return null;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data.batch;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create batch');
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   /**
    * Execute a single prediction
@@ -251,11 +273,14 @@ export function useImperialIntelligence() {
     setError(null);
 
     try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/execute`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prediction_id: predictionId }),
-      });
+      const response = await fetch(
+        `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/execute`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prediction_id: predictionId }),
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to execute prediction: ${response.statusText}`);
@@ -274,26 +299,31 @@ export function useImperialIntelligence() {
   /**
    * Get predictions sorted by priority
    */
-  const getPredictionsByPriority = useCallback(async (limit = 20): Promise<OptimizationPrediction[] | null> => {
-    setIsLoading(true);
-    setError(null);
+  const getPredictionsByPriority = useCallback(
+    async (limit = 20): Promise<OptimizationPrediction[] | null> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/priority?limit=${limit}`);
+      try {
+        const response = await fetch(
+          `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/priority?limit=${limit}`
+        );
 
-      if (!response.ok) {
-        throw new Error(`Failed to get predictions: ${response.statusText}`);
+        if (!response.ok) {
+          throw new Error(`Failed to get predictions: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to get predictions');
+        return null;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to get predictions');
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   return {
     isLoading,

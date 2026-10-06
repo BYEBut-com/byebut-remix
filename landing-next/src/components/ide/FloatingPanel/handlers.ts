@@ -1,6 +1,6 @@
 /**
  * FloatingPanel Event Handlers
- * 
+ *
  * Consolidated event handling functions for:
  * - FAB click/drag
  * - Panel collapse
@@ -67,7 +67,7 @@ export function handleCollapseButtonClick(context: FloatingPanelContextType) {
 export function handleResizeDragStart(
   context: FloatingPanelContextType,
   manager: FloatingPanelManager,
-  containerWidth: number,
+  containerWidth: number
 ) {
   return (e: React.MouseEvent | React.TouchEvent) => {
     e.preventDefault();
@@ -117,7 +117,7 @@ export function handleResizeDragStart(
  */
 export function handleFABDragStart(
   context: FloatingPanelContextType,
-  manager: FloatingPanelManager,
+  manager: FloatingPanelManager
 ) {
   return (e: React.MouseEvent | React.TouchEvent) => {
     e.preventDefault();
@@ -137,12 +137,7 @@ export function handleFABDragStart(
       const deltaX = currentX - lastX;
       const deltaY = currentY - lastY;
 
-      const newState = manager.handleFABDrag(
-        deltaX,
-        deltaY,
-        window.innerWidth,
-        window.innerHeight,
-      );
+      const newState = manager.handleFABDrag(deltaX, deltaY, window.innerWidth, window.innerHeight);
 
       context.setFABPosition(newState.fabX, newState.fabY);
       lastX = currentX;
@@ -160,7 +155,7 @@ export function handleFABDragStart(
         context.state.fabX,
         context.state.fabY,
         window.innerWidth,
-        window.innerHeight,
+        window.innerHeight
       );
 
       if (snapped.snapped) {
@@ -216,7 +211,7 @@ export function handleKeyboardShortcut(context: FloatingPanelContextType) {
  */
 export function handleWindowResize(
   context: FloatingPanelContextType,
-  manager: FloatingPanelManager,
+  manager: FloatingPanelManager
 ) {
   return () => {
     const newState = manager.handleBreakpointChange(window.innerWidth);
@@ -241,7 +236,7 @@ export function setupEventListeners(context: FloatingPanelContextType) {
     if (resizeTimer) clearTimeout(resizeTimer);
     resizeTimer = setTimeout(
       handleWindowResize(context, manager),
-      ANIMATION_CONFIG.windowResizeThrottle,
+      ANIMATION_CONFIG.windowResizeThrottle
     );
   };
 

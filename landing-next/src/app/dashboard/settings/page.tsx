@@ -17,7 +17,9 @@ export default function SettingsPage() {
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
           <p className="text-slate-600 mb-4">Debes iniciar sesión para acceder a los ajustes</p>
-          <Link href="/auth" className="text-emerald-600 hover:underline">Ir a autenticación</Link>
+          <Link href="/auth" className="text-emerald-600 hover:underline">
+            Ir a autenticación
+          </Link>
         </div>
       </div>
     );
@@ -27,7 +29,7 @@ export default function SettingsPage() {
     setLoading(true);
     setSaved(false);
     // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     setLoading(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
@@ -47,7 +49,7 @@ export default function SettingsPage() {
             <User className="w-5 h-5 text-slate-600" />
             <h2 className="text-xl font-semibold text-slate-900">Perfil</h2>
           </div>
-          
+
           <div className="space-y-4">
             <div>
               <Label htmlFor="displayName">Nombre</Label>
@@ -57,15 +59,10 @@ export default function SettingsPage() {
                 placeholder="Tu nombre"
               />
             </div>
-            
+
             <div>
               <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                defaultValue={user?.email || ''}
-                disabled
-                className="bg-slate-50"
-              />
+              <Input id="email" defaultValue={user?.email || ''} disabled className="bg-slate-50" />
             </div>
           </div>
         </div>
@@ -76,47 +73,57 @@ export default function SettingsPage() {
             <Bell className="w-5 h-5 text-slate-600" />
             <h2 className="text-xl font-semibold text-slate-900">Notificaciones</h2>
           </div>
-          
+
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="emailNotifications" className="font-medium text-slate-900">Notificaciones por email</Label>
-                <p className="text-sm text-slate-500">Recibe actualizaciones sobre tus dispositivos</p>
+                <Label htmlFor="emailNotifications" className="font-medium text-slate-900">
+                  Notificaciones por email
+                </Label>
+                <p className="text-sm text-slate-500">
+                  Recibe actualizaciones sobre tus dispositivos
+                </p>
               </div>
-              <input 
-                type="checkbox" 
+              <input
+                type="checkbox"
                 id="emailNotifications"
                 name="emailNotifications"
-                defaultChecked 
-                className="w-5 h-5 rounded" 
+                defaultChecked
+                className="w-5 h-5 rounded"
               />
             </div>
-            
+
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="connectivityAlerts" className="font-medium text-slate-900">Alertas de conectividad</Label>
-                <p className="text-sm text-slate-500">Notificaciones cuando un dispositivo se desconecta</p>
+                <Label htmlFor="connectivityAlerts" className="font-medium text-slate-900">
+                  Alertas de conectividad
+                </Label>
+                <p className="text-sm text-slate-500">
+                  Notificaciones cuando un dispositivo se desconecta
+                </p>
               </div>
-              <input 
-                type="checkbox" 
+              <input
+                type="checkbox"
                 id="connectivityAlerts"
                 name="connectivityAlerts"
-                defaultChecked 
-                className="w-5 h-5 rounded" 
+                defaultChecked
+                className="w-5 h-5 rounded"
               />
             </div>
-            
+
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="screenTimeAlerts" className="font-medium text-slate-900">Alertas de tiempo de pantalla</Label>
+                <Label htmlFor="screenTimeAlerts" className="font-medium text-slate-900">
+                  Alertas de tiempo de pantalla
+                </Label>
                 <p className="text-sm text-slate-500">Notificaciones cuando se alcanza el límite</p>
               </div>
-              <input 
-                type="checkbox" 
+              <input
+                type="checkbox"
                 id="screenTimeAlerts"
                 name="screenTimeAlerts"
-                defaultChecked 
-                className="w-5 h-5 rounded" 
+                defaultChecked
+                className="w-5 h-5 rounded"
               />
             </div>
           </div>
@@ -128,18 +135,18 @@ export default function SettingsPage() {
             <Shield className="w-5 h-5 text-slate-600" />
             <h2 className="text-xl font-semibold text-slate-900">Seguridad</h2>
           </div>
-          
+
           <div className="space-y-4">
             <div>
               <Label htmlFor="currentPassword">Contraseña actual</Label>
               <Input id="currentPassword" type="password" placeholder="••••••••" />
             </div>
-            
+
             <div>
               <Label htmlFor="newPassword">Nueva contraseña</Label>
               <Input id="newPassword" type="password" placeholder="••••••••" />
             </div>
-            
+
             <div>
               <Label htmlFor="confirmPassword">Confirmar contraseña</Label>
               <Input id="confirmPassword" type="password" placeholder="••••••••" />
@@ -153,7 +160,7 @@ export default function SettingsPage() {
             <Globe className="w-5 h-5 text-slate-600" />
             <h2 className="text-xl font-semibold text-slate-900">Idioma</h2>
           </div>
-          
+
           <div>
             <Label htmlFor="language">Idioma de la interfaz</Label>
             <select

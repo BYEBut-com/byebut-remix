@@ -2,23 +2,23 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { 
-  Tv, 
-  Smartphone, 
-  Leaf, 
-  Gem, 
-  Brain, 
-  ArrowRight, 
-  Sparkles, 
-  ShieldCheck, 
-  Coins, 
-  Zap, 
-  Lock, 
-  Unlock, 
+import {
+  Tv,
+  Smartphone,
+  Leaf,
+  Gem,
+  Brain,
+  ArrowRight,
+  Sparkles,
+  ShieldCheck,
+  Coins,
+  Zap,
+  Lock,
+  Unlock,
   Layers,
   ChevronRight,
   TrendingUp,
-  CheckCircle2
+  CheckCircle2,
 } from 'lucide-react';
 import { useContextTheme } from '@/contexts/context-theme';
 
@@ -159,7 +159,8 @@ export default function ByeButEcosystemGateway({
             El Eslabón de Valor ByeBut
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl">
-            Desde la pausa de una pantalla hasta la reducción de huella de carbono y su certificación on-chain. Todo concatenado, automático y transparente.
+            Desde la pausa de una pantalla hasta la reducción de huella de carbono y su
+            certificación on-chain. Todo concatenado, automático y transparente.
           </p>
         </div>
 
@@ -196,18 +197,22 @@ export default function ByeButEcosystemGateway({
               key={item.id}
               onClick={() => setActiveStep(item.step)}
               className={`relative rounded-2xl p-5 border transition-all duration-300 flex flex-col justify-between cursor-pointer group ${
-                isCurrent 
-                  ? `${item.borderColor} bg-[#161B22] shadow-xl scale-[1.02]` 
+                isCurrent
+                  ? `${item.borderColor} bg-[#161B22] shadow-xl scale-[1.02]`
                   : 'border-slate-800/80 bg-[#161B22]/60 hover:border-slate-700 hover:bg-[#161B22]'
               }`}
             >
               {/* Card Top */}
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${item.badgeColor}`}>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${item.badgeColor}`}
+                  >
                     {item.badge}
                   </span>
-                  <div className={`p-2 rounded-xl bg-gradient-to-br ${item.color} text-white shadow-md`}>
+                  <div
+                    className={`p-2 rounded-xl bg-gradient-to-br ${item.color} text-white shadow-md`}
+                  >
                     <Icon className="w-4 h-4" />
                   </div>
                 </div>
@@ -215,9 +220,7 @@ export default function ByeButEcosystemGateway({
                 <h3 className="text-base font-black text-white mb-1 group-hover:text-emerald-400 transition-colors">
                   {item.title}
                 </h3>
-                <p className="text-xs text-slate-400 leading-relaxed mb-4">
-                  {item.desc}
-                </p>
+                <p className="text-xs text-slate-400 leading-relaxed mb-4">{item.desc}</p>
               </div>
 
               {/* Card Bottom Stats & Navigation */}
@@ -259,7 +262,8 @@ export default function ByeButEcosystemGateway({
           <div>
             <p className="font-bold text-white">Garantía de Telemetría Real • Cero Humo</p>
             <p className="text-[11px] text-slate-400">
-              Cada dato de CO₂ y yield proviene exclusivamente de sesiones auditadas en tus dispositivos y Smart TVs.
+              Cada dato de CO₂ y yield proviene exclusivamente de sesiones auditadas en tus
+              dispositivos y Smart TVs.
             </p>
           </div>
         </div>

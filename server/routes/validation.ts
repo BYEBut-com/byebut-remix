@@ -33,7 +33,7 @@ const router = Router();
 router.post('/validate-document', async (req: Request, res: Response) => {
   try {
     const { documentTypeId, documentNumber, countryCode, userId, ipAddress } = req.body;
-    
+
     if (!documentTypeId || !documentNumber) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
@@ -45,8 +45,8 @@ router.post('/validate-document', async (req: Request, res: Response) => {
     if (countryCode) {
       try {
         const countryTypes = await getIdentificationTypesByCountry(countryCode);
-        const typeExists = countryTypes.find(t => t.id === documentTypeId);
-        
+        const typeExists = countryTypes.find((t) => t.id === documentTypeId);
+
         if (!typeExists) {
           return res.status(400).json({
             error: 'INVALID_DOCUMENT_TYPE',
@@ -55,12 +55,14 @@ router.post('/validate-document', async (req: Request, res: Response) => {
         }
       } catch (error) {
         // Si falla la validación por país, continuamos con la validación del documento
-        console.warn('[Validation] Could not validate country, proceeding with document validation');
+        console.warn(
+          '[Validation] Could not validate country, proceeding with document validation'
+        );
       }
     }
 
     const validation = await validateDocumentNumber(documentTypeId, documentNumber);
-    
+
     // Log de auditoría si se proporciona userId
     if (userId) {
       await logDocumentAccess(
@@ -72,10 +74,10 @@ router.post('/validate-document', async (req: Request, res: Response) => {
         ipAddress
       );
     }
-    
+
     if (validation.valid) {
       const formattedDocument = formatDocumentNumber(documentTypeId, documentNumber);
-      
+
       return res.status(200).json({
         success: true,
         valid: true,
@@ -105,7 +107,7 @@ router.post('/validate-document', async (req: Request, res: Response) => {
 router.get('/identification-types/:countryCode', async (req: Request, res: Response) => {
   try {
     const { countryCode } = req.params;
-    
+
     if (!countryCode || countryCode.length !== 2) {
       return res.status(400).json({
         error: 'INVALID_COUNTRY_CODE',
@@ -115,12 +117,14 @@ router.get('/identification-types/:countryCode', async (req: Request, res: Respo
 
     const normalizedCountryCode = Array.isArray(countryCode) ? countryCode[0] : countryCode;
     if (!normalizedCountryCode) {
-      return res.status(400).json({ error: 'INVALID_COUNTRY_CODE', message: 'Country code is required' });
+      return res
+        .status(400)
+        .json({ error: 'INVALID_COUNTRY_CODE', message: 'Country code is required' });
     }
 
     // Intentar obtener desde caché primero
     const cachedTypes = await getCachedIdentificationTypes(normalizedCountryCode);
-    
+
     if (cachedTypes) {
       console.log(`[Validation] Using cached types for country ${countryCode}`);
       return res.status(200).json({
@@ -133,10 +137,10 @@ router.get('/identification-types/:countryCode', async (req: Request, res: Respo
 
     // Si no está en caché, obtener desde Mercado Pago
     const types = await getIdentificationTypesByCountry(normalizedCountryCode);
-    
+
     // Guardar en caché
     await cacheIdentificationTypes(normalizedCountryCode, types);
-    
+
     res.status(200).json({
       success: true,
       countryCode,
@@ -159,7 +163,7 @@ router.get('/identification-types/:countryCode', async (req: Request, res: Respo
 router.post('/format-document', async (req: Request, res: Response) => {
   try {
     const { documentTypeId, documentNumber } = req.body;
-    
+
     if (!documentTypeId || !documentNumber) {
       return res.status(400).json({
         error: 'FORMAT_ERROR',
@@ -168,7 +172,7 @@ router.post('/format-document', async (req: Request, res: Response) => {
     }
 
     const formatted = formatDocumentNumber(documentTypeId, documentNumber);
-    
+
     res.status(200).json({
       success: true,
       formattedDocument: formatted,
@@ -190,7 +194,7 @@ router.post('/format-document', async (req: Request, res: Response) => {
 router.post('/encrypt-document', async (req: Request, res: Response) => {
   try {
     const { documentNumber } = req.body;
-    
+
     if (!documentNumber) {
       return res.status(400).json({
         error: 'ENCRYPTION_ERROR',
@@ -199,7 +203,7 @@ router.post('/encrypt-document', async (req: Request, res: Response) => {
     }
 
     const encrypted = encryptDocumentNumber(documentNumber);
-    
+
     res.status(200).json({
       success: true,
       encryptedDocument: encrypted,
@@ -220,7 +224,7 @@ router.post('/encrypt-document', async (req: Request, res: Response) => {
 router.post('/decrypt-document', async (req: Request, res: Response) => {
   try {
     const { encryptedDocument } = req.body;
-    
+
     if (!encryptedDocument) {
       return res.status(400).json({
         error: 'DECRYPTION_ERROR',
@@ -229,7 +233,7 @@ router.post('/decrypt-document', async (req: Request, res: Response) => {
     }
 
     const decrypted = decryptDocumentNumber(encryptedDocument);
-    
+
     res.status(200).json({
       success: true,
       documentNumber: decrypted,
@@ -250,7 +254,7 @@ router.post('/decrypt-document', async (req: Request, res: Response) => {
 router.post('/clean-cache', async (req: Request, res: Response) => {
   try {
     await cleanExpiredCache();
-    
+
     res.status(200).json({
       success: true,
       message: 'Expired cache cleaned successfully',
@@ -278,7 +282,7 @@ router.get('/supported-countries', async (req: Request, res: Response) => {
       { code: 'PE', name: 'Perú', documentTypes: ['DNI', 'CE', 'RUC'] },
       { code: 'UY', name: 'Uruguay', documentTypes: ['CI', 'Otro'] },
     ];
-    
+
     res.status(200).json({
       success: true,
       countries: supportedCountries,

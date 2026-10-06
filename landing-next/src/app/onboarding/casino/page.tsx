@@ -14,14 +14,30 @@ export default function CasinoOnboardingWizard() {
     casino: { name: '', machines: 500, floorSize: 50000, jurisdiction: 'nevada' },
     ecoDimming: { schedule: '00:00-06:00', dimmingLevel: 50, automation: true },
     energyTracking: { deviceEnrollment: true, meterIntegration: true, baselineCalibration: true },
-    features: { ecoDimmingAutomation: true, energyTracking: true, complianceReporting: true, playerExperience: true },
+    features: {
+      ecoDimmingAutomation: true,
+      energyTracking: true,
+      complianceReporting: true,
+      playerExperience: true,
+    },
   });
 
-  const steps: Step[] = ['welcome', 'casino', 'ecoDimming', 'energyTracking', 'features', 'complete'];
+  const steps: Step[] = [
+    'welcome',
+    'casino',
+    'ecoDimming',
+    'energyTracking',
+    'features',
+    'complete',
+  ];
   const currentStepIndex = steps.indexOf(currentStep);
 
-  const handleNext = () => { if (currentStepIndex < steps.length - 1) setCurrentStep(steps[currentStepIndex + 1]); };
-  const handleBack = () => { if (currentStepIndex > 0) setCurrentStep(steps[currentStepIndex - 1]); };
+  const handleNext = () => {
+    if (currentStepIndex < steps.length - 1) setCurrentStep(steps[currentStepIndex + 1]);
+  };
+  const handleBack = () => {
+    if (currentStepIndex > 0) setCurrentStep(steps[currentStepIndex - 1]);
+  };
   const handleComplete = () => router.push('/dashboard/casino');
 
   return (
@@ -31,43 +47,95 @@ export default function CasinoOnboardingWizard() {
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${index <= currentStepIndex ? 'bg-yellow-600 text-white' : 'bg-gray-200 text-gray-600'}`}>
-                  {index < currentStepIndex ? <Check className="w-5 h-5" /> : <span className="text-sm font-semibold">{index + 1}</span>}
+                <div
+                  className={`w-10 h-10 rounded-full flex items-center justify-center ${index <= currentStepIndex ? 'bg-yellow-600 text-white' : 'bg-gray-200 text-gray-600'}`}
+                >
+                  {index < currentStepIndex ? (
+                    <Check className="w-5 h-5" />
+                  ) : (
+                    <span className="text-sm font-semibold">{index + 1}</span>
+                  )}
                 </div>
-                {index < steps.length - 1 && <div className={`w-8 h-1 mx-1 ${index < currentStepIndex ? 'bg-yellow-600' : 'bg-gray-200'}`} />}
+                {index < steps.length - 1 && (
+                  <div
+                    className={`w-8 h-1 mx-1 ${index < currentStepIndex ? 'bg-yellow-600' : 'bg-gray-200'}`}
+                  />
+                )}
               </div>
             ))}
           </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg p-8">
-          {currentStep === 'welcome' && <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />}
-          {currentStep === 'casino' && <CasinoStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />}
-          {currentStep === 'ecoDimming' && <EcoDimmingStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />}
-          {currentStep === 'energyTracking' && <EnergyTrackingStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />}
-          {currentStep === 'features' && <FeaturesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />}
-          {currentStep === 'complete' && <CompleteStep data={onboardingData} onComplete={handleComplete} />}
+          {currentStep === 'welcome' && (
+            <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
+          )}
+          {currentStep === 'casino' && (
+            <CasinoStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'ecoDimming' && (
+            <EcoDimmingStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'energyTracking' && (
+            <EnergyTrackingStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'features' && (
+            <FeaturesStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'complete' && (
+            <CompleteStep data={onboardingData} onComplete={handleComplete} />
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-function WelcomeStep({ data, setData, onNext }: { data: any, setData: any, onNext: () => void }) {
+function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNext: () => void }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Optimiza Energía y Compliance de Eco-Dimming</h1>
-      <p className="text-lg text-gray-600 mb-8">Configura ByeBut Casino para cumplir regulaciones y reducir costos energéticos.</p>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">
+        Optimiza Energía y Compliance de Eco-Dimming
+      </h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Configura ByeBut Casino para cumplir regulaciones y reducir costos energéticos.
+      </p>
 
       <div className="mb-8">
-        <label className="block text-sm font-medium text-gray-700 mb-4">¿Cuál es tu prioridad principal?</label>
+        <label className="block text-sm font-medium text-gray-700 mb-4">
+          ¿Cuál es tu prioridad principal?
+        </label>
         <div className="grid grid-cols-2 gap-4">
           {[
             { value: 'energy', label: 'Energy Efficiency', desc: '30-40% reduction' },
             { value: 'compliance', label: 'Regulatory Compliance', desc: 'Auto eco-dimming' },
             { value: 'player', label: 'Player Experience', desc: 'Optimized lighting' },
           ].map((option) => (
-            <button key={option.value} onClick={() => setData({ ...data, priority: option.value })} className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-yellow-600 bg-yellow-50' : 'border-gray-200 hover:border-gray-300'}`}>
+            <button
+              key={option.value}
+              onClick={() => setData({ ...data, priority: option.value })}
+              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-yellow-600 bg-yellow-50' : 'border-gray-200 hover:border-gray-300'}`}
+            >
               <div className="font-semibold text-gray-900">{option.label}</div>
               <div className="text-sm text-gray-600">{option.desc}</div>
             </button>
@@ -75,52 +143,178 @@ function WelcomeStep({ data, setData, onNext }: { data: any, setData: any, onNex
         </div>
       </div>
 
-      <button onClick={onNext} className="w-full bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700">Continuar</button>
+      <button
+        onClick={onNext}
+        className="w-full bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
+      >
+        Continuar
+      </button>
     </div>
   );
 }
 
-function CasinoStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function CasinoStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura tu Casino</h1>
       <p className="text-lg text-gray-600 mb-8">Ingresa los datos básicos de tu casino.</p>
 
       <div className="space-y-6">
-        <div><label className="block text-sm font-medium text-gray-700 mb-2">Nombre del casino</label><input type="text" value={data.casino.name} onChange={(e) => setData({ ...data, casino: { ...data.casino, name: e.target.value } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500" /></div>
-        <div><label className="block text-sm font-medium text-gray-700 mb-2">Cantidad de machines</label><input type="number" value={data.casino.machines} onChange={(e) => setData({ ...data, casino: { ...data.casino, machines: parseInt(e.target.value) } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500" /></div>
-        <div><label className="block text-sm font-medium text-gray-700 mb-2">Floor size (sq ft)</label><input type="number" value={data.casino.floorSize} onChange={(e) => setData({ ...data, casino: { ...data.casino, floorSize: parseInt(e.target.value) } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500" /></div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Nombre del casino</label>
+          <input
+            type="text"
+            value={data.casino.name}
+            onChange={(e) => setData({ ...data, casino: { ...data.casino, name: e.target.value } })}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Cantidad de machines
+          </label>
+          <input
+            type="number"
+            value={data.casino.machines}
+            onChange={(e) =>
+              setData({ ...data, casino: { ...data.casino, machines: parseInt(e.target.value) } })
+            }
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Floor size (sq ft)</label>
+          <input
+            type="number"
+            value={data.casino.floorSize}
+            onChange={(e) =>
+              setData({ ...data, casino: { ...data.casino, floorSize: parseInt(e.target.value) } })
+            }
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500"
+          />
+        </div>
       </div>
 
       <div className="flex gap-4 mt-8">
-        <button onClick={onBack} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300">Atrás</button>
-        <button onClick={onNext} className="flex-1 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700">Continuar</button>
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
+        >
+          Continuar
+        </button>
       </div>
     </div>
   );
 }
 
-function EcoDimmingStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function EcoDimmingStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Eco-Dimming</h1>
       <p className="text-lg text-gray-600 mb-8">Configura schedule de eco-dimming y niveles.</p>
 
       <div className="space-y-6">
-        <div><label className="block text-sm font-medium text-gray-700 mb-2">Schedule</label><input type="text" value={data.ecoDimming.schedule} onChange={(e) => setData({ ...data, ecoDimming: { ...data.ecoDimming, schedule: e.target.value } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500" /></div>
-        <div><label className="block text-sm font-medium text-gray-700 mb-2">Dimming Level (%)</label><input type="number" value={data.ecoDimming.dimmingLevel} onChange={(e) => setData({ ...data, ecoDimming: { ...data.ecoDimming, dimmingLevel: parseInt(e.target.value) } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500" /></div>
-        <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"><div><div className="font-semibold text-gray-900">Automation</div><div className="text-sm text-gray-600">Auto eco-dimming</div></div><button onClick={() => setData({ ...data, ecoDimming: { ...data.ecoDimming, automation: !data.ecoDimming.automation } })} className={`w-12 h-6 rounded-full transition-colors ${data.ecoDimming.automation ? 'bg-yellow-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.ecoDimming.automation ? 'translate-x-6' : 'translate-x-1'}`} /></button></div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Schedule</label>
+          <input
+            type="text"
+            value={data.ecoDimming.schedule}
+            onChange={(e) =>
+              setData({ ...data, ecoDimming: { ...data.ecoDimming, schedule: e.target.value } })
+            }
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Dimming Level (%)</label>
+          <input
+            type="number"
+            value={data.ecoDimming.dimmingLevel}
+            onChange={(e) =>
+              setData({
+                ...data,
+                ecoDimming: { ...data.ecoDimming, dimmingLevel: parseInt(e.target.value) },
+              })
+            }
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500"
+          />
+        </div>
+        <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+          <div>
+            <div className="font-semibold text-gray-900">Automation</div>
+            <div className="text-sm text-gray-600">Auto eco-dimming</div>
+          </div>
+          <button
+            onClick={() =>
+              setData({
+                ...data,
+                ecoDimming: { ...data.ecoDimming, automation: !data.ecoDimming.automation },
+              })
+            }
+            className={`w-12 h-6 rounded-full transition-colors ${data.ecoDimming.automation ? 'bg-yellow-600' : 'bg-gray-300'}`}
+          >
+            <div
+              className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.ecoDimming.automation ? 'translate-x-6' : 'translate-x-1'}`}
+            />
+          </button>
+        </div>
       </div>
 
       <div className="flex gap-4 mt-8">
-        <button onClick={onBack} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300">Atrás</button>
-        <button onClick={onNext} className="flex-1 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700">Continuar</button>
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
+        >
+          Continuar
+        </button>
       </div>
     </div>
   );
 }
 
-function EnergyTrackingStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function EnergyTrackingStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Energy Tracking</h1>
@@ -132,22 +326,60 @@ function EnergyTrackingStep({ data, setData, onNext, onBack }: { data: any, setD
           { key: 'meterIntegration', label: 'Meter Integration' },
           { key: 'baselineCalibration', label: 'Baseline Calibration' },
         ].map((feature) => (
-          <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+          <div
+            key={feature.key}
+            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+          >
             <div className="font-semibold text-gray-900">{feature.label}</div>
-            <button onClick={() => setData({ ...data, energyTracking: { ...data.energyTracking, [feature.key]: !data.energyTracking[feature.key] } })} className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key] ? 'bg-yellow-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.energyTracking[feature.key] ? 'translate-x-6' : 'translate-x-1'}`} /></button>
+            <button
+              onClick={() =>
+                setData({
+                  ...data,
+                  energyTracking: {
+                    ...data.energyTracking,
+                    [feature.key]: !data.energyTracking[feature.key],
+                  },
+                })
+              }
+              className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key] ? 'bg-yellow-600' : 'bg-gray-300'}`}
+            >
+              <div
+                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.energyTracking[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
+              />
+            </button>
           </div>
         ))}
       </div>
 
       <div className="flex gap-4 mt-8">
-        <button onClick={onBack} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300">Atrás</button>
-        <button onClick={onNext} className="flex-1 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700">Continuar</button>
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
+        >
+          Continuar
+        </button>
       </div>
     </div>
   );
 }
 
-function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function FeaturesStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita Features</h1>
@@ -160,43 +392,85 @@ function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: a
           { key: 'complianceReporting', label: 'Compliance Reporting' },
           { key: 'playerExperience', label: 'Player Experience Optimization' },
         ].map((feature) => (
-          <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+          <div
+            key={feature.key}
+            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+          >
             <div className="font-semibold text-gray-900">{feature.label}</div>
-            <button onClick={() => setData({ ...data, features: { ...data.features, [feature.key]: !data.features[feature.key] } })} className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key] ? 'bg-yellow-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'}`} /></button>
+            <button
+              onClick={() =>
+                setData({
+                  ...data,
+                  features: { ...data.features, [feature.key]: !data.features[feature.key] },
+                })
+              }
+              className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key] ? 'bg-yellow-600' : 'bg-gray-300'}`}
+            >
+              <div
+                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
+              />
+            </button>
           </div>
         ))}
       </div>
 
       <div className="flex gap-4 mt-8">
-        <button onClick={onBack} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300">Atrás</button>
-        <button onClick={onNext} className="flex-1 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700">Continuar</button>
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
+        >
+          Continuar
+        </button>
       </div>
     </div>
   );
 }
 
-function CompleteStep({ data, onComplete }: { data: any, onComplete: () => void }) {
+function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void }) {
   return (
     <div>
       <div className="text-center mb-8">
-        <div className="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4"><Check className="w-10 h-10 text-yellow-600" /></div>
+        <div className="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Check className="w-10 h-10 text-yellow-600" />
+        </div>
         <h1 className="text-3xl font-bold text-gray-900 mb-4">¡Configuración Casino Completada!</h1>
-        <p className="text-lg text-gray-600">Tu casino está listo para optimizar energía y compliance.</p>
+        <p className="text-lg text-gray-600">
+          Tu casino está listo para optimizar energía y compliance.
+        </p>
       </div>
 
       <div className="bg-gray-50 rounded-lg p-6 mb-8">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Resumen</h2>
         <div className="space-y-2 text-sm">
-          <div className="flex justify-between"><span className="text-gray-600">Casino:</span><span className="text-gray-900 font-medium">{data.casino.name}</span></div>
-          <div className="flex justify-between"><span className="text-gray-600">Machines:</span><span className="text-gray-900 font-medium">{data.casino.machines}</span></div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Casino:</span>
+            <span className="text-gray-900 font-medium">{data.casino.name}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Machines:</span>
+            <span className="text-gray-900 font-medium">{data.casino.machines}</span>
+          </div>
         </div>
       </div>
 
       <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-8">
-        <div className="text-sm text-yellow-800"><strong>Pilot activado:</strong> 60 días gratis.</div>
+        <div className="text-sm text-yellow-800">
+          <strong>Pilot activado:</strong> 60 días gratis.
+        </div>
       </div>
 
-      <button onClick={onComplete} className="w-full bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700">Ir al Dashboard Casino</button>
+      <button
+        onClick={onComplete}
+        className="w-full bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
+      >
+        Ir al Dashboard Casino
+      </button>
     </div>
   );
 }

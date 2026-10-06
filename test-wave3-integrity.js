@@ -54,9 +54,9 @@ const { data: allDevices, error: allError } = await supabase
   .select('device_id');
 
 if (!allError && allDevices) {
-  const deviceIds = allDevices.map(d => d.device_id);
+  const deviceIds = allDevices.map((d) => d.device_id);
   const uniqueIds = new Set(deviceIds);
-  
+
   if (deviceIds.length === uniqueIds.size) {
     console.log('✅ T23-1: No duplicate device_ids found');
     totalPassed++;
@@ -71,8 +71,8 @@ if (!allError && allDevices) {
 // Check device_type values
 if (!devError && devices) {
   const validTypes = ['phone', 'tablet', 'computer', 'smart_tv', 'console'];
-  const invalidDevices = devices.filter(d => !validTypes.includes(d.device_type));
-  
+  const invalidDevices = devices.filter((d) => !validTypes.includes(d.device_type));
+
   if (invalidDevices.length === 0) {
     console.log('✅ T23-2: All device_type values valid');
     totalPassed++;

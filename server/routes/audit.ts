@@ -43,7 +43,9 @@ router.post('/events', async (req: Request, res: Response) => {
  */
 router.get('/events/resource/:resourceId', async (req: Request, res: Response) => {
   try {
-    const trail = await blockchainAuditService.getResourceAuditTrail(req.params.resourceId as string);
+    const trail = await blockchainAuditService.getResourceAuditTrail(
+      req.params.resourceId as string
+    );
     res.json(trail);
   } catch (error) {
     logger.error('Failed to get resource audit trail', { error });
@@ -58,9 +60,16 @@ router.get('/events/resource/:resourceId', async (req: Request, res: Response) =
 router.get('/events/actor/:actorId', async (req: Request, res: Response) => {
   try {
     const limitQuery = req.query.limit as any;
-    const limitStr: string = Array.isArray(limitQuery) ? limitQuery[0] : (typeof limitQuery === 'string' ? limitQuery : '100');
+    const limitStr: string = Array.isArray(limitQuery)
+      ? limitQuery[0]
+      : typeof limitQuery === 'string'
+        ? limitQuery
+        : '100';
     const limit = Math.min(parseInt(limitStr) || 100, 500);
-    const trail = await blockchainAuditService.getActorAuditTrail(req.params.actorId as string, limit);
+    const trail = await blockchainAuditService.getActorAuditTrail(
+      req.params.actorId as string,
+      limit
+    );
     res.json(trail);
   } catch (error) {
     logger.error('Failed to get actor audit trail', { error });

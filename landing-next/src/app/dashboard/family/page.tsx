@@ -9,7 +9,14 @@ export default function FamilyDashboard() {
     devices: [
       { id: 1, name: 'TV Sala', status: 'online', screenTime: 120, limit: 180, curfew: '21:00' },
       { id: 2, name: 'Laptop Juan', status: 'online', screenTime: 90, limit: 120, curfew: '22:00' },
-      { id: 3, name: 'Phone Sofia', status: 'offline', screenTime: 45, limit: 120, curfew: '21:00' },
+      {
+        id: 3,
+        name: 'Phone Sofia',
+        status: 'offline',
+        screenTime: 45,
+        limit: 120,
+        curfew: '21:00',
+      },
     ],
     energySavings: {
       kwhSaved: 45.2,
@@ -71,16 +78,22 @@ export default function FamilyDashboard() {
               <div key={device.id} className="border border-gray-200 rounded-lg p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-medium text-gray-900">{device.name}</span>
-                  <span className={`text-xs px-2 py-1 rounded-full ${
-                    device.status === 'online' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                  }`}>
+                  <span
+                    className={`text-xs px-2 py-1 rounded-full ${
+                      device.status === 'online'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-gray-100 text-gray-800'
+                    }`}
+                  >
                     {device.status}
                   </span>
                 </div>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-gray-600">Screen time hoy:</span>
-                    <span className="text-gray-900">{device.screenTime} / {device.limit} min</span>
+                    <span className="text-gray-900">
+                      {device.screenTime} / {device.limit} min
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Curfew:</span>
@@ -107,15 +120,21 @@ export default function FamilyDashboard() {
           <div className="grid md:grid-cols-3 gap-4">
             <div className="bg-green-50 rounded-lg p-4">
               <div className="text-sm text-green-700 mb-1">KWh Ahorrados (mes)</div>
-              <div className="text-2xl font-bold text-green-900">{data.energySavings.kwhSaved} kWh</div>
+              <div className="text-2xl font-bold text-green-900">
+                {data.energySavings.kwhSaved} kWh
+              </div>
             </div>
             <div className="bg-blue-50 rounded-lg p-4">
               <div className="text-sm text-blue-700 mb-1">CO₂ Evitado (mes)</div>
-              <div className="text-2xl font-bold text-blue-900">{data.energySavings.co2Avoided} kg</div>
+              <div className="text-2xl font-bold text-blue-900">
+                {data.energySavings.co2Avoided} kg
+              </div>
             </div>
             <div className="bg-yellow-50 rounded-lg p-4">
               <div className="text-sm text-yellow-700 mb-1">Ahorro $ (mes)</div>
-              <div className="text-2xl font-bold text-yellow-900">${data.energySavings.costSavings}</div>
+              <div className="text-2xl font-bold text-yellow-900">
+                ${data.energySavings.costSavings}
+              </div>
             </div>
           </div>
         </div>
@@ -129,15 +148,21 @@ export default function FamilyDashboard() {
           <div className="grid md:grid-cols-3 gap-4">
             <div className="bg-purple-50 rounded-lg p-4">
               <div className="text-sm text-purple-700 mb-1">Calidad de Sueño</div>
-              <div className="text-2xl font-bold text-purple-900">{data.familyWellbeing.sleepQuality}%</div>
+              <div className="text-2xl font-bold text-purple-900">
+                {data.familyWellbeing.sleepQuality}%
+              </div>
             </div>
             <div className="bg-pink-50 rounded-lg p-4">
               <div className="text-sm text-pink-700 mb-1">Tiempo de Estudio</div>
-              <div className="text-2xl font-bold text-pink-900">{data.familyWellbeing.studyTime}%</div>
+              <div className="text-2xl font-bold text-pink-900">
+                {data.familyWellbeing.studyTime}%
+              </div>
             </div>
             <div className="bg-indigo-50 rounded-lg p-4">
               <div className="text-sm text-indigo-700 mb-1">Score Digital Wellbeing</div>
-              <div className="text-2xl font-bold text-indigo-900">{data.familyWellbeing.digitalWellbeingScore}/100</div>
+              <div className="text-2xl font-bold text-indigo-900">
+                {data.familyWellbeing.digitalWellbeingScore}/100
+              </div>
             </div>
           </div>
         </div>
@@ -153,7 +178,9 @@ export default function FamilyDashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-sm text-green-700 mb-1">Certificado ID</div>
-                  <div className="text-lg font-semibold text-green-900">{data.carbonCertificate.certificateId}</div>
+                  <div className="text-lg font-semibold text-green-900">
+                    {data.carbonCertificate.certificateId}
+                  </div>
                 </div>
                 <button className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
                   Descargar PDF
@@ -177,13 +204,14 @@ export default function FamilyDashboard() {
           </h2>
           <div className="space-y-2">
             {data.devices.map((device) => (
-              <div key={device.id} className="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
+              <div
+                key={device.id}
+                className="flex items-center justify-between bg-gray-50 p-3 rounded-lg"
+              >
                 <span className="text-gray-900">{device.name}</span>
                 <div className="flex items-center gap-2">
                   <span className="text-gray-600">{device.curfew}</span>
-                  <button className="text-indigo-600 hover:text-indigo-700 text-sm">
-                    Editar
-                  </button>
+                  <button className="text-indigo-600 hover:text-indigo-700 text-sm">Editar</button>
                 </div>
               </div>
             ))}

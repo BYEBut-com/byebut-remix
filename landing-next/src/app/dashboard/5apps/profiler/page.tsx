@@ -58,12 +58,16 @@ export default function ProfilerDashboard() {
 
           <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-purple-400 mb-4">Avg Latency</h3>
-            <div className="text-4xl font-bold text-white">{(metrics.avg_latency_ms ?? 0).toFixed(2)}ms</div>
+            <div className="text-4xl font-bold text-white">
+              {(metrics.avg_latency_ms ?? 0).toFixed(2)}ms
+            </div>
           </div>
 
           <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-purple-400 mb-4">P99 Latency</h3>
-            <div className="text-4xl font-bold text-white">{(metrics.p99_latency_ms ?? 0).toFixed(2)}ms</div>
+            <div className="text-4xl font-bold text-white">
+              {(metrics.p99_latency_ms ?? 0).toFixed(2)}ms
+            </div>
           </div>
         </div>
       ) : null}
@@ -71,7 +75,8 @@ export default function ProfilerDashboard() {
       <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
         <h3 className="text-lg font-semibold text-white mb-4">ℹ️ About Performance Profiler</h3>
         <p className="text-gray-300">
-          The Performance Profiler continuously monitors system performance, tracks latency percentiles, and collects detailed profiling data for optimization.
+          The Performance Profiler continuously monitors system performance, tracks latency
+          percentiles, and collects detailed profiling data for optimization.
         </p>
       </div>
     </div>

@@ -9,10 +9,10 @@
 export interface DatosDeAtribución {
   /** Porcentaje de código escrito por el fundador */
   códigoDeFundador: number;
-  
+
   /** Porcentaje de código asistido por IA */
   códigoAsistidoPorIA: number;
-  
+
   /** Porcentaje de código de scaffolding/generación automática */
   códigoDeScaffolding: number;
 }
@@ -23,7 +23,7 @@ export interface DatosDeAtribución {
 export interface SobrescrituraDeAtribución {
   /** Ruta del archivo a sobrescribir */
   archivo: string;
-  
+
   /** Porcentajes personalizados para este archivo */
   porcentajes: DatosDeAtribución;
 }
@@ -33,11 +33,11 @@ export interface SobrescrituraDeAtribución {
  */
 export interface AtribuciónEstimada {
   /** Método utilizado para la estimación */
-  método: "análisis_semántico" | "análisis_estadístico" | "heurístico" | "manual";
-  
+  método: 'análisis_semántico' | 'análisis_estadístico' | 'heurístico' | 'manual';
+
   /** Nivel de confianza en la estimación (0-100) */
   confianza: number;
-  
+
   /** Valores de atribución estimados */
   valores: DatosDeAtribución;
 }

@@ -1,7 +1,7 @@
 /**
  * WebSocket client para streaming de video en tiempo real
  * Conecta con Rust sidecar en ws://localhost:8080
- * 
+ *
  * Propiedades:
  * - Reconexión automática con backoff exponencial
  * - Manejo de mensajes de progreso y errores
@@ -43,11 +43,12 @@ export class VideoStreamingClient {
     return new Promise((resolve, reject) => {
       try {
         const wsUrl = `${this.url}/api/v1/video/stream/${videoId}`;
-        
+
         // Usa ws:// en desarrollo, wss:// en producción
-        const protocol = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss' : 'ws';
+        const protocol =
+          typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss' : 'ws';
         const finalUrl = wsUrl.replace(/^wss?:\/\//, `${protocol}://`);
-        
+
         this.ws = new WebSocket(finalUrl);
 
         this.ws.onopen = () => {
@@ -106,7 +107,9 @@ export class VideoStreamingClient {
     if (this.reconnectAttempts < this.maxReconnectAttempts) {
       this.reconnectAttempts++;
       const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1);
-      console.log(`Reconectando en ${delay}ms (intento ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+      console.log(
+        `Reconectando en ${delay}ms (intento ${this.reconnectAttempts}/${this.maxReconnectAttempts})`
+      );
 
       setTimeout(() => {
         this.connect(videoId, onProgress, onError, onComplete).catch((err) => {

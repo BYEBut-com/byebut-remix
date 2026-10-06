@@ -28,7 +28,7 @@ function isLoopbackHost(host: string | null): boolean {
 
 export async function authorizeIDEAccess(
   requestHeaders: Headers,
-  sessionToken?: string,
+  sessionToken?: string
 ): Promise<IDEAccessResult> {
   if (process.env.NODE_ENV === 'development' && isLoopbackHost(requestHeaders.get('host'))) {
     return { allowed: true, status: 200 };
@@ -39,23 +39,23 @@ export async function authorizeIDEAccess(
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const supabaseKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseKey || !sessionToken) {
     return { allowed: false, status: !supabaseUrl || !supabaseKey ? 503 : 401 };
   }
 
-  const { data: { user }, error } = await createClient(
-    supabaseUrl,
-    supabaseKey,
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  ).auth.getUser(sessionToken);
+  const {
+    data: { user },
+    error,
+  } = await createClient(supabaseUrl, supabaseKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  }).auth.getUser(sessionToken);
 
   if (error || !user) {
     return { allowed: false, status: 401 };
   }
 
-  return isInternalIDEUser(user)
-    ? { allowed: true, status: 200 }
-    : { allowed: false, status: 403 };
+  return isInternalIDEUser(user) ? { allowed: true, status: 200 } : { allowed: false, status: 403 };
 }

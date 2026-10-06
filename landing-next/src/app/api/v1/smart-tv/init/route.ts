@@ -29,19 +29,24 @@ export async function POST(request: Request) {
     const pairingCode = `TV-${randomDigits}`;
     const temporaryTvId = `tv-stub-${Date.now()}`;
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        pairingCode,
-        temporaryTvId,
-        qrPayload: `https://app.byebut.com/pair?code=${pairingCode}`,
-        expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-        stub: true,
+    return NextResponse.json(
+      {
+        success: true,
+        data: {
+          pairingCode,
+          temporaryTvId,
+          qrPayload: `https://app.byebut.com/pair?code=${pairingCode}`,
+          expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+          stub: true,
+        },
       },
-    }, { status: 201 });
-
+      { status: 201 }
+    );
   } catch (error) {
     console.error('[Smart TV Init]', error);
-    return NextResponse.json({ success: false, error: 'Error generando código de emparejamiento' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error generando código de emparejamiento' },
+      { status: 500 }
+    );
   }
 }

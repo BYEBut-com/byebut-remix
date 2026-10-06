@@ -1,13 +1,14 @@
 export type Language = 'es' | 'en' | 'pt';
 export type Currency = 'ARS' | 'USD' | 'BRL' | 'MXN' | 'CLP';
 
-export const currencyRates: Record<Currency, { symbol: string; rateToUSD: number; label: string }> = {
-  USD: { symbol: '$', rateToUSD: 1, label: 'USD - Dólares US' },
-  ARS: { symbol: '$', rateToUSD: 1250, label: 'ARS - Pesos Argentinos' },
-  BRL: { symbol: 'R$', rateToUSD: 5.60, label: 'BRL - Reales Brasileños' },
-  MXN: { symbol: '$', rateToUSD: 18.5, label: 'MXN - Pesos Mexicanos' },
-  CLP: { symbol: '$', rateToUSD: 940, label: 'CLP - Pesos Chilenos' },
-};
+export const currencyRates: Record<Currency, { symbol: string; rateToUSD: number; label: string }> =
+  {
+    USD: { symbol: '$', rateToUSD: 1, label: 'USD - Dólares US' },
+    ARS: { symbol: '$', rateToUSD: 1250, label: 'ARS - Pesos Argentinos' },
+    BRL: { symbol: 'R$', rateToUSD: 5.6, label: 'BRL - Reales Brasileños' },
+    MXN: { symbol: '$', rateToUSD: 18.5, label: 'MXN - Pesos Mexicanos' },
+    CLP: { symbol: '$', rateToUSD: 940, label: 'CLP - Pesos Chilenos' },
+  };
 
 export const translations = {
   es: {
@@ -27,7 +28,8 @@ export const translations = {
     hero: {
       badge: 'Solución Omnicanal B2B, B2G, B2H y B2C',
       title: 'Bienestar Digital Integrado para Empresas, Gobiernos y Familias',
-      subtitle: 'Reduzca el burnout, aumente el enfoque profundo y promueva hábitos digitales saludables en equipos corporativos, personal médico y hogares.',
+      subtitle:
+        'Reduzca el burnout, aumente el enfoque profundo y promueva hábitos digitales saludables en equipos corporativos, personal médico y hogares.',
       ctaEnterprise: 'Cotizar con Mercado Pago',
       ctaDemo: 'Descargar Gratis',
     },
@@ -50,14 +52,16 @@ export const translations = {
     },
     checkout: {
       title: 'Motor de Pagos & Checkouts LATAM',
-      subtitle: 'Integración nativa con Mercado Pago, Tarjetas y Transferencias Corporativas con factura fiscal.',
+      subtitle:
+        'Integración nativa con Mercado Pago, Tarjetas y Transferencias Corporativas con factura fiscal.',
       calculateSeats: 'Calculadora de Licencias (Seats)',
       perSeatPrice: 'Precio por colaborador / mes',
       generatePreference: 'Generar Preferencia Mercado Pago',
       simulatedWebhook: 'Simular Webhook de Confirmación',
     },
     footer: {
-      description: 'Bienestar digital y conexión familiar. Ayudamos a las familias a crear hábitos digitales saludables.',
+      description:
+        'Bienestar digital y conexión familiar. Ayudamos a las familias a crear hábitos digitales saludables.',
       features: 'Características',
       pricing: 'Precios',
       download: 'Descargar',
@@ -84,8 +88,10 @@ export const translations = {
     schools: {
       // Hero
       heroBadge: 'Solución educativa · LATAM',
-      heroTitle: 'Transforma el uso de celulares en una herramienta de aprendizaje para tu escuela. ByeBut te da las herramientas para lograrlo.',
-      heroSubtitle: 'Panel de bienestar digital para directivos, docentes y familias — todo en un mismo lugar, con los datos bajo tu control institucional.',
+      heroTitle:
+        'Transforma el uso de celulares en una herramienta de aprendizaje para tu escuela. ByeBut te da las herramientas para lograrlo.',
+      heroSubtitle:
+        'Panel de bienestar digital para directivos, docentes y familias — todo en un mismo lugar, con los datos bajo tu control institucional.',
       ctaDemo: 'Solicitar demo educativa gratuita',
       ctaSecondary: 'Ver cómo funciona',
       trustBadge1: 'Datos bajo tu jurisdicción',
@@ -95,28 +101,40 @@ export const translations = {
       problemsTitle: 'Oportunidades de mejora en el aula',
       problemsSubtitle: 'Enfócate en soluciones que fortalecen el aprendizaje.',
       problem1Title: 'Políticas digitales equilibradas',
-      problem1Desc: 'Crea un entorno donde el uso responsable de tecnología beneficia a padres y alumnos con datos que lo respaldan.',
+      problem1Desc:
+        'Crea un entorno donde el uso responsable de tecnología beneficia a padres y alumnos con datos que lo respaldan.',
       problem2Title: 'Colaboración informada con familias',
-      problem2Desc: 'Comparte datos de uso real en el aula para crear alianzas con padres basadas en información objetiva.',
+      problem2Desc:
+        'Comparte datos de uso real en el aula para crear alianzas con padres basadas en información objetiva.',
       problem3Title: 'Ambiente digital seguro para todos',
-      problem3Desc: 'La visibilidad temprana permite crear espacios donde todos los alumnos se sienten seguros y respetados.',
+      problem3Desc:
+        'La visibilidad temprana permite crear espacios donde todos los alumnos se sienten seguros y respetados.',
       problem4Title: 'Reportes de gestión automatizados',
-      problem4Desc: 'Bienestar digital es un indicador clave. ByeBut genera reportes que facilitan la presentación de resultados.',
+      problem4Desc:
+        'Bienestar digital es un indicador clave. ByeBut genera reportes que facilitan la presentación de resultados.',
       // How it works
       howTitle: 'Tres pasos. Sin equipo de TIC dedicado.',
       step1Title: 'Instalás el agente',
-      step1Desc: 'En los dispositivos del aula, tablets o equipos traídos de casa. Instalación guiada en menos de 5 minutos por dispositivo.',
+      step1Desc:
+        'En los dispositivos del aula, tablets o equipos traídos de casa. Instalación guiada en menos de 5 minutos por dispositivo.',
       step2Title: 'Configurás las reglas',
-      step2Desc: 'Por turno, materia o nivel. Los docentes activan y desactivan desde su panel sin necesidad de soporte técnico.',
+      step2Desc:
+        'Por turno, materia o nivel. Los docentes activan y desactivan desde su panel sin necesidad de soporte técnico.',
       step3Title: 'Ves los resultados',
-      step3Desc: 'Reportes semanales para directivos, alertas en tiempo real para docentes y resumen mensual para el consejo directivo.',
+      step3Desc:
+        'Reportes semanales para directivos, alertas en tiempo real para docentes y resumen mensual para el consejo directivo.',
       // Privacy
       privacyTitle: 'Los datos de tus alumnos no salen de tu institución',
-      privacySubtitle: 'Este es nuestro diferenciador más importante — y el argumento que necesitás ante el ministerio y los padres.',
-      privacyPoint1: 'ByeBut se instala en tu infraestructura. Vos controlás todo, nosotros proveemos el software.',
-      privacyPoint2: 'Cumplimiento real con GDPR, LGPD, COPPA y leyes locales de protección de datos de menores.',
-      privacyPoint3: 'Si hay una auditoría externa, podés mostrar exactamente dónde están los datos y quién tiene acceso.',
-      privacyPoint4: 'A diferencia de Qustodio o Bark, nosotros no podemos ver la actividad de tus alumnos aunque quisiéramos.',
+      privacySubtitle:
+        'Este es nuestro diferenciador más importante — y el argumento que necesitás ante el ministerio y los padres.',
+      privacyPoint1:
+        'ByeBut se instala en tu infraestructura. Vos controlás todo, nosotros proveemos el software.',
+      privacyPoint2:
+        'Cumplimiento real con GDPR, LGPD, COPPA y leyes locales de protección de datos de menores.',
+      privacyPoint3:
+        'Si hay una auditoría externa, podés mostrar exactamente dónde están los datos y quién tiene acceso.',
+      privacyPoint4:
+        'A diferencia de Qustodio o Bark, nosotros no podemos ver la actividad de tus alumnos aunque quisiéramos.',
       privacyCta: 'Leer la arquitectura técnica completa',
       // Pricing
       pricingTitle: 'Precios pensados para instituciones educativas',
@@ -125,23 +143,46 @@ export const translations = {
       plan1Price: 'Gratis',
       plan1Period: '60 días · hasta 30 alumnos',
       plan1Desc: 'Para probar antes de comprometer presupuesto. Sin tarjeta de crédito.',
-      plan1Features: ['Hasta 30 dispositivos', 'Panel docente básico', 'Reportes semanales PDF', 'Soporte por email', 'Sin límite de tiempo para decidir'],
+      plan1Features: [
+        'Hasta 30 dispositivos',
+        'Panel docente básico',
+        'Reportes semanales PDF',
+        'Soporte por email',
+        'Sin límite de tiempo para decidir',
+      ],
       plan1Cta: 'Comenzar el piloto gratis',
       plan2Name: 'Institucional',
       plan2Price: '$2',
       plan2Period: '/ alumno / año',
       plan2Desc: 'Para colegios desde 100 alumnos. Factura fiscal disponible.',
-      plan2Features: ['Dispositivos ilimitados', 'Panel docente + directivo', 'Reportes para ministerio/inspectoría', 'Módulo de comunicación con familias', 'Alertas de bullying digital', 'Soporte prioritario 24/7', 'Integración con sistemas existentes (SIS)'],
+      plan2Features: [
+        'Dispositivos ilimitados',
+        'Panel docente + directivo',
+        'Reportes para ministerio/inspectoría',
+        'Módulo de comunicación con familias',
+        'Alertas de bullying digital',
+        'Soporte prioritario 24/7',
+        'Integración con sistemas existentes (SIS)',
+      ],
       plan2Cta: 'Solicitar cotización',
       plan3Name: 'On-Premise',
       plan3Price: 'A medida',
       plan3Period: 'licencia anual',
-      plan3Desc: 'Para redes de colegios o instituciones con requisitos de soberanía de datos (Plan Ceibal, Conectar Igualdad, etc.).',
-      plan3Features: ['Todo lo del plan Institucional', 'Instalación en tus servidores', 'Datos 100% bajo tu jurisdicción', 'API completa para integrar con tu ecosistema', 'SLA garantizado 99.9%', 'Capacitación presencial incluida'],
+      plan3Desc:
+        'Para redes de colegios o instituciones con requisitos de soberanía de datos (Plan Ceibal, Conectar Igualdad, etc.).',
+      plan3Features: [
+        'Todo lo del plan Institucional',
+        'Instalación en tus servidores',
+        'Datos 100% bajo tu jurisdicción',
+        'API completa para integrar con tu ecosistema',
+        'SLA garantizado 99.9%',
+        'Capacitación presencial incluida',
+      ],
       plan3Cta: 'Hablar con el equipo',
       // Contact form
       contactTitle: 'Hablemos 20 minutos',
-      contactSubtitle: 'Sin presentación de ventas. Te mostramos exactamente cómo funciona en una escuela como la tuya y respondemos tus preguntas técnicas y de presupuesto.',
+      contactSubtitle:
+        'Sin presentación de ventas. Te mostramos exactamente cómo funciona en una escuela como la tuya y respondemos tus preguntas técnicas y de presupuesto.',
       contactName: 'Tu nombre completo',
       contactRole: 'Tu cargo',
       contactRoleDirector: 'Director/a',
@@ -157,14 +198,16 @@ export const translations = {
       contactPhone: 'Teléfono (opcional)',
       contactMessage: 'Contanos brevemente tu situación (opcional)',
       contactSubmit: 'Solicitar demo gratuita',
-      contactPrivacy: 'No compartimos tu información con terceros. Solo la usamos para coordinar la demo.',
+      contactPrivacy:
+        'No compartimos tu información con terceros. Solo la usamos para coordinar la demo.',
       contactSuccess: 'Solicitud recibida. Te contactamos en menos de 24 horas hábiles.',
     },
     corporate: {
       // Hero
       heroBadge: 'Solución Corporativa LATAM',
       heroTitle: 'Bienestar digital que impulsa resultados reales',
-      heroSubtitle: 'Empresas que adoptan ByeBut reportan 67% menos burnout y 3.2x más engagement. Sustentabilidad social medible que atrae y retiene talento.',
+      heroSubtitle:
+        'Empresas que adoptan ByeBut reportan 67% menos burnout y 3.2x más engagement. Sustentabilidad social medible que atrae y retiene talento.',
       ctaDemo: 'Solicitar Demo',
       ctaSecondary: 'Ver Resultados',
       trustBadge1: 'Protección de Datos Internacional',
@@ -174,13 +217,17 @@ export const translations = {
       problemsTitle: 'Los problemas que enfrentas hoy',
       problemsSubtitle: 'Y que tu competencia ya está resolviendo.',
       problem1Title: 'Burnout visible en rotación',
-      problem1Desc: 'Los empleados se van sin avisar. Enfermedad mental es la causa #1 de licencias médicas en LATAM.',
+      problem1Desc:
+        'Los empleados se van sin avisar. Enfermedad mental es la causa #1 de licencias médicas en LATAM.',
       problem2Title: 'Falta de enfoque profundo',
-      problem2Desc: 'Mucho trabajo, poca productividad. Notificaciones constantes fragmentan la atención.',
+      problem2Desc:
+        'Mucho trabajo, poca productividad. Notificaciones constantes fragmentan la atención.',
       problem3Title: 'Ministerio pide cumplimiento ESG',
-      problem3Desc: 'Inversores y reguladores exigen métricas de bienestar digital. Sin datos, no hay certificación.',
+      problem3Desc:
+        'Inversores y reguladores exigen métricas de bienestar digital. Sin datos, no hay certificación.',
       problem4Title: 'No hay diferencial en bienestar',
-      problem4Desc: 'La competencia ya ofrece home office. Necesitás un diferencial real: bienestar medible.',
+      problem4Desc:
+        'La competencia ya ofrece home office. Necesitás un diferencial real: bienestar medible.',
       // How it works
       howTitle: 'De instalación a resultados en 3 pasos',
       step1Title: 'Configuración en 48h',
@@ -191,7 +238,8 @@ export const translations = {
       step3Desc: 'Menos burnout, más productividad, retención de talento, certificación ESG.',
       // Metrics
       metricsTitle: 'Resultados que hablan',
-      metricsSubtitle: 'Medición trimestral en 47 empresas B2B asociadas (Q1 2026, N=2,890 colaboradores)',
+      metricsSubtitle:
+        'Medición trimestral en 47 empresas B2B asociadas (Q1 2026, N=2,890 colaboradores)',
       // Case Studies
       caseStudiesTitle: 'Casos reales, resultados medibles',
       // Compliance
@@ -212,12 +260,14 @@ export const translations = {
       contactTitle: 'Hablemos de tu situación',
       contactSubtitle: 'Un breve formulario. Tu equipo de éxito te contacta en 24 horas.',
       contactSuccess: '¡Gracias por tu interés!',
-      contactSuccessMessage: 'Te contactaremos dentro de 24 horas hábiles con un plan personalizado.',
+      contactSuccessMessage:
+        'Te contactaremos dentro de 24 horas hábiles con un plan personalizado.',
     },
     family: {
       heroBadge: 'Para Familias Reales',
       heroTitle: 'Del conflicto diario a la armonía familiar',
-      heroSubtitle: 'ByeBut convierte el tiempo de pantalla en oportunidad de conexión. 94% de las familias reportan menos peleas y más diálogo en la primera semana.',
+      heroSubtitle:
+        'ByeBut convierte el tiempo de pantalla en oportunidad de conexión. 94% de las familias reportan menos peleas y más diálogo en la primera semana.',
       ctaDemo: 'Probar Gratis Ahora',
       ctaSecondary: 'Saber más',
       trustBadge1: 'Privacidad Total',
@@ -227,49 +277,65 @@ export const translations = {
       problemsTitle: 'El conflicto que viven hoy',
       problemsSubtitle: 'No es culpa tuya. Es culpa del diseño.',
       problem1Title: '¿Soy mala madre?',
-      problem1Desc: 'La culpa parental es real. Otros niños usan el mismo tiempo de pantalla. ¿Por qué es tan diferente en casa?',
+      problem1Desc:
+        'La culpa parental es real. Otros niños usan el mismo tiempo de pantalla. ¿Por qué es tan diferente en casa?',
       problem2Title: 'Conflicto diario garantizado',
-      problem2Desc: 'Cada vez que quitan el teléfono es una pelea. No hay alternativa, solo castigo.',
+      problem2Desc:
+        'Cada vez que quitan el teléfono es una pelea. No hay alternativa, solo castigo.',
       problem3Title: 'No sabés qué está pasando',
-      problem3Desc: 'Con quién chatea. Qué juega. Qué ve. ¿Está bien? ¿En peligro? La incertidumbre es angustia.',
+      problem3Desc:
+        'Con quién chatea. Qué juega. Qué ve. ¿Está bien? ¿En peligro? La incertidumbre es angustia.',
       problem4Title: 'Desconexión total',
-      problem4Desc: 'Comidas donde todos están en el teléfono. Conversaciones superficiales. No hay conexión real.',
+      problem4Desc:
+        'Comidas donde todos están en el teléfono. Conversaciones superficiales. No hay conexión real.',
       // Testimonials
       testimonialsTitle: 'Lo que dicen las familias',
       testimonialsSubtitle: 'Historias reales de familias que cambiaron el conflicto por conexión',
       testimonial1Name: 'María García',
       testimonial1Role: 'Mamá de Martín (14) y Sofia (11)',
       testimonial1Before: 'Peleas diarias por el teléfono. Martín me bloqueaba de WhatsApp.',
-      testimonial1After: 'Ahora entiendo cuándo usar el teléfono es "malo" y cuándo es normal. Las peleas bajaron 80%.',
+      testimonial1After:
+        'Ahora entiendo cuándo usar el teléfono es "malo" y cuándo es normal. Las peleas bajaron 80%.',
       testimonial2Name: 'Jorge Rodríguez',
       testimonial2Role: 'Papá de Tomás (16)',
-      testimonial2Before: 'Mucho trabajo. No tenía tiempo de hablar con mi hijo sobre qué hacía en internet.',
-      testimonial2After: 'ByeBut nos abre conversaciones. "¿Viste que jugué 2 horas ayer?" Ahora hablamos.',
+      testimonial2Before:
+        'Mucho trabajo. No tenía tiempo de hablar con mi hijo sobre qué hacía en internet.',
+      testimonial2After:
+        'ByeBut nos abre conversaciones. "¿Viste que jugué 2 horas ayer?" Ahora hablamos.',
       testimonial3Name: 'Sofia López',
       testimonial3Role: 'Mamá de Abril (9)',
       testimonial3Before: 'Miedo constante. ¿Qué ve mi hija? ¿Con quién habla?',
-      testimonial3After: 'Sé exactamente qué hace. Y ella siente que puedo confiar en ella. Cambió todo.',
+      testimonial3After:
+        'Sé exactamente qué hace. Y ella siente que puedo confiar en ella. Cambió todo.',
       // How it works
       howTitle: 'Tres pasos hacia la conexión',
       howSubtitle: 'Desde el conflicto a la conversación real',
       step1Title: 'Configuran las reglas juntos',
-      step1Desc: 'Sin castigo secreto. La familia decide: ¿cuándo está "prohibido" el teléfono? Comidas, tareas, dormir.',
+      step1Desc:
+        'Sin castigo secreto. La familia decide: ¿cuándo está "prohibido" el teléfono? Comidas, tareas, dormir.',
       step2Title: 'Aceptan el pacto y ganan XP',
-      step2Desc: 'Cada vez que cumplen, ganan puntos. Los puntos se canjean por cosas reales: más tiempo, más libertad.',
+      step2Desc:
+        'Cada vez que cumplen, ganan puntos. Los puntos se canjean por cosas reales: más tiempo, más libertad.',
       step3Title: 'Hablan de lo que importa',
-      step3Desc: 'Sin culpa. "Vi que ayer tuviste 2 horas en redes. ¿Qué te atrajo?" Se abre la conversación real.',
+      step3Desc:
+        'Sin culpa. "Vi que ayer tuviste 2 horas en redes. ¿Qué te atrajo?" Se abre la conversación real.',
       // FAQ
       faqTitle: 'Preguntas que probablemente tenés',
       faq1Q: '¿Es espionaje o control?',
-      faq1A: 'No. ByeBut mide tiempos de pantalla, NO ve contenido. Nunca sabemos qué mensaje escribió tu hijo. Solo cuánto tiempo estuvo activo.',
+      faq1A:
+        'No. ByeBut mide tiempos de pantalla, NO ve contenido. Nunca sabemos qué mensaje escribió tu hijo. Solo cuánto tiempo estuvo activo.',
       faq2Q: '¿Mi hijo puede burlarse?',
-      faq2A: 'No. ByeBut funciona a nivel del sistema operativo. Es invisible. Pero mejor: tu hijo ELIGE cumplir porque entiende el "por qué".',
+      faq2A:
+        'No. ByeBut funciona a nivel del sistema operativo. Es invisible. Pero mejor: tu hijo ELIGE cumplir porque entiende el "por qué".',
       faq3Q: '¿Cuánto cuesta?',
-      faq3A: '$4.99 USD/mes para la familia completa. Primer mes es gratis. Si no te gusta, cancelas sin preguntas.',
+      faq3A:
+        '$4.99 USD/mes para la familia completa. Primer mes es gratis. Si no te gusta, cancelas sin preguntas.',
       faq4Q: '¿Funciona con todos los dispositivos?',
-      faq4A: 'iOS, Android, Windows, macOS. Cualquier dispositivo que toque tu familia. Sin límite de aparatos.',
+      faq4A:
+        'iOS, Android, Windows, macOS. Cualquier dispositivo que toque tu familia. Sin límite de aparatos.',
       faq5Q: '¿Qué pasa si mi hijo la desinstala?',
-      faq5A: 'Los papás reciben alerta inmediatamente. Pero en 10 meses, solo 2% de familias tiene ese problema. Porque el pacto funcionó.',
+      faq5A:
+        'Los papás reciben alerta inmediatamente. Pero en 10 meses, solo 2% de familias tiene ese problema. Porque el pacto funcionó.',
       // Pricing
       pricingTitle: 'Elige el plan ideal para tu hogar',
       pricingSubtitle: '7 días de prueba gratis. Sin compromisos.',
@@ -323,7 +389,8 @@ export const translations = {
     hero: {
       badge: 'Omnichannel B2B, B2G, B2H & B2C Solution',
       title: 'Integrated Digital Wellness for Enterprises, Governments & Families',
-      subtitle: 'Reduce burnout, boost deep focus, and cultivate healthy digital habits in corporate teams, healthcare personnel, and homes.',
+      subtitle:
+        'Reduce burnout, boost deep focus, and cultivate healthy digital habits in corporate teams, healthcare personnel, and homes.',
       ctaEnterprise: 'Get Quote via Mercado Pago',
       ctaDemo: 'Download Free',
     },
@@ -332,7 +399,7 @@ export const translations = {
       forFamilies: 'For Families',
       forCompanies: 'For Companies',
       familyHeroTitle: 'Transform screen time into real connection',
-      downloadNow: 'Download ByeBut now — it\'s free',
+      downloadNow: "Download ByeBut now — it's free",
       noCreditCard: 'No credit card',
       noRegistration: 'No registration required',
       activeInMinutes: 'Active in 2 minutes',
@@ -353,7 +420,8 @@ export const translations = {
       simulatedWebhook: 'Simulate Payment Webhook',
     },
     footer: {
-      description: 'Digital wellness and family connection. We help families create healthy digital habits.',
+      description:
+        'Digital wellness and family connection. We help families create healthy digital habits.',
       features: 'Features',
       pricing: 'Pricing',
       download: 'Download',
@@ -379,8 +447,10 @@ export const translations = {
     },
     schools: {
       heroBadge: 'Education solution · LATAM',
-      heroTitle: 'Phones are winning the attention battle in your school. ByeBut gives you the tools to take it back.',
-      heroSubtitle: 'Digital wellness dashboard for administrators, teachers, and families — all in one place, with data under your institutional control.',
+      heroTitle:
+        'Phones are winning the attention battle in your school. ByeBut gives you the tools to take it back.',
+      heroSubtitle:
+        'Digital wellness dashboard for administrators, teachers, and families — all in one place, with data under your institutional control.',
       ctaDemo: 'Request a free education demo',
       ctaSecondary: 'See how it works',
       trustBadge1: 'Data under your jurisdiction',
@@ -389,26 +459,38 @@ export const translations = {
       problemsTitle: 'Problems you already know',
       problemsSubtitle: 'No need to explain them. Just solve them.',
       problem1Title: '"No phones" is not enough',
-      problem1Desc: 'Banning without an alternative creates friction with parents and students. You need a policy backed by data.',
+      problem1Desc:
+        'Banning without an alternative creates friction with parents and students. You need a policy backed by data.',
       problem2Title: "You don't have evidence to talk to parents",
-      problem2Desc: 'When you call a parent, they say "that doesn\'t happen at home." With ByeBut you have real in-class usage data.',
+      problem2Desc:
+        'When you call a parent, they say "that doesn\'t happen at home." With ByeBut you have real in-class usage data.',
       problem3Title: 'Digital bullying starts at recess',
-      problem3Desc: "By the time it reaches your desk it has already escalated. Early detection requires visibility you don't have today.",
+      problem3Desc:
+        "By the time it reaches your desk it has already escalated. Early detection requires visibility you don't have today.",
       problem4Title: "The ministry asks for reports you can't generate",
-      problem4Desc: 'Digital wellness is already a management indicator in several countries. ByeBut generates those reports automatically.',
+      problem4Desc:
+        'Digital wellness is already a management indicator in several countries. ByeBut generates those reports automatically.',
       howTitle: 'Three steps. No dedicated IT team required.',
       step1Title: 'Install the agent',
-      step1Desc: 'On classroom devices, tablets, or bring-your-own devices. Guided installation in under 5 minutes per device.',
+      step1Desc:
+        'On classroom devices, tablets, or bring-your-own devices. Guided installation in under 5 minutes per device.',
       step2Title: 'Configure the rules',
-      step2Desc: 'By shift, subject, or grade. Teachers activate and deactivate from their panel without needing technical support.',
+      step2Desc:
+        'By shift, subject, or grade. Teachers activate and deactivate from their panel without needing technical support.',
       step3Title: 'See the results',
-      step3Desc: 'Weekly reports for administrators, real-time alerts for teachers, and a monthly summary for the board.',
+      step3Desc:
+        'Weekly reports for administrators, real-time alerts for teachers, and a monthly summary for the board.',
       privacyTitle: "Your students' data doesn't leave your institution",
-      privacySubtitle: 'This is our most important differentiator — and the argument you need in front of the ministry and parents.',
-      privacyPoint1: 'ByeBut installs on your infrastructure. You control everything, we provide the software.',
-      privacyPoint2: 'Real compliance with GDPR, LGPD, COPPA, and local child data protection laws.',
-      privacyPoint3: 'If there is an external audit, you can show exactly where the data is and who has access.',
-      privacyPoint4: "Unlike Qustodio or Bark, we can't see your students' activity even if we wanted to.",
+      privacySubtitle:
+        'This is our most important differentiator — and the argument you need in front of the ministry and parents.',
+      privacyPoint1:
+        'ByeBut installs on your infrastructure. You control everything, we provide the software.',
+      privacyPoint2:
+        'Real compliance with GDPR, LGPD, COPPA, and local child data protection laws.',
+      privacyPoint3:
+        'If there is an external audit, you can show exactly where the data is and who has access.',
+      privacyPoint4:
+        "Unlike Qustodio or Bark, we can't see your students' activity even if we wanted to.",
       privacyCta: 'Read the full technical architecture',
       pricingTitle: 'Pricing designed for educational institutions',
       pricingSubtitle: 'No hidden costs. No long-term commitment until you are sure.',
@@ -416,22 +498,45 @@ export const translations = {
       plan1Price: 'Free',
       plan1Period: '60 days · up to 30 students',
       plan1Desc: 'To test before committing budget. No credit card required.',
-      plan1Features: ['Up to 30 devices', 'Basic teacher dashboard', 'Weekly PDF reports', 'Email support', 'No time limit to decide'],
+      plan1Features: [
+        'Up to 30 devices',
+        'Basic teacher dashboard',
+        'Weekly PDF reports',
+        'Email support',
+        'No time limit to decide',
+      ],
       plan1Cta: 'Start the free pilot',
       plan2Name: 'Institutional',
       plan2Price: '$2',
       plan2Period: '/ student / year',
       plan2Desc: 'For schools with 100+ students. Fiscal invoice available.',
-      plan2Features: ['Unlimited devices', 'Teacher + admin dashboard', 'Ministry/inspection reports', 'Family communication module', 'Digital bullying alerts', '24/7 priority support', 'Integration with existing systems (SIS)'],
+      plan2Features: [
+        'Unlimited devices',
+        'Teacher + admin dashboard',
+        'Ministry/inspection reports',
+        'Family communication module',
+        'Digital bullying alerts',
+        '24/7 priority support',
+        'Integration with existing systems (SIS)',
+      ],
       plan2Cta: 'Request a quote',
       plan3Name: 'On-Premise',
       plan3Price: 'Custom',
       plan3Period: 'annual license',
-      plan3Desc: 'For school networks or institutions with data sovereignty requirements (Plan Ceibal, Conectar Igualdad, etc.).',
-      plan3Features: ['Everything in Institutional', 'Install on your servers', 'Data 100% under your jurisdiction', 'Full API to integrate with your ecosystem', 'Guaranteed 99.9% SLA', 'On-site training included'],
+      plan3Desc:
+        'For school networks or institutions with data sovereignty requirements (Plan Ceibal, Conectar Igualdad, etc.).',
+      plan3Features: [
+        'Everything in Institutional',
+        'Install on your servers',
+        'Data 100% under your jurisdiction',
+        'Full API to integrate with your ecosystem',
+        'Guaranteed 99.9% SLA',
+        'On-site training included',
+      ],
       plan3Cta: 'Talk to the team',
       contactTitle: "Let's talk for 20 minutes",
-      contactSubtitle: "No sales pitch. We'll show you exactly how it works in a school like yours and answer your technical and budget questions.",
+      contactSubtitle:
+        "No sales pitch. We'll show you exactly how it works in a school like yours and answer your technical and budget questions.",
       contactName: 'Your full name',
       contactRole: 'Your role',
       contactRoleDirector: 'Principal / Director',
@@ -447,13 +552,15 @@ export const translations = {
       contactPhone: 'Phone (optional)',
       contactMessage: 'Briefly describe your situation (optional)',
       contactSubmit: 'Request free demo',
-      contactPrivacy: 'We do not share your information with third parties. We only use it to schedule the demo.',
+      contactPrivacy:
+        'We do not share your information with third parties. We only use it to schedule the demo.',
       contactSuccess: 'Request received. We will contact you within 24 business hours.',
     },
     corporate: {
       heroBadge: 'Corporate Solution LATAM',
       heroTitle: 'Digital wellness that drives real results',
-      heroSubtitle: 'Companies that adopt ByeBut report 67% less burnout and 3.2x more engagement. Measurable social sustainability that attracts and retains talent.',
+      heroSubtitle:
+        'Companies that adopt ByeBut report 67% less burnout and 3.2x more engagement. Measurable social sustainability that attracts and retains talent.',
       ctaDemo: 'Request Demo',
       ctaSecondary: 'See Results',
       trustBadge1: 'International Data Protection',
@@ -462,13 +569,16 @@ export const translations = {
       problemsTitle: 'Problems you face today',
       problemsSubtitle: 'And that your competition is already solving.',
       problem1Title: 'Visible burnout in turnover',
-      problem1Desc: 'Employees leave without notice. Mental illness is the #1 cause of medical leave in LATAM.',
+      problem1Desc:
+        'Employees leave without notice. Mental illness is the #1 cause of medical leave in LATAM.',
       problem2Title: 'Lack of deep focus',
       problem2Desc: 'Much work, little productivity. Constant notifications fragment attention.',
       problem3Title: 'Government asks for ESG compliance',
-      problem3Desc: 'Investors and regulators demand digital wellness metrics. Without data, there is no certification.',
+      problem3Desc:
+        'Investors and regulators demand digital wellness metrics. Without data, there is no certification.',
       problem4Title: 'No wellness differentiator',
-      problem4Desc: 'Competition already offers home office. You need a real differentiator: measurable wellness.',
+      problem4Desc:
+        'Competition already offers home office. You need a real differentiator: measurable wellness.',
       howTitle: 'From installation to results in 3 steps',
       step1Title: 'Setup in 48h',
       step1Desc: 'Seamless integration with your identity system. Dedicated support included.',
@@ -477,7 +587,8 @@ export const translations = {
       step3Title: 'Measurable results',
       step3Desc: 'Less burnout, more productivity, talent retention, ESG certification.',
       metricsTitle: 'Results that speak',
-      metricsSubtitle: 'Quarterly measurement in 47 B2B associated companies (Q1 2026, N=2,890 employees)',
+      metricsSubtitle:
+        'Quarterly measurement in 47 B2B associated companies (Q1 2026, N=2,890 employees)',
       caseStudiesTitle: 'Real cases, measurable results',
       complianceTitle: 'Compliance & Sustainability',
       complianceSubtitle: 'Certifications that matter for your business',
@@ -491,30 +602,36 @@ export const translations = {
       plan2Price: 'Custom',
       plan2Period: 'according to your needs',
       plan2Desc: 'For large organizations (100+ employees)',
-      contactTitle: 'Let\'s talk about your situation',
+      contactTitle: "Let's talk about your situation",
       contactSubtitle: 'A brief form. Your success team contacts you in 24 hours.',
       contactSuccess: 'Thank you for your interest!',
-      contactSuccessMessage: 'We will contact you within 24 business hours with a personalized plan.',
+      contactSuccessMessage:
+        'We will contact you within 24 business hours with a personalized plan.',
     },
     family: {
       heroBadge: 'For Real Families',
       heroTitle: 'From daily conflict to family harmony',
-      heroSubtitle: 'ByeBut turns screen time into connection opportunities. 94% of families report fewer fights and more dialogue in the first week.',
+      heroSubtitle:
+        'ByeBut turns screen time into connection opportunities. 94% of families report fewer fights and more dialogue in the first week.',
       ctaDemo: 'Try Free Now',
       ctaSecondary: 'Learn More',
       trustBadge1: 'Total Privacy',
       trustBadge2: '4.9★ Rating',
       trustBadge3: 'Recommended by Educators',
       problemsTitle: 'The conflict happening now',
-      problemsSubtitle: 'It\'s not your fault. It\'s design.',
+      problemsSubtitle: "It's not your fault. It's design.",
       problem1Title: 'Am I a bad parent?',
-      problem1Desc: 'Parental guilt is real. Other kids use the same screen time. Why is it so different at home?',
+      problem1Desc:
+        'Parental guilt is real. Other kids use the same screen time. Why is it so different at home?',
       problem2Title: 'Daily conflict guaranteed',
-      problem2Desc: 'Every time you take the phone away is a fight. No alternative, just punishment.',
-      problem3Title: 'You don\'t know what\'s happening',
-      problem3Desc: 'Who they\'re chatting with. What they\'re playing. What they\'re seeing. Are they safe? The uncertainty is anguish.',
+      problem2Desc:
+        'Every time you take the phone away is a fight. No alternative, just punishment.',
+      problem3Title: "You don't know what's happening",
+      problem3Desc:
+        "Who they're chatting with. What they're playing. What they're seeing. Are they safe? The uncertainty is anguish.",
       problem4Title: 'Total disconnection',
-      problem4Desc: 'Meals where everyone is on their phone. Superficial conversations. No real connection.',
+      problem4Desc:
+        'Meals where everyone is on their phone. Superficial conversations. No real connection.',
       testimonialsTitle: 'What families say',
       testimonialsSubtitle: 'Real stories of families that turned conflict into connection',
       testimonial1Name: 'María García',
@@ -524,30 +641,39 @@ export const translations = {
       testimonial2Name: 'Jorge Rodríguez',
       testimonial2Role: 'Dad of Tomás (16)',
       testimonial2Before: 'Very busy. No time to talk to my son about what he does online.',
-      testimonial2After: 'ByeBut opens conversations. "Did you see I played 2 hours yesterday?" Now we talk.',
+      testimonial2After:
+        'ByeBut opens conversations. "Did you see I played 2 hours yesterday?" Now we talk.',
       testimonial3Name: 'Sofia López',
       testimonial3Role: 'Mom of Abril (9)',
       testimonial3Before: 'Constant fear. What is my daughter seeing? Who is she talking to?',
-      testimonial3After: 'I know exactly what she\'s doing. And she feels I can trust her. Everything changed.',
+      testimonial3After:
+        "I know exactly what she's doing. And she feels I can trust her. Everything changed.",
       howTitle: 'Three steps to connection',
       howSubtitle: 'From conflict to real conversation',
       step1Title: 'You set the rules together',
-      step1Desc: 'No hidden punishment. The family decides: when is the phone "off limits"? Meals, homework, bedtime.',
+      step1Desc:
+        'No hidden punishment. The family decides: when is the phone "off limits"? Meals, homework, bedtime.',
       step2Title: 'They accept the pact and earn XP',
-      step2Desc: 'Every time they comply, they earn points. Points redeem for real things: more time, more freedom.',
+      step2Desc:
+        'Every time they comply, they earn points. Points redeem for real things: more time, more freedom.',
       step3Title: 'You talk about what matters',
-      step3Desc: 'Without guilt. "I saw you were on socials 2 hours yesterday. What caught your attention?" Real conversation opens.',
+      step3Desc:
+        'Without guilt. "I saw you were on socials 2 hours yesterday. What caught your attention?" Real conversation opens.',
       faqTitle: 'Questions you probably have',
       faq1Q: 'Is it surveillance or control?',
-      faq1A: 'No. ByeBut measures screen time, NOT content. We never know what message your kid wrote. Only how long they were active.',
+      faq1A:
+        'No. ByeBut measures screen time, NOT content. We never know what message your kid wrote. Only how long they were active.',
       faq2Q: 'Can my kid get around it?',
-      faq2A: 'No. ByeBut runs at the OS level. It\'s invisible. But better: your kid CHOOSES to comply because they understand the "why".',
+      faq2A:
+        'No. ByeBut runs at the OS level. It\'s invisible. But better: your kid CHOOSES to comply because they understand the "why".',
       faq3Q: 'How much does it cost?',
-      faq3A: '$4.99 USD/month for the whole family. First month free. If you don\'t like it, cancel with no questions.',
+      faq3A:
+        "$4.99 USD/month for the whole family. First month free. If you don't like it, cancel with no questions.",
       faq4Q: 'Does it work on all devices?',
       faq4A: 'iOS, Android, Windows, macOS. Any device your family touches. Unlimited devices.',
       faq5Q: 'What if my kid uninstalls it?',
-      faq5A: 'Parents get an alert immediately. But in 10 months, only 2% of families has that issue. Because the pact worked.',
+      faq5A:
+        'Parents get an alert immediately. But in 10 months, only 2% of families has that issue. Because the pact worked.',
       pricingTitle: 'Choose the perfect plan for your home',
       pricingSubtitle: '7 days free trial. No strings attached.',
       plan1Name: 'Free',
@@ -561,7 +687,7 @@ export const translations = {
       contactTitle: 'Start today, free',
       contactSubtitle: 'Just your email. Nothing else. Instant access.',
       contactSuccess: 'Welcome!',
-      contactSuccessMessage: 'Check your email to get started. If you don\'t see it, check Spam.',
+      contactSuccessMessage: "Check your email to get started. If you don't see it, check Spam.",
     },
     common: {
       // Shared translations across all segments
@@ -639,7 +765,7 @@ export const translations = {
       downloadData: 'Download My Data',
       deleteData: 'Delete My Data',
       exportData: 'Export Data',
-    }
+    },
   },
   pt: {
     nav: {
@@ -658,7 +784,8 @@ export const translations = {
     hero: {
       badge: 'Solução Omnichannel B2B, B2G, B2H e B2C',
       title: 'Bem-estar Digital Integrado para Empresas, Governos e Famílias',
-      subtitle: 'Reduza o burnout, aumente o foco profundo e promova hábitos digitais saudáveis em equipes corporativas, profissionais de saúde e lares.',
+      subtitle:
+        'Reduza o burnout, aumente o foco profundo e promova hábitos digitais saudáveis em equipes corporativas, profissionais de saúde e lares.',
       ctaEnterprise: 'Cotar com Mercado Pago',
       ctaDemo: 'Baixar Grátis',
     },
@@ -681,14 +808,16 @@ export const translations = {
     },
     checkout: {
       title: 'Motor de Pagamentos & Checkout LATAM',
-      subtitle: 'Integração nativa com Mercado Pago, Cartões e Faturamento Corporativo com nota fiscal.',
+      subtitle:
+        'Integração nativa com Mercado Pago, Cartões e Faturamento Corporativo com nota fiscal.',
       calculateSeats: 'Calculadora de Licenças (Assentos)',
       perSeatPrice: 'Preço por colaborador / mês',
       generatePreference: 'Gerar Preferência Mercado Pago',
       simulatedWebhook: 'Simular Webhook de Pagamento',
     },
     footer: {
-      description: 'Bem-estar digital e conexão familiar. Ajudamos as famílias a criar hábitos digitais saudáveis.',
+      description:
+        'Bem-estar digital e conexão familiar. Ajudamos as famílias a criar hábitos digitais saudáveis.',
       features: 'Características',
       pricing: 'Preços',
       download: 'Baixar',
@@ -714,8 +843,10 @@ export const translations = {
     },
     schools: {
       heroBadge: 'Solução educacional · LATAM',
-      heroTitle: 'O celular está vencendo a batalha da atenção na sua escola. O ByeBut te dá as ferramentas para recuperá-la.',
-      heroSubtitle: 'Painel de bem-estar digital para diretores, professores e famílias — tudo em um só lugar, com os dados sob seu controle institucional.',
+      heroTitle:
+        'O celular está vencendo a batalha da atenção na sua escola. O ByeBut te dá as ferramentas para recuperá-la.',
+      heroSubtitle:
+        'Painel de bem-estar digital para diretores, professores e famílias — tudo em um só lugar, com os dados sob seu controle institucional.',
       ctaDemo: 'Solicitar demo educacional gratuita',
       ctaSecondary: 'Ver como funciona',
       trustBadge1: 'Dados sob sua jurisdição',
@@ -724,26 +855,38 @@ export const translations = {
       problemsTitle: 'Os problemas que você já conhece',
       problemsSubtitle: 'Não precisa explicar. Só resolver.',
       problem1Title: '"Sem celular" não é suficiente',
-      problem1Desc: 'Proibir sem alternativa gera conflito com pais e alunos. Você precisa de uma política respaldada por dados.',
+      problem1Desc:
+        'Proibir sem alternativa gera conflito com pais e alunos. Você precisa de uma política respaldada por dados.',
       problem2Title: 'Você não tem evidências para falar com os pais',
-      problem2Desc: 'Quando você chama um pai, ele diz que "em casa não acontece assim". Com o ByeBut você tem os dados reais de uso em sala.',
+      problem2Desc:
+        'Quando você chama um pai, ele diz que "em casa não acontece assim". Com o ByeBut você tem os dados reais de uso em sala.',
       problem3Title: 'O bullying digital começa no recreio',
-      problem3Desc: 'Quando chega à sua mesa já escalou. A detecção precoce exige visibilidade que hoje você não tem.',
+      problem3Desc:
+        'Quando chega à sua mesa já escalou. A detecção precoce exige visibilidade que hoje você não tem.',
       problem4Title: 'O ministério pede relatórios que você não consegue gerar',
-      problem4Desc: 'Bem-estar digital já é um indicador de gestão em vários países. O ByeBut gera esses relatórios automaticamente.',
+      problem4Desc:
+        'Bem-estar digital já é um indicador de gestão em vários países. O ByeBut gera esses relatórios automaticamente.',
       howTitle: 'Três passos. Sem equipe de TI dedicada.',
       step1Title: 'Você instala o agente',
-      step1Desc: 'Nos dispositivos da sala, tablets ou equipamentos trazidos de casa. Instalação guiada em menos de 5 minutos por dispositivo.',
+      step1Desc:
+        'Nos dispositivos da sala, tablets ou equipamentos trazidos de casa. Instalação guiada em menos de 5 minutos por dispositivo.',
       step2Title: 'Você configura as regras',
-      step2Desc: 'Por turno, disciplina ou nível. Os professores ativam e desativam no painel sem precisar de suporte técnico.',
+      step2Desc:
+        'Por turno, disciplina ou nível. Os professores ativam e desativam no painel sem precisar de suporte técnico.',
       step3Title: 'Você vê os resultados',
-      step3Desc: 'Relatórios semanais para diretores, alertas em tempo real para professores e resumo mensal para o conselho.',
+      step3Desc:
+        'Relatórios semanais para diretores, alertas em tempo real para professores e resumo mensal para o conselho.',
       privacyTitle: 'Os dados dos seus alunos não saem da sua instituição',
-      privacySubtitle: 'Este é nosso diferencial mais importante — e o argumento que você precisa perante o ministério e os pais.',
-      privacyPoint1: 'O ByeBut é instalado na sua infraestrutura. Você controla tudo, nós fornecemos o software.',
-      privacyPoint2: 'Conformidade real com LGPD, GDPR, COPPA e leis locais de proteção de dados de menores.',
-      privacyPoint3: 'Se houver uma auditoria externa, você pode mostrar exatamente onde estão os dados e quem tem acesso.',
-      privacyPoint4: 'Ao contrário do Qustodio ou Bark, não podemos ver a atividade dos seus alunos mesmo que quiséssemos.',
+      privacySubtitle:
+        'Este é nosso diferencial mais importante — e o argumento que você precisa perante o ministério e os pais.',
+      privacyPoint1:
+        'O ByeBut é instalado na sua infraestrutura. Você controla tudo, nós fornecemos o software.',
+      privacyPoint2:
+        'Conformidade real com LGPD, GDPR, COPPA e leis locais de proteção de dados de menores.',
+      privacyPoint3:
+        'Se houver uma auditoria externa, você pode mostrar exatamente onde estão os dados e quem tem acesso.',
+      privacyPoint4:
+        'Ao contrário do Qustodio ou Bark, não podemos ver a atividade dos seus alunos mesmo que quiséssemos.',
       privacyCta: 'Ler a arquitetura técnica completa',
       pricingTitle: 'Preços pensados para instituições de ensino',
       pricingSubtitle: 'Sem custos ocultos. Sem compromissos de longo prazo até você ter certeza.',
@@ -751,22 +894,44 @@ export const translations = {
       plan1Price: 'Grátis',
       plan1Period: '60 dias · até 30 alunos',
       plan1Desc: 'Para testar antes de comprometer orçamento. Sem cartão de crédito.',
-      plan1Features: ['Até 30 dispositivos', 'Painel básico do professor', 'Relatórios semanais em PDF', 'Suporte por e-mail', 'Sem prazo para decidir'],
+      plan1Features: [
+        'Até 30 dispositivos',
+        'Painel básico do professor',
+        'Relatórios semanais em PDF',
+        'Suporte por e-mail',
+        'Sem prazo para decidir',
+      ],
       plan1Cta: 'Começar o piloto grátis',
       plan2Name: 'Institucional',
       plan2Price: 'R$12',
       plan2Period: '/ aluno / ano',
       plan2Desc: 'Para escolas com 100+ alunos. Nota fiscal disponível.',
-      plan2Features: ['Dispositivos ilimitados', 'Painel professor + diretor', 'Relatórios para ministério/inspeção', 'Módulo de comunicação com famílias', 'Alertas de bullying digital', 'Suporte prioritário 24/7', 'Integração com sistemas existentes (SIS)'],
+      plan2Features: [
+        'Dispositivos ilimitados',
+        'Painel professor + diretor',
+        'Relatórios para ministério/inspeção',
+        'Módulo de comunicação com famílias',
+        'Alertas de bullying digital',
+        'Suporte prioritário 24/7',
+        'Integração com sistemas existentes (SIS)',
+      ],
       plan2Cta: 'Solicitar cotação',
       plan3Name: 'On-Premise',
       plan3Price: 'Personalizado',
       plan3Period: 'licença anual',
       plan3Desc: 'Para redes de escolas ou instituições com requisitos de soberania de dados.',
-      plan3Features: ['Tudo do plano Institucional', 'Instalação nos seus servidores', 'Dados 100% sob sua jurisdição', 'API completa para integrar seu ecossistema', 'SLA garantido de 99,9%', 'Treinamento presencial incluído'],
+      plan3Features: [
+        'Tudo do plano Institucional',
+        'Instalação nos seus servidores',
+        'Dados 100% sob sua jurisdição',
+        'API completa para integrar seu ecossistema',
+        'SLA garantido de 99,9%',
+        'Treinamento presencial incluído',
+      ],
       plan3Cta: 'Falar com a equipe',
       contactTitle: 'Vamos conversar 20 minutos',
-      contactSubtitle: 'Sem apresentação de vendas. Mostramos exatamente como funciona em uma escola como a sua e respondemos suas perguntas técnicas e de orçamento.',
+      contactSubtitle:
+        'Sem apresentação de vendas. Mostramos exatamente como funciona em uma escola como a sua e respondemos suas perguntas técnicas e de orçamento.',
       contactName: 'Seu nome completo',
       contactRole: 'Seu cargo',
       contactRoleDirector: 'Diretor/a',
@@ -782,13 +947,15 @@ export const translations = {
       contactPhone: 'Telefone (opcional)',
       contactMessage: 'Conte brevemente sua situação (opcional)',
       contactSubmit: 'Solicitar demo gratuita',
-      contactPrivacy: 'Não compartilhamos suas informações com terceiros. Usamos apenas para agendar a demo.',
+      contactPrivacy:
+        'Não compartilhamos suas informações com terceiros. Usamos apenas para agendar a demo.',
       contactSuccess: 'Solicitação recebida. Entraremos em contato em até 24 horas úteis.',
     },
     corporate: {
       heroBadge: 'Solução Corporativa LATAM',
       heroTitle: 'Bem-estar digital que impulsiona resultados reais',
-      heroSubtitle: 'Empresas que adotam ByeBut relatam 67% menos burnout e 3.2x mais engajamento. Sustentabilidade social mensurável que atrai e retém talentos.',
+      heroSubtitle:
+        'Empresas que adotam ByeBut relatam 67% menos burnout e 3.2x mais engajamento. Sustentabilidade social mensurável que atrai e retém talentos.',
       ctaDemo: 'Solicitar Demo',
       ctaSecondary: 'Ver Resultados',
       trustBadge1: 'Proteção de Dados Internacional',
@@ -797,13 +964,17 @@ export const translations = {
       problemsTitle: 'Problemas que você enfrenta hoje',
       problemsSubtitle: 'E que sua concorrência já está resolvendo.',
       problem1Title: 'Burnout visível na rotatividade',
-      problem1Desc: 'Funcionários saem sem aviso. Doença mental é a #1 causa de licenças médicas na LATAM.',
+      problem1Desc:
+        'Funcionários saem sem aviso. Doença mental é a #1 causa de licenças médicas na LATAM.',
       problem2Title: 'Falta de foco profundo',
-      problem2Desc: 'Muito trabalho, pouca produtividade. Notificações constantes fragmentam a atenção.',
+      problem2Desc:
+        'Muito trabalho, pouca produtividade. Notificações constantes fragmentam a atenção.',
       problem3Title: 'Governo pede conformidade com ESG',
-      problem3Desc: 'Investidores e reguladores exigem métricas de bem-estar digital. Sem dados, não há certificação.',
+      problem3Desc:
+        'Investidores e reguladores exigem métricas de bem-estar digital. Sem dados, não há certificação.',
       problem4Title: 'Sem diferencial em bem-estar',
-      problem4Desc: 'Concorrência já oferece home office. Você precisa de um diferencial real: bem-estar mensurável.',
+      problem4Desc:
+        'Concorrência já oferece home office. Você precisa de um diferencial real: bem-estar mensurável.',
       howTitle: 'Da instalação aos resultados em 3 passos',
       step1Title: 'Configuração em 48h',
       step1Desc: 'Integração perfeita com seu sistema de identidade. Suporte dedicado incluído.',
@@ -812,7 +983,8 @@ export const translations = {
       step3Title: 'Resultados mensuráveis',
       step3Desc: 'Menos burnout, mais produtividade, retenção de talentos, certificação ESG.',
       metricsTitle: 'Resultados que falam',
-      metricsSubtitle: 'Medição trimestral em 47 empresas B2B associadas (Q1 2026, N=2.890 funcionários)',
+      metricsSubtitle:
+        'Medição trimestral em 47 empresas B2B associadas (Q1 2026, N=2.890 funcionários)',
       caseStudiesTitle: 'Casos reais, resultados mensuráveis',
       complianceTitle: 'Conformidade e Sustentabilidade',
       complianceSubtitle: 'Certificações que importam para seu negócio',
@@ -829,12 +1001,14 @@ export const translations = {
       contactTitle: 'Vamos conversar sobre sua situação',
       contactSubtitle: 'Um breve formulário. Seu time de sucesso entra em contato em 24 horas.',
       contactSuccess: 'Obrigado pelo seu interesse!',
-      contactSuccessMessage: 'Entraremos em contato em até 24 horas úteis com um plano personalizado.',
+      contactSuccessMessage:
+        'Entraremos em contato em até 24 horas úteis com um plano personalizado.',
     },
     family: {
       heroBadge: 'Para Famílias Reais',
       heroTitle: 'Do conflito diário à harmonia familiar',
-      heroSubtitle: 'ByeBut transforma o tempo de tela em oportunidade de conexão. 94% das famílias relatam menos brigas e mais diálogo na primeira semana.',
+      heroSubtitle:
+        'ByeBut transforma o tempo de tela em oportunidade de conexão. 94% das famílias relatam menos brigas e mais diálogo na primeira semana.',
       ctaDemo: 'Testar Grátis Agora',
       ctaSecondary: 'Saber Mais',
       trustBadge1: 'Privacidade Total',
@@ -843,46 +1017,61 @@ export const translations = {
       problemsTitle: 'Oportunidades de conexão familiar',
       problemsSubtitle: 'Foque em soluções que fortalecem os laços entre todos.',
       problem1Title: 'Equilíbrio digital saudável',
-      problem1Desc: 'Crie um ambiente onde o uso responsável da tecnologia beneficia toda a família.',
+      problem1Desc:
+        'Crie um ambiente onde o uso responsável da tecnologia beneficia toda a família.',
       problem2Title: 'Comunicação harmoniosa',
       problem2Desc: 'Transforme conversas sobre tecnologia em momentos de entendimento mútuo.',
       problem3Title: 'Segurança digital com confiança',
-      problem3Desc: 'Visibilidade que permite criar um ambiente onde todos se sentem seguros e respeitados.',
+      problem3Desc:
+        'Visibilidade que permite criar um ambiente onde todos se sentem seguros e respeitados.',
       problem4Title: 'Momentos de qualidade juntos',
-      problem4Desc: 'Crie espaços onde a tecnologia complementa, não substitui, as interações familiares.',
+      problem4Desc:
+        'Crie espaços onde a tecnologia complementa, não substitui, as interações familiares.',
       testimonialsTitle: 'O que as famílias dizem',
       testimonialsSubtitle: 'Histórias reais de famílias que transformaram conflito em conexão',
       testimonial1Name: 'María García',
       testimonial1Role: 'Mãe de Martín (14) e Sofia (11)',
       testimonial1Before: 'Brigas diárias pelo celular. Martín me bloqueava no WhatsApp.',
-      testimonial1After: 'Agora entendo quando uso de celular é "ruim" vs normal. Brigas caíram 80%.',
+      testimonial1After:
+        'Agora entendo quando uso de celular é "ruim" vs normal. Brigas caíram 80%.',
       testimonial2Name: 'Jorge Rodríguez',
       testimonial2Role: 'Pai de Tomás (16)',
-      testimonial2Before: 'Muito trabalho. Sem tempo para conversar com meu filho sobre o que faz na internet.',
-      testimonial2After: 'ByeBut abre conversas. "Viu que joguei 2 horas ontem?" Agora conversamos.',
+      testimonial2Before:
+        'Muito trabalho. Sem tempo para conversar com meu filho sobre o que faz na internet.',
+      testimonial2After:
+        'ByeBut abre conversas. "Viu que joguei 2 horas ontem?" Agora conversamos.',
       testimonial3Name: 'Sofia López',
       testimonial3Role: 'Mãe de Abril (9)',
       testimonial3Before: 'Medo constante. O que minha filha vê? Com quem fala?',
-      testimonial3After: 'Sei exatamente o que ela faz. E ela sente que posso confiar nela. Mudou tudo.',
+      testimonial3After:
+        'Sei exatamente o que ela faz. E ela sente que posso confiar nela. Mudou tudo.',
       howTitle: 'Três passos para a conexão',
       howSubtitle: 'Do conflito à conversa real',
       step1Title: 'Vocês definem as regras juntos',
-      step1Desc: 'Sem castigo secreto. A família decide: quando o celular é "proibido"? Refeições, tarefas, dormir.',
+      step1Desc:
+        'Sem castigo secreto. A família decide: quando o celular é "proibido"? Refeições, tarefas, dormir.',
       step2Title: 'Eles aceitam o pacto e ganham XP',
-      step2Desc: 'Cada vez que cumprem, ganham pontos. Pontos se trocam por coisas reais: mais tempo, mais liberdade.',
+      step2Desc:
+        'Cada vez que cumprem, ganham pontos. Pontos se trocam por coisas reais: mais tempo, mais liberdade.',
       step3Title: 'Vocês falam sobre o que importa',
-      step3Desc: 'Sem culpa. "Vi que ontem você ficou 2 horas em redes. O que te atraiu?" Abre a conversa real.',
+      step3Desc:
+        'Sem culpa. "Vi que ontem você ficou 2 horas em redes. O que te atraiu?" Abre a conversa real.',
       faqTitle: 'Perguntas que você provavelmente tem',
       faq1Q: 'É espionagem ou controle?',
-      faq1A: 'Não. ByeBut mede tempo de tela, NÃO conteúdo. Nunca sabemos que mensagem seu filho escreveu. Só quanto tempo ficou ativo.',
+      faq1A:
+        'Não. ByeBut mede tempo de tela, NÃO conteúdo. Nunca sabemos que mensagem seu filho escreveu. Só quanto tempo ficou ativo.',
       faq2Q: 'Meu filho pode burlar?',
-      faq2A: 'Não. ByeBut funciona no nível do SO. É invisível. Mas melhor: seu filho ESCOLHE cumprir porque entende o "por quê".',
+      faq2A:
+        'Não. ByeBut funciona no nível do SO. É invisível. Mas melhor: seu filho ESCOLHE cumprir porque entende o "por quê".',
       faq3Q: 'Quanto custa?',
-      faq3A: '$4,99 USD/mês para a família toda. Primeiro mês grátis. Se não gostar, cancela sem perguntas.',
+      faq3A:
+        '$4,99 USD/mês para a família toda. Primeiro mês grátis. Se não gostar, cancela sem perguntas.',
       faq4Q: 'Funciona em todos os dispositivos?',
-      faq4A: 'iOS, Android, Windows, macOS. Qualquer dispositivo que sua família toque. Sem limite de aparelhos.',
+      faq4A:
+        'iOS, Android, Windows, macOS. Qualquer dispositivo que sua família toque. Sem limite de aparelhos.',
       faq5Q: 'E se meu filho desinstalar?',
-      faq5A: 'Os pais recebem alerta imediatamente. Mas em 10 meses, só 2% das famílias tem esse problema. Porque o pacto funcionou.',
+      faq5A:
+        'Os pais recebem alerta imediatamente. Mas em 10 meses, só 2% das famílias tem esse problema. Porque o pacto funcionou.',
       pricingTitle: 'Escolha o plano perfeito para seu lar',
       pricingSubtitle: '14 dias de teste grátis. Sem compromissos.',
       plan1Name: 'Grátis',
@@ -974,6 +1163,6 @@ export const translations = {
       downloadData: 'Baixar Meus Dados',
       deleteData: 'Deletar Meus Dados',
       exportData: 'Exportar Dados',
-    }
-  }
+    },
+  },
 };

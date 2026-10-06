@@ -28,7 +28,13 @@ export interface FamilyChild {
 }
 
 // Re-export SwarmDecision from types/swarm.ts for consistency
-export type { SwarmDecision, SwarmAutonomyLevel, SwarmDecisionHistory, SwarmAutonomyState, SwarmError } from './swarm';
+export type {
+  SwarmDecision,
+  SwarmAutonomyLevel,
+  SwarmDecisionHistory,
+  SwarmAutonomyState,
+  SwarmError,
+} from './swarm';
 
 export interface DashboardPanelType {
   main: 'main';

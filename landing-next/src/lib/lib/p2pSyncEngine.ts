@@ -1,6 +1,6 @@
 /**
  * ByeBut Remix - Motor de Sincronización P2P de Malla Local
- * 
+ *
  * Responsabilidades:
  * - Implementa descubrimiento de pares WebRTC y BroadcastChannel para LAN local
  * - Permite sincronización directa entre dispositivos en misma red Wi-Fi (aulas/hogares)
@@ -85,7 +85,7 @@ class P2PSyncEngine {
         this.broadcastChannel.addEventListener('message', (event) => {
           this.handleBroadcastMessage(event.data);
         });
-        
+
         // Anunciar presencia al canal
         this.announcePresence();
       } catch (error) {
@@ -153,8 +153,10 @@ class P2PSyncEngine {
     if (!existing) {
       this.peers.set(peerInfo.id, peerInfo);
       this.notifyPeerDiscovered(peerInfo);
-      console.log(`[P2PSyncEngine] Nuevo par descubierto: ${peerInfo.userName} (${peerInfo.deviceId})`);
-      
+      console.log(
+        `[P2PSyncEngine] Nuevo par descubierto: ${peerInfo.userName} (${peerInfo.deviceId})`
+      );
+
       // Responder con anuncio propio
       this.announcePresence();
     } else {
@@ -184,7 +186,7 @@ class P2PSyncEngine {
   private initializeWebRTC(): void {
     // Implementación básica de WebRTC para descubrimiento LAN
     // En producción, esto requeriría un servidor de señalización o usar mDNS
-    
+
     if (typeof window !== 'undefined' && 'RTCPeerConnection' in window) {
       console.log('[P2PSyncEngine] WebRTC disponible para descubrimiento LAN');
       // Aquí se implementaría la lógica de descubrimiento LAN
@@ -251,14 +253,14 @@ class P2PSyncEngine {
 
   private handleSyncState(message: P2PMessage): void {
     const payload = message.payload as SyncStatePayload;
-    
+
     try {
       const remoteState = deserializeCRDTState(payload.crdtState);
       const crdtEngine = getCRDTEngine();
-      
+
       // Fusionar estado remoto con local usando CRDT
       crdtEngine.merge(remoteState);
-      
+
       console.log(`[P2PSyncEngine] Estado sincronizado desde ${message.deviceId}`);
     } catch (error) {
       console.error('[P2PSyncEngine] Error al procesar estado remoto:', error);
@@ -421,15 +423,15 @@ export function getP2PSyncEngine(config?: P2PConfig): P2PSyncEngine {
 export function generateDeviceId(): string {
   // Usar fingerprint del navegador + timestamp para identificación única
   const fingerprint = navigator.userAgent + navigator.language + screen.width + screen.height;
-  
+
   // Hash simple del fingerprint
   let hash = 0;
   for (let i = 0; i < fingerprint.length; i++) {
     const char = fingerprint.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
+    hash = (hash << 5) - hash + char;
     hash = hash & hash; // Convertir a 32-bit integer
   }
-  
+
   return `device-${Math.abs(hash)}-${Date.now()}`;
 }
 

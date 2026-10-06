@@ -78,8 +78,26 @@ router.get('/', async (req, res) => {
     const TIER_FEATURES: Record<string, string[]> = {
       free: ['basic_monitoring', 'qr_onboarding'],
       basic: ['basic_monitoring', 'qr_onboarding', 'pin_onboarding', 'carbon_tracking'],
-      premium: ['basic_monitoring', 'qr_onboarding', 'pin_onboarding', 'carbon_tracking', 'nft_marketplace', 'challenges', 'analytics'],
-      enterprise: ['basic_monitoring', 'qr_onboarding', 'pin_onboarding', 'carbon_tracking', 'nft_marketplace', 'challenges', 'analytics', 'custom_widgets', 'api_access'],
+      premium: [
+        'basic_monitoring',
+        'qr_onboarding',
+        'pin_onboarding',
+        'carbon_tracking',
+        'nft_marketplace',
+        'challenges',
+        'analytics',
+      ],
+      enterprise: [
+        'basic_monitoring',
+        'qr_onboarding',
+        'pin_onboarding',
+        'carbon_tracking',
+        'nft_marketplace',
+        'challenges',
+        'analytics',
+        'custom_widgets',
+        'api_access',
+      ],
     };
 
     // 6. Build response
@@ -157,7 +175,7 @@ router.put('/widgets', async (req, res) => {
           is_default: true,
           updated_at: new Date().toISOString(),
         },
-        { onConflict: 'account_id,layout_name' },
+        { onConflict: 'account_id,layout_name' }
       )
       .select()
       .single();

@@ -42,7 +42,9 @@ export async function GET(request: NextRequest) {
       checksum,
       size_bytes: sizeBytes,
       changelog: `ByeBut Windows Agent v${version} - Sovereign Local AI, zero egress monitoring, tamper-resistant watchdog and sub-25MB memory footprint.`,
-      signature: process.env.DEVICE_AGENT_RELEASE_SIGNATURE || '5631aef55570e572bf853d67933d82faf5ba53dc78eb5ba4aa7d47986c6ebfad',
+      signature:
+        process.env.DEVICE_AGENT_RELEASE_SIGNATURE ||
+        '5631aef55570e572bf853d67933d82faf5ba53dc78eb5ba4aa7d47986c6ebfad',
       mandatory: false,
       min_os_version: 'Windows 10 Build 19041+',
     };

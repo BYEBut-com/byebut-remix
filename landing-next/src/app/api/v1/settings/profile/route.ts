@@ -9,19 +9,16 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     const accessToken = request.headers.get('authorization')?.replace('Bearer ', '');
-    
+
     if (!accessToken) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const response = await fetch(`${BACKEND_URL}/api/settings/profile`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${accessToken}`,
+        Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify(body),
     });

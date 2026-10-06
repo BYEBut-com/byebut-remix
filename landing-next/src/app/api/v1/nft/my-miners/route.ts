@@ -23,7 +23,11 @@ export async function GET(request: Request) {
     const userId = searchParams.get('userId');
 
     // ─── 1. Try to read real minted NFTs from Supabase ───────────────────────
-    if ((userId || walletAddress) && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (
+      (userId || walletAddress) &&
+      process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      process.env.SUPABASE_SERVICE_ROLE_KEY
+    ) {
       try {
         const supabase = createClient(
           process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -43,7 +47,8 @@ export async function GET(request: Request) {
         if (nfts && nfts.length > 0) {
           // Enrich with accrued yield calculation
           const miners = nfts.map((nft: any) => {
-            const daysElapsed = (Date.now() - new Date(nft.created_at).getTime()) / (24 * 3600 * 1000);
+            const daysElapsed =
+              (Date.now() - new Date(nft.created_at).getTime()) / (24 * 3600 * 1000);
             const dailyYieldUSD = Number((nft.co2_kg * 0.0015 * 0.5).toFixed(4));
             const accruedYieldUSD = Number((dailyYieldUSD * daysElapsed).toFixed(3));
 
@@ -101,42 +106,55 @@ export async function GET(request: Request) {
 
         if (sessions && sessions.length > 0) {
           const totalWh = sessions.reduce((s: number, r: any) => s + (r.energy_saved_wh || 0), 0);
-          const totalCo2Grams = sessions.reduce((s: number, r: any) => s + (r.co2_grams_saved || 0), 0);
-          const totalMinutes = sessions.reduce((s: number, r: any) => s + (r.duration_seconds || 0), 0) / 60;
+          const totalCo2Grams = sessions.reduce(
+            (s: number, r: any) => s + (r.co2_grams_saved || 0),
+            0
+          );
+          const totalMinutes =
+            sessions.reduce((s: number, r: any) => s + (r.duration_seconds || 0), 0) / 60;
           const co2Kg = Math.max((totalWh / 1000) * IEA_CO2_PER_KWH + totalCo2Grams / 1000, 1);
           const hours = Math.round(totalMinutes / 60);
-          const rarity = co2Kg >= 100 ? 'Genesis' : co2Kg >= 50 ? 'Premium' : co2Kg >= 10 ? 'Standard' : 'Starter';
+          const rarity =
+            co2Kg >= 100
+              ? 'Genesis'
+              : co2Kg >= 50
+                ? 'Premium'
+                : co2Kg >= 10
+                  ? 'Standard'
+                  : 'Starter';
           const dailyYieldUSD = Number((co2Kg * 0.0015 * 0.5).toFixed(4));
 
           return NextResponse.json({
             success: true,
-            miners: [{
-              id: 'preview-miner',
-              tokenId: 'PREVIEW',
-              name: `PoD Preview Miner (${sessions.length} sesiones)`,
-              rarity,
-              certificationLevel: hours >= 80 ? 'Gold' : hours >= 30 ? 'Silver' : 'Basic',
-              co2Kg: Number(co2Kg.toFixed(2)),
-              energySavedKWh: Number((totalWh / 1000).toFixed(2)),
-              hoursDisconnected: hours,
-              dailyYieldKg: Number((co2Kg * 0.0015).toFixed(4)),
-              dailyYieldUSD,
-              accruedYieldUSD: 0,
-              estimatedROI: 0,
-              priceUSD: Number((co2Kg * 5).toFixed(2)),
-              currentValueUSD: Number((co2Kg * 5.5).toFixed(2)),
-              status: 'preview',
-              imageUrl: getImageByRarity(rarity),
-              issuedAt: null,
-              lastClaimAt: null,
-              verificationHash: null,
-              tokenUri: null,
-              contractAddress: '0x3B6C908eA488092f3dCd2dF31317Bf1C41249767',
-              network: 'Polygon Amoy (80002)',
-              walletOwner: walletAddress || null,
-              isPreview: true,
-              sessionCount: sessions.length,
-            }],
+            miners: [
+              {
+                id: 'preview-miner',
+                tokenId: 'PREVIEW',
+                name: `PoD Preview Miner (${sessions.length} sesiones)`,
+                rarity,
+                certificationLevel: hours >= 80 ? 'Gold' : hours >= 30 ? 'Silver' : 'Basic',
+                co2Kg: Number(co2Kg.toFixed(2)),
+                energySavedKWh: Number((totalWh / 1000).toFixed(2)),
+                hoursDisconnected: hours,
+                dailyYieldKg: Number((co2Kg * 0.0015).toFixed(4)),
+                dailyYieldUSD,
+                accruedYieldUSD: 0,
+                estimatedROI: 0,
+                priceUSD: Number((co2Kg * 5).toFixed(2)),
+                currentValueUSD: Number((co2Kg * 5.5).toFixed(2)),
+                status: 'preview',
+                imageUrl: getImageByRarity(rarity),
+                issuedAt: null,
+                lastClaimAt: null,
+                verificationHash: null,
+                tokenUri: null,
+                contractAddress: '0x3B6C908eA488092f3dCd2dF31317Bf1C41249767',
+                network: 'Polygon Amoy (80002)',
+                walletOwner: walletAddress || null,
+                isPreview: true,
+                sessionCount: sessions.length,
+              },
+            ],
             totalAccruedYieldUSD: 0,
             source: 'telemetry_preview',
             message: `Tenés ${sessions.length} sesiones reales. Minteá tu primer Carbon NFT Miner.`,
@@ -187,10 +205,12 @@ export async function GET(request: Request) {
       userId: userId || null,
       source: 'demo',
     });
-
   } catch (error) {
     console.error('[MyMiners] Error:', error);
-    return NextResponse.json({ success: false, error: 'Error fetching user miners' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error fetching user miners' },
+      { status: 500 }
+    );
   }
 }
 

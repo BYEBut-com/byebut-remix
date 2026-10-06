@@ -31,7 +31,7 @@ const MAX_RETRIES = 3;
 export class DRPClientError extends Error {
   constructor(
     message: string,
-    public readonly statusCode?: number,
+    public readonly statusCode?: number
   ) {
     super(message);
     this.name = 'DRPClientError';
@@ -48,11 +48,7 @@ export class DRPClient {
    * - 5xx  → retry up to MAX_RETRIES with 1s / 2s / 4s delays
    * - Network / timeout → same retry schedule as 5xx
    */
-  private async fetchWithRetry(
-    url: string,
-    options?: RequestInit,
-    attempt = 0,
-  ): Promise<Response> {
+  private async fetchWithRetry(url: string, options?: RequestInit, attempt = 0): Promise<Response> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
@@ -81,10 +77,7 @@ export class DRPClient {
 
     // Client errors → fail immediately without retrying
     if (response.status >= 400 && response.status < 500) {
-      throw new DRPClientError(
-        `HTTP ${response.status}: ${response.statusText}`,
-        response.status,
-      );
+      throw new DRPClientError(`HTTP ${response.status}: ${response.statusText}`, response.status);
     }
 
     // Server errors → retry
@@ -93,10 +86,7 @@ export class DRPClient {
         await sleep(500 * 2 ** attempt);
         return this.fetchWithRetry(url, options, attempt + 1);
       }
-      throw new DRPClientError(
-        `HTTP ${response.status}: ${response.statusText}`,
-        response.status,
-      );
+      throw new DRPClientError(`HTTP ${response.status}: ${response.statusText}`, response.status);
     }
 
     return response;

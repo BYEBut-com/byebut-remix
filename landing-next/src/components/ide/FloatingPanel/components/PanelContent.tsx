@@ -1,9 +1,9 @@
 /**
  * PanelContent Component
- * 
+ *
  * Scrollable content area of the panel.
  * Wraps children with proper overflow handling.
- * 
+ *
  * WCAG 2.1 AA Compliance:
  * - role="region" for semantic structure
  * - aria-label for content area identification
@@ -19,13 +19,7 @@ import type { PanelContentProps } from '../types';
  * Panel content component with accessibility support
  */
 export const PanelContent = React.forwardRef<HTMLDivElement, PanelContentProps>(
-  (
-    {
-      children,
-      className = '',
-    },
-    ref,
-  ) => {
+  ({ children, className = '' }, ref) => {
     return (
       <div
         ref={ref}
@@ -40,7 +34,7 @@ export const PanelContent = React.forwardRef<HTMLDivElement, PanelContentProps>(
         {children}
       </div>
     );
-  },
+  }
 );
 
 PanelContent.displayName = 'PanelContent';

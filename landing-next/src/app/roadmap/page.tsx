@@ -1,5 +1,5 @@
-import { Header } from "@/components/sections/Header";
-import { FooterPremium } from "@/components/sections/FooterPremium";
+import { Header } from '@/components/sections/Header';
+import { FooterPremium } from '@/components/sections/FooterPremium';
 
 export const dynamic = 'force-static';
 
@@ -13,11 +13,13 @@ export default function RoadmapPage() {
           <p className="text-slate-600 leading-relaxed mb-8">
             Conoce las próximas funcionalidades que estamos desarrollando para ByeBut.
           </p>
-          
+
           <div className="space-y-8">
             <div className="border-l-4 border-green-500 pl-6">
               <div className="flex items-center gap-2 mb-2">
-                <span className="bg-green-100 text-green-700 text-xs font-bold px-2 py-1 rounded">COMPLETADO</span>
+                <span className="bg-green-100 text-green-700 text-xs font-bold px-2 py-1 rounded">
+                  COMPLETADO
+                </span>
                 <h3 className="text-xl font-bold text-slate-900">Lanzamiento MVP Android</h3>
               </div>
               <p className="text-slate-600 text-sm">
@@ -27,7 +29,9 @@ export default function RoadmapPage() {
 
             <div className="border-l-4 border-blue-500 pl-6">
               <div className="flex items-center gap-2 mb-2">
-                <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-1 rounded">EN DESARROLLO</span>
+                <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-1 rounded">
+                  EN DESARROLLO
+                </span>
                 <h3 className="text-xl font-bold text-slate-900">iOS App</h3>
               </div>
               <p className="text-slate-600 text-sm mb-2">
@@ -38,7 +42,9 @@ export default function RoadmapPage() {
 
             <div className="border-l-4 border-violet-500 pl-6">
               <div className="flex items-center gap-2 mb-2">
-                <span className="bg-violet-100 text-violet-700 text-xs font-bold px-2 py-1 rounded">PRÓXIMO</span>
+                <span className="bg-violet-100 text-violet-700 text-xs font-bold px-2 py-1 rounded">
+                  PRÓXIMO
+                </span>
                 <h3 className="text-xl font-bold text-slate-900">Sincronización Local Segura</h3>
               </div>
               <p className="text-slate-600 text-sm mb-2">
@@ -49,7 +55,9 @@ export default function RoadmapPage() {
 
             <div className="border-l-4 border-slate-300 pl-6">
               <div className="flex items-center gap-2 mb-2">
-                <span className="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-1 rounded">PLANIFICADO</span>
+                <span className="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-1 rounded">
+                  PLANIFICADO
+                </span>
                 <h3 className="text-xl font-bold text-slate-900">Dashboard Web Local</h3>
               </div>
               <p className="text-slate-600 text-sm mb-2">
@@ -60,7 +68,9 @@ export default function RoadmapPage() {
 
             <div className="border-l-4 border-slate-300 pl-6">
               <div className="flex items-center gap-2 mb-2">
-                <span className="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-1 rounded">PLANIFICADO</span>
+                <span className="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-1 rounded">
+                  PLANIFICADO
+                </span>
                 <h3 className="text-xl font-bold text-slate-900">Modo Familia Extendida</h3>
               </div>
               <p className="text-slate-600 text-sm mb-2">
@@ -71,7 +81,9 @@ export default function RoadmapPage() {
 
             <div className="border-l-4 border-slate-300 pl-6">
               <div className="flex items-center gap-2 mb-2">
-                <span className="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-1 rounded">PLANIFICADO</span>
+                <span className="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-1 rounded">
+                  PLANIFICADO
+                </span>
                 <h3 className="text-xl font-bold text-slate-900">Integración con Router</h3>
               </div>
               <p className="text-slate-600 text-sm mb-2">
@@ -82,8 +94,12 @@ export default function RoadmapPage() {
 
             <div className="border-l-4 border-slate-300 pl-6">
               <div className="flex items-center gap-2 mb-2">
-                <span className="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-1 rounded">INVESTIGACIÓN</span>
-                <h3 className="text-xl font-bold text-slate-900">IA Local para Detección de Patrones</h3>
+                <span className="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-1 rounded">
+                  INVESTIGACIÓN
+                </span>
+                <h3 className="text-xl font-bold text-slate-900">
+                  IA Local para Detección de Patrones
+                </h3>
               </div>
               <p className="text-slate-600 text-sm mb-2">
                 Modelos de ML que corren localmente para sugerir configuraciones óptimas.

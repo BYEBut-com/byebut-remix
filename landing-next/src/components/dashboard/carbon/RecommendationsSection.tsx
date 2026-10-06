@@ -26,10 +26,7 @@ interface Recommendation {
   icon: React.ReactNode;
 }
 
-export function RecommendationsSection({
-  stats,
-  isLoading,
-}: RecommendationsSectionProps) {
+export function RecommendationsSection({ stats, isLoading }: RecommendationsSectionProps) {
   // Placeholder recommendations - will be replaced with AI-generated ones in task 3.6
   const recommendations: Recommendation[] = [
     {
@@ -132,8 +129,8 @@ export function RecommendationsSection({
         {/* Info box */}
         <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
           <p className="text-sm text-blue-900 dark:text-blue-100">
-            ℹ️ These are placeholder recommendations. Personalized recommendations based on your activity
-            patterns will be available in the next update (Task 3.6).
+            ℹ️ These are placeholder recommendations. Personalized recommendations based on your
+            activity patterns will be available in the next update (Task 3.6).
           </p>
         </div>
       </CardContent>

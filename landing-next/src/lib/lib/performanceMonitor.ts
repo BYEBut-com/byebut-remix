@@ -1,6 +1,6 @@
 /**
  * Performance Monitor
- * 
+ *
  * Client-side performance monitoring for the ByeBut application.
  * Tracks Core Web Vitals, custom metrics, and user interactions.
  */
@@ -35,17 +35,17 @@ class PerformanceMonitor {
     if (typeof window !== 'undefined' && 'performance' in window) {
       // Track page load
       window.addEventListener('load', this.handlePageLoad.bind(this));
-      
+
       // Track Core Web Vitals
       this.trackCoreWebVitals();
-      
+
       // Track custom metrics
       this.trackCustomMetrics();
-      
+
       // Track errors
       window.addEventListener('error', this.handleError.bind(this));
       window.addEventListener('unhandledrejection', this.handleUnhandledRejection.bind(this));
-      
+
       this.isInitialized = true;
       console.log('[PerformanceMonitor] Initialized');
     }
@@ -53,13 +53,13 @@ class PerformanceMonitor {
 
   private handlePageLoad(): void {
     const perfData = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
-    
+
     this.recordMetric('page_load_time', perfData.loadEventEnd - perfData.fetchStart, {
       domContentLoaded: perfData.domContentLoadedEventEnd - perfData.fetchStart,
       firstPaint: this.getMetric('first_paint'),
       firstContentfulPaint: this.getMetric('first_contentful_paint'),
     });
-    
+
     this.pageLoads++;
   }
 
@@ -126,10 +126,10 @@ class PerformanceMonitor {
   private trackCustomMetrics(): void {
     // Track API response times
     this.trackApiPerformance();
-    
+
     // Track React render times
     this.trackReactPerformance();
-    
+
     // Track memory usage
     this.trackMemoryUsage();
   }
@@ -180,14 +180,14 @@ class PerformanceMonitor {
       timestamp: Date.now(),
       metadata,
     };
-    
+
     this.metrics.push(metric);
-    
+
     // Keep only last 1000 metrics to prevent memory issues
     if (this.metrics.length > 1000) {
       this.metrics = this.metrics.slice(-1000);
     }
-    
+
     // Log slow operations
     if (this.isSlowOperation(name, value)) {
       console.warn(`[PerformanceMonitor] Slow operation: ${name} took ${value}ms`);
@@ -202,24 +202,24 @@ class PerformanceMonitor {
       first_input_delay: 100,
       cumulative_layout_shift: 0.1,
     };
-    
+
     const threshold = thresholds[name];
     return threshold !== undefined && value > threshold;
   }
 
   getMetric(name: string): number | undefined {
-    const metric = this.metrics.find(m => m.name === name);
+    const metric = this.metrics.find((m) => m.name === name);
     return metric?.value;
   }
 
   getMetricsByName(name: string): PerformanceMetric[] {
-    return this.metrics.filter(m => m.name === name);
+    return this.metrics.filter((m) => m.name === name);
   }
 
   getAverageMetric(name: string): number {
     const nameMetrics = this.getMetricsByName(name);
     if (nameMetrics.length === 0) return 0;
-    
+
     const sum = nameMetrics.reduce((acc, m) => acc + m.value, 0);
     return sum / nameMetrics.length;
   }
@@ -256,14 +256,14 @@ class PerformanceMonitor {
 
   sendToAnalytics(analyticsService?: string): void {
     const report = this.getPerformanceReport();
-    
+
     // Send to analytics service (Google Analytics, Custom Dashboard, etc.)
     if (analyticsService === 'google') {
       this.sendToGoogleAnalytics(report);
     } else if (analyticsService === 'custom') {
       this.sendToCustomAnalytics(report);
     }
-    
+
     console.log('[PerformanceMonitor] Report sent to analytics', report);
   }
 
@@ -271,7 +271,7 @@ class PerformanceMonitor {
     // Integration with Google Analytics 4
     if (typeof gtag !== 'undefined') {
       const vitals = this.getCoreWebVitals();
-      
+
       if (vitals.lcp) {
         gtag('event', 'LCP', { value: vitals.lcp });
       }
@@ -287,14 +287,14 @@ class PerformanceMonitor {
   private sendToCustomAnalytics(report: PerformanceData): void {
     // Send to custom analytics endpoint
     const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-    
+
     fetch(`${apiBase}/api/performance/report`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(report),
-    }).catch(err => {
+    }).catch((err) => {
       console.error('[PerformanceMonitor] Failed to send report:', err);
     });
   }

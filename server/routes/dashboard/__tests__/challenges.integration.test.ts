@@ -15,12 +15,16 @@ import request from 'supertest';
 import express from 'express';
 
 vi.mock('../../../middleware/auth.js', () => ({
-  extractJWT: () => (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
-  authenticateUser: () => (req: express.Request, _res: express.Response, next: express.NextFunction) => {
-    (req as express.Request & { user?: { id: string } }).user = { id: 'test-user' };
-    next();
-  },
-  requireAccountAccess: () => (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
+  extractJWT: () => (_req: express.Request, _res: express.Response, next: express.NextFunction) =>
+    next(),
+  authenticateUser:
+    () => (req: express.Request, _res: express.Response, next: express.NextFunction) => {
+      (req as express.Request & { user?: { id: string } }).user = { id: 'test-user' };
+      next();
+    },
+  requireAccountAccess:
+    () => (_req: express.Request, _res: express.Response, next: express.NextFunction) =>
+      next(),
 }));
 
 vi.mock('../../../lib/supabase-server.js', () => ({

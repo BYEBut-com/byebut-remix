@@ -58,12 +58,16 @@ export default function DocumentAnalyzerDashboard() {
 
           <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-cyan-400 mb-4">Avg Processing Time</h3>
-            <div className="text-4xl font-bold text-white">{(metrics.avg_processing_time_ms ?? 0).toFixed(2)}ms</div>
+            <div className="text-4xl font-bold text-white">
+              {(metrics.avg_processing_time_ms ?? 0).toFixed(2)}ms
+            </div>
           </div>
 
           <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-cyan-400 mb-4">Last Processed</h3>
-            <div className="text-lg font-semibold text-white">{metrics.last_processed ? new Date(metrics.last_processed).toLocaleString() : 'Never'}</div>
+            <div className="text-lg font-semibold text-white">
+              {metrics.last_processed ? new Date(metrics.last_processed).toLocaleString() : 'Never'}
+            </div>
           </div>
         </div>
       ) : null}
@@ -71,7 +75,8 @@ export default function DocumentAnalyzerDashboard() {
       <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
         <h3 className="text-lg font-semibold text-white mb-4">ℹ️ About Document Analyzer</h3>
         <p className="text-gray-300">
-          The Document Analyzer processes documents, extracts metadata, maintains an indexed corpus, and provides full-text search capabilities.
+          The Document Analyzer processes documents, extracts metadata, maintains an indexed corpus,
+          and provides full-text search capabilities.
         </p>
       </div>
     </div>

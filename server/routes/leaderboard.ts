@@ -18,17 +18,15 @@ const router = express.Router();
  */
 router.get(
   '/',
-  validateQuery([
-    rules.number('limit', false, 1, 100),
-    rules.number('offset', false, 0, 10000),
-  ]),
+  validateQuery([rules.number('limit', false, 1, 100), rules.number('offset', false, 0, 10000)]),
   asyncHandler(async (req: Request, res: Response) => {
     const limit = parseInt(req.query.limit as string) || 10;
     const offset = parseInt(req.query.offset as string) || 0;
 
     const { data, error } = await supabaseAdmin
       .from('family_state')
-      .select(`
+      .select(
+        `
         user_id,
         family_xp,
         kid_coins,
@@ -37,7 +35,8 @@ router.get(
           email,
           created_at
         )
-      `)
+      `
+      )
       .order('family_xp', { ascending: false })
       .range(offset, offset + limit - 1);
 
@@ -63,17 +62,15 @@ router.get(
  */
 router.get(
   '/coins',
-  validateQuery([
-    rules.number('limit', false, 1, 100),
-    rules.number('offset', false, 0, 10000),
-  ]),
+  validateQuery([rules.number('limit', false, 1, 100), rules.number('offset', false, 0, 10000)]),
   asyncHandler(async (req: Request, res: Response) => {
     const limit = parseInt(req.query.limit as string) || 10;
     const offset = parseInt(req.query.offset as string) || 0;
 
     const { data, error } = await supabaseAdmin
       .from('family_state')
-      .select(`
+      .select(
+        `
         user_id,
         family_xp,
         kid_coins,
@@ -82,7 +79,8 @@ router.get(
           email,
           created_at
         )
-      `)
+      `
+      )
       .order('kid_coins', { ascending: false })
       .range(offset, offset + limit - 1);
 

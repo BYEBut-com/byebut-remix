@@ -120,11 +120,16 @@ const MOCK_DEVICES: ChildDevice[] = [
 
 function deviceTypeIcon(type?: string) {
   switch (type) {
-    case 'phone': return <Smartphone className="h-4 w-4" aria-hidden />;
-    case 'tablet': return <Tablet className="h-4 w-4" aria-hidden />;
-    case 'smart_tv': return <Tv2 className="h-4 w-4" aria-hidden />;
-    case 'console': return <Gamepad2 className="h-4 w-4" aria-hidden />;
-    default: return <Monitor className="h-4 w-4" aria-hidden />;
+    case 'phone':
+      return <Smartphone className="h-4 w-4" aria-hidden />;
+    case 'tablet':
+      return <Tablet className="h-4 w-4" aria-hidden />;
+    case 'smart_tv':
+      return <Tv2 className="h-4 w-4" aria-hidden />;
+    case 'console':
+      return <Gamepad2 className="h-4 w-4" aria-hidden />;
+    default:
+      return <Monitor className="h-4 w-4" aria-hidden />;
   }
 }
 
@@ -156,7 +161,12 @@ function Avatar({ initials, alt }: { initials: string; alt: string }) {
 
 function getInitials(name?: string): string {
   if (!name) return '??';
-  return name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
+  return name
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
 }
 
 // ── Skeleton ────────────────────────────────────────────────────────────────────
@@ -214,9 +224,14 @@ export default function ChildrenPage() {
     }
   }, [session?.access_token]);
 
-  useEffect(() => { void fetchDevices(); }, [fetchDevices]);
+  useEffect(() => {
+    void fetchDevices();
+  }, [fetchDevices]);
 
-  const totalScreenTimeLimit = devices.reduce((acc, d) => acc + (d.screen_time_limit_minutes ?? 0), 0);
+  const totalScreenTimeLimit = devices.reduce(
+    (acc, d) => acc + (d.screen_time_limit_minutes ?? 0),
+    0
+  );
   const totalControls = devices.reduce((acc, d) => acc + activeControls(d).length, 0);
   const onlineCount = devices.filter((d) => d.status === 'online').length;
 
@@ -230,24 +245,45 @@ export default function ChildrenPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void fetchDevices()} disabled={loading} aria-label="Recargar">
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <RefreshCw className="h-4 w-4" aria-hidden />}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void fetchDevices()}
+            disabled={loading}
+            aria-label="Recargar"
+          >
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <RefreshCw className="h-4 w-4" aria-hidden />
+            )}
           </Button>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button id="add-child-btn"><Plus className="mr-2 h-4 w-4" aria-hidden />Agregar dispositivo</Button>
+              <Button id="add-child-btn">
+                <Plus className="mr-2 h-4 w-4" aria-hidden />
+                Agregar dispositivo
+              </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
               <DialogHeader>
                 <DialogTitle>Vincular dispositivo de menor</DialogTitle>
                 <DialogDescription>
-                  Instalá el agente ByeBut en el dispositivo del menor para obtener el código de vinculación.
+                  Instalá el agente ByeBut en el dispositivo del menor para obtener el código de
+                  vinculación.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="space-y-2">
-                  <label htmlFor="link-code" className="text-sm font-medium leading-none">Código de vinculación (6 caracteres)</label>
-                  <Input id="link-code" placeholder="Ej: ABC123" maxLength={6} className="uppercase font-mono tracking-widest" />
+                  <label htmlFor="link-code" className="text-sm font-medium leading-none">
+                    Código de vinculación (6 caracteres)
+                  </label>
+                  <Input
+                    id="link-code"
+                    placeholder="Ej: ABC123"
+                    maxLength={6}
+                    className="uppercase font-mono tracking-widest"
+                  />
                 </div>
                 <div className="space-y-2">
                   <p className="text-sm font-medium leading-none">Límite por edad sugerido</p>
@@ -257,19 +293,28 @@ export default function ChildrenPage() {
                       { range: '6–12', label: 'Niños', limit: '2h/día', curfew: '21:00' },
                       { range: '13–17', label: 'Adolescentes', limit: '4h/día', curfew: '22:00' },
                     ].map((preset) => (
-                      <div key={preset.range} className="flex items-center justify-between rounded-md border p-3 hover:bg-accent cursor-pointer">
+                      <div
+                        key={preset.range}
+                        className="flex items-center justify-between rounded-md border p-3 hover:bg-accent cursor-pointer"
+                      >
                         <div>
                           <p className="text-sm font-medium">{preset.label}</p>
-                          <p className="text-xs text-muted-foreground">Pantalla: {preset.limit} · Toque de queda: {preset.curfew}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Pantalla: {preset.limit} · Toque de queda: {preset.curfew}
+                          </p>
                         </div>
-                        <Button variant="outline" size="sm">Usar</Button>
+                        <Button variant="outline" size="sm">
+                          Usar
+                        </Button>
                       </div>
                     ))}
                   </div>
                 </div>
               </div>
               <DialogFooter>
-                <Button type="submit" id="save-child-btn" onClick={() => setDialogOpen(false)}>Vincular dispositivo</Button>
+                <Button type="submit" id="save-child-btn" onClick={() => setDialogOpen(false)}>
+                  Vincular dispositivo
+                </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -279,7 +324,10 @@ export default function ChildrenPage() {
       {isMock && (
         <div className="flex items-center gap-2 rounded-md border border-amber-800/60 bg-amber-950/40 px-4 py-2 text-xs text-amber-300">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{error ?? 'Backend offline — mostrando datos de demostración. Los controles no están activos.'}</span>
+          <span>
+            {error ??
+              'Backend offline — mostrando datos de demostración. Los controles no están activos.'}
+          </span>
         </div>
       )}
 
@@ -319,7 +367,9 @@ export default function ChildrenPage() {
       <Card>
         <CardHeader>
           <CardTitle>Dispositivos de los menores</CardTitle>
-          <CardDescription>Gestioná límites de pantalla y controles por dispositivo</CardDescription>
+          <CardDescription>
+            Gestioná límites de pantalla y controles por dispositivo
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -336,73 +386,141 @@ export default function ChildrenPage() {
               </thead>
               <tbody>
                 {loading ? (
-                  <><SkeletonRow /><SkeletonRow /><SkeletonRow /></>
+                  <>
+                    <SkeletonRow />
+                    <SkeletonRow />
+                    <SkeletonRow />
+                  </>
                 ) : devices.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-muted-foreground text-sm">
                       No hay dispositivos vinculados. Agregá el primero →
                     </td>
                   </tr>
-                ) : devices.map((device) => {
-                  const controls = activeControls(device);
-                  const usedPct = device.screen_time_limit_minutes && device.screen_time_used_today_minutes
-                    ? Math.min(100, Math.round((device.screen_time_used_today_minutes / device.screen_time_limit_minutes) * 100))
-                    : null;
+                ) : (
+                  devices.map((device) => {
+                    const controls = activeControls(device);
+                    const usedPct =
+                      device.screen_time_limit_minutes && device.screen_time_used_today_minutes
+                        ? Math.min(
+                            100,
+                            Math.round(
+                              (device.screen_time_used_today_minutes /
+                                device.screen_time_limit_minutes) *
+                                100
+                            )
+                          )
+                        : null;
 
-                  return (
-                    <tr key={device.id} className="border-b last:border-0 group">
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-3">
-                          <Avatar initials={getInitials(device.child_name ?? device.device_name)} alt={device.child_name ?? device.device_name} />
-                          <div>
-                            <div className="font-medium">{device.child_name ?? device.device_name}</div>
-                            <div className="text-xs text-muted-foreground">{device.device_name}{device.child_age != null && ` · ${device.child_age} años`}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-1.5 text-muted-foreground">
-                          {deviceTypeIcon(device.device_type)}
-                          <span className="capitalize">{device.platform}</span>
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-1.5">
-                          {device.status === 'online'
-                            ? <><Wifi className="h-3.5 w-3.5 text-emerald-500" aria-hidden /><span className="text-emerald-600 dark:text-emerald-400 text-xs font-medium">En línea</span></>
-                            : <><WifiOff className="h-3.5 w-3.5 text-muted-foreground" aria-hidden /><span className="text-xs text-muted-foreground">Offline</span></>
-                          }
-                          {device.is_paused && <Badge variant="destructive" className="text-[10px] px-1.5 py-0">Pausado</Badge>}
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="space-y-1">
-                          <span className="text-xs">{minutesToLabel(device.screen_time_used_today_minutes)} / {minutesToLabel(device.screen_time_limit_minutes)}</span>
-                          {usedPct !== null && (
-                            <div className="w-20 h-1.5 bg-muted rounded-full overflow-hidden">
-                              <div className={`h-full rounded-full transition-all ${usedPct >= 90 ? 'bg-red-500' : usedPct >= 70 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${usedPct}%` }} />
+                    return (
+                      <tr key={device.id} className="border-b last:border-0 group">
+                        <td className="py-3 pr-4">
+                          <div className="flex items-center gap-3">
+                            <Avatar
+                              initials={getInitials(device.child_name ?? device.device_name)}
+                              alt={device.child_name ?? device.device_name}
+                            />
+                            <div>
+                              <div className="font-medium">
+                                {device.child_name ?? device.device_name}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {device.device_name}
+                                {device.child_age != null && ` · ${device.child_age} años`}
+                              </div>
                             </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="flex flex-wrap gap-1">
-                          {controls.length > 0
-                            ? controls.map((c) => <Badge key={c} variant="outline" className="text-[10px]">{c}</Badge>)
-                            : <span className="text-xs text-muted-foreground">Sin controles</span>
-                          }
-                        </div>
-                      </td>
-                      <td className="py-3 text-right">
-                        <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="sm" aria-label={`Editar ${device.child_name ?? device.device_name}`}><Edit className="h-4 w-4" aria-hidden /></Button>
-                          <Button variant="ghost" size="sm" aria-label={`Controles para ${device.child_name ?? device.device_name}`}><Shield className="h-4 w-4" aria-hidden /></Button>
-                          <Button variant="ghost" size="sm" aria-label={`Eliminar ${device.child_name ?? device.device_name}`} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" aria-hidden /></Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <div className="flex items-center gap-1.5 text-muted-foreground">
+                            {deviceTypeIcon(device.device_type)}
+                            <span className="capitalize">{device.platform}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <div className="flex items-center gap-1.5">
+                            {device.status === 'online' ? (
+                              <>
+                                <Wifi className="h-3.5 w-3.5 text-emerald-500" aria-hidden />
+                                <span className="text-emerald-600 dark:text-emerald-400 text-xs font-medium">
+                                  En línea
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <WifiOff
+                                  className="h-3.5 w-3.5 text-muted-foreground"
+                                  aria-hidden
+                                />
+                                <span className="text-xs text-muted-foreground">Offline</span>
+                              </>
+                            )}
+                            {device.is_paused && (
+                              <Badge variant="destructive" className="text-[10px] px-1.5 py-0">
+                                Pausado
+                              </Badge>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <div className="space-y-1">
+                            <span className="text-xs">
+                              {minutesToLabel(device.screen_time_used_today_minutes)} /{' '}
+                              {minutesToLabel(device.screen_time_limit_minutes)}
+                            </span>
+                            {usedPct !== null && (
+                              <div className="w-20 h-1.5 bg-muted rounded-full overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full transition-all ${usedPct >= 90 ? 'bg-red-500' : usedPct >= 70 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                                  style={{ width: `${usedPct}%` }}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <div className="flex flex-wrap gap-1">
+                            {controls.length > 0 ? (
+                              controls.map((c) => (
+                                <Badge key={c} variant="outline" className="text-[10px]">
+                                  {c}
+                                </Badge>
+                              ))
+                            ) : (
+                              <span className="text-xs text-muted-foreground">Sin controles</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 text-right">
+                          <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Editar ${device.child_name ?? device.device_name}`}
+                            >
+                              <Edit className="h-4 w-4" aria-hidden />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Controles para ${device.child_name ?? device.device_name}`}
+                            >
+                              <Shield className="h-4 w-4" aria-hidden />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Eliminar ${device.child_name ?? device.device_name}`}
+                              className="text-destructive hover:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -411,4 +529,3 @@ export default function ChildrenPage() {
     </div>
   );
 }
-

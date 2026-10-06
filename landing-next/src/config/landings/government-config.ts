@@ -1,6 +1,14 @@
 import { GRADIENTS } from '@/lib/design-constants';
 
-type Segment = 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office';
+type Segment =
+  | 'families'
+  | 'schools'
+  | 'enterprise'
+  | 'government'
+  | 'healthcare'
+  | 'casino'
+  | 'retail'
+  | 'office';
 
 export const governmentConfig = {
   segment: 'government' as Segment,
@@ -36,8 +44,7 @@ export const governmentConfig = {
   },
   solution: {
     title: 'ByeBut: Bienestar Digital para Gobierno',
-    subtitle:
-      'Arquitectura on-prem con garantías de soberanía de datos y compliance normativo.',
+    subtitle: 'Arquitectura on-prem con garantías de soberanía de datos y compliance normativo.',
     features: [
       {
         icon: '🏛️',
@@ -52,14 +59,12 @@ export const governmentConfig = {
       {
         icon: '📋',
         title: 'Audit Trail',
-        description:
-          'Registro inmutable de todas las operaciones para compliance',
+        description: 'Registro inmutable de todas las operaciones para compliance',
       },
       {
         icon: '⚡',
         title: 'Criptografía Rust',
-        description:
-          'Ed25519 + SHA-256. Validación matemática de integridad',
+        description: 'Ed25519 + SHA-256. Validación matemática de integridad',
       },
     ],
   },

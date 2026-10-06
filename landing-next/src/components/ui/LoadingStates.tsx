@@ -60,15 +60,15 @@ export function LoadingState({ variant, message, progress, size = 'md' }: Loadin
     <div className="flex flex-col items-center justify-center gap-4 p-6">
       <div className={`relative ${sizeClasses[size]}`}>
         <div className={`absolute inset-0 rounded-full ${config.bg} animate-pulse`} />
-        <Icon className={`absolute inset-0 m-auto ${iconSize[size]} ${config.color} animate-spin`} />
+        <Icon
+          className={`absolute inset-0 m-auto ${iconSize[size]} ${config.color} animate-spin`}
+        />
       </div>
-      
+
       {message && (
-        <p className={`text-sm ${config.color} font-medium text-center animate-pulse`}>
-          {message}
-        </p>
+        <p className={`text-sm ${config.color} font-medium text-center animate-pulse`}>{message}</p>
       )}
-      
+
       {progress !== undefined && (
         <div className="w-full max-w-xs">
           <div className="flex justify-between text-xs text-white/60 mb-1">
@@ -76,7 +76,7 @@ export function LoadingState({ variant, message, progress, size = 'md' }: Loadin
             <span>{progress}%</span>
           </div>
           <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-            <div 
+            <div
               className={`h-full ${config.color.replace('text-', 'bg-')} transition-all duration-300`}
               style={{ width: `${progress}%` }}
             />
@@ -102,14 +102,12 @@ export function SuccessState({ message, subMessage, action }: SuccessStateProps)
       <div className="w-16 h-16 rounded-full bg-[#10B981]/20 flex items-center justify-center animate-scale-in">
         <CheckCircle className="w-8 h-8 text-[#10B981] animate-fade-in" />
       </div>
-      
+
       <div className="space-y-2">
         <h3 className="text-lg font-semibold text-white">{message}</h3>
-        {subMessage && (
-          <p className="text-sm text-white/60">{subMessage}</p>
-        )}
+        {subMessage && <p className="text-sm text-white/60">{subMessage}</p>}
       </div>
-      
+
       {action && (
         <button
           onClick={action.onClick}
@@ -138,14 +136,12 @@ export function ErrorState({ message, subMessage, action, onRetry }: ErrorStateP
       <div className="w-16 h-16 rounded-full bg-rose-500/20 flex items-center justify-center animate-scale-in">
         <AlertCircle className="w-8 h-8 text-rose-500 animate-fade-in" />
       </div>
-      
+
       <div className="space-y-2">
         <h3 className="text-lg font-semibold text-white">{message}</h3>
-        {subMessage && (
-          <p className="text-sm text-white/60">{subMessage}</p>
-        )}
+        {subMessage && <p className="text-sm text-white/60">{subMessage}</p>}
       </div>
-      
+
       <div className="flex gap-3">
         {onRetry && (
           <button

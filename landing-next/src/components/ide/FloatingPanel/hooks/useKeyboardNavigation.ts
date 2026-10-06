@@ -1,12 +1,12 @@
 /**
  * useKeyboardNavigation Hook
- * 
+ *
  * Manages keyboard navigation for the FloatingPanel:
  * - Arrow keys: Left/Right to resize in split mode
  * - Arrow keys: Up/Down for content scrolling (fallback to default)
  * - Tab navigation: Handled by focus trap in modal mode
  * - ESC: Close panel (handled in useFocusManagement)
- * 
+ *
  * WCAG 2.1 AA Compliance:
  * - All functionality available via keyboard (WCAG 2.1.1 Keyboard)
  * - Keyboard shortcuts are discoverable (aria-describedby)
@@ -62,9 +62,7 @@ export function useKeyboardNavigation({
 
         // Determine resize direction and amount
         const isLeft = e.key === 'ArrowLeft';
-        const amount = e.shiftKey
-          ? ARROW_KEY_RESIZE_INCREMENT_LARGE
-          : ARROW_KEY_RESIZE_INCREMENT;
+        const amount = e.shiftKey ? ARROW_KEY_RESIZE_INCREMENT_LARGE : ARROW_KEY_RESIZE_INCREMENT;
 
         lastArrowKeyTimeRef.current = now;
         onArrowKeyResize?.(isLeft ? 'left' : 'right', amount);
@@ -103,7 +101,7 @@ export function useKeyboardNavigation({
         return;
       }
     },
-    [isExpanded, mode, onArrowKeyResize],
+    [isExpanded, mode, onArrowKeyResize]
   );
 
   // Attach keyboard listener
@@ -139,7 +137,10 @@ export function getKeyboardShortcutsHelp(mode: PanelMode): string {
 /**
  * Hook to attach keyboard shortcuts help to element
  */
-export function useKeyboardShortcutsHelp(mode: PanelMode, elementRef?: React.RefObject<HTMLElement>) {
+export function useKeyboardShortcutsHelp(
+  mode: PanelMode,
+  elementRef?: React.RefObject<HTMLElement>
+) {
   const helpText = getKeyboardShortcutsHelp(mode);
 
   useEffect(() => {

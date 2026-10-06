@@ -7,11 +7,11 @@ import axios from 'axios';
  * Landing metrics from Rust sidecar (real-time data contract)
  */
 export interface LandingMetrics {
-  co2_kg: number;           // CO₂ evitado en kg
-  families: number;         // Familias activas
-  hours_off: number;        // Horas desconectadas acumuladas
-  brotes: number;           // Brotes generados por menores
-  timestamp: string;        // ISO timestamp del dato
+  co2_kg: number; // CO₂ evitado en kg
+  families: number; // Familias activas
+  hours_off: number; // Horas desconectadas acumuladas
+  brotes: number; // Brotes generados por menores
+  timestamp: string; // ISO timestamp del dato
 }
 
 /**
@@ -27,11 +27,11 @@ export interface GamificationPreview {
 
 /**
  * Hook para conectar landing al Rust sidecar vía HTTP polling
- * 
+ *
  * Obtiene métricas en tiempo real del sistema:
  * - Contadores de impacto (CO₂, familias, horas, brotes)
  * - Vista previa de gamificación (XP, levels, streaks)
- * 
+ *
  * Si HTTP falla, conserva el estado vacío para no presentar métricas ficticias.
  */
 export function useLandingMetrics() {
@@ -79,12 +79,16 @@ export function useLandingMetrics() {
     }
 
     try {
-      const response = await axios.post(`${API_URL}/gamification`, {
-        family_size: 4,
-        region: 'latam',
-      }, {
-        timeout: 3000,
-      });
+      const response = await axios.post(
+        `${API_URL}/gamification`,
+        {
+          family_size: 4,
+          region: 'latam',
+        },
+        {
+          timeout: 3000,
+        }
+      );
       setGamification(response.data);
     } catch (error) {
       console.warn('[useLandingMetrics] Sidecar unavailable; gamification unavailable');
@@ -101,7 +105,7 @@ export function useLandingMetrics() {
     const hoursPerMonth = avgScreenHoursPerDay * 30 * familySize;
     const kwhPerHour = 0.005;
     const co2PerKwh = 0.28;
-    
+
     const potentialKg = hoursPerMonth * kwhPerHour * co2PerKwh;
     return potentialKg;
   }, []);

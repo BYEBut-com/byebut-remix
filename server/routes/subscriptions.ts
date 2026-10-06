@@ -1,23 +1,28 @@
 /**
  * ByeBut Backend - Subscription Routes
- * 
+ *
  * Endpoint de gestión de suscripciones familiares:
  *  - GET  /api/v1/subscriptions/status        → estado actual, dispositivos, trial
  *  - POST /api/v1/subscriptions/change-cycle  → cambio mensual ↔ anual con prorrateo
  *  - POST /api/v1/subscriptions/cancel        → registra cancelación (mantiene acceso hasta fin de período)
- * 
+ *
  * Spec: .kiro/specs/monetization-revenue-streams/tasks.md §3.1
  */
 
 import express, { Request, Response, NextFunction } from 'express';
 import { z, ZodError } from 'zod';
 import { extractJWT, authenticateUser } from '../middleware/auth.js';
-import { asyncHandler, BadRequestError, NotFoundError, UnauthorizedError } from '../middleware/errorHandler.js';
+import {
+  asyncHandler,
+  BadRequestError,
+  NotFoundError,
+  UnauthorizedError,
+} from '../middleware/errorHandler.js';
 import logger from '../services/logger.js';
-import subscriptionService, { 
-  calculateProrating, 
-  recordSubscriptionEvent, 
-  BillingCycleSchema 
+import subscriptionService, {
+  calculateProrating,
+  recordSubscriptionEvent,
+  BillingCycleSchema,
 } from '../services/subscriptionService.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 
@@ -100,7 +105,7 @@ router.use(extractJWT(), authenticateUser());
  * - cantidad de dispositivos registrados
  * - estado del trial (activo/inactivo y días restantes)
  * - ID de suscripción
- * 
+ *
  * Respuesta (200):
  * {
  *   "plan": "family",
@@ -108,7 +113,7 @@ router.use(extractJWT(), authenticateUser());
  *   "trialStatus": { "isActive": false },
  *   "subscriptionId": "sub_123abc"
  * }
- * 
+ *
  * Errores:
  * - 401: Sin JWT válido
  * - 404: Usuario no tiene suscripción
@@ -130,7 +135,10 @@ router.get(
       .single();
 
     if (subError || !subscription) {
-      logger.warn('[SubscriptionsRouter] Subscription not found', { userId, error: subError?.message });
+      logger.warn('[SubscriptionsRouter] Subscription not found', {
+        userId,
+        error: subError?.message,
+      });
       throw new NotFoundError('User has no active subscription', 'SUBSCRIPTION_NOT_FOUND');
     }
 
@@ -141,7 +149,10 @@ router.get(
       .eq('user_id', userId);
 
     if (devError) {
-      logger.error('[SubscriptionsRouter] Failed to count devices', { userId, error: devError.message });
+      logger.error('[SubscriptionsRouter] Failed to count devices', {
+        userId,
+        error: devError.message,
+      });
       throw new Error('Device count query failed');
     }
 
@@ -149,9 +160,10 @@ router.get(
     const now = new Date();
     const trialEndsAt = subscription.trial_ends_at ? new Date(subscription.trial_ends_at) : null;
     const isTrialActive = trialEndsAt ? trialEndsAt > now : false;
-    const daysRemaining = isTrialActive && trialEndsAt
-      ? Math.ceil((trialEndsAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-      : undefined;
+    const daysRemaining =
+      isTrialActive && trialEndsAt
+        ? Math.ceil((trialEndsAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+        : undefined;
 
     const response: SubscriptionStatusResponse = {
       plan: subscription.plan_type || 'free',
@@ -163,7 +175,10 @@ router.get(
       subscriptionId: subscription.id,
     };
 
-    logger.info('[SubscriptionsRouter] Subscription status retrieved', { userId, plan: response.plan });
+    logger.info('[SubscriptionsRouter] Subscription status retrieved', {
+      userId,
+      plan: response.plan,
+    });
 
     res.status(200).json(response);
   })
@@ -177,12 +192,12 @@ router.get(
  * Cambia el ciclo de facturación entre mensual y anual.
  * Calcula el prorrateo (crédito de días no utilizados vs. cargo de nuevo ciclo).
  * Registra el evento en subscription_events.
- * 
+ *
  * Body requerido:
  * {
  *   "newCycle": "monthly" | "annual"
  * }
- * 
+ *
  * Respuesta (200):
  * {
  *   "newPlan": "family_annual",
@@ -191,7 +206,7 @@ router.get(
  *   "net": 104.49,
  *   "effectiveDate": "2026-09-01T12:00:00Z"
  * }
- * 
+ *
  * Errores:
  * - 400: Body inválido (newCycle no presente o valor incorrecto)
  * - 401: Sin JWT válido
@@ -227,9 +242,9 @@ router.post(
       .single();
 
     if (subError || !subscription) {
-      logger.warn('[SubscriptionsRouter] Subscription not found for cycle change', { 
-        userId, 
-        error: subError?.message 
+      logger.warn('[SubscriptionsRouter] Subscription not found for cycle change', {
+        userId,
+        error: subError?.message,
       });
       throw new NotFoundError('User has no active subscription', 'SUBSCRIPTION_NOT_FOUND');
     }
@@ -245,7 +260,8 @@ router.post(
     // Calcular prorrateo
     const now = new Date();
     const periodEnd = new Date(subscription.current_period_end);
-    const daysRemaining = Math.max(0, 
+    const daysRemaining = Math.max(
+      0,
       Math.ceil((periodEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
     );
     const totalDaysInPeriod = subscription.billing_cycle === 'annual' ? 365 : 30;
@@ -320,18 +336,18 @@ router.post(
  * Cancela la suscripción del usuario.
  * La cancelación es "pending" hasta el fin del período de facturación actual,
  * durante el cual el usuario mantiene acceso.
- * 
+ *
  * Body opcional:
  * {
  *   "reason": "string (optional)"
  * }
- * 
+ *
  * Respuesta (200):
  * {
  *   "status": "pending_cancellation",
  *   "effectiveDate": "2026-10-01T00:00:00Z"
  * }
- * 
+ *
  * Errores:
  * - 401: Sin JWT válido
  * - 404: Usuario no tiene suscripción

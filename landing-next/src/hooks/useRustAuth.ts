@@ -25,102 +25,111 @@ export function useRustAuth() {
    * Validar contraseña con Rust Sidecar
    * Usa el motor de seguridad de Rust para validaciones criptográficas
    */
-  const validatePassword = useCallback(async (password: string): Promise<RustAuthValidation> => {
-    setIsLoading(true);
-    setError(null);
+  const validatePassword = useCallback(
+    async (password: string): Promise<RustAuthValidation> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${rustSidecarUrl}/api/auth/validate-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
-      });
+      try {
+        const response = await fetch(`${rustSidecarUrl}/api/auth/validate-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
 
-      if (!response.ok) {
-        throw new Error('Failed to validate password with Rust Sidecar');
+        if (!response.ok) {
+          throw new Error('Failed to validate password with Rust Sidecar');
+        }
+
+        const data: RustAuthResponse = await response.json();
+
+        return {
+          isValid: data.valid,
+          strength: data.strength_score,
+          errors: data.errors,
+          suggestions: data.suggestions,
+        };
+      } catch (err) {
+        // Fallback a validación client-side si Rust Sidecar no está disponible
+        const clientValidation = validatePasswordClientSide(password);
+        setError('Rust Sidecar unavailable, using client-side validation');
+        return clientValidation;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data: RustAuthResponse = await response.json();
-
-      return {
-        isValid: data.valid,
-        strength: data.strength_score,
-        errors: data.errors,
-        suggestions: data.suggestions,
-      };
-    } catch (err) {
-      // Fallback a validación client-side si Rust Sidecar no está disponible
-      const clientValidation = validatePasswordClientSide(password);
-      setError('Rust Sidecar unavailable, using client-side validation');
-      return clientValidation;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [rustSidecarUrl]);
+    },
+    [rustSidecarUrl]
+  );
 
   /**
    * Validar email con Rust Sidecar
    */
-  const validateEmail = useCallback(async (email: string): Promise<boolean> => {
-    setIsLoading(true);
-    setError(null);
+  const validateEmail = useCallback(
+    async (email: string): Promise<boolean> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${rustSidecarUrl}/api/auth/validate-email`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
+      try {
+        const response = await fetch(`${rustSidecarUrl}/api/auth/validate-email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
 
-      if (!response.ok) {
-        throw new Error('Failed to validate email with Rust Sidecar');
+        if (!response.ok) {
+          throw new Error('Failed to validate email with Rust Sidecar');
+        }
+
+        const data = await response.json();
+        return data.valid;
+      } catch (err) {
+        // Fallback a validación básica client-side
+        const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        setError('Rust Sidecar unavailable, using client-side validation');
+        return isValid;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data.valid;
-    } catch (err) {
-      // Fallback a validación básica client-side
-      const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-      setError('Rust Sidecar unavailable, using client-side validation');
-      return isValid;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [rustSidecarUrl]);
+    },
+    [rustSidecarUrl]
+  );
 
   /**
    * Registrar usuario con Rust Sidecar
    */
-  const registerWithRust = useCallback(async (userData: {
-    email: string;
-    password: string;
-    fullName: string;
-    userType: string;
-    country: string;
-  }) => {
-    setIsLoading(true);
-    setError(null);
+  const registerWithRust = useCallback(
+    async (userData: {
+      email: string;
+      password: string;
+      fullName: string;
+      userType: string;
+      country: string;
+    }) => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${rustSidecarUrl}/api/auth/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(userData),
-      });
+      try {
+        const response = await fetch(`${rustSidecarUrl}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(userData),
+        });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Registration failed');
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.message || 'Registration failed');
+        }
+
+        return await response.json();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Registration failed');
+        throw err;
+      } finally {
+        setIsLoading(false);
       }
-
-      return await response.json();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed');
-      throw err;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [rustSidecarUrl]);
+    },
+    [rustSidecarUrl]
+  );
 
   return {
     validatePassword,

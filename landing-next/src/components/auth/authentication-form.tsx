@@ -6,16 +6,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { 
-  Mail, 
-  Lock, 
-  User, 
-  Eye, 
-  EyeOff, 
-  ArrowRight, 
-  ShieldCheck, 
-  Sparkles, 
-  Check, 
+import {
+  Mail,
+  Lock,
+  User,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  ShieldCheck,
+  Sparkles,
+  Check,
   AlertCircle,
   Building2,
   GraduationCap,
@@ -23,7 +23,7 @@ import {
   Tv,
   Gift,
   Leaf,
-  Coins
+  Coins,
 } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
 import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
@@ -37,27 +37,29 @@ type UserType = 'family' | 'school' | 'enterprise' | 'casino';
 
 // Zod schemas para validación type-safe con sanitización
 const loginSchema = z.object({
-  email: z.string()
+  email: z
+    .string()
     .min(1, 'Email es requerido')
     .refine((email) => validateEmail(email), { message: 'Email inválido' }),
-  password: z.string()
-    .min(8, 'Mínimo 8 caracteres')
-    .max(128, 'Contraseña demasiado larga'),
+  password: z.string().min(8, 'Mínimo 8 caracteres').max(128, 'Contraseña demasiado larga'),
 });
 
 const registerSchema = z.object({
-  fullName: z.string()
+  fullName: z
+    .string()
     .min(2, 'Nombre requerido (mínimo 2 letras)')
     .max(100, 'Nombre demasiado largo')
     .transform((name) => sanitizeInput(name)),
-  email: z.string()
+  email: z
+    .string()
     .min(1, 'Email es requerido')
     .max(254, 'Email demasiado largo')
     .refine((email) => validateEmail(email), {
       message: 'Email inválido',
     })
     .transform((email) => sanitizeInput(email)),
-  password: z.string()
+  password: z
+    .string()
     .min(8, 'Mínimo 8 caracteres')
     .max(128, 'Contraseña demasiado larga')
     .refine((password) => validatePassword(password).valid, {
@@ -66,7 +68,8 @@ const registerSchema = z.object({
 });
 
 const forgotSchema = z.object({
-  email: z.string()
+  email: z
+    .string()
     .min(1, 'Email es requerido')
     .refine((email) => validateEmail(email), {
       message: 'Email inválido',
@@ -95,15 +98,15 @@ export default function AuthenticationForm() {
     if (urlRef && !urlMode) setAuthMode('register');
     if (urlMode === 'register') setAuthMode('register');
   }, [searchParams]);
-  
-  const { 
-    login, 
-    register, 
-    resetPassword, 
-    actionLoading, 
-    actionError, 
-    actionSuccess, 
-    clearActionState 
+
+  const {
+    login,
+    register,
+    resetPassword,
+    actionLoading,
+    actionError,
+    actionSuccess,
+    clearActionState,
   } = useAuthStore();
 
   const loginForm = useForm<LoginFormData>({
@@ -111,8 +114,6 @@ export default function AuthenticationForm() {
     mode: 'onChange',
     defaultValues: { email: '', password: '' },
   });
-
-
 
   const registerForm = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -198,8 +199,8 @@ export default function AuthenticationForm() {
         <Link href="/" className="group flex items-center gap-2">
           <Logo variant="full" size={32} theme="dark" />
         </Link>
-        <Link 
-          href="/" 
+        <Link
+          href="/"
           className="text-xs text-slate-400 hover:text-emerald-400 transition-colors font-medium"
         >
           ← Volver al inicio
@@ -209,7 +210,6 @@ export default function AuthenticationForm() {
       {/* Center Form Card */}
       <main className="relative z-10 w-full max-w-md mx-auto my-auto py-6">
         <div className="bg-[#161B22]/95 backdrop-blur-2xl rounded-3xl border border-[#1A5F1A]/40 shadow-2xl p-6 sm:p-8">
-
           {/* Win-Win Referral VIP Banner */}
           {referralCode && authMode === 'register' && !referralBannerDismissed && (
             <div className="mb-5 relative overflow-hidden rounded-2xl border border-[#C9A227]/50 bg-gradient-to-br from-[#C9A227]/15 via-[#1A5F1A]/10 to-[#0D1117] p-4">
@@ -220,9 +220,15 @@ export default function AuthenticationForm() {
                   <Gift className="w-4.5 h-4.5 text-white" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[#C9A227] text-xs font-black tracking-wider uppercase mb-0.5">🎉 Invitación Especial Aplicada</p>
+                  <p className="text-[#C9A227] text-xs font-black tracking-wider uppercase mb-0.5">
+                    🎉 Invitación Especial Aplicada
+                  </p>
                   <p className="text-white text-sm font-bold leading-tight">
-                    Al registrarte con el código <span className="font-mono text-[#10B981] bg-[#10B981]/10 px-1.5 py-0.5 rounded-md">{referralCode}</span> obtienes:
+                    Al registrarte con el código{' '}
+                    <span className="font-mono text-[#10B981] bg-[#10B981]/10 px-1.5 py-0.5 rounded-md">
+                      {referralCode}
+                    </span>{' '}
+                    obtienes:
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <span className="flex items-center gap-1 bg-[#1A5F1A]/30 text-emerald-300 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-[#10B981]/30">
@@ -244,7 +250,9 @@ export default function AuthenticationForm() {
                   onClick={() => setReferralBannerDismissed(true)}
                   className="shrink-0 text-slate-500 hover:text-slate-300 transition-colors text-lg leading-none"
                   aria-label="Cerrar banner"
-                >×</button>
+                >
+                  ×
+                </button>
               </div>
             </div>
           )}
@@ -253,16 +261,24 @@ export default function AuthenticationForm() {
           <div className="text-center mb-6">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A5F1A]/30 border border-[#10B981]/30 text-[#10B981] text-xs font-semibold mb-3">
               <Sparkles className="w-3.5 h-3.5 text-[#C9A227]" />
-              {authMode === 'login' ? 'Bienestar Digital Seguro' : authMode === 'register' ? 'Acceso Premium Inmediato' : 'Recuperar Cuenta'}
+              {authMode === 'login'
+                ? 'Bienestar Digital Seguro'
+                : authMode === 'register'
+                  ? 'Acceso Premium Inmediato'
+                  : 'Recuperar Cuenta'}
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                {authMode === 'login' ? 'Acceder' : authMode === 'register' ? 'Registrarse' : 'Recuperar Contraseña'}
+              {authMode === 'login'
+                ? 'Acceder'
+                : authMode === 'register'
+                  ? 'Registrarse'
+                  : 'Recuperar Contraseña'}
             </h1>
             <p className="text-slate-400 text-xs sm:text-sm mt-1">
-              {authMode === 'login' 
-                ? 'Ingresa tus credenciales para acceder al dashboard' 
-                : authMode === 'register' 
-                  ? 'Crea tu cuenta de bienestar digital en 1 minuto' 
+              {authMode === 'login'
+                ? 'Ingresa tus credenciales para acceder al dashboard'
+                : authMode === 'register'
+                  ? 'Crea tu cuenta de bienestar digital en 1 minuto'
                   : 'Te enviaremos un enlace seguro para restablecer tu contraseña'}
             </p>
           </div>
@@ -288,11 +304,17 @@ export default function AuthenticationForm() {
                       }`}
                     >
                       <div className="flex items-center justify-between w-full mb-1">
-                        <Icon className={`w-4 h-4 ${isSelected ? 'text-[#C9A227]' : 'text-slate-500'}`} />
+                        <Icon
+                          className={`w-4 h-4 ${isSelected ? 'text-[#C9A227]' : 'text-slate-500'}`}
+                        />
                         {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
                       </div>
                       <div>
-                        <p className={`text-xs font-bold text-slate-100 ${isSelected ? 'bg-gradient-to-br' : ''}`}>{label}</p>
+                        <p
+                          className={`text-xs font-bold text-slate-100 ${isSelected ? 'bg-gradient-to-br' : ''}`}
+                        >
+                          {label}
+                        </p>
                         <p className="text-[10px] text-slate-400 leading-tight">{desc}</p>
                       </div>
                     </button>
@@ -346,14 +368,19 @@ export default function AuthenticationForm() {
 
           {/* 1. LOGIN FORM */}
           {authMode === 'login' && (
-            <form noValidate onSubmit={loginForm.handleSubmit(onLoginSubmit, onLoginError)} className="space-y-4">
+            <form
+              noValidate
+              onSubmit={loginForm.handleSubmit(onLoginSubmit, onLoginError)}
+              className="space-y-4"
+            >
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">Email</label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
                     type="email"
-                    placeholder="tu@email.com" aria-label="Email"
+                    placeholder="tu@email.com"
+                    aria-label="Email"
                     autoComplete="email"
                     className="w-full pl-10 pr-4 py-2.5 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                     {...loginForm.register('email')}
@@ -361,7 +388,9 @@ export default function AuthenticationForm() {
                   />
                 </div>
                 {loginForm.formState.errors.email && (
-                  <p className="text-[11px] text-rose-400 mt-1">{loginForm.formState.errors.email.message}</p>
+                  <p className="text-[11px] text-rose-400 mt-1">
+                    {loginForm.formState.errors.email.message}
+                  </p>
                 )}
               </div>
 
@@ -370,7 +399,10 @@ export default function AuthenticationForm() {
                   <label className="block text-xs font-semibold text-slate-300">Contraseña</label>
                   <button
                     type="button"
-                    onClick={() => { setAuthMode('forgot'); clearActionState(); }}
+                    onClick={() => {
+                      setAuthMode('forgot');
+                      clearActionState();
+                    }}
                     className="text-[11px] text-[#10B981] hover:underline cursor-pointer"
                   >
                     ¿Olvidaste tu contraseña?
@@ -396,7 +428,9 @@ export default function AuthenticationForm() {
                   </button>
                 </div>
                 {loginForm.formState.errors.password && (
-                  <p className="text-[11px] text-rose-400 mt-1">{loginForm.formState.errors.password.message}</p>
+                  <p className="text-[11px] text-rose-400 mt-1">
+                    {loginForm.formState.errors.password.message}
+                  </p>
                 )}
               </div>
 
@@ -422,9 +456,19 @@ export default function AuthenticationForm() {
 
           {/* 2. REGISTER FORM */}
           {authMode === 'register' && (
-            <form onSubmit={(e) => { e.preventDefault(); try { registerForm.handleSubmit(onRegisterSubmit, () => {})(e); } catch (err) {} }} className="space-y-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                try {
+                  registerForm.handleSubmit(onRegisterSubmit, () => {})(e);
+                } catch (err) {}
+              }}
+              className="space-y-4"
+            >
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Nombre Completo</label>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Nombre Completo
+                </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
@@ -437,7 +481,9 @@ export default function AuthenticationForm() {
                   />
                 </div>
                 {registerForm.formState.errors.fullName && (
-                  <p className="text-[11px] text-rose-400 mt-1">{registerForm.formState.errors.fullName.message}</p>
+                  <p className="text-[11px] text-rose-400 mt-1">
+                    {registerForm.formState.errors.fullName.message}
+                  </p>
                 )}
               </div>
 
@@ -455,12 +501,16 @@ export default function AuthenticationForm() {
                   />
                 </div>
                 {registerForm.formState.errors.email && (
-                  <p className="text-[11px] text-rose-400 mt-1">{registerForm.formState.errors.email.message}</p>
+                  <p className="text-[11px] text-rose-400 mt-1">
+                    {registerForm.formState.errors.email.message}
+                  </p>
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Contraseña</label>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Contraseña
+                </label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
@@ -480,7 +530,9 @@ export default function AuthenticationForm() {
                   </button>
                 </div>
                 {registerForm.formState.errors.password && (
-                  <p className="text-[11px] text-rose-400 mt-1">{registerForm.formState.errors.password.message}</p>
+                  <p className="text-[11px] text-rose-400 mt-1">
+                    {registerForm.formState.errors.password.message}
+                  </p>
                 )}
 
                 {/* Strength Meter */}
@@ -522,7 +574,15 @@ export default function AuthenticationForm() {
 
           {/* 3. FORGOT PASSWORD FORM */}
           {authMode === 'forgot' && (
-            <form onSubmit={(e) => { e.preventDefault(); try { forgotForm.handleSubmit(onForgotSubmit, () => {})(e); } catch (err) {} }} className="space-y-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                try {
+                  forgotForm.handleSubmit(onForgotSubmit, () => {})(e);
+                } catch (err) {}
+              }}
+              className="space-y-4"
+            >
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">Email</label>
                 <div className="relative">
@@ -537,7 +597,9 @@ export default function AuthenticationForm() {
                   />
                 </div>
                 {forgotForm.formState.errors.email && (
-                  <p className="text-[11px] text-rose-400 mt-1">{forgotForm.formState.errors.email.message}</p>
+                  <p className="text-[11px] text-rose-400 mt-1">
+                    {forgotForm.formState.errors.email.message}
+                  </p>
                 )}
               </div>
 
@@ -566,7 +628,10 @@ export default function AuthenticationForm() {
             {authMode === 'register' ? (
               <button
                 type="button"
-                onClick={() => { setAuthMode('login'); clearActionState(); }}
+                onClick={() => {
+                  setAuthMode('login');
+                  clearActionState();
+                }}
                 className="text-[#10B981] font-bold hover:underline cursor-pointer"
               >
                 ¿Ya tienes cuenta? Iniciar Sesión
@@ -574,7 +639,10 @@ export default function AuthenticationForm() {
             ) : authMode === 'login' ? (
               <button
                 type="button"
-                onClick={() => { setAuthMode('register'); clearActionState(); }}
+                onClick={() => {
+                  setAuthMode('register');
+                  clearActionState();
+                }}
                 className="text-[#10B981] font-bold hover:underline cursor-pointer"
               >
                 ¿No tienes cuenta? Regístrate
@@ -582,7 +650,10 @@ export default function AuthenticationForm() {
             ) : (
               <button
                 type="button"
-                onClick={() => { setAuthMode('login'); clearActionState(); }}
+                onClick={() => {
+                  setAuthMode('login');
+                  clearActionState();
+                }}
                 className="text-[#10B981] font-bold hover:underline cursor-pointer"
               >
                 ← Volver al inicio de sesión

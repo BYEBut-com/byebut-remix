@@ -11,7 +11,15 @@ import VerticalROICalculator from './VerticalROICalculator';
 import VerticalPricingCards from './VerticalPricingCards';
 import VerticalTrustBenefits from './VerticalTrustBenefits';
 
-type Segment = 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office';
+type Segment =
+  | 'families'
+  | 'schools'
+  | 'enterprise'
+  | 'government'
+  | 'healthcare'
+  | 'casino'
+  | 'retail'
+  | 'office';
 
 interface ProblemPoint {
   title: string;
@@ -98,15 +106,11 @@ export default function VerticalLandingTemplate({
       <HeaderSegmentedTheme segment={segment} />
 
       {/* Hero Section */}
-      <section
-        className={`bg-gradient-to-br ${heroGradient} text-white ${SPACING.hero}`}
-      >
+      <section className={`bg-gradient-to-br ${heroGradient} text-white ${SPACING.hero}`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center">
             <h1 className="text-5xl font-bold mb-6">{hero.title}</h1>
-            <p className="text-xl text-blue-100 max-w-3xl mx-auto mb-8">
-              {hero.subtitle}
-            </p>
+            <p className="text-xl text-blue-100 max-w-3xl mx-auto mb-8">{hero.subtitle}</p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href={hero.ctaLink}
@@ -123,20 +127,14 @@ export default function VerticalLandingTemplate({
       <section className={`${SPACING.section} bg-white`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              {problem.title}
-            </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              {problem.subtitle}
-            </p>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">{problem.title}</h2>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto">{problem.subtitle}</p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
             {problem.points.map((point, index) => (
               <div key={index} className="bg-red-50 rounded-lg p-6">
-                <h3 className="text-xl font-semibold text-red-800 mb-3">
-                  {point.title}
-                </h3>
+                <h3 className="text-xl font-semibold text-red-800 mb-3">{point.title}</h3>
                 <p className="text-gray-700">{point.description}</p>
               </div>
             ))}
@@ -148,21 +146,15 @@ export default function VerticalLandingTemplate({
       <section className={`${SPACING.section} bg-gray-50`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              {solution.title}
-            </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              {solution.subtitle}
-            </p>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">{solution.title}</h2>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto">{solution.subtitle}</p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             {solution.features.map((feature, index) => (
               <div key={index} className="bg-white rounded-lg p-6 shadow-md">
                 <div className="text-3xl mb-3">{feature.icon}</div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                  {feature.title}
-                </h3>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
                 <p className="text-gray-600 text-sm">{feature.description}</p>
               </div>
             ))}
@@ -175,18 +167,12 @@ export default function VerticalLandingTemplate({
 
       {/* Architecture Section */}
       {architecture && (
-        <ArchitectureSection
-          cloudFirst={architecture.cloudFirst}
-          onPrem={architecture.onPrem}
-        />
+        <ArchitectureSection cloudFirst={architecture.cloudFirst} onPrem={architecture.onPrem} />
       )}
 
       {/* ROI Calculator */}
       {roiCalculator && (
-        <VerticalROICalculator
-          inputs={roiCalculator.inputs}
-          calculate={roiCalculator.calculate}
-        />
+        <VerticalROICalculator inputs={roiCalculator.inputs} calculate={roiCalculator.calculate} />
       )}
 
       {/* Pricing Section */}
@@ -198,9 +184,7 @@ export default function VerticalLandingTemplate({
 
       {/* CTA Final */}
       {ctaFinal && (
-        <section
-          className={`${SPACING.section} bg-gradient-to-r ${heroGradient} text-white`}
-        >
+        <section className={`${SPACING.section} bg-gradient-to-r ${heroGradient} text-white`}>
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <h2 className="text-3xl font-bold mb-4">{ctaFinal.title}</h2>
             <p className="text-xl mb-8">{ctaFinal.subtitle}</p>

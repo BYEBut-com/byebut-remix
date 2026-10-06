@@ -56,11 +56,13 @@ export default function NftSummaryPanel({ tenantId }: NftSummaryPanelProps) {
   }, [tenantId]);
 
   const totalDailyYield = miners.reduce((s, m) => s + (m.dailyYieldUSD || 0), 0);
-  const totalAccrued     = miners.reduce((s, m) => s + (m.accruedYieldUSD || 0), 0);
-  const totalCo2          = miners.reduce((s, m) => s + (m.co2Kg || 0), 0);
-  const topRarity = miners.find(m => m.rarity === 'Genesis')?.rarity
-    || miners.find(m => m.rarity === 'Premium')?.rarity
-    || miners[0]?.rarity || 'N/A';
+  const totalAccrued = miners.reduce((s, m) => s + (m.accruedYieldUSD || 0), 0);
+  const totalCo2 = miners.reduce((s, m) => s + (m.co2Kg || 0), 0);
+  const topRarity =
+    miners.find((m) => m.rarity === 'Genesis')?.rarity ||
+    miners.find((m) => m.rarity === 'Premium')?.rarity ||
+    miners[0]?.rarity ||
+    'N/A';
 
   return (
     <div className="space-y-4">
@@ -68,15 +70,21 @@ export default function NftSummaryPanel({ tenantId }: NftSummaryPanelProps) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800">
           <p className="text-xs text-slate-400 font-semibold mb-1">MINERS ACTIVOS</p>
-          <p className="text-3xl font-black text-white">{miners.length || stats?.activeMiners || 0}</p>
+          <p className="text-3xl font-black text-white">
+            {miners.length || stats?.activeMiners || 0}
+          </p>
         </div>
         <div className="p-4 rounded-2xl bg-slate-900/80 border border-orange-500/30">
           <p className="text-xs text-orange-300 font-semibold mb-1">CO₂ TOTAL AUDITADO</p>
-          <p className="text-3xl font-black text-orange-400">{(totalCo2 || stats?.totalCo2Avoided || 0).toFixed(1)} kg</p>
+          <p className="text-3xl font-black text-orange-400">
+            {(totalCo2 || stats?.totalCo2Avoided || 0).toFixed(1)} kg
+          </p>
         </div>
         <div className="p-4 rounded-2xl bg-slate-900/80 border border-amber-500/30">
           <p className="text-xs text-amber-300 font-semibold mb-1">YIELD DIARIO</p>
-          <p className="text-3xl font-black text-amber-400">${(totalDailyYield || (stats?.totalYieldUSD / 30) || 0).toFixed(3)}</p>
+          <p className="text-3xl font-black text-amber-400">
+            ${(totalDailyYield || stats?.totalYieldUSD / 30 || 0).toFixed(3)}
+          </p>
         </div>
         <div className="p-4 rounded-2xl bg-slate-900/80 border border-blue-500/30">
           <p className="text-xs text-blue-300 font-semibold mb-1">ACUMULADO (RECLAMAR)</p>
@@ -92,19 +100,37 @@ export default function NftSummaryPanel({ tenantId }: NftSummaryPanelProps) {
       ) : miners.length > 0 ? (
         <div className="space-y-2">
           {miners.slice(0, 4).map((miner) => (
-            <div key={miner.id} className="flex items-center justify-between p-4 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 transition-all">
+            <div
+              key={miner.id}
+              className="flex items-center justify-between p-4 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 transition-all"
+            >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-lg">
-                  {miner.rarity === 'Genesis' ? '💎' : miner.rarity === 'Premium' ? '🥇' : miner.rarity === 'Standard' ? '🥈' : '🌱'}
+                  {miner.rarity === 'Genesis'
+                    ? '💎'
+                    : miner.rarity === 'Premium'
+                      ? '🥇'
+                      : miner.rarity === 'Standard'
+                        ? '🥈'
+                        : '🌱'}
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">{miner.name || `Miner #${miner.tokenId}`}</p>
-                  <p className="text-xs text-slate-400">{miner.rarity} · {miner.certificationLevel} · {(miner.co2Kg || 0).toFixed(1)} kg CO₂</p>
+                  <p className="text-sm font-bold text-white">
+                    {miner.name || `Miner #${miner.tokenId}`}
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {miner.rarity} · {miner.certificationLevel} · {(miner.co2Kg || 0).toFixed(1)} kg
+                    CO₂
+                  </p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-sm font-black text-orange-400">+${(miner.dailyYieldUSD || 0).toFixed(4)}/día</p>
-                <p className="text-xs text-amber-400">Acumulado: ${(miner.accruedYieldUSD || 0).toFixed(2)}</p>
+                <p className="text-sm font-black text-orange-400">
+                  +${(miner.dailyYieldUSD || 0).toFixed(4)}/día
+                </p>
+                <p className="text-xs text-amber-400">
+                  Acumulado: ${(miner.accruedYieldUSD || 0).toFixed(2)}
+                </p>
               </div>
             </div>
           ))}
@@ -112,7 +138,9 @@ export default function NftSummaryPanel({ tenantId }: NftSummaryPanelProps) {
       ) : (
         <div className="p-8 text-center rounded-2xl bg-slate-900/60 border border-slate-800">
           <Gem className="w-12 h-12 mx-auto mb-3 text-orange-500/60" />
-          <p className="text-slate-400 text-sm mb-4">No tenés Carbon NFT Miners aún. Minteá uno con tus sesiones de desconexión real.</p>
+          <p className="text-slate-400 text-sm mb-4">
+            No tenés Carbon NFT Miners aún. Minteá uno con tus sesiones de desconexión real.
+          </p>
           <a
             href="/dashboard/nft"
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm rounded-xl transition-all"

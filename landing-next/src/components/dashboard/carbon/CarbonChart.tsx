@@ -95,16 +95,9 @@ export function CarbonChart({ stats, isLoading, period }: CarbonChartProps) {
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={400}>
-          <LineChart
-            data={chartData}
-            margin={{ top: 5, right: 30, left: 0, bottom: 5 }}
-          >
+          <LineChart data={chartData} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-            <XAxis
-              dataKey="date"
-              className="text-xs"
-              tick={{ fill: 'currentColor' }}
-            />
+            <XAxis dataKey="date" className="text-xs" tick={{ fill: 'currentColor' }} />
             <YAxis
               className="text-xs"
               tick={{ fill: 'currentColor' }}

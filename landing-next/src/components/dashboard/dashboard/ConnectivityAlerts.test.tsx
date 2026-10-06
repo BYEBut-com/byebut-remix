@@ -8,7 +8,7 @@ describe('ConnectivityAlerts', () => {
     sidecarDownTimestamp: null,
     connectivityAlerts: [],
     onDismissAlert: vi.fn(),
-    onRetrySwarm: vi.fn()
+    onRetrySwarm: vi.fn(),
   };
 
   it('renders nothing when sidecar is up and no alerts', () => {
@@ -24,20 +24,14 @@ describe('ConnectivityAlerts', () => {
 
   it('renders connectivity alerts when alerts exist', () => {
     render(
-      <ConnectivityAlerts 
-        {...mockProps} 
-        connectivityAlerts={['Device A está desconectado']} 
-      />
+      <ConnectivityAlerts {...mockProps} connectivityAlerts={['Device A está desconectado']} />
     );
     expect(screen.getByText('Device A está desconectado')).toBeInTheDocument();
   });
 
   it('calls onDismissAlert when alert is dismissed', () => {
     render(
-      <ConnectivityAlerts 
-        {...mockProps} 
-        connectivityAlerts={['Device A está desconectado']} 
-      />
+      <ConnectivityAlerts {...mockProps} connectivityAlerts={['Device A está desconectado']} />
     );
     const dismissButton = screen.getByText('✕');
     fireEvent.click(dismissButton);
@@ -55,11 +49,7 @@ describe('ConnectivityAlerts', () => {
     const timestamp = new Date();
     timestamp.setMinutes(timestamp.getMinutes() - 5); // 5 minutes ago
     render(
-      <ConnectivityAlerts 
-        {...mockProps} 
-        sidecarDown={true} 
-        sidecarDownTimestamp={timestamp} 
-      />
+      <ConnectivityAlerts {...mockProps} sidecarDown={true} sidecarDownTimestamp={timestamp} />
     );
     expect(screen.getByText(/5m/)).toBeInTheDocument();
   });

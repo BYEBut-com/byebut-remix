@@ -38,14 +38,18 @@ router.get('/balance', async (req, res) => {
 
     if (error) {
       logger.error('Eco points balance query failed:', error);
-      return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to get balance' });
+      return res
+        .status(500)
+        .json({ error: 'Internal Server Error', message: 'Failed to get balance' });
     }
 
     const balance = (data as { balance_after: number } | null)?.balance_after ?? 0;
     return res.status(200).json({ member_id, account_id, balance });
   } catch (err) {
     logger.error('Eco points balance exception:', err);
-    return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to get balance' });
+    return res
+      .status(500)
+      .json({ error: 'Internal Server Error', message: 'Failed to get balance' });
   }
 });
 
@@ -75,7 +79,9 @@ router.get('/transactions', async (req, res) => {
 
     if (error) {
       logger.error('Eco points transactions query failed:', error);
-      return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to get transactions' });
+      return res
+        .status(500)
+        .json({ error: 'Internal Server Error', message: 'Failed to get transactions' });
     }
 
     return res.status(200).json({
@@ -89,18 +95,20 @@ router.get('/transactions', async (req, res) => {
     });
   } catch (err) {
     logger.error('Eco points transactions exception:', err);
-    return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to get transactions' });
+    return res
+      .status(500)
+      .json({ error: 'Internal Server Error', message: 'Failed to get transactions' });
   }
 });
 
 // ── POST /api/eco-points/transfer (family accounts only) ─────────────────────
 
 const TransferSchema = z.object({
-  account_id:      z.string().uuid(),
-  from_member_id:  z.string().uuid(),
-  to_member_id:    z.string().uuid(),
-  amount:          z.number().positive().int(),
-  description:     z.string().optional(),
+  account_id: z.string().uuid(),
+  from_member_id: z.string().uuid(),
+  to_member_id: z.string().uuid(),
+  amount: z.number().positive().int(),
+  description: z.string().optional(),
 });
 
 router.post('/transfer', async (req, res) => {
@@ -149,17 +157,15 @@ router.post('/transfer', async (req, res) => {
     const now = new Date().toISOString();
 
     // Debit sender
-    const { error: debitError } = await supabaseAdmin
-      .from('eco_points_transactions')
-      .insert({
-        account_id,
-        member_id: from_member_id,
-        transaction_type: 'transfer_out',
-        amount: -amount,
-        balance_after: senderBalance - amount,
-        description: description ?? `Transfer to ${to_member_id}`,
-        created_at: now,
-      });
+    const { error: debitError } = await supabaseAdmin.from('eco_points_transactions').insert({
+      account_id,
+      member_id: from_member_id,
+      transaction_type: 'transfer_out',
+      amount: -amount,
+      balance_after: senderBalance - amount,
+      description: description ?? `Transfer to ${to_member_id}`,
+      created_at: now,
+    });
 
     if (debitError) {
       logger.error('Transfer debit failed:', debitError);
@@ -167,21 +173,21 @@ router.post('/transfer', async (req, res) => {
     }
 
     // Credit receiver
-    const { error: creditError } = await supabaseAdmin
-      .from('eco_points_transactions')
-      .insert({
-        account_id,
-        member_id: to_member_id,
-        transaction_type: 'transfer_in',
-        amount,
-        balance_after: receiverBalance + amount,
-        description: description ?? `Transfer from ${from_member_id}`,
-        created_at: now,
-      });
+    const { error: creditError } = await supabaseAdmin.from('eco_points_transactions').insert({
+      account_id,
+      member_id: to_member_id,
+      transaction_type: 'transfer_in',
+      amount,
+      balance_after: receiverBalance + amount,
+      description: description ?? `Transfer from ${from_member_id}`,
+      created_at: now,
+    });
 
     if (creditError) {
       logger.error('Transfer credit failed:', creditError);
-      return res.status(500).json({ error: 'Internal Server Error', message: 'Transfer failed (credit)' });
+      return res
+        .status(500)
+        .json({ error: 'Internal Server Error', message: 'Transfer failed (credit)' });
     }
 
     return res.status(200).json({

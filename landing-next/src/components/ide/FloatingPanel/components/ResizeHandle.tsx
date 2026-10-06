@@ -1,9 +1,9 @@
 /**
  * ResizeHandle Component
- * 
+ *
  * Draggable divider between editor and panel.
  * Only visible in split mode (tablet/desktop).
- * 
+ *
  * WCAG 2.1 AA Compliance:
  * - role="separator" for semantic meaning
  * - aria-orientation="vertical" to indicate drag direction
@@ -26,15 +26,7 @@ const RESIZE_DESCRIPTION_ID = 'resize-handle-description';
  * Resize handle component with full keyboard and accessibility support
  */
 export const ResizeHandle = React.forwardRef<HTMLDivElement, ResizeHandleProps>(
-  (
-    {
-      mode,
-      onResizeStart,
-      ariaLabel = 'Resize panel divider',
-      disabled = false,
-    },
-    ref,
-  ) => {
+  ({ mode, onResizeStart, ariaLabel = 'Resize panel divider', disabled = false }, ref) => {
     const localRef = useRef<HTMLDivElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
 
@@ -115,11 +107,12 @@ export const ResizeHandle = React.forwardRef<HTMLDivElement, ResizeHandleProps>(
           <div className="hidden w-0.5 bg-blue-500 opacity-0 group-hover:opacity-100 group-active:opacity-100 group-focus-visible:opacity-100" />
         </div>
         <span id={RESIZE_DESCRIPTION_ID} className="sr-only">
-          Resize handle. Drag to resize the panel, or use arrow keys to adjust width in 20px increments. Hold Shift for 50px increments.
+          Resize handle. Drag to resize the panel, or use arrow keys to adjust width in 20px
+          increments. Hold Shift for 50px increments.
         </span>
       </>
     );
-  },
+  }
 );
 
 ResizeHandle.displayName = 'ResizeHandle';

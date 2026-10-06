@@ -1,13 +1,13 @@
-"use client";
+'use client';
 
-import { useState, useEffect, useRef } from "react";
-import Link from "next/link";
-import { ArrowRight, Leaf, TrendingUp, Award } from "lucide-react";
+import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
+import { ArrowRight, Leaf, TrendingUp, Award } from 'lucide-react';
 import {
   calculateCarbonFootprint,
   formatCO2,
   type CarbonFootprintResult,
-} from "@/lib/carbonCalculator";
+} from '@/lib/carbonCalculator';
 
 // Tipos de miner en lenguaje simple — sin jerga
 const MINERS = [
@@ -67,7 +67,9 @@ export function Sustainability() {
     const el = sectionRef.current;
     if (!el) return;
     const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) setVisible(true); },
+      ([entry]) => {
+        if (entry.isIntersecting) setVisible(true);
+      },
       { threshold: 0.1 }
     );
     observer.observe(el);
@@ -89,7 +91,8 @@ export function Sustainability() {
   const brotePerDay = Math.round(savedHours * 8); // 8 Brotes por hora desconectada
 
   return (
-    <section id="ecosistema"
+    <section
+      id="ecosistema"
       ref={sectionRef}
       className="relative overflow-hidden bg-gradient-to-b from-[#0D1117] via-[#0D1117] to-[#F7F8F7] py-14 sm:py-20"
     >
@@ -100,7 +103,6 @@ export function Sustainability() {
       </div>
 
       <div className="relative max-w-6xl mx-auto px-5 sm:px-8">
-
         {/* Encabezado */}
         <div
           className={`mx-auto mb-9 max-w-2xl text-center transition-all duration-700 ${visible ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}
@@ -110,7 +112,8 @@ export function Sustainability() {
             Calculá tu impacto
           </span>
           <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4 leading-tight">
-            Menos pantallas = más bienestar en tu día.<br />
+            Menos pantallas = más bienestar en tu día.
+            <br />
             <span className="text-[#10B981]">Y menos CO₂ en el planeta.</span>
           </h2>
           <p className="text-white/50 text-base leading-relaxed">
@@ -123,7 +126,6 @@ export function Sustainability() {
           className={`max-w-3xl mx-auto transition-all duration-700 delay-150 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}
         >
           <div className="mb-6 rounded-2xl border border-white/8 bg-[#161B22] p-5 sm:p-7">
-
             {/* Slider horas de pantalla */}
             <div className="mb-8">
               <div className="flex justify-between items-center mb-3">
@@ -143,7 +145,7 @@ export function Sustainability() {
                 max={16}
                 step={0.5}
                 value={hours}
-                onChange={e => setHours(parseFloat(e.target.value))}
+                onChange={(e) => setHours(parseFloat(e.target.value))}
                 className="w-full h-2 rounded-full appearance-none cursor-pointer accent-[#10B981]"
                 style={{
                   background: `linear-gradient(to right, #10B981 ${(hours / 16) * 100}%, rgba(255,255,255,0.1) ${(hours / 16) * 100}%)`,
@@ -160,12 +162,13 @@ export function Sustainability() {
             {/* Resultados en tiempo real */}
             {result && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-
                 {/* CO₂ evitado */}
                 <div className="bg-[#0D1117] rounded-xl p-5 border border-white/5">
                   <div className="flex items-center gap-2 mb-2">
                     <Leaf className="w-4 h-4 text-[#10B981]" />
-                    <span className="text-xs text-white/40 font-medium uppercase tracking-wide">CO₂ evitado hoy</span>
+                    <span className="text-xs text-white/40 font-medium uppercase tracking-wide">
+                      CO₂ evitado hoy
+                    </span>
                   </div>
                   <div className="text-2xl font-bold text-[#10B981]">
                     {formatCO2(result.co2SavedKg)}
@@ -179,11 +182,11 @@ export function Sustainability() {
                 <div className="bg-[#0D1117] rounded-xl p-5 border border-[#C9A227]/20">
                   <div className="flex items-center gap-2 mb-2">
                     <TrendingUp className="w-4 h-4 text-[#C9A227]" />
-                    <span className="text-xs text-white/40 font-medium uppercase tracking-wide">$BYE generados</span>
+                    <span className="text-xs text-white/40 font-medium uppercase tracking-wide">
+                      $BYE generados
+                    </span>
                   </div>
-                  <div className="text-2xl font-bold text-[#C9A227]">
-                    +{(byePerDay).toFixed(1)}
-                  </div>
+                  <div className="text-2xl font-bold text-[#C9A227]">+{byePerDay.toFixed(1)}</div>
                   <div className="text-xs text-white/30 mt-1">
                     con tu miner activo · solo titulares adultos
                   </div>
@@ -193,16 +196,15 @@ export function Sustainability() {
                 <div className="bg-[#0D1117] rounded-xl p-5 border border-[#10B981]/20">
                   <div className="flex items-center gap-2 mb-2">
                     <Award className="w-4 h-4 text-[#10B981]" />
-                    <span className="text-xs text-white/40 font-medium uppercase tracking-wide">Brotes para los chicos</span>
+                    <span className="text-xs text-white/40 font-medium uppercase tracking-wide">
+                      Brotes para los chicos
+                    </span>
                   </div>
-                  <div className="text-2xl font-bold text-[#10B981]">
-                    +{brotePerDay}
-                  </div>
+                  <div className="text-2xl font-bold text-[#10B981]">+{brotePerDay}</div>
                   <div className="text-xs text-white/30 mt-1">
                     canjeable por deporte y actividades reales
                   </div>
                 </div>
-
               </div>
             )}
 
@@ -212,27 +214,29 @@ export function Sustainability() {
                 Elegí tu tipo de miner
               </p>
               <div className="grid grid-cols-3 gap-3">
-                {MINERS.map(m => (
+                {MINERS.map((m) => (
                   <button
                     key={m.id}
                     onClick={() => setSelectedMiner(m.id)}
                     className={`
                       rounded-xl p-4 text-left transition-all duration-150 border
-                      ${selectedMiner === m.id
-                        ? 'bg-[#1A5F1A]/20 border-[#238636]/60 '
-                        : 'bg-[#0D1117] border-white/5 hover:border-white/15'
+                      ${
+                        selectedMiner === m.id
+                          ? 'bg-[#1A5F1A]/20 border-[#238636]/60 '
+                          : 'bg-[#0D1117] border-white/5 hover:border-white/15'
                       }
                     `}
                   >
                     <div className="text-sm font-bold text-white mb-0.5">{m.name}</div>
                     <div className="text-xs text-[#C9A227] font-semibold mb-1">{m.price}</div>
-                    <div className="text-xs text-white/35">{m.yieldLabel} {m.currency}</div>
+                    <div className="text-xs text-white/35">
+                      {m.yieldLabel} {m.currency}
+                    </div>
                     <div className="text-xs text-[#10B981]/70 mt-1">{m.forWho}</div>
                   </button>
                 ))}
               </div>
             </div>
-
           </div>
 
           {/* CTA desde la calculadora */}
@@ -248,13 +252,13 @@ export function Sustainability() {
               Miner Starter incluido en todos los planes de pago · Sin compromisos
             </p>
           </div>
-
         </div>
 
         <div className="mx-auto mt-8 max-w-3xl border-t border-white/10 pt-5 text-center text-xs leading-relaxed text-white/40">
-          <span className="font-semibold text-[#C9A227]">$BYE</span> es el valor del ecosistema para titulares adultos; <span className="font-semibold text-[#10B981]">Brotes</span> son puntos no monetarios para menores, siempre con aprobación adulta.
+          <span className="font-semibold text-[#C9A227]">$BYE</span> es el valor del ecosistema para
+          titulares adultos; <span className="font-semibold text-[#10B981]">Brotes</span> son puntos
+          no monetarios para menores, siempre con aprobación adulta.
         </div>
-
       </div>
     </section>
   );

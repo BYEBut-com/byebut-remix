@@ -55,7 +55,7 @@ export default function ChildrenListSection({
   toggleChildStatus,
   setHoveredCard,
   onAddChild,
-  onRetry
+  onRetry,
 }: ChildrenListSectionProps) {
   return (
     <section>
@@ -87,12 +87,15 @@ export default function ChildrenListSection({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {children.map((child, index) => {
             // Check if latest decision is a LOCK_DEVICE for this device
-            const isLockDecisionForDevice = latestDecision && 
+            const isLockDecisionForDevice =
+              latestDecision &&
               latestDecision.action_proposed.toLowerCase().includes('lock_device') &&
-              latestDecision.action_proposed.toLowerCase().includes(child.deviceId?.toLowerCase() || '');
-            
-            const swarmExplanation = isLockDecisionForDevice 
-              ? latestDecision.explanation?.summary 
+              latestDecision.action_proposed
+                .toLowerCase()
+                .includes(child.deviceId?.toLowerCase() || '');
+
+            const swarmExplanation = isLockDecisionForDevice
+              ? latestDecision.explanation?.summary
               : undefined;
 
             return (

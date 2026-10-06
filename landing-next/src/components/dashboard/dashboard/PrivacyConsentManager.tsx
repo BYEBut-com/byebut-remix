@@ -11,14 +11,16 @@ const CONSENT_CATEGORIES = [
   {
     id: 'usage_analytics',
     name: 'Uso y Productividad',
-    description: 'Análisis de mi tiempo de pantalla y productividad para generar insights personales',
+    description:
+      'Análisis de mi tiempo de pantalla y productividad para generar insights personales',
     enabled: true,
     required: true,
   },
   {
     id: 'aggregated_benchmarking',
     name: 'Benchmarking Agregado',
-    description: 'Compartir datos anonimizados para compararme con empresas similares (puedo revocar)',
+    description:
+      'Compartir datos anonimizados para compararme con empresas similares (puedo revocar)',
     enabled: false,
     required: false,
   },
@@ -50,9 +52,9 @@ export default function PrivacyConsentManager() {
   const [consents, setConsents] = useState<ConsentCategory[]>(CONSENT_CATEGORIES);
 
   const toggleConsent = (id: string) => {
-    setConsents(prev => prev.map(c => 
-      c.id === id && !c.required ? { ...c, enabled: !c.enabled } : c
-    ));
+    setConsents((prev) =>
+      prev.map((c) => (c.id === id && !c.required ? { ...c, enabled: !c.enabled } : c))
+    );
   };
 
   const handleSave = () => {
@@ -78,9 +80,7 @@ export default function PrivacyConsentManager() {
           <div
             key={consent.id}
             className={`p-4 rounded-lg border-2 transition-all ${
-              consent.enabled 
-                ? 'border-blue-200 bg-blue-50' 
-                : 'border-gray-200 bg-gray-50'
+              consent.enabled ? 'border-blue-200 bg-blue-50' : 'border-gray-200 bg-gray-50'
             }`}
           >
             <div className="flex items-start justify-between">
@@ -118,9 +118,10 @@ export default function PrivacyConsentManager() {
             <p className="font-semibold mb-1">Compromiso de Privacidad</p>
             <p>
               Los datos solo se comparten según la modalidad de almacenamiento y los consentimientos
-              activos. La modalidad local mantiene la telemetría detallada en el dispositivo; cloud e
-              hybrid pueden sincronizar datos seleccionados con proveedores remotos. Puedes revocar tu
-              consentimiento desde este panel, sujeto a las obligaciones legales de conservación.
+              activos. La modalidad local mantiene la telemetría detallada en el dispositivo; cloud
+              e hybrid pueden sincronizar datos seleccionados con proveedores remotos. Puedes
+              revocar tu consentimiento desde este panel, sujeto a las obligaciones legales de
+              conservación.
             </p>
           </div>
         </div>

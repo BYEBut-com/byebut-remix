@@ -21,7 +21,8 @@ use ring::aead::{
 };
 use ring::error::Unspecified;
 use ring::hmac;
-use ring::rand::{SecureRandom, SystemRandom};
+use ring::rand::{SystemRandom, SecureRandom};
+use ring::digest;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tracing::{debug, info, warn};
@@ -211,7 +212,7 @@ impl SwarmPersistenceStore {
             _ => return Ok(None),
         };
 
-        let digest = ring::digest::digest(&ring::digest::SHA256, raw.as_bytes());
+        let digest = digest::digest(&digest::SHA256, raw.as_bytes());
         let mut key = [0u8; 32];
         key.copy_from_slice(digest.as_ref());
         Ok(Some(key))

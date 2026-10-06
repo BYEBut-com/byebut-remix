@@ -56,7 +56,7 @@ describe('API Library', () => {
         status: 200,
         json: async () => ({ data: 'test' }),
       };
-      
+
       (global.fetch as any).mockResolvedValue(mockResponse);
       vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValue({
         data: { session: { access_token: 'test-token' } },
@@ -76,18 +76,16 @@ describe('API Library', () => {
         status: 201,
         json: async () => ({ id: '123', name: 'Test' }),
       };
-      
+
       (global.fetch as any).mockResolvedValue(mockResponse);
       vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValue({
         data: { session: { access_token: 'test-token' } },
         error: null,
       });
 
-      const result = await request<{ id: string; name: string }>(
-        'POST',
-        '/api/test',
-        { name: 'Test' }
-      );
+      const result = await request<{ id: string; name: string }>('POST', '/api/test', {
+        name: 'Test',
+      });
 
       expect(result.data).toEqual({ id: '123', name: 'Test' });
       expect(result.status).toBe(201);
@@ -99,7 +97,7 @@ describe('API Library', () => {
         status: 200,
         json: async () => ({ data: 'test' }),
       };
-      
+
       (global as any).localStorage.getItem.mockReturnValue('local-token');
       (global.fetch as any).mockResolvedValue(mockResponse);
 
@@ -109,7 +107,7 @@ describe('API Library', () => {
         'http://localhost:3002/api/test',
         expect.objectContaining({
           headers: expect.objectContaining({
-            'Authorization': 'Bearer local-token',
+            Authorization: 'Bearer local-token',
           }),
         })
       );
@@ -121,13 +119,13 @@ describe('API Library', () => {
         status: 401,
         json: async () => ({ error: 'Unauthorized' }),
       };
-      
+
       const mockResponse200 = {
         ok: true,
         status: 200,
         json: async () => ({ data: 'test' }),
       };
-      
+
       vi.mocked(supabaseLib.supabase.auth.getSession)
         .mockResolvedValueOnce({
           data: { session: { access_token: 'expired-token' } },
@@ -137,12 +135,12 @@ describe('API Library', () => {
           data: { session: { access_token: 'new-token' } },
           error: null,
         });
-      
+
       vi.mocked(supabaseLib.supabase.auth.refreshSession).mockResolvedValue({
         data: { session: { access_token: 'new-token' } },
         error: null,
       });
-      
+
       (global.fetch as any)
         .mockResolvedValueOnce(mockResponse401)
         .mockResolvedValueOnce(mockResponse200);
@@ -159,18 +157,18 @@ describe('API Library', () => {
         status: 500,
         json: async () => ({ error: 'Server error' }),
       };
-      
+
       const mockResponse200 = {
         ok: true,
         status: 200,
         json: async () => ({ data: 'test' }),
       };
-      
+
       vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValue({
         data: { session: { access_token: 'test-token' } },
         error: null,
       });
-      
+
       (global.fetch as any)
         .mockResolvedValueOnce(mockResponse500)
         .mockResolvedValueOnce(mockResponse200);
@@ -186,7 +184,7 @@ describe('API Library', () => {
         data: { session: { access_token: 'test-token' } },
         error: null,
       });
-      
+
       (global.fetch as any)
         .mockRejectedValueOnce(new Error('Network error'))
         .mockResolvedValueOnce({
@@ -206,7 +204,7 @@ describe('API Library', () => {
         data: { session: { access_token: 'test-token' } },
         error: null,
       });
-      
+
       (global.fetch as any).mockRejectedValue(new Error('Network error'));
 
       const result = await request('GET', '/api/test');
@@ -221,7 +219,7 @@ describe('API Library', () => {
         data: { session: { access_token: 'test-token' } },
         error: null,
       });
-      
+
       // Mock fetch to reject with timeout/abort error
       (global.fetch as any).mockRejectedValue(new Error('The operation was aborted'));
 
@@ -238,12 +236,12 @@ describe('API Library', () => {
         status: 200,
         json: async () => ({ data: 'test' }),
       };
-      
+
       vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValue({
         data: { session: { access_token: 'test-token' } },
         error: null,
       });
-      
+
       (global.fetch as any).mockResolvedValue(mockResponse);
 
       const result = await request('GET', '/api/test', null, {
@@ -262,12 +260,12 @@ describe('API Library', () => {
         status: 200,
         json: async () => ({ data: 'test' }),
       };
-      
+
       vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValue({
         data: { session: { access_token: 'test-token' } },
         error: null,
       });
-      
+
       (global.fetch as any).mockResolvedValue(mockResponse);
 
       const result = await request('GET', '/api/test', null, { tenantId: 'tenant-123' });
@@ -288,12 +286,12 @@ describe('API Library', () => {
         status: 200,
         json: async () => ({ data: 'test' }),
       };
-      
+
       vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValue({
         data: { session: { access_token: 'test-token' } },
         error: null,
       });
-      
+
       (global.fetch as any).mockResolvedValue(mockResponse);
 
       // First request
@@ -310,12 +308,12 @@ describe('API Library', () => {
         status: 200,
         json: async () => ({ data: 'test' }),
       };
-      
+
       vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValue({
         data: { session: { access_token: 'test-token' } },
         error: null,
       });
-      
+
       (global.fetch as any).mockResolvedValue(mockResponse);
 
       // First request
@@ -334,12 +332,12 @@ describe('API Library', () => {
         status: 200,
         json: async () => ({ data: 'test' }),
       };
-      
+
       vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValue({
         data: { session: { access_token: 'test-token' } },
         error: null,
       });
-      
+
       (global.fetch as any).mockResolvedValue(mockResponse);
 
       await request('GET', '/api/test');
@@ -348,7 +346,7 @@ describe('API Library', () => {
 
       // Should have at least one log entry from this request
       expect(logs.length).toBeGreaterThanOrEqual(1);
-      const logEntry = logs.find(l => l.path === '/api/test');
+      const logEntry = logs.find((l) => l.path === '/api/test');
       expect(logEntry).toBeDefined();
       expect(logEntry?.status).toBe(200);
       expect(logEntry?.timestamp).toBeDefined();

@@ -35,7 +35,7 @@ export default function PredictionsPage() {
       {error && <p className="text-red-500 mt-4">{error}</p>}
       {predictions.length > 0 && (
         <div className="mt-6 space-y-4">
-          {predictions.map(p => (
+          {predictions.map((p) => (
             <Card key={p.id}>
               <CardHeader>
                 <CardTitle>{p.title}</CardTitle>

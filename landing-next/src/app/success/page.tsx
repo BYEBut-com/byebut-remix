@@ -2,9 +2,9 @@
  * Success Page - After payment confirmation
  */
 
-import { Suspense } from "react";
-import { Loader2 } from "lucide-react";
-import SuccessContent from "./SuccessContent";
+import { Suspense } from 'react';
+import { Loader2 } from 'lucide-react';
+import SuccessContent from './SuccessContent';
 
 export default function SuccessPage() {
   return (

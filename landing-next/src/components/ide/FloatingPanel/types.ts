@@ -1,6 +1,6 @@
 /**
  * FloatingPanel Types & Interfaces
- * 
+ *
  * Complete type definitions for the floating, resizable Agent panel system.
  * Includes state management, dimensions, responsive breakpoints, and event types.
  */
@@ -24,24 +24,24 @@ export interface FloatingPanelState {
   // Expansion
   isExpanded: boolean;
   isTransitioning: boolean;
-  
+
   // Dimensions
-  panelWidth: number;     // pixels, agent panel width
-  editorWidth: number;    // pixels, editor width (calculated as container - panelWidth)
-  panelHeight: number;    // pixels, agent panel height (mobile overlay only)
-  
+  panelWidth: number; // pixels, agent panel width
+  editorWidth: number; // pixels, editor width (calculated as container - panelWidth)
+  panelHeight: number; // pixels, agent panel height (mobile overlay only)
+
   // Responsive
   breakpoint: Breakpoint;
-  mode: PanelMode;        // 'overlay' (mobile) or 'split' (tablet/desktop)
-  
+  mode: PanelMode; // 'overlay' (mobile) or 'split' (tablet/desktop)
+
   // FAB
-  fabX: number;           // pixels from left
-  fabY: number;           // pixels from top
+  fabX: number; // pixels from left
+  fabY: number; // pixels from top
   fabPosition: FABPosition;
-  
+
   // Animation
   transitionDuration: number; // ms, default 300ms
-  
+
   // Accessibility
   reducedMotion: boolean; // respects prefers-reduced-motion
 }
@@ -62,12 +62,12 @@ export interface PersistedFloatingPanelState {
  * Dimensions constraint for resizing
  */
 export interface DimensionConstraints {
-  minEditorWidth: number;   // px, 300
-  minPanelWidth: number;    // px, 350
-  maxEditorWidth: number;   // px, Infinity
-  maxPanelWidth: number;    // px, Infinity
-  minPanelHeight: number;   // px, 300
-  maxPanelHeight: number;   // px, Infinity
+  minEditorWidth: number; // px, 300
+  minPanelWidth: number; // px, 350
+  maxEditorWidth: number; // px, Infinity
+  maxPanelWidth: number; // px, Infinity
+  minPanelHeight: number; // px, 300
+  maxPanelHeight: number; // px, Infinity
 }
 
 /**
@@ -75,12 +75,12 @@ export interface DimensionConstraints {
  */
 export interface ResizeDragPayload {
   type: 'resize-start' | 'resize-move' | 'resize-end';
-  deltaX?: number;         // pixels moved horizontally
-  deltaY?: number;         // pixels moved vertically
+  deltaX?: number; // pixels moved horizontally
+  deltaY?: number; // pixels moved vertically
   newEditorWidth?: number;
   newPanelWidth?: number;
   newPanelHeight?: number;
-  cursorStyle?: string;    // 'col-resize', 'row-resize'
+  cursorStyle?: string; // 'col-resize', 'row-resize'
 }
 
 /**
@@ -92,14 +92,14 @@ export interface FABDragPayload {
   deltaY?: number;
   newX?: number;
   newY?: number;
-  snapToCorner?: boolean;  // true if close to corner (within 100px)
+  snapToCorner?: boolean; // true if close to corner (within 100px)
 }
 
 /**
  * Keyboard event for panel shortcuts
  */
 export interface KeyboardShortcut {
-  key: string;             // 'Escape', 'ArrowLeft', etc.
+  key: string; // 'Escape', 'ArrowLeft', etc.
   ctrlKey?: boolean;
   shiftKey?: boolean;
   altKey?: boolean;
@@ -110,9 +110,9 @@ export interface KeyboardShortcut {
  * Breakpoint configuration
  */
 export interface BreakpointConfig {
-  mobile: number;          // < 600px
-  tablet: number;          // 600-1199px
-  desktop: number;         // >= 1200px
+  mobile: number; // < 600px
+  tablet: number; // 600-1199px
+  desktop: number; // >= 1200px
 }
 
 /**
@@ -130,23 +130,23 @@ export enum LocalStorageKey {
 export interface FloatingPanelContextType {
   // State
   state: FloatingPanelState;
-  
+
   // Actions
   expand: () => void;
   collapse: () => void;
   setTransitioning: (isTransitioning: boolean) => void;
-  
+
   // Resize
   setEditorWidth: (width: number) => void;
   setPanelWidth: (width: number) => void;
   setPanelHeight: (height: number) => void;
-  
+
   // FAB
   setFABPosition: (x: number, y: number) => void;
-  
+
   // Breakpoint
   setBreakpoint: (breakpoint: Breakpoint) => void;
-  
+
   // Persistence
   persistState: () => void;
   loadState: () => void;

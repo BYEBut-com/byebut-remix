@@ -1,6 +1,6 @@
 /**
  * Screen Reader Announcements Utility
- * 
+ *
  * Centralized system for managing ARIA live region announcements.
  * Provides polite, assertive, and alert-level announcements for:
  * - Panel expand/collapse
@@ -8,7 +8,7 @@
  * - Keyboard navigation
  * - Focus management
  * - Accessibility features
- * 
+ *
  * WCAG 2.1 AA Compliance:
  * - Uses aria-live for dynamic status updates (4.1.3 Status Messages)
  * - Different politeness levels for different event types
@@ -60,7 +60,11 @@ function getAnnouncementContainer(): HTMLDivElement {
  * @param options Configuration for the announcement
  */
 export function announce(message: string, options: AnnouncementOptions = {}): void {
-  const { politeness = 'polite', clearExisting = false, duration = DEFAULT_ANNOUNCEMENT_DURATION } = options;
+  const {
+    politeness = 'polite',
+    clearExisting = false,
+    duration = DEFAULT_ANNOUNCEMENT_DURATION,
+  } = options;
 
   if (typeof document === 'undefined') return;
 
@@ -100,14 +104,20 @@ export function announce(message: string, options: AnnouncementOptions = {}): vo
 /**
  * Announce a critical/alert message (assertive politeness)
  */
-export function announceAlert(message: string, options: Omit<AnnouncementOptions, 'politeness'> = {}): void {
+export function announceAlert(
+  message: string,
+  options: Omit<AnnouncementOptions, 'politeness'> = {}
+): void {
   announce(message, { ...options, politeness: 'assertive' });
 }
 
 /**
  * Announce a status update (polite politeness)
  */
-export function announceStatus(message: string, options: Omit<AnnouncementOptions, 'politeness'> = {}): void {
+export function announceStatus(
+  message: string,
+  options: Omit<AnnouncementOptions, 'politeness'> = {}
+): void {
   announce(message, { ...options, politeness: 'polite' });
 }
 
@@ -142,9 +152,7 @@ export function announceFABDragged(position: { x: number; y: number }): void {
   // Simple logic: determine closest corner based on position
   const isTopHalf = position.y < window.innerHeight / 2;
   const isLeftHalf = position.x < window.innerWidth / 2;
-  const corner = corners[
-    (isTopHalf ? 0 : 2) + (isLeftHalf ? 0 : 1)
-  ];
+  const corner = corners[(isTopHalf ? 0 : 2) + (isLeftHalf ? 0 : 1)];
 
   announceStatus(`Floating button repositioned to ${corner}`);
 }
@@ -169,11 +177,11 @@ export function announceFocusReturned(): void {
 export function announceKeyboardShortcuts(mode: 'split' | 'overlay'): void {
   if (mode === 'split') {
     announceStatus(
-      'Keyboard shortcuts: Use arrow keys to resize, Tab to navigate, ESC to close panel. Hold Shift with arrow keys for larger adjustments.',
+      'Keyboard shortcuts: Use arrow keys to resize, Tab to navigate, ESC to close panel. Hold Shift with arrow keys for larger adjustments.'
     );
   } else {
     announceStatus(
-      'Keyboard shortcuts: Use Tab to navigate, Shift+Tab to go backwards, ESC to close panel.',
+      'Keyboard shortcuts: Use Tab to navigate, Shift+Tab to go backwards, ESC to close panel.'
     );
   }
 }
@@ -198,7 +206,7 @@ export function announceError(message: string): void {
 export function createLiveRegion(
   id: string,
   politeness: AriaLive = 'polite',
-  atomic: boolean = true,
+  atomic: boolean = true
 ): HTMLDivElement {
   const region = document.createElement('div');
   region.id = id;

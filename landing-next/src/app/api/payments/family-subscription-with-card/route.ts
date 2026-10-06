@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
+        ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
       },
       body: JSON.stringify(body),
     });
@@ -31,12 +31,17 @@ export async function POST(request: NextRequest) {
 
     const data = await response.json();
     console.log('[Frontend] Family subscription with card token created successfully');
-    
+
     return NextResponse.json(data);
   } catch (error) {
     console.error('[Frontend] Error creating family subscription with card token:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to create family subscription with card token' },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to create family subscription with card token',
+      },
       { status: 500 }
     );
   }

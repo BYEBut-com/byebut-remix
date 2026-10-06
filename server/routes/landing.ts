@@ -1,6 +1,6 @@
 /**
  * Landing page routes - Public endpoints for landing page metrics
- * 
+ *
  * These routes serve as HTTP fallback for landing page data when WebSocket is unavailable.
  * All endpoints are public (no authentication required) as they serve aggregated system metrics.
  */
@@ -14,7 +14,7 @@ const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080'
 
 /**
  * GET /api/landing/metrics
- * 
+ *
  * Public endpoint to fetch current landing metrics (CO₂, families, hours, brotes).
  * Serves as HTTP fallback when WebSocket connection fails.
  */
@@ -28,7 +28,7 @@ router.get('/metrics', async (req, res) => {
   } catch (error) {
     // Fallback to simulated data if Rust sidecar is unavailable
     console.error('[Landing] Failed to fetch metrics from Rust sidecar:', error);
-    
+
     const fallbackMetrics = {
       co2_kg: 18420.0,
       families: 2418,
@@ -44,27 +44,23 @@ router.get('/metrics', async (req, res) => {
 
 /**
  * POST /api/landing/gamification
- * 
+ *
  * Public endpoint to fetch gamification preview data.
  * Request body: { family_size?: number, region?: string }
  */
 router.post('/gamification', async (req, res) => {
   try {
-    const response = await axios.post(
-      `${RUST_SIDECAR_URL}/landing/gamification`,
-      req.body,
-      {
-        timeout: 5000,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      }
-    );
+    const response = await axios.post(`${RUST_SIDECAR_URL}/landing/gamification`, req.body, {
+      timeout: 5000,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
 
     res.json(response.data);
   } catch (error) {
     console.error('[Landing] Failed to fetch gamification data from Rust sidecar:', error);
-    
+
     // Fallback to simulated gamification data
     const fallbackGamification = {
       current_xp: 1250,
@@ -81,7 +77,7 @@ router.post('/gamification', async (req, res) => {
 
 /**
  * GET /api/landing/health
- * 
+ *
  * Health check endpoint for landing services.
  * Returns status of Rust sidecar connection.
  */

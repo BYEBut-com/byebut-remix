@@ -303,15 +303,22 @@ const styles = StyleSheet.create({
 
 function getRarityColor(rarity: string): string {
   switch (rarity) {
-    case 'Genesis':  return '#fbbf24';
-    case 'Premium':  return '#a78bfa';
-    case 'Standard': return '#60a5fa';
-    default:         return '#6ee7b7';
+    case 'Genesis':
+      return '#fbbf24';
+    case 'Premium':
+      return '#a78bfa';
+    case 'Standard':
+      return '#60a5fa';
+    default:
+      return '#6ee7b7';
   }
 }
 
 function formatNumber(n: number, decimals = 2): string {
-  return n.toLocaleString('es-UY', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return n.toLocaleString('es-UY', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
 }
 
 // ─── Componente principal ─────────────────────────────────────────────────────
@@ -416,7 +423,8 @@ export function ESGReportDocument({ data }: { data: ESGReportData }) {
           </View>
         </View>
 
-        <Text style={styles.pageNumber}
+        <Text
+          style={styles.pageNumber}
           render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`}
           fixed
         />

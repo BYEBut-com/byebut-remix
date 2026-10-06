@@ -33,7 +33,10 @@ router.post('/institutions', requireAuth, async (req: Request, res: Response) =>
     const userId = req.user!.id;
 
     if (!name || !country || !contactEmail) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Name, country, and contactEmail are required' });
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Name, country, and contactEmail are required',
+      });
       return;
     }
 
@@ -46,7 +49,7 @@ router.post('/institutions', requireAuth, async (req: Request, res: Response) =>
         plan: plan || 'pilot',
         admin_user_id: userId,
         contact_email: contactEmail,
-        contact_phone: contactPhone || null
+        contact_phone: contactPhone || null,
       })
       .select()
       .single();
@@ -139,7 +142,8 @@ router.get('/institutions/:id/dashboard', requireAuth, async (req: Request, res:
     // Obtener aulas de la institución
     const { data: classrooms, error: classroomsError } = await supabaseAdmin
       .from('school_classrooms')
-      .select(`
+      .select(
+        `
         *,
         school_teachers!inner(name),
         classroom_sessions!left(
@@ -148,7 +152,8 @@ router.get('/institutions/:id/dashboard', requireAuth, async (req: Request, res:
           started_at,
           ended_at
         )
-      `)
+      `
+      )
       .eq('institution_id', id)
       .order('name', { ascending: true });
 
@@ -173,27 +178,34 @@ router.get('/institutions/:id/dashboard', requireAuth, async (req: Request, res:
     // Calcular reporte semanal (últimos 7 días)
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
-    
+
     const { data: sessionsData, error: sessionsError } = await supabaseAdmin
       .from('classroom_sessions')
       .select('started_at, ended_at')
       .gte('started_at', weekAgo.toISOString())
-      .in('classroom_id', (classrooms || []).map((c: any) => c.id));
+      .in(
+        'classroom_id',
+        (classrooms || []).map((c: any) => c.id)
+      );
 
     const totalSessions = sessionsData?.length || 0;
-    const totalMinutes = sessionsData?.reduce((sum: number, s: any) => {
-      if (s.ended_at) {
-        const duration = new Date(s.ended_at).getTime() - new Date(s.started_at).getTime();
-        return sum + Math.floor(duration / 60000);
-      }
-      return sum;
-    }, 0) || 0;
+    const totalMinutes =
+      sessionsData?.reduce((sum: number, s: any) => {
+        if (s.ended_at) {
+          const duration = new Date(s.ended_at).getTime() - new Date(s.started_at).getTime();
+          return sum + Math.floor(duration / 60000);
+        }
+        return sum;
+      }, 0) || 0;
 
     // Obtener dispositivos totales
     const { data: devicesData, error: devicesError } = await supabaseAdmin
       .from('classroom_devices')
       .select('id')
-      .in('classroom_id', (classrooms || []).map((c: any) => c.id));
+      .in(
+        'classroom_id',
+        (classrooms || []).map((c: any) => c.id)
+      );
 
     const totalDevices = devicesData?.length || 0;
 
@@ -215,8 +227,8 @@ router.get('/institutions/:id/dashboard', requireAuth, async (req: Request, res:
         totalDevices,
         period: {
           from: weekAgo.toISOString(),
-          to: new Date().toISOString()
-        }
+          to: new Date().toISOString(),
+        },
       },
       pendingAlerts,
     });
@@ -236,7 +248,9 @@ router.post('/classrooms', requireAuth, async (req: Request, res: Response) => {
     const userId = req.user!.id;
 
     if (!institutionId || !name) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'InstitutionId and name are required' });
+      res
+        .status(400)
+        .json({ error: 'VALIDATION_ERROR', message: 'InstitutionId and name are required' });
       return;
     }
 
@@ -249,7 +263,9 @@ router.post('/classrooms', requireAuth, async (req: Request, res: Response) => {
       .single();
 
     if (teacherError || !teacherData) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'You must be a teacher in this institution' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'You must be a teacher in this institution' });
       return;
     }
 
@@ -260,7 +276,7 @@ router.post('/classrooms', requireAuth, async (req: Request, res: Response) => {
         teacher_id: teacherData.id,
         name: name.trim(),
         grade: grade || null,
-        subject: subject || null
+        subject: subject || null,
       })
       .select()
       .single();
@@ -290,10 +306,12 @@ router.get('/classrooms/:id/devices', requireAuth, async (req: Request, res: Res
     // Verificar que el usuario tiene acceso al aula
     const { data: classroomData, error: classroomError } = await supabaseAdmin
       .from('school_classrooms')
-      .select(`
+      .select(
+        `
         *,
         school_teachers!inner(user_id, institution_id)
-      `)
+      `
+      )
       .eq('id', id)
       .single();
 
@@ -358,10 +376,12 @@ router.post('/sessions', requireAuth, async (req: Request, res: Response) => {
     // Verificar que el usuario es docente del aula
     const { data: classroomData, error: classroomError } = await supabaseAdmin
       .from('school_classrooms')
-      .select(`
+      .select(
+        `
         *,
         school_teachers!inner(id, user_id, name)
-      `)
+      `
+      )
       .eq('id', classroomId)
       .single();
 
@@ -371,9 +391,11 @@ router.post('/sessions', requireAuth, async (req: Request, res: Response) => {
     }
 
     const teacher = (classroomData as any).school_teachers;
-    
+
     if (teacher.user_id !== userId) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only the classroom teacher can start a session' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only the classroom teacher can start a session' });
       return;
     }
 
@@ -386,7 +408,10 @@ router.post('/sessions', requireAuth, async (req: Request, res: Response) => {
       .single();
 
     if (activeSession) {
-      res.status(400).json({ error: 'SESSION_EXISTS', message: 'There is already an active session for this classroom' });
+      res.status(400).json({
+        error: 'SESSION_EXISTS',
+        message: 'There is already an active session for this classroom',
+      });
       return;
     }
 
@@ -397,7 +422,7 @@ router.post('/sessions', requireAuth, async (req: Request, res: Response) => {
         classroom_id: classroomId,
         teacher_id: teacher.id,
         teacher_name: teacher.name,
-        enforcement_rules: enforcementRules || { blockAll: true }
+        enforcement_rules: enforcementRules || { blockAll: true },
       })
       .select()
       .single();
@@ -427,10 +452,12 @@ router.delete('/sessions/:id', requireAuth, async (req: Request, res: Response) 
     // Verificar que el usuario es el docente de la sesión
     const { data: sessionData, error: sessionError } = await supabaseAdmin
       .from('class_sessions')
-      .select(`
+      .select(
+        `
         *,
         school_teachers!inner(user_id)
-      `)
+      `
+      )
       .eq('id', id)
       .single();
 
@@ -442,7 +469,9 @@ router.delete('/sessions/:id', requireAuth, async (req: Request, res: Response) 
     const teacherUserId = (sessionData as any).school_teachers.user_id;
 
     if (teacherUserId !== userId) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only the teacher can end this session' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only the teacher can end this session' });
       return;
     }
 
@@ -451,7 +480,7 @@ router.delete('/sessions/:id', requireAuth, async (req: Request, res: Response) 
       .from('class_sessions')
       .update({
         is_active: false,
-        ended_at: new Date().toISOString()
+        ended_at: new Date().toISOString(),
       })
       .eq('id', id)
       .select()
@@ -474,75 +503,82 @@ router.delete('/sessions/:id', requireAuth, async (req: Request, res: Response) 
  * GET /api/schools/enforcement/:deviceId
  * Polling del agente - obtener reglas activas (requiere autenticación de dispositivo)
  */
-router.get('/enforcement/:deviceId', deviceEnforcementRateLimiter, requireDeviceAuth, async (req: Request, res: Response) => {
-  try {
-    const { deviceId } = req.params;
-    
-    // Verificar que el deviceId del token coincida con el deviceId de la ruta
-    if (req.device?.device_id !== deviceId) {
-      res.status(403).json({ 
-        error: 'FORBIDDEN',
-        message: 'Device ID mismatch - token does not match requested device' 
+router.get(
+  '/enforcement/:deviceId',
+  deviceEnforcementRateLimiter,
+  requireDeviceAuth,
+  async (req: Request, res: Response) => {
+    try {
+      const { deviceId } = req.params;
+
+      // Verificar que el deviceId del token coincida con el deviceId de la ruta
+      if (req.device?.device_id !== deviceId) {
+        res.status(403).json({
+          error: 'FORBIDDEN',
+          message: 'Device ID mismatch - token does not match requested device',
+        });
+        return;
+      }
+
+      // Buscar dispositivo en classroom_devices
+      const { data: deviceData, error: deviceError } = await supabaseAdmin
+        .from('classroom_devices')
+        .select('classroom_id')
+        .eq('device_id', deviceId)
+        .single();
+
+      if (deviceError || !deviceData) {
+        // Dispositivo no registrado - sin enforcement
+        res.status(200).json({
+          isBlocked: false,
+          message: 'Device not registered',
+        });
+        return;
+      }
+
+      // Actualizar last_seen_at
+      await supabaseAdmin
+        .from('classroom_devices')
+        .update({
+          last_seen_at: new Date().toISOString(),
+          status: 'online',
+        })
+        .eq('device_id', deviceId);
+
+      // Buscar sesión activa para el aula
+      const { data: sessionData, error: sessionError } = await supabaseAdmin
+        .from('class_sessions')
+        .select('*')
+        .eq('classroom_id', deviceData.classroom_id)
+        .eq('is_active', true)
+        .single();
+
+      if (sessionError || !sessionData) {
+        // No hay clase activa
+        res.status(200).json({
+          isBlocked: false,
+          message: 'No active class session',
+        });
+        return;
+      }
+
+      // Hay clase activa - aplicar enforcement
+      res.status(200).json({
+        isBlocked: true,
+        sessionId: sessionData.id,
+        teacherName: sessionData.teacher_name,
+        startedAt: sessionData.started_at,
+        enforcementRules: sessionData.enforcement_rules,
+        message: `Clase en curso - ${sessionData.teacher_name}`,
       });
-      return;
+    } catch (error) {
+      logger.error('[Schools] Enforcement polling error', { error });
+      res
+        .status(500)
+        .json({ error: 'INTERNAL_ERROR', message: 'Failed to get enforcement status' });
     }
-
-    // Buscar dispositivo en classroom_devices
-    const { data: deviceData, error: deviceError } = await supabaseAdmin
-      .from('classroom_devices')
-      .select('classroom_id')
-      .eq('device_id', deviceId)
-      .single();
-
-    if (deviceError || !deviceData) {
-      // Dispositivo no registrado - sin enforcement
-      res.status(200).json({ 
-        isBlocked: false, 
-        message: 'Device not registered'
-      });
-      return;
-    }
-
-    // Actualizar last_seen_at
-    await supabaseAdmin
-      .from('classroom_devices')
-      .update({ 
-        last_seen_at: new Date().toISOString(),
-        status: 'online'
-      })
-      .eq('device_id', deviceId);
-
-    // Buscar sesión activa para el aula
-    const { data: sessionData, error: sessionError } = await supabaseAdmin
-      .from('class_sessions')
-      .select('*')
-      .eq('classroom_id', deviceData.classroom_id)
-      .eq('is_active', true)
-      .single();
-
-    if (sessionError || !sessionData) {
-      // No hay clase activa
-      res.status(200).json({ 
-        isBlocked: false, 
-        message: 'No active class session'
-      });
-      return;
-    }
-
-    // Hay clase activa - aplicar enforcement
-    res.status(200).json({
-      isBlocked: true,
-      sessionId: sessionData.id,
-      teacherName: sessionData.teacher_name,
-      startedAt: sessionData.started_at,
-      enforcementRules: sessionData.enforcement_rules,
-      message: `Clase en curso - ${sessionData.teacher_name}`
-    });
-  } catch (error) {
-    logger.error('[Schools] Enforcement polling error', { error });
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to get enforcement status' });
   }
-});
+);
 
 /**
  * GET /api/schools/reports/:institutionId/weekly
@@ -566,7 +602,9 @@ router.get('/reports/:institutionId/weekly', requireAuth, async (req: Request, r
     }
 
     if (institution.admin_user_id !== userId) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only the institution admin can view reports' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only the institution admin can view reports' });
       return;
     }
 
@@ -577,7 +615,8 @@ router.get('/reports/:institutionId/weekly', requireAuth, async (req: Request, r
     // Obtener sesiones de la última semana
     const { data: sessions, error: sessionsError } = await supabaseAdmin
       .from('class_sessions')
-      .select(`
+      .select(
+        `
         id,
         teacher_name,
         started_at,
@@ -586,7 +625,8 @@ router.get('/reports/:institutionId/weekly', requireAuth, async (req: Request, r
           name,
           institution_id
         )
-      `)
+      `
+      )
       .eq('school_classrooms.institution_id', institutionId)
       .gte('started_at', weekAgo.toISOString())
       .order('started_at', { ascending: false });
@@ -601,7 +641,8 @@ router.get('/reports/:institutionId/weekly', requireAuth, async (req: Request, r
     const totalSessions = sessions?.length || 0;
     const totalMinutes = (sessions || []).reduce((acc, session) => {
       if (session.ended_at) {
-        const duration = new Date(session.ended_at).getTime() - new Date(session.started_at).getTime();
+        const duration =
+          new Date(session.ended_at).getTime() - new Date(session.started_at).getTime();
         return acc + duration / 1000 / 60;
       }
       return acc;
@@ -610,23 +651,25 @@ router.get('/reports/:institutionId/weekly', requireAuth, async (req: Request, r
     // Obtener dispositivos activos
     const { data: devices } = await supabaseAdmin
       .from('classroom_devices')
-      .select(`
+      .select(
+        `
         id,
         school_classrooms!inner(institution_id)
-      `)
+      `
+      )
       .eq('school_classrooms.institution_id', institutionId);
 
     res.status(200).json({
       report: {
         period: {
           from: weekAgo.toISOString(),
-          to: new Date().toISOString()
+          to: new Date().toISOString(),
         },
         totalSessions,
         totalMinutes: Math.round(totalMinutes),
         totalDevices: devices?.length || 0,
-        sessions: sessions || []
-      }
+        sessions: sessions || [],
+      },
     });
   } catch (error) {
     logger.error('[Schools] Weekly report error', { error });

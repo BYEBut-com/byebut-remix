@@ -34,14 +34,8 @@ router.put(
       });
     }
 
-    const {
-      company_name,
-      industry,
-      company_size,
-      user_type,
-      onboarding_completed,
-      display_name,
-    } = req.body;
+    const { company_name, industry, company_size, user_type, onboarding_completed, display_name } =
+      req.body;
 
     try {
       // Update user metadata in Supabase Auth
@@ -126,7 +120,10 @@ router.get(
 
     try {
       // Get user from Supabase Auth
-      const { data: { user }, error: authError } = await supabaseAdmin.auth.admin.getUserById(userId);
+      const {
+        data: { user },
+        error: authError,
+      } = await supabaseAdmin.auth.admin.getUserById(userId);
 
       if (authError || !user) {
         return res.status(404).json({
@@ -155,7 +152,8 @@ router.get(
           industry: metadata.industry || dbData.industry,
           company_size: metadata.company_size || dbData.company_size,
           user_type: metadata.user_type || dbData.user_type,
-          onboarding_completed: metadata.onboarding_completed || dbData.onboarding_completed || false,
+          onboarding_completed:
+            metadata.onboarding_completed || dbData.onboarding_completed || false,
           created_at: user.created_at,
           updated_at: user.updated_at,
         },
@@ -187,7 +185,10 @@ router.get(
     }
 
     try {
-      const { data: { user }, error } = await supabaseAdmin.auth.admin.getUserById(userId);
+      const {
+        data: { user },
+        error,
+      } = await supabaseAdmin.auth.admin.getUserById(userId);
 
       if (error || !user) {
         return res.status(404).json({

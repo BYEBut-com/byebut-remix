@@ -1,6 +1,6 @@
 /**
  * Rust Sidecar API Client - Integración con 7 motores de predicción
- * 
+ *
  * Endpoints disponibles:
  * - ImperialIntelligence: scan, vulnerabilities, opportunities, predictions
  * - Agent: insights, status, capabilities
@@ -25,11 +25,7 @@ const TIMEOUT_MS = 30000; // 30 segundos timeout
 /**
  * Fetch helper con timeout y retry automático
  */
-async function fetchWithRetry(
-  url: string,
-  options?: RequestInit,
-  retries = 1
-): Promise<Response> {
+async function fetchWithRetry(url: string, options?: RequestInit, retries = 1): Promise<Response> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
@@ -67,7 +63,9 @@ async function parseJSON<T>(response: Response): Promise<T> {
   try {
     return await response.json();
   } catch (error) {
-    throw new Error(`Failed to parse JSON: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new Error(
+      `Failed to parse JSON: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 }
 
@@ -100,7 +98,11 @@ export async function scanCodebase(forceRescan: boolean = false): Promise<CodeSc
       },
       body: JSON.stringify({ force_rescan: forceRescan }),
     });
-    const data = await parseJSON<{ success: boolean; scan_result?: CodeScanResult; error?: string }>(res);
+    const data = await parseJSON<{
+      success: boolean;
+      scan_result?: CodeScanResult;
+      error?: string;
+    }>(res);
     if (!data.success || !data.scan_result) {
       throw new Error(data.error || 'Scan failed');
     }
@@ -164,10 +166,13 @@ export async function generatePredictions(
   limit?: number
 ): Promise<OptimizationPrediction[]> {
   try {
-    const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/generate`, {
-      method: 'POST',
-      body: JSON.stringify({ source, limit }),
-    });
+    const res = await fetchWithRetry(
+      `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/generate`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ source, limit }),
+      }
+    );
     return await parseCollection<OptimizationPrediction>(res, ['predictions', 'items']);
   } catch (error) {
     console.error('[RustAPI] Error generating predictions:', error);
@@ -180,9 +185,43 @@ export async function generatePredictions(
 }
 
 /**
+ * Generar predicciones comprehensivas
+ */
+export async function generateComprehensivePredictions(
+  scope: 'code' | 'code_knowledge' | 'domain' | 'comprehensive',
+  segment?: string,
+  limit?: number
+): Promise<any> {
+  try {
+    const res = await fetchWithRetry(
+      `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/comprehensive`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ scope, segment, limit }),
+      }
+    );
+    const data = await parseJSON<{ success: boolean; batch?: any; error?: string }>(res);
+    if (!data.success || !data.batch) {
+      throw new Error(data.error || 'Comprehensive predictions failed');
+    }
+    console.log('[RustAPI] Comprehensive predictions generated:', data.batch.metadata);
+    return data.batch;
+  } catch (error) {
+    console.error('[RustAPI] Error generating comprehensive predictions:', error);
+    throw new Error(
+      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/comprehensive: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`
+    );
+  }
+}
+
+/**
  * Obtener predicciones por prioridad
  */
-export async function getPredictionsByPriority(limit: number = 10): Promise<OptimizationPrediction[]> {
+export async function getPredictionsByPriority(
+  limit: number = 10
+): Promise<OptimizationPrediction[]> {
   try {
     const res = await fetchWithRetry(
       `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/priority?limit=${limit}`
@@ -233,10 +272,13 @@ export async function analyzeFrontend(
   analysisType: string
 ): Promise<FrontendAnalysisResponse> {
   try {
-    const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/imperial-intelligence/frontend/analyze`, {
-      method: 'POST',
-      body: JSON.stringify({ frontend_path: frontendPath, analysis_type: analysisType }),
-    });
+    const res = await fetchWithRetry(
+      `${RUST_SIDECAR_URL}/api/imperial-intelligence/frontend/analyze`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ frontend_path: frontendPath, analysis_type: analysisType }),
+      }
+    );
     const data = await parseJSON<FrontendAnalysisResponse>(res);
     return data;
   } catch (error) {

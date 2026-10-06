@@ -26,7 +26,7 @@ export default function LanguageSwitcher() {
       // Add the new locale
       const newPathname = `/${newLocale}${pathWithoutLocale}`;
       router.push(newPathname);
-      
+
       // Store locale preference in localStorage
       if (typeof window !== 'undefined') {
         localStorage.setItem('preferredLocale', newLocale);
@@ -34,7 +34,7 @@ export default function LanguageSwitcher() {
     });
   };
 
-  const currentLocale = locales.find(l => l.code === locale);
+  const currentLocale = locales.find((l) => l.code === locale);
 
   return (
     <div className="flex items-center gap-2">

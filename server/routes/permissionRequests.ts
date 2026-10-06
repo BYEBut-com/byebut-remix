@@ -25,27 +25,32 @@ router.use(requireAuth);
  * GET /api/permission-requests
  * List permission requests for current user
  */
-router.get('/', asyncHandler(async (req: Request, res: Response) => {
-  const userId = req.user!.id;
+router.get(
+  '/',
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.user!.id;
 
-  try {
-    const { data: requests, error } = await supabaseAdmin
-      .from('permission_requests')
-      .select('*')
-      .eq('parent_user_id', userId)
-      .order('created_at', { ascending: false });
+    try {
+      const { data: requests, error } = await supabaseAdmin
+        .from('permission_requests')
+        .select('*')
+        .eq('parent_user_id', userId)
+        .order('created_at', { ascending: false });
 
-    if (error) {
-      return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
+      if (error) {
+        return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
+      }
+
+      res.status(200).json({
+        requests: requests || [],
+      });
+    } catch (error) {
+      res
+        .status(500)
+        .json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch permission requests' });
     }
-
-    res.status(200).json({
-      requests: requests || [],
-    });
-  } catch (error) {
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch permission requests' });
-  }
-}));
+  })
+);
 
 /**
  * POST /api/permission-requests
@@ -60,7 +65,14 @@ router.post(
   ]),
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
-    const { requesting_child_id, request_type, reason, requested_duration_minutes, proposed_start_time, proposed_end_time } = req.body;
+    const {
+      requesting_child_id,
+      request_type,
+      reason,
+      requested_duration_minutes,
+      proposed_start_time,
+      proposed_end_time,
+    } = req.body;
 
     try {
       const { data: request, error } = await supabaseAdmin
@@ -97,7 +109,9 @@ router.post(
         request,
       });
     } catch (error) {
-      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to create permission request' });
+      res
+        .status(500)
+        .json({ error: 'INTERNAL_ERROR', message: 'Failed to create permission request' });
     }
   })
 );
@@ -150,7 +164,9 @@ router.put(
         request,
       });
     } catch (error) {
-      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to respond to permission request' });
+      res
+        .status(500)
+        .json({ error: 'INTERNAL_ERROR', message: 'Failed to respond to permission request' });
     }
   })
 );

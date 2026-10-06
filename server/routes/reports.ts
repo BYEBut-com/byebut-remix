@@ -53,10 +53,7 @@ router.get(
 
     try {
       // Build query
-      let query = supabaseAdmin
-        .from('analytics_reports')
-        .select('*')
-        .eq('created_by', userId);
+      let query = supabaseAdmin.from('analytics_reports').select('*').eq('created_by', userId);
 
       if (organization_id) {
         query = query.eq('organization_id', organization_id);
@@ -94,21 +91,31 @@ router.post(
   validateBody([
     rules.string('name', true, 1, 255),
     rules.string('description', false, 0, 1000),
-    rules.enum('report_type', ['usage_summary', 'screen_time_analysis', 'compliance_report', 'performance_report', 'custom_report'], true),
+    rules.enum(
+      'report_type',
+      [
+        'usage_summary',
+        'screen_time_analysis',
+        'compliance_report',
+        'performance_report',
+        'custom_report',
+      ],
+      true
+    ),
     rules.object('report_config', false),
     rules.boolean('schedule_enabled', false),
     rules.object('schedule_config', false),
   ]),
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
-    const { 
-      name, 
-      description, 
-      report_type, 
-      report_config, 
-      schedule_enabled, 
+    const {
+      name,
+      description,
+      report_type,
+      report_config,
+      schedule_enabled,
       schedule_config,
-      organization_id 
+      organization_id,
     } = req.body;
 
     try {
@@ -203,7 +210,8 @@ router.put(
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const { id } = req.params as Record<string, string>;
-    const { name, description, report_config, schedule_enabled, schedule_config, is_active } = req.body;
+    const { name, description, report_config, schedule_enabled, schedule_config, is_active } =
+      req.body;
 
     try {
       // Verify ownership
@@ -285,10 +293,7 @@ router.delete(
         return res.status(404).json({ error: 'REPORT_NOT_FOUND', message: 'Report not found' });
       }
 
-      const { error } = await supabaseAdmin
-        .from('analytics_reports')
-        .delete()
-        .eq('id', id);
+      const { error } = await supabaseAdmin.from('analytics_reports').delete().eq('id', id);
 
       if (error) {
         return res.status(400).json({ error: 'DELETE_FAILED', message: error.message });
@@ -338,14 +343,18 @@ router.post(
       }
 
       // Generate report data based on type
-      const reportData = await generateReportData(existing.report_type, existing.report_config, userId);
+      const reportData = await generateReportData(
+        existing.report_type,
+        existing.report_config,
+        userId
+      );
 
       // Update last generated timestamp
       const { data: report, error } = await supabaseAdmin
         .from('analytics_reports')
-        .update({ 
+        .update({
           last_generated_at: new Date().toISOString(),
-          report_data: reportData 
+          report_data: reportData,
         })
         .eq('id', id)
         .select()
@@ -383,10 +392,7 @@ router.post(
 router.post(
   '/:id/schedule',
   validateParams([rules.uuid('id')]),
-  validateBody([
-    rules.boolean('enabled', true),
-    rules.object('schedule_config', true),
-  ]),
+  validateBody([rules.boolean('enabled', true), rules.object('schedule_config', true)]),
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const { id } = req.params as Record<string, string>;
@@ -407,10 +413,10 @@ router.post(
 
       const { data: report, error } = await supabaseAdmin
         .from('analytics_reports')
-        .update({ 
+        .update({
           schedule_enabled: enabled,
           schedule_config: schedule_config,
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         })
         .eq('id', id)
         .select()
@@ -548,10 +554,14 @@ router.get(
       });
 
       // Cache the result
-      await cacheReport('released_money', {
-        beginDate: beginDate as string,
-        endDate: endDate as string,
-      }, report);
+      await cacheReport(
+        'released_money',
+        {
+          beginDate: beginDate as string,
+          endDate: endDate as string,
+        },
+        report
+      );
 
       res.status(200).json({
         success: true,
@@ -605,10 +615,14 @@ router.get(
       });
 
       // Cache the result
-      await cacheReport('account_money', {
-        beginDate: beginDate as string,
-        endDate: endDate as string,
-      }, report);
+      await cacheReport(
+        'account_money',
+        {
+          beginDate: beginDate as string,
+          endDate: endDate as string,
+        },
+        report
+      );
 
       res.status(200).json({
         success: true,
@@ -717,28 +731,20 @@ router.get(
       const startDate = new Date(beginDate as string);
       const endDateObj = new Date(endDate as string);
 
-      const [
-        releasedMoney,
-        accountMoney,
-        reconciliation,
-        financialMetrics,
-        paymentPerformance,
-      ] = await Promise.all([
-        getReleasedMoneyReport({
-          beginDate: beginDate as string,
-          endDate: endDate as string,
-        }),
-        getAccountMoneyReport({
-          beginDate: beginDate as string,
-          endDate: endDate as string,
-        }),
-        reconcilePaymentsWithAccountMoney(
-          beginDate as string,
-          endDate as string
-        ),
-        getFinancialMetrics(startDate, endDateObj),
-        getPaymentPerformanceMetrics(startDate, endDateObj),
-      ]);
+      const [releasedMoney, accountMoney, reconciliation, financialMetrics, paymentPerformance] =
+        await Promise.all([
+          getReleasedMoneyReport({
+            beginDate: beginDate as string,
+            endDate: endDate as string,
+          }),
+          getAccountMoneyReport({
+            beginDate: beginDate as string,
+            endDate: endDate as string,
+          }),
+          reconcilePaymentsWithAccountMoney(beginDate as string, endDate as string),
+          getFinancialMetrics(startDate, endDateObj),
+          getPaymentPerformanceMetrics(startDate, endDateObj),
+        ]);
 
       res.status(200).json({
         success: true,
@@ -777,10 +783,7 @@ router.post(
         });
       }
 
-      const reconciliation = await reconcilePaymentsWithAccountMoney(
-        beginDate,
-        endDate
-      );
+      const reconciliation = await reconcilePaymentsWithAccountMoney(beginDate, endDate);
 
       res.status(200).json({
         success: true,

@@ -104,10 +104,7 @@ describe('useRealtime Hook - Exponential Backoff Calculation', () => {
     let previousBackoff = 0;
 
     for (let attempt = 0; attempt <= 20; attempt++) {
-      const backoff = Math.min(
-        baseInterval * Math.pow(2, attempt),
-        maxReconnectInterval
-      );
+      const backoff = Math.min(baseInterval * Math.pow(2, attempt), maxReconnectInterval);
 
       // Backoff should never decrease
       expect(backoff).toBeGreaterThanOrEqual(previousBackoff);
@@ -124,10 +121,7 @@ describe('useRealtime Hook - Exponential Backoff Calculation', () => {
     const maxReconnectInterval = 30000;
     const attempt = 0;
 
-    const backoff = Math.min(
-      baseInterval * Math.pow(2, attempt),
-      maxReconnectInterval
-    );
+    const backoff = Math.min(baseInterval * Math.pow(2, attempt), maxReconnectInterval);
 
     expect(backoff).toBeGreaterThan(0);
   });

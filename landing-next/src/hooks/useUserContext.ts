@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { contextApi } from '@/lib/api';
 
-export type UserContextType = 
+export type UserContextType =
   | 'Family'
   | 'EnterpriseSoftware'
   | 'EnterpriseRemote'
@@ -35,7 +35,7 @@ export function useUserContext() {
       // En producción, esto vendría del user profile
       // Por ahora, simulamos leyendo de localStorage o usando un valor por defecto
       const savedContext = localStorage.getItem('user_context_type');
-      
+
       if (savedContext) {
         const response = await contextApi.getDashboardConfig(savedContext);
         setContext({

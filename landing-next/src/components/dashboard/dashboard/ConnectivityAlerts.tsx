@@ -13,7 +13,7 @@ export default function ConnectivityAlerts({
   sidecarDownTimestamp = null,
   connectivityAlerts = [],
   onDismissAlert = () => {},
-  onRetrySwarm = () => {}
+  onRetrySwarm = () => {},
 }: ConnectivityAlertsProps) {
   const formatDowntime = (timestamp: Date | null) => {
     if (!timestamp) return '';
@@ -44,11 +44,13 @@ export default function ConnectivityAlerts({
               )}
             </div>
             <p className="text-orange-300/80 text-xs mt-1.5">
-              El análisis inteligente está en mantenimiento. Los controles básicos siguen funcionando normalmente. Volveremos pronto.
+              El análisis inteligente está en mantenimiento. Los controles básicos siguen
+              funcionando normalmente. Volveremos pronto.
             </p>
             {sidecarDownTimestamp && (
               <p className="text-red-400/60 text-xs mt-1">
-                Tiempo sin conexión: {Math.floor((Date.now() - sidecarDownTimestamp.getTime()) / 60000)} minutos
+                Tiempo sin conexión:{' '}
+                {Math.floor((Date.now() - sidecarDownTimestamp.getTime()) / 60000)} minutos
               </p>
             )}
           </div>

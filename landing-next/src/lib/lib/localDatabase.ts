@@ -1,6 +1,6 @@
 /**
  * ByeBut Remix - Local-First Storage Engine
- * 
+ *
  * Features:
  * - IndexedDB storage for offline operation (Local-First architecture)
  * - Zero-Trust client encryption (AES-GCM via WebCrypto)
@@ -196,7 +196,9 @@ class LocalDatabase {
   /**
    * Adds request to offline Sync Queue
    */
-  async addToSyncQueue(item: Omit<LocalSyncQueueItem, 'id' | 'createdAt' | 'retryCount'>): Promise<void> {
+  async addToSyncQueue(
+    item: Omit<LocalSyncQueueItem, 'id' | 'createdAt' | 'retryCount'>
+  ): Promise<void> {
     const queueItem: LocalSyncQueueItem = {
       ...item,
       id: `queue_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,

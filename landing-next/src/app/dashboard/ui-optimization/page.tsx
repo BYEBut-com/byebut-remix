@@ -151,9 +151,7 @@ export default function UIOptimizationDashboard() {
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Dashboard de Optimización UI
-          </h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Dashboard de Optimización UI</h1>
           <p className="text-gray-600">
             Monitoreo y ejecución de predicciones de interfaz mediante Agente Rust
           </p>
@@ -184,14 +182,14 @@ export default function UIOptimizationDashboard() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">
-                Score Promedio
-              </CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">Score Promedio</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-[#3B82F6]">
-                {predictions.length > 0 
-                  ? (predictions.reduce((sum, p) => sum + p.overall_score, 0) / predictions.length).toFixed(2)
+                {predictions.length > 0
+                  ? (
+                      predictions.reduce((sum, p) => sum + p.overall_score, 0) / predictions.length
+                    ).toFixed(2)
                   : '0.00'}
               </div>
             </CardContent>
@@ -199,9 +197,7 @@ export default function UIOptimizationDashboard() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">
-                Mejora Conversión
-              </CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">Mejora Conversión</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-[#10B981]">
@@ -214,9 +210,7 @@ export default function UIOptimizationDashboard() {
         </div>
 
         <div className="mb-6 flex justify-between items-center">
-          <h2 className="text-xl font-semibold text-gray-900">
-            Predicciones de UI
-          </h2>
+          <h2 className="text-xl font-semibold text-gray-900">Predicciones de UI</h2>
           <Button
             onClick={generateNewPrediction}
             disabled={generatingPrediction}
@@ -274,7 +268,7 @@ export default function UIOptimizationDashboard() {
                           {new Date(prediction.timestamp).toLocaleString('es-ES')}
                         </CardDescription>
                       </div>
-                      <Badge variant={prediction.overall_score >= 0.8 ? "default" : "secondary"}>
+                      <Badge variant={prediction.overall_score >= 0.8 ? 'default' : 'secondary'}>
                         Score: {prediction.overall_score.toFixed(2)}
                       </Badge>
                     </div>
@@ -308,14 +302,19 @@ export default function UIOptimizationDashboard() {
                       </h4>
                       <div className="space-y-2">
                         {prediction.priority_actions.slice(0, 3).map((action, idx) => (
-                          <div key={idx} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
+                          <div
+                            key={idx}
+                            className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg"
+                          >
                             <Badge variant="outline">{action.category}</Badge>
                             <div className="flex-1">
                               <p className="text-sm font-medium">{action.description}</p>
                               <div className="flex gap-4 mt-1 text-xs text-gray-600">
                                 <span>Esfuerzo: {action.effort}</span>
                                 <span>Impacto: {action.impact}</span>
-                                <span>Lift: +{(action.estimated_conversion_lift * 100).toFixed(1)}%</span>
+                                <span>
+                                  Lift: +{(action.estimated_conversion_lift * 100).toFixed(1)}%
+                                </span>
                               </div>
                             </div>
                           </div>
@@ -390,9 +389,7 @@ export default function UIOptimizationDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle>Historial de Cambios</CardTitle>
-                <CardDescription>
-                  Timeline de optimizaciones aplicadas
-                </CardDescription>
+                <CardDescription>Timeline de optimizaciones aplicadas</CardDescription>
               </CardHeader>
               <CardContent>
                 <p className="text-gray-600 text-center py-8">

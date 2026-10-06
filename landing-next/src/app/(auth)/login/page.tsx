@@ -46,9 +46,7 @@ export default function LoginPage() {
     <Card>
       <CardHeader className="space-y-1">
         <CardTitle className="text-2xl">Iniciar sesión</CardTitle>
-        <CardDescription>
-          Ingresa tu email y contraseña para acceder al dashboard
-        </CardDescription>
+        <CardDescription>Ingresa tu email y contraseña para acceder al dashboard</CardDescription>
       </CardHeader>
 
       <CardContent>

@@ -217,7 +217,17 @@ export function PricingReal({ segment = 'enterprise' }: { segment?: keyof typeof
   const data = pricing[segment];
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
-  const colors = getColors(segment as 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office');
+  const colors = getColors(
+    segment as
+      | 'families'
+      | 'schools'
+      | 'enterprise'
+      | 'government'
+      | 'healthcare'
+      | 'casino'
+      | 'retail'
+      | 'office'
+  );
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -237,80 +247,111 @@ export function PricingReal({ segment = 'enterprise' }: { segment?: keyof typeof
   }, []);
 
   return (
-    <section id="planes" ref={sectionRef} className="border-t border-[#E5E7EB] bg-[#F7F8F7] py-16 sm:py-20 md:py-24">
+    <section
+      id="planes"
+      ref={sectionRef}
+      className="border-t border-[#E5E7EB] bg-[#F7F8F7] py-16 sm:py-20 md:py-24"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         <div className="mb-12 text-center">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[.18em]" style={{ color: colors.primary }}>Elegí tu punto de partida</p>
-          <h2 className="mb-4 text-3xl sm:text-4xl md:text-5xl font-bold text-[#0D1117]" style={{ letterSpacing: '-0.02em' }}>
+          <p
+            className="mb-3 text-xs font-semibold uppercase tracking-[.18em]"
+            style={{ color: colors.primary }}
+          >
+            Elegí tu punto de partida
+          </p>
+          <h2
+            className="mb-4 text-3xl sm:text-4xl md:text-5xl font-bold text-[#0D1117]"
+            style={{ letterSpacing: '-0.02em' }}
+          >
             {data.title}
           </h2>
-          <p className="mx-auto max-w-2xl text-base sm:text-lg text-[#4B5563]" style={{ lineHeight: '1.6' }}>
+          <p
+            className="mx-auto max-w-2xl text-base sm:text-lg text-[#4B5563]"
+            style={{ lineHeight: '1.6' }}
+          >
             {data.subtitle}
           </p>
         </div>
 
-        <div className={`grid grid-cols-1 gap-6 lg:grid-cols-3 transition-all duration-700 ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
+        <div
+          className={`grid grid-cols-1 gap-6 lg:grid-cols-3 transition-all duration-700 ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}
+        >
           {data.plans.map((plan, idx) => {
-            const planAny = plan as typeof plan & { badge?: string | null; miner?: { name: string; hashrate: string; yieldDaily: string } | null };
+            const planAny = plan as typeof plan & {
+              badge?: string | null;
+              miner?: { name: string; hashrate: string; yieldDaily: string } | null;
+            };
             const isHighlighted = plan.highlighted;
-            
+
             return (
-            <div
-              key={idx}
-              className={`group relative flex flex-col rounded-2xl p-6 sm:p-8 transition-all duration-300 ease-out ${
-                isHighlighted
-                  ? 'bg-white shadow-2xl ring-2 ring-[#10B981] z-10 hover:shadow-3xl hover:-translate-y-1 lg:scale-105 lg:origin-top'
-                  : 'bg-white shadow-md hover:shadow-xl hover:-translate-y-1'
-              }`}
-              style={isHighlighted ? { marginTop: '0', marginBottom: '0' } : {}}
-            >
-              {/* Badge personalizado o "Más popular" */}
-              {(planAny.badge || isHighlighted) && (
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#10B981] text-white px-5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap" style={{ boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)' }}>
-                  {planAny.badge ?? 'Más popular'}
-                </div>
-              )}
-
-              <h3 className={`mb-2 font-bold transition-colors group-hover:text-[#10B981] ${isHighlighted ? 'text-2xl' : 'text-xl'}`}>{plan.name}</h3>
-              <div className="mb-2 flex items-baseline">
-                <span className={`font-bold text-[#0D1117] ${isHighlighted ? 'text-4xl' : 'text-3xl'}`}>{plan.price}</span>
-                <span className="text-[#6B7280] ml-2 text-sm">{plan.period}</span>
-              </div>
-              <p className="mb-4 text-sm leading-relaxed text-[#6B7280]">{plan.description}</p>
-
-              <ul className="mb-6 flex-1 space-y-3">
-                {plan.features.map((feature, fIdx) => (
-                  <li key={fIdx} className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-[#10B981] flex-shrink-0 mt-0.5" />
-                    <span className="text-sm leading-snug text-[#4B5563]">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <Link
-                href={
-                  segment === 'families'
-                    ? plan.planId === FREE_PLAN_ID
-                      ? '/signup?plan=trial-7'
-                      : plan.planId === 'family-premium'
-                        ? `/checkout?plan=${plan.planId}&segment=family&cycle=annual`
-                        : `/contact?type=family&plan=${plan.planId}`
-                    : segment === 'enterprise'
-                    ? `/checkout?plan=${plan.planId}&segment=enterprise&cycle=annual&seats=10`
-                    : segment === 'schools'
-                    ? `/checkout?plan=${plan.planId}&segment=school&cycle=annual&seats=50`
-                    : `/contact?type=${segment}&plan=${plan.planId}`
-                }
-                className={`block w-full rounded-xl py-4 sm:py-5 text-center text-base sm:text-lg font-semibold transition-all duration-300 ease-out ${
+              <div
+                key={idx}
+                className={`group relative flex flex-col rounded-2xl p-6 sm:p-8 transition-all duration-300 ease-out ${
                   isHighlighted
-                    ? 'bg-orange-500 text-white hover:bg-orange-600'
-                    : 'bg-[#F3F4F6] text-[#0D1117] hover:bg-[#E5E7EB]'
+                    ? 'bg-white shadow-2xl ring-2 ring-[#10B981] z-10 hover:shadow-3xl hover:-translate-y-1 lg:scale-105 lg:origin-top'
+                    : 'bg-white shadow-md hover:shadow-xl hover:-translate-y-1'
                 }`}
-                style={isHighlighted ? { boxShadow: '0 4px 20px rgba(249, 115, 22, 0.3)' } : {}}
+                style={isHighlighted ? { marginTop: '0', marginBottom: '0' } : {}}
               >
-                {plan.cta}
-              </Link>
-            </div>
+                {/* Badge personalizado o "Más popular" */}
+                {(planAny.badge || isHighlighted) && (
+                  <div
+                    className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#10B981] text-white px-5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap"
+                    style={{ boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)' }}
+                  >
+                    {planAny.badge ?? 'Más popular'}
+                  </div>
+                )}
+
+                <h3
+                  className={`mb-2 font-bold transition-colors group-hover:text-[#10B981] ${isHighlighted ? 'text-2xl' : 'text-xl'}`}
+                >
+                  {plan.name}
+                </h3>
+                <div className="mb-2 flex items-baseline">
+                  <span
+                    className={`font-bold text-[#0D1117] ${isHighlighted ? 'text-4xl' : 'text-3xl'}`}
+                  >
+                    {plan.price}
+                  </span>
+                  <span className="text-[#6B7280] ml-2 text-sm">{plan.period}</span>
+                </div>
+                <p className="mb-4 text-sm leading-relaxed text-[#6B7280]">{plan.description}</p>
+
+                <ul className="mb-6 flex-1 space-y-3">
+                  {plan.features.map((feature, fIdx) => (
+                    <li key={fIdx} className="flex items-start gap-3">
+                      <Check className="w-5 h-5 text-[#10B981] flex-shrink-0 mt-0.5" />
+                      <span className="text-sm leading-snug text-[#4B5563]">{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <Link
+                  href={
+                    segment === 'families'
+                      ? plan.planId === FREE_PLAN_ID
+                        ? '/signup?plan=trial-7'
+                        : plan.planId === 'family-premium'
+                          ? `/checkout?plan=${plan.planId}&segment=family&cycle=annual`
+                          : `/contact?type=family&plan=${plan.planId}`
+                      : segment === 'enterprise'
+                        ? `/checkout?plan=${plan.planId}&segment=enterprise&cycle=annual&seats=10`
+                        : segment === 'schools'
+                          ? `/checkout?plan=${plan.planId}&segment=school&cycle=annual&seats=50`
+                          : `/contact?type=${segment}&plan=${plan.planId}`
+                  }
+                  className={`block w-full rounded-xl py-4 sm:py-5 text-center text-base sm:text-lg font-semibold transition-all duration-300 ease-out ${
+                    isHighlighted
+                      ? 'bg-orange-500 text-white hover:bg-orange-600'
+                      : 'bg-[#F3F4F6] text-[#0D1117] hover:bg-[#E5E7EB]'
+                  }`}
+                  style={isHighlighted ? { boxShadow: '0 4px 20px rgba(249, 115, 22, 0.3)' } : {}}
+                >
+                  {plan.cta}
+                </Link>
+              </div>
             );
           })}
         </div>

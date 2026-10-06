@@ -1,9 +1,9 @@
 /**
  * ByeBut Backend - Admin Revenue Routes
- * 
+ *
  * Endpoints de administración de métricas de ingresos:
  *  - GET /api/v1/admin/revenue/metrics → MRR, ARR, churn rate, ARPU por segmento
- * 
+ *
  * Spec: .kiro/specs/monetization-revenue-streams/tasks.md §4.5
  */
 
@@ -28,7 +28,7 @@ router.use(extractJWT(), authenticateUser());
 /**
  * Retorna métricas de ingresos: MRR, ARR, churn rate, ARPU por segmento.
  * Requiere autenticación de usuario (en producción, debería requerir rol admin).
- * 
+ *
  * Respuesta (200):
  * {
  *   "mrr_usd": 15000.00,
@@ -41,7 +41,7 @@ router.use(extractJWT(), authenticateUser());
  *   },
  *   "calculated_at": "2026-09-04T12:00:00Z"
  * }
- * 
+ *
  * Errores:
  * - 401: Sin JWT válido
  */
@@ -66,8 +66,8 @@ router.get(
     // Calcular ARPU por segmento (simplificado)
     const arpuBySegment = {
       family: 9.99,
-      enterprise: 250.00,
-      school: 150.00,
+      enterprise: 250.0,
+      school: 150.0,
     };
 
     const response = {

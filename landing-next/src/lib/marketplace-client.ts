@@ -56,19 +56,23 @@ export interface MarketplaceFilters {
 export const RARITY_STYLES: Record<NFTRarity, { label: string; className: string }> = {
   common: {
     label: 'Common',
-    className: 'bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600',
+    className:
+      'bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600',
   },
   rare: {
     label: 'Rare',
-    className: 'bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700',
+    className:
+      'bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700',
   },
   epic: {
     label: 'Epic',
-    className: 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700',
+    className:
+      'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700',
   },
   legendary: {
     label: 'Legendary',
-    className: 'bg-yellow-100 text-yellow-700 border-yellow-400 dark:bg-yellow-900/40 dark:text-yellow-300 dark:border-yellow-600',
+    className:
+      'bg-yellow-100 text-yellow-700 border-yellow-400 dark:bg-yellow-900/40 dark:text-yellow-300 dark:border-yellow-600',
   },
 };
 
@@ -86,7 +90,7 @@ export const NFT_TYPE_LABELS: Record<NFTType, string> = {
  * Returns null when the API is unavailable (graceful fallback).
  */
 export async function fetchMarketplaceListings(
-  filters: MarketplaceFilters,
+  filters: MarketplaceFilters
 ): Promise<MarketplacePage | null> {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!apiUrl) return null;
@@ -114,16 +118,14 @@ export async function fetchMarketplaceListings(
  * Fetch eco_points balance for a member.
  * Returns null when the API is unavailable.
  */
-export async function fetchEcoPointsBalance(
-  memberId: string,
-): Promise<EcoPointsBalance | null> {
+export async function fetchEcoPointsBalance(memberId: string): Promise<EcoPointsBalance | null> {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!apiUrl) return null;
 
   try {
     const res = await fetch(
       `${apiUrl}/api/eco-points/balance?member_id=${encodeURIComponent(memberId)}`,
-      { next: { revalidate: 0 } },
+      { next: { revalidate: 0 } }
     );
     if (!res.ok) return null;
     return res.json() as Promise<EcoPointsBalance>;
@@ -138,7 +140,7 @@ export async function fetchEcoPointsBalance(
  */
 export async function purchaseNFT(
   listingId: string,
-  buyerMemberId: string,
+  buyerMemberId: string
 ): Promise<{ success: boolean; message?: string }> {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!apiUrl) throw new Error('API not configured');

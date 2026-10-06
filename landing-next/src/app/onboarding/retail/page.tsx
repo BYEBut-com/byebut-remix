@@ -47,18 +47,34 @@ export default function RetailOnboardingWizard() {
     store: { name: '', staff: 50, storeSize: 10000, operatingHours: '9-21' },
     staffPolicies: { devicePolicies: true, breakScreenTime: 15, wellnessProgram: true },
     energyTracking: { deviceEnrollment: true, meterIntegration: true, baselineCalibration: true },
-    features: { staffProductivity: true, energyTracking: true, esgReporting: true, customerExperience: true },
+    features: {
+      staffProductivity: true,
+      energyTracking: true,
+      esgReporting: true,
+      customerExperience: true,
+    },
   });
 
-  const steps: Step[] = ['welcome', 'store', 'staffPolicies', 'energyTracking', 'features', 'complete'];
+  const steps: Step[] = [
+    'welcome',
+    'store',
+    'staffPolicies',
+    'energyTracking',
+    'features',
+    'complete',
+  ];
   const currentStepIndex = steps.indexOf(currentStep);
 
   const handleSetData = (data: RetailOnboardingData) => {
     setOnboardingData(data);
   };
 
-  const handleNext = () => { if (currentStepIndex < steps.length - 1) setCurrentStep(steps[currentStepIndex + 1]); };
-  const handleBack = () => { if (currentStepIndex > 0) setCurrentStep(steps[currentStepIndex - 1]); };
+  const handleNext = () => {
+    if (currentStepIndex < steps.length - 1) setCurrentStep(steps[currentStepIndex + 1]);
+  };
+  const handleBack = () => {
+    if (currentStepIndex > 0) setCurrentStep(steps[currentStepIndex - 1]);
+  };
   const handleComplete = () => router.push('/dashboard/retail');
 
   return (
@@ -68,22 +84,64 @@ export default function RetailOnboardingWizard() {
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${index <= currentStepIndex ? 'bg-orange-600 text-white' : 'bg-gray-200 text-gray-600'}`}>
-                  {index < currentStepIndex ? <Check className="w-5 h-5" /> : <span className="text-sm font-semibold">{index + 1}</span>}
+                <div
+                  className={`w-10 h-10 rounded-full flex items-center justify-center ${index <= currentStepIndex ? 'bg-orange-600 text-white' : 'bg-gray-200 text-gray-600'}`}
+                >
+                  {index < currentStepIndex ? (
+                    <Check className="w-5 h-5" />
+                  ) : (
+                    <span className="text-sm font-semibold">{index + 1}</span>
+                  )}
                 </div>
-                {index < steps.length - 1 && <div className={`w-8 h-1 mx-1 ${index < currentStepIndex ? 'bg-orange-600' : 'bg-gray-200'}`} />}
+                {index < steps.length - 1 && (
+                  <div
+                    className={`w-8 h-1 mx-1 ${index < currentStepIndex ? 'bg-orange-600' : 'bg-gray-200'}`}
+                  />
+                )}
               </div>
             ))}
           </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg p-8">
-          {currentStep === 'welcome' && <WelcomeStep data={onboardingData} setData={handleSetData} onNext={handleNext} />}
-          {currentStep === 'store' && <StoreStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />}
-          {currentStep === 'staffPolicies' && <StaffPoliciesStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />}
-          {currentStep === 'energyTracking' && <EnergyTrackingStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />}
-          {currentStep === 'features' && <FeaturesStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />}
-          {currentStep === 'complete' && <CompleteStep data={onboardingData} onComplete={handleComplete} />}
+          {currentStep === 'welcome' && (
+            <WelcomeStep data={onboardingData} setData={handleSetData} onNext={handleNext} />
+          )}
+          {currentStep === 'store' && (
+            <StoreStep
+              data={onboardingData}
+              setData={handleSetData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'staffPolicies' && (
+            <StaffPoliciesStep
+              data={onboardingData}
+              setData={handleSetData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'energyTracking' && (
+            <EnergyTrackingStep
+              data={onboardingData}
+              setData={handleSetData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'features' && (
+            <FeaturesStep
+              data={onboardingData}
+              setData={handleSetData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'complete' && (
+            <CompleteStep data={onboardingData} onComplete={handleComplete} />
+          )}
         </div>
       </div>
     </div>
@@ -93,11 +151,17 @@ export default function RetailOnboardingWizard() {
 function WelcomeStep({ data, setData, onNext }: RetailStepProps) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Mejora Productividad Staff y Eficiencia Energética</h1>
-      <p className="text-lg text-gray-600 mb-8">Configura ByeBut Retail para mejorar focus staff y reducir costos energéticos.</p>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">
+        Mejora Productividad Staff y Eficiencia Energética
+      </h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Configura ByeBut Retail para mejorar focus staff y reducir costos energéticos.
+      </p>
 
       <div className="mb-8">
-        <label className="block text-sm font-medium text-gray-700 mb-4">¿Cuál es tu prioridad principal?</label>
+        <label className="block text-sm font-medium text-gray-700 mb-4">
+          ¿Cuál es tu prioridad principal?
+        </label>
         <div className="grid grid-cols-2 gap-4">
           {[
             { value: 'productivity', label: 'Productivity', desc: 'Mejora focus + wellbeing' },
@@ -105,7 +169,11 @@ function WelcomeStep({ data, setData, onNext }: RetailStepProps) {
             { value: 'esg', label: 'ESG Compliance', desc: 'Automatización' },
             { value: 'customer', label: 'Customer Experience', desc: 'Optimización' },
           ].map((option) => (
-            <button key={option.value} onClick={() => setData({ ...data, priority: option.value })} className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-orange-600 bg-orange-50' : 'border-gray-200 hover:border-gray-300'}`}>
+            <button
+              key={option.value}
+              onClick={() => setData({ ...data, priority: option.value })}
+              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-orange-600 bg-orange-50' : 'border-gray-200 hover:border-gray-300'}`}
+            >
               <div className="font-semibold text-gray-900">{option.label}</div>
               <div className="text-sm text-gray-600">{option.desc}</div>
             </button>
@@ -113,7 +181,12 @@ function WelcomeStep({ data, setData, onNext }: RetailStepProps) {
         </div>
       </div>
 
-      <button onClick={onNext} className="w-full bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700">Continuar</button>
+      <button
+        onClick={onNext}
+        className="w-full bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700"
+      >
+        Continuar
+      </button>
     </div>
   );
 }
@@ -125,14 +198,54 @@ function StoreStep({ data, setData, onNext, onBack }: RetailStepProps) {
       <p className="text-lg text-gray-600 mb-8">Ingresa los datos básicos de tu tienda.</p>
 
       <div className="space-y-6">
-        <div><label className="block text-sm font-medium text-gray-700 mb-2">Nombre de la tienda</label><input type="text" value={data.store.name} onChange={(e) => setData({ ...data, store: { ...data.store, name: e.target.value } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" /></div>
-        <div><label className="block text-sm font-medium text-gray-700 mb-2">Cantidad de staff</label><input type="number" value={data.store.staff} onChange={(e) => setData({ ...data, store: { ...data.store, staff: parseInt(e.target.value) } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" /></div>
-        <div><label className="block text-sm font-medium text-gray-700 mb-2">Store size (sq ft)</label><input type="number" value={data.store.storeSize} onChange={(e) => setData({ ...data, store: { ...data.store, storeSize: parseInt(e.target.value) } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" /></div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Nombre de la tienda
+          </label>
+          <input
+            type="text"
+            value={data.store.name}
+            onChange={(e) => setData({ ...data, store: { ...data.store, name: e.target.value } })}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Cantidad de staff</label>
+          <input
+            type="number"
+            value={data.store.staff}
+            onChange={(e) =>
+              setData({ ...data, store: { ...data.store, staff: parseInt(e.target.value) } })
+            }
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Store size (sq ft)</label>
+          <input
+            type="number"
+            value={data.store.storeSize}
+            onChange={(e) =>
+              setData({ ...data, store: { ...data.store, storeSize: parseInt(e.target.value) } })
+            }
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+          />
+        </div>
       </div>
 
       <div className="flex gap-4 mt-8">
-        <button onClick={onBack} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300">Atrás</button>
-        <button onClick={onNext} className="flex-1 bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700">Continuar</button>
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700"
+        >
+          Continuar
+        </button>
       </div>
     </div>
   );
@@ -145,13 +258,59 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: RetailStepProps) {
       <p className="text-lg text-gray-600 mb-8">Configura políticas de dispositivos para staff.</p>
 
       <div className="space-y-6">
-        <div><label className="block text-sm font-medium text-gray-700 mb-2">Screen time durante trabajo (horas/día)</label><input type="number" value={data.staffPolicies.breakScreenTime} onChange={(e) => setData({ ...data, staffPolicies: { ...data.staffPolicies, breakScreenTime: parseInt(e.target.value) } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" /></div>
-        <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"><div><div className="font-semibold text-gray-900">Wellness Program Integration</div><div className="text-sm text-gray-600">Integración con programa wellbeing</div></div><button onClick={() => setData({ ...data, staffPolicies: { ...data.staffPolicies, wellnessProgram: !data.staffPolicies.wellnessProgram } })} className={`w-12 h-6 rounded-full transition-colors ${data.staffPolicies.wellnessProgram ? 'bg-orange-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.staffPolicies.wellnessProgram ? 'translate-x-6' : 'translate-x-1'}`} /></button></div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Screen time durante trabajo (horas/día)
+          </label>
+          <input
+            type="number"
+            value={data.staffPolicies.breakScreenTime}
+            onChange={(e) =>
+              setData({
+                ...data,
+                staffPolicies: { ...data.staffPolicies, breakScreenTime: parseInt(e.target.value) },
+              })
+            }
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+          />
+        </div>
+        <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+          <div>
+            <div className="font-semibold text-gray-900">Wellness Program Integration</div>
+            <div className="text-sm text-gray-600">Integración con programa wellbeing</div>
+          </div>
+          <button
+            onClick={() =>
+              setData({
+                ...data,
+                staffPolicies: {
+                  ...data.staffPolicies,
+                  wellnessProgram: !data.staffPolicies.wellnessProgram,
+                },
+              })
+            }
+            className={`w-12 h-6 rounded-full transition-colors ${data.staffPolicies.wellnessProgram ? 'bg-orange-600' : 'bg-gray-300'}`}
+          >
+            <div
+              className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.staffPolicies.wellnessProgram ? 'translate-x-6' : 'translate-x-1'}`}
+            />
+          </button>
+        </div>
       </div>
 
       <div className="flex gap-4 mt-8">
-        <button onClick={onBack} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300">Atrás</button>
-        <button onClick={onNext} className="flex-1 bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700">Continuar</button>
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700"
+        >
+          Continuar
+        </button>
       </div>
     </div>
   );
@@ -169,16 +328,45 @@ function EnergyTrackingStep({ data, setData, onNext, onBack }: RetailStepProps) 
           { key: 'meterIntegration', label: 'Meter Integration' },
           { key: 'baselineCalibration', label: 'Baseline Calibration' },
         ].map((feature) => (
-          <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+          <div
+            key={feature.key}
+            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+          >
             <div className="font-semibold text-gray-900">{feature.label}</div>
-            <button onClick={() => setData({ ...data, energyTracking: { ...data.energyTracking, [feature.key as keyof typeof data.energyTracking]: !data.energyTracking[feature.key as keyof typeof data.energyTracking] } })} className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'bg-orange-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'translate-x-6' : 'translate-x-1'}`} /></button>
+            <button
+              onClick={() =>
+                setData({
+                  ...data,
+                  energyTracking: {
+                    ...data.energyTracking,
+                    [feature.key as keyof typeof data.energyTracking]:
+                      !data.energyTracking[feature.key as keyof typeof data.energyTracking],
+                  },
+                })
+              }
+              className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'bg-orange-600' : 'bg-gray-300'}`}
+            >
+              <div
+                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'translate-x-6' : 'translate-x-1'}`}
+              />
+            </button>
           </div>
         ))}
       </div>
 
       <div className="flex gap-4 mt-8">
-        <button onClick={onBack} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300">Atrás</button>
-        <button onClick={onNext} className="flex-1 bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700">Continuar</button>
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700"
+        >
+          Continuar
+        </button>
       </div>
     </div>
   );
@@ -197,43 +385,95 @@ function FeaturesStep({ data, setData, onNext, onBack }: RetailStepProps) {
           { key: 'esgReporting', label: 'ESG Reporting' },
           { key: 'customerExperience', label: 'Customer Experience Optimization' },
         ].map((feature) => (
-          <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+          <div
+            key={feature.key}
+            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+          >
             <div className="font-semibold text-gray-900">{feature.label}</div>
-            <button onClick={() => setData({ ...data, features: { ...data.features, [feature.key as keyof typeof data.features]: !data.features[feature.key as keyof typeof data.features] } })} className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key as keyof typeof data.features] ? 'bg-orange-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.features[feature.key as keyof typeof data.features] ? 'translate-x-6' : 'translate-x-1'}`} /></button>
+            <button
+              onClick={() =>
+                setData({
+                  ...data,
+                  features: {
+                    ...data.features,
+                    [feature.key as keyof typeof data.features]:
+                      !data.features[feature.key as keyof typeof data.features],
+                  },
+                })
+              }
+              className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key as keyof typeof data.features] ? 'bg-orange-600' : 'bg-gray-300'}`}
+            >
+              <div
+                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.features[feature.key as keyof typeof data.features] ? 'translate-x-6' : 'translate-x-1'}`}
+              />
+            </button>
           </div>
         ))}
       </div>
 
       <div className="flex gap-4 mt-8">
-        <button onClick={onBack} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300">Atrás</button>
-        <button onClick={onNext} className="flex-1 bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700">Continuar</button>
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700"
+        >
+          Continuar
+        </button>
       </div>
     </div>
   );
 }
 
-function CompleteStep({ data, onComplete }: { data: RetailOnboardingData, onComplete: () => void }) {
+function CompleteStep({
+  data,
+  onComplete,
+}: {
+  data: RetailOnboardingData;
+  onComplete: () => void;
+}) {
   return (
     <div>
       <div className="text-center mb-8">
-        <div className="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4"><Check className="w-10 h-10 text-orange-600" /></div>
+        <div className="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Check className="w-10 h-10 text-orange-600" />
+        </div>
         <h1 className="text-3xl font-bold text-gray-900 mb-4">¡Configuración Retail Completada!</h1>
-        <p className="text-lg text-gray-600">Tu tienda está lista para mejorar productividad staff y eficiencia energética.</p>
+        <p className="text-lg text-gray-600">
+          Tu tienda está lista para mejorar productividad staff y eficiencia energética.
+        </p>
       </div>
 
       <div className="bg-gray-50 rounded-lg p-6 mb-8">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Resumen</h2>
         <div className="space-y-2 text-sm">
-          <div className="flex justify-between"><span className="text-gray-600">Tienda:</span><span className="text-gray-900 font-medium">{data.store.name}</span></div>
-          <div className="flex justify-between"><span className="text-gray-600">Staff:</span><span className="text-gray-900 font-medium">{data.store.staff}</span></div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Tienda:</span>
+            <span className="text-gray-900 font-medium">{data.store.name}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Staff:</span>
+            <span className="text-gray-900 font-medium">{data.store.staff}</span>
+          </div>
         </div>
       </div>
 
       <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-8">
-        <div className="text-sm text-orange-800"><strong>Pilot activado:</strong> 60 días gratis.</div>
+        <div className="text-sm text-orange-800">
+          <strong>Pilot activado:</strong> 60 días gratis.
+        </div>
       </div>
 
-      <button onClick={onComplete} className="w-full bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700">Ir al Dashboard Retail</button>
+      <button
+        onClick={onComplete}
+        className="w-full bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700"
+      >
+        Ir al Dashboard Retail
+      </button>
     </div>
   );
 }

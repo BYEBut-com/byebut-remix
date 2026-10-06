@@ -7,7 +7,10 @@ import { NextResponse } from 'next/server';
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const wallet = searchParams.get('wallet') || searchParams.get('address') || '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
+    const wallet =
+      searchParams.get('wallet') ||
+      searchParams.get('address') ||
+      '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
 
     const cnfts = [
       {
@@ -23,9 +26,9 @@ export async function GET(request: Request) {
         energySavedKWh: 339.1,
         hoursDisconnected: 210,
         dailyYieldUSD: 1.07,
-        dailyYieldBYE: 10.70,
+        dailyYieldBYE: 10.7,
         accruedYieldUSD: 8.56,
-        accruedYieldBYE: 85.60,
+        accruedYieldBYE: 85.6,
         imageUrl: '/assets/nft/genesis.png',
         network: 'Solana (330ms Slot)',
         compressionType: 'State Compressed cNFT (Metaplex Bubblegum)',
@@ -44,17 +47,17 @@ export async function GET(request: Request) {
         energySavedKWh: 162.3,
         hoursDisconnected: 95,
         dailyYieldUSD: 0.51,
-        dailyYieldBYE: 5.10,
+        dailyYieldBYE: 5.1,
         accruedYieldUSD: 3.57,
-        accruedYieldBYE: 35.70,
+        accruedYieldBYE: 35.7,
         imageUrl: '/assets/nft/premium.png',
         network: 'Solana (330ms Slot)',
         compressionType: 'State Compressed cNFT (Metaplex Bubblegum)',
         contractAddress: 'TreeBYEBUT111111111111111111111111111111111111',
-      }
+      },
     ];
 
-    const tokenBalanceBYE = 482.30;
+    const tokenBalanceBYE = 482.3;
     const tokenBalanceUSD = 48.23;
 
     return NextResponse.json({
@@ -66,13 +69,15 @@ export async function GET(request: Request) {
         tokenBYE: tokenBalanceBYE,
         tokenUSD: tokenBalanceUSD,
         solBalance: 1.45,
-        usdcBalance: 24.50,
+        usdcBalance: 24.5,
       },
       totalAccruedYieldUSD: cnfts.reduce((acc, m) => acc + m.accruedYieldUSD, 0),
       totalAccruedYieldBYE: cnfts.reduce((acc, m) => acc + m.accruedYieldBYE, 0),
     });
-
   } catch (error) {
-    return NextResponse.json({ success: false, error: 'Error cargando miners en Solana' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error cargando miners en Solana' },
+      { status: 500 }
+    );
   }
 }

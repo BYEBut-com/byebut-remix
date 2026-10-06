@@ -2,7 +2,7 @@
 
 /**
  * VideoComposer Component - Video editing with timeline
- * 
+ *
  * Features:
  * - Timeline-based editing (trim, split, merge)
  * - Basic transitions and effects
@@ -11,15 +11,7 @@
  */
 
 import React, { useState, useRef, useCallback } from 'react';
-import {
-  Trash2,
-  Copy,
-  ChevronUp,
-  ChevronDown,
-  Play,
-  Pause,
-  Download,
-} from 'lucide-react';
+import { Trash2, Copy, ChevronUp, ChevronDown, Play, Pause, Download } from 'lucide-react';
 
 interface VideoClip {
   id: string;
@@ -65,8 +57,8 @@ export const VideoComposer: React.FC<VideoComposerProps> = ({
         id: Date.now().toString(),
         name: file.name.replace(/\.[^.]*$/, ''),
         startTime: 0,
-        endTime: Math.min(file.size / 1024 / 1024 * 10, 60), // Rough estimate
-        duration: Math.min(file.size / 1024 / 1024 * 10, 60),
+        endTime: Math.min((file.size / 1024 / 1024) * 10, 60), // Rough estimate
+        duration: Math.min((file.size / 1024 / 1024) * 10, 60),
         transition: 'none',
         effects: [],
       };
@@ -78,7 +70,7 @@ export const VideoComposer: React.FC<VideoComposerProps> = ({
 
   // Delete clip
   const deleteClip = (clipId: string) => {
-    const newClips = clips.filter(c => c.id !== clipId);
+    const newClips = clips.filter((c) => c.id !== clipId);
     setClips(newClips);
     if (selectedClipId === clipId) {
       setSelectedClipId(null);
@@ -88,7 +80,7 @@ export const VideoComposer: React.FC<VideoComposerProps> = ({
 
   // Duplicate clip
   const duplicateClip = (clipId: string) => {
-    const original = clips.find(c => c.id === clipId);
+    const original = clips.find((c) => c.id === clipId);
     if (!original) return;
 
     const duplicate: VideoClip = {
@@ -103,7 +95,7 @@ export const VideoComposer: React.FC<VideoComposerProps> = ({
 
   // Move clip up/down in timeline
   const moveClip = (clipId: string, direction: 'up' | 'down') => {
-    const index = clips.findIndex(c => c.id === clipId);
+    const index = clips.findIndex((c) => c.id === clipId);
     if (index === -1) return;
 
     if (direction === 'up' && index > 0) {
@@ -122,7 +114,7 @@ export const VideoComposer: React.FC<VideoComposerProps> = ({
   // Trim clip
   const trimClip = (clipId: string, newStart: number, newEnd: number) => {
     setClips(
-      clips.map(clip =>
+      clips.map((clip) =>
         clip.id === clipId
           ? {
               ...clip,
@@ -136,25 +128,18 @@ export const VideoComposer: React.FC<VideoComposerProps> = ({
   };
 
   // Add transition to clip
-  const addTransition = (
-    clipId: string,
-    transition: 'none' | 'fade' | 'slide' | 'wipe'
-  ) => {
-    setClips(
-      clips.map(clip =>
-        clip.id === clipId ? { ...clip, transition } : clip
-      )
-    );
+  const addTransition = (clipId: string, transition: 'none' | 'fade' | 'slide' | 'wipe') => {
+    setClips(clips.map((clip) => (clip.id === clipId ? { ...clip, transition } : clip)));
   };
 
   // Add effect to clip
   const addEffect = (clipId: string, effect: string) => {
     setClips(
-      clips.map(clip => {
+      clips.map((clip) => {
         if (clip.id === clipId) {
           const effects = clip.effects || [];
           return effects.includes(effect)
-            ? { ...clip, effects: effects.filter(e => e !== effect) }
+            ? { ...clip, effects: effects.filter((e) => e !== effect) }
             : { ...clip, effects: [...effects, effect] };
         }
         return clip;
@@ -172,7 +157,7 @@ export const VideoComposer: React.FC<VideoComposerProps> = ({
     try {
       // Simulate export (in real app, would use FFmpeg or similar)
       const metadata = {
-        clips: clips.map(c => ({
+        clips: clips.map((c) => ({
           name: c.name,
           duration: c.duration,
           transition: c.transition,
@@ -209,8 +194,8 @@ export const VideoComposer: React.FC<VideoComposerProps> = ({
       return;
     }
 
-    const sourceIndex = clips.findIndex(c => c.id === draggedClipId);
-    const targetIndex = clips.findIndex(c => c.id === targetClipId);
+    const sourceIndex = clips.findIndex((c) => c.id === draggedClipId);
+    const targetIndex = clips.findIndex((c) => c.id === targetClipId);
 
     if (sourceIndex > -1 && targetIndex > -1) {
       const newClips = [...clips];
@@ -355,9 +340,7 @@ export const VideoComposer: React.FC<VideoComposerProps> = ({
                       min="0"
                       max={clip.endTime}
                       value={clip.startTime}
-                      onChange={(e) =>
-                        trimClip(clip.id, parseFloat(e.target.value), clip.endTime)
-                      }
+                      onChange={(e) => trimClip(clip.id, parseFloat(e.target.value), clip.endTime)}
                       className="w-20 px-2 py-1 border border-gray-300 rounded text-sm"
                       placeholder="Start"
                     />
@@ -383,11 +366,9 @@ export const VideoComposer: React.FC<VideoComposerProps> = ({
               {/* Transition Selector */}
               {selectedClipId === clip.id && (
                 <div className="mb-3 p-3 bg-gray-50 rounded border border-gray-200">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Transition
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Transition</label>
                   <div className="flex gap-2">
-                    {(['none', 'fade', 'slide', 'wipe'] as const).map(t => (
+                    {(['none', 'fade', 'slide', 'wipe'] as const).map((t) => (
                       <button
                         key={t}
                         onClick={() => addTransition(clip.id, t)}
@@ -407,11 +388,9 @@ export const VideoComposer: React.FC<VideoComposerProps> = ({
               {/* Effects */}
               {selectedClipId === clip.id && (
                 <div className="p-3 bg-gray-50 rounded border border-gray-200">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Effects
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Effects</label>
                   <div className="flex flex-wrap gap-2">
-                    {['grayscale', 'sepia', 'blur', 'brighten'].map(effect => (
+                    {['grayscale', 'sepia', 'blur', 'brighten'].map((effect) => (
                       <button
                         key={effect}
                         onClick={() => addEffect(clip.id, effect)}

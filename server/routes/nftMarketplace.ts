@@ -1,6 +1,6 @@
 /**
  * ByeBut Backend - Carbon NFT Marketplace Routes
- * 
+ *
  * Endpoints for managing Carbon Miners (NFTs), Marketplace listings,
  * Minting from CO2 credits, Claiming Yield, and Retiring/Offsetting.
  */
@@ -26,7 +26,7 @@ router.get(
   '/stats',
   asyncHandler(async (_req: Request, res: Response) => {
     const stats = await nftMarketplaceService.getMarketplaceStats();
-    
+
     res.status(200).json({
       success: true,
       stats,
@@ -90,7 +90,9 @@ router.post(
     const { co2Grams, hoursDisconnected, customName } = req.body;
 
     if (!co2Grams || co2Grams <= 0) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'co2Grams must be greater than 0' });
+      res
+        .status(400)
+        .json({ error: 'VALIDATION_ERROR', message: 'co2Grams must be greater than 0' });
       return;
     }
 
@@ -130,7 +132,7 @@ router.post(
 
     res.status(200).json({
       success: true,
-      claimedUSD: 14.50,
+      claimedUSD: 14.5,
       claimedCO2Kg: 2.9,
       txHash: `0x${Buffer.from(`tx-yield-${Date.now()}`).toString('hex')}`,
       message: 'Yield successfully claimed into your balance!',

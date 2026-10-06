@@ -7,14 +7,14 @@ const BACKEND_URL = getBackendBaseUrl();
 /**
  * GET /api/download/agent/windows
  * Serves Windows agent installer (.exe) to authenticated users
- * 
+ *
  * Flow:
  * 1. Verify user authentication
  * 2. Get latest version from env or default
  * 3. Construct CDN URL or fallback to local public folder
  * 4. Log download event for analytics
  * 5. Redirect to installer (NO proxying through Next.js)
- * 
+ *
  * Returns:
  * - 401: User not authenticated
  * - 302: Redirect to installer file
@@ -35,13 +35,13 @@ export async function GET(request: NextRequest) {
     let accessToken = authHeader?.replace('Bearer ', '');
 
     if (!accessToken && cookieHeader) {
-      const cookies = cookieHeader.split(';').map(c => c.trim());
+      const cookies = cookieHeader.split(';').map((c) => c.trim());
       // Revisar cookie byebut_session estándar o sb-*-auth-token de Supabase
-      const byebutCookie = cookies.find(c => c.startsWith('byebut_session='));
+      const byebutCookie = cookies.find((c) => c.startsWith('byebut_session='));
       if (byebutCookie) {
         accessToken = byebutCookie.split('=')[1];
       } else {
-        const authCookie = cookies.find(c => c.startsWith('sb-') && c.includes('-auth-token'));
+        const authCookie = cookies.find((c) => c.startsWith('sb-') && c.includes('-auth-token'));
         if (authCookie) {
           try {
             const cookieValue = authCookie.split('=')[1];
@@ -57,7 +57,9 @@ export async function GET(request: NextRequest) {
     if (accessToken && supabaseUrl && supabaseAnonKey) {
       try {
         const supabase = createClient(supabaseUrl, supabaseAnonKey);
-        const { data: { user } } = await supabase.auth.getUser(accessToken);
+        const {
+          data: { user },
+        } = await supabase.auth.getUser(accessToken);
         if (user) {
           userId = user.id;
           userEmail = user.email || null;
@@ -73,7 +75,7 @@ export async function GET(request: NextRequest) {
     const installerFilename = `ByeButAgent-v${latestVersion}.exe`;
 
     // 3. Log download event for analytics (fire and forget - don't block download)
-    logDownloadEvent(userId || 'anonymous', 'windows', latestVersion).catch(error => {
+    logDownloadEvent(userId || 'anonymous', 'windows', latestVersion).catch((error) => {
       console.warn('[Download] Failed to log analytics:', error);
     });
 
@@ -99,20 +101,20 @@ export async function GET(request: NextRequest) {
 
     const stat = fs.statSync(localInstallerPath);
     const nodeStream = fs.createReadStream(localInstallerPath);
-    
+
     // Transform Node Readable to Web ReadableStream for Next.js 14 App Router
     const webStream = new ReadableStream({
       start(controller) {
-        nodeStream.on('data', chunk => controller.enqueue(chunk));
+        nodeStream.on('data', (chunk) => controller.enqueue(chunk));
         nodeStream.on('end', () => controller.close());
-        nodeStream.on('error', err => controller.error(err));
-      }
+        nodeStream.on('error', (err) => controller.error(err));
+      },
     });
 
     console.log('[Download] Streaming binary to user directly:', {
       file: installerFilename,
       bytes: stat.size,
-      user: userId || 'anonymous'
+      user: userId || 'anonymous',
     });
 
     return new NextResponse(webStream, {
@@ -125,7 +127,6 @@ export async function GET(request: NextRequest) {
         'X-Content-Type-Options': 'nosniff',
       },
     });
-
   } catch (error) {
     console.error('[Download] Unexpected error:', error);
     return NextResponse.json(
@@ -142,11 +143,7 @@ export async function GET(request: NextRequest) {
  * Log download event to backend analytics endpoint
  * Fire-and-forget - does not block download
  */
-async function logDownloadEvent(
-  userId: string,
-  platform: string,
-  version: string
-): Promise<void> {
+async function logDownloadEvent(userId: string, platform: string, version: string): Promise<void> {
   try {
     await fetch(`${BACKEND_URL}/api/v1/analytics/track`, {
       method: 'POST',

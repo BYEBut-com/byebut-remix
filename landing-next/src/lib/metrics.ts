@@ -16,12 +16,32 @@ class MetricsRegistry {
   private counters: Map<string, MetricCounter> = new Map();
 
   constructor() {
-    this.register('byebut_leads_submissions_total', 'Total number of lead submission attempts', 'counter');
-    this.register('byebut_checkout_intents_total', 'Total checkout intent creation requests', 'counter');
-    this.register('byebut_enterprise_inquiries_total', 'Enterprise and school lead inquiries segmented by plan', 'counter');
-    this.register('lead_submission_success', 'Total number of successful lead submissions', 'counter');
+    this.register(
+      'byebut_leads_submissions_total',
+      'Total number of lead submission attempts',
+      'counter'
+    );
+    this.register(
+      'byebut_checkout_intents_total',
+      'Total checkout intent creation requests',
+      'counter'
+    );
+    this.register(
+      'byebut_enterprise_inquiries_total',
+      'Enterprise and school lead inquiries segmented by plan',
+      'counter'
+    );
+    this.register(
+      'lead_submission_success',
+      'Total number of successful lead submissions',
+      'counter'
+    );
     this.register('lead_submission_failure', 'Total number of failed lead submissions', 'counter');
-    this.register('checkout_intent_success', 'Total number of successful checkout intents', 'counter');
+    this.register(
+      'checkout_intent_success',
+      'Total number of successful checkout intents',
+      'counter'
+    );
     this.register('checkout_failure', 'Total number of failed checkout attempts', 'counter');
   }
 
@@ -37,9 +57,7 @@ class MetricsRegistry {
   private formatLabels(labels: Record<string, string>): string {
     const entries = Object.entries(labels);
     if (entries.length === 0) return '';
-    const formatted = entries
-      .map(([k, v]) => `${k}="${String(v).replace(/"/g, '\\"')}"`)
-      .join(',');
+    const formatted = entries.map(([k, v]) => `${k}="${String(v).replace(/"/g, '\\"')}"`).join(',');
     return `{${formatted}}`;
   }
 
@@ -107,7 +125,10 @@ export function incLeadFailure(): void {
 /**
  * Record checkout intent request outcome
  */
-export function recordCheckoutIntent(status: 'success' | 'failure', method: string = 'mercadopago'): void {
+export function recordCheckoutIntent(
+  status: 'success' | 'failure',
+  method: string = 'mercadopago'
+): void {
   metrics.inc('byebut_checkout_intents_total', {
     status,
     method,
@@ -143,4 +164,3 @@ export function recordEnterpriseInquiry(segment: string, plan: string): void {
 export function getPrometheusMetrics(): string {
   return metrics.toPrometheusFormat();
 }
-

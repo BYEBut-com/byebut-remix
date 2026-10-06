@@ -16,10 +16,10 @@ export function PredictionList({
   onBatchAdd,
   batchedIds = new Set(),
   selectedCategory = 'all',
-  sortBy = 'priority'
+  sortBy = 'priority',
 }: PredictionListProps) {
   const filteredAndSortedPredictions = predictions
-    .filter(p => selectedCategory === 'all' || p.category.toLowerCase() === selectedCategory)
+    .filter((p) => selectedCategory === 'all' || p.category.toLowerCase() === selectedCategory)
     .sort((a, b) => {
       switch (sortBy) {
         case 'priority':

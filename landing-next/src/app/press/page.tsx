@@ -1,5 +1,5 @@
-import { Header } from "@/components/sections/Header";
-import { FooterPremium } from "@/components/sections/FooterPremium";
+import { Header } from '@/components/sections/Header';
+import { FooterPremium } from '@/components/sections/FooterPremium';
 
 export const dynamic = 'force-static';
 
@@ -13,11 +13,14 @@ export default function PressPage() {
           <p className="text-slate-600 leading-relaxed mb-8">
             Recursos para medios de comunicación y periodistas interesados en ByeBut.
           </p>
-          
+
           <div className="prose prose-slate max-w-none">
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Sobre ByeBut</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              ByeBut es una plataforma de bienestar digital con arquitectura híbrida fundada en 2026 en Buenos Aires, Argentina. Nuestra misión es empoderar a familias e instituciones para crear relaciones digitales saludables mediante herramientas que respetan la privacidad y se adaptan a diferentes regulaciones.
+              ByeBut es una plataforma de bienestar digital con arquitectura híbrida fundada en 2026
+              en Buenos Aires, Argentina. Nuestra misión es empoderar a familias e instituciones
+              para crear relaciones digitales saludables mediante herramientas que respetan la
+              privacidad y se adaptan a diferentes regulaciones.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Datos Clave</h2>
@@ -42,7 +45,10 @@ export default function PressPage() {
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Diferenciadores</h2>
             <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
-              <li>Primera plataforma de bienestar digital con modo on-prem para instituciones en Latinoamérica</li>
+              <li>
+                Primera plataforma de bienestar digital con modo on-prem para instituciones en
+                Latinoamérica
+              </li>
               <li>Opción de deployment on-prem disponible para instituciones</li>
               <li>Cifrado en tránsito (TLS) y en reposo (AES-256)</li>
               <li>Desarrollado por padres para padres</li>
@@ -72,7 +78,10 @@ export default function PressPage() {
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Contacto de Prensa</h2>
             <p className="text-slate-600 leading-relaxed">
-              Para consultas de prensa, entrevistas o recursos mediáticos: <a href="mailto:press@byebut.com" className="text-blue-600 hover:underline">press@byebut.com</a>
+              Para consultas de prensa, entrevistas o recursos mediáticos:{' '}
+              <a href="mailto:press@byebut.com" className="text-blue-600 hover:underline">
+                press@byebut.com
+              </a>
             </p>
           </div>
         </div>

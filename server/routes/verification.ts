@@ -1,10 +1,10 @@
 /**
  * Verification Routes - Parental Consent Verification
- * 
+ *
  * Purpose:
  * - REST endpoints for verification code generation and validation
  * - GDPR Art. 8 compliance for parental consent
- * 
+ *
  * Requirements: P0 - GDPR Art. 8 compliance
  */
 
@@ -132,11 +132,7 @@ interface VerifyCodeRequest {
 
 router.post('/verify', async (req: Request, res: Response) => {
   try {
-    const {
-      email,
-      code,
-      purpose = 'parental_verification',
-    } = req.body as VerifyCodeRequest;
+    const { email, code, purpose = 'parental_verification' } = req.body as VerifyCodeRequest;
 
     // Validate inputs
     if (!email || !code) {

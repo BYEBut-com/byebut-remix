@@ -13,10 +13,10 @@ export async function GET(
 
     // Convertir periodo a formato esperado por Go Backend
     const periodMap: Record<string, string> = {
-      'week': 'weekly',
-      'month': 'monthly',
-      'quarter': 'quarterly',
-      'year': 'yearly'
+      week: 'weekly',
+      month: 'monthly',
+      quarter: 'quarterly',
+      year: 'yearly',
     };
 
     const periodType = periodMap[period] || 'monthly';
@@ -96,12 +96,8 @@ export async function GET(
       esg_compliance: false,
       certification_level: 'basic',
     });
-
   } catch (error) {
     console.error('Error in carbon organization API:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch carbon metrics' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to fetch carbon metrics' }, { status: 500 });
   }
 }

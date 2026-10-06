@@ -38,159 +38,177 @@ export function useOnboarding() {
   /**
    * Validar código de dispositivo con Rust Sidecar
    */
-  const validateDeviceCode = useCallback(async (code: string): Promise<{ valid: boolean; deviceType?: string }> => {
-    setIsLoading(true);
-    setError(null);
+  const validateDeviceCode = useCallback(
+    async (code: string): Promise<{ valid: boolean; deviceType?: string }> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${rustSidecarUrl}/api/devices/validate-code`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
-      });
+      try {
+        const response = await fetch(`${rustSidecarUrl}/api/devices/validate-code`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code }),
+        });
 
-      if (!response.ok) {
-        throw new Error('Failed to validate device code');
+        if (!response.ok) {
+          throw new Error('Failed to validate device code');
+        }
+
+        const data = await response.json();
+        return data;
+      } catch (err) {
+        // Fallback validación básica
+        const isValid = code.length >= 6 && /^[A-Z0-9]+$/.test(code);
+        setError('Rust Sidecar unavailable, using basic validation');
+        return { valid: isValid };
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data;
-    } catch (err) {
-      // Fallback validación básica
-      const isValid = code.length >= 6 && /^[A-Z0-9]+$/.test(code);
-      setError('Rust Sidecar unavailable, using basic validation');
-      return { valid: isValid };
-    } finally {
-      setIsLoading(false);
-    }
-  }, [rustSidecarUrl]);
+    },
+    [rustSidecarUrl]
+  );
 
   /**
    * Conectar dispositivo con Rust Sidecar
    */
-  const connectDevice = useCallback(async (code: string, userId: string): Promise<{ success: boolean; deviceId: string }> => {
-    setIsLoading(true);
-    setError(null);
+  const connectDevice = useCallback(
+    async (code: string, userId: string): Promise<{ success: boolean; deviceId: string }> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${rustSidecarUrl}/api/devices/connect`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, userId }),
-      });
+      try {
+        const response = await fetch(`${rustSidecarUrl}/api/devices/connect`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, userId }),
+        });
 
-      if (!response.ok) {
-        throw new Error('Failed to connect device');
+        if (!response.ok) {
+          throw new Error('Failed to connect device');
+        }
+
+        const data = await response.json();
+        return data;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Device connection failed');
+        throw err;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Device connection failed');
-      throw err;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [rustSidecarUrl]);
+    },
+    [rustSidecarUrl]
+  );
 
   /**
    * Guardar configuración de reglas con Rust Sidecar
    */
-  const saveRules = useCallback(async (rules: OnboardingData['basicRules'], userId: string): Promise<{ success: boolean }> => {
-    setIsLoading(true);
-    setError(null);
+  const saveRules = useCallback(
+    async (rules: OnboardingData['basicRules'], userId: string): Promise<{ success: boolean }> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${rustSidecarUrl}/api/rules/setup`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rules, userId }),
-      });
+      try {
+        const response = await fetch(`${rustSidecarUrl}/api/rules/setup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rules, userId }),
+        });
 
-      if (!response.ok) {
-        throw new Error('Failed to save rules');
+        if (!response.ok) {
+          throw new Error('Failed to save rules');
+        }
+
+        return await response.json();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to save rules');
+        throw err;
+      } finally {
+        setIsLoading(false);
       }
-
-      return await response.json();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save rules');
-      throw err;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [rustSidecarUrl]);
+    },
+    [rustSidecarUrl]
+  );
 
   /**
    * Guardar perfil de hijo con Rust Sidecar
    */
-  const saveChildProfile = useCallback(async (profile: OnboardingData['childProfile'], userId: string): Promise<{ success: boolean; childId: string }> => {
-    setIsLoading(true);
-    setError(null);
+  const saveChildProfile = useCallback(
+    async (
+      profile: OnboardingData['childProfile'],
+      userId: string
+    ): Promise<{ success: boolean; childId: string }> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${rustSidecarUrl}/api/users/child-profile`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ profile, userId }),
-      });
+      try {
+        const response = await fetch(`${rustSidecarUrl}/api/users/child-profile`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ profile, userId }),
+        });
 
-      if (!response.ok) {
-        throw new Error('Failed to save child profile');
+        if (!response.ok) {
+          throw new Error('Failed to save child profile');
+        }
+
+        return await response.json();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to save child profile');
+        throw err;
+      } finally {
+        setIsLoading(false);
       }
-
-      return await response.json();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save child profile');
-      throw err;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [rustSidecarUrl]);
+    },
+    [rustSidecarUrl]
+  );
 
   /**
    * Completar onboarding con Rust Sidecar
    */
-  const completeOnboarding = useCallback(async (data: OnboardingData, userId: string): Promise<{ success: boolean }> => {
-    setIsLoading(true);
-    setError(null);
+  const completeOnboarding = useCallback(
+    async (data: OnboardingData, userId: string): Promise<{ success: boolean }> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${rustSidecarUrl}/api/onboarding/complete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data, userId }),
-      });
+      try {
+        const response = await fetch(`${rustSidecarUrl}/api/onboarding/complete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data, userId }),
+        });
 
-      if (!response.ok) {
-        throw new Error('Failed to complete onboarding');
+        if (!response.ok) {
+          throw new Error('Failed to complete onboarding');
+        }
+
+        const result = await response.json();
+
+        // Update progress
+        setProgress((prev) => ({
+          ...prev,
+          completedSteps: [...prev.completedSteps, prev.currentStep],
+          currentStep: prev.currentStep + 1,
+          estimatedTimeRemaining: Math.max(0, prev.estimatedTimeRemaining - 30),
+        }));
+
+        return result;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to complete onboarding');
+        throw err;
+      } finally {
+        setIsLoading(false);
       }
-
-      const result = await response.json();
-      
-      // Update progress
-      setProgress(prev => ({
-        ...prev,
-        completedSteps: [...prev.completedSteps, prev.currentStep],
-        currentStep: prev.currentStep + 1,
-        estimatedTimeRemaining: Math.max(0, prev.estimatedTimeRemaining - 30),
-      }));
-
-      return result;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to complete onboarding');
-      throw err;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [rustSidecarUrl]);
+    },
+    [rustSidecarUrl]
+  );
 
   const updateProgress = useCallback((step: number, completed: boolean) => {
-    setProgress(prev => ({
+    setProgress((prev) => ({
       ...prev,
       currentStep: step,
-      completedSteps: completed 
+      completedSteps: completed
         ? [...prev.completedSteps, step]
-        : prev.completedSteps.filter(s => s !== step),
+        : prev.completedSteps.filter((s) => s !== step),
       estimatedTimeRemaining: Math.max(0, prev.estimatedTimeRemaining - (completed ? 30 : -30)),
     }));
   }, []);

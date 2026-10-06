@@ -10,11 +10,11 @@ interface FeatureFlags {
   simulatorDemoEnabled: boolean;
   simulatorFullAuthRequired: boolean;
   simulatorDemoFeatureCount: number;
-  
+
   // Onboarding Features
   onboardingGuidedEnabled: boolean;
   onboardingSkipEnabled: boolean;
-  
+
   // Conversion Features
   upgradeCTAEnabled: boolean;
   demoToAuthRedirect: boolean;
@@ -33,24 +33,22 @@ const DEFAULT_FLAGS: FeatureFlags = {
 /**
  * Get feature flag value from environment or default
  */
-export function getFeatureFlag<K extends keyof FeatureFlags>(
-  flag: K
-): FeatureFlags[K] {
+export function getFeatureFlag<K extends keyof FeatureFlags>(flag: K): FeatureFlags[K] {
   const envKey = `NEXT_PUBLIC_${flag.toUpperCase()}` as keyof NodeJS.ProcessEnv;
   const envValue = process.env[envKey];
-  
+
   if (envValue !== undefined) {
     // Handle boolean flags
     if (typeof DEFAULT_FLAGS[flag] === 'boolean') {
       return (envValue === 'true') as FeatureFlags[K];
     }
-    
+
     // Handle number flags
     if (typeof DEFAULT_FLAGS[flag] === 'number') {
-      return (parseInt(envValue, 10) as unknown) as FeatureFlags[K];
+      return parseInt(envValue, 10) as unknown as FeatureFlags[K];
     }
   }
-  
+
   return DEFAULT_FLAGS[flag];
 }
 

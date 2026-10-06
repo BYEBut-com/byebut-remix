@@ -1,9 +1,9 @@
 /**
  * ByeBut Backend - Insurance Routes
- * 
+ *
  * Endpoints de seguros de bienestar:
  *  - POST /api/v1/insurance/wellness-score → registrar wellness score para cálculo de prima
- * 
+ *
  * Spec: .kiro/specs/monetization-revenue-streams/tasks.md §21.1
  */
 
@@ -65,7 +65,7 @@ router.use(extractJWT(), authenticateUser());
  * Registra el wellness score de un usuario y calcula el descuento de prima de seguro.
  * El wellness score se calcula basándose en métricas de tiempo de pantalla, carbono ahorrado,
  * y métricas de bienestar (calidad de sueño, actividad física, bienestar digital).
- * 
+ *
  * Body requerido:
  * {
  *   "screen_time_hours": 4.5,
@@ -76,14 +76,14 @@ router.use(extractJWT(), authenticateUser());
  *     "digital_wellness": 0.9
  *   }
  * }
- * 
+ *
  * Respuesta (200):
  * {
  *   "wellness_score": 0.85,
  *   "premium_discount_percentage": 25.0,
  *   "recorded_at": "2026-09-04T12:00:00Z"
  * }
- * 
+ *
  * Errores:
  * - 400: Body inválido
  * - 401: Sin JWT válido

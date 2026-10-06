@@ -1,22 +1,23 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  Calculator, 
-  Cpu, 
-  Binary, 
-  Calendar, 
-  LineChart, 
-  ArrowRightLeft, 
-  Zap, 
-  RotateCcw, 
-  Check, 
+import {
+  Calculator,
+  Cpu,
+  Binary,
+  Calendar,
+  LineChart,
+  ArrowRightLeft,
+  Zap,
+  RotateCcw,
+  Check,
   AlertCircle,
   Clock,
-  Sparkles
+  Sparkles,
 } from 'lucide-react';
 
-type Mode = 'standard' | 'scientific' | 'programmer' | 'date' | 'graphing' | 'converter' | 'telemetry';
+type Mode =
+  'standard' | 'scientific' | 'programmer' | 'date' | 'graphing' | 'converter' | 'telemetry';
 
 const CONVERTER_TYPES = [
   { id: 'length', label: 'Longitud', units: ['m', 'km', 'cm', 'mm', 'mi', 'yd', 'ft', 'in'] },
@@ -45,7 +46,7 @@ export function ScientificCalculatorWidget() {
   const [history, setHistory] = useState<Array<{ expr: string; res: string; mode: string }>>([
     { expr: '2 * sin(30) + sqrt(16)', res: '5', mode: 'scientific' },
     { expr: '0xFF & 0x0F', res: '15', mode: 'programmer' },
-    { expr: '100 * (1 - 0.15)', res: '85', mode: 'standard' }
+    { expr: '100 * (1 - 0.15)', res: '85', mode: 'standard' },
   ]);
 
   // Converter State
@@ -94,7 +95,7 @@ export function ScientificCalculatorWidget() {
         const data = await res.json();
         const resVal = data.result?.formatted_result ?? String(data.result?.result ?? data.result);
         setResult(resVal);
-        setHistory(prev => [{ expr: expression, res: resVal, mode }, ...prev.slice(0, 9)]);
+        setHistory((prev) => [{ expr: expression, res: resVal, mode }, ...prev.slice(0, 9)]);
       } else {
         const errData = await res.json().catch(() => ({ error: 'Error de cálculo' }));
         setError(errData.error || 'Error al calcular en Rust Sidecar');
@@ -174,7 +175,7 @@ export function ScientificCalculatorWidget() {
   }, [mode, convert, fetchTelemetry]);
 
   const insertSymbol = (sym: string) => {
-    setExpression(prev => prev + sym);
+    setExpression((prev) => prev + sym);
   };
 
   return (
@@ -192,7 +193,9 @@ export function ScientificCalculatorWidget() {
                 RUST-NATIVE
               </span>
             </h3>
-            <p className="text-[10px] text-slate-400">Herramienta interna del Autonomous Agent · Sub-milisegundo</p>
+            <p className="text-[10px] text-slate-400">
+              Herramienta interna del Autonomous Agent · Sub-milisegundo
+            </p>
           </div>
         </div>
 
@@ -267,7 +270,7 @@ export function ScientificCalculatorWidget() {
               {mode === 'scientific' && (
                 <button
                   type="button"
-                  onClick={() => setAngleMode(a => a === 'degrees' ? 'radians' : 'degrees')}
+                  onClick={() => setAngleMode((a) => (a === 'degrees' ? 'radians' : 'degrees'))}
                   className="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-indigo-300 border border-indigo-500/30 hover:border-indigo-500"
                 >
                   {angleMode.toUpperCase()}
@@ -281,7 +284,9 @@ export function ScientificCalculatorWidget() {
               type="text"
               value={expression}
               onChange={(e) => setExpression(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') void calculate(); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void calculate();
+              }}
               placeholder="Ingresá expresión..."
               className="bg-transparent text-slate-300 font-mono text-sm tracking-wide focus:outline-none w-full my-1"
             />
@@ -304,28 +309,48 @@ export function ScientificCalculatorWidget() {
           {/* Quick Action Button Grid */}
           {mode === 'scientific' && (
             <div className="grid grid-cols-5 gap-1.5 text-xs font-mono">
-              {['sin(', 'cos(', 'tan(', 'log(', 'ln('].map(fn => (
-                <button key={fn} onClick={() => insertSymbol(fn)} className="p-2 bg-slate-800/80 hover:bg-slate-700/80 rounded-lg text-indigo-300 border border-white/5 transition-all">
+              {['sin(', 'cos(', 'tan(', 'log(', 'ln('].map((fn) => (
+                <button
+                  key={fn}
+                  onClick={() => insertSymbol(fn)}
+                  className="p-2 bg-slate-800/80 hover:bg-slate-700/80 rounded-lg text-indigo-300 border border-white/5 transition-all"
+                >
                   {fn.replace('(', '')}
                 </button>
               ))}
-              {['sqrt(', 'cbrt(', '^', '!', 'pi'].map(fn => (
-                <button key={fn} onClick={() => insertSymbol(fn === 'pi' ? 'pi' : fn)} className="p-2 bg-slate-800/80 hover:bg-slate-700/80 rounded-lg text-indigo-300 border border-white/5 transition-all">
+              {['sqrt(', 'cbrt(', '^', '!', 'pi'].map((fn) => (
+                <button
+                  key={fn}
+                  onClick={() => insertSymbol(fn === 'pi' ? 'pi' : fn)}
+                  className="p-2 bg-slate-800/80 hover:bg-slate-700/80 rounded-lg text-indigo-300 border border-white/5 transition-all"
+                >
                   {fn}
                 </button>
               ))}
-              {['(', ')', '*', '/', '%'].map(fn => (
-                <button key={fn} onClick={() => insertSymbol(fn)} className="p-2 bg-slate-800/50 hover:bg-slate-700/80 rounded-lg text-slate-300 border border-white/5 transition-all">
+              {['(', ')', '*', '/', '%'].map((fn) => (
+                <button
+                  key={fn}
+                  onClick={() => insertSymbol(fn)}
+                  className="p-2 bg-slate-800/50 hover:bg-slate-700/80 rounded-lg text-slate-300 border border-white/5 transition-all"
+                >
                   {fn}
                 </button>
               ))}
-              {['7', '8', '9', '+', '-'].map(fn => (
-                <button key={fn} onClick={() => insertSymbol(fn)} className="p-2 bg-slate-800/30 hover:bg-slate-700/80 rounded-lg text-slate-200 border border-white/5 transition-all">
+              {['7', '8', '9', '+', '-'].map((fn) => (
+                <button
+                  key={fn}
+                  onClick={() => insertSymbol(fn)}
+                  className="p-2 bg-slate-800/30 hover:bg-slate-700/80 rounded-lg text-slate-200 border border-white/5 transition-all"
+                >
                   {fn}
                 </button>
               ))}
-              {['4', '5', '6', 'e', '.'].map(fn => (
-                <button key={fn} onClick={() => insertSymbol(fn)} className="p-2 bg-slate-800/30 hover:bg-slate-700/80 rounded-lg text-slate-200 border border-white/5 transition-all">
+              {['4', '5', '6', 'e', '.'].map((fn) => (
+                <button
+                  key={fn}
+                  onClick={() => insertSymbol(fn)}
+                  className="p-2 bg-slate-800/30 hover:bg-slate-700/80 rounded-lg text-slate-200 border border-white/5 transition-all"
+                >
                   {fn}
                 </button>
               ))}
@@ -334,18 +359,40 @@ export function ScientificCalculatorWidget() {
 
           {mode === 'programmer' && (
             <div className="grid grid-cols-4 gap-1.5 text-xs font-mono">
-              {['0x', '0b', '0o', 'AND &'].map(fn => (
-                <button key={fn} onClick={() => insertSymbol(fn.includes('&') ? ' & ' : fn)} className="p-2 bg-slate-800/80 hover:bg-slate-700 rounded-lg text-amber-300 border border-white/5">
+              {['0x', '0b', '0o', 'AND &'].map((fn) => (
+                <button
+                  key={fn}
+                  onClick={() => insertSymbol(fn.includes('&') ? ' & ' : fn)}
+                  className="p-2 bg-slate-800/80 hover:bg-slate-700 rounded-lg text-amber-300 border border-white/5"
+                >
                   {fn}
                 </button>
               ))}
-              {['OR |', 'XOR ^', 'NOT ~', '<<'].map(fn => (
-                <button key={fn} onClick={() => insertSymbol(fn.includes('|') ? ' | ' : fn.includes('^') ? ' ^ ' : fn.includes('~') ? '~' : ' << ')} className="p-2 bg-slate-800/80 hover:bg-slate-700 rounded-lg text-amber-300 border border-white/5">
+              {['OR |', 'XOR ^', 'NOT ~', '<<'].map((fn) => (
+                <button
+                  key={fn}
+                  onClick={() =>
+                    insertSymbol(
+                      fn.includes('|')
+                        ? ' | '
+                        : fn.includes('^')
+                          ? ' ^ '
+                          : fn.includes('~')
+                            ? '~'
+                            : ' << '
+                    )
+                  }
+                  className="p-2 bg-slate-800/80 hover:bg-slate-700 rounded-lg text-amber-300 border border-white/5"
+                >
                   {fn}
                 </button>
               ))}
-              {['>>', '+', '-', '*'].map(fn => (
-                <button key={fn} onClick={() => insertSymbol(fn === '>>' ? ' >> ' : fn)} className="p-2 bg-slate-800/50 hover:bg-slate-700 rounded-lg text-slate-200 border border-white/5">
+              {['>>', '+', '-', '*'].map((fn) => (
+                <button
+                  key={fn}
+                  onClick={() => insertSymbol(fn === '>>' ? ' >> ' : fn)}
+                  className="p-2 bg-slate-800/50 hover:bg-slate-700 rounded-lg text-slate-200 border border-white/5"
+                >
                   {fn}
                 </button>
               ))}
@@ -359,12 +406,20 @@ export function ScientificCalculatorWidget() {
               disabled={loading}
               className="flex-1 py-2 px-4 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-semibold text-xs rounded-xl shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
             >
-              {loading ? <Clock className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              {loading ? (
+                <Clock className="w-4 h-4 animate-spin" />
+              ) : (
+                <Sparkles className="w-4 h-4" />
+              )}
               <span>Ejecutar en Rust</span>
             </button>
             <button
               type="button"
-              onClick={() => { setExpression(''); setResult('0'); setError(null); }}
+              onClick={() => {
+                setExpression('');
+                setResult('0');
+                setError(null);
+              }}
               className="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-xl text-xs transition-all"
             >
               <RotateCcw className="w-4 h-4" />
@@ -378,19 +433,24 @@ export function ScientificCalculatorWidget() {
         <div className="space-y-3">
           <div className="p-3 bg-[#161B22] rounded-xl border border-white/10 space-y-3">
             <div>
-              <label className="text-[11px] text-slate-400 block mb-1">Dimensión Física (13 convertidores)</label>
+              <label className="text-[11px] text-slate-400 block mb-1">
+                Dimensión Física (13 convertidores)
+              </label>
               <select
                 value={selectedConverter.id}
                 onChange={(e) => {
-                  const found = CONVERTER_TYPES.find(c => c.id === e.target.value) || CONVERTER_TYPES[0];
+                  const found =
+                    CONVERTER_TYPES.find((c) => c.id === e.target.value) || CONVERTER_TYPES[0];
                   setSelectedConverter(found);
                   setFromUnit(found.units[0]);
                   setToUnit(found.units[1] || found.units[0]);
                 }}
                 className="w-full bg-slate-900 border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none"
               >
-                {CONVERTER_TYPES.map(c => (
-                  <option key={c.id} value={c.id}>{c.label}</option>
+                {CONVERTER_TYPES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
                 ))}
               </select>
             </div>
@@ -412,8 +472,10 @@ export function ScientificCalculatorWidget() {
                   onChange={(e) => setFromUnit(e.target.value)}
                   className="w-full bg-slate-900 border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none"
                 >
-                  {selectedConverter.units.map(u => (
-                    <option key={u} value={u}>{u.toUpperCase()}</option>
+                  {selectedConverter.units.map((u) => (
+                    <option key={u} value={u}>
+                      {u.toUpperCase()}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -440,8 +502,10 @@ export function ScientificCalculatorWidget() {
                 onChange={(e) => setToUnit(e.target.value)}
                 className="w-full bg-slate-900 border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none"
               >
-                {selectedConverter.units.map(u => (
-                  <option key={u} value={u}>{u.toUpperCase()}</option>
+                {selectedConverter.units.map((u) => (
+                  <option key={u} value={u}>
+                    {u.toUpperCase()}
+                  </option>
                 ))}
               </select>
             </div>
@@ -522,7 +586,10 @@ export function ScientificCalculatorWidget() {
           {history.map((h, i) => (
             <div
               key={i}
-              onClick={() => { setExpression(h.expr); setResult(h.res); }}
+              onClick={() => {
+                setExpression(h.expr);
+                setResult(h.res);
+              }}
               className="p-1.5 rounded-lg bg-slate-900/40 hover:bg-slate-800/60 border border-white/5 flex items-center justify-between text-[11px] font-mono cursor-pointer transition-colors"
             >
               <span className="truncate max-w-[150px] text-slate-400">{h.expr}</span>

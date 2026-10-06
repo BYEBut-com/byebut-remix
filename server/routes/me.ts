@@ -43,40 +43,27 @@ router.get('/export', async (req: Request, res: Response) => {
     logger.info('[Me] Export requested', { userId });
 
     // Fetch all user data in parallel
-    const [
-      profileResult,
-      devicesResult,
-      subscriptionsResult,
-      consentsResult,
-      auditLogResult,
-    ] = await Promise.all([
-      supabaseAdmin
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .single(),
-      supabaseAdmin
-        .from('devices_unified')
-        .select('*')
-        .eq('owner_id', userId)
-        .order('created_at', { ascending: false }),
-      supabaseAdmin
-        .from('subscriptions')
-        .select('*')
-        .eq('user_id', userId)
-        .maybeSingle(),
-      supabaseAdmin
-        .from('user_consents')
-        .select('*')
-        .eq('user_id', userId)
-        .order('accepted_at', { ascending: false }),
-      supabaseAdmin
-        .from('audit_log')
-        .select('*')
-        .eq('user_id', userId)
-        .order('event_timestamp', { ascending: false })
-        .limit(500), // Limit to last 500 entries for performance
-    ]);
+    const [profileResult, devicesResult, subscriptionsResult, consentsResult, auditLogResult] =
+      await Promise.all([
+        supabaseAdmin.from('profiles').select('*').eq('id', userId).single(),
+        supabaseAdmin
+          .from('devices_unified')
+          .select('*')
+          .eq('owner_id', userId)
+          .order('created_at', { ascending: false }),
+        supabaseAdmin.from('subscriptions').select('*').eq('user_id', userId).maybeSingle(),
+        supabaseAdmin
+          .from('user_consents')
+          .select('*')
+          .eq('user_id', userId)
+          .order('accepted_at', { ascending: false }),
+        supabaseAdmin
+          .from('audit_log')
+          .select('*')
+          .eq('user_id', userId)
+          .order('event_timestamp', { ascending: false })
+          .limit(500), // Limit to last 500 entries for performance
+      ]);
 
     // Build export payload
     const exportData = {
@@ -88,17 +75,19 @@ router.get('/export', async (req: Request, res: Response) => {
         generated_by: 'ByeBut Backend',
         data_retention_policy: 'https://byebut.app/legal/data-retention',
       },
-      profile: profileResult.data ? {
-        id: profileResult.data.id,
-        email: profileResult.data.email,
-        display_name: profileResult.data.display_name,
-        timezone: profileResult.data.timezone,
-        language: profileResult.data.language,
-        created_at: profileResult.data.created_at,
-        last_login_at: profileResult.data.last_login_at,
-        is_active: profileResult.data.is_active,
-      } : null,
-      devices: (devicesResult.data || []).map(d => ({
+      profile: profileResult.data
+        ? {
+            id: profileResult.data.id,
+            email: profileResult.data.email,
+            display_name: profileResult.data.display_name,
+            timezone: profileResult.data.timezone,
+            language: profileResult.data.language,
+            created_at: profileResult.data.created_at,
+            last_login_at: profileResult.data.last_login_at,
+            is_active: profileResult.data.is_active,
+          }
+        : null,
+      devices: (devicesResult.data || []).map((d) => ({
         id: d.id,
         device_id: d.device_id,
         device_name: d.device_name,
@@ -107,15 +96,17 @@ router.get('/export', async (req: Request, res: Response) => {
         registered_at: d.registered_at,
         last_seen_at: d.last_seen_at,
       })),
-      subscription: subscriptionsResult.data ? {
-        plan_type: subscriptionsResult.data.plan_type,
-        status: subscriptionsResult.data.status,
-        started_at: subscriptionsResult.data.started_at,
-        trial_ends_at: subscriptionsResult.data.trial_ends_at,
-        current_period_ends_at: subscriptionsResult.data.current_period_ends_at,
-        max_devices: subscriptionsResult.data.max_devices,
-      } : null,
-      consents: (consentsResult.data || []).map(c => ({
+      subscription: subscriptionsResult.data
+        ? {
+            plan_type: subscriptionsResult.data.plan_type,
+            status: subscriptionsResult.data.status,
+            started_at: subscriptionsResult.data.started_at,
+            trial_ends_at: subscriptionsResult.data.trial_ends_at,
+            current_period_ends_at: subscriptionsResult.data.current_period_ends_at,
+            max_devices: subscriptionsResult.data.max_devices,
+          }
+        : null,
+      consents: (consentsResult.data || []).map((c) => ({
         id: c.id,
         consent_type: c.consent_type,
         document_version: c.document_version,
@@ -123,7 +114,7 @@ router.get('/export', async (req: Request, res: Response) => {
         is_active: c.is_active,
         revoked_at: c.revoked_at,
       })),
-      audit_log: (auditLogResult.data || []).map(a => ({
+      audit_log: (auditLogResult.data || []).map((a) => ({
         event_type: a.event_type,
         event_timestamp: a.event_timestamp,
         success: a.success,
@@ -143,7 +134,7 @@ router.get('/export', async (req: Request, res: Response) => {
           'App usage logs',
           'Messages or communications',
           'Location data',
-          'Content from minors\' devices',
+          "Content from minors' devices",
         ],
         more_info: 'https://byebut.app/legal/privacy',
       },
@@ -166,12 +157,17 @@ router.get('/export', async (req: Request, res: Response) => {
 
     // Set headers for file download
     res.setHeader('Content-Type', 'application/json');
-    res.setHeader('Content-Disposition', `attachment; filename="byebut-export-${userId.slice(0, 8)}-${new Date().toISOString().split('T')[0]}.json"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="byebut-export-${userId.slice(0, 8)}-${new Date().toISOString().split('T')[0]}.json"`
+    );
 
     res.status(200).json(exportData);
   } catch (error) {
     logger.error('[Me] Export error', error);
-    res.status(500).json({ error: 'EXPORT_FAILED', message: 'Failed to export data. Please try again.' });
+    res
+      .status(500)
+      .json({ error: 'EXPORT_FAILED', message: 'Failed to export data. Please try again.' });
   }
 });
 
@@ -268,7 +264,9 @@ router.post('/request-deletion', async (req: Request, res: Response) => {
     });
   } catch (error) {
     logger.error('[Me] Deletion request error', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to process deletion request' });
+    res
+      .status(500)
+      .json({ error: 'INTERNAL_ERROR', message: 'Failed to process deletion request' });
   }
 });
 
@@ -311,7 +309,13 @@ router.get('/deletion-status', async (req: Request, res: Response) => {
         effectiveDeletionAt: data.effective_deletion_at,
         processedAt: data.processed_at,
         daysRemaining: data.effective_deletion_at
-          ? Math.max(0, Math.ceil((new Date(data.effective_deletion_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+          ? Math.max(
+              0,
+              Math.ceil(
+                (new Date(data.effective_deletion_at).getTime() - Date.now()) /
+                  (1000 * 60 * 60 * 24)
+              )
+            )
           : null,
       },
     });
@@ -514,12 +518,17 @@ router.post('/change-password', async (req: Request, res: Response) => {
     const { currentPassword, newPassword } = req.body;
 
     if (!currentPassword || !newPassword) {
-      res.status(400).json({ error: 'MISSING_FIELDS', message: 'Current password and new password are required' });
+      res.status(400).json({
+        error: 'MISSING_FIELDS',
+        message: 'Current password and new password are required',
+      });
       return;
     }
 
     if (newPassword.length < 8) {
-      res.status(400).json({ error: 'WEAK_PASSWORD', message: 'New password must be at least 8 characters' });
+      res
+        .status(400)
+        .json({ error: 'WEAK_PASSWORD', message: 'New password must be at least 8 characters' });
       return;
     }
 
@@ -580,7 +589,9 @@ router.post('/verify-phone', async (req: Request, res: Response) => {
     const { phoneNumber, code } = req.body;
 
     if (!phoneNumber || !code) {
-      res.status(400).json({ error: 'MISSING_FIELDS', message: 'Phone number and code are required' });
+      res
+        .status(400)
+        .json({ error: 'MISSING_FIELDS', message: 'Phone number and code are required' });
       return;
     }
 
@@ -635,4 +646,3 @@ router.post('/verify-phone', async (req: Request, res: Response) => {
 });
 
 export default router;
-

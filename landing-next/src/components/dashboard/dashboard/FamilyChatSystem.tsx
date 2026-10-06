@@ -1,6 +1,6 @@
 /**
  * FamilyChatSystem for Real-time Family Messaging
- * 
+ *
  * Real-time messaging system:
  * - One-to-one and group conversations
  * - Message types: text, image, voice, location, reactions
@@ -10,7 +10,19 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
-import { MessageSquare, Send, Smile, Paperclip, Mic, MoreVertical, Users, Phone, Video, Search, Bell } from 'lucide-react';
+import {
+  MessageSquare,
+  Send,
+  Smile,
+  Paperclip,
+  Mic,
+  MoreVertical,
+  Users,
+  Phone,
+  Video,
+  Search,
+  Bell,
+} from 'lucide-react';
 import { VirtualList } from '../../ui/VirtualList';
 
 interface FamilyMessage {
@@ -39,7 +51,13 @@ interface FamilyConversation {
   unread_count: number;
 }
 
-export default function FamilyChatSystem({ familyId, userId }: { familyId?: string; userId?: string }) {
+export default function FamilyChatSystem({
+  familyId,
+  userId,
+}: {
+  familyId?: string;
+  userId?: string;
+}) {
   const [conversations, setConversations] = useState<FamilyConversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<FamilyConversation | null>(null);
   const [messages, setMessages] = useState<FamilyMessage[]>([]);
@@ -74,7 +92,7 @@ export default function FamilyChatSystem({ familyId, userId }: { familyId?: stri
         last_message_at: new Date().toISOString(),
         last_message_preview: '¿Cuándo cenan?',
         is_pinned: true,
-        unread_count: 2
+        unread_count: 2,
       },
       {
         id: 'conv-2',
@@ -85,8 +103,8 @@ export default function FamilyChatSystem({ familyId, userId }: { familyId?: stri
         last_message_at: new Date(Date.now() - 3600000).toISOString(),
         last_message_preview: 'Papá, ¿puedo jugar más 30 min?',
         is_pinned: false,
-        unread_count: 1
-      }
+        unread_count: 1,
+      },
     ]);
   };
 
@@ -102,7 +120,7 @@ export default function FamilyChatSystem({ familyId, userId }: { familyId?: stri
         attachments: [],
         is_edited: false,
         read_by: {},
-        created_at: new Date(Date.now() - 7200000).toISOString()
+        created_at: new Date(Date.now() - 7200000).toISOString(),
       },
       {
         id: 'msg-2',
@@ -113,7 +131,7 @@ export default function FamilyChatSystem({ familyId, userId }: { familyId?: stri
         attachments: [],
         is_edited: false,
         read_by: {},
-        created_at: new Date(Date.now() - 3600000).toISOString()
+        created_at: new Date(Date.now() - 3600000).toISOString(),
       },
       {
         id: 'msg-3',
@@ -124,8 +142,8 @@ export default function FamilyChatSystem({ familyId, userId }: { familyId?: stri
         attachments: [],
         is_edited: false,
         read_by: {},
-        created_at: new Date(Date.now() - 1800000).toISOString()
-      }
+        created_at: new Date(Date.now() - 1800000).toISOString(),
+      },
     ]);
   };
 
@@ -145,7 +163,7 @@ export default function FamilyChatSystem({ familyId, userId }: { familyId?: stri
       attachments: [],
       is_edited: false,
       read_by: {},
-      created_at: new Date().toISOString()
+      created_at: new Date().toISOString(),
     };
 
     setMessages([...messages, message]);
@@ -154,7 +172,10 @@ export default function FamilyChatSystem({ familyId, userId }: { familyId?: stri
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden flex" style={{ height: '600px' }}>
+    <div
+      className="bg-white rounded-2xl border border-gray-200 overflow-hidden flex"
+      style={{ height: '600px' }}
+    >
       {/* Conversations Sidebar */}
       <div className="w-80 border-r border-gray-200 flex flex-col">
         <div className="p-4 border-b border-gray-200">
@@ -204,9 +225,13 @@ export default function FamilyChatSystem({ familyId, userId }: { familyId?: stri
                   <Users className="w-5 h-5 text-indigo-600" />
                 </div>
                 <div>
-                  <h4 className="font-semibold text-gray-900">{activeConversation.conversation_name}</h4>
+                  <h4 className="font-semibold text-gray-900">
+                    {activeConversation.conversation_name}
+                  </h4>
                   <p className="text-xs text-gray-500">
-                    {activeConversation.participant_user_ids.length + activeConversation.participant_child_ids.length} participantes
+                    {activeConversation.participant_user_ids.length +
+                      activeConversation.participant_child_ids.length}{' '}
+                    participantes
                   </p>
                 </div>
               </div>
@@ -225,7 +250,7 @@ export default function FamilyChatSystem({ familyId, userId }: { familyId?: stri
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {messages.map(msg => (
+              {messages.map((msg) => (
                 <MessageBubble key={msg.id} message={msg} isOwn={msg.sender_user_id === userId} />
               ))}
               <div ref={messagesEndRef} />
@@ -279,7 +304,9 @@ function ConversationItem({ conversation, isActive, onClick }: any) {
     <button
       onClick={onClick}
       className={`w-full p-4 text-left transition-colors ${
-        isActive ? 'bg-indigo-50 border-l-4 border-indigo-600' : 'hover:bg-gray-50 border-l-4 border-transparent'
+        isActive
+          ? 'bg-indigo-50 border-l-4 border-indigo-600'
+          : 'hover:bg-gray-50 border-l-4 border-transparent'
       }`}
     >
       <div className="flex items-start gap-3">
@@ -288,9 +315,14 @@ function ConversationItem({ conversation, isActive, onClick }: any) {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between mb-1">
-            <h4 className="font-semibold text-gray-900 truncate">{conversation.conversation_name}</h4>
+            <h4 className="font-semibold text-gray-900 truncate">
+              {conversation.conversation_name}
+            </h4>
             <span className="text-xs text-gray-500">
-              {new Date(conversation.last_message_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+              {new Date(conversation.last_message_at).toLocaleTimeString('es-ES', {
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
             </span>
           </div>
           <p className="text-sm text-gray-600 truncate">{conversation.last_message_preview}</p>
@@ -308,17 +340,24 @@ function ConversationItem({ conversation, isActive, onClick }: any) {
 function MessageBubble({ message, isOwn }: { message: FamilyMessage; isOwn: boolean }) {
   return (
     <div className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
-      <div className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
-        isOwn ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-900'
-      }`}>
+      <div
+        className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
+          isOwn ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-900'
+        }`}
+      >
         <p className="text-sm">{message.content}</p>
-        <div className={`flex items-center justify-end gap-1 mt-1 text-xs ${
-          isOwn ? 'text-indigo-200' : 'text-gray-500'
-        }`}>
-          <span>{new Date(message.created_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>
-          {message.read_by && Object.keys(message.read_by).length > 0 && (
-            <span>✓✓</span>
-          )}
+        <div
+          className={`flex items-center justify-end gap-1 mt-1 text-xs ${
+            isOwn ? 'text-indigo-200' : 'text-gray-500'
+          }`}
+        >
+          <span>
+            {new Date(message.created_at).toLocaleTimeString('es-ES', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </span>
+          {message.read_by && Object.keys(message.read_by).length > 0 && <span>✓✓</span>}
         </div>
       </div>
     </div>

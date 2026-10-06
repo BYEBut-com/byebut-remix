@@ -14,7 +14,12 @@ interface ABTestingContextType {
   assignments: ExperimentAssignment[];
   loading: boolean;
   getVariant: (experimentId: string) => Record<string, unknown> | null;
-  trackEvent: (experimentId: string, eventType: string, eventName?: string, metadata?: Record<string, unknown>) => Promise<void>;
+  trackEvent: (
+    experimentId: string,
+    eventType: string,
+    eventName?: string,
+    metadata?: Record<string, unknown>
+  ) => Promise<void>;
   refreshAssignments: () => Promise<void>;
 }
 
@@ -57,7 +62,7 @@ export function ABTestingProvider({ children }: { children: ReactNode }) {
 
   // Get variant configuration for an experiment
   const getVariant = (experimentId: string): Record<string, unknown> | null => {
-    const assignment = assignments.find(a => a.experimentId === experimentId);
+    const assignment = assignments.find((a) => a.experimentId === experimentId);
     return assignment?.config || null;
   };
 
@@ -108,11 +113,7 @@ export function ABTestingProvider({ children }: { children: ReactNode }) {
     refreshAssignments,
   };
 
-  return (
-    <ABTestingContext.Provider value={value}>
-      {children}
-    </ABTestingContext.Provider>
-  );
+  return <ABTestingContext.Provider value={value}>{children}</ABTestingContext.Provider>;
 }
 
 export function useABTesting() {

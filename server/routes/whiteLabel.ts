@@ -87,7 +87,9 @@ router.get('/config', async (req: Request, res: Response) => {
 
     const config = await getWhiteLabelConfig(organizationId);
     if (!config) {
-      res.status(404).json({ exists: false, message: 'No white-label config found for this tenant' });
+      res
+        .status(404)
+        .json({ exists: false, message: 'No white-label config found for this tenant' });
       return;
     }
 
@@ -106,15 +108,28 @@ router.get('/config', async (req: Request, res: Response) => {
 router.post('/config', async (req: Request, res: Response) => {
   try {
     const {
-      brandName, supportEmail, logoUrl, faviconUrl,
-      primaryColor, accentColor, supportPhone, domain,
-      privacyPolicyUrl, termsUrl, features, customCss,
-      planTier, maxSeats,
+      brandName,
+      supportEmail,
+      logoUrl,
+      faviconUrl,
+      primaryColor,
+      accentColor,
+      supportPhone,
+      domain,
+      privacyPolicyUrl,
+      termsUrl,
+      features,
+      customCss,
+      planTier,
+      maxSeats,
     } = req.body;
 
     const organizationId = (req.headers['x-tenant-id'] as string) || req.body.organizationId;
     if (!organizationId) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'X-Tenant-ID header or organizationId body field required' });
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'X-Tenant-ID header or organizationId body field required',
+      });
       return;
     }
     if (!brandName || typeof brandName !== 'string') {
@@ -127,9 +142,21 @@ router.post('/config', async (req: Request, res: Response) => {
     }
 
     const input: CreateWhiteLabelConfigInput = {
-      organizationId, brandName, supportEmail, logoUrl, faviconUrl,
-      primaryColor, accentColor, supportPhone, domain,
-      privacyPolicyUrl, termsUrl, features, customCss, planTier, maxSeats,
+      organizationId,
+      brandName,
+      supportEmail,
+      logoUrl,
+      faviconUrl,
+      primaryColor,
+      accentColor,
+      supportPhone,
+      domain,
+      privacyPolicyUrl,
+      termsUrl,
+      features,
+      customCss,
+      planTier,
+      maxSeats,
     };
 
     const config = await createWhiteLabelConfig(input);
@@ -137,7 +164,9 @@ router.post('/config', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('[WhiteLabel] Create error:', error);
     const msg = error instanceof Error ? error.message : 'Failed to create config';
-    res.status(msg.includes('duplicate') ? 409 : 500).json({ error: 'CREATE_FAILED', message: msg });
+    res
+      .status(msg.includes('duplicate') ? 409 : 500)
+      .json({ error: 'CREATE_FAILED', message: msg });
   }
 });
 
@@ -157,7 +186,10 @@ router.put('/config', async (req: Request, res: Response) => {
     res.json({ success: true, config });
   } catch (error) {
     console.error('[WhiteLabel] Update error:', error);
-    res.status(500).json({ error: 'UPDATE_FAILED', message: error instanceof Error ? error.message : 'Update failed' });
+    res.status(500).json({
+      error: 'UPDATE_FAILED',
+      message: error instanceof Error ? error.message : 'Update failed',
+    });
   }
 });
 
@@ -177,7 +209,10 @@ router.delete('/config', async (req: Request, res: Response) => {
     res.json({ success: true, message: 'White-label config deactivated' });
   } catch (error) {
     console.error('[WhiteLabel] Deactivate error:', error);
-    res.status(500).json({ error: 'DEACTIVATE_FAILED', message: error instanceof Error ? error.message : 'Deactivation failed' });
+    res.status(500).json({
+      error: 'DEACTIVATE_FAILED',
+      message: error instanceof Error ? error.message : 'Deactivation failed',
+    });
   }
 });
 

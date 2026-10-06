@@ -48,6 +48,7 @@ pub use modules::energy_discovery_v2; // Revolutionary energy discovery system -
 // pub use modules::physics_simulation; // TEMPORALMENTE DESHABILITADO
 pub use modules::decision_fabric::{DecisionFabric, DecisionFabricAssessment, DecisionFabricInput, InterventionType, RiskLevel, SelfNeedSignal};
 pub use modules::xp_calculator;
+pub use modules::prediction_orchestrator::{PredictionOrchestrator, PredictionScope, ComprehensivePredictionBatch};
 pub use modules::co2_tracker;
 pub use modules::policy_validator;
 pub use modules::drp_orchestrator::{DrpOrchestrator, SystemHealth, RecoveryStatus, DrpTestResult, TestPhase};
@@ -68,9 +69,6 @@ pub use optimization::{
 // Internal callers use #[allow(deprecated)] until migration sprint
 #[allow(deprecated)]
 #[deprecated(note = "Use wellness_engine instead")]
-pub use modules::curfew_engine;
-#[allow(deprecated)]
-#[deprecated(note = "Use wellness_engine instead")]
 pub use modules::habit_tracker;
 pub use modules::sentiment_analyzer;
 pub use modules::context_detection;
@@ -78,9 +76,17 @@ pub use modules::context_detection;
 #[deprecated(note = "Use intelligence_engine instead")]
 pub use modules::local_ai;
 pub use modules::crypto_envelope;
+pub use modules::telemetry::{TelemetryConfig, init_telemetry};
 #[allow(deprecated)]
 #[deprecated(note = "Use intelligence_engine instead")]
 pub use modules::rule_engine;
+
+// Re-export curfew types from wellness_engine for compatibility
+pub use modules::wellness_engine::{CurfewConfig, CurfewStatus, CurfewEngine, TransitionType};
+
+// Re-export local_ai types from intelligence_engine for compatibility
+#[allow(deprecated)]
+pub use modules::intelligence_engine::{LocalAiConfig, LocalAiClassifier, RiskSeverity, RuleEngine};
 pub use modules::dialogue_gate;
 pub use modules::system_prompts;
 pub use modules::marketing_agent;

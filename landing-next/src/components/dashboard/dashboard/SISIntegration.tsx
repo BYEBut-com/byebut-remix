@@ -30,7 +30,7 @@ export default function SISIntegration({ organizationId }: { organizationId?: st
     { id: 'powerschool', label: 'PowerSchool', icon: Database, color: 'blue' },
     { id: 'infinite_campus', label: 'Infinite Campus', icon: Database, color: 'green' },
     { id: 'skyward', label: 'Skyward', icon: Database, color: 'purple' },
-    { id: 'aeries', label: 'Aeries', icon: Database, color: 'orange' }
+    { id: 'aeries', label: 'Aeries', icon: Database, color: 'orange' },
   ];
 
   // Mock data
@@ -44,15 +44,23 @@ export default function SISIntegration({ organizationId }: { organizationId?: st
         sync_status: 'active',
         last_sync_at: new Date(Date.now() - 3600000).toISOString(),
         total_records_synced: 1523,
-        sync_config: { auto_sync: true, sync_frequency_hours: 24 }
-      }
+        sync_config: { auto_sync: true, sync_frequency_hours: 24 },
+      },
     ]);
   });
 
   const handleSync = (integrationId: string) => {
-    setIntegrations(ints => ints.map(i => i.id === integrationId ? { ...i, sync_status: 'pending' as const } : i));
+    setIntegrations((ints) =>
+      ints.map((i) => (i.id === integrationId ? { ...i, sync_status: 'pending' as const } : i))
+    );
     setTimeout(() => {
-      setIntegrations(ints => ints.map(i => i.id === integrationId ? { ...i, sync_status: 'active' as const, last_sync_at: new Date().toISOString() } : i));
+      setIntegrations((ints) =>
+        ints.map((i) =>
+          i.id === integrationId
+            ? { ...i, sync_status: 'active' as const, last_sync_at: new Date().toISOString() }
+            : i
+        )
+      );
     }, 2000);
   };
 
@@ -81,11 +89,11 @@ export default function SISIntegration({ organizationId }: { organizationId?: st
             <p>No hay integraciones SIS configuradas</p>
           </div>
         ) : (
-          integrations.map(integration => (
+          integrations.map((integration) => (
             <IntegrationCard
               key={integration.id}
               integration={integration}
-              sisType={SIS_TYPES.find(t => t.id === integration.sis_type)}
+              sisType={SIS_TYPES.find((t) => t.id === integration.sis_type)}
               onSync={() => handleSync(integration.id)}
             />
           ))
@@ -112,13 +120,20 @@ function IntegrationCard({ integration, sisType, onSync }: any) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className={`text-xs px-2 py-0.5 rounded-full ${
-            integration.sync_status === 'active' ? 'bg-green-100 text-green-700' :
-            integration.sync_status === 'error' ? 'bg-red-100 text-red-700' :
-            'bg-yellow-100 text-yellow-700'
-          }`}>
-            {integration.sync_status === 'active' ? 'Activo' :
-             integration.sync_status === 'error' ? 'Error' : 'Pendiente'}
+          <span
+            className={`text-xs px-2 py-0.5 rounded-full ${
+              integration.sync_status === 'active'
+                ? 'bg-green-100 text-green-700'
+                : integration.sync_status === 'error'
+                  ? 'bg-red-100 text-red-700'
+                  : 'bg-yellow-100 text-yellow-700'
+            }`}
+          >
+            {integration.sync_status === 'active'
+              ? 'Activo'
+              : integration.sync_status === 'error'
+                ? 'Error'
+                : 'Pendiente'}
           </span>
           <button className="p-2 hover:bg-gray-100 rounded-lg">
             <Settings className="w-4 h-4 text-gray-600" />
@@ -134,7 +149,9 @@ function IntegrationCard({ integration, sisType, onSync }: any) {
         disabled={integration.sync_status === 'pending'}
         className="w-full py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
       >
-        <RefreshCw className={`w-4 h-4 ${integration.sync_status === 'pending' ? 'animate-spin' : ''}`} />
+        <RefreshCw
+          className={`w-4 h-4 ${integration.sync_status === 'pending' ? 'animate-spin' : ''}`}
+        />
         {integration.sync_status === 'pending' ? 'Sincronizando...' : 'Sincronizar Ahora'}
       </button>
     </div>

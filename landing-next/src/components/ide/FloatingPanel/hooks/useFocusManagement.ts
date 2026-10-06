@@ -1,11 +1,11 @@
 /**
  * useFocusManagement Hook
- * 
+ *
  * Manages focus behavior for the FloatingPanel:
  * - Focus trap: Keeps focus within the panel when open (modal mode)
  * - Return focus: Returns focus to FAB or trigger element on close
  * - Tab order: Ensures proper Tab navigation within and out of panel
- * 
+ *
  * WCAG 2.1 AA Compliance:
  * - Focus must be visible (outline)
  * - Focus must be trapped in modals (overlay mode on mobile)
@@ -182,7 +182,7 @@ export function useFocusManagement({
 export function useTabOrder(
   panelRef: React.RefObject<HTMLElement>,
   isExpanded: boolean,
-  mode: PanelMode,
+  mode: PanelMode
 ) {
   useEffect(() => {
     if (!panelRef.current || !isExpanded || mode !== 'split') return;
@@ -190,7 +190,7 @@ export function useTabOrder(
     // In split mode, Tab should flow naturally from editor to panel
     // Ensure panel has proper tabindex for programmatic focus
     const focusableElements = getFocusableElements(panelRef.current);
-    
+
     // Mark first focusable element in panel
     if (focusableElements.length > 0) {
       focusableElements[0].element.setAttribute('data-panel-first-focusable', 'true');

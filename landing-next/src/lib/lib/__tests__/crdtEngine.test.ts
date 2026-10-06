@@ -1,6 +1,6 @@
 /**
  * ByeBut Remix - Pruebas del Motor CRDT
- * 
+ *
  * Pruebas unitarias para el algoritmo LWW Vector Clock
  * y fusión determinista de estado CRDT
  */
@@ -138,13 +138,13 @@ describe('CRDTEngine - LWW Vector Clock', () => {
     it('debería calcular streak correctamente', () => {
       const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
       const today = new Date().toISOString().split('T')[0];
-      
+
       engine1.updateHabitProgress('meditation', {
         completedDates: [yesterday],
         streak: 1,
       });
       engine1.completeHabit('meditation');
-      
+
       const state = engine1.getState();
       const progress = state.habitProgress['device-1:meditation'].value.value;
       expect(progress.streak).toBeGreaterThanOrEqual(2);
@@ -191,10 +191,10 @@ describe('CRDTEngine - LWW Vector Clock', () => {
       engine1.merge(state2);
 
       const mergedState = engine1.getState();
-      
+
       // XP debería ser el valor más alto (LWW)
       expect(mergedState.experiencePoints.value).toBeGreaterThanOrEqual(50);
-      
+
       // Reglas de device 2 deberían estar presentes
       expect(mergedState.localRules['device-2']).toBeDefined();
     });
@@ -226,11 +226,11 @@ describe('CRDTEngine - LWW Vector Clock', () => {
     it('debería resolver conflictos con LWW (timestamp más alto)', () => {
       // Simular actualización concurrente
       engine1.addExperiencePoints(100);
-      
+
       // Esperar un poco para asegurar timestamp diferente
       const start = Date.now();
       while (Date.now() - start < 10) {} // Esperar 10ms
-      
+
       engine2.addExperiencePoints(200);
 
       const state2 = engine2.getState();
@@ -261,7 +261,7 @@ describe('CRDTEngine - LWW Vector Clock', () => {
       engine1.updateCurfewState({ isActive: true });
 
       const serialized = serializeCRDTState(engine1.getState());
-      
+
       const engine3 = new CRDTEngine('device-3');
       engine3.restoreState(deserializeCRDTState(serialized));
 
@@ -312,7 +312,7 @@ describe('CRDTEngine - LWW Vector Clock', () => {
       engine1.merge(state2);
 
       const merged = engine1.getState();
-      
+
       // Ambos dispositivos deberían tener sus cambios
       expect(merged.localRules['device-1']).toBeDefined();
       expect(merged.localRules['device-2']).toBeDefined();
@@ -325,10 +325,10 @@ describe('CRDTEngine - LWW Vector Clock', () => {
       for (let i = 0; i < 3; i++) {
         engine1.addExperiencePoints(10);
         engine2.addExperiencePoints(20);
-        
+
         const state2 = engine2.getState();
         engine1.merge(state2);
-        
+
         const state1 = engine1.getState();
         engine2.merge(state1);
       }

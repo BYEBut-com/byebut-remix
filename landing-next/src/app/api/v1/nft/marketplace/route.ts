@@ -13,7 +13,10 @@ export async function GET() {
     const data = await response.json();
     return NextResponse.json(data);
   } catch (error) {
-    return NextResponse.json({ success: false, error: 'Error fetching marketplace listings' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error fetching marketplace listings' },
+      { status: 500 }
+    );
   }
 }
 
@@ -29,6 +32,9 @@ export async function POST(request: Request) {
     return NextResponse.json(data);
   } catch (error) {
     console.error('[Marketplace POST] Error:', error);
-    return NextResponse.json({ success: false, error: 'Marketplace transaction failed' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Marketplace transaction failed' },
+      { status: 500 }
+    );
   }
 }

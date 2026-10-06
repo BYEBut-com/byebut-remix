@@ -4,7 +4,7 @@
  * Endpoints for receiving gamification events from Device Agent
  * Processes events like screen time compliance, curfew compliance, positive behavior
  * Generates XP/coins based on configurable rules
- * 
+ *
  * Endpoints:
  *   POST /api/gamification/events - Receive gamification event from device agent
  *   GET /api/gamification/rules - Get current gamification rules
@@ -26,7 +26,15 @@ const router = express.Router();
 
 interface GamificationEvent {
   device_id: string;
-  event_type: 'screen_time_respected' | 'curfew_complied' | 'healthy_break_taken' | 'content_filtered' | 'positive_behavior' | 'co2_milestone' | 'carbon_hashrate_yield' | 'disconnection_streak';
+  event_type:
+    | 'screen_time_respected'
+    | 'curfew_complied'
+    | 'healthy_break_taken'
+    | 'content_filtered'
+    | 'positive_behavior'
+    | 'co2_milestone'
+    | 'carbon_hashrate_yield'
+    | 'disconnection_streak';
   timestamp: string;
   data?: Record<string, any>;
 }
@@ -47,35 +55,35 @@ const GAMIFICATION_RULES: Record<string, GamificationRule> = {
     xp_reward: 10,
     coins_reward: 5,
     description: 'Screen time limit respected for the day',
-    cooldown_minutes: 1440 // 24 hours
+    cooldown_minutes: 1440, // 24 hours
   },
   curfew_complied: {
     event_type: 'curfew_complied',
     xp_reward: 15,
     coins_reward: 8,
     description: 'Curfew time respected - device disconnected before curfew',
-    cooldown_minutes: 1440 // 24 hours
+    cooldown_minutes: 1440, // 24 hours
   },
   healthy_break_taken: {
     event_type: 'healthy_break_taken',
     xp_reward: 5,
     coins_reward: 2,
     description: 'Healthy break taken from screen time',
-    cooldown_minutes: 60 // 1 hour
+    cooldown_minutes: 60, // 1 hour
   },
   content_filtered: {
     event_type: 'content_filtered',
     xp_reward: 3,
     coins_reward: 1,
     description: 'Inappropriate content blocked successfully',
-    cooldown_minutes: 30 // 30 minutes
+    cooldown_minutes: 30, // 30 minutes
   },
   positive_behavior: {
     event_type: 'positive_behavior',
     xp_reward: 20,
     coins_reward: 10,
     description: 'Positive behavior detected by parents',
-    cooldown_minutes: 480 // 8 hours
+    cooldown_minutes: 480, // 8 hours
   },
   // 🌍 CARBON HASHRATE & CO₂ MILESTONES
   co2_milestone: {
@@ -83,22 +91,22 @@ const GAMIFICATION_RULES: Record<string, GamificationRule> = {
     xp_reward: 50,
     coins_reward: 25,
     description: '🌍 Carbon Milestone Achieved! (1kg CO₂ saved)',
-    cooldown_minutes: 0 // No cooldown - based on actual CO₂ saved
+    cooldown_minutes: 0, // No cooldown - based on actual CO₂ saved
   },
   carbon_hashrate_yield: {
     event_type: 'carbon_hashrate_yield',
     xp_reward: 8,
     coins_reward: 4,
     description: '⛏️ Daily Carbon Hashrate Yield Collected',
-    cooldown_minutes: 1440 // 24 hours
+    cooldown_minutes: 1440, // 24 hours
   },
   disconnection_streak: {
     event_type: 'disconnection_streak',
     xp_reward: 30,
     coins_reward: 15,
     description: '🔥 Disconnection Streak - 7 days of healthy usage!',
-    cooldown_minutes: 10080 // 7 days
-  }
+    cooldown_minutes: 10080, // 7 days
+  },
 };
 
 // ─── Helper Functions ───────────────────────────────────────────────────────
@@ -109,7 +117,7 @@ const GAMIFICATION_RULES: Record<string, GamificationRule> = {
 async function isEventInCooldown(deviceId: string, eventType: string): Promise<boolean> {
   const cooldownMinutes = GAMIFICATION_RULES[eventType]?.cooldown_minutes || 60;
   const cooldownStart = new Date(Date.now() - cooldownMinutes * 60 * 1000).toISOString();
-  
+
   const { data, error } = await supabaseAdmin
     .from('xp_transactions')
     .select('id')
@@ -117,12 +125,12 @@ async function isEventInCooldown(deviceId: string, eventType: string): Promise<b
     .eq('category', eventType)
     .gte('created_at', cooldownStart)
     .limit(1);
-  
+
   if (error) {
     logger.error('[GamificationEvents] Cooldown check failed:', error);
     return false; // Allow event if check fails
   }
-  
+
   return data && data.length > 0;
 }
 
@@ -143,17 +151,15 @@ async function addGamificationReward(
     .select('family_xp, kid_coins')
     .eq('user_id', userId)
     .single();
-  
+
   if (stateError || !state) {
     // Create family state if it doesn't exist
-    const { error: createError } = await supabaseAdmin
-      .from('family_state')
-      .insert({
-        user_id: userId,
-        family_xp: xp,
-        kid_coins: coins
-      });
-    
+    const { error: createError } = await supabaseAdmin.from('family_state').insert({
+      user_id: userId,
+      family_xp: xp,
+      kid_coins: coins,
+    });
+
     if (createError) {
       throw new Error(`Failed to create family state: ${createError.message}`);
     }
@@ -161,19 +167,19 @@ async function addGamificationReward(
     // Update existing state
     const newXp = state.family_xp + xp;
     const newCoins = state.kid_coins + coins;
-    
+
     const { error: updateError } = await supabaseAdmin
       .from('family_state')
       .update({
         family_xp: newXp,
-        kid_coins: newCoins
+        kid_coins: newCoins,
       })
       .eq('user_id', userId);
-    
+
     if (updateError) {
       throw new Error(`Failed to update family state: ${updateError.message}`);
     }
-    
+
     // Record XP transaction
     if (xp > 0) {
       await supabaseAdmin.from('xp_transactions').insert({
@@ -183,10 +189,10 @@ async function addGamificationReward(
         reason: description,
         category: eventType,
         reference_type: 'gamification_event',
-        reference_id: deviceId
+        reference_id: deviceId,
       });
     }
-    
+
     // Record coins transaction
     if (coins > 0) {
       await supabaseAdmin.from('xp_transactions').insert({
@@ -196,7 +202,7 @@ async function addGamificationReward(
         reason: description,
         category: 'coins_earned',
         reference_type: 'gamification_event',
-        reference_id: deviceId
+        reference_id: deviceId,
       });
     }
   }
@@ -211,11 +217,11 @@ async function getUserIdFromDevice(deviceId: string): Promise<string | null> {
     .select('parent_user_id')
     .eq('device_id', deviceId)
     .single();
-  
+
   if (error || !data) {
     return null;
   }
-  
+
   return data.parent_user_id;
 }
 
@@ -230,16 +236,29 @@ router.post(
   requireDeviceAuth,
   validateBody([
     rules.string('device_id', true),
-    rules.enum('event_type', ['screen_time_respected', 'curfew_complied', 'healthy_break_taken', 'content_filtered', 'positive_behavior', 'co2_milestone', 'carbon_hashrate_yield', 'disconnection_streak'], true),
+    rules.enum(
+      'event_type',
+      [
+        'screen_time_respected',
+        'curfew_complied',
+        'healthy_break_taken',
+        'content_filtered',
+        'positive_behavior',
+        'co2_milestone',
+        'carbon_hashrate_yield',
+        'disconnection_streak',
+      ],
+      true
+    ),
     rules.string('timestamp', true),
   ]),
   asyncHandler(async (req: Request, res: Response) => {
     const { device_id, event_type, timestamp, data } = req.body as GamificationEvent;
-    
+
     logger.info('[GamificationEvents] Received event', {
       device_id,
       event_type,
-      timestamp
+      timestamp,
     });
 
     // Track gamification event in Sentry
@@ -247,45 +266,45 @@ router.post(
       category: 'gamification',
       message: `Event received: ${event_type}`,
       level: 'info',
-      data: { device_id, event_type, timestamp }
+      data: { device_id, event_type, timestamp },
     });
-    
+
     // Validate event type
     const rule = GAMIFICATION_RULES[event_type];
     if (!rule) {
       throw new BadRequestError(`Unknown event type: ${event_type}`);
     }
-    
+
     // Get user ID from device
     const userId = await getUserIdFromDevice(device_id);
     if (!userId) {
       throw new NotFoundError('Device not found or not linked to user');
     }
-    
+
     // Check cooldown
     const inCooldown = await isEventInCooldown(device_id, event_type);
     if (inCooldown) {
       logger.info('[GamificationEvents] Event in cooldown, skipping reward', {
         device_id,
-        event_type
+        event_type,
       });
-      
+
       // Track cooldown event in Sentry
       Sentry.addBreadcrumb({
         category: 'gamification',
         message: `Event in cooldown: ${event_type}`,
         level: 'info',
-        data: { device_id, event_type }
+        data: { device_id, event_type },
       });
-      
+
       return res.json({
         success: true,
         message: 'Event received but reward skipped due to cooldown',
         reward_applied: false,
-        cooldown_active: true
+        cooldown_active: true,
       });
     }
-    
+
     // Apply reward
     try {
       await addGamificationReward(
@@ -296,12 +315,12 @@ router.post(
         device_id,
         rule.description
       );
-      
+
       logger.info('[GamificationEvents] Reward applied successfully', {
         device_id,
         event_type,
         xp_reward: rule.xp_reward,
-        coins_reward: rule.coins_reward
+        coins_reward: rule.coins_reward,
       });
 
       // Track successful reward in Sentry
@@ -309,45 +328,45 @@ router.post(
         category: 'gamification',
         message: `Reward applied: ${event_type}`,
         level: 'info',
-        data: { 
-          device_id, 
-          event_type, 
-          xp_reward: rule.xp_reward, 
-          coins_reward: rule.coins_reward 
-        }
+        data: {
+          device_id,
+          event_type,
+          xp_reward: rule.xp_reward,
+          coins_reward: rule.coins_reward,
+        },
       });
 
       // Track custom metric for gamification rewards
       (Sentry as any).metrics?.increment?.('gamification.reward_applied', 1, {
         event_type,
-        device_id: device_id.substring(0, 8) // Anonymize device ID
+        device_id: device_id.substring(0, 8), // Anonymize device ID
       });
-      
+
       res.json({
         success: true,
         message: 'Gamification event processed and reward applied',
         reward_applied: true,
         xp_rewarded: rule.xp_reward,
         coins_rewarded: rule.coins_reward,
-        rule: rule.description
+        rule: rule.description,
       });
     } catch (error) {
       logger.error('[GamificationEvents] Failed to apply reward:', error);
-      
+
       // Track error in Sentry
       Sentry.captureException(error, {
         tags: {
           feature: 'gamification',
           event_type,
-          device_id: device_id.substring(0, 8)
+          device_id: device_id.substring(0, 8),
         },
         extra: {
           userId,
           event_type,
-          rule: rule
-        }
+          rule: rule,
+        },
       });
-      
+
       throw new BadRequestError('Failed to apply gamification reward');
     }
   })
@@ -364,13 +383,13 @@ router.get(
     Sentry.addBreadcrumb({
       category: 'gamification',
       message: 'Rules endpoint accessed',
-      level: 'info'
+      level: 'info',
     });
 
     (Sentry as any).metrics?.increment?.('gamification.rules_accessed', 1);
 
     res.json({
-      rules: GAMIFICATION_RULES
+      rules: GAMIFICATION_RULES,
     });
   })
 );
@@ -387,7 +406,7 @@ router.get(
     Sentry.addBreadcrumb({
       category: 'gamification',
       message: 'Leaderboard endpoint accessed',
-      level: 'info'
+      level: 'info',
     });
 
     (Sentry as any).metrics?.increment?.('gamification.leaderboard_accessed', 1);
@@ -397,36 +416,37 @@ router.get(
       .select('user_id, family_xp, kid_coins')
       .order('family_xp', { ascending: false })
       .limit(10);
-    
+
     if (error) {
       throw new BadRequestError('Failed to fetch leaderboard');
     }
-    
+
     // Get user profiles for leaderboard
-    const userIds = data?.map(item => item.user_id) || [];
+    const userIds = data?.map((item) => item.user_id) || [];
     const { data: profiles, error: profilesError } = await supabaseAdmin
       .from('profiles')
       .select('id, display_name, avatar_url')
       .in('id', userIds);
-    
+
     if (profilesError) {
       throw new BadRequestError('Failed to fetch user profiles');
     }
-    
+
     // Combine data
-    const leaderboard = data?.map(state => {
-      const profile = profiles?.find(p => p.id === state.user_id);
-      return {
-        user_id: state.user_id,
-        display_name: profile?.display_name || 'Anonymous',
-        avatar_url: profile?.avatar_url,
-        family_xp: state.family_xp,
-        kid_coins: state.kid_coins
-      };
-    }) || [];
-    
+    const leaderboard =
+      data?.map((state) => {
+        const profile = profiles?.find((p) => p.id === state.user_id);
+        return {
+          user_id: state.user_id,
+          display_name: profile?.display_name || 'Anonymous',
+          avatar_url: profile?.avatar_url,
+          family_xp: state.family_xp,
+          kid_coins: state.kid_coins,
+        };
+      }) || [];
+
     res.json({
-      leaderboard
+      leaderboard,
     });
   })
 );

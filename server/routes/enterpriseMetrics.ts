@@ -70,14 +70,17 @@ router.get(
       return {
         totalFocusHours: (acc.totalFocusHours || 0) + (m.focus_hours || 0),
         totalErgonomicPausas: (acc.totalErgonomicPausas || 0) + (m.ergonomic_pauses || 0),
-        avgWellbeingScore: metrics ? (acc.avgWellbeingScore || 0) + (m.wellbeing_score || 0) : (m.wellbeing_score || 0),
+        avgWellbeingScore: metrics
+          ? (acc.avgWellbeingScore || 0) + (m.wellbeing_score || 0)
+          : m.wellbeing_score || 0,
         totalEmployees: (acc.totalEmployees || 0) + (m.active_employees || 0),
       };
     }, {});
 
-    const avgWellbeingScore = metrics?.length > 0 
-      ? Math.round((wellbeingMetrics.avgWellbeingScore / metrics.length) * 10) / 10 
-      : 0;
+    const avgWellbeingScore =
+      metrics?.length > 0
+        ? Math.round((wellbeingMetrics.avgWellbeingScore / metrics.length) * 10) / 10
+        : 0;
 
     const responsePayload = {
       organization_id: organizationId,
@@ -140,16 +143,26 @@ router.get(
 
     // Calculate burnout risk based on trends
     const recentMetrics = metrics?.slice(-30) || []; // Last 30 days
-    const avgStressLevel = recentMetrics.reduce((sum: number, m: any) => sum + (m.stress_level || 0), 0) / (recentMetrics.length || 1);
-    const avgSleepScore = recentMetrics.reduce((sum: number, m: any) => sum + (m.sleep_score || 0), 0) / (recentMetrics.length || 1);
-    const avgWorkload = recentMetrics.reduce((sum: number, m: any) => sum + (m.workload_hours || 0), 0) / (recentMetrics.length || 1);
+    const avgStressLevel =
+      recentMetrics.reduce((sum: number, m: any) => sum + (m.stress_level || 0), 0) /
+      (recentMetrics.length || 1);
+    const avgSleepScore =
+      recentMetrics.reduce((sum: number, m: any) => sum + (m.sleep_score || 0), 0) /
+      (recentMetrics.length || 1);
+    const avgWorkload =
+      recentMetrics.reduce((sum: number, m: any) => sum + (m.workload_hours || 0), 0) /
+      (recentMetrics.length || 1);
 
     // Simple burnout risk calculation
-    const burnoutRisk = Math.min(100, Math.max(0, 
-      (avgStressLevel * 0.4) + 
-      ((100 - avgSleepScore) * 0.3) + 
-      (avgWorkload > 50 ? (avgWorkload - 50) * 0.3 : 0)
-    ));
+    const burnoutRisk = Math.min(
+      100,
+      Math.max(
+        0,
+        avgStressLevel * 0.4 +
+          (100 - avgSleepScore) * 0.3 +
+          (avgWorkload > 50 ? (avgWorkload - 50) * 0.3 : 0)
+      )
+    );
 
     const riskLevel = burnoutRisk < 30 ? 'low' : burnoutRisk < 60 ? 'medium' : 'high';
 
@@ -160,11 +173,14 @@ router.get(
       avgStressLevel: Math.round(avgStressLevel),
       avgSleepScore: Math.round(avgSleepScore),
       avgWorkload: Math.round(avgWorkload),
-      recommendations: riskLevel === 'high' ? [
-        'Consider reducing workload',
-        'Encourage more breaks',
-        'Review stress management programs'
-      ] : [],
+      recommendations:
+        riskLevel === 'high'
+          ? [
+              'Consider reducing workload',
+              'Encourage more breaks',
+              'Review stress management programs',
+            ]
+          : [],
       historicalData: metrics || [],
     };
 
@@ -219,7 +235,7 @@ router.get(
 
     // Get latest ESG scores
     const latestReport = reports?.[reports.length - 1];
-    
+
     // Calculate carbon credits if available
     const { data: carbonCredits, error: carbonError } = await supabaseAdmin
       .from('carbon_credits')

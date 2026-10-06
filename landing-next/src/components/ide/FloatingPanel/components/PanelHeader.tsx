@@ -1,9 +1,9 @@
 /**
  * PanelHeader Component
- * 
+ *
  * Header of the floating panel with close button.
  * Provides visual title and collapse action.
- * 
+ *
  * WCAG 2.1 AA Compliance:
  * - Role banner for semantic structure
  * - aria-labelledby linking to title ID
@@ -24,14 +24,7 @@ const HEADER_DESCRIPTION_ID = 'panel-header-description';
  * Panel header component with enhanced accessibility
  */
 export const PanelHeader = React.forwardRef<HTMLDivElement, PanelHeaderProps>(
-  (
-    {
-      onCollapse,
-      ariaLabel = 'Agent panel controls',
-      title = 'Agent Console',
-    },
-    ref,
-  ) => {
+  ({ onCollapse, ariaLabel = 'Agent panel controls', title = 'Agent Console' }, ref) => {
     return (
       <div
         ref={ref}
@@ -40,10 +33,7 @@ export const PanelHeader = React.forwardRef<HTMLDivElement, PanelHeaderProps>(
         aria-label={ariaLabel}
         aria-labelledby={HEADER_TITLE_ID}
       >
-        <h2 
-          id={HEADER_TITLE_ID}
-          className="text-sm font-semibold text-slate-100"
-        >
+        <h2 id={HEADER_TITLE_ID} className="text-sm font-semibold text-slate-100">
           {title}
         </h2>
         <button
@@ -74,7 +64,7 @@ export const PanelHeader = React.forwardRef<HTMLDivElement, PanelHeaderProps>(
         </span>
       </div>
     );
-  },
+  }
 );
 
 PanelHeader.displayName = 'PanelHeader';

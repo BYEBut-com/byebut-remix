@@ -28,27 +28,30 @@ router.use(requireAuth);
  * GET /api/curfew/rules
  * Get all curfew rules for the current user
  */
-router.get('/rules', asyncHandler(async (req: Request, res: Response) => {
-  const userId = req.user!.id;
+router.get(
+  '/rules',
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.user!.id;
 
-  try {
-    const { data: rules, error } = await supabaseAdmin
-      .from('curfew_rules')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+    try {
+      const { data: rules, error } = await supabaseAdmin
+        .from('curfew_rules')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
 
-    if (error) {
-      return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
+      if (error) {
+        return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
+      }
+
+      res.status(200).json({
+        rules: rules || [],
+      });
+    } catch (error) {
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch curfew rules' });
     }
-
-    res.status(200).json({
-      rules: rules || [],
-    });
-  } catch (error) {
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch curfew rules' });
-  }
-}));
+  })
+);
 
 /**
  * POST /api/curfew/rules
@@ -59,7 +62,11 @@ router.post(
   '/rules',
   validateBody([
     rules.string('deviceId', true, 1, 255),
-    rules.enum('dayOfWeek', ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], true),
+    rules.enum(
+      'dayOfWeek',
+      ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
+      true
+    ),
     rules.string('startTime', true, 5, 5), // HH:MM format
     rules.string('endTime', true, 5, 5), // HH:MM format
     rules.string('timezone', false, 1, 50),
@@ -78,7 +85,9 @@ router.post(
         .single();
 
       if (!device) {
-        return res.status(404).json({ error: 'DEVICE_NOT_FOUND', message: 'Device not found or not owned by user' });
+        return res
+          .status(404)
+          .json({ error: 'DEVICE_NOT_FOUND', message: 'Device not found or not owned by user' });
       }
 
       const { data: rule, error } = await supabaseAdmin
@@ -214,10 +223,7 @@ router.delete(
         return res.status(404).json({ error: 'RULE_NOT_FOUND', message: 'Curfew rule not found' });
       }
 
-      const { error } = await supabaseAdmin
-        .from('curfew_rules')
-        .delete()
-        .eq('id', id);
+      const { error } = await supabaseAdmin.from('curfew_rules').delete().eq('id', id);
 
       if (error) {
         return res.status(400).json({ error: 'DELETE_FAILED', message: error.message });
@@ -268,7 +274,9 @@ router.post(
         .single();
 
       if (!device) {
-        return res.status(404).json({ error: 'DEVICE_NOT_FOUND', message: 'Device not found or not owned by user' });
+        return res
+          .status(404)
+          .json({ error: 'DEVICE_NOT_FOUND', message: 'Device not found or not owned by user' });
       }
 
       const { data: override, error } = await supabaseAdmin
@@ -302,7 +310,9 @@ router.post(
         override,
       });
     } catch (error) {
-      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to create curfew override' });
+      res
+        .status(500)
+        .json({ error: 'INTERNAL_ERROR', message: 'Failed to create curfew override' });
     }
   })
 );
@@ -311,29 +321,34 @@ router.post(
  * GET /api/curfew/overrides
  * Get active curfew overrides for the current user
  */
-router.get('/overrides', asyncHandler(async (req: Request, res: Response) => {
-  const userId = req.user!.id;
+router.get(
+  '/overrides',
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.user!.id;
 
-  try {
-    const { data: overrides, error } = await supabaseAdmin
-      .from('curfew_overrides')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('is_active', true)
-      .gt('expires_at', new Date().toISOString())
-      .order('created_at', { ascending: false });
+    try {
+      const { data: overrides, error } = await supabaseAdmin
+        .from('curfew_overrides')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('is_active', true)
+        .gt('expires_at', new Date().toISOString())
+        .order('created_at', { ascending: false });
 
-    if (error) {
-      return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
+      if (error) {
+        return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
+      }
+
+      res.status(200).json({
+        overrides: overrides || [],
+      });
+    } catch (error) {
+      res
+        .status(500)
+        .json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch curfew overrides' });
     }
-
-    res.status(200).json({
-      overrides: overrides || [],
-    });
-  } catch (error) {
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch curfew overrides' });
-  }
-}));
+  })
+);
 
 /**
  * DELETE /api/curfew/overrides/:id
@@ -356,7 +371,9 @@ router.delete(
         .single();
 
       if (!existingOverride) {
-        return res.status(404).json({ error: 'OVERRIDE_NOT_FOUND', message: 'Curfew override not found' });
+        return res
+          .status(404)
+          .json({ error: 'OVERRIDE_NOT_FOUND', message: 'Curfew override not found' });
       }
 
       const { error } = await supabaseAdmin
@@ -382,7 +399,9 @@ router.delete(
         message: 'Curfew override cancelled successfully',
       });
     } catch (error) {
-      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to cancel curfew override' });
+      res
+        .status(500)
+        .json({ error: 'INTERNAL_ERROR', message: 'Failed to cancel curfew override' });
     }
   })
 );
@@ -408,7 +427,9 @@ router.get(
         .single();
 
       if (!device) {
-        return res.status(404).json({ error: 'DEVICE_NOT_FOUND', message: 'Device not found or not owned by user' });
+        return res
+          .status(404)
+          .json({ error: 'DEVICE_NOT_FOUND', message: 'Device not found or not owned by user' });
       }
 
       // Get current day of week
@@ -449,7 +470,12 @@ router.get(
             inCurfew = true;
             nextCurfewEnd = rule.end_time;
           } else if (currentTime < startMinutes) {
-            if (!nextCurfewStart || startMinutes < parseInt(nextCurfewStart.split(':')[0]) * 60 + parseInt(nextCurfewStart.split(':')[1])) {
+            if (
+              !nextCurfewStart ||
+              startMinutes <
+                parseInt(nextCurfewStart.split(':')[0]) * 60 +
+                  parseInt(nextCurfewStart.split(':')[1])
+            ) {
               nextCurfewStart = rule.start_time;
             }
           }

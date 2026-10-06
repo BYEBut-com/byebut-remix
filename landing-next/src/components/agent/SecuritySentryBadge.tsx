@@ -131,7 +131,11 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
               ? 'bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 hover:border-rose-600 active:scale-95'
               : 'bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border border-emerald-800/60 hover:border-emerald-600 active:scale-95'
           }`}
-          title={isArmed ? 'Congelar persistencia y mutaciones en disco' : 'Reactivar operaciones seguras'}
+          title={
+            isArmed
+              ? 'Congelar persistencia y mutaciones en disco'
+              : 'Reactivar operaciones seguras'
+          }
         >
           {loading ? '...' : isArmed ? '🛑 KILL-SWITCH' : '🛡️ REACTIVAR'}
         </button>
@@ -154,20 +158,26 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
           </div>
 
           <p className="text-slate-300 mb-3 leading-relaxed text-[11px]">
-            Centinela local soberano en Rust (<code className="text-cyan-400">:8080</code>). Previene escrituras no
-            autorizadas y congela el sistema ante anomalías.
+            Centinela local soberano en Rust (<code className="text-cyan-400">:8080</code>).
+            Previene escrituras no autorizadas y congela el sistema ante anomalías.
           </p>
 
           <div className="space-y-2 mb-3 bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/60 font-mono text-[10px]">
             <div className="flex justify-between">
               <span className="text-slate-400">Estado:</span>
-              <span className={isArmed ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
+              <span
+                className={
+                  isArmed ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'
+                }
+              >
                 {status?.state_label || 'Consultando...'}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-400">Bloqueos totales:</span>
-              <span className="text-cyan-300 font-semibold">{status?.blocked_attempts_count ?? 0}</span>
+              <span className="text-cyan-300 font-semibold">
+                {status?.blocked_attempts_count ?? 0}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-400">Snapshots automáticos:</span>
@@ -177,10 +187,15 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
 
           {status && status.recent_violations.length > 0 && (
             <div>
-              <span className="text-slate-400 font-semibold block mb-1 text-[10px]">Últimos bloqueos registrados:</span>
+              <span className="text-slate-400 font-semibold block mb-1 text-[10px]">
+                Últimos bloqueos registrados:
+              </span>
               <div className="max-h-24 overflow-y-auto space-y-1 pr-1 font-mono text-[9px]">
                 {status.recent_violations.map((v, i) => (
-                  <div key={i} className="p-1 rounded bg-rose-950/40 border border-rose-900/40 text-rose-300">
+                  <div
+                    key={i}
+                    className="p-1 rounded bg-rose-950/40 border border-rose-900/40 text-rose-300"
+                  >
                     <div className="truncate font-semibold">{v.path}</div>
                     <div className="text-slate-400 truncate">{v.reason}</div>
                   </div>

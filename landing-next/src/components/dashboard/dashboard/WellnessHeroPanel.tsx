@@ -2,7 +2,7 @@
 
 /**
  * WellnessHeroPanel — Panel Hero Premium del Dashboard
- * 
+ *
  * Panel de bienvenida con:
  * - Saludo dinámico según hora del día
  * - Racha de bienestar con animación de llama  
@@ -36,14 +36,14 @@ function getGreeting(name: string): { emoji: string; greeting: string } {
 }
 
 // ── Animated Ring ──────────────────────────────────────────────────────────────
-function ProgressRing({ 
-  progress, 
-  size = 120, 
+function ProgressRing({
+  progress,
+  size = 120,
   strokeWidth = 8,
-  color = '#3b82f6' 
-}: { 
-  progress: number; 
-  size?: number; 
+  color = '#3b82f6',
+}: {
+  progress: number;
+  size?: number;
   strokeWidth?: number;
   color?: string;
 }) {
@@ -111,17 +111,25 @@ function StreakBadge({ days, label }: { days: number; label: string }) {
     >
       <div className="relative">
         <motion.div
-          animate={isHot ? {
-            scale: [1, 1.15, 1],
-            rotate: [-2, 2, -2],
-          } : {}}
+          animate={
+            isHot
+              ? {
+                  scale: [1, 1.15, 1],
+                  rotate: [-2, 2, -2],
+                }
+              : {}
+          }
           transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
         >
           <Flame
             className={`w-8 h-8 ${
               isOnFire ? 'text-orange-400' : isHot ? 'text-amber-400' : 'text-slate-500'
             }`}
-            style={isHot ? { filter: `drop-shadow(0 0 8px ${isOnFire ? '#fb923c' : '#fbbf24'}80)` } : undefined}
+            style={
+              isHot
+                ? { filter: `drop-shadow(0 0 8px ${isOnFire ? '#fb923c' : '#fbbf24'}80)` }
+                : undefined
+            }
           />
         </motion.div>
       </div>
@@ -162,7 +170,7 @@ export default function WellnessHeroPanel({
       const phrases = config.inspirationalPhrases;
       const next = phrases[Math.floor(Math.random() * phrases.length)];
       setCurrentPhrase(next);
-      setPhraseKey(k => k + 1);
+      setPhraseKey((k) => k + 1);
     }, 30000);
     return () => clearInterval(interval);
   }, [config.inspirationalPhrases]);
@@ -203,7 +211,9 @@ export default function WellnessHeroPanel({
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <motion.div
           className="absolute -top-20 -left-20 w-80 h-80 rounded-full opacity-20"
-          style={{ background: `radial-gradient(circle, ${palette.primaryLight}, transparent 70%)` }}
+          style={{
+            background: `radial-gradient(circle, ${palette.primaryLight}, transparent 70%)`,
+          }}
           animate={{ x: [0, 30, 0], y: [0, -20, 0], scale: [1, 1.1, 1] }}
           transition={{ repeat: Infinity, duration: 8, ease: 'easeInOut' }}
         />
@@ -217,7 +227,8 @@ export default function WellnessHeroPanel({
         <div
           className="absolute inset-0"
           style={{
-            background: 'linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.04) 50%, transparent 70%)',
+            background:
+              'linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.04) 50%, transparent 70%)',
             backgroundSize: '200% 200%',
             animation: 'shimmer 6s ease-in-out infinite',
           }}
@@ -226,7 +237,6 @@ export default function WellnessHeroPanel({
 
       {/* Content */}
       <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center gap-6">
-        
         {/* Left: greeting + phrase */}
         <div className="flex-1">
           <motion.div
@@ -306,10 +316,7 @@ export default function WellnessHeroPanel({
 
           <div className="h-20 w-px bg-white/20" />
 
-          <StreakBadge
-            days={streakDays}
-            label={term.streakLabel}
-          />
+          <StreakBadge days={streakDays} label={term.streakLabel} />
         </div>
       </div>
 

@@ -1,10 +1,9 @@
 //! WebSocket message handler
-//! 
+//!
 //! Processes incoming WebSocket messages and routes them to appropriate handlers
-#![allow(deprecated)]
 
 use super::protocol::{WebSocketMessage, MessageType, AgentCommandParameters};
-use crate::modules::curfew_engine::{CurfewEngine, CurfewConfig, CurfewStatus};
+use crate::modules::wellness_engine::{CurfewEngine, CurfewConfig, CurfewStatus};
 use crate::agent_interface::AgentCommandProcessor;
 use chrono::Utc;
 use tracing::{info, error, warn};
@@ -189,55 +188,44 @@ fn handle_curfew_status_request(user_id: String, client_id: &str) -> WebSocketMe
         updated_at: Utc::now(),
     };
 
-    match engine.validate_curfew(&config, Utc::now()) {
-        Ok(status) => {
-            let status_data = match status {
-                CurfewStatus::Active { started_at, remaining_minutes } => {
-                    super::protocol::CurfewStatusData {
-                        is_active: true,
-                        started_at: Some(started_at),
-                        remaining_minutes,
-                        next_start: None,
-                        minutes_until_start: 0,
-                    }
-                }
-                CurfewStatus::Inactive { next_start, minutes_until_start } => {
-                    super::protocol::CurfewStatusData {
-                        is_active: false,
-                        started_at: None,
-                        remaining_minutes: 0,
-                        next_start: Some(next_start),
-                        minutes_until_start,
-                    }
-                }
-                CurfewStatus::Transitioning { .. } => {
-                    super::protocol::CurfewStatusData {
-                        is_active: false,
-                        started_at: None,
-                        remaining_minutes: 0,
-                        next_start: None,
-                        minutes_until_start: 0,
-                    }
-                }
-            };
+    let status = engine.validate_curfew(&config, Utc::now());
+    let status_data = match status {
+        CurfewStatus::Active { started_at, remaining_minutes } => {
+            super::protocol::CurfewStatusData {
+                is_active: true,
+                started_at: Some(started_at),
+                remaining_minutes,
+                next_start: None,
+                minutes_until_start: 0,
+            }
+        }
+        CurfewStatus::Inactive { next_start, minutes_until_start } => {
+            super::protocol::CurfewStatusData {
+                is_active: false,
+                started_at: None,
+                remaining_minutes: 0,
+                next_start: Some(next_start),
+                minutes_until_start,
+            }
+        }
+        CurfewStatus::Transitioning { .. } => {
+            super::protocol::CurfewStatusData {
+                is_active: false,
+                started_at: None,
+                remaining_minutes: 0,
+                next_start: None,
+                minutes_until_start: 0,
+            }
+        }
+    };
 
-            WebSocketMessage::new(
-                MessageType::CurfewStatusUpdate {
-                    user_id,
-                    status: status_data,
-                },
-                Some(client_id.to_string())
-            )
-        }
-        Err(e) => {
-            error!("Failed to validate curfew: {}", e);
-            WebSocketMessage::error(
-                "CURFEW_VALIDATION_ERROR".to_string(),
-                e.to_string(),
-                Some(client_id.to_string())
-            )
-        }
-    }
+    WebSocketMessage::new(
+        MessageType::CurfewStatusUpdate {
+            user_id,
+            status: status_data,
+        },
+        Some(client_id.to_string())
+    )
 }
 
 /// Handle curfew config update

@@ -1,15 +1,15 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Leaf, 
-  Tv, 
-  ShieldCheck, 
-  Zap, 
-  Coins, 
-  Clock, 
-  Lock, 
-  Sparkles, 
+import {
+  Leaf,
+  Tv,
+  ShieldCheck,
+  Zap,
+  Coins,
+  Clock,
+  Lock,
+  Sparkles,
   QrCode,
   CheckCircle2,
   AlertTriangle,
@@ -17,7 +17,7 @@ import {
   Radio,
   Sliders,
   DollarSign,
-  Sun
+  Sun,
 } from 'lucide-react';
 
 export default function SmartTVAmbientPage() {
@@ -28,14 +28,16 @@ export default function SmartTVAmbientPage() {
   const [tvId, setTvId] = useState<string | null>(null);
   const [pairingCode, setPairingCode] = useState<string | null>(null);
   const [isPaired, setIsPaired] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'online' | 'paired'>('connecting');
+  const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'online' | 'paired'>(
+    'connecting'
+  );
 
   // Commercial / Casino Eco-Dimming State
   const [commercialMode, setCommercialMode] = useState<'residential' | 'casino'>('casino');
   const [idleSeconds, setIdleSeconds] = useState(0);
   const [isEcoDimmed, setIsEcoDimmed] = useState(false);
   const [casinoScreenCount, setCasinoScreenCount] = useState(2000);
-  const [casinoSavedDollars, setCasinoSavedDollars] = useState(257.40);
+  const [casinoSavedDollars, setCasinoSavedDollars] = useState(257.4);
   const [byebutBillableFee, setByebutBillableFee] = useState(77.22); // 30% gain share
 
   const [selectedMiner, setSelectedMiner] = useState({
@@ -88,7 +90,10 @@ export default function SmartTVAmbientPage() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            deviceName: commercialMode === 'casino' ? 'Slot Terminal #142 (Casino Central)' : 'Smart TV Salón Principal',
+            deviceName:
+              commercialMode === 'casino'
+                ? 'Slot Terminal #142 (Casino Central)'
+                : 'Smart TV Salón Principal',
             brand: 'Samsung',
             osType: 'Tizen',
             model: 'Commercial Gaming Display 4K',
@@ -125,7 +130,11 @@ export default function SmartTVAmbientPage() {
           body: JSON.stringify({
             smartTvId: tvId,
             durationMinutes: 1,
-            appName: isEcoDimmed ? 'Casino Eco-Dimming (50% Brightness)' : isLocked ? 'Curfew Lockdown' : 'Active Screen',
+            appName: isEcoDimmed
+              ? 'Casino Eco-Dimming (50% Brightness)'
+              : isLocked
+                ? 'Curfew Lockdown'
+                : 'Active Screen',
             mode: isEcoDimmed ? 'eco_dimmed' : isLocked ? 'locked' : 'active',
           }),
         }).catch(() => {});
@@ -160,7 +169,7 @@ export default function SmartTVAmbientPage() {
   }, []);
 
   return (
-    <div 
+    <div
       className={`min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between p-8 md:p-14 overflow-hidden select-none font-sans transition-all duration-700 ${
         isEcoDimmed ? 'brightness-50 saturate-75' : 'brightness-100'
       }`}
@@ -183,7 +192,8 @@ export default function SmartTVAmbientPage() {
               )}
             </div>
             <p className="text-sm md:text-base text-slate-400 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" /> Protocolo Universal BEDS-2026 • Eficiencia por Inactividad
+              <ShieldCheck className="w-4 h-4 text-emerald-400" /> Protocolo Universal BEDS-2026 •
+              Eficiencia por Inactividad
             </p>
           </div>
         </div>
@@ -193,7 +203,11 @@ export default function SmartTVAmbientPage() {
           {/* Environment Mode Switcher */}
           <div className="bg-slate-900 border border-slate-800 p-1 rounded-2xl flex gap-1 text-xs">
             <button
-              onClick={() => { setCommercialMode('casino'); setIdleSeconds(0); setIsEcoDimmed(false); }}
+              onClick={() => {
+                setCommercialMode('casino');
+                setIdleSeconds(0);
+                setIsEcoDimmed(false);
+              }}
               className={`px-3 py-2 rounded-xl font-bold transition cursor-pointer flex items-center gap-1.5 ${
                 commercialMode === 'casino'
                   ? 'bg-amber-500 text-slate-950 shadow-md'
@@ -203,7 +217,10 @@ export default function SmartTVAmbientPage() {
               🏢 Flotas Comerciales / Displays
             </button>
             <button
-              onClick={() => { setCommercialMode('residential'); setIsEcoDimmed(false); }}
+              onClick={() => {
+                setCommercialMode('residential');
+                setIsEcoDimmed(false);
+              }}
               className={`px-3 py-2 rounded-xl font-bold transition cursor-pointer flex items-center gap-1.5 ${
                 commercialMode === 'residential'
                   ? 'bg-emerald-500 text-slate-950 shadow-md'
@@ -247,7 +264,8 @@ export default function SmartTVAmbientPage() {
                   ESTÁNDAR CASINO BEDS-2026
                 </span>
                 <span className="text-xs font-mono text-slate-400 flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-amber-400" /> Inactividad: {idleSeconds}s {isEcoDimmed ? '(Atenuado)' : '(Activo)'}
+                  <Clock className="w-4 h-4 text-amber-400" /> Inactividad: {idleSeconds}s{' '}
+                  {isEcoDimmed ? '(Atenuado)' : '(Activo)'}
                 </span>
               </div>
 
@@ -256,7 +274,7 @@ export default function SmartTVAmbientPage() {
                   {isEcoDimmed ? '🍃 Eco-Dimming 50% Activo' : '✨ Pantalla en Alta Definición'}
                 </h3>
                 <p className="text-slate-300 text-sm md:text-base max-w-md mx-auto">
-                  {isEcoDimmed 
+                  {isEcoDimmed
                     ? 'Atenuación inteligente por inactividad. Presiona cualquier tecla o toca la pantalla para reactivar el 100% de brillo al instante.'
                     : 'Brillo activo (800 nits). Si no hay interacción en 10s, se optimiza el consumo ahorrando 105 Watts/hora automáticamente.'}
                 </p>
@@ -265,7 +283,9 @@ export default function SmartTVAmbientPage() {
               <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between text-xs">
                 <div>
                   <span className="text-slate-400 block mb-0.5">Potencia Reducida</span>
-                  <span className="text-emerald-400 font-bold font-mono">160W ➔ 55W (-65% Energía)</span>
+                  <span className="text-emerald-400 font-bold font-mono">
+                    160W ➔ 55W (-65% Energía)
+                  </span>
                 </div>
                 <div>
                   <span className="text-slate-400 block mb-0.5">Reactivación</span>
@@ -290,7 +310,8 @@ export default function SmartTVAmbientPage() {
                 $343,820 <span className="text-xl text-emerald-300">USD/año</span>
               </div>
               <p className="text-xs text-slate-400 mt-2">
-                $93.8k de ahorro de luz + $250k por duplicar vida útil de pantallas 4K (evita quema de paneles)
+                $93.8k de ahorro de luz + $250k por duplicar vida útil de pantallas 4K (evita quema
+                de paneles)
               </p>
             </div>
 
@@ -309,7 +330,9 @@ export default function SmartTVAmbientPage() {
 
             <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 shadow-xl flex items-center justify-between">
               <div>
-                <span className="text-xs text-emerald-300 font-bold block mb-1">CO₂ EVITADO EN ESTE CASINO</span>
+                <span className="text-xs text-emerald-300 font-bold block mb-1">
+                  CO₂ EVITADO EN ESTE CASINO
+                </span>
                 <span className="text-2xl font-black text-slate-100">218.9 Toneladas / año</span>
               </div>
               <div className="text-right">
@@ -329,7 +352,8 @@ export default function SmartTVAmbientPage() {
             Tiempo de Convivencia Familiar
           </h2>
           <p className="text-slate-300 text-lg md:text-xl max-w-xl mx-auto mb-8">
-            La televisión se encuentra en pausa por el horario de cena y descanso. ¡Están generando <span className="text-emerald-400 font-bold">+250g de CO₂</span> por desconexión!
+            La televisión se encuentra en pausa por el horario de cena y descanso. ¡Están generando{' '}
+            <span className="text-emerald-400 font-bold">+250g de CO₂</span> por desconexión!
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-6 p-6 rounded-2xl bg-slate-950/80 border border-slate-800 max-w-lg mx-auto">
@@ -338,7 +362,9 @@ export default function SmartTVAmbientPage() {
             </div>
             <div className="text-left text-sm text-slate-400">
               <span className="font-bold text-slate-200 block mb-1">Escanear para desbloquear</span>
-              Código: <strong className="text-emerald-400 font-mono">{pairingCode || 'TV-7921'}</strong>. Usa la app de ByeBut para extender el tiempo.
+              Código:{' '}
+              <strong className="text-emerald-400 font-mono">{pairingCode || 'TV-7921'}</strong>.
+              Usa la app de ByeBut para extender el tiempo.
             </div>
           </div>
         </div>
@@ -376,7 +402,9 @@ export default function SmartTVAmbientPage() {
               <div className="text-4xl md:text-5xl font-black text-slate-100 font-mono">
                 {screenTimeRemainingMinutes} <span className="text-xl text-amber-400">minutos</span>
               </div>
-              <p className="text-xs text-slate-400 mt-2">Límite diario recomendado para el salón: 90 min</p>
+              <p className="text-xs text-slate-400 mt-2">
+                Límite diario recomendado para el salón: 90 min
+              </p>
             </div>
 
             <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-xl">
@@ -387,17 +415,25 @@ export default function SmartTVAmbientPage() {
               <div className="text-4xl md:text-5xl font-black text-emerald-400 font-mono">
                 +{co2SavedToday.toFixed(2)} <span className="text-xl text-emerald-300">kg CO₂</span>
               </div>
-              <p className="text-xs text-slate-400 mt-2">Equivalente a 4.1 horas de TV apagada durante el estudio</p>
+              <p className="text-xs text-slate-400 mt-2">
+                Equivalente a 4.1 horas de TV apagada durante el estudio
+              </p>
             </div>
 
             <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 shadow-xl flex items-center justify-between">
               <div>
-                <span className="text-xs text-emerald-300 font-bold block mb-1">YIELD GENERADO HOY</span>
-                <span className="text-3xl font-black text-slate-100">+${selectedMiner.dailyYieldUSD} USD</span>
+                <span className="text-xs text-emerald-300 font-bold block mb-1">
+                  YIELD GENERADO HOY
+                </span>
+                <span className="text-3xl font-black text-slate-100">
+                  +${selectedMiner.dailyYieldUSD} USD
+                </span>
               </div>
               <div className="text-right">
                 <span className="text-xs text-slate-400 block mb-1">RACHA FAMILIAR</span>
-                <span className="text-2xl font-black text-amber-400">{selectedMiner.streakDays} DÍAS 🔥</span>
+                <span className="text-2xl font-black text-amber-400">
+                  {selectedMiner.streakDays} DÍAS 🔥
+                </span>
               </div>
             </div>
           </div>
@@ -407,8 +443,14 @@ export default function SmartTVAmbientPage() {
       {/* TV Footer Bar & Remote Instructions */}
       <footer className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-800/80 pt-6 text-xs text-slate-400">
         <div className="flex items-center gap-3">
-          <span className="px-2.5 py-1 rounded-lg bg-slate-800 font-mono text-slate-200">Interactúa con el mouse/teclas</span>
-          <span>{commercialMode === 'casino' ? 'Prueba la reactivación instantánea de brillo' : 'Alterna Modo Descanso / Ambient'}</span>
+          <span className="px-2.5 py-1 rounded-lg bg-slate-800 font-mono text-slate-200">
+            Interactúa con el mouse/teclas
+          </span>
+          <span>
+            {commercialMode === 'casino'
+              ? 'Prueba la reactivación instantánea de brillo'
+              : 'Alterna Modo Descanso / Ambient'}
+          </span>
         </div>
         <div className="font-mono text-slate-400">
           ByeBut Commercial Engine v2.4 • Estándar BEDS-2026

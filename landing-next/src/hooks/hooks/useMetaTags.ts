@@ -15,7 +15,7 @@ export interface MetaTagsConfig {
 /**
  * Hook para establecer meta tags dinámicamente
  * Útil para SEO en SPAs (Single Page Applications)
- * 
+ *
  * @example
  * useMetaTags({
  *   title: 'ByeBut: Conexión Familiar',
@@ -33,13 +33,13 @@ export function useMetaTags(config: MetaTagsConfig) {
     const setMetaTag = (name: string, content: string, isProperty = false) => {
       const attr = isProperty ? 'property' : 'name';
       let tag = document.querySelector<HTMLMetaElement>(`meta[${attr}="${name}"]`);
-      
+
       if (!tag) {
         tag = document.createElement('meta');
         tag.setAttribute(attr, name);
         document.head.appendChild(tag);
       }
-      
+
       tag.content = content;
     };
 

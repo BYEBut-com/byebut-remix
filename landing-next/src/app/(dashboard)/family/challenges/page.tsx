@@ -88,9 +88,7 @@ function ChallengeCard({
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
           <h3 className="font-semibold text-lg">{challenge.challenge_name}</h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            {challenge.challenge_description}
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">{challenge.challenge_description}</p>
         </div>
         <Badge
           variant={challenge.status === 'completed' ? 'default' : 'secondary'}
@@ -174,7 +172,7 @@ function FamilyChallengesPageContent() {
   const searchParams = useSearchParams();
   const accountId = searchParams.get('account_id');
   const { toast } = useToast();
-  
+
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -237,14 +235,11 @@ function FamilyChallengesPageContent() {
 
     try {
       setLoading(true);
-      const response = await fetch(
-        `/api/challenges?account_id=${accountId}`,
-        {
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        }
-      );
+      const response = await fetch(`/api/challenges?account_id=${accountId}`, {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
 
       if (!response.ok) {
         throw new Error('Failed to fetch challenges');
@@ -266,7 +261,7 @@ function FamilyChallengesPageContent() {
 
   useEffect(() => {
     fetchChallenges();
-    
+
     // Set up real-time subscription
     if (accountId) {
       const channel = supabase
@@ -418,17 +413,11 @@ function FamilyChallengesPageContent() {
     .filter((c) => c.status === 'completed')
     .reduce((sum, c) => sum + c.reward_eco_points, 0);
   const completionRate =
-    challenges.length > 0
-      ? Math.round((completedChallenges.length / challenges.length) * 100)
-      : 0;
+    challenges.length > 0 ? Math.round((completedChallenges.length / challenges.length) * 100) : 0;
 
-  const canCreateChallenge = [
-    'owner',
-    'admin',
-    'parent',
-    'manager',
-    'teacher',
-  ].includes(currentUserRole || '');
+  const canCreateChallenge = ['owner', 'admin', 'parent', 'manager', 'teacher'].includes(
+    currentUserRole || ''
+  );
 
   return (
     <div className="space-y-6">
@@ -616,9 +605,7 @@ function FamilyChallengesPageContent() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{activeChallenges.length}</div>
-            <p className="text-xs text-muted-foreground">
-              With {allParticipants} participants
-            </p>
+            <p className="text-xs text-muted-foreground">With {allParticipants} participants</p>
           </CardContent>
         </Card>
         <Card>
@@ -699,7 +686,9 @@ function FamilyChallengesPageContent() {
                 <Card>
                   <CardHeader>
                     <CardTitle>Completed Challenges</CardTitle>
-                    <CardDescription>Challenges that have been successfully completed</CardDescription>
+                    <CardDescription>
+                      Challenges that have been successfully completed
+                    </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {completedChallenges.map((challenge) => (
@@ -748,7 +737,9 @@ function FamilyChallengesPageContent() {
 
 export default function FamilyChallengesPage() {
   return (
-    <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading challenges...</div>}>
+    <Suspense
+      fallback={<div className="p-6 text-sm text-muted-foreground">Loading challenges...</div>}
+    >
       <FamilyChallengesPageContent />
     </Suspense>
   );

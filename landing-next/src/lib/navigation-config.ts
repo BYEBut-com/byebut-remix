@@ -7,14 +7,7 @@
  */
 
 export type AccountType = 'family' | 'enterprise' | 'school' | 'government';
-export type Role =
-  | 'owner'
-  | 'admin'
-  | 'manager'
-  | 'parent'
-  | 'teacher'
-  | 'staff'
-  | 'employee';
+export type Role = 'owner' | 'admin' | 'manager' | 'parent' | 'teacher' | 'staff' | 'employee';
 
 export type NavIconName =
   | 'LayoutDashboard'
@@ -164,10 +157,7 @@ export const NAV_ITEMS: NavItem[] = [
 /**
  * Return navigation items visible to a given account type + role combination.
  */
-export function getNavigationItems(
-  accountType: AccountType,
-  role: Role,
-): NavItem[] {
+export function getNavigationItems(accountType: AccountType, role: Role): NavItem[] {
   return NAV_ITEMS.filter((item) => {
     if (!item.accountTypes.includes(accountType)) return false;
     if (item.roles && item.roles.length > 0) {

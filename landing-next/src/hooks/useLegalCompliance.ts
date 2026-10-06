@@ -1,6 +1,6 @@
 /**
  * Hook for interacting with Legal Compliance Engine
- * 
+ *
  * This is the interface to the Legal Compliance System that:
  * - Checks content compliance automatically
  * - Consults legal frameworks proactively
@@ -12,7 +12,7 @@ import { useState, useCallback } from 'react';
 
 const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
 
-export type ContentType = 
+export type ContentType =
   | 'social_media_post'
   | 'blog_post'
   | 'marketing_copy'
@@ -24,7 +24,7 @@ export type ContentType =
   | 'whitepaper'
   | 'newsletter';
 
-export type Platform = 
+export type Platform =
   | 'website'
   | 'whatsapp'
   | 'youtube'
@@ -37,7 +37,7 @@ export type Platform =
   | 'telegram'
   | 'twitch';
 
-export type LegalTopic = 
+export type LegalTopic =
   | 'data_privacy'
   | 'terms_of_service'
   | 'privacy_policy'
@@ -94,72 +94,75 @@ export function useLegalCompliance() {
   /**
    * Check content compliance
    */
-  const checkCompliance = useCallback(async (
-    content: string,
-    contentType: ContentType,
-    platform: Platform
-  ): Promise<ComplianceCheckResult | null> => {
-    setIsLoading(true);
-    setError(null);
+  const checkCompliance = useCallback(
+    async (
+      content: string,
+      contentType: ContentType,
+      platform: Platform
+    ): Promise<ComplianceCheckResult | null> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/legal-compliance/check`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          content,
-          content_type: contentType,
-          platform,
-        }),
-      });
+      try {
+        const response = await fetch(`${RUST_SIDECAR_URL}/api/legal-compliance/check`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            content,
+            content_type: contentType,
+            platform,
+          }),
+        });
 
-      if (!response.ok) {
-        throw new Error(`Failed to check compliance: ${response.statusText}`);
+        if (!response.ok) {
+          throw new Error(`Failed to check compliance: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data.result;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to check compliance');
+        return null;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data.result;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to check compliance');
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   /**
    * Consult legal question
    */
-  const consultLegal = useCallback(async (
-    question: string,
-    topic: LegalTopic
-  ): Promise<LegalConsultation | null> => {
-    setIsLoading(true);
-    setError(null);
+  const consultLegal = useCallback(
+    async (question: string, topic: LegalTopic): Promise<LegalConsultation | null> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/legal-compliance/consult`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question,
-          topic,
-        }),
-      });
+      try {
+        const response = await fetch(`${RUST_SIDECAR_URL}/api/legal-compliance/consult`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question,
+            topic,
+          }),
+        });
 
-      if (!response.ok) {
-        throw new Error(`Failed to consult legal: ${response.statusText}`);
+        if (!response.ok) {
+          throw new Error(`Failed to consult legal: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data.consultation;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to consult legal');
+        return null;
+      } finally {
+        setIsLoading(false);
       }
-
-      const data = await response.json();
-      return data.consultation;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to consult legal');
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   /**
    * Consult specific legal framework
@@ -169,7 +172,9 @@ export function useLegalCompliance() {
     setError(null);
 
     try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/legal-compliance/framework/${frameworkName}`);
+      const response = await fetch(
+        `${RUST_SIDECAR_URL}/api/legal-compliance/framework/${frameworkName}`
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to consult framework: ${response.statusText}`);
@@ -217,7 +222,9 @@ export function useLegalCompliance() {
     setError(null);
 
     try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/legal-compliance/frameworks/region/${region}`);
+      const response = await fetch(
+        `${RUST_SIDECAR_URL}/api/legal-compliance/frameworks/region/${region}`
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to get frameworks: ${response.statusText}`);

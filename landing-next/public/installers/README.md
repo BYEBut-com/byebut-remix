@@ -5,6 +5,7 @@ This directory serves Windows agent installers in local development mode.
 ## Production Setup
 
 In production, installers should be served from a CDN (Cloudflare R2, Vercel Blob, or GitHub Releases) for:
+
 - Better performance and bandwidth
 - Global CDN distribution
 - No load on Next.js/Vercel servers
@@ -16,12 +17,14 @@ Configure `CDN_URL` environment variable to use CDN instead of this folder.
 For local testing without CDN:
 
 1. Build the Windows installer:
+
    ```bash
    cd device-agent
    pwsh build-windows.ps1
    ```
 
 2. Copy the built installer here:
+
    ```bash
    cp device-agent/dist/ByeButAgent-v1.0.0.exe landing-next/public/installers/
    ```
@@ -31,6 +34,7 @@ For local testing without CDN:
 ## File Naming Convention
 
 Installers MUST follow this naming pattern:
+
 - `ByeButAgent-v{VERSION}.exe` (Windows)
 - `ByeButAgent-v{VERSION}.dmg` (macOS - future)
 - `ByeButAgent-v{VERSION}.AppImage` (Linux - future)
@@ -47,6 +51,7 @@ The `{VERSION}` is read from the `AGENT_VERSION` environment variable (default: 
 ## Production CDN Setup
 
 ### Option 1: Cloudflare R2 (Recommended)
+
 ```bash
 # Upload to R2
 wrangler r2 object put byebut-cdn/installers/ByeButAgent-v1.0.0.exe --file device-agent/dist/ByeButAgent-v1.0.0.exe
@@ -56,6 +61,7 @@ CDN_URL=https://cdn.byebut.com
 ```
 
 ### Option 2: GitHub Releases (Free)
+
 ```bash
 # Create GitHub release and upload installer
 gh release create v1.0.0 device-agent/dist/ByeButAgent-v1.0.0.exe
@@ -65,6 +71,7 @@ CDN_URL=https://github.com/byebut/byebut-remix/releases/download/v1.0.0
 ```
 
 ### Option 3: Vercel Blob
+
 ```bash
 # Upload to Vercel Blob (requires @vercel/blob package)
 npx vercel blob upload device-agent/dist/ByeButAgent-v1.0.0.exe --token YOUR_TOKEN

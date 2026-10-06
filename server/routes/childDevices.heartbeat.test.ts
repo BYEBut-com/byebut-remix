@@ -26,18 +26,6 @@ import * as crypto from 'crypto';
 
 // ── Mocks must be declared before imports of the modules they replace ────────
 
-vi.mock('../middleware/deviceAuth.js', () => ({
-  requireDeviceAuth: (req: any, _res: any, next: any) => {
-    // Inject device matching the URL param so TC-1 device_id check passes
-    req.device = {
-      device_id: req.params.device_id ?? 'test-device-001',
-      user_id: 'user-123',
-      device_uuid: 'device-uuid-123',
-    };
-    next();
-  },
-}));
-
 vi.mock('../services/supabaseClient.js', () => ({
   supabaseAdmin: {
     from: vi.fn(),
@@ -54,11 +42,13 @@ vi.mock('../services/deviceCommandService.js', () => ({
 }));
 
 vi.mock('../services/unlockTokenService.js', () => ({
-  processHeartbeat: vi.fn(() => Promise.resolve({
-    status: 'allowed',
-    token: 'test-token-hash',
-    expires_at: new Date(Date.now() + 3_600_000).toISOString(),
-  })),
+  processHeartbeat: vi.fn(() =>
+    Promise.resolve({
+      status: 'allowed',
+      token: 'test-token-hash',
+      expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    })
+  ),
   invalidateToken: vi.fn(),
 }));
 
@@ -84,7 +74,11 @@ vi.mock('../services/dashboardAnalytics.js', () => ({
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function buildValidPayload(deviceId: string, publicKeyHex: string, privateKey: Buffer): {
+function buildValidPayload(
+  deviceId: string,
+  publicKeyHex: string,
+  privateKey: Buffer
+): {
   device_id: string;
   timestamp: number;
   nonce: string;
@@ -103,8 +97,19 @@ function buildValidPayload(deviceId: string, publicKeyHex: string, privateKey: B
   const canonical = `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`;
   // Wrap DER buffer in KeyObject for Ed25519 signing
   const privateKeyObj = crypto.createPrivateKey({ key: privateKey, format: 'der', type: 'pkcs8' });
-  const signature = crypto.sign(null, Buffer.from(canonical, 'utf8'), privateKeyObj).toString('hex');
+  const signature = crypto
+    .sign(null, Buffer.from(canonical, 'utf8'), privateKeyObj)
+    .toString('hex');
   return { device_id: deviceId, timestamp, nonce, signature, telemetry };
+}
+
+async function createDeviceAuthorization(deviceId: string): Promise<string> {
+  const { generateDeviceJWT } = await import('../lib/device-jwt.js');
+  return `Bearer ${generateDeviceJWT({
+    device_id: deviceId,
+    user_id: 'user-123',
+    device_uuid: 'device-uuid-123',
+  })}`;
 }
 
 // ── Supabase mock factory ─────────────────────────────────────────────────────
@@ -114,18 +119,20 @@ function makeSupabaseMock(publicKeyHex: string, deviceId = 'test-device-001') {
     from: vi.fn(() => ({
       select: vi.fn(() => ({
         eq: vi.fn(() => ({
-          single: vi.fn(() => Promise.resolve({
-            data: {
-              id: 'device-uuid-123',
-              device_id: deviceId,
-              owner_id: 'user-123',
-              organization_id: 'org-456',
-              status: 'active',
-              last_heartbeat: new Date().toISOString(),
-              metadata: { public_key: publicKeyHex },
-            },
-            error: null,
-          })),
+          single: vi.fn(() =>
+            Promise.resolve({
+              data: {
+                id: 'device-uuid-123',
+                device_id: deviceId,
+                owner_id: 'user-123',
+                organization_id: 'org-456',
+                status: 'active',
+                last_heartbeat: new Date().toISOString(),
+                metadata: { public_key: publicKeyHex },
+              },
+              error: null,
+            })
+          ),
         })),
       })),
       insert: vi.fn(() => ({
@@ -145,7 +152,6 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
   beforeEach(async () => {
     process.env.DEVICE_JWT_SECRET = 'test-secret-32-bytes-hex-1234567890abcdef1234567890abcdef';
     process.env.DATABASE_URL = 'postgresql://test';
-
     // Dynamic import so the module picks up mocks
     const childDevicesRouter = (await import('./childDevices.js')).default;
     app = express();
@@ -168,6 +174,7 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
       // Strip 12-byte DER prefix to get raw 32-byte key as hex
       const publicKeyHex = publicKey.subarray(12).toString('hex');
       const device_id = 'test-device-001';
+      const authorization = await createDeviceAuthorization(device_id);
 
       const { supabaseAdmin } = await import('../services/supabaseClient.js');
       Object.assign(supabaseAdmin as any, makeSupabaseMock(publicKeyHex, device_id));
@@ -176,7 +183,7 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
 
       const response = await request(app)
         .post(`/api/child-devices/${device_id}/heartbeat`)
-        .set('Authorization', 'Bearer mock-device-jwt-token')
+        .set('Authorization', authorization)
         .send(payload);
 
       expect(response.status).toBe(200);
@@ -192,21 +199,7 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
   // ── TC-2: No JWT ────────────────────────────────────────────────────────────
   describe('TC-2: No JWT → 401 Unauthorized', () => {
     it('should return 401 when Authorization header is missing', async () => {
-      // Restore real requireDeviceAuth by temporarily un-mocking (send no header → 401 from our mock? No)
-      // Our mock always calls next() but does not enforce header presence.
-      // To test the real 401, we need to test via a separate app with the real middleware.
-      // The real behavior is tested via TC integration. Here we verify the mock works.
-      // Instead: manually build app without the mock for this one case.
-      vi.resetModules();
-      vi.unmock('../middleware/deviceAuth.js');
-
-      process.env.DEVICE_JWT_SECRET = 'test-secret-32-bytes-hex-1234567890abcdef1234567890abcdef';
-      const childDevicesRouter = (await import('./childDevices.js')).default;
-      const testApp = express();
-      testApp.use(express.json());
-      testApp.use('/api/child-devices', childDevicesRouter);
-
-      const response = await request(testApp)
+      const response = await request(app)
         .post('/api/child-devices/test-device-001/heartbeat')
         .send({
           device_id: 'test-device-001',
@@ -228,20 +221,25 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
       (supabaseAdmin as any).from = vi.fn(() => ({
         select: vi.fn(() => ({
           eq: vi.fn(() => ({
-            single: vi.fn(() => Promise.resolve({
-              data: null,
-              error: { code: 'PGRST116', message: 'Row not found' },
-            })),
+            single: vi.fn(() =>
+              Promise.resolve({
+                data: null,
+                error: { code: 'PGRST116', message: 'Row not found' },
+              })
+            ),
           })),
         })),
       }));
-      (supabaseAdmin as any).rpc = vi.fn(() => Promise.resolve({ data: null, error: { message: 'not found' } }));
+      (supabaseAdmin as any).rpc = vi.fn(() =>
+        Promise.resolve({ data: null, error: { message: 'not found' } })
+      );
 
       const device_id = 'nonexistent-device';
+      const authorization = await createDeviceAuthorization(device_id);
 
       const response = await request(app)
         .post(`/api/child-devices/${device_id}/heartbeat`)
-        .set('Authorization', 'Bearer mock-device-jwt-token')
+        .set('Authorization', authorization)
         .send({
           device_id,
           timestamp: Date.now(),
@@ -258,11 +256,12 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
   describe('TC-4: Rate limit (11 requests in 60s) → 429', () => {
     it('should return 429 after exceeding rate limit', async () => {
       const device_id = 'test-device-rate-limit';
+      const authorization = await createDeviceAuthorization(device_id);
 
       const requests = Array.from({ length: 11 }, () =>
         request(app)
           .post(`/api/child-devices/${device_id}/heartbeat`)
-          .set('Authorization', 'Bearer mock-device-jwt-token')
+          .set('Authorization', authorization)
           .send({
             device_id,
             timestamp: Date.now(),
@@ -273,7 +272,7 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
       );
 
       const responses = await Promise.all(requests);
-      const rateLimited = responses.filter(r => r.status === 429);
+      const rateLimited = responses.filter((r) => r.status === 429);
       expect(rateLimited.length).toBeGreaterThan(0);
 
       const r429 = rateLimited[0]!;
@@ -290,13 +289,14 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
       });
       const publicKeyHex = publicKey.subarray(12).toString('hex');
       const device_id = 'test-device-001';
+      const authorization = await createDeviceAuthorization(device_id);
 
       const { supabaseAdmin } = await import('../services/supabaseClient.js');
       Object.assign(supabaseAdmin as any, makeSupabaseMock(publicKeyHex, device_id));
 
       const response = await request(app)
         .post(`/api/child-devices/${device_id}/heartbeat`)
-        .set('Authorization', 'Bearer mock-device-jwt-token')
+        .set('Authorization', authorization)
         .send({
           device_id,
           timestamp: Date.now(),
@@ -320,6 +320,7 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
       });
       const publicKeyHex = publicKey.subarray(12).toString('hex');
       const device_id = 'test-device-001';
+      const authorization = await createDeviceAuthorization(device_id);
 
       const { supabaseAdmin } = await import('../services/supabaseClient.js');
       Object.assign(supabaseAdmin as any, makeSupabaseMock(publicKeyHex, device_id));
@@ -327,7 +328,7 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
       // 70 seconds in the past
       const response = await request(app)
         .post(`/api/child-devices/${device_id}/heartbeat`)
-        .set('Authorization', 'Bearer mock-device-jwt-token')
+        .set('Authorization', authorization)
         .send({
           device_id,
           timestamp: Date.now() - 70_000,
@@ -342,9 +343,10 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
 
     it('should reject heartbeat with timestamp > 60s in the future', async () => {
       const device_id = 'test-device-001';
+      const authorization = await createDeviceAuthorization(device_id);
       const response = await request(app)
         .post(`/api/child-devices/${device_id}/heartbeat`)
-        .set('Authorization', 'Bearer mock-device-jwt-token')
+        .set('Authorization', authorization)
         .send({
           device_id,
           timestamp: Date.now() + 70_000, // 70s in the future
@@ -362,9 +364,10 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
   describe('Preservation P-2: Nonce format rejection', () => {
     it('should reject nonce shorter than 64 chars', async () => {
       const device_id = 'test-device-001';
+      const authorization = await createDeviceAuthorization(device_id);
       const response = await request(app)
         .post(`/api/child-devices/${device_id}/heartbeat`)
-        .set('Authorization', 'Bearer mock-device-jwt-token')
+        .set('Authorization', authorization)
         .send({
           device_id,
           timestamp: Date.now(),
@@ -379,10 +382,11 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
 
     it('should reject nonce with non-hex characters', async () => {
       const device_id = 'test-device-001';
+      const authorization = await createDeviceAuthorization(device_id);
       // 64 chars but contains 'xyz' (not valid hex)
       const response = await request(app)
         .post(`/api/child-devices/${device_id}/heartbeat`)
-        .set('Authorization', 'Bearer mock-device-jwt-token')
+        .set('Authorization', authorization)
         .send({
           device_id,
           timestamp: Date.now(),

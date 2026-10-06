@@ -22,18 +22,12 @@ export async function GET(request: NextRequest) {
     const authHeader = request.headers.get(AUTHORIZATION_HEADER);
 
     if (!authHeader) {
-      return NextResponse.json(
-        { error: ERROR_MESSAGES.UNAUTHORIZED },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: ERROR_MESSAGES.UNAUTHORIZED }, { status: 401 });
     }
 
     const accessToken = authHeader.replace(BEARER_PREFIX, '');
     if (!accessToken) {
-      return NextResponse.json(
-        { error: ERROR_MESSAGES.UNAUTHORIZED },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: ERROR_MESSAGES.UNAUTHORIZED }, { status: 401 });
     }
 
     const deviceId = request.nextUrl.searchParams.get('deviceId');
@@ -45,7 +39,7 @@ export async function GET(request: NextRequest) {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `${BEARER_PREFIX}${accessToken}`,
+        Authorization: `${BEARER_PREFIX}${accessToken}`,
       },
     });
 
@@ -62,9 +56,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(data);
   } catch (error) {
     console.error('Error fetching screen time:', error);
-    return NextResponse.json(
-      { error: ERROR_MESSAGES.FAILED_TO_FETCH },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: ERROR_MESSAGES.FAILED_TO_FETCH }, { status: 500 });
   }
 }

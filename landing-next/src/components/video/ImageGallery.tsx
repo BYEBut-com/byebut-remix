@@ -2,7 +2,7 @@
 
 /**
  * ImageGallery Component - Thumbnail gallery with search/filter
- * 
+ *
  * Features:
  * - Grid of thumbnails
  * - Modal preview on click
@@ -12,13 +12,7 @@
  */
 
 import React, { useState, useCallback, useMemo } from 'react';
-import {
-  X,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  Calendar,
-} from 'lucide-react';
+import { X, Search, ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 
 interface ThumbnailItem {
   id: string;
@@ -52,10 +46,8 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
 
   // Filter items
   const filteredItems = useMemo(() => {
-    return items.filter(item => {
-      const matchesSearch = item.title
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase());
+    return items.filter((item) => {
+      const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesDate =
         !selectedDate ||
         item.date.toLocaleDateString() === new Date(selectedDate).toLocaleDateString();
@@ -71,7 +63,7 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
   // Unique dates for filter
   const uniqueDates = useMemo(() => {
     const dates = new Set<string>();
-    items.forEach(item => {
+    items.forEach((item) => {
       dates.add(item.date.toLocaleDateString());
     });
     return Array.from(dates).sort().reverse();
@@ -81,7 +73,7 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
   const handleSelectItem = (item: ThumbnailItem) => {
     setSelectedItemId(item.id);
     setPreviewItem(item);
-    setCurrentPreviewIndex(sortedItems.findIndex(i => i.id === item.id));
+    setCurrentPreviewIndex(sortedItems.findIndex((i) => i.id === item.id));
     onSelect?.(item);
   };
 
@@ -115,8 +107,8 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
       return;
     }
 
-    const sourceIndex = items.findIndex(i => i.id === draggedItemId);
-    const targetIndex = items.findIndex(i => i.id === targetItemId);
+    const sourceIndex = items.findIndex((i) => i.id === draggedItemId);
+    const targetIndex = items.findIndex((i) => i.id === targetItemId);
 
     if (sourceIndex > -1 && targetIndex > -1) {
       const newItems = [...items];
@@ -158,7 +150,7 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none"
           >
             <option value="">All dates</option>
-            {uniqueDates.map(date => (
+            {uniqueDates.map((date) => (
               <option key={date} value={date}>
                 {date}
               </option>
@@ -211,7 +203,11 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
               {selectedItemId === item.id && (
                 <div className="absolute top-2 right-2 w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
                   <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    <path
+                      fillRule="evenodd"
+                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                      clipRule="evenodd"
+                    />
                   </svg>
                 </div>
               )}
@@ -253,11 +249,8 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
               </p>
               {previewItem.tags && previewItem.tags.length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  {previewItem.tags.map(tag => (
-                    <span
-                      key={tag}
-                      className="text-xs bg-blue-600 text-white px-2 py-1 rounded"
-                    >
+                  {previewItem.tags.map((tag) => (
+                    <span key={tag} className="text-xs bg-blue-600 text-white px-2 py-1 rounded">
                       {tag}
                     </span>
                   ))}

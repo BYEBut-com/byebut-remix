@@ -1,11 +1,11 @@
 /**
  * ByeBut Backend - Public API Routes
- * 
+ *
  * Endpoints de acceso público para organizaciones B2B:
  *  - GET  /api/v1/public/docs           → schema OpenAPI 3.0 (no requiere auth)
  *  - GET  /api/v1/public/devices       → dispositivos de la organización autenticada
  *  - GET  /api/v1/public/carbon/summary → resumen de carbono de la organización
- * 
+ *
  * Spec: .kiro/specs/monetization-revenue-streams/tasks.md §9.1
  */
 
@@ -33,7 +33,7 @@ router.use(createApiKeyRateLimiter());
 /**
  * Retorna el schema OpenAPI 3.0 de la API pública.
  * No requiere autenticación (endpoint público).
- * 
+ *
  * Respuesta (200): OpenAPI 3.0 JSON schema
  */
 router.get(
@@ -52,7 +52,7 @@ router.get(
  * Retorna los dispositivos de la organización autenticada.
  * Aísla datos por organización: nunca retorna dispositivos de otras orgs.
  * Requiere API key válida y plan tier elegible.
- * 
+ *
  * Respuesta (200):
  * {
  *   "devices": [
@@ -64,7 +64,7 @@ router.get(
  *     }
  *   ]
  * }
- * 
+ *
  * Errores:
  * - 401: API key ausente o inválida
  * - 403: Plan tier no elegible
@@ -110,7 +110,7 @@ router.get(
  * Retorna el resumen de carbono de la organización autenticada.
  * Aísla datos por organización: nunca retorna carbono de otras orgs.
  * Requiere API key válida y plan tier elegible.
- * 
+ *
  * Respuesta (200):
  * {
  *   "total_credits": 1500,
@@ -118,7 +118,7 @@ router.get(
  *   "co2_avoided_kg": 2500,
  *   "certification_level": "silver"
  * }
- * 
+ *
  * Errores:
  * - 401: API key ausente o inválida
  * - 403: Plan tier no elegible

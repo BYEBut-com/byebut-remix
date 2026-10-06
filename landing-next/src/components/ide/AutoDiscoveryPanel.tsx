@@ -112,11 +112,7 @@ export default function AutoDiscoveryPanel() {
             disabled={loading}
             className="bg-purple-600 hover:bg-purple-700 disabled:bg-purple-800 text-white px-6 py-3 rounded-lg font-semibold transition flex items-center gap-2"
           >
-            {loading ? (
-              <RefreshCw size={18} className="animate-spin" />
-            ) : (
-              <Play size={18} />
-            )}
+            {loading ? <RefreshCw size={18} className="animate-spin" /> : <Play size={18} />}
             {loading ? 'Scanning...' : 'Run Discovery'}
           </button>
         </div>
@@ -202,7 +198,10 @@ export default function AutoDiscoveryPanel() {
                     </div>
                     <div className="ml-4 text-right">
                       <p className="text-sm text-gray-400">
-                        Impact: <span className="font-semibold text-gray-200">{(need.impact * 100).toFixed(0)}%</span>
+                        Impact:{' '}
+                        <span className="font-semibold text-gray-200">
+                          {(need.impact * 100).toFixed(0)}%
+                        </span>
                       </p>
                       {need.location && (
                         <p className="text-xs text-gray-500 mt-1">{need.location}</p>

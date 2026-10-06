@@ -1,10 +1,10 @@
 /**
  * DPA Management Routes - GDPR Art. 28
- * 
+ *
  * Purpose:
  * - Admin endpoints for DPA provider management
  * - View, update, and monitor DPA status
- * 
+ *
  * Requirements: P0 - GDPR Art. 28 (Data Processing Agreements)
  */
 
@@ -138,9 +138,9 @@ router.get('/alerts', async (req: Request, res: Response) => {
       providers: result.providers,
       count: result.providers.length,
       categories: {
-        unsigned: result.providers.filter(p => p.status === 'unsigned').length,
-        expired: result.providers.filter(p => p.status === 'expired').length,
-        pending_renewal: result.providers.filter(p => p.status === 'pending_renewal').length,
+        unsigned: result.providers.filter((p) => p.status === 'unsigned').length,
+        expired: result.providers.filter((p) => p.status === 'expired').length,
+        pending_renewal: result.providers.filter((p) => p.status === 'pending_renewal').length,
       },
     });
   } catch (error: any) {

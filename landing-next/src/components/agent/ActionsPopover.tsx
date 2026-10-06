@@ -21,20 +21,97 @@ interface ActionsPopoverProps {
 }
 
 const QUICK_PROMPTS: ActionItem[] = [
-  { label: '🛡️ Estado Centinela & Kill-Switch', text: 'Verificar estado del Security Sentry y del Kill-Switch de persistencia', mode: 'operator', gate: 'fact', actionId: 'view_security_sentry', category: 'Seguridad' },
-  { label: '🔍 Inspeccionar TODO el repo', text: 'Chequear todo el código del repo ByeBut Remix', mode: 'code', gate: 'code', actionId: 'run_code_inspection', category: 'Código' },
-  { label: '💻 Listar archivos', text: 'dir', mode: 'code', gate: 'action', actionId: 'execute_shell_command', category: 'Sistema' },
-  { label: '📄 Leer archivo', text: 'C:\\Users\\byebu\\Desktop\\ByeBut Remix\\landing-next\\src\\app\\page.tsx', mode: 'code', gate: 'action', actionId: 'read_file', category: 'Archivos' },
-  { label: '✏️ Escribir archivo', text: 'Modificar o crear un archivo', mode: 'code', gate: 'action', actionId: 'write_file', category: 'Archivos' },
-  { label: '🌱 CO2 esta semana', text: '¿Cuánto CO2 ahorramos y cuál es la huella de carbono esta semana?', mode: 'operator', gate: 'fact', actionId: 'view_co2_metrics', category: 'Métricas' },
-  { label: '🛡️ Toque de queda', text: 'Configurar toque de queda nocturno para los dispositivos de los menores', mode: 'operator', gate: 'action', actionId: 'apply_curfew_policy', category: 'Control' },
-  { label: '🔒 Seguridad digital', text: '¿Hay alguna alerta de ciberacoso o riesgo de seguridad en los dispositivos?', mode: 'operator', gate: 'fact', actionId: 'run_local_safety_audit', category: 'Seguridad' },
-  { label: '📱 Estado dispositivos', text: '¿Cuál es el estado de los dispositivos sincronizados?', mode: 'operator', gate: 'fact', actionId: 'sync_devices_unified', category: 'Dispositivos' },
-  { label: '💎 Tokens & margen', text: '¿Cuántos tokens ahorramos y cuál es el margen de monetización del motor Rust?', mode: 'operator', gate: 'fact', actionId: 'view_token_ledger', category: 'Métricas' },
-  { label: '⚡ Rachas & XP', text: '¿Cuál es la racha familiar y cuántos puntos XP acumulamos hoy?', mode: 'operator', gate: 'fact', actionId: 'view_habit_leaderboard', category: 'Gamificación' },
+  {
+    label: '🛡️ Estado Centinela & Kill-Switch',
+    text: 'Verificar estado del Security Sentry y del Kill-Switch de persistencia',
+    mode: 'operator',
+    gate: 'fact',
+    actionId: 'view_security_sentry',
+    category: 'Seguridad',
+  },
+  {
+    label: '🔍 Inspeccionar TODO el repo',
+    text: 'Chequear todo el código del repo ByeBut Remix',
+    mode: 'code',
+    gate: 'code',
+    actionId: 'run_code_inspection',
+    category: 'Código',
+  },
+  {
+    label: '💻 Listar archivos',
+    text: 'dir',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'execute_shell_command',
+    category: 'Sistema',
+  },
+  {
+    label: '📄 Leer archivo',
+    text: 'C:\\Users\\byebu\\Desktop\\ByeBut Remix\\landing-next\\src\\app\\page.tsx',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'read_file',
+    category: 'Archivos',
+  },
+  {
+    label: '✏️ Escribir archivo',
+    text: 'Modificar o crear un archivo',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'write_file',
+    category: 'Archivos',
+  },
+  {
+    label: '🌱 CO2 esta semana',
+    text: '¿Cuánto CO2 ahorramos y cuál es la huella de carbono esta semana?',
+    mode: 'operator',
+    gate: 'fact',
+    actionId: 'view_co2_metrics',
+    category: 'Métricas',
+  },
+  {
+    label: '🛡️ Toque de queda',
+    text: 'Configurar toque de queda nocturno para los dispositivos de los menores',
+    mode: 'operator',
+    gate: 'action',
+    actionId: 'apply_curfew_policy',
+    category: 'Control',
+  },
+  {
+    label: '🔒 Seguridad digital',
+    text: '¿Hay alguna alerta de ciberacoso o riesgo de seguridad en los dispositivos?',
+    mode: 'operator',
+    gate: 'fact',
+    actionId: 'run_local_safety_audit',
+    category: 'Seguridad',
+  },
+  {
+    label: '📱 Estado dispositivos',
+    text: '¿Cuál es el estado de los dispositivos sincronizados?',
+    mode: 'operator',
+    gate: 'fact',
+    actionId: 'sync_devices_unified',
+    category: 'Dispositivos',
+  },
+  {
+    label: '💎 Tokens & margen',
+    text: '¿Cuántos tokens ahorramos y cuál es el margen de monetización del motor Rust?',
+    mode: 'operator',
+    gate: 'fact',
+    actionId: 'view_token_ledger',
+    category: 'Métricas',
+  },
+  {
+    label: '⚡ Rachas & XP',
+    text: '¿Cuál es la racha familiar y cuántos puntos XP acumulamos hoy?',
+    mode: 'operator',
+    gate: 'fact',
+    actionId: 'view_habit_leaderboard',
+    category: 'Gamificación',
+  },
 ];
 
-const CATEGORIES = ['Todos', ...Array.from(new Set(QUICK_PROMPTS.map(p => p.category)))];
+const CATEGORIES = ['Todos', ...Array.from(new Set(QUICK_PROMPTS.map((p) => p.category)))];
 
 export function ActionsPopover({
   isOpen,
@@ -93,9 +170,10 @@ export function ActionsPopover({
 
   if (!isOpen) return null;
 
-  const filteredPrompts = selectedCategory === 'Todos'
-    ? QUICK_PROMPTS
-    : QUICK_PROMPTS.filter(p => p.category === selectedCategory);
+  const filteredPrompts =
+    selectedCategory === 'Todos'
+      ? QUICK_PROMPTS
+      : QUICK_PROMPTS.filter((p) => p.category === selectedCategory);
 
   return (
     <div

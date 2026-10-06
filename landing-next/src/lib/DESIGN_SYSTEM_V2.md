@@ -50,9 +50,7 @@ export function MyComponent() {
   return (
     <div style={{ color: COLORS.textPrimary }}>
       <h1 style={TYPOGRAPHY.h1.desktop}>Hello World</h1>
-      <button className={getButtonClasses('primary')}>
-        Click me
-      </button>
+      <button className={getButtonClasses('primary')}>Click me</button>
     </div>
   );
 }
@@ -64,17 +62,17 @@ export function MyComponent() {
 
 ### Official ByeBut Colors
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| **primary** | `#059669` (Emerald-600) | Bienestar, health, family |
-| **accent** | `#0d9488` (Teal) | Tecnología, innovation |
-| **cta** | `#f97316` (Orange-500) | Urgencia, high-contrast CTAs |
-| **luxury** | `#fbbf24` (Gold) | ESG, premium features |
-| **dark** | `#0f172a` (Dark slate) | Backgrounds, dark elements |
-| **white** | `#ffffff` | Neutral backgrounds |
-| **lightGray** | `#f8fafc` (Light slate) | Light backgrounds |
-| **textPrimary** | `#0f172a` | Main text (dark slate) |
-| **textSecondary** | `#64748b` (Slate-500) | Secondary text, metadata |
+| Token             | Value                   | Usage                        |
+| ----------------- | ----------------------- | ---------------------------- |
+| **primary**       | `#059669` (Emerald-600) | Bienestar, health, family    |
+| **accent**        | `#0d9488` (Teal)        | Tecnología, innovation       |
+| **cta**           | `#f97316` (Orange-500)  | Urgencia, high-contrast CTAs |
+| **luxury**        | `#fbbf24` (Gold)        | ESG, premium features        |
+| **dark**          | `#0f172a` (Dark slate)  | Backgrounds, dark elements   |
+| **white**         | `#ffffff`               | Neutral backgrounds          |
+| **lightGray**     | `#f8fafc` (Light slate) | Light backgrounds            |
+| **textPrimary**   | `#0f172a`               | Main text (dark slate)       |
+| **textSecondary** | `#64748b` (Slate-500)   | Secondary text, metadata     |
 
 ### Usage
 
@@ -103,13 +101,13 @@ const emerald = getColor('primary');
 All typography scales include responsive variants (mobile → desktop):
 
 ```typescript
-TYPOGRAPHY.h1      // 40px mobile → 56px desktop, weight 700
-TYPOGRAPHY.h2      // 28px mobile → 36px desktop, weight 700
-TYPOGRAPHY.h3      // 24px mobile → 28px desktop, weight 600
-TYPOGRAPHY['body-lg'] // 16px mobile → 18px desktop, weight 400
-TYPOGRAPHY.body     // 14px mobile → 16px desktop, weight 400
-TYPOGRAPHY.caption  // 12px mobile → 14px desktop, weight 400
-TYPOGRAPHY.small    // 12px (both), weight 400
+TYPOGRAPHY.h1; // 40px mobile → 56px desktop, weight 700
+TYPOGRAPHY.h2; // 28px mobile → 36px desktop, weight 700
+TYPOGRAPHY.h3; // 24px mobile → 28px desktop, weight 600
+TYPOGRAPHY['body-lg']; // 16px mobile → 18px desktop, weight 400
+TYPOGRAPHY.body; // 14px mobile → 16px desktop, weight 400
+TYPOGRAPHY.caption; // 12px mobile → 14px desktop, weight 400
+TYPOGRAPHY.small; // 12px (both), weight 400
 ```
 
 ### Font Families
@@ -148,26 +146,26 @@ const desktopFontSize = h1.desktop.fontSize; // "56px"
 ### Scale (4px Base Grid)
 
 ```typescript
-SPACING.xs    // 4px (0.25rem)
-SPACING.sm    // 8px (0.5rem)
-SPACING.md    // 12px (0.75rem)
-SPACING.lg    // 16px (1rem)
-SPACING.xl    // 24px (1.5rem)
-SPACING['2xl'] // 32px (2rem)
-SPACING['3xl'] // 48px (3rem)
-SPACING['4xl'] // 64px (4rem)
+SPACING.xs; // 4px (0.25rem)
+SPACING.sm; // 8px (0.5rem)
+SPACING.md; // 12px (0.75rem)
+SPACING.lg; // 16px (1rem)
+SPACING.xl; // 24px (1.5rem)
+SPACING['2xl']; // 32px (2rem)
+SPACING['3xl']; // 48px (3rem)
+SPACING['4xl']; // 64px (4rem)
 ```
 
 ### Common Patterns
 
 ```typescript
-SECTION_PADDING.mobile.vertical   // "64px"
-SECTION_PADDING.desktop.vertical  // "96px"
-SECTION_PADDING.mobile.horizontal // "16px"
-SECTION_PADDING.desktop.horizontal // "32px"
+SECTION_PADDING.mobile.vertical; // "64px"
+SECTION_PADDING.desktop.vertical; // "96px"
+SECTION_PADDING.mobile.horizontal; // "16px"
+SECTION_PADDING.desktop.horizontal; // "32px"
 
-CONTAINER.maxWidth      // "80rem" (1280px)
-CONTAINER.maxWidthMedium // "56rem" (896px)
+CONTAINER.maxWidth; // "80rem" (1280px)
+CONTAINER.maxWidthMedium; // "56rem" (896px)
 ```
 
 ### Usage
@@ -194,28 +192,28 @@ const padding = getSpacing('lg'); // "16px"
 ### Speeds
 
 ```typescript
-MOTION.fast       // 150ms (UI feedback, hover)
-MOTION.standard   // 300ms (section reveals)
-MOTION.slow       // 500ms (page transitions)
+MOTION.fast; // 150ms (UI feedback, hover)
+MOTION.standard; // 300ms (section reveals)
+MOTION.slow; // 500ms (page transitions)
 ```
 
 ### Easing Functions
 
 ```typescript
-EASING.inOut  // cubic-bezier(0.4, 0, 0.2, 1) — Standard ease-in-out
-EASING.out    // cubic-bezier(0, 0, 0.2, 1) — Ease-out (enter)
-EASING.in     // cubic-bezier(0.4, 0, 1, 1) — Ease-in (exit)
-EASING.bounce // cubic-bezier(0.34, 1.56, 0.64, 1) — Bounce
+EASING.inOut; // cubic-bezier(0.4, 0, 0.2, 1) — Standard ease-in-out
+EASING.out; // cubic-bezier(0, 0, 0.2, 1) — Ease-out (enter)
+EASING.in; // cubic-bezier(0.4, 0, 1, 1) — Ease-in (exit)
+EASING.bounce; // cubic-bezier(0.34, 1.56, 0.64, 1) — Bounce
 ```
 
 ### Pre-defined Animations
 
 ```typescript
-ANIMATIONS.fadeIn      // opacity 0 → 1, fast
-ANIMATIONS.slideInUp   // translateY(20px) → 0, standard
-ANIMATIONS.slideInDown // translateY(-20px) → 0, standard
-ANIMATIONS.scaleIn     // scale(0.95) → 1, fast
-ANIMATIONS.glowPulse   // subtle glow effect, 3s infinite
+ANIMATIONS.fadeIn; // opacity 0 → 1, fast
+ANIMATIONS.slideInUp; // translateY(20px) → 0, standard
+ANIMATIONS.slideInDown; // translateY(-20px) → 0, standard
+ANIMATIONS.scaleIn; // scale(0.95) → 1, fast
+ANIMATIONS.glowPulse; // subtle glow effect, 3s infinite
 ```
 
 ### CSS Keyframes
@@ -265,21 +263,21 @@ import { KEYFRAMES } from '@/lib/design-system-v2';
 ### Shadow Levels
 
 ```typescript
-SHADOWS.sm    // 0 1px 2px rgba(0,0,0,0.05)
-SHADOWS.md    // 0 4px 6px rgba(0,0,0,0.1)
-SHADOWS.lg    // 0 10px 15px rgba(0,0,0,0.1)
-SHADOWS.xl    // 0 20px 25px rgba(0,0,0,0.1)
-SHADOWS['2xl'] // 0 25px 50px rgba(0,0,0,0.1)
+SHADOWS.sm; // 0 1px 2px rgba(0,0,0,0.05)
+SHADOWS.md; // 0 4px 6px rgba(0,0,0,0.1)
+SHADOWS.lg; // 0 10px 15px rgba(0,0,0,0.1)
+SHADOWS.xl; // 0 20px 25px rgba(0,0,0,0.1)
+SHADOWS['2xl']; // 0 25px 50px rgba(0,0,0,0.1)
 ```
 
 ### Z-Index Layers (Elevation)
 
 ```typescript
-Z_INDEX.base       // 0   — Default
-Z_INDEX.dropdown   // 10  — Dropdowns, menus
-Z_INDEX.sticky     // 20  — Sticky headers
-Z_INDEX.modal      // 30  — Modals, dialogs
-Z_INDEX.toast      // 40  — Notifications
+Z_INDEX.base; // 0   — Default
+Z_INDEX.dropdown; // 10  — Dropdowns, menus
+Z_INDEX.sticky; // 20  — Sticky headers
+Z_INDEX.modal; // 30  — Modals, dialogs
+Z_INDEX.toast; // 40  — Notifications
 ```
 
 ### Usage
@@ -310,11 +308,11 @@ Z_INDEX.toast      // 40  — Notifications
 ### Sizes
 
 ```typescript
-BORDER_RADIUS.sm     // 4px   — Small elements
-BORDER_RADIUS.md     // 8px   — Standard elements
-BORDER_RADIUS.lg     // 12px  — Buttons, cards
-BORDER_RADIUS.xl     // 16px  — Large cards, heroes
-BORDER_RADIUS.full   // 9999px — Pills, fully rounded
+BORDER_RADIUS.sm; // 4px   — Small elements
+BORDER_RADIUS.md; // 8px   — Standard elements
+BORDER_RADIUS.lg; // 12px  — Buttons, cards
+BORDER_RADIUS.xl; // 16px  — Large cards, heroes
+BORDER_RADIUS.full; // 9999px — Pills, fully rounded
 ```
 
 ### Usage
@@ -343,19 +341,19 @@ BORDER_RADIUS.full   // 9999px — Pills, fully rounded
 ### Tailwind Breakpoints
 
 ```typescript
-BREAKPOINTS.xs   // 0px    — Mobile-first default
-BREAKPOINTS.sm   // 640px  — Tablet
-BREAKPOINTS.md   // 768px  — Desktop
-BREAKPOINTS.lg   // 1024px — Large desktop
-BREAKPOINTS.xl   // 1280px — Extra large
-BREAKPOINTS['2xl'] // 1536px — Ultra wide
+BREAKPOINTS.xs; // 0px    — Mobile-first default
+BREAKPOINTS.sm; // 640px  — Tablet
+BREAKPOINTS.md; // 768px  — Desktop
+BREAKPOINTS.lg; // 1024px — Large desktop
+BREAKPOINTS.xl; // 1280px — Extra large
+BREAKPOINTS['2xl']; // 1536px — Ultra wide
 ```
 
 ### Helpers
 
 ```typescript
-isMobileBreakpoint('sm')  // true (< 768px)
-isDesktopBreakpoint('lg') // true (>= 768px)
+isMobileBreakpoint('sm'); // true (< 768px)
+isDesktopBreakpoint('lg'); // true (>= 768px)
 ```
 
 ### Usage
@@ -364,7 +362,7 @@ isDesktopBreakpoint('lg') // true (>= 768px)
 // Check breakpoint in component
 function ResponsiveComponent() {
   const isMobile = window.innerWidth < 768;
-  
+
   return isMobile ? <MobileLayout /> : <DesktopLayout />;
 }
 
@@ -386,10 +384,10 @@ function ResponsiveComponent() {
 ### Variants
 
 ```typescript
-CTA_BUTTONS.primary   // Orange-500, high contrast, highest urgency
-CTA_BUTTONS.secondary // Emerald border, lower visual weight
-CTA_BUTTONS.ghost     // Text-only, minimal
-CTA_BUTTONS.urgency   // Red, scarcity messaging
+CTA_BUTTONS.primary; // Orange-500, high contrast, highest urgency
+CTA_BUTTONS.secondary; // Emerald border, lower visual weight
+CTA_BUTTONS.ghost; // Text-only, minimal
+CTA_BUTTONS.urgency; // Red, scarcity messaging
 ```
 
 ### Each Variant Includes
@@ -436,10 +434,10 @@ const buttonClasses = getButtonClasses('primary', true);
 ### Types
 
 ```typescript
-GRADIENTS.hero   // 135deg emerald-600 → teal → dark (main brand)
-GRADIENTS.light  // 135deg emerald-100 → teal-100 (light backgrounds)
-GRADIENTS.accent // 135deg emerald-500 → teal-500 (highlights)
-GRADIENTS.luxury // 135deg gold → amber (premium, ESG)
+GRADIENTS.hero; // 135deg emerald-600 → teal → dark (main brand)
+GRADIENTS.light; // 135deg emerald-100 → teal-100 (light backgrounds)
+GRADIENTS.accent; // 135deg emerald-500 → teal-500 (highlights)
+GRADIENTS.luxury; // 135deg gold → amber (premium, ESG)
 ```
 
 ### Each Gradient Has
@@ -503,20 +501,17 @@ export function HeroSection() {
         color: COLORS.white,
       }}
     >
-      <h1 style={TYPOGRAPHY.h1.desktop}>
-        Welcome to ByeBut
-      </h1>
-      <p style={{
-        ...TYPOGRAPHY['body-lg'].desktop,
-        color: COLORS.lightGray,
-        marginTop: SPACING.lg,
-      }}>
+      <h1 style={TYPOGRAPHY.h1.desktop}>Welcome to ByeBut</h1>
+      <p
+        style={{
+          ...TYPOGRAPHY['body-lg'].desktop,
+          color: COLORS.lightGray,
+          marginTop: SPACING.lg,
+        }}
+      >
         Bienestar digital para toda la familia
       </p>
-      <button
-        className={getButtonClasses('primary')}
-        style={{ marginTop: SPACING.xl }}
-      >
+      <button className={getButtonClasses('primary')} style={{ marginTop: SPACING.xl }}>
         Get Started
       </button>
     </section>
@@ -544,14 +539,14 @@ export function Card({ title, children }) {
         e.currentTarget.style.boxShadow = getShadow('md');
       }}
     >
-      <h3 style={TYPOGRAPHY.h3.desktop}>
-        {title}
-      </h3>
-      <p style={{
-        ...TYPOGRAPHY.body.desktop,
-        color: COLORS.textSecondary,
-        marginTop: SPACING.md,
-      }}>
+      <h3 style={TYPOGRAPHY.h3.desktop}>{title}</h3>
+      <p
+        style={{
+          ...TYPOGRAPHY.body.desktop,
+          color: COLORS.textSecondary,
+          marginTop: SPACING.md,
+        }}
+      >
         {children}
       </p>
     </div>
@@ -564,7 +559,7 @@ export function Card({ title, children }) {
 ```tsx
 export function Grid() {
   const isMobile = window.innerWidth < BREAKPOINT_VALUES.md;
-  
+
   return (
     <div
       style={{
@@ -590,18 +585,10 @@ export function Grid() {
 export function ButtonShowcase() {
   return (
     <div style={{ display: 'flex', gap: SPACING.lg }}>
-      <button className={getButtonClasses('primary')}>
-        Primary CTA
-      </button>
-      <button className={getButtonClasses('secondary')}>
-        Secondary
-      </button>
-      <button className={getButtonClasses('ghost')}>
-        Ghost
-      </button>
-      <button className={getButtonClasses('urgency')}>
-        Limited Time
-      </button>
+      <button className={getButtonClasses('primary')}>Primary CTA</button>
+      <button className={getButtonClasses('secondary')}>Secondary</button>
+      <button className={getButtonClasses('ghost')}>Ghost</button>
+      <button className={getButtonClasses('urgency')}>Limited Time</button>
     </div>
   );
 }
@@ -614,16 +601,16 @@ export function ButtonShowcase() {
 ### Available Presets
 
 ```typescript
-PRESETS.card              // Card base styles
-PRESETS.buttonMd          // Medium button sizing
-PRESETS.buttonLg          // Large button sizing
-PRESETS.sectionContainer  // Section container with max-width
-PRESETS.flexCenter        // Flex center alignment
-PRESETS.gridResponsive    // Responsive grid
-PRESETS.textTruncate      // Single line truncate
-PRESETS.textClampTwoLines // Two line clamp
-PRESETS.textClampThreeLines // Three line clamp
-PRESETS.focusRing         // Accessible focus ring
+PRESETS.card; // Card base styles
+PRESETS.buttonMd; // Medium button sizing
+PRESETS.buttonLg; // Large button sizing
+PRESETS.sectionContainer; // Section container with max-width
+PRESETS.flexCenter; // Flex center alignment
+PRESETS.gridResponsive; // Responsive grid
+PRESETS.textTruncate; // Single line truncate
+PRESETS.textClampTwoLines; // Two line clamp
+PRESETS.textClampThreeLines; // Three line clamp
+PRESETS.focusRing; // Accessible focus ring
 ```
 
 ### Usage
@@ -666,14 +653,17 @@ npm run test:unit -- design-system-v2.test.ts --run
 ## Next Steps
 
 ### Paso 2: SVG Assets
+
 - Logo components using `COLORS.primary` and `COLORS.accent`
 - Icons with size variants (sm, md, lg, xl)
 
 ### Paso 3: Tailwind Configuration
+
 - Update `tailwind.config.ts` with design system tokens
 - Create Tailwind utilities for animation presets
 
 ### Paso 4: Component Library
+
 - Build reusable components using design tokens
 - Typography components (H1, H2, Paragraph, etc.)
 - Button components with all variants

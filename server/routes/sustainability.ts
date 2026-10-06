@@ -64,15 +64,7 @@ sustainabilityRouter.post('/esg-scope', async (req: Request, res: Response) => {
          scope_2_indirect_emissions = EXCLUDED.scope_2_indirect_emissions,
          scope_3_other_indirect = EXCLUDED.scope_3_other_indirect,
          total_footprint_kg = EXCLUDED.total_footprint_kg`,
-      [
-        user.id,
-        region,
-        scope_1,
-        scope_2,
-        scope_3,
-        total_co2_kg,
-        new Date(),
-      ]
+      [user.id, region, scope_1, scope_2, scope_3, total_co2_kg, new Date()]
     );
 
     res.json(classification);
@@ -94,10 +86,9 @@ sustainabilityRouter.post('/eco-hero', async (req: Request, res: Response) => {
     }
 
     // Get or create eco hero profile
-    const profileResult = await pool.query(
-      `SELECT * FROM eco_hero_profiles WHERE user_id = $1`,
-      [user.id]
-    );
+    const profileResult = await pool.query(`SELECT * FROM eco_hero_profiles WHERE user_id = $1`, [
+      user.id,
+    ]);
 
     let profile;
     if (profileResult.rows.length === 0) {
@@ -302,12 +293,7 @@ sustainabilityRouter.post('/regulatory-report', async (req: Request, res: Respon
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const {
-      report_type = 'GRI',
-      start_date,
-      end_date,
-      period_type = 'Annual',
-    } = req.body;
+    const { report_type = 'GRI', start_date, end_date, period_type = 'Annual' } = req.body;
 
     if (!start_date || !end_date) {
       return res.status(400).json({ error: 'Missing start_date or end_date' });
@@ -328,7 +314,8 @@ sustainabilityRouter.post('/regulatory-report', async (req: Request, res: Respon
     const scope_3 = total_co2_kg * 0.1;
 
     const esg_score = Math.min((total_co2_kg / 10000.0) * 100, 100);
-    const compliance_status = esg_score >= 80 ? 'Compliant' : esg_score >= 50 ? 'PartiallyCompliant' : 'NonCompliant';
+    const compliance_status =
+      esg_score >= 80 ? 'Compliant' : esg_score >= 50 ? 'PartiallyCompliant' : 'NonCompliant';
 
     const report_id = `report-${Date.now()}`;
     const report_hash = Buffer.from(report_id).toString('hex');

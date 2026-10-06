@@ -20,7 +20,9 @@ export default function MarketplacePage() {
   const [items, setItems] = useState<MarketplaceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'apps' | 'extensions' | 'themes' | 'plugins'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<
+    'all' | 'apps' | 'extensions' | 'themes' | 'plugins'
+  >('all');
 
   useEffect(() => {
     // Mock data - replace with real API call
@@ -84,20 +86,26 @@ export default function MarketplacePage() {
     setLoading(false);
   }, []);
 
-  const filteredItems = items.filter(item => {
-    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         item.description.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredItems = items.filter((item) => {
+    const matchesSearch =
+      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.description.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = categoryFilter === 'all' || item.category === categoryFilter;
     return matchesSearch && matchesCategory;
   });
 
   const getCategoryColor = (category: string) => {
     switch (category) {
-      case 'apps': return 'bg-blue-100 text-blue-800';
-      case 'extensions': return 'bg-purple-100 text-purple-800';
-      case 'themes': return 'bg-pink-100 text-pink-800';
-      case 'plugins': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'apps':
+        return 'bg-blue-100 text-blue-800';
+      case 'extensions':
+        return 'bg-purple-100 text-purple-800';
+      case 'themes':
+        return 'bg-pink-100 text-pink-800';
+      case 'plugins':
+        return 'bg-green-100 text-green-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
@@ -156,47 +164,54 @@ export default function MarketplacePage() {
           <div className="mb-8">
             <h2 className="text-xl font-semibold text-gray-900 mb-4">Destacados</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {items.filter(item => item.featured).map((item) => (
-                <div key={item.id} className="bg-white rounded-lg shadow-lg hover:shadow-xl transition border-2 border-indigo-500">
-                  <div className="p-6">
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex-1">
-                        <span className={`inline-block px-2 py-1 rounded text-xs font-medium mb-2 ${getCategoryColor(item.category)}`}>
-                          {item.category}
+              {items
+                .filter((item) => item.featured)
+                .map((item) => (
+                  <div
+                    key={item.id}
+                    className="bg-white rounded-lg shadow-lg hover:shadow-xl transition border-2 border-indigo-500"
+                  >
+                    <div className="p-6">
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="flex-1">
+                          <span
+                            className={`inline-block px-2 py-1 rounded text-xs font-medium mb-2 ${getCategoryColor(item.category)}`}
+                          >
+                            {item.category}
+                          </span>
+                          <h3 className="text-lg font-semibold text-gray-900">{item.name}</h3>
+                          <p className="text-sm text-gray-600 mt-1">{item.description}</p>
+                        </div>
+                        <span className="bg-yellow-100 text-yellow-800 text-xs font-medium px-2 py-1 rounded">
+                          Featured
                         </span>
-                        <h3 className="text-lg font-semibold text-gray-900">{item.name}</h3>
-                        <p className="text-sm text-gray-600 mt-1">{item.description}</p>
                       </div>
-                      <span className="bg-yellow-100 text-yellow-800 text-xs font-medium px-2 py-1 rounded">
-                        Featured
-                      </span>
-                    </div>
 
-                    <div className="flex items-center gap-4 text-sm text-gray-600 mb-4">
-                      <div className="flex items-center gap-1">
-                        <Star className="w-4 h-4 text-yellow-500 fill-current" />
-                        <span>{item.rating}</span>
+                      <div className="flex items-center gap-4 text-sm text-gray-600 mb-4">
+                        <div className="flex items-center gap-1">
+                          <Star className="w-4 h-4 text-yellow-500 fill-current" />
+                          <span>{item.rating}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Download className="w-4 h-4" />
+                          <span>{(item.downloads / 1000).toFixed(1)}k</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <Download className="w-4 h-4" />
-                        <span>{(item.downloads / 1000).toFixed(1)}k</span>
-                      </div>
-                    </div>
 
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="text-2xl font-bold text-gray-900">
-                          {item.price === 0 ? 'Gratis' : `$${item.price}`}
-                        </span>
-                        <p className="text-xs text-gray-500">por {item.author}</p>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-2xl font-bold text-gray-900">
+                            {item.price === 0 ? 'Gratis' : `$${item.price}`}
+                          </span>
+                          <p className="text-xs text-gray-500">por {item.author}</p>
+                        </div>
+                        <button className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 font-medium">
+                          Instalar
+                        </button>
                       </div>
-                      <button className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 font-medium">
-                        Instalar
-                      </button>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
             </div>
           </div>
         )}
@@ -212,7 +227,9 @@ export default function MarketplacePage() {
                 <div className="p-6">
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex-1">
-                      <span className={`inline-block px-2 py-1 rounded text-xs font-medium mb-2 ${getCategoryColor(item.category)}`}>
+                      <span
+                        className={`inline-block px-2 py-1 rounded text-xs font-medium mb-2 ${getCategoryColor(item.category)}`}
+                      >
                         {item.category}
                       </span>
                       <h3 className="text-lg font-semibold text-gray-900">{item.name}</h3>

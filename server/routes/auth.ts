@@ -60,21 +60,21 @@ router.post(
   asyncHandler(async (req: Request, res: Response) => {
     // Manual validation
     const { email, password, displayName } = req.body;
-    
+
     if (!email || !password) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: 'Email and password are required',
       });
     }
-    
+
     if (!email.includes('@') || !email.includes('.')) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: 'Invalid email format',
       });
     }
-    
+
     if (password.length < 8) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
@@ -93,7 +93,10 @@ router.post(
     });
 
     if (error) {
-      if (error.message.includes('already registered') || error.message.includes('already exists')) {
+      if (
+        error.message.includes('already registered') ||
+        error.message.includes('already exists')
+      ) {
         const auditEntry: AuditLogEntry = {
           eventType: 'register_failure',
           ipAddress: extractIp(req),
@@ -121,7 +124,8 @@ router.post(
     }
 
     // Auto-provision admin role if email is in ADMIN_EMAILS list
-    const adminEmails = process.env.ADMIN_EMAILS?.split(',').map(e => e.trim().toLowerCase()) || [];
+    const adminEmails =
+      process.env.ADMIN_EMAILS?.split(',').map((e) => e.trim().toLowerCase()) || [];
     if (adminEmails.includes(email.trim().toLowerCase())) {
       await supabaseAdmin.auth.admin.updateUserById(data.user.id, {
         app_metadata: {
@@ -153,7 +157,9 @@ router.post(
         message: 'User registered successfully',
         userId: data.user.id,
         email: data.user.email,
-        displayName: ((data.user.user_metadata as Record<string, unknown> | undefined)?.['displayName'] as string | undefined) || email.split('@')[0],
+        displayName:
+          ((data.user.user_metadata as Record<string, unknown> | undefined)?.['displayName'] as
+            string | undefined) || email.split('@')[0],
         token: null,
         note: 'Please login to get a session token',
       });
@@ -166,7 +172,9 @@ router.post(
       message: 'User registered successfully',
       userId: data.user.id,
       email: data.user.email,
-      displayName: ((data.user.user_metadata as Record<string, unknown> | undefined)?.['displayName'] as string | undefined) || email.split('@')[0],
+      displayName:
+        ((data.user.user_metadata as Record<string, unknown> | undefined)?.['displayName'] as
+          string | undefined) || email.split('@')[0],
       token: sessionData.session.access_token,
       expiresAt: sessionData.session.expires_at
         ? new Date(sessionData.session.expires_at * 1000).toISOString()
@@ -184,7 +192,7 @@ router.post(
   '/login',
   asyncHandler(async (req: Request, res: Response) => {
     const { email, password } = req.body;
-    
+
     // Validación básica manual
     if (!email || !password) {
       throw new Error('Email and password are required');
@@ -232,7 +240,9 @@ router.post(
       message: 'Login successful',
       userId: data.user.id,
       email: data.user.email,
-      displayName: ((data.user.user_metadata as Record<string, unknown> | undefined)?.['displayName'] as string | undefined) || email.split('@')[0],
+      displayName:
+        ((data.user.user_metadata as Record<string, unknown> | undefined)?.['displayName'] as
+          string | undefined) || email.split('@')[0],
       token: data.session.access_token,
       refreshToken: data.session.refresh_token,
       expiresAt: data.session.expires_at
@@ -265,7 +275,13 @@ router.get(
       user: {
         id: user.id,
         email: user.email,
-        displayName: profile?.display_name || profile?.full_name || (user.metadata as Record<string, unknown> | undefined)?.['displayName'] as string | undefined || user.email?.split('@')[0] || 'Usuario',
+        displayName:
+          profile?.display_name ||
+          profile?.full_name ||
+          ((user.metadata as Record<string, unknown> | undefined)?.['displayName'] as
+            string | undefined) ||
+          user.email?.split('@')[0] ||
+          'Usuario',
         timezone: profile?.timezone || 'UTC',
         language: profile?.language || 'es',
         createdAt: profile?.created_at || null,
@@ -320,9 +336,7 @@ router.post(
  */
 router.post(
   '/refresh',
-  validateBody([
-    rules.string('refreshToken', true, 20, 500),
-  ]),
+  validateBody([rules.string('refreshToken', true, 20, 500)]),
   asyncHandler(async (req: Request, res: Response) => {
     const { refreshToken } = req.body;
 
@@ -606,7 +620,7 @@ router.get(
 
       // Redirect to frontend with session token
       const redirectUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/callback?token=${data.session.access_token}&refresh_token=${data.session.refresh_token}&mode=${mode}`;
-      
+
       res.redirect(redirectUrl);
     } catch (error: unknown) {
       logger.error('[Auth] OAuth callback error:', error);
@@ -623,10 +637,10 @@ router.get(
  * POST /api/auth/device-token
  * Generate JWT token for device authentication
  * Body: { device_id: string, user_id?: string }
- * 
+ *
  * This endpoint generates a JWT token signed with DEVICE_JWT_SECRET
  * for device-to-server authentication (used by device-agent).
- * 
+ *
  * If user_id is not provided, extracts it from the requireAuth middleware.
  */
 router.post(
@@ -634,7 +648,7 @@ router.post(
   requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
     const { device_id, user_id: bodyUserId } = req.body;
-    
+
     // Validation
     if (!device_id || typeof device_id !== 'string') {
       return res.status(400).json({
@@ -642,24 +656,24 @@ router.post(
         message: 'device_id is required and must be a string',
       });
     }
-    
+
     // User ID comes from JWT (preferred) or body (fallback)
     const userId = bodyUserId || req.user!.id;
-    
+
     // Verify device exists and belongs to user
     const { data: device, error: deviceError } = await supabaseAdmin
       .from('devices_unified')
       .select('id, device_id, owner_id')
       .eq('device_id', device_id)
       .single();
-    
+
     if (deviceError || !device) {
       return res.status(404).json({
         error: 'DEVICE_NOT_FOUND',
         message: `Device ${device_id} not found. Please register the device first.`,
       });
     }
-    
+
     // Verify ownership
     if (device.owner_id !== userId) {
       await auditLog(supabaseAdmin, {
@@ -669,26 +683,30 @@ router.post(
         userAgent: req.headers['user-agent'] ?? null,
         success: false,
         failureReason: 'DEVICE_OWNERSHIP_MISMATCH',
-        additionalMetadata: { device_id, requested_user_id: userId, actual_owner_id: device.owner_id },
+        additionalMetadata: {
+          device_id,
+          requested_user_id: userId,
+          actual_owner_id: device.owner_id,
+        },
       });
-      
+
       return res.status(403).json({
         error: 'FORBIDDEN',
         message: `Device ${device_id} does not belong to you`,
       });
     }
-    
+
     const payload = {
       device_id: device.device_id,
       user_id: userId,
       device_uuid: device.id,
     };
-    
+
     // Expiration: 30 days (devices are long-lived)
     const expiresIn = 30 * 24 * 60 * 60; // seconds
     const token = generateDeviceJWT(payload, expiresIn);
     const issuedAt = Math.floor(Date.now() / 1000);
-    
+
     // Audit log: device token generated
     await auditLog(supabaseAdmin, {
       userId,
@@ -698,7 +716,7 @@ router.post(
       success: true,
       additionalMetadata: { device_id, device_uuid: device.id },
     });
-    
+
     res.status(200).json({
       device_token: token,
       expires_in: expiresIn,

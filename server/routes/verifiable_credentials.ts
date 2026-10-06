@@ -1,6 +1,6 @@
 /**
  * Verifiable Credentials Routes - Express endpoints for W3C VC management
- * 
+ *
  * Integrates with Rust Sidecar VC engine via vcBridge
  * Integrates with Supabase for credential storage
  */
@@ -23,13 +23,8 @@ router.post(
   '/issue',
   requireAuth,
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const { 
-      organization_id,
-      vc_type,
-      credential_subject,
-      expiration_days 
-    } = req.body;
-    
+    const { organization_id, vc_type, credential_subject, expiration_days } = req.body;
+
     const user = req.user!;
 
     if (!vc_type || !credential_subject) {
@@ -38,7 +33,7 @@ router.post(
 
     try {
       const vcBridge = getVcBridge();
-      
+
       const result = await vcBridge.issueCredential(
         user.id,
         organization_id,
@@ -48,21 +43,19 @@ router.post(
       );
 
       // Store VC in Supabase database
-      const { error: dbError } = await supabaseAdmin
-        .from('verifiable_credentials')
-        .insert({
-          vc_id: result.vc_id,
-          user_id: user.id,
-          organization_id: organization_id,
-          vc_type: vc_type,
-          credential_json: result.verifiable_credential,
-          issuer_did: result.verifiable_credential.issuer,
-          issuance_date: result.issued_at,
-          expiration_date: result.verifiable_credential.expiration_date,
-          status: 'active',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        });
+      const { error: dbError } = await supabaseAdmin.from('verifiable_credentials').insert({
+        vc_id: result.vc_id,
+        user_id: user.id,
+        organization_id: organization_id,
+        vc_type: vc_type,
+        credential_json: result.verifiable_credential,
+        issuer_did: result.verifiable_credential.issuer,
+        issuance_date: result.issued_at,
+        expiration_date: result.verifiable_credential.expiration_date,
+        status: 'active',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
 
       if (dbError) {
         logger.error('[VC] Database error storing credential:', dbError);
@@ -70,10 +63,10 @@ router.post(
       }
 
       logger.info(`[VC] Credential issued for user ${user.id}: ${result.vc_id}`);
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       if (error instanceof VcUnavailableError) {
@@ -102,12 +95,12 @@ router.post(
 
     try {
       const vcBridge = getVcBridge();
-      
+
       const result = await vcBridge.verifyCredential(verifiable_credential);
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       if (error instanceof VcUnavailableError) {
@@ -151,12 +144,12 @@ router.get(
       }
 
       const vcBridge = getVcBridge();
-      
+
       const result = await vcBridge.getCredential(vcId);
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       if (error instanceof VcUnavailableError) {
@@ -200,7 +193,7 @@ router.post(
       }
 
       const vcBridge = getVcBridge();
-      
+
       const result = await vcBridge.revokeCredential(vc_id, reason);
 
       // Update in Supabase
@@ -210,7 +203,7 @@ router.post(
           status: 'revoked',
           revocation_reason: reason,
           revocation_date: new Date().toISOString(),
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         })
         .eq('vc_id', vc_id);
 
@@ -220,10 +213,10 @@ router.post(
       }
 
       logger.info(`[VC] Credential revoked for user ${user.id}: ${vc_id}`);
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       if (error instanceof VcUnavailableError) {
@@ -250,12 +243,12 @@ router.get(
 
     try {
       const vcBridge = getVcBridge();
-      
+
       const result = await vcBridge.listUserCredentials(user.id);
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       if (error instanceof VcUnavailableError) {
@@ -278,12 +271,12 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     try {
       const vcBridge = getVcBridge();
-      
+
       const result = await vcBridge.getDidDocument();
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       if (error instanceof VcUnavailableError) {
@@ -306,23 +299,20 @@ router.post(
   '/carbon',
   requireAuth,
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const { 
-      organization_id,
-      co2_saved_kg,
-      energy_saved_kwh,
-      merkle_root,
-      certificate_id
-    } = req.body;
-    
+    const { organization_id, co2_saved_kg, energy_saved_kwh, merkle_root, certificate_id } =
+      req.body;
+
     const user = req.user!;
 
     if (!co2_saved_kg || !energy_saved_kwh || !merkle_root || !certificate_id) {
-      throw new BadRequestError('co2_saved_kg, energy_saved_kwh, merkle_root, and certificate_id are required');
+      throw new BadRequestError(
+        'co2_saved_kg, energy_saved_kwh, merkle_root, and certificate_id are required'
+      );
     }
 
     try {
       const vcBridge = getVcBridge();
-      
+
       const result = await vcBridge.generateCarbonVc(
         user.id,
         organization_id,
@@ -333,23 +323,21 @@ router.post(
       );
 
       // Store Carbon VC in Supabase with additional metadata
-      const { error: dbError } = await supabaseAdmin
-        .from('verifiable_credentials')
-        .insert({
-          vc_id: result.vc_id,
-          user_id: user.id,
-          organization_id: organization_id,
-          vc_type: 'CarbonCredit',
-          credential_json: result.verifiable_credential,
-          issuer_did: result.verifiable_credential.issuer,
-          issuance_date: result.issued_at,
-          expiration_date: result.verifiable_credential.expiration_date,
-          status: 'active',
-          merkle_root: merkle_root,
-          certificate_id: certificate_id,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        });
+      const { error: dbError } = await supabaseAdmin.from('verifiable_credentials').insert({
+        vc_id: result.vc_id,
+        user_id: user.id,
+        organization_id: organization_id,
+        vc_type: 'CarbonCredit',
+        credential_json: result.verifiable_credential,
+        issuer_did: result.verifiable_credential.issuer,
+        issuance_date: result.issued_at,
+        expiration_date: result.verifiable_credential.expiration_date,
+        status: 'active',
+        merkle_root: merkle_root,
+        certificate_id: certificate_id,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
 
       if (dbError) {
         logger.error('[VC] Database error storing carbon credential:', dbError);
@@ -357,10 +345,10 @@ router.post(
       }
 
       logger.info(`[VC] Carbon VC generated for user ${user.id}: ${result.vc_id}`);
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       if (error instanceof VcUnavailableError) {
@@ -383,17 +371,17 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     try {
       const vcBridge = getVcBridge();
-      
+
       const result = await vcBridge.healthCheck();
-      
+
       res.status(200).json({
         success: true,
-        data: result
+        data: result,
       });
     } catch (error) {
       res.status(503).json({
         success: false,
-        error: 'VC service unavailable'
+        error: 'VC service unavailable',
       });
     }
   })

@@ -1,10 +1,10 @@
 /**
  * ByeBut Backend - Token Routes
- * 
+ *
  * Endpoints de gestión de tokens $BYE:
  *  - GET  /api/v1/tokens/balance    → balance actual, staked, available
  *  - POST /api/v1/tokens/stake      → crear posición de staking
- * 
+ *
  * Spec: .kiro/specs/monetization-revenue-streams/tasks.md §13.1
  */
 
@@ -75,7 +75,7 @@ router.use(extractJWT(), authenticateUser());
  * - cantidad staked
  * - cantidad disponible (no staked)
  * - fecha de última transacción
- * 
+ *
  * Respuesta (200):
  * {
  *   "balance_bye": 1500.50,
@@ -83,7 +83,7 @@ router.use(extractJWT(), authenticateUser());
  *   "available_bye": 1000.50,
  *   "last_transaction_at": "2026-09-04T12:00:00Z"
  * }
- * 
+ *
  * Errores:
  * - 401: Sin JWT válido
  */
@@ -106,7 +106,9 @@ router.get(
       .eq('user_id', userId)
       .eq('is_active', true);
 
-    const staked = stakingError ? 0 : (stakingData || []).reduce((sum, row) => sum + (row.staked_amount || 0), 0);
+    const staked = stakingError
+      ? 0
+      : (stakingData || []).reduce((sum, row) => sum + (row.staked_amount || 0), 0);
 
     // Obtener última transacción
     const { data: lastTx, error: txError } = await supabaseAdmin
@@ -139,19 +141,19 @@ router.get(
 /**
  * Crea una nueva posición de staking de tokens $BYE.
  * Valida que el usuario tenga suficiente balance disponible.
- * 
+ *
  * Body requerido:
  * {
  *   "amount_bye": 100.50
  * }
- * 
+ *
  * Respuesta (200):
  * {
  *   "staked_amount": 100.50,
  *   "position_id": "uuid-123",
  *   "started_at": "2026-09-04T12:00:00Z"
  * }
- * 
+ *
  * Errores:
  * - 400: amount_bye <= 0 o insuficiente balance
  * - 401: Sin JWT válido
@@ -180,14 +182,16 @@ router.post(
 
     // Verificar balance disponible
     const balance = await getUserBYEBalance(userId);
-    
+
     const { data: stakingData, error: stakingError } = await supabaseAdmin
       .from('staking_positions')
       .select('staked_amount')
       .eq('user_id', userId)
       .eq('is_active', true);
 
-    const staked = stakingError ? 0 : (stakingData || []).reduce((sum, row) => sum + (row.staked_amount || 0), 0);
+    const staked = stakingError
+      ? 0
+      : (stakingData || []).reduce((sum, row) => sum + (row.staked_amount || 0), 0);
     const available = balance - staked;
 
     if (body.amount_bye > available) {
@@ -199,17 +203,22 @@ router.post(
 
     // Verificar alerta de treasury (si está configurado)
     const treasuryMinBalance = parseFloat(process.env.SOLANA_TREASURY_MIN_BALANCE || '0');
-    const treasuryCurrentBalance = parseFloat(process.env.SOLANA_TREASURY_CURRENT_BALANCE || '1000000');
-    
+    const treasuryCurrentBalance = parseFloat(
+      process.env.SOLANA_TREASURY_CURRENT_BALANCE || '1000000'
+    );
+
     if (treasuryMinBalance > 0) {
       try {
         checkTreasuryBalance(treasuryMinBalance, treasuryCurrentBalance);
       } catch (err) {
-        logger.error('[TokensRouter] Treasury balance critical', { 
-          min: treasuryMinBalance, 
-          current: treasuryCurrentBalance 
+        logger.error('[TokensRouter] Treasury balance critical', {
+          min: treasuryMinBalance,
+          current: treasuryCurrentBalance,
         });
-        throw new BadRequestError('Staking temporarily unavailable due to treasury constraints', 'TREASURY_CONSTRAINT');
+        throw new BadRequestError(
+          'Staking temporarily unavailable due to treasury constraints',
+          'TREASURY_CONSTRAINT'
+        );
       }
     }
 
@@ -227,7 +236,7 @@ router.post(
       .insert({
         user_id: userId,
         staked_amount: body.amount_bye,
-        apy_decimal: 0.10, // 10% APY default
+        apy_decimal: 0.1, // 10% APY default
         started_at: new Date().toISOString(),
         last_reward_at: null,
         is_active: true,

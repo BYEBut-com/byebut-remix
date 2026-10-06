@@ -18,10 +18,7 @@ import { Router, Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { requireDeviceAuth } from '../middleware/deviceAuth.js';
 import { logger } from '../services/logger.js';
-import {
-  DeviceRegistrationSchema,
-  DeviceListQuerySchema,
-} from '../schemas/device.js';
+import { DeviceRegistrationSchema, DeviceListQuerySchema } from '../schemas/device.js';
 import {
   registerDevice,
   listUserDevices,
@@ -54,7 +51,7 @@ const router = Router();
  *   os_info?: string,
  *   hardware_info?: Record<string, unknown>,
  * }
- * 
+ *
  * Response:
  * - 201 Created: Device registered successfully (new device)
  * - 200 OK: Device updated successfully (existing device)
@@ -68,7 +65,7 @@ router.post('/register', requireAuth, async (req: Request, res: Response) => {
   try {
     // Validate request body with Zod
     const validationResult = DeviceRegistrationSchema.safeParse(req.body);
-    
+
     if (!validationResult.success) {
       res.status(400).json({
         error: 'VALIDATION_ERROR',
@@ -109,26 +106,26 @@ router.post('/register', requireAuth, async (req: Request, res: Response) => {
 
 /**
  * POST /api/v1/devices/heartbeat
- * 
+ *
  * Device heartbeat - updates last_heartbeat timestamp.
  * Called periodically by device agents to signal they're still active.
- * 
+ *
  * Authentication: Requires Device JWT token (not user JWT).
- * 
+ *
  * Request body:
  * {
  *   status?: 'online' | 'offline' | 'locked' | 'suspended',
  *   battery_level?: number (0-100),
  *   metadata?: Record<string, any>,
  * }
- * 
+ *
  * Note: device_id is extracted from JWT token, not body.
- * 
+ *
  * Strategy:
  * - Writes heartbeat to Redis with 5-minute TTL (fast write)
  * - Optionally updates Postgres async (or via background job)
  * - If Redis is unavailable, falls back to direct Postgres write
- * 
+ *
  * Response:
  * - 200 OK: Heartbeat received and recorded
  * - 400 Bad Request: Validation error
@@ -174,7 +171,10 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
       return;
     }
 
-    if (battery_level !== undefined && (typeof battery_level !== 'number' || battery_level < 0 || battery_level > 100)) {
+    if (
+      battery_level !== undefined &&
+      (typeof battery_level !== 'number' || battery_level < 0 || battery_level > 100)
+    ) {
       res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: 'battery_level must be a number between 0 and 100',
@@ -198,7 +198,7 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
     // Current implementation is functional for MVP with acceptable performance
     //
     // Implementation tracked in: https://github.com/byebut-latam/byebut-remix/issues/XXX
-    
+
     const updatePayload: {
       last_heartbeat: string;
       status: string;
@@ -216,7 +216,7 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
         .select('metadata')
         .eq('device_id', device_id)
         .single();
-      
+
       const existingMetadata = device?.metadata || {};
       updatePayload.metadata = {
         ...existingMetadata,
@@ -260,16 +260,16 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
 
 /**
  * GET /api/v1/devices/list
- * 
+ *
  * List all devices for the authenticated user.
  * Supports filtering by status and device_type.
- * 
+ *
  * Query parameters:
  * - status?: 'online' | 'offline' | 'locked' | 'suspended'
  * - device_type?: 'laptop' | 'tv' | 'tablet' | 'phone' | 'other'
  * - limit?: number (1-100, default 50)
  * - offset?: number (default 0)
- * 
+ *
  * Response:
  * - 200 OK: Array of devices
  * - 401 Unauthorized: Missing or invalid JWT token
@@ -279,7 +279,7 @@ router.get('/list', requireAuth, async (req: Request, res: Response) => {
   try {
     // Validate query parameters with Zod
     const validationResult = DeviceListQuerySchema.safeParse(req.query);
-    
+
     if (!validationResult.success) {
       res.status(400).json({
         error: 'VALIDATION_ERROR',
@@ -291,18 +291,13 @@ router.get('/list', requireAuth, async (req: Request, res: Response) => {
 
     const { status, device_type, limit: rawLimit, offset: rawOffset } = validationResult.data;
     const userId = req.user!.id;
-    
+
     // Apply defaults for limit and offset
     const limit = rawLimit ?? 50;
     const offset = rawOffset ?? 0;
 
     // List devices (service handles RLS)
-    const devices = await listUserDevices(
-      userId,
-      { status, device_type },
-      limit,
-      offset
-    );
+    const devices = await listUserDevices(userId, { status, device_type }, limit, offset);
 
     res.status(200).json({
       devices,
@@ -329,10 +324,10 @@ router.get('/list', requireAuth, async (req: Request, res: Response) => {
 
 /**
  * GET /api/v1/devices/:device_id
- * 
+ *
  * Get a single device by device_id.
  * Ownership is verified automatically (RLS).
- * 
+ *
  * Response:
  * - 200 OK: Device record
  * - 401 Unauthorized: Missing or invalid JWT token
@@ -341,8 +336,8 @@ router.get('/list', requireAuth, async (req: Request, res: Response) => {
  */
 router.get('/:device_id', requireAuth, async (req: Request, res: Response) => {
   try {
-    const device_id = Array.isArray(req.params.device_id) 
-      ? req.params.device_id[0] 
+    const device_id = Array.isArray(req.params.device_id)
+      ? req.params.device_id[0]
       : req.params.device_id;
     if (!device_id) {
       res.status(400).json({ error: 'VALIDATION_ERROR', message: 'device_id is required' });
@@ -381,7 +376,7 @@ router.get('/:device_id', requireAuth, async (req: Request, res: Response) => {
 
 /**
  * PATCH /api/v1/devices/:id/storage-mode
- * 
+ *
  * Update storage mode (local | cloud | hybrid) for a device.
  * Checks ownership: user must own the device (owner_id === userId).
  */
@@ -407,7 +402,8 @@ router.patch('/:id/storage-mode', requireAuth, async (req: Request, res: Respons
     if (storage_mode !== 'local' && !(await hasRemoteStorageConsent(userId))) {
       res.status(409).json({
         error: 'CONSENT_REQUIRED',
-        message: 'Active privacy, terms, parental, and data-sharing consent is required for cloud or hybrid storage',
+        message:
+          'Active privacy, terms, parental, and data-sharing consent is required for cloud or hybrid storage',
       });
       return;
     }
@@ -487,5 +483,3 @@ router.patch('/:id/storage-mode', requireAuth, async (req: Request, res: Respons
 });
 
 export default router;
-
-

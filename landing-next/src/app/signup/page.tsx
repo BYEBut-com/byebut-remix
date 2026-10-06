@@ -3,46 +3,51 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { 
-  Mail, 
-  Lock, 
-  Globe, 
-  ArrowRight, 
-  Eye, 
-  EyeOff, 
-  User, 
-  Sparkles, 
-  ShieldCheck, 
-  Check, 
-  Building2, 
-  GraduationCap, 
-  Users, 
-  Tv, 
+import {
+  Mail,
+  Lock,
+  Globe,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  User,
+  Sparkles,
+  ShieldCheck,
+  Check,
+  Building2,
+  GraduationCap,
+  Users,
+  Tv,
   AlertCircle,
   HelpCircle,
-  Loader2
+  Loader2,
 } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
 import { useRustAuth } from '@/hooks/useRustAuth';
 import { LoadingState, SuccessState, ErrorState } from '@/components/ui/LoadingStates';
 import Logo from '@/components/brand';
 
-const COUNTRY_CODES = `AF AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI CV KH CM CA KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW`.split(' ');
+const COUNTRY_CODES =
+  `AF AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI CV KH CM CA KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW`.split(
+    ' '
+  );
 
 const COUNTRY_NAMES = new Intl.DisplayNames(['es'], { type: 'region' });
 const PRIORITY_COUNTRIES = ['UY', 'AR', 'BR', 'CL', 'PY', 'BO', 'MX', 'US', 'ES'];
 
 function countryLabel(code: string) {
   const name = COUNTRY_NAMES.of(code) || code;
-  const flag = String.fromCodePoint(...code.split('').map((letter) => 127397 + letter.charCodeAt(0)));
+  const flag = String.fromCodePoint(
+    ...code.split('').map((letter) => 127397 + letter.charCodeAt(0))
+  );
   return `${flag} ${name}`;
 }
 
 const COUNTRY_OPTIONS = [
   ...PRIORITY_COUNTRIES,
-  ...COUNTRY_CODES
-    .filter((code) => !PRIORITY_COUNTRIES.includes(code))
-    .sort((a, b) => (COUNTRY_NAMES.of(a) || a).localeCompare(COUNTRY_NAMES.of(b) || b, 'es')),
+  ...COUNTRY_CODES.filter((code) => !PRIORITY_COUNTRIES.includes(code)).sort((a, b) =>
+    (COUNTRY_NAMES.of(a) || a).localeCompare(COUNTRY_NAMES.of(b) || b, 'es')
+  ),
 ];
 
 function SignupContent() {
@@ -71,8 +76,21 @@ function SignupContent() {
     suggestions: string[];
   } | null>(null);
 
-  const { login, register, resetPassword, actionLoading, actionError, actionSuccess, clearActionState } = useAuthStore();
-  const { validatePassword, validateEmail, isLoading: rustLoading, error: rustError } = useRustAuth();
+  const {
+    login,
+    register,
+    resetPassword,
+    actionLoading,
+    actionError,
+    actionSuccess,
+    clearActionState,
+  } = useAuthStore();
+  const {
+    validatePassword,
+    validateEmail,
+    isLoading: rustLoading,
+    error: rustError,
+  } = useRustAuth();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
@@ -102,17 +120,19 @@ function SignupContent() {
   // Validación de contraseña en tiempo real con Rust Sidecar
   useEffect(() => {
     if (formData.password.length > 0) {
-      validatePassword(formData.password).then(validation => {
-        setPasswordValidation(validation);
-      }).catch(() => {
-        // Fallback a validación client-side
-        setPasswordValidation({
-          isValid: strength.score >= 75,
-          strength: strength.score,
-          errors: strength.score < 75 ? ['Password needs improvement'] : [],
-          suggestions: [],
+      validatePassword(formData.password)
+        .then((validation) => {
+          setPasswordValidation(validation);
+        })
+        .catch(() => {
+          // Fallback a validación client-side
+          setPasswordValidation({
+            isValid: strength.score >= 75,
+            strength: strength.score,
+            errors: strength.score < 75 ? ['Password needs improvement'] : [],
+            suggestions: [],
+          });
         });
-      });
     } else {
       setPasswordValidation(null);
     }
@@ -149,18 +169,16 @@ function SignupContent() {
         throw new Error('Debes aceptar los términos y condiciones');
       }
 
-      await register(
-        formData.email,
-        formData.password,
-        formData.fullName,
-        userType,
-        { country: formData.country, plan }
-      );
+      await register(formData.email, formData.password, formData.fullName, userType, {
+        country: formData.country,
+        plan,
+      });
 
       // Si el plan seleccionado es premium o trial, redirigir a /dashboard/billing para activar pasarela
-      const targetUrl = plan && plan !== 'free'
-        ? '/dashboard/billing?newUser=true&autoCheckout=true'
-        : '/dashboard?newUser=true';
+      const targetUrl =
+        plan && plan !== 'free'
+          ? '/dashboard/billing?newUser=true&autoCheckout=true'
+          : '/dashboard?newUser=true';
 
       setTimeout(() => {
         window.location.href = targetUrl;
@@ -196,8 +214,8 @@ function SignupContent() {
         <Link href="/" className="flex items-center gap-2 group">
           <Logo variant="full" size={32} theme="dark" />
         </Link>
-        <Link 
-          href="/" 
+        <Link
+          href="/"
           className="text-xs sm:text-sm text-slate-400 hover:text-emerald-400 transition-colors flex items-center gap-1 font-medium"
         >
           ← Volver a la landing
@@ -207,21 +225,28 @@ function SignupContent() {
       {/* Main card stage */}
       <main className="relative z-10 max-w-lg mx-auto w-full px-4 py-6">
         <div className="bg-[#161B22]/90 backdrop-blur-2xl rounded-3xl border border-[#1A5F1A]/40 shadow-2xl p-6 sm:p-8 relative">
-          
           {/* Top Badge */}
           <div className="text-center mb-6">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A5F1A]/30 border border-[#10B981]/30 text-[#10B981] text-xs font-semibold mb-3">
               <Sparkles className="w-3.5 h-3.5 text-[#C9A227]" />
-              {authMode === 'register' ? 'Acceso Premium Inmediato' : authMode === 'login' ? 'Bienvenido de nuevo' : 'Recuperar Cuenta'}
+              {authMode === 'register'
+                ? 'Acceso Premium Inmediato'
+                : authMode === 'login'
+                  ? 'Bienvenido de nuevo'
+                  : 'Recuperar Cuenta'}
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              {authMode === 'register' ? 'Crea tu Cuenta ByeBut' : authMode === 'login' ? 'Iniciar Sesión' : 'Recuperar Contraseña'}
+              {authMode === 'register'
+                ? 'Crea tu Cuenta ByeBut'
+                : authMode === 'login'
+                  ? 'Iniciar Sesión'
+                  : 'Recuperar Contraseña'}
             </h1>
             <p className="text-slate-400 text-xs sm:text-sm mt-1">
-              {authMode === 'register' 
-                ? 'Comienza a transformar la relación digital de tu entorno' 
-                : authMode === 'login' 
-                  ? 'Ingresa tus credenciales para acceder a tu dashboard' 
+              {authMode === 'register'
+                ? 'Comienza a transformar la relación digital de tu entorno'
+                : authMode === 'login'
+                  ? 'Ingresa tus credenciales para acceder a tu dashboard'
                   : 'Ingresa tu email y te enviaremos un enlace seguro'}
             </p>
           </div>
@@ -248,12 +273,16 @@ function SignupContent() {
                       }`}
                     >
                       <div className="flex items-center justify-between w-full mb-1">
-                        <Icon className={`w-4 h-4 ${isSelected ? 'text-[#C9A227]' : 'text-slate-500'}`} />
+                        <Icon
+                          className={`w-4 h-4 ${isSelected ? 'text-[#C9A227]' : 'text-slate-500'}`}
+                        />
                         {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
                       </div>
                       <div>
                         <p className="text-xs font-bold text-slate-100">{item.label}</p>
-                        <p className="text-[10px] text-slate-300/80 leading-tight mt-0.5 line-clamp-1">{item.desc}</p>
+                        <p className="text-[10px] text-slate-300/80 leading-tight mt-0.5 line-clamp-1">
+                          {item.desc}
+                        </p>
                       </div>
                     </button>
                   );
@@ -271,7 +300,9 @@ function SignupContent() {
                 </div>
                 <div>
                   <p className="text-xs font-bold text-white">{selectedPlan.name}</p>
-                  <p className="text-[11px] text-slate-400">Sin compromiso • Cancela cuando quieras</p>
+                  <p className="text-[11px] text-slate-400">
+                    Sin compromiso • Cancela cuando quieras
+                  </p>
                 </div>
               </div>
               <span className="text-xs font-black text-[#10B981] font-mono px-2.5 py-1 rounded-lg bg-[#10B981]/10 border border-[#10B981]/30">
@@ -302,7 +333,6 @@ function SignupContent() {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            
             {/* Nombre Completo (Solo Registro) */}
             {authMode === 'register' && (
               <div>
@@ -351,9 +381,7 @@ function SignupContent() {
             {authMode !== 'forgot' && (
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-slate-300">
-                    Contraseña
-                  </label>
+                  <label className="block text-xs font-semibold text-slate-300">Contraseña</label>
                   {authMode === 'login' && (
                     <button
                       type="button"
@@ -404,16 +432,20 @@ function SignupContent() {
                         style={{ width: `${passwordValidation?.strength || strength.score}%` }}
                       />
                     </div>
-                    {passwordValidation?.suggestions && passwordValidation.suggestions.length > 0 && (
-                      <div className="mt-2 space-y-1">
-                        {passwordValidation.suggestions.map((suggestion, idx) => (
-                          <div key={idx} className="text-[10px] text-[#10B981]/70 flex items-center gap-1">
-                            <span className="w-1 h-1 bg-[#10B981]/50 rounded-full" />
-                            {suggestion}
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    {passwordValidation?.suggestions &&
+                      passwordValidation.suggestions.length > 0 && (
+                        <div className="mt-2 space-y-1">
+                          {passwordValidation.suggestions.map((suggestion, idx) => (
+                            <div
+                              key={idx}
+                              className="text-[10px] text-[#10B981]/70 flex items-center gap-1"
+                            >
+                              <span className="w-1 h-1 bg-[#10B981]/50 rounded-full" />
+                              {suggestion}
+                            </div>
+                          ))}
+                        </div>
+                      )}
                   </div>
                 )}
               </div>
@@ -435,7 +467,9 @@ function SignupContent() {
                     disabled={actionLoading}
                   >
                     {COUNTRY_OPTIONS.map((code) => (
-                      <option key={code} value={code}>{countryLabel(code)}</option>
+                      <option key={code} value={code}>
+                        {countryLabel(code)}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -462,7 +496,10 @@ function SignupContent() {
                   y la{' '}
                   <Link href="/privacy" target="_blank" className="text-[#10B981] hover:underline">
                     política de privacidad (COPPA/GDPR)
-                  </Link>. Entiendo que la modalidad local mantiene la telemetría detallada de menores en el dispositivo y que cloud/hybrid pueden transmitir datos seleccionados a proveedores remotos con consentimiento explícito.
+                  </Link>
+                  . Entiendo que la modalidad local mantiene la telemetría detallada de menores en
+                  el dispositivo y que cloud/hybrid pueden transmitir datos seleccionados a
+                  proveedores remotos con consentimiento explícito.
                 </label>
               </div>
             )}
@@ -504,7 +541,10 @@ function SignupContent() {
                 ¿Ya tienes una cuenta?{' '}
                 <button
                   type="button"
-                  onClick={() => { setAuthMode('login'); clearActionState(); }}
+                  onClick={() => {
+                    setAuthMode('login');
+                    clearActionState();
+                  }}
                   className="text-[#10B981] font-bold hover:underline ml-1 cursor-pointer"
                 >
                   Inicia sesión aquí →
@@ -515,7 +555,10 @@ function SignupContent() {
                 ¿Aún no tienes cuenta?{' '}
                 <button
                   type="button"
-                  onClick={() => { setAuthMode('register'); clearActionState(); }}
+                  onClick={() => {
+                    setAuthMode('register');
+                    clearActionState();
+                  }}
                   className="text-[#10B981] font-bold hover:underline ml-1 cursor-pointer"
                 >
                   Crea tu cuenta gratis →
@@ -524,7 +567,10 @@ function SignupContent() {
             ) : (
               <button
                 type="button"
-                onClick={() => { setAuthMode('login'); clearActionState(); }}
+                onClick={() => {
+                  setAuthMode('login');
+                  clearActionState();
+                }}
                 className="text-[#10B981] font-bold hover:underline cursor-pointer"
               >
                 ← Volver al inicio de sesión

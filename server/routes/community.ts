@@ -1,12 +1,12 @@
 /**
  * ByeBut Backend - Community Features Routes
- * 
+ *
  * Purpose:
  * - Community groups management
  * - Chat/messaging functionality
  * - Member management
  * - Community engagement metrics
- * 
+ *
  * Endpoints:
  *   GET    /api/community/groups                    - List community groups
  *   GET    /api/community/groups/:id                - Get group details
@@ -40,7 +40,8 @@ router.get('/groups', async (req: Request, res: Response) => {
     // Get groups where user is member
     const { data: memberGroups, error: memberError } = await supabaseAdmin
       .from('community_members')
-      .select(`
+      .select(
+        `
         role,
         joined_at,
         community_groups (
@@ -52,7 +53,8 @@ router.get('/groups', async (req: Request, res: Response) => {
           created_at,
           updated_at
         )
-      `)
+      `
+      )
       .eq('user_id', userId)
       .eq('community_groups.type', type);
 
@@ -191,10 +193,7 @@ router.post('/groups', requireAuth, requireAdmin, async (req: Request, res: Resp
     });
 
     // Update member count
-    await supabaseAdmin
-      .from('community_groups')
-      .update({ member_count: 1 })
-      .eq('id', data.id);
+    await supabaseAdmin.from('community_groups').update({ member_count: 1 }).eq('id', data.id);
 
     res.status(201).json({ group: data });
   } catch (error) {
@@ -344,14 +343,16 @@ router.get('/groups/:id/messages', async (req: Request, res: Response) => {
 
     const { data, error } = await supabaseAdmin
       .from('community_messages')
-      .select(`
+      .select(
+        `
         *,
         author:profiles!author_id (
           id,
           display_name,
           avatar_url
         )
-      `)
+      `
+      )
       .eq('group_id', id)
       .order('created_at', { ascending: false })
       .range(Number(offset), Number(offset) + Number(limit) - 1);
@@ -433,7 +434,8 @@ router.get('/groups/:id/members', async (req: Request, res: Response) => {
 
     const { data, error } = await supabaseAdmin
       .from('community_members')
-      .select(`
+      .select(
+        `
         role,
         joined_at,
         user:profiles!user_id (
@@ -442,7 +444,8 @@ router.get('/groups/:id/members', async (req: Request, res: Response) => {
           avatar_url,
           created_at
         )
-      `)
+      `
+      )
       .eq('group_id', id)
       .order('joined_at', { ascending: false });
 
@@ -465,92 +468,102 @@ router.get('/groups/:id/members', async (req: Request, res: Response) => {
   }
 });
 
-router.post('/groups/:id/members', requireAuth, requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const { id } = req.params;
-    const { user_id, role = 'member' } = req.body;
+router.post(
+  '/groups/:id/members',
+  requireAuth,
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { user_id, role = 'member' } = req.body;
 
-    // Check if already member
-    const { data: existingMember } = await supabaseAdmin
-      .from('community_members')
-      .select('*')
-      .eq('user_id', user_id)
-      .eq('group_id', id)
-      .single();
+      // Check if already member
+      const { data: existingMember } = await supabaseAdmin
+        .from('community_members')
+        .select('*')
+        .eq('user_id', user_id)
+        .eq('group_id', id)
+        .single();
 
-    if (existingMember) {
-      res.status(400).json({ error: 'ALREADY_MEMBER', message: 'User is already a member' });
-      return;
-    }
+      if (existingMember) {
+        res.status(400).json({ error: 'ALREADY_MEMBER', message: 'User is already a member' });
+        return;
+      }
 
-    const { error } = await supabaseAdmin.from('community_members').insert({
-      user_id,
-      group_id: id,
-      role,
-    });
+      const { error } = await supabaseAdmin.from('community_members').insert({
+        user_id,
+        group_id: id,
+        role,
+      });
 
-    if (error) {
+      if (error) {
+        console.error('[Community] Add member error:', error);
+        res.status(400).json({ error: 'ADD_FAILED', message: error.message });
+        return;
+      }
+
+      // Update member count
+      const { data: group } = await supabaseAdmin
+        .from('community_groups')
+        .select('member_count')
+        .eq('id', id)
+        .single();
+
+      if (group) {
+        await supabaseAdmin
+          .from('community_groups')
+          .update({ member_count: group.member_count + 1 })
+          .eq('id', id);
+      }
+
+      res.status(201).json({ message: 'Member added successfully' });
+    } catch (error) {
       console.error('[Community] Add member error:', error);
-      res.status(400).json({ error: 'ADD_FAILED', message: error.message });
-      return;
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to add member' });
     }
-
-    // Update member count
-    const { data: group } = await supabaseAdmin
-      .from('community_groups')
-      .select('member_count')
-      .eq('id', id)
-      .single();
-
-    if (group) {
-      await supabaseAdmin
-        .from('community_groups')
-        .update({ member_count: group.member_count + 1 })
-        .eq('id', id);
-    }
-
-    res.status(201).json({ message: 'Member added successfully' });
-  } catch (error) {
-    console.error('[Community] Add member error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to add member' });
   }
-});
+);
 
-router.delete('/groups/:id/members/:userId', requireAuth, requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const { id, userId } = req.params;
+router.delete(
+  '/groups/:id/members/:userId',
+  requireAuth,
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    try {
+      const { id, userId } = req.params;
 
-    const { error } = await supabaseAdmin
-      .from('community_members')
-      .delete()
-      .eq('user_id', userId)
-      .eq('group_id', id);
+      const { error } = await supabaseAdmin
+        .from('community_members')
+        .delete()
+        .eq('user_id', userId)
+        .eq('group_id', id);
 
-    if (error) {
+      if (error) {
+        console.error('[Community] Remove member error:', error);
+        res.status(400).json({ error: 'REMOVE_FAILED', message: error.message });
+        return;
+      }
+
+      // Update member count
+      const { data: group } = await supabaseAdmin
+        .from('community_groups')
+        .select('member_count')
+        .eq('id', id)
+        .single();
+
+      if (group && group.member_count > 0) {
+        await supabaseAdmin
+          .from('community_groups')
+          .update({ member_count: group.member_count - 1 })
+          .eq('id', id);
+      }
+
+      res.status(200).json({ message: 'Member removed successfully' });
+    } catch (error) {
       console.error('[Community] Remove member error:', error);
-      res.status(400).json({ error: 'REMOVE_FAILED', message: error.message });
-      return;
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to remove member' });
     }
-
-    // Update member count
-    const { data: group } = await supabaseAdmin
-      .from('community_groups')
-      .select('member_count')
-      .eq('id', id)
-      .single();
-
-    if (group && group.member_count > 0) {
-      await supabaseAdmin
-        .from('community_groups')
-        .update({ member_count: group.member_count - 1 })
-        .eq('id', id);
-    }
-
-    res.status(200).json({ message: 'Member removed successfully' });
-  } catch (error) {
-    console.error('[Community] Remove member error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to remove member' });
   }
-});
+);
 
 export default router;

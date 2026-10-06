@@ -1,6 +1,6 @@
 /**
  * AnalyticsReports for Comprehensive Reporting
- * 
+ *
  * Advanced analytics and reporting:
  * - Usage summaries
  * - Screen time analysis
@@ -10,13 +10,30 @@
  */
 
 import { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, FileText, Download, Calendar, Filter, Plus, Settings, Loader2, AlertCircle, Trash2 } from 'lucide-react';
+import {
+  BarChart3,
+  TrendingUp,
+  FileText,
+  Download,
+  Calendar,
+  Filter,
+  Plus,
+  Settings,
+  Loader2,
+  AlertCircle,
+  Trash2,
+} from 'lucide-react';
 
 interface AnalyticsReport {
   id: string;
   name: string;
   description: string;
-  report_type: 'usage_summary' | 'screen_time_analysis' | 'compliance_report' | 'performance_report' | 'custom_report';
+  report_type:
+    | 'usage_summary'
+    | 'screen_time_analysis'
+    | 'compliance_report'
+    | 'performance_report'
+    | 'custom_report';
   last_generated_at: string;
   is_active: boolean;
   schedule_enabled: boolean;
@@ -30,9 +47,14 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
 
   const REPORT_TYPES = [
     { id: 'usage_summary', label: 'Resumen de Uso', icon: BarChart3, color: 'blue' },
-    { id: 'screen_time_analysis', label: 'Análisis de Tiempo de Pantalla', icon: TrendingUp, color: 'green' },
+    {
+      id: 'screen_time_analysis',
+      label: 'Análisis de Tiempo de Pantalla',
+      icon: TrendingUp,
+      color: 'green',
+    },
     { id: 'compliance_report', label: 'Reporte de Cumplimiento', icon: FileText, color: 'purple' },
-    { id: 'performance_report', label: 'Reporte de Rendimiento', icon: BarChart3, color: 'orange' }
+    { id: 'performance_report', label: 'Reporte de Rendimiento', icon: BarChart3, color: 'orange' },
   ];
 
   // Load reports from backend
@@ -44,10 +66,10 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
     setLoading(true);
     setError(null);
     try {
-      const url = organizationId 
+      const url = organizationId
         ? `/api/reports?organization_id=${organizationId}`
         : '/api/reports';
-      
+
       const response = await fetch(url);
       if (!response.ok) {
         throw new Error('Failed to load reports');
@@ -79,7 +101,7 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
 
   const handleDeleteReport = async (reportId: string) => {
     if (!confirm('¿Estás seguro de eliminar este reporte?')) return;
-    
+
     try {
       const response = await fetch(`/api/reports/${reportId}`, {
         method: 'DELETE',
@@ -124,7 +146,7 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
           <div className="text-center py-8 text-red-500">
             <AlertCircle className="w-12 h-12 mx-auto mb-3" />
             <p>Error: {error}</p>
-            <button 
+            <button
               onClick={loadReports}
               className="mt-3 text-sm text-blue-600 hover:text-blue-800"
             >
@@ -137,11 +159,11 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
             <p>No hay reportes configurados</p>
           </div>
         ) : (
-          reports.map(report => (
+          reports.map((report) => (
             <ReportCard
               key={report.id}
               report={report}
-              reportType={REPORT_TYPES.find(t => t.id === report.report_type)}
+              reportType={REPORT_TYPES.find((t) => t.id === report.report_type)}
               onSelect={() => setSelectedReport(report)}
               onGenerate={() => handleGenerateReport(report.id)}
               onDelete={() => handleDeleteReport(report.id)}
@@ -158,7 +180,10 @@ function ReportCard({ report, reportType, onSelect, onGenerate, onDelete }: any)
   const color = reportType?.color || 'gray';
 
   return (
-    <div className="border rounded-xl p-4 hover:shadow-md transition-shadow cursor-pointer" onClick={onSelect}>
+    <div
+      className="border rounded-xl p-4 hover:shadow-md transition-shadow cursor-pointer"
+      onClick={onSelect}
+    >
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-3">
           <div className={`w-10 h-10 rounded-lg bg-${color}-100 flex items-center justify-center`}>
@@ -170,18 +195,22 @@ function ReportCard({ report, reportType, onSelect, onGenerate, onDelete }: any)
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {report.schedule_enabled && (
-            <Calendar className="w-4 h-4 text-gray-400" />
-          )}
-          <button 
-            onClick={(e) => { e.stopPropagation(); onGenerate(); }}
+          {report.schedule_enabled && <Calendar className="w-4 h-4 text-gray-400" />}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onGenerate();
+            }}
             className="p-2 hover:bg-blue-100 rounded-lg"
             title="Generar reporte"
           >
             <Download className="w-4 h-4 text-gray-600" />
           </button>
-          <button 
-            onClick={(e) => { e.stopPropagation(); onDelete(); }}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete();
+            }}
             className="p-2 hover:bg-red-100 rounded-lg"
             title="Eliminar reporte"
           >
@@ -191,8 +220,15 @@ function ReportCard({ report, reportType, onSelect, onGenerate, onDelete }: any)
       </div>
       <p className="text-sm text-gray-600 mb-2">{report.description}</p>
       <div className="flex items-center justify-between text-xs text-gray-500">
-        <span>Generado: {report.last_generated_at ? new Date(report.last_generated_at).toLocaleDateString('es-ES') : 'Nunca'}</span>
-        <span className={`px-2 py-0.5 rounded-full ${report.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>
+        <span>
+          Generado:{' '}
+          {report.last_generated_at
+            ? new Date(report.last_generated_at).toLocaleDateString('es-ES')
+            : 'Nunca'}
+        </span>
+        <span
+          className={`px-2 py-0.5 rounded-full ${report.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}
+        >
           {report.is_active ? 'Activo' : 'Inactivo'}
         </span>
       </div>

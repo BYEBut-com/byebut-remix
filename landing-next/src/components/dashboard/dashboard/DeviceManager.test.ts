@@ -29,12 +29,12 @@ describe('useDeviceManager', () => {
     });
 
     const { result } = renderHook(() => useDeviceManager());
-    
+
     // Wait for loading to complete
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
     });
-    
+
     expect(result.current.children).toEqual([]);
     expect(result.current.error).toBeNull();
   });
@@ -52,7 +52,7 @@ describe('useDeviceManager', () => {
         enforcement_status: 'active' as const,
       },
     ];
-    
+
     vi.mocked(apiLib.devicesApi).list.mockResolvedValue({
       data: { devices: mockDevices },
       error: null,

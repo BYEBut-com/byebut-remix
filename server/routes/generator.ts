@@ -15,6 +15,10 @@ import { logger } from '../services/logger.js';
 import { pool } from '../services/dbPool.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 import { requireAdmin } from '../middleware/adminAuth.js';
+import { getSecretsManager, CreateSecretInput, UpdateSecretInput } from '../services/secretsManager.js';
+import { getLivePreviewManager, PreviewConfig } from '../services/livePreview.js';
+import { getPredictionsIntegrationManager } from '../services/predictionsIntegration.js';
+import { getAdvancedGeneratorIntegration, AdvancedGenerationConfig } from '../services/advancedGeneratorIntegration.js';
 
 export const generatorRouter = Router();
 
@@ -34,6 +38,19 @@ function isValidTemplate(value: any): value is TemplateType {
  * - region: string (default: 'global')
  * - features: string[]
  * - customization?: { primary_color, secondary_color, features_enabled }
+ * - run_predictions?: boolean (default: true)
+ * - advanced_generation?: boolean (default: true)
+ * - advanced_config?: {
+ *     enable_code_quality?: boolean (default: true)
+ *     enable_security_scan?: boolean (default: true)
+ *     enable_docker?: boolean (default: true)
+ *     enable_cicd?: boolean (default: true)
+ *     enable_tests?: boolean (default: true)
+ *     enable_documentation?: boolean (default: true)
+ *     enable_logging?: boolean (default: true)
+ *     cicd_platform?: 'github' | 'gitlab' | 'railway' (default: 'github')
+ *     coverage_target?: number (default: 80)
+ *   }
  */
 generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Response) => {
   try {
@@ -49,11 +66,16 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
       region = 'global',
       features = [],
       customization = {},
+      run_predictions = true,
+      advanced_generation = true,
+      advanced_config = {},
     } = req.body;
 
     // Validate input
     if (!isValidTemplate(template)) {
-      return res.status(400).json({ error: 'Invalid template (must be wellness, parental, or co2)' });
+      return res
+        .status(400)
+        .json({ error: 'Invalid template (must be wellness, parental, or co2)' });
     }
 
     if (!app_name || typeof app_name !== 'string' || app_name.trim().length === 0) {
@@ -77,12 +99,24 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
         `INSERT INTO generated_apps 
          (id, user_id, app_name, template, description, region, features, customization, status)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [app_id, user_id, app_name, template, description, region, JSON.stringify(features), JSON.stringify(customization), 'generating']
+        [
+          app_id,
+          user_id,
+          app_name,
+          template,
+          description,
+          region,
+          JSON.stringify(features),
+          JSON.stringify(customization),
+          'generating',
+        ]
       );
     } catch (dbError: any) {
       // Check for unique constraint violation
       if (dbError.code === '23505') {
-        return res.status(400).json({ error: 'App with this name already exists for your account' });
+        return res
+          .status(400)
+          .json({ error: 'App with this name already exists for your account' });
       }
       throw dbError;
     }
@@ -101,6 +135,116 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
 
       const files = await GeneratorEngine.generateApp(template, config);
 
+      // Run predictions if enabled
+      let predictions: any = null;
+      if (run_predictions) {
+        try {
+          logger.info(`[GeneratorAPI] Running predictions for app ${app_id}`);
+          
+          const filesJson: Record<string, string> = {};
+          for (const [filepath, content] of files.entries()) {
+            filesJson[filepath] = content;
+          }
+
+          const blueprint = {
+            name: app_name,
+            description,
+            region,
+            features,
+            template,
+          };
+
+          const predictionsManager = getPredictionsIntegrationManager();
+          predictions = await predictionsManager.analyzeApp({
+            app_id,
+            blueprint,
+            generated_files: filesJson,
+          });
+
+          // Apply high-priority insights
+          if (predictions.total_suggestions > 0) {
+            const improvedFiles = await predictionsManager.applyInsights(filesJson, predictions);
+            
+            // Update files with improvements
+            files.clear();
+            for (const [filepath, content] of Object.entries(improvedFiles)) {
+              files.set(filepath, content);
+            }
+          }
+
+          logger.info(`[GeneratorAPI] Predictions completed with ${predictions.overall_confidence.toFixed(2)} confidence`);
+        } catch (predError: any) {
+          logger.error(`[GeneratorAPI] Predictions failed for ${app_id}:`, predError);
+          // Continue without predictions if they fail
+        }
+      }
+
+      // Run advanced generation modules if enabled
+      let advancedResult: any = null;
+      if (advanced_generation) {
+        try {
+          logger.info(`[GeneratorAPI] Running advanced generation modules for app ${app_id}`);
+
+          const advancedConfig: AdvancedGenerationConfig = {
+            enable_code_quality: advanced_config.enable_code_quality ?? true,
+            enable_security_scan: advanced_config.enable_security_scan ?? true,
+            enable_docker: advanced_config.enable_docker ?? true,
+            enable_cicd: advanced_config.enable_cicd ?? true,
+            enable_tests: advanced_config.enable_tests ?? true,
+            enable_documentation: advanced_config.enable_documentation ?? true,
+            enable_logging: advanced_config.enable_logging ?? true,
+            cicd_platform: advanced_config.cicd_platform ?? 'github',
+            coverage_target: advanced_config.coverage_target ?? 80,
+          };
+
+          const filesJson: Record<string, string> = {};
+          for (const [filepath, content] of files.entries()) {
+            filesJson[filepath] = content;
+          }
+
+          const blueprint = {
+            name: app_name,
+            description,
+            region,
+            features,
+            template,
+          };
+
+          const advancedIntegration = getAdvancedGeneratorIntegration();
+          advancedResult = await advancedIntegration.runAdvancedGeneration(filesJson, blueprint, advancedConfig);
+
+          // Merge generated files with advanced generation output
+          if (advancedResult.docker_files) {
+            for (const [filepath, content] of Object.entries(advancedResult.docker_files)) {
+              files.set(filepath, content);
+            }
+          }
+          if (advancedResult.cicd_files) {
+            for (const [filepath, content] of Object.entries(advancedResult.cicd_files)) {
+              files.set(filepath, content);
+            }
+          }
+          if (advancedResult.test_files) {
+            for (const [filepath, content] of Object.entries(advancedResult.test_files)) {
+              files.set(filepath, content);
+            }
+          }
+          if (advancedResult.documentation_files) {
+            for (const [filepath, content] of Object.entries(advancedResult.documentation_files)) {
+              files.set(filepath, content);
+            }
+          }
+          if (advancedResult.logging_config) {
+            files.set('src/logger.ts', advancedResult.logging_config);
+          }
+
+          logger.info(`[GeneratorAPI] Advanced generation completed: ${advancedResult.passed_checks.length} passed, ${advancedResult.failed_checks.length} failed`);
+        } catch (advError: any) {
+          logger.error(`[GeneratorAPI] Advanced generation failed for ${app_id}:`, advError);
+          // Continue without advanced generation if it fails
+        }
+      }
+
       // Create manifest
       const manifest = {
         name: app_name,
@@ -110,6 +254,16 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
         features,
         file_count: files.size,
         generated_timestamp: new Date().toISOString(),
+        ...(predictions && { predictions_summary: {
+          overall_confidence: predictions.overall_confidence,
+          total_suggestions: predictions.total_suggestions,
+          total_warnings: predictions.total_warnings,
+        }}),
+        ...(advancedResult && { advanced_generation_summary: {
+          passed_checks: advancedResult.passed_checks,
+          failed_checks: advancedResult.failed_checks,
+          total_issues: advancedResult.total_issues,
+        }}),
       };
 
       // Convert Map to JSON-serializable object
@@ -225,7 +379,8 @@ generatorRouter.get('/apps/:id', requireAdmin, async (req: Request, res: Respons
     return res.json({
       ...app,
       features: typeof app.features === 'string' ? JSON.parse(app.features) : app.features,
-      customization: typeof app.customization === 'string' ? JSON.parse(app.customization) : app.customization,
+      customization:
+        typeof app.customization === 'string' ? JSON.parse(app.customization) : app.customization,
       manifest: typeof app.manifest === 'string' ? JSON.parse(app.manifest) : app.manifest,
     });
   } catch (error: any) {
@@ -275,7 +430,8 @@ generatorRouter.get('/apps/:id/download', requireAdmin, async (req: Request, res
 
     // Convert from JSONB to Map
     const files = new Map<string, string>();
-    const filesObj = typeof generated_files === 'string' ? JSON.parse(generated_files) : generated_files;
+    const filesObj =
+      typeof generated_files === 'string' ? JSON.parse(generated_files) : generated_files;
 
     for (const [filepath, content] of Object.entries(filesObj)) {
       files.set(filepath, content as string);
@@ -285,7 +441,10 @@ generatorRouter.get('/apps/:id/download', requireAdmin, async (req: Request, res
     const zipBuffer = await ZipGenerator.createZip(files, app_name);
 
     res.setHeader('Content-Type', 'application/zip');
-    res.setHeader('Content-Disposition', `attachment; filename="${app_name.toLowerCase().replace(/\s+/g, '-')}-${appId.slice(0, 8)}.zip"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${app_name.toLowerCase().replace(/\s+/g, '-')}-${appId.slice(0, 8)}.zip"`
+    );
     res.setHeader('Content-Length', zipBuffer.length);
     return res.send(zipBuffer);
   } catch (error: any) {
@@ -342,7 +501,12 @@ generatorRouter.get('/templates', (req: Request, res: Response) => {
       id: 'wellness',
       name: 'Wellness Dashboard',
       description: 'Track screen time, sentiment, and activity patterns for digital wellbeing',
-      features: ['sentiment_tracking', 'screen_time_analytics', 'activity_classification', 'daily_insights'],
+      features: [
+        'sentiment_tracking',
+        'screen_time_analytics',
+        'activity_classification',
+        'daily_insights',
+      ],
       icon: '💚',
       color: '#10b981',
       region_aware: false,
@@ -714,6 +878,586 @@ generatorRouter.get('/templates', (req: Request, res: Response) => {
       framework: 'opentelemetry',
     },
   ]);
+});
+
+/**
+ * POST /api/v1/generator/secrets/:id
+ * Create a secret for an app (ADMIN ONLY)
+ */
+generatorRouter.post('/secrets/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { id: app_id } = req.params;
+    const { secret_key, secret_value, scope = 'app', expires_at } = req.body;
+
+    if (!secret_key || typeof secret_key !== 'string') {
+      return res.status(400).json({ error: 'secret_key is required' });
+    }
+
+    if (!secret_value || typeof secret_value !== 'string') {
+      return res.status(400).json({ error: 'secret_value is required' });
+    }
+
+    // Verify app ownership
+    const appCheck = await pool.query(
+      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+      [app_id, user.id]
+    );
+
+    if (appCheck.rows.length === 0) {
+      return res.status(404).json({ error: 'App not found' });
+    }
+
+    const secretsManager = getSecretsManager();
+    const input: CreateSecretInput = {
+      app_id,
+      secret_key,
+      secret_value,
+      scope,
+      expires_at: expires_at ? new Date(expires_at) : undefined,
+    };
+
+    const result = await secretsManager.createSecret(input);
+
+    logger.info(`[SecretsManager] Created secret ${secret_key} for app ${app_id}`);
+    return res.json(result);
+  } catch (error: any) {
+    logger.error('[SecretsManager] create error:', error);
+    return res.status(500).json({
+      error: 'Failed to create secret',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * GET /api/v1/generator/secrets/:id
+ * List all secrets for an app (ADMIN ONLY)
+ */
+generatorRouter.get('/secrets/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { id: app_id } = req.params;
+
+    // Verify app ownership
+    const appCheck = await pool.query(
+      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+      [app_id, user.id]
+    );
+
+    if (appCheck.rows.length === 0) {
+      return res.status(404).json({ error: 'App not found' });
+    }
+
+    const secretsManager = getSecretsManager();
+    const secrets = await secretsManager.listSecrets(app_id);
+
+    return res.json({ secrets });
+  } catch (error: any) {
+    logger.error('[SecretsManager] list error:', error);
+    return res.status(500).json({
+      error: 'Failed to list secrets',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * GET /api/v1/generator/secrets/:id/:key
+ * Get a specific secret value (ADMIN ONLY)
+ */
+generatorRouter.get('/secrets/:id/:key', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { id: app_id, key: secret_key } = req.params;
+
+    // Verify app ownership
+    const appCheck = await pool.query(
+      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+      [app_id, user.id]
+    );
+
+    if (appCheck.rows.length === 0) {
+      return res.status(404).json({ error: 'App not found' });
+    }
+
+    const secretsManager = getSecretsManager();
+    const secret = await secretsManager.getSecret(app_id, secret_key);
+
+    if (!secret) {
+      return res.status(404).json({ error: 'Secret not found' });
+    }
+
+    return res.json(secret);
+  } catch (error: any) {
+    logger.error('[SecretsManager] get error:', error);
+    return res.status(500).json({
+      error: 'Failed to get secret',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * PUT /api/v1/generator/secrets/:id/:key
+ * Update a secret (creates new version) (ADMIN ONLY)
+ */
+generatorRouter.put('/secrets/:id/:key', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { id: app_id, key: secret_key } = req.params;
+    const { secret_value, expires_at } = req.body;
+
+    if (!secret_value || typeof secret_value !== 'string') {
+      return res.status(400).json({ error: 'secret_value is required' });
+    }
+
+    // Verify app ownership
+    const appCheck = await pool.query(
+      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+      [app_id, user.id]
+    );
+
+    if (appCheck.rows.length === 0) {
+      return res.status(404).json({ error: 'App not found' });
+    }
+
+    const secretsManager = getSecretsManager();
+    const input: UpdateSecretInput = {
+      secret_value,
+      expires_at: expires_at ? new Date(expires_at) : undefined,
+    };
+
+    const result = await secretsManager.updateSecret(app_id, secret_key, input);
+
+    logger.info(`[SecretsManager] Updated secret ${secret_key} for app ${app_id}`);
+    return res.json(result);
+  } catch (error: any) {
+    logger.error('[SecretsManager] update error:', error);
+    return res.status(500).json({
+      error: 'Failed to update secret',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * DELETE /api/v1/generator/secrets/:id/:key
+ * Delete a secret (ADMIN ONLY)
+ */
+generatorRouter.delete('/secrets/:id/:key', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { id: app_id, key: secret_key } = req.params;
+
+    // Verify app ownership
+    const appCheck = await pool.query(
+      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+      [app_id, user.id]
+    );
+
+    if (appCheck.rows.length === 0) {
+      return res.status(404).json({ error: 'App not found' });
+    }
+
+    const secretsManager = getSecretsManager();
+    const deleted = await secretsManager.deleteSecret(app_id, secret_key);
+
+    if (!deleted) {
+      return res.status(404).json({ error: 'Secret not found' });
+    }
+
+    logger.info(`[SecretsManager] Deleted secret ${secret_key} for app ${app_id}`);
+    return res.json({ success: true });
+  } catch (error: any) {
+    logger.error('[SecretsManager] delete error:', error);
+    return res.status(500).json({
+      error: 'Failed to delete secret',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * POST /api/v1/generator/secrets/:id/:key/rotate
+ * Rotate a secret (increment version, re-encrypt) (ADMIN ONLY)
+ */
+generatorRouter.post('/secrets/:id/:key/rotate', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { id: app_id, key: secret_key } = req.params;
+
+    // Verify app ownership
+    const appCheck = await pool.query(
+      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+      [app_id, user.id]
+    );
+
+    if (appCheck.rows.length === 0) {
+      return res.status(404).json({ error: 'App not found' });
+    }
+
+    const secretsManager = getSecretsManager();
+    const result = await secretsManager.rotateSecret(app_id, secret_key);
+
+    logger.info(`[SecretsManager] Rotated secret ${secret_key} for app ${app_id}`);
+    return res.json(result);
+  } catch (error: any) {
+    logger.error('[SecretsManager] rotate error:', error);
+    return res.status(500).json({
+      error: 'Failed to rotate secret',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * POST /api/v1/generator/preview/:id
+ * Start a live preview server for an app (ADMIN ONLY)
+ */
+generatorRouter.post('/preview/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { id: app_id } = req.params;
+    const { port, timeout_minutes } = req.body;
+
+    // Verify app ownership
+    const appCheck = await pool.query(
+      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+      [app_id, user.id]
+    );
+
+    if (appCheck.rows.length === 0) {
+      return res.status(404).json({ error: 'App not found' });
+    }
+
+    const livePreviewManager = getLivePreviewManager();
+    const config: PreviewConfig = {
+      app_id,
+      port,
+      timeout_minutes,
+    };
+
+    const preview = await livePreviewManager.startPreview(config);
+
+    logger.info(`[LivePreview] Started preview for app ${app_id}`);
+    return res.json({
+      app_id: preview.app_id,
+      url: preview.url,
+      port: preview.port,
+      status: preview.status,
+    });
+  } catch (error: any) {
+    logger.error('[LivePreview] start error:', error);
+    return res.status(500).json({
+      error: 'Failed to start preview',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * GET /api/v1/generator/preview/:id
+ * Get preview status for an app (ADMIN ONLY)
+ */
+generatorRouter.get('/preview/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { id: app_id } = req.params;
+
+    // Verify app ownership
+    const appCheck = await pool.query(
+      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+      [app_id, user.id]
+    );
+
+    if (appCheck.rows.length === 0) {
+      return res.status(404).json({ error: 'App not found' });
+    }
+
+    const livePreviewManager = getLivePreviewManager();
+    const preview = livePreviewManager.getPreviewStatus(app_id);
+
+    if (!preview) {
+      return res.status(404).json({ error: 'Preview not found' });
+    }
+
+    return res.json({
+      app_id: preview.app_id,
+      url: preview.url,
+      port: preview.port,
+      status: preview.status,
+      created_at: preview.created_at,
+      last_updated: preview.last_updated,
+    });
+  } catch (error: any) {
+    logger.error('[LivePreview] get status error:', error);
+    return res.status(500).json({
+      error: 'Failed to get preview status',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * DELETE /api/v1/generator/preview/:id
+ * Stop a preview server for an app (ADMIN ONLY)
+ */
+generatorRouter.delete('/preview/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { id: app_id } = req.params;
+
+    // Verify app ownership
+    const appCheck = await pool.query(
+      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+      [app_id, user.id]
+    );
+
+    if (appCheck.rows.length === 0) {
+      return res.status(404).json({ error: 'App not found' });
+    }
+
+    const livePreviewManager = getLivePreviewManager();
+    const stopped = await livePreviewManager.stopPreview(app_id);
+
+    if (!stopped) {
+      return res.status(404).json({ error: 'Preview not found' });
+    }
+
+    logger.info(`[LivePreview] Stopped preview for app ${app_id}`);
+    return res.json({ success: true });
+  } catch (error: any) {
+    logger.error('[LivePreview] stop error:', error);
+    return res.status(500).json({
+      error: 'Failed to stop preview',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * POST /api/v1/generator/preview/:id/restart
+ * Restart a preview server (trigger hot-reload) (ADMIN ONLY)
+ */
+generatorRouter.post('/preview/:id/restart', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { id: app_id } = req.params;
+
+    // Verify app ownership
+    const appCheck = await pool.query(
+      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+      [app_id, user.id]
+    );
+
+    if (appCheck.rows.length === 0) {
+      return res.status(404).json({ error: 'App not found' });
+    }
+
+    const livePreviewManager = getLivePreviewManager();
+    const preview = await livePreviewManager.restartPreview(app_id);
+
+    logger.info(`[LivePreview] Restarted preview for app ${app_id}`);
+    return res.json({
+      app_id: preview.app_id,
+      url: preview.url,
+      port: preview.port,
+      status: preview.status,
+    });
+  } catch (error: any) {
+    logger.error('[LivePreview] restart error:', error);
+    return res.status(500).json({
+      error: 'Failed to restart preview',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * GET /api/v1/generator/previews
+ * List all active previews (ADMIN ONLY)
+ */
+generatorRouter.get('/previews', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const livePreviewManager = getLivePreviewManager();
+    const previews = livePreviewManager.listActivePreviews();
+
+    // Filter to only show user's previews
+    const userAppIds = (await pool.query(
+      `SELECT id FROM generated_apps WHERE user_id = $1`,
+      [user.id]
+    )).rows.map(row => row.id);
+
+    const userPreviews = previews.filter(p => userAppIds.includes(p.app_id));
+
+    return res.json({ previews: userPreviews });
+  } catch (error: any) {
+    logger.error('[LivePreview] list error:', error);
+    return res.status(500).json({
+      error: 'Failed to list previews',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * POST /api/v1/predictions/analyze
+ * Run prediction engines on a generated app (ADMIN ONLY)
+ */
+generatorRouter.post('/predictions/analyze', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { app_id, blueprint, generated_files } = req.body;
+
+    if (!app_id) {
+      return res.status(400).json({ error: 'app_id is required' });
+    }
+
+    // Verify app ownership
+    const appCheck = await pool.query(
+      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+      [app_id, user.id]
+    );
+
+    if (appCheck.rows.length === 0) {
+      return res.status(404).json({ error: 'App not found' });
+    }
+
+    const predictionsManager = getPredictionsIntegrationManager();
+    const analysis = await predictionsManager.analyzeApp({
+      app_id,
+      blueprint,
+      generated_files,
+    });
+
+    logger.info(`[PredictionsIntegration] Analysis completed for app ${app_id}`);
+    return res.json(analysis);
+  } catch (error: any) {
+    logger.error('[PredictionsIntegration] analyze error:', error);
+    return res.status(500).json({
+      error: 'Failed to analyze app',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * POST /api/v1/predictions/apply
+ * Apply prediction insights to generated code (ADMIN ONLY)
+ */
+generatorRouter.post('/predictions/apply', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { app_id, generated_files, analysis } = req.body;
+
+    if (!app_id || !generated_files) {
+      return res.status(400).json({ error: 'app_id and generated_files are required' });
+    }
+
+    // Verify app ownership
+    const appCheck = await pool.query(
+      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+      [app_id, user.id]
+    );
+
+    if (appCheck.rows.length === 0) {
+      return res.status(404).json({ error: 'App not found' });
+    }
+
+    const predictionsManager = getPredictionsIntegrationManager();
+    const improvedFiles = await predictionsManager.applyInsights(generated_files, analysis);
+
+    logger.info(`[PredictionsIntegration] Applied insights for app ${app_id}`);
+    return res.json({
+      app_id,
+      improvedFiles,
+      message: 'Insights applied successfully',
+    });
+  } catch (error: any) {
+    logger.error('[PredictionsIntegration] apply error:', error);
+    return res.status(500).json({
+      error: 'Failed to apply insights',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * GET /api/v1/predictions/engines
+ * List available prediction engines (ADMIN ONLY)
+ */
+generatorRouter.get('/predictions/engines', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const predictionsManager = getPredictionsIntegrationManager();
+    const engines = predictionsManager.getEngines();
+
+    return res.json({ engines });
+  } catch (error: any) {
+    logger.error('[PredictionsIntegration] engines error:', error);
+    return res.status(500).json({
+      error: 'Failed to list engines',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
 });
 
 export default generatorRouter;

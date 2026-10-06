@@ -8,7 +8,7 @@ describe('LinkDeviceModal', () => {
     registrationCode: '',
     onCodeChange: vi.fn(),
     onLink: vi.fn(),
-    onClose: vi.fn()
+    onClose: vi.fn(),
   };
 
   it('renders when isOpen is true', () => {
@@ -36,13 +36,13 @@ describe('LinkDeviceModal', () => {
   });
 
   it('disables vincular button when code is not 6 characters', () => {
-    render(<LinkDeviceModal {...mockProps} registrationCode='ABC' />);
+    render(<LinkDeviceModal {...mockProps} registrationCode="ABC" />);
     const linkButton = screen.getByText('Vincular');
     expect(linkButton).toBeDisabled();
   });
 
   it('enables vincular button when code is 6 characters', () => {
-    render(<LinkDeviceModal {...mockProps} registrationCode='ABC123' />);
+    render(<LinkDeviceModal {...mockProps} registrationCode="ABC123" />);
     const linkButton = screen.getByText('Vincular');
     expect(linkButton).not.toBeDisabled();
   });

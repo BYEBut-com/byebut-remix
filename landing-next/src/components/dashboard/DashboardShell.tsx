@@ -157,7 +157,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               aria-label={t('header.notifications')}
             >
               <Bell className="h-5 w-5" />
-              <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+              <span
+                className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary"
+                aria-hidden="true"
+              />
             </button>
 
             {/* Mobile menu toggle */}
@@ -206,7 +209,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </button>
             </div>
 
-            <nav className="flex flex-col space-y-1 p-4 overflow-y-auto" aria-label={t('navigation.dashboard')}>
+            <nav
+              className="flex flex-col space-y-1 p-4 overflow-y-auto"
+              aria-label={t('navigation.dashboard')}
+            >
               {navItems.map((item) => {
                 const Icon = ICON_MAP[item.icon];
                 return (

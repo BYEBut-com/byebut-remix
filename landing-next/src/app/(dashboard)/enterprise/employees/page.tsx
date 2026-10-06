@@ -130,7 +130,7 @@ export default function EnterpriseEmployeesPage() {
                   {['Engineering', 'Product', 'Design', 'Marketing', 'Sales', 'HR', 'Finance'].map(
                     (d) => (
                       <option key={d}>{d}</option>
-                    ),
+                    )
                   )}
                 </select>
               </div>
@@ -160,7 +160,12 @@ export default function EnterpriseEmployeesPage() {
         {[
           { label: 'Total Employees', value: '124', sub: '+8 this month', Icon: Users },
           { label: 'Active Devices', value: '348', sub: 'Across all employees', Icon: Briefcase },
-          { label: 'Avg Productivity', value: '87%', sub: 'Based on last 7 days', Icon: TrendingUp },
+          {
+            label: 'Avg Productivity',
+            value: '87%',
+            sub: 'Based on last 7 days',
+            Icon: TrendingUp,
+          },
           { label: 'Compliance', value: '94%', sub: 'Policy adherence rate', Icon: ShieldCheck },
         ].map(({ label, value, sub, Icon }) => (
           <Card key={label}>

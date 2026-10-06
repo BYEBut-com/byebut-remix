@@ -34,7 +34,9 @@ interface EmptyActivityStateProps {
   message?: string;
 }
 
-export function EmptyActivityState({ message = "No hay actividad reciente" }: EmptyActivityStateProps) {
+export function EmptyActivityState({
+  message = 'No hay actividad reciente',
+}: EmptyActivityStateProps) {
   return (
     <div className="text-center py-8 px-6">
       <div className="flex justify-center mb-4">

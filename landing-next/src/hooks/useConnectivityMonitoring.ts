@@ -21,17 +21,19 @@ interface UseConnectivityMonitoringReturn {
   updateLastSidecarConnection: (timestamp: Date | null) => void;
 }
 
-export function useConnectivityMonitoring({ 
-  tenantId, 
-  notificationPreferences = { emailAlerts: true, connectivityAlerts: true, curfewAlerts: true }
+export function useConnectivityMonitoring({
+  tenantId,
+  notificationPreferences = { emailAlerts: true, connectivityAlerts: true, curfewAlerts: true },
 }: UseConnectivityMonitoringProps = {}): UseConnectivityMonitoringReturn {
   const [connectivityAlerts, setConnectivityAlerts] = useState<string[]>([]);
   const [sidecarDownTimestamp, setSidecarDownTimestamp] = useState<Date | null>(null);
   const [lastSidecarConnection, setLastSidecarConnection] = useState<Date | null>(null);
-  const [nativeSetupStatus, setNativeSetupStatus] = useState<Record<string, 'configured' | 'pending' | 'skipped'>>({});
+  const [nativeSetupStatus, setNativeSetupStatus] = useState<
+    Record<string, 'configured' | 'pending' | 'skipped'>
+  >({});
 
   const addConnectivityAlert = useCallback((alert: string) => {
-    setConnectivityAlerts(prev => {
+    setConnectivityAlerts((prev) => {
       if (!prev.includes(alert)) {
         return [...prev, alert];
       }
@@ -40,7 +42,7 @@ export function useConnectivityMonitoring({
   }, []);
 
   const dismissConnectivityAlert = useCallback((alert: string) => {
-    setConnectivityAlerts(prev => prev.filter(a => a !== alert));
+    setConnectivityAlerts((prev) => prev.filter((a) => a !== alert));
   }, []);
 
   const clearConnectivityAlerts = useCallback(() => {
@@ -63,19 +65,19 @@ export function useConnectivityMonitoring({
       try {
         const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
         const token = localStorage.getItem('token');
-        
+
         if (!token) return;
 
         const response = await fetch(`${backendUrl}/api/heartbeat/status`, {
           headers: {
-            'Authorization': `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         });
 
         if (response.ok) {
           const data = await response.json();
           const devices = data.devices || [];
-          
+
           // Check for critical/offline devices and create alerts
           const newAlerts: string[] = [];
           devices.forEach((device: any) => {
@@ -88,7 +90,7 @@ export function useConnectivityMonitoring({
           // Auto-dismiss alerts after 10 seconds
           if (newAlerts.length > 0) {
             setTimeout(() => {
-              newAlerts.forEach(alert => dismissConnectivityAlert(alert));
+              newAlerts.forEach((alert) => dismissConnectivityAlert(alert));
             }, 10000);
           }
         }
@@ -102,7 +104,12 @@ export function useConnectivityMonitoring({
     pollHeartbeatStatus(); // Initial check
 
     return () => clearInterval(interval);
-  }, [tenantId, notificationPreferences.connectivityAlerts, addConnectivityAlert, dismissConnectivityAlert]);
+  }, [
+    tenantId,
+    notificationPreferences.connectivityAlerts,
+    addConnectivityAlert,
+    dismissConnectivityAlert,
+  ]);
 
   // Check native setup status periodically (5 minutes is reasonable)
   useEffect(() => {
@@ -112,19 +119,19 @@ export function useConnectivityMonitoring({
       try {
         const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
         const token = localStorage.getItem('token');
-        
+
         if (!token) return;
 
         const response = await fetch(`${backendUrl}/api/child-devices`, {
           headers: {
-            'Authorization': `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         });
 
         if (response.ok) {
           const data = await response.json();
           const devices = data.devices || [];
-          
+
           // Update native setup status based on device data
           const newStatus: Record<string, 'configured' | 'pending' | 'skipped'> = {};
           devices.forEach((device: any) => {
@@ -136,7 +143,7 @@ export function useConnectivityMonitoring({
               newStatus[device.id] = 'pending';
             }
           });
-          
+
           setNativeSetupStatus(newStatus);
         }
       } catch (err) {

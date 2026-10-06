@@ -7,23 +7,28 @@ Scripts de PowerShell y Node.js para automatizar tareas comunes de desarrollo y 
 ### Scripts PowerShell
 
 #### clean-cache.ps1
+
 Limpia el cache de Turbopack/Next.js para resolver errores de cache corrupto.
 
 **Uso:**
+
 ```powershell
 .\scripts\clean-cache.ps1
 ```
 
 **Cuándo usar:**
+
 - Después de cambios grandes en componentes
 - Si el servidor no se inicia correctamente
 - Cuando hay errores de archivos faltantes en cache
 - Antes de rebuilds importantes
 
 #### check-port.ps1
+
 Verifica si un puerto está en uso y ofrece terminarlo automáticamente.
 
 **Uso:**
+
 ```powershell
 .\scripts\check-port.ps1 [puerto]
 # Ejemplo:
@@ -31,6 +36,7 @@ Verifica si un puerto está en uso y ofrece terminarlo automáticamente.
 ```
 
 **Cuándo usar:**
+
 - Antes de iniciar el servidor de desarrollo
 - Cuando aparece error `EADDRINUSE`
 - Para identificar procesos zombie
@@ -38,6 +44,7 @@ Verifica si un puerto está en uso y ofrece terminarlo automáticamente.
 ### Scripts Node.js
 
 #### check-colors.js
+
 Detecta colores fuera de la paleta oficial en archivos TSX/TS.
 
 **Paleta oficial:** Blue (#3B82F6, #2563EB, #60A5FA), Violet (#8B5CF6, #7C3AED, #A78BFA), Emerald (#10B981, #059669), Slate (escala completa)
@@ -45,6 +52,7 @@ Detecta colores fuera de la paleta oficial en archivos TSX/TS.
 **Colores prohibidos:** amber, rose, teal, orange, pink, cyan, lime, yellow, red
 
 **Uso:**
+
 ```bash
 npm run check:colors
 # O directamente:
@@ -52,14 +60,17 @@ node scripts/check-colors.js
 ```
 
 **Cuándo usar:**
+
 - Antes de commitear cambios visuales
 - Después de modificar componentes de la landing
 - Para asegurar consistencia con la paleta de marca
 
 #### check-english.js
+
 Detecta contenido en inglés en archivos de la landing (debe estar en español).
 
 **Uso:**
+
 ```bash
 npm run check:english
 # O directamente:
@@ -67,14 +78,17 @@ node scripts/check-english.js
 ```
 
 **Cuándo usar:**
+
 - Antes de commitear cambios de contenido
 - Después de modificar textos de la landing
 - Para asegurar que la landing esté completamente en español
 
 #### check:all
+
 Ejecuta ambos scripts de verificación (colores e inglés).
 
 **Uso:**
+
 ```bash
 npm run check:all
 ```
@@ -82,6 +96,7 @@ npm run check:all
 ## 🚀 Workflow Recomendado
 
 ### Antes de Commitear Cambios
+
 ```bash
 # 1. Verificar consistencia de colores
 npm run check:colors
@@ -94,6 +109,7 @@ npm run check:all
 ```
 
 ### Antes de Iniciar Desarrollo
+
 ```powershell
 # 1. Verificar puerto
 .\scripts\check-port.ps1 3000
@@ -106,6 +122,7 @@ npm run dev
 ```
 
 ### Después de Cambios Grandes
+
 ```powershell
 # 1. Detener servidor (Ctrl+C)
 
@@ -119,12 +136,15 @@ npm run dev
 ## 🔧 Solución de Problemas
 
 ### Error: "El sistema no puede encontrar el archivo especificado"
+
 **Solución:** Ejecutar `.\scripts\clean-cache.ps1`
 
 ### Error: "listen EADDRINUSE: address already in use :::3000"
+
 **Solución:** Ejecutar `.\scripts\check-port.ps1 3000`
 
 ### Error: "Failed to restore data for task" (Turbopack panic)
+
 **Solución:** Ejecutar `.\scripts\clean-cache.ps1`
 
 ## 📝 Notas

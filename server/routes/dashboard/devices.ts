@@ -27,22 +27,30 @@ router.get('/', async (req, res) => {
   try {
     const accountId = req.query.account_id as string;
     if (!accountId) {
-      return res.status(400).json({ error: 'Bad Request', message: 'account_id query param is required' });
+      return res
+        .status(400)
+        .json({ error: 'Bad Request', message: 'account_id query param is required' });
     }
     logger.debug(`Listing devices for account=${accountId}`);
     const { data, error } = await supabaseAdmin
       .from('devices_unified')
-      .select('id, device_id, device_name, device_type, status, last_seen, storage_mode, created_at')
+      .select(
+        'id, device_id, device_name, device_type, status, last_seen, storage_mode, created_at'
+      )
       .eq('account_id', accountId)
       .order('last_seen', { ascending: false });
     if (error) {
       logger.error('Device listing failed:', error);
-      return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to list devices' });
+      return res
+        .status(500)
+        .json({ error: 'Internal Server Error', message: 'Failed to list devices' });
     }
     return res.status(200).json({ devices: data ?? [], total: (data ?? []).length });
   } catch (err) {
     logger.error('Device listing exception:', err);
-    return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to list devices' });
+    return res
+      .status(500)
+      .json({ error: 'Internal Server Error', message: 'Failed to list devices' });
   }
 });
 
@@ -65,7 +73,9 @@ router.get('/:device_id', async (req, res) => {
     return res.status(200).json({ device });
   } catch (err) {
     logger.error('Get device exception:', err);
-    return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to get device details' });
+    return res
+      .status(500)
+      .json({ error: 'Internal Server Error', message: 'Failed to get device details' });
   }
 });
 
@@ -94,7 +104,9 @@ router.put('/:device_id', async (req, res) => {
     return res.status(200).json({ device: data });
   } catch (err) {
     logger.error('Device update exception:', err);
-    return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to update device' });
+    return res
+      .status(500)
+      .json({ error: 'Internal Server Error', message: 'Failed to update device' });
   }
 });
 
@@ -112,12 +124,16 @@ router.delete('/:device_id', async (req, res) => {
       .eq('device_id', device_id);
     if (error) {
       logger.error('Device delete failed:', error);
-      return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to delete device' });
+      return res
+        .status(500)
+        .json({ error: 'Internal Server Error', message: 'Failed to delete device' });
     }
     return res.status(204).send();
   } catch (err) {
     logger.error('Device delete exception:', err);
-    return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to delete device' });
+    return res
+      .status(500)
+      .json({ error: 'Internal Server Error', message: 'Failed to delete device' });
   }
 });
 
@@ -136,13 +152,13 @@ router.delete('/:device_id', async (req, res) => {
 router.post('/heartbeat', verifyDeviceJWTMiddleware(), async (req, res) => {
   try {
     const deviceAuth = (req as any).deviceAuth as { device_id: string; account_id: string };
-    const { 
-      screen_time_minutes, 
-      battery_percent, 
-      active_apps, 
+    const {
+      screen_time_minutes,
+      battery_percent,
+      active_apps,
       activity,
       current_activity,
-      screen_content_summary
+      screen_content_summary,
     } = req.body;
     const now = new Date().toISOString();
     logger.debug(`Heartbeat from device=${deviceAuth.device_id}`);
@@ -152,16 +168,21 @@ router.post('/heartbeat', verifyDeviceJWTMiddleware(), async (req, res) => {
     if (current_activity || screen_content_summary) {
       try {
         // Combine activity and summary for sentiment analysis
-        const textToAnalyze = `${current_activity || 'unknown'} - ${screen_content_summary || ''}`.trim();
+        const textToAnalyze =
+          `${current_activity || 'unknown'} - ${screen_content_summary || ''}`.trim();
         const aiEvaluation = await rustBridge.analyzeLocalAi(textToAnalyze, deviceAuth.account_id);
-        
+
         // Extract sentiment from AI evaluation
         sentiment = {
           sentiment: aiEvaluation.sentiment_polarity.toLowerCase(),
           confidence: aiEvaluation.sentiment_score,
-          child_safe: aiEvaluation.highest_severity !== 'Critical' && aiEvaluation.highest_severity !== 'High'
+          child_safe:
+            aiEvaluation.highest_severity !== 'Critical' &&
+            aiEvaluation.highest_severity !== 'High',
         };
-        logger.debug(`Sentiment classified: ${JSON.stringify(sentiment)} for device=${deviceAuth.device_id}`);
+        logger.debug(
+          `Sentiment classified: ${JSON.stringify(sentiment)} for device=${deviceAuth.device_id}`
+        );
       } catch (aiError) {
         // Log but don't fail: sentiment analysis is non-critical
         logger.warn(`Sentiment analysis failed (non-critical): ${String(aiError)}`);
@@ -170,12 +191,12 @@ router.post('/heartbeat', verifyDeviceJWTMiddleware(), async (req, res) => {
     }
 
     // 2. Update last_seen and status
-    const updatePayload: Record<string, unknown> = { 
-      status: 'online', 
-      last_seen: now, 
-      updated_at: now 
+    const updatePayload: Record<string, unknown> = {
+      status: 'online',
+      last_seen: now,
+      updated_at: now,
     };
-    
+
     // 3. Persist sentiment in metadata if available
     if (sentiment) {
       try {
@@ -184,13 +205,13 @@ router.post('/heartbeat', verifyDeviceJWTMiddleware(), async (req, res) => {
           .select('metadata')
           .eq('device_id', deviceAuth.device_id)
           .single();
-        
+
         const currentMetadata = (deviceData?.metadata || {}) as Record<string, unknown>;
         currentMetadata.last_sentiment = {
           ...sentiment,
           timestamp: now,
           activity: current_activity,
-          summary: screen_content_summary
+          summary: screen_content_summary,
         };
         updatePayload.metadata = currentMetadata;
       } catch (metadataError) {
@@ -204,8 +225,12 @@ router.post('/heartbeat', verifyDeviceJWTMiddleware(), async (req, res) => {
       .update(updatePayload)
       .eq('device_id', deviceAuth.device_id);
     if (updateError) {
-      logger.error(`Heartbeat: failed to update device=${deviceAuth.device_id}: ${String(updateError)}`);
-      return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to process heartbeat' });
+      logger.error(
+        `Heartbeat: failed to update device=${deviceAuth.device_id}: ${String(updateError)}`
+      );
+      return res
+        .status(500)
+        .json({ error: 'Internal Server Error', message: 'Failed to process heartbeat' });
     }
 
     // 4. Buffer telemetry in Redis (TTL 5 min) — non-blocking
@@ -219,21 +244,26 @@ router.post('/heartbeat', verifyDeviceJWTMiddleware(), async (req, res) => {
       activity: activity ?? null,
       current_activity: current_activity ?? null,
       screen_content_summary: screen_content_summary ?? null,
-      sentiment: sentiment
+      sentiment: sentiment,
     };
-    await cacheSet(`byebut:telemetry:${deviceAuth.device_id}`, JSON.stringify(telemetry), 300)
-      .catch((e: unknown) => logger.warn(`Redis telemetry write skipped: ${String(e)}`));
+    await cacheSet(
+      `byebut:telemetry:${deviceAuth.device_id}`,
+      JSON.stringify(telemetry),
+      300
+    ).catch((e: unknown) => logger.warn(`Redis telemetry write skipped: ${String(e)}`));
 
     logger.debug(`Heartbeat OK for device=${deviceAuth.device_id}`);
-    return res.status(200).json({ 
-      next_heartbeat_seconds: 60, 
-      commands: [], 
+    return res.status(200).json({
+      next_heartbeat_seconds: 60,
+      commands: [],
       timestamp: now,
-      sentiment_acknowledged: sentiment ? true : false
+      sentiment_acknowledged: sentiment ? true : false,
     });
   } catch (err) {
     logger.error('Device heartbeat exception:', err);
-    return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to process device heartbeat' });
+    return res
+      .status(500)
+      .json({ error: 'Internal Server Error', message: 'Failed to process device heartbeat' });
   }
 });
 

@@ -1,5 +1,5 @@
 //! WebSocket Client for React-Rust communication
-//! 
+//!
 //! This module handles WebSocket connection and message handling for the React frontend
 
 export interface WebSocketMessage {
@@ -155,13 +155,13 @@ export class WebSocketClient {
       // Call specific handlers based on message type
       const handlers = this.messageHandlers.get(message.type);
       if (handlers) {
-        handlers.forEach(handler => handler(message));
+        handlers.forEach((handler) => handler(message));
       }
 
       // Call general handlers
       const generalHandlers = this.messageHandlers.get('*');
       if (generalHandlers) {
-        generalHandlers.forEach(handler => handler(message));
+        generalHandlers.forEach((handler) => handler(message));
       }
     } catch (error) {
       console.error('Failed to parse WebSocket message:', error);

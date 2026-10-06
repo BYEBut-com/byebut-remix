@@ -33,10 +33,7 @@ router.get(
  */
 router.post(
   '/',
-  validateBody([
-    rules.string('title', true, 1, 100),
-    rules.positiveNumber('cost'),
-  ]),
+  validateBody([rules.string('title', true, 1, 100), rules.positiveNumber('cost')]),
   asyncHandler(async (req: Request, res: Response) => {
     const { title, cost } = req.body;
     const reward = await simulatorService.createRewardRequest(req.user!.id, title.trim(), cost);

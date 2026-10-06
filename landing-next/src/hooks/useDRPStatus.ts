@@ -94,7 +94,7 @@ export function useDRPStatus(): UseDRPStatusResult {
             ? err.message
             : 'Unknown error';
 
-          setError(message);
+      setError(message);
 
       // On the very first fetch, dismiss the skeleton immediately so the
       // component renders the error state (or re-shows the skeleton once we

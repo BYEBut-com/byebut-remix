@@ -87,7 +87,9 @@ router.post('/identify', optionalAuth, (req: Request, res: Response) => {
     const resolvedId = req.user?.id || distinctId;
 
     if (!resolvedId) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'distinctId or auth token required' });
+      res
+        .status(400)
+        .json({ error: 'VALIDATION_ERROR', message: 'distinctId or auth token required' });
       return;
     }
 

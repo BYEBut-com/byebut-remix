@@ -1,7 +1,6 @@
 //! Database module for curfew rules persistence
 //!
 //! Handles PostgreSQL connections and curfew config queries with caching and fallback.
-#![allow(deprecated)]
 
 use chrono::{Utc, Datelike};
 use sqlx::{PgPool, postgres::PgPoolOptions, Row};
@@ -12,7 +11,7 @@ use tokio::sync::RwLock;
 use tracing::{info, error};
 
 use crate::error::{Result, SidecarError};
-use crate::modules::curfew_engine::CurfewConfig;
+use crate::modules::wellness_engine::CurfewConfig;
 
 /// Cache entry for curfew configs
 #[derive(Clone)]

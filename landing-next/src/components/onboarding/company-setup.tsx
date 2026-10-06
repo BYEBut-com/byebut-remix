@@ -11,7 +11,8 @@ import { useAuthStore } from '@/contexts/auth-store';
 import { sanitizeInput } from '@/lib/security';
 
 const companySetupSchema = z.object({
-  companyName: z.string()
+  companyName: z
+    .string()
     .min(2, 'Nombre de empresa requerido')
     .max(100, 'Nombre demasiado largo')
     .transform((name) => sanitizeInput(name)),
@@ -43,7 +44,7 @@ export default function CompanySetup({ userType, onComplete }: CompanySetupProps
 
   const onSubmit = async (data: CompanySetupFormData) => {
     setIsSubmitting(true);
-    
+
     try {
       // Update user profile with company information
       await updateUserProfile({
@@ -55,10 +56,10 @@ export default function CompanySetup({ userType, onComplete }: CompanySetupProps
       });
 
       setIsCompleted(true);
-      
+
       // Call completion callback
       onComplete?.();
-      
+
       // Redirect to dashboard after short delay
       setTimeout(() => {
         router.push('/dashboard');
@@ -122,13 +123,26 @@ export default function CompanySetup({ userType, onComplete }: CompanySetupProps
           {/* Form */}
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="companyName">Nombre de la {userType === 'enterprise' ? 'empresa' : userType === 'government' ? 'institución' : 'organización'}</Label>
+              <Label htmlFor="companyName">
+                Nombre de la{' '}
+                {userType === 'enterprise'
+                  ? 'empresa'
+                  : userType === 'government'
+                    ? 'institución'
+                    : 'organización'}
+              </Label>
               <div className="relative">
                 <Building2 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
                 <Input
                   id="companyName"
                   type="text"
-                  placeholder={userType === 'enterprise' ? 'Empresa S.A.' : userType === 'government' ? 'Ministerio de...' : 'Hospital...'}
+                  placeholder={
+                    userType === 'enterprise'
+                      ? 'Empresa S.A.'
+                      : userType === 'government'
+                        ? 'Ministerio de...'
+                        : 'Hospital...'
+                  }
                   className="pl-10"
                   {...form.register('companyName')}
                 />

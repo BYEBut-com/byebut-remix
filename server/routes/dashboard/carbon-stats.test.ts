@@ -14,17 +14,20 @@ import { z } from 'zod';
 // INLINE SCHEMAS FOR TESTING
 // ============================================
 
-const CarbonStatsQuerySchema = z.object({
-  account_id: z.string().uuid('account_id must be a valid UUID'),
-  period: z.enum(['daily', 'weekly', 'monthly', 'yearly']).default('daily'),
-  member_id: z.string().uuid().optional(),
-  device_id: z.string().optional(),
-  start_date: z.string().datetime().optional(),
-  end_date: z.string().datetime().optional(),
-}).refine(
-  (data) => !data.start_date || !data.end_date || new Date(data.end_date) >= new Date(data.start_date),
-  { message: 'end_date must be after or equal to start_date' }
-);
+const CarbonStatsQuerySchema = z
+  .object({
+    account_id: z.string().uuid('account_id must be a valid UUID'),
+    period: z.enum(['daily', 'weekly', 'monthly', 'yearly']).default('daily'),
+    member_id: z.string().uuid().optional(),
+    device_id: z.string().optional(),
+    start_date: z.string().datetime().optional(),
+    end_date: z.string().datetime().optional(),
+  })
+  .refine(
+    (data) =>
+      !data.start_date || !data.end_date || new Date(data.end_date) >= new Date(data.start_date),
+    { message: 'end_date must be after or equal to start_date' }
+  );
 
 const CarbonLogSchema = z.object({
   device_id: z.string().min(1),
@@ -63,7 +66,7 @@ describe('Carbon Stats Routes', () => {
   describe('GET /api/dashboard/carbon/stats', () => {
     it('should return 400 when account_id is missing', () => {
       const parsed = CarbonStatsQuerySchema.safeParse({});
-      
+
       expect(parsed.success).toBe(false);
       expect(parsed.error.issues).toHaveLength(1);
       expect(parsed.error.issues[0].path).toContain('account_id');
@@ -136,7 +139,7 @@ describe('Carbon Stats Routes', () => {
       // Baseline: 0.01 kg CO₂/hour
       // User with 0.01 kg in 1 hour = 0.01 kg/hour
       // Score = (0.01 / 0.01) * 100 = 100
-      
+
       // Import the calculation function (would need to be exported)
       // This is a reference for the implementation
       const co2_kg = 0.01;
@@ -153,7 +156,7 @@ describe('Carbon Stats Routes', () => {
     it('should cap efficiency score at 100', () => {
       // User with 0.02 kg in 1 hour = 0.02 kg/hour
       // Score = (0.02 / 0.01) * 100 = 200 → capped at 100
-      
+
       const co2_kg = 0.02;
       const duration_seconds = 3600;
 
@@ -177,7 +180,7 @@ describe('Carbon Stats Routes', () => {
     it('should scale score proportionally for below-baseline users', () => {
       // User with 0.005 kg in 1 hour = 0.005 kg/hour
       // Score = (0.005 / 0.01) * 100 = 50
-      
+
       const co2_kg = 0.005;
       const duration_seconds = 3600;
 
@@ -192,8 +195,9 @@ describe('Carbon Stats Routes', () => {
 
   describe('Cache Key Building', () => {
     it('should build correct cache keys', () => {
-      const buildCacheKey = (feature: string, resourceId: string) => `byebut:${feature}:${resourceId}`;
-      
+      const buildCacheKey = (feature: string, resourceId: string) =>
+        `byebut:${feature}:${resourceId}`;
+
       // Basic key
       const key1 = buildCacheKey('carbon:stats', `${TEST_ACCOUNT_ID}:daily`);
       expect(key1).toBe(`byebut:carbon:stats:${TEST_ACCOUNT_ID}:daily`);
@@ -203,7 +207,10 @@ describe('Carbon Stats Routes', () => {
       expect(key2).toBe(`byebut:carbon:stats:${TEST_ACCOUNT_ID}:daily:${TEST_MEMBER_ID}`);
 
       // With device filter
-      const key3 = buildCacheKey('carbon:stats', `${TEST_ACCOUNT_ID}:daily:${TEST_MEMBER_ID}:${TEST_DEVICE_ID}`);
+      const key3 = buildCacheKey(
+        'carbon:stats',
+        `${TEST_ACCOUNT_ID}:daily:${TEST_MEMBER_ID}:${TEST_DEVICE_ID}`
+      );
       expect(key3).toContain('carbon:stats');
       expect(key3).toContain(TEST_ACCOUNT_ID);
       expect(key3).toContain(TEST_DEVICE_ID);
@@ -285,7 +292,11 @@ describe('Carbon Stats Routes', () => {
       expect(typeof mockResponse.account_id).toBe('string');
       expect(typeof mockResponse.total_co2_saved_kg).toBe('number');
       expect(typeof mockResponse.efficiency_score).toBe('number');
-      expect(Array.isArray(mockResponse.activity_breakdown ? Object.entries(mockResponse.activity_breakdown) : [])).toBe(true);
+      expect(
+        Array.isArray(
+          mockResponse.activity_breakdown ? Object.entries(mockResponse.activity_breakdown) : []
+        )
+      ).toBe(true);
       expect(Array.isArray(mockResponse.device_breakdown)).toBe(true);
 
       // Verify constraints
@@ -302,21 +313,17 @@ describe('Carbon Stats Routes', () => {
 
 /**
  * Property 26: Carbon Stats Aggregation Consistency
- * 
+ *
  * For any period (daily, weekly, monthly, yearly) and account,
  * SUM(carbon_logs.co2_saved_kg) for that period SHALL equal
  * the corresponding carbon_stats.total_co2_saved_kg
- * 
+ *
  * Validates: Requirements 6.7
  */
 describe('Property 26: Carbon Stats Aggregation Consistency', () => {
   it('should aggregate carbon logs correctly', () => {
     // Mock carbon logs
-    const logs = [
-      { co2_saved_kg: 0.01 },
-      { co2_saved_kg: 0.015 },
-      { co2_saved_kg: 0.005 },
-    ];
+    const logs = [{ co2_saved_kg: 0.01 }, { co2_saved_kg: 0.015 }, { co2_saved_kg: 0.005 }];
 
     const totalFromLogs = logs.reduce((sum, log) => sum + log.co2_saved_kg, 0);
     const totalFromStats = 0.03; // What carbon_stats would contain
@@ -450,7 +457,9 @@ describe('Carbon Leaderboard Routes', () => {
       });
 
       // Verify user rank is null if not in rankings
-      expect(typeof mockLeaderboard.user_rank === 'number' || mockLeaderboard.user_rank === null).toBe(true);
+      expect(
+        typeof mockLeaderboard.user_rank === 'number' || mockLeaderboard.user_rank === null
+      ).toBe(true);
       expect(typeof mockLeaderboard.user_co2_saved_kg).toBe('number');
     });
   });
@@ -522,11 +531,11 @@ describe('Carbon Leaderboard Routes', () => {
 
 /**
  * Property 31: Leaderboard Ranking Integrity
- * 
+ *
  * FOR any leaderboard with N members,
  * ALL member rankings MUST be unique integers from 1 to N,
  * AND rankings MUST be sorted in descending order by CO₂ saved
- * 
+ *
  * Validates: Requirements 6.9
  */
 describe('Property 31: Leaderboard Ranking Integrity', () => {
@@ -538,7 +547,7 @@ describe('Property 31: Leaderboard Ranking Integrity', () => {
     ];
 
     // Verify ranks are unique
-    const ranks = mockLeaderboard.map(entry => entry.rank);
+    const ranks = mockLeaderboard.map((entry) => entry.rank);
     const uniqueRanks = new Set(ranks);
     expect(uniqueRanks.size).toBe(ranks.length);
 
@@ -549,7 +558,9 @@ describe('Property 31: Leaderboard Ranking Integrity', () => {
 
     // Verify sorted by CO₂ descending
     for (let i = 0; i < mockLeaderboard.length - 1; i++) {
-      expect(mockLeaderboard[i].co2_saved_kg).toBeGreaterThanOrEqual(mockLeaderboard[i + 1].co2_saved_kg);
+      expect(mockLeaderboard[i].co2_saved_kg).toBeGreaterThanOrEqual(
+        mockLeaderboard[i + 1].co2_saved_kg
+      );
     }
   });
 
@@ -576,7 +587,7 @@ describe('Property 31: Leaderboard Ranking Integrity', () => {
     // No missing ranks
     const maxRank = mockLeaderboard.length;
     for (let i = 1; i <= maxRank; i++) {
-      const hasRank = mockLeaderboard.some(entry => entry.rank === i);
+      const hasRank = mockLeaderboard.some((entry) => entry.rank === i);
       expect(hasRank).toBe(true);
     }
   });
@@ -584,20 +595,17 @@ describe('Property 31: Leaderboard Ranking Integrity', () => {
 
 /**
  * Property 32: RLS Isolation in Global Leaderboard
- * 
+ *
  * FOR global leaderboard scope,
  * ONLY members from accounts where user is active member SHALL appear,
  * AND user cannot see members from accounts they don't have access to
- * 
+ *
  * Validates: Requirements 2.4, 2.7, 6.9
  */
 describe('Property 32: RLS Isolation in Global Leaderboard', () => {
   it('should only include accessible accounts in global leaderboard', () => {
     // User has access to accounts A and B only
-    const userAccessibleAccounts = [
-      'account-a-uuid',
-      'account-b-uuid',
-    ];
+    const userAccessibleAccounts = ['account-a-uuid', 'account-b-uuid'];
 
     // Leaderboard members from various accounts
     const allMembers = [
@@ -607,16 +615,14 @@ describe('Property 32: RLS Isolation in Global Leaderboard', () => {
     ];
 
     // Filter to accessible members
-    const filteredMembers = allMembers.filter(m =>
-      userAccessibleAccounts.includes(m.account_id)
-    );
+    const filteredMembers = allMembers.filter((m) => userAccessibleAccounts.includes(m.account_id));
 
     // Should only have 2 members (from account-a and account-b)
     expect(filteredMembers).toHaveLength(2);
-    expect(filteredMembers.map(m => m.member_id)).toEqual(['m1', 'm2']);
+    expect(filteredMembers.map((m) => m.member_id)).toEqual(['m1', 'm2']);
 
     // Should NOT include member from account-c
-    const hasInaccessible = filteredMembers.some(m => m.account_id === 'account-c-uuid');
+    const hasInaccessible = filteredMembers.some((m) => m.account_id === 'account-c-uuid');
     expect(hasInaccessible).toBe(false);
   });
 });

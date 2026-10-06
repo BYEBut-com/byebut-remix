@@ -63,10 +63,7 @@ export function TemplateSelector({ onSelect }: TemplateSelectorProps) {
             onClick={() => handleSelect(template.id)}
             className={`
               p-6 rounded-lg shadow-lg cursor-pointer transition-all transform hover:scale-105
-              ${selectedId === template.id
-                ? 'ring-2 ring-blue-600 shadow-xl'
-                : 'hover:shadow-xl'
-              }
+              ${selectedId === template.id ? 'ring-2 ring-blue-600 shadow-xl' : 'hover:shadow-xl'}
               bg-white
             `}
           >

@@ -1,6 +1,6 @@
 /**
  * FloatingPanel Context Provider
- * 
+ *
  * React Context for managing floating panel state across the application.
  * Provides centralized state management and methods for panel expansion,
  * resizing, and persistence.
@@ -39,13 +39,13 @@ type Action =
 const getInitialState = (containerWidth: number = 1200): FloatingPanelState => {
   const breakpoint = getBreakpoint(containerWidth);
   const defaults = DEFAULT_DIMENSIONS;
-  
+
   return {
     isExpanded: false,
     isTransitioning: false,
-    panelWidth: breakpoint === 'mobile' ? 0 : (containerWidth * defaults.tabletPanelWidth),
+    panelWidth: breakpoint === 'mobile' ? 0 : containerWidth * defaults.tabletPanelWidth,
     editorWidth: containerWidth * (breakpoint === 'mobile' ? 1 : defaults.tabletEditorWidth),
-    panelHeight: breakpoint === 'mobile' ? (containerWidth * defaults.mobileOverlayHeight) : 0,
+    panelHeight: breakpoint === 'mobile' ? containerWidth * defaults.mobileOverlayHeight : 0,
     breakpoint,
     mode: breakpoint === 'mobile' ? 'overlay' : 'split',
     fabX: 20,
@@ -63,40 +63,40 @@ const floatingPanelReducer = (state: FloatingPanelState, action: Action): Floati
   switch (action.type) {
     case 'EXPAND':
       return { ...state, isExpanded: true };
-    
+
     case 'COLLAPSE':
       return { ...state, isExpanded: false };
-    
+
     case 'SET_TRANSITIONING':
       return { ...state, isTransitioning: action.payload };
-    
+
     case 'SET_EDITOR_WIDTH':
       return { ...state, editorWidth: action.payload };
-    
+
     case 'SET_PANEL_WIDTH':
       return { ...state, panelWidth: action.payload };
-    
+
     case 'SET_PANEL_HEIGHT':
       return { ...state, panelHeight: action.payload };
-    
+
     case 'SET_FAB_POSITION':
       return {
         ...state,
         fabX: action.payload.x,
         fabY: action.payload.y,
       };
-    
+
     case 'SET_BREAKPOINT':
       const breakpoint = action.payload;
       const mode = breakpoint === 'mobile' ? 'overlay' : 'split';
       return { ...state, breakpoint, mode };
-    
+
     case 'LOAD_STATE':
       return action.payload;
-    
+
     case 'SET_REDUCED_MOTION':
       return { ...state, reducedMotion: action.payload };
-    
+
     default:
       return state;
   }
@@ -119,11 +119,7 @@ export function FloatingPanelProvider({
   children,
   containerWidth = typeof window !== 'undefined' ? window.innerWidth : 1200,
 }: FloatingPanelProviderProps) {
-  const [state, dispatch] = useReducer(
-    floatingPanelReducer,
-    containerWidth,
-    getInitialState,
-  );
+  const [state, dispatch] = useReducer(floatingPanelReducer, containerWidth, getInitialState);
 
   /**
    * Actions
@@ -215,10 +211,10 @@ export function FloatingPanelProvider({
     const handleChange = (e: MediaQueryListEvent) => {
       dispatch({ type: 'SET_REDUCED_MOTION', payload: e.matches });
     };
-    
+
     dispatch({ type: 'SET_REDUCED_MOTION', payload: mediaQuery.matches });
     mediaQuery.addEventListener('change', handleChange);
-    
+
     return () => {
       mediaQuery.removeEventListener('change', handleChange);
     };
@@ -241,11 +237,7 @@ export function FloatingPanelProvider({
     loadState,
   };
 
-  return (
-    <FloatingPanelContext.Provider value={value}>
-      {children}
-    </FloatingPanelContext.Provider>
-  );
+  return <FloatingPanelContext.Provider value={value}>{children}</FloatingPanelContext.Provider>;
 }
 
 /**
@@ -254,9 +246,7 @@ export function FloatingPanelProvider({
 export function useFloatingPanelContext(): FloatingPanelContextType {
   const context = React.useContext(FloatingPanelContext);
   if (!context) {
-    throw new Error(
-      'useFloatingPanelContext must be used within FloatingPanelProvider',
-    );
+    throw new Error('useFloatingPanelContext must be used within FloatingPanelProvider');
   }
   return context;
 }

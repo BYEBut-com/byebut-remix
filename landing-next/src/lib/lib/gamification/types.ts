@@ -1,6 +1,6 @@
 /**
  * Gamification Types for AllDashboard
- * 
+ *
  * These types represent gamification elements powered by real device data
  * Part of the production gamification system (Plan P2 implementation)
  */

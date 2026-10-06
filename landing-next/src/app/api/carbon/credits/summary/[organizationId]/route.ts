@@ -27,12 +27,8 @@ export async function GET(
 
     const data = await response.json();
     return NextResponse.json(data);
-
   } catch (error) {
     console.error('Error in carbon credits summary API:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch carbon credits summary' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to fetch carbon credits summary' }, { status: 500 });
   }
 }

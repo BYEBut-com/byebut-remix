@@ -27,7 +27,7 @@ const router = express.Router();
  * POST /api/screen-time/session
  * Report a screen time session from a device agent.
  * Requires device authentication (device token).
- * 
+ *
  * Body: {
  *   device_id: string,
  *   start_time: string (ISO 8601),
@@ -163,7 +163,7 @@ router.get(
  * GET /api/screen-time/:device_id/history
  * Get screen time history for a specific device.
  * Requires parent authentication.
- * 
+ *
  * Query params:
  *   days: number (default: 7) - Number of days to fetch
  */
@@ -195,8 +195,9 @@ router.get(
 
     // Calculate statistics
     const totalMinutes = summaries?.reduce((sum, s) => sum + (s.total_minutes || 0), 0) || 0;
-    const avgMinutesPerDay = summaries?.length > 0 ? Math.round(totalMinutes / summaries.length) : 0;
-    const limitExceededDays = summaries?.filter(s => s.limit_exceeded).length || 0;
+    const avgMinutesPerDay =
+      summaries?.length > 0 ? Math.round(totalMinutes / summaries.length) : 0;
+    const limitExceededDays = summaries?.filter((s) => s.limit_exceeded).length || 0;
 
     res.status(200).json({
       device_id: deviceId,
@@ -220,7 +221,7 @@ router.get(
  * GET /api/screen-time/:device_id/summary
  * Get daily summary for a specific device on a specific date.
  * Requires parent authentication.
- * 
+ *
  * Query params:
  *   date: string (ISO 8601 date, default: today)
  */
@@ -230,7 +231,10 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const deviceId = req.params.device_id as string;
     const user = req.user as any;
-    const date = (req.query.date as string) || new Date().toISOString().split('T')[0] || new Date().toISOString();
+    const date =
+      (req.query.date as string) ||
+      new Date().toISOString().split('T')[0] ||
+      new Date().toISOString();
 
     const childDevice = await requireChildDeviceOwnership(user.id, deviceId);
 

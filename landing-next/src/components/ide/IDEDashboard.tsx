@@ -19,142 +19,418 @@ interface IconProps extends React.SVGProps<SVGSVGElement> {
 }
 
 const FileText = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+    <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+    <path d="M10 9H8" />
+    <path d="M16 13H8" />
+    <path d="M16 17H8" />
   </svg>
 );
 
 const Terminal = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <polyline points="4 17 10 11 4 5" />
+    <line x1="12" y1="19" x2="20" y2="19" />
   </svg>
 );
 
 const Folder = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
   </svg>
 );
 
 const FolderOpen = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />
   </svg>
 );
 
 const File = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+    <path d="M14 2v4a2 2 0 0 0 2 2h4" />
   </svg>
 );
 
 const Search = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
   </svg>
 );
 
 const ChevronRight = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="m9 18 6-6-6-6"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="m9 18 6-6-6-6" />
   </svg>
 );
 
 const ChevronDown = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="m6 9 6 6 6-6"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="m6 9 6 6 6-6" />
   </svg>
 );
 
 const ChevronLeft = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="m15 18-6-6-6-6"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="m15 18-6-6-6-6" />
   </svg>
 );
 
 const ChevronUp = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="m18 15-6-6-6-6"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="m18 15-6-6-6-6" />
   </svg>
 );
 
 const X = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
   </svg>
 );
 
 const CheckCircle = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+    <path d="m9 11 3 3L22 4" />
   </svg>
 );
 
 const AlertCircle = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" y1="8" x2="12" y2="12" />
+    <line x1="12" y1="16" x2="12.01" y2="16" />
   </svg>
 );
 
 const Clock = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <circle cx="12" cy="12" r="10" />
+    <polyline points="12 6 12 12 16 14" />
   </svg>
 );
 
 const Activity = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
   </svg>
 );
 
 const Minimize2 = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
-    <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <polyline points="4 14 10 14 10 20" />
+    <polyline points="20 10 14 10 14 4" />
+    <line x1="14" y1="10" x2="21" y2="3" />
+    <line x1="3" y1="21" x2="10" y2="14" />
   </svg>
 );
 
 const Sparkles = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
   </svg>
 );
 
 const Play = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <polygon points="6 3 20 12 6 21 6 3"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <polygon points="6 3 20 12 6 21 6 3" />
   </svg>
 );
 
 const RefreshCw = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+    <path d="M21 3v5h-5" />
+    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+    <path d="M8 16H3v5" />
   </svg>
 );
 
 const Save = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+    <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" />
+    <path d="M7 3v4a1 1 0 0 0 1 1h7" />
   </svg>
 );
 
 const ShieldAlert = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+    <line x1="12" y1="8" x2="12" y2="12" />
+    <line x1="12" y1="16" x2="12.01" y2="16" />
   </svg>
 );
 
 const ExternalLink = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M15 3h6v6" />
+    <path d="M10 14 21 3" />
+    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
   </svg>
 );
 
 const Columns = ({ size = 16, className = '', ...props }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
-    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-    <line x1="12" y1="3" x2="12" y2="21"/>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+    <line x1="12" y1="3" x2="12" y2="21" />
   </svg>
 );
 
@@ -268,33 +544,81 @@ interface SearchItem {
 }
 
 const DEVELOPMENT_TASKS: DevelopmentTask[] = [
-  { id: 'rust-check', label: 'Cargo Check (Rust)', command: 'cargo check --bin byebut-sidecar', workingDirectory: 'rust-sidecar', tone: 'amber' },
-  { id: 'rust-tests', label: 'Tests Rust', command: 'cargo test --lib', workingDirectory: 'rust-sidecar', tone: 'amber' },
-  { id: 'frontend-types', label: 'Next Type-Check', command: 'npm run type-check', workingDirectory: 'landing-next', tone: 'blue' },
-  { id: 'frontend-lint', label: 'Lint Frontend', command: 'npm run lint -- --quiet', workingDirectory: 'landing-next', tone: 'blue' },
-  { id: 'git-status', label: 'Git Status', command: 'git status --short', workingDirectory: '.', tone: 'emerald' },
-  { id: 'git-diff', label: 'Git Diff Resumen', command: 'git diff --stat', workingDirectory: '.', tone: 'purple' },
+  {
+    id: 'rust-check',
+    label: 'Cargo Check (Rust)',
+    command: 'cargo check --bin byebut-sidecar',
+    workingDirectory: 'rust-sidecar',
+    tone: 'amber',
+  },
+  {
+    id: 'rust-tests',
+    label: 'Tests Rust',
+    command: 'cargo test --lib',
+    workingDirectory: 'rust-sidecar',
+    tone: 'amber',
+  },
+  {
+    id: 'frontend-types',
+    label: 'Next Type-Check',
+    command: 'npm run type-check',
+    workingDirectory: 'landing-next',
+    tone: 'blue',
+  },
+  {
+    id: 'frontend-lint',
+    label: 'Lint Frontend',
+    command: 'npm run lint -- --quiet',
+    workingDirectory: 'landing-next',
+    tone: 'blue',
+  },
+  {
+    id: 'git-status',
+    label: 'Git Status',
+    command: 'git status --short',
+    workingDirectory: '.',
+    tone: 'emerald',
+  },
+  {
+    id: 'git-diff',
+    label: 'Git Diff Resumen',
+    command: 'git diff --stat',
+    workingDirectory: '.',
+    tone: 'purple',
+  },
 ];
 
 function getLanguageFromPath(path: string): string {
   const ext = path.split('.').pop()?.toLowerCase();
   switch (ext) {
-    case 'rs': return 'rust';
+    case 'rs':
+      return 'rust';
     case 'ts':
-    case 'tsx': return 'typescript';
+    case 'tsx':
+      return 'typescript';
     case 'js':
-    case 'jsx': return 'javascript';
-    case 'py': return 'python';
-    case 'json': return 'json';
-    case 'md': return 'markdown';
+    case 'jsx':
+      return 'javascript';
+    case 'py':
+      return 'python';
+    case 'json':
+      return 'json';
+    case 'md':
+      return 'markdown';
     case 'toml':
-    case 'ini': return 'ini';
-    case 'sql': return 'sql';
-    case 'css': return 'css';
-    case 'html': return 'html';
+    case 'ini':
+      return 'ini';
+    case 'sql':
+      return 'sql';
+    case 'css':
+      return 'css';
+    case 'html':
+      return 'html';
     case 'sh':
-    case 'ps1': return 'shell';
-    default: return 'plaintext';
+    case 'ps1':
+      return 'shell';
+    default:
+      return 'plaintext';
   }
 }
 
@@ -336,7 +660,18 @@ function getDiffLines(before: string, after: string) {
 }
 
 export function IDEDashboard() {
-  const [activePanel, setActivePanel] = useState<'explorer' | 'search' | 'git' | 'problems' | 'activity' | 'predictions' | 'app-generator' | 'auto-discovery' | 'technical-debt' | 'full-stack'>('explorer');
+  const [activePanel, setActivePanel] = useState<
+    | 'explorer'
+    | 'search'
+    | 'git'
+    | 'problems'
+    | 'activity'
+    | 'predictions'
+    | 'app-generator'
+    | 'auto-discovery'
+    | 'technical-debt'
+    | 'full-stack'
+  >('explorer');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
   const [editorContent, setEditorContent] = useState<string>('');
@@ -346,7 +681,11 @@ export function IDEDashboard() {
   const [terminalInput, setTerminalInput] = useState<string>('');
   const [runningTask, setRunningTask] = useState<string | null>(null);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
-  const [rustAgent, setRustAgent] = useState<{ status: string; version?: string; capabilities: string[] }>({ status: 'connecting', capabilities: [] });
+  const [rustAgent, setRustAgent] = useState<{
+    status: string;
+    version?: string;
+    capabilities: string[];
+  }>({ status: 'connecting', capabilities: [] });
   const [problems, setProblems] = useState<ProblemItem[]>([]);
   const [isInspecting, setIsInspecting] = useState(false);
   const [gitChanges, setGitChanges] = useState<GitChange[]>([]);
@@ -373,36 +712,122 @@ export function IDEDashboard() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [terminalTabs, setTerminalTabs] = useState([{ id: 1, name: 'Terminal 1' }]);
   const [activeTerminalTab, setActiveTerminalTab] = useState(1);
-  
+
   // Split Editor state
   const [splitEditorEnabled, setSplitEditorEnabled] = useState(false);
   const [secondaryFile, setSecondaryFile] = useState<string | null>(null);
   const [secondaryContent, setSecondaryContent] = useState<string>('');
   const [secondaryOriginalContent, setSecondaryOriginalContent] = useState<string>('');
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; path: string } | null>(null);
-  
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; path: string } | null>(
+    null
+  );
+
   // Predictions Panel mode
   const [predictionsPanelCompact, setPredictionsPanelCompact] = useState(false);
 
   // ─── Command Palette Commands ───────────────────────────────────────────
   const commands = [
-    { id: 'explorer', label: 'Go to Explorer', shortcut: 'Ctrl+P', category: 'Navigation', action: () => setActivePanel('explorer') },
-    { id: 'search', label: 'Go to Search', shortcut: 'Ctrl+Shift+F', category: 'Navigation', action: () => setActivePanel('search') },
-    { id: 'problems', label: 'Go to Diagnostics', shortcut: '', category: 'Navigation', action: () => setActivePanel('problems') },
-    { id: 'activity', label: 'Go to Activity', shortcut: '', category: 'Navigation', action: () => setActivePanel('activity') },
-    { id: 'predictions', label: 'Go to Predictions', shortcut: '', category: 'Panels', action: () => setActivePanel('predictions') },
-    { id: 'app-generator', label: 'Go to App Generator', shortcut: '', category: 'Panels', action: () => setActivePanel('app-generator') },
-    { id: 'auto-discovery', label: 'Go to Auto Discovery', shortcut: '', category: 'Panels', action: () => setActivePanel('auto-discovery') },
-    { id: 'technical-debt', label: 'Go to Technical Debt', shortcut: '', category: 'Panels', action: () => setActivePanel('technical-debt') },
-    { id: 'full-stack', label: 'Go to Full Stack', shortcut: '', category: 'Panels', action: () => setActivePanel('full-stack') },
-    { id: 'toggle-sidebar', label: 'Toggle Sidebar', shortcut: 'Ctrl+B', category: 'Toggles', action: () => setSidebarCollapsed(!sidebarCollapsed) },
-    { id: 'toggle-terminal', label: 'Toggle Terminal', shortcut: 'Ctrl+`', category: 'Toggles', action: () => setTerminalCollapsed(!terminalCollapsed) },
-    { id: 'toggle-agent', label: 'Toggle Agent Console', shortcut: '', category: 'Toggles', action: () => setShowAgent(!showAgent) },
-    { id: 'toggle-system-health', label: 'Toggle System Health', shortcut: '', category: 'Toggles', action: () => setSystemHealthCollapsed(!systemHealthCollapsed) },
-    { id: 'toggle-split-editor', label: 'Toggle Split Editor', shortcut: 'Ctrl+\\', category: 'Toggles', action: () => setSplitEditorEnabled(!splitEditorEnabled) },
+    {
+      id: 'explorer',
+      label: 'Go to Explorer',
+      shortcut: 'Ctrl+P',
+      category: 'Navigation',
+      action: () => setActivePanel('explorer'),
+    },
+    {
+      id: 'search',
+      label: 'Go to Search',
+      shortcut: 'Ctrl+Shift+F',
+      category: 'Navigation',
+      action: () => setActivePanel('search'),
+    },
+    {
+      id: 'problems',
+      label: 'Go to Diagnostics',
+      shortcut: '',
+      category: 'Navigation',
+      action: () => setActivePanel('problems'),
+    },
+    {
+      id: 'activity',
+      label: 'Go to Activity',
+      shortcut: '',
+      category: 'Navigation',
+      action: () => setActivePanel('activity'),
+    },
+    {
+      id: 'predictions',
+      label: 'Go to Predictions',
+      shortcut: '',
+      category: 'Panels',
+      action: () => setActivePanel('predictions'),
+    },
+    {
+      id: 'app-generator',
+      label: 'Go to App Generator',
+      shortcut: '',
+      category: 'Panels',
+      action: () => setActivePanel('app-generator'),
+    },
+    {
+      id: 'auto-discovery',
+      label: 'Go to Auto Discovery',
+      shortcut: '',
+      category: 'Panels',
+      action: () => setActivePanel('auto-discovery'),
+    },
+    {
+      id: 'technical-debt',
+      label: 'Go to Technical Debt',
+      shortcut: '',
+      category: 'Panels',
+      action: () => setActivePanel('technical-debt'),
+    },
+    {
+      id: 'full-stack',
+      label: 'Go to Full Stack',
+      shortcut: '',
+      category: 'Panels',
+      action: () => setActivePanel('full-stack'),
+    },
+    {
+      id: 'toggle-sidebar',
+      label: 'Toggle Sidebar',
+      shortcut: 'Ctrl+B',
+      category: 'Toggles',
+      action: () => setSidebarCollapsed(!sidebarCollapsed),
+    },
+    {
+      id: 'toggle-terminal',
+      label: 'Toggle Terminal',
+      shortcut: 'Ctrl+`',
+      category: 'Toggles',
+      action: () => setTerminalCollapsed(!terminalCollapsed),
+    },
+    {
+      id: 'toggle-agent',
+      label: 'Toggle Agent Console',
+      shortcut: '',
+      category: 'Toggles',
+      action: () => setShowAgent(!showAgent),
+    },
+    {
+      id: 'toggle-system-health',
+      label: 'Toggle System Health',
+      shortcut: '',
+      category: 'Toggles',
+      action: () => setSystemHealthCollapsed(!systemHealthCollapsed),
+    },
+    {
+      id: 'toggle-split-editor',
+      label: 'Toggle Split Editor',
+      shortcut: 'Ctrl+\\',
+      category: 'Toggles',
+      action: () => setSplitEditorEnabled(!splitEditorEnabled),
+    },
   ];
 
-  const filteredCommands = commands.filter(cmd =>
+  const filteredCommands = commands.filter((cmd) =>
     cmd.label.toLowerCase().includes(commandPaletteQuery.toLowerCase())
   );
 
@@ -422,9 +847,9 @@ export function IDEDashboard() {
   };
 
   const allFiles = getAllFiles(fileTree);
-  const filteredFiles = allFiles.filter(file =>
-    file.toLowerCase().includes(quickOpenQuery.toLowerCase())
-  ).slice(0, 10); // Limit to top 10 results
+  const filteredFiles = allFiles
+    .filter((file) => file.toLowerCase().includes(quickOpenQuery.toLowerCase()))
+    .slice(0, 10); // Limit to top 10 results
 
   // Combine recent files with filtered results
   const quickOpenResults = quickOpenQuery
@@ -488,11 +913,11 @@ export function IDEDashboard() {
       if (quickOpenOpen) {
         if (e.key === 'ArrowDown') {
           e.preventDefault();
-          setQuickOpenSelectedIndex(prev => Math.min(prev + 1, quickOpenResults.length - 1));
+          setQuickOpenSelectedIndex((prev) => Math.min(prev + 1, quickOpenResults.length - 1));
         }
         if (e.key === 'ArrowUp') {
           e.preventDefault();
-          setQuickOpenSelectedIndex(prev => Math.max(prev - 1, 0));
+          setQuickOpenSelectedIndex((prev) => Math.max(prev - 1, 0));
         }
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -518,14 +943,26 @@ export function IDEDashboard() {
   }, [sidebarCollapsed, terminalCollapsed, activePanel, commandPaletteOpen]);
 
   // ─── Resizable panel dimensions ────────────────────────────────────────
-  const [sidebarWidth, setSidebarWidth] = useState(272);   // px, min 160 max 480
-  const [agentWidth, setAgentWidth]     = useState(400);   // px, min 300 max 780
+  const [sidebarWidth, setSidebarWidth] = useState(272); // px, min 160 max 480
+  const [agentWidth, setAgentWidth] = useState(400); // px, min 300 max 780
   const [terminalHeight, setTerminalHeight] = useState(176); // px, min 80 max 520
 
-  const containerRef    = useRef<HTMLDivElement>(null);
-  const dragSidebarRef  = useRef<{ active: boolean; startX: number; startWidth: number }>({ active: false, startX: 0, startWidth: 0 });
-  const dragAgentRef    = useRef<{ active: boolean; startX: number; startWidth: number }>({ active: false, startX: 0, startWidth: 0 });
-  const dragTermRef     = useRef<{ active: boolean; startY: number; startHeight: number }>({ active: false, startY: 0, startHeight: 0 });
+  const containerRef = useRef<HTMLDivElement>(null);
+  const dragSidebarRef = useRef<{ active: boolean; startX: number; startWidth: number }>({
+    active: false,
+    startX: 0,
+    startWidth: 0,
+  });
+  const dragAgentRef = useRef<{ active: boolean; startX: number; startWidth: number }>({
+    active: false,
+    startX: 0,
+    startWidth: 0,
+  });
+  const dragTermRef = useRef<{ active: boolean; startY: number; startHeight: number }>({
+    active: false,
+    startY: 0,
+    startHeight: 0,
+  });
 
   // Global pointer-move / pointer-up handlers for all resizers
   useEffect(() => {
@@ -545,9 +982,9 @@ export function IDEDashboard() {
     };
     const onUp = () => {
       dragSidebarRef.current.active = false;
-      dragAgentRef.current.active   = false;
-      dragTermRef.current.active    = false;
-      document.body.style.cursor    = '';
+      dragAgentRef.current.active = false;
+      dragTermRef.current.active = false;
+      document.body.style.cursor = '';
       document.body.style.userSelect = '';
     };
     window.addEventListener('pointermove', onMove);
@@ -562,14 +999,20 @@ export function IDEDashboard() {
   const [, startTransition] = useTransition();
 
   const addActivity = useCallback((entry: Omit<ActivityEntry, 'id' | 'timestamp'>) => {
-    setActivity((current) => [
-      {
-        ...entry,
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        timestamp: new Date().toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-      },
-      ...current,
-    ].slice(0, 40));
+    setActivity((current) =>
+      [
+        {
+          ...entry,
+          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          timestamp: new Date().toLocaleTimeString('es-UY', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          }),
+        },
+        ...current,
+      ].slice(0, 40)
+    );
   }, []);
 
   // Cargar árbol raíz del repositorio completo ByeBut Remix
@@ -583,7 +1026,7 @@ export function IDEDashboard() {
         addActivity({
           title: 'Espacio de trabajo cargado',
           detail: `Repositorio raíz: ${data.rootName || 'ByeBut Remix'} (${(data.items || []).length} elementos)`,
-          status: 'success'
+          status: 'success',
         });
       } else {
         throw new Error('Error al listar directorio raíz');
@@ -592,7 +1035,7 @@ export function IDEDashboard() {
       addActivity({
         title: 'Error al explorar workspace',
         detail: 'No se pudo conectar a la API del explorador',
-        status: 'error'
+        status: 'error',
       });
     } finally {
       setTreeLoading(false);
@@ -618,13 +1061,15 @@ export function IDEDashboard() {
         const res = await fetch('http://localhost:8080/health');
         if (!res.ok) throw new Error('health failed');
         const health = await res.json();
-        
+
         let capabilities: string[] = [];
         try {
           const capRes = await fetch('/api/agent/capabilities');
           if (capRes.ok) {
             const capData = await capRes.json();
-            capabilities = Object.values(capData.capabilities ?? {}).flatMap(items => Array.isArray(items) ? items : []) as string[];
+            capabilities = Object.values(capData.capabilities ?? {}).flatMap((items) =>
+              Array.isArray(items) ? items : []
+            ) as string[];
           }
         } catch {
           // ignore capabilities fetch error
@@ -634,7 +1079,7 @@ export function IDEDashboard() {
           setRustAgent({
             status: health.status ?? 'healthy',
             version: health.version ?? '0.1.0',
-            capabilities
+            capabilities,
           });
         }
       } catch {
@@ -645,231 +1090,254 @@ export function IDEDashboard() {
     };
 
     void checkRust();
-    const interval = setInterval(() => { void checkRust(); }, 15000);
-    return () => { cancelled = true; clearInterval(interval); };
+    const interval = setInterval(() => {
+      void checkRust();
+    }, 15000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, []);
 
   // Expandir carpeta con lazy-loading
-  const toggleFolder = useCallback(async (targetPath: string) => {
-    // Buscar si ya está cargada
-    const updateNodes = async (nodes: FileNode[]): Promise<FileNode[]> => {
-      const updated: FileNode[] = [];
-      for (const node of nodes) {
-        if (node.path === targetPath) {
-          const nextExpanded = !node.expanded;
-          let children = node.children;
+  const toggleFolder = useCallback(
+    async (targetPath: string) => {
+      // Buscar si ya está cargada
+      const updateNodes = async (nodes: FileNode[]): Promise<FileNode[]> => {
+        const updated: FileNode[] = [];
+        for (const node of nodes) {
+          if (node.path === targetPath) {
+            const nextExpanded = !node.expanded;
+            let children = node.children;
 
-          if (nextExpanded && (!children || children.length === 0)) {
-            try {
-              const res = await fetch(`/api/ide/tree?path=${encodeURIComponent(targetPath)}`);
-              if (res.ok) {
-                const data = await res.json();
-                children = data.items || [];
+            if (nextExpanded && (!children || children.length === 0)) {
+              try {
+                const res = await fetch(`/api/ide/tree?path=${encodeURIComponent(targetPath)}`);
+                if (res.ok) {
+                  const data = await res.json();
+                  children = data.items || [];
+                }
+              } catch (err) {
+                // Subcarpeta failed to load; node marked as failed
               }
-            } catch (err) {
-              // Subcarpeta failed to load; node marked as failed
             }
+
+            updated.push({
+              ...node,
+              expanded: nextExpanded,
+              children: children || [],
+              loaded: true,
+            });
+          } else if (node.children && targetPath.startsWith(node.path + '/')) {
+            updated.push({
+              ...node,
+              children: await updateNodes(node.children),
+            });
+          } else {
+            updated.push(node);
           }
-
-          updated.push({
-            ...node,
-            expanded: nextExpanded,
-            children: children || [],
-            loaded: true
-          });
-        } else if (node.children && targetPath.startsWith(node.path + '/')) {
-          updated.push({
-            ...node,
-            children: await updateNodes(node.children)
-          });
-        } else {
-          updated.push(node);
         }
-      }
-      return updated;
-    };
+        return updated;
+      };
 
-    const newTree = await updateNodes(fileTree);
-    setFileTree(newTree);
-  }, [fileTree]);
+      const newTree = await updateNodes(fileTree);
+      setFileTree(newTree);
+    },
+    [fileTree]
+  );
 
   // Seleccionar y abrir un archivo en el editor
-  const selectFile = useCallback(async (path: string, target: 'primary' | 'secondary' = 'primary') => {
-    if (target === 'primary') {
-      setSelectedFile(path);
-    } else {
-      setSecondaryFile(path);
-    }
-
-    // Track recent files
-    setRecentFiles(prev => {
-      const newRecent = [path, ...prev.filter(f => f !== path)].slice(0, 10);
-      return newRecent;
-    });
-
-    // Agregar a pestañas si no está ya
-    setOpenTabs((prev) => {
-      if (prev.some(t => t.path === path)) return prev;
-      return [...prev, { path, name: path.split('/').pop() || path }];
-    });
-
-    try {
-      const res = await fetch(`/api/ide/file?path=${encodeURIComponent(path)}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (target === 'primary') {
-          setEditorContent(data.content || '');
-          setOriginalContent(data.content || '');
-        } else {
-          setSecondaryContent(data.content || '');
-          setSecondaryOriginalContent(data.content || '');
-        }
-        setShowSaveReview(false);
-        addActivity({
-          title: 'Archivo cargado',
-          detail: `${path} (${data.sizeBytes ?? 0} bytes)`,
-          status: 'success',
-          file: path
-        });
+  const selectFile = useCallback(
+    async (path: string, target: 'primary' | 'secondary' = 'primary') => {
+      if (target === 'primary') {
+        setSelectedFile(path);
       } else {
-        // Fallback a Rust Sidecar
-        const rustRes = await fetch('http://localhost:8080/agent/file/read', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path })
-        });
-        if (rustRes.ok) {
-          const rustData = await rustRes.json();
+        setSecondaryFile(path);
+      }
+
+      // Track recent files
+      setRecentFiles((prev) => {
+        const newRecent = [path, ...prev.filter((f) => f !== path)].slice(0, 10);
+        return newRecent;
+      });
+
+      // Agregar a pestañas si no está ya
+      setOpenTabs((prev) => {
+        if (prev.some((t) => t.path === path)) return prev;
+        return [...prev, { path, name: path.split('/').pop() || path }];
+      });
+
+      try {
+        const res = await fetch(`/api/ide/file?path=${encodeURIComponent(path)}`);
+        if (res.ok) {
+          const data = await res.json();
           if (target === 'primary') {
-            setEditorContent(rustData.content || '');
-            setOriginalContent(rustData.content || '');
+            setEditorContent(data.content || '');
+            setOriginalContent(data.content || '');
           } else {
-            setSecondaryContent(rustData.content || '');
-            setSecondaryOriginalContent(rustData.content || '');
+            setSecondaryContent(data.content || '');
+            setSecondaryOriginalContent(data.content || '');
           }
           setShowSaveReview(false);
           addActivity({
-            title: 'Archivo leído desde Rust Sidecar',
-            detail: path,
+            title: 'Archivo cargado',
+            detail: `${path} (${data.sizeBytes ?? 0} bytes)`,
             status: 'success',
-            file: path
+            file: path,
           });
         } else {
-          if (target === 'primary') {
-            setEditorContent('// Error al leer archivo en el espacio de trabajo');
+          // Fallback a Rust Sidecar
+          const rustRes = await fetch('http://localhost:8080/agent/file/read', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path }),
+          });
+          if (rustRes.ok) {
+            const rustData = await rustRes.json();
+            if (target === 'primary') {
+              setEditorContent(rustData.content || '');
+              setOriginalContent(rustData.content || '');
+            } else {
+              setSecondaryContent(rustData.content || '');
+              setSecondaryOriginalContent(rustData.content || '');
+            }
+            setShowSaveReview(false);
+            addActivity({
+              title: 'Archivo leído desde Rust Sidecar',
+              detail: path,
+              status: 'success',
+              file: path,
+            });
           } else {
-            setSecondaryContent('// Error al leer archivo en el espacio de trabajo');
+            if (target === 'primary') {
+              setEditorContent('// Error al leer archivo en el espacio de trabajo');
+            } else {
+              setSecondaryContent('// Error al leer archivo en el espacio de trabajo');
+            }
+            addActivity({
+              title: 'Error de lectura',
+              detail: `No se pudo abrir ${path}`,
+              status: 'error',
+              file: path,
+            });
           }
-          addActivity({
-            title: 'Error de lectura',
-            detail: `No se pudo abrir ${path}`,
-            status: 'error',
-            file: path
-          });
         }
-      }
-    } catch {
-      if (target === 'primary') {
-        setEditorContent('// Error de red al solicitar archivo');
-      } else {
-        setSecondaryContent('// Error de red al solicitar archivo');
-      }
-      addActivity({
-        title: 'Fallo de conexión',
-        detail: `No se pudo conectar para leer ${path}`,
-        status: 'error',
-        file: path
-      });
-    }
-  }, [addActivity]);
-
-  const closeTab = useCallback((path: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setOpenTabs((prev) => {
-      const filtered = prev.filter(t => t.path !== path);
-      if (selectedFile === path) {
-        if (filtered.length > 0) {
-          void selectFile(filtered[filtered.length - 1].path);
+      } catch {
+        if (target === 'primary') {
+          setEditorContent('// Error de red al solicitar archivo');
         } else {
-          setSelectedFile(null);
-          setEditorContent('');
-          setOriginalContent('');
+          setSecondaryContent('// Error de red al solicitar archivo');
         }
+        addActivity({
+          title: 'Fallo de conexión',
+          detail: `No se pudo conectar para leer ${path}`,
+          status: 'error',
+          file: path,
+        });
       }
-      return filtered;
-    });
-  }, [selectedFile, selectFile]);
+    },
+    [addActivity]
+  );
+
+  const closeTab = useCallback(
+    (path: string, e: React.MouseEvent) => {
+      e.stopPropagation();
+      setOpenTabs((prev) => {
+        const filtered = prev.filter((t) => t.path !== path);
+        if (selectedFile === path) {
+          if (filtered.length > 0) {
+            void selectFile(filtered[filtered.length - 1].path);
+          } else {
+            setSelectedFile(null);
+            setEditorContent('');
+            setOriginalContent('');
+          }
+        }
+        return filtered;
+      });
+    },
+    [selectedFile, selectFile]
+  );
 
   // Ejecutar comando en terminal (vía Rust Sidecar)
-  const executeCommand = useCallback(async (command: string, workingDirectory = '.') => {
-    if (!command.trim()) return;
-    setTerminalOutput(prev => [...prev, `$ ${command}`]);
-    addActivity({
-      title: 'Comando iniciado',
-      detail: `${command} en [${workingDirectory}]`,
-      command,
-      workingDirectory,
-      status: 'running'
-    });
-
-    try {
-      const res = await fetch('http://localhost:8080/agent/shell/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          command,
-          working_directory: workingDirectory,
-          timeout_ms: 60000
-        })
-      });
-
-      if (res.ok) {
-        const result = await res.json();
-        const stdout = result.stdout || '';
-        const stderr = result.stderr || '';
-        const output = `${stdout}${stderr ? `\n${stderr}` : ''}`;
-
-        setTerminalOutput(prev => [...prev, output || '(sin salida)']);
-        addActivity({
-          title: result.success ? 'Comando finalizado con éxito' : 'Comando terminó con errores',
-          detail: `${command} (${result.execution_time_ms ?? 0}ms)`,
-          command,
-          workingDirectory,
-          status: result.success ? 'success' : 'error',
-          output
-        });
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        const msg = errData.error || `HTTP ${res.status}`;
-        setTerminalOutput(prev => [...prev, `❌ Error: ${msg}`]);
-        addActivity({
-          title: 'Comando rechazado por Rust Sidecar',
-          detail: msg,
-          command,
-          workingDirectory,
-          status: 'error'
-        });
-      }
-    } catch {
-      setTerminalOutput(prev => [...prev, '❌ Error: No se pudo contactar con Rust Sidecar (8080)']);
+  const executeCommand = useCallback(
+    async (command: string, workingDirectory = '.') => {
+      if (!command.trim()) return;
+      setTerminalOutput((prev) => [...prev, `$ ${command}`]);
       addActivity({
-        title: 'Error de conexión en Terminal',
-        detail: 'Rust Sidecar inaccesible',
+        title: 'Comando iniciado',
+        detail: `${command} en [${workingDirectory}]`,
         command,
         workingDirectory,
-        status: 'error'
+        status: 'running',
       });
-    }
-  }, [addActivity]);
 
-  const runDevelopmentTask = useCallback(async (task: DevelopmentTask) => {
-    setRunningTask(task.id);
-    try {
-      await executeCommand(task.command, task.workingDirectory);
-    } finally {
-      setRunningTask(null);
-    }
-  }, [executeCommand]);
+      try {
+        const res = await fetch('http://localhost:8080/agent/shell/execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            command,
+            working_directory: workingDirectory,
+            timeout_ms: 60000,
+          }),
+        });
+
+        if (res.ok) {
+          const result = await res.json();
+          const stdout = result.stdout || '';
+          const stderr = result.stderr || '';
+          const output = `${stdout}${stderr ? `\n${stderr}` : ''}`;
+
+          setTerminalOutput((prev) => [...prev, output || '(sin salida)']);
+          addActivity({
+            title: result.success ? 'Comando finalizado con éxito' : 'Comando terminó con errores',
+            detail: `${command} (${result.execution_time_ms ?? 0}ms)`,
+            command,
+            workingDirectory,
+            status: result.success ? 'success' : 'error',
+            output,
+          });
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          const msg = errData.error || `HTTP ${res.status}`;
+          setTerminalOutput((prev) => [...prev, `❌ Error: ${msg}`]);
+          addActivity({
+            title: 'Comando rechazado por Rust Sidecar',
+            detail: msg,
+            command,
+            workingDirectory,
+            status: 'error',
+          });
+        }
+      } catch {
+        setTerminalOutput((prev) => [
+          ...prev,
+          '❌ Error: No se pudo contactar con Rust Sidecar (8080)',
+        ]);
+        addActivity({
+          title: 'Error de conexión en Terminal',
+          detail: 'Rust Sidecar inaccesible',
+          command,
+          workingDirectory,
+          status: 'error',
+        });
+      }
+    },
+    [addActivity]
+  );
+
+  const runDevelopmentTask = useCallback(
+    async (task: DevelopmentTask) => {
+      setRunningTask(task.id);
+      try {
+        await executeCommand(task.command, task.workingDirectory);
+      } finally {
+        setRunningTask(null);
+      }
+    },
+    [executeCommand]
+  );
 
   // Guardar archivo
   const applySave = useCallback(async () => {
@@ -881,19 +1349,19 @@ export function IDEDashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           path: selectedFile,
-          content: editorContent
-        })
+          content: editorContent,
+        }),
       });
 
       if (res.ok) {
         setOriginalContent(editorContent);
         setShowSaveReview(false);
-        setTerminalOutput(prev => [...prev, `✅ Archivo guardado: ${selectedFile}`]);
+        setTerminalOutput((prev) => [...prev, `✅ Archivo guardado: ${selectedFile}`]);
         addActivity({
           title: 'Archivo guardado',
           detail: selectedFile,
           status: 'success',
-          file: selectedFile
+          file: selectedFile,
         });
       } else {
         // Fallback a Rust
@@ -903,37 +1371,37 @@ export function IDEDashboard() {
           body: JSON.stringify({
             path: selectedFile,
             content: editorContent,
-            create_dirs: false
-          })
+            create_dirs: false,
+          }),
         });
 
         if (rustRes.ok) {
           setOriginalContent(editorContent);
           setShowSaveReview(false);
-          setTerminalOutput(prev => [...prev, `✅ Guardado vía Rust Sidecar: ${selectedFile}`]);
+          setTerminalOutput((prev) => [...prev, `✅ Guardado vía Rust Sidecar: ${selectedFile}`]);
           addActivity({
             title: 'Archivo guardado vía Rust',
             detail: selectedFile,
             status: 'success',
-            file: selectedFile
+            file: selectedFile,
           });
         } else {
-          setTerminalOutput(prev => [...prev, `❌ Error al escribir archivo: ${selectedFile}`]);
+          setTerminalOutput((prev) => [...prev, `❌ Error al escribir archivo: ${selectedFile}`]);
           addActivity({
             title: 'Fallo al guardar',
             detail: 'El motor no autorizó la escritura',
             status: 'error',
-            file: selectedFile
+            file: selectedFile,
           });
         }
       }
     } catch {
-      setTerminalOutput(prev => [...prev, `❌ Error de red al guardar: ${selectedFile}`]);
+      setTerminalOutput((prev) => [...prev, `❌ Error de red al guardar: ${selectedFile}`]);
       addActivity({
         title: 'Error de red',
         detail: 'No se pudo guardar el archivo',
         status: 'error',
-        file: selectedFile
+        file: selectedFile,
       });
     }
   }, [selectedFile, editorContent, addActivity]);
@@ -965,7 +1433,7 @@ export function IDEDashboard() {
     addActivity({
       title: 'Inspección de código iniciada',
       detail: 'Rust Code Inspector analizando el repositorio...',
-      status: 'running'
+      status: 'running',
     });
 
     try {
@@ -977,37 +1445,44 @@ export function IDEDashboard() {
             'landing-next/src/app/page.tsx',
             'server/index.ts',
             'rust-sidecar/src/main.rs',
-            'device-agent/main.py'
-          ]
-        })
+            'device-agent/main.py',
+          ],
+        }),
       });
 
       if (res.ok) {
         const report = await res.json();
-        const findings: ProblemItem[] = (report.findings || []).map((f: {
-          id: string;
-          file_path: string;
-          line_start: number;
-          severity: string;
-          title: string;
-          category?: string;
-          suggested_fix?: string;
-        }) => ({
-          id: f.id,
-          file: f.file_path,
-          line: f.line_start || 1,
-          severity: f.severity?.toLowerCase() === 'high' ? 'error' : f.severity?.toLowerCase() === 'medium' ? 'warning' : 'info',
-          message: f.title,
-          category: f.category,
-          suggestedFix: f.suggested_fix
-        }));
+        const findings: ProblemItem[] = (report.findings || []).map(
+          (f: {
+            id: string;
+            file_path: string;
+            line_start: number;
+            severity: string;
+            title: string;
+            category?: string;
+            suggested_fix?: string;
+          }) => ({
+            id: f.id,
+            file: f.file_path,
+            line: f.line_start || 1,
+            severity:
+              f.severity?.toLowerCase() === 'high'
+                ? 'error'
+                : f.severity?.toLowerCase() === 'medium'
+                  ? 'warning'
+                  : 'info',
+            message: f.title,
+            category: f.category,
+            suggestedFix: f.suggested_fix,
+          })
+        );
 
         setProblems(findings);
         setActivePanel('problems');
         addActivity({
           title: 'Inspección de Rust finalizada',
           detail: `Analizados ${report.files_analyzed ?? 0} archivos · ${findings.length} observaciones detectadas (${report.latency_us ?? 0}µs)`,
-          status: 'success'
+          status: 'success',
         });
       } else {
         throw new Error('Error devuelto por /agent/inspect');
@@ -1016,7 +1491,7 @@ export function IDEDashboard() {
       addActivity({
         title: 'Error al inspeccionar código',
         detail: 'No se pudo completar el escaneo con Rust Sidecar',
-        status: 'error'
+        status: 'error',
       });
     } finally {
       setIsInspecting(false);
@@ -1049,21 +1524,32 @@ export function IDEDashboard() {
               }
             }}
             className={`flex items-center gap-1.5 py-1 px-2 rounded-md cursor-pointer transition-colors text-xs select-none ${
-              isSelected 
-                ? 'bg-blue-600/30 text-white font-medium border-l-2 border-blue-400' 
+              isSelected
+                ? 'bg-blue-600/30 text-white font-medium border-l-2 border-blue-400'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
             }`}
             style={{ paddingLeft: `${depth * 14 + 8}px` }}
           >
             {node.type === 'folder' ? (
               <>
-                {node.expanded ? <ChevronDown size={13} className="text-slate-500 shrink-0" /> : <ChevronRight size={13} className="text-slate-500 shrink-0" />}
-                {node.expanded ? <FolderOpen size={14} className="text-amber-400 shrink-0" /> : <Folder size={14} className="text-amber-500 shrink-0" />}
+                {node.expanded ? (
+                  <ChevronDown size={13} className="text-slate-500 shrink-0" />
+                ) : (
+                  <ChevronRight size={13} className="text-slate-500 shrink-0" />
+                )}
+                {node.expanded ? (
+                  <FolderOpen size={14} className="text-amber-400 shrink-0" />
+                ) : (
+                  <Folder size={14} className="text-amber-500 shrink-0" />
+                )}
               </>
             ) : (
               <>
                 <span className="w-3" />
-                <File size={13} className={`${node.path.endsWith('.rs') ? 'text-orange-400' : node.path.endsWith('.tsx') || node.path.endsWith('.ts') ? 'text-blue-400' : node.path.endsWith('.py') ? 'text-emerald-400' : 'text-slate-400'} shrink-0`} />
+                <File
+                  size={13}
+                  className={`${node.path.endsWith('.rs') ? 'text-orange-400' : node.path.endsWith('.tsx') || node.path.endsWith('.ts') ? 'text-blue-400' : node.path.endsWith('.py') ? 'text-emerald-400' : 'text-slate-400'} shrink-0`}
+                />
               </>
             )}
             <span className="truncate">{node.name}</span>
@@ -1074,8 +1560,8 @@ export function IDEDashboard() {
               {node.children && node.children.length > 0 ? (
                 renderTreeNodes(node.children, depth + 1)
               ) : (
-                <div 
-                  className="text-[11px] text-slate-600 italic py-0.5" 
+                <div
+                  className="text-[11px] text-slate-600 italic py-0.5"
                   style={{ paddingLeft: `${(depth + 1) * 14 + 18}px` }}
                 >
                   (vacío)
@@ -1097,16 +1583,20 @@ export function IDEDashboard() {
             <button
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
               className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors group"
-              title={`${sidebarCollapsed ? "Expandir" : "Colapsar"} Sidebar (Ctrl+B)`}
+              title={`${sidebarCollapsed ? 'Expandir' : 'Colapsar'} Sidebar (Ctrl+B)`}
             >
               {sidebarCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
-              <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">⌘B</span>
+              <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">
+                ⌘B
+              </span>
             </button>
             <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-tr from-orange-500 to-amber-400 text-black font-black text-xs shadow-md shadow-orange-500/20">
               🦀
             </div>
             <span className="font-bold text-xs tracking-wider text-white">BYEBUT IDE</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">ByeBut Remix</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">
+              ByeBut Remix
+            </span>
           </div>
 
           {/* Navigation panels */}
@@ -1118,7 +1608,9 @@ export function IDEDashboard() {
             >
               <Folder size={13} />
               <span>Explorador</span>
-              <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">⌘P</span>
+              <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">
+                ⌘P
+              </span>
             </button>
             <button
               onClick={() => setActivePanel('search')}
@@ -1127,7 +1619,9 @@ export function IDEDashboard() {
             >
               <Search size={13} />
               <span>Buscar</span>
-              <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">⌘⇧F</span>
+              <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">
+                ⌘⇧F
+              </span>
             </button>
             <button
               onClick={() => setActivePanel('problems')}
@@ -1213,23 +1707,29 @@ export function IDEDashboard() {
             className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-all hover:opacity-80 ${
               systemHealthHidden
                 ? 'border-slate-700/60 bg-slate-800/40 text-slate-500'
-                : rustAgent.status === 'offline' 
-                  ? 'border-red-900/60 bg-red-950/40 text-red-300' 
+                : rustAgent.status === 'offline'
+                  ? 'border-red-900/60 bg-red-950/40 text-red-300'
                   : 'border-emerald-800/60 bg-emerald-950/40 text-emerald-300'
             }`}
-            title={systemHealthHidden ? "Show System Health" : "Toggle System Health"}
+            title={systemHealthHidden ? 'Show System Health' : 'Toggle System Health'}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${systemHealthHidden ? 'bg-slate-500' : rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}`} />
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${systemHealthHidden ? 'bg-slate-500' : rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}`}
+            />
             <span>{systemHealthHidden ? 'Health+' : 'Health'}</span>
           </button>
 
           {/* Rust Health Badge */}
-          <div className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-all ${
-            rustAgent.status === 'offline' 
-              ? 'border-red-900/60 bg-red-950/40 text-red-300' 
-              : 'border-emerald-800/60 bg-emerald-950/40 text-emerald-300'
-          }`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}`} />
+          <div
+            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-all ${
+              rustAgent.status === 'offline'
+                ? 'border-red-900/60 bg-red-950/40 text-red-300'
+                : 'border-emerald-800/60 bg-emerald-950/40 text-emerald-300'
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}`}
+            />
             <span>Rust :8080</span>
           </div>
 
@@ -1237,8 +1737,8 @@ export function IDEDashboard() {
           <button
             onClick={() => setShowAgent(!showAgent)}
             className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-all ${
-              showAgent 
-                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20' 
+              showAgent
+                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20'
                 : 'text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80'
             }`}
           >
@@ -1252,8 +1752,18 @@ export function IDEDashboard() {
             className="text-slate-400 hover:text-white p-1.5 rounded hover:bg-slate-800 transition-colors"
             title="Settings"
           >
-            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            <svg
+              width={16}
+              height={16}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z" />
             </svg>
           </button>
         </div>
@@ -1270,63 +1780,90 @@ export function IDEDashboard() {
             // Icon-only view when collapsed
             <div className="flex flex-col items-center gap-3 py-4">
               <button
-                onClick={() => { setSidebarCollapsed(false); setActivePanel('explorer'); }}
+                onClick={() => {
+                  setSidebarCollapsed(false);
+                  setActivePanel('explorer');
+                }}
                 className={`p-2 rounded-lg transition-colors ${activePanel === 'explorer' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
                 title="Explorador"
               >
                 <Folder size={16} />
               </button>
               <button
-                onClick={() => { setSidebarCollapsed(false); setActivePanel('search'); }}
+                onClick={() => {
+                  setSidebarCollapsed(false);
+                  setActivePanel('search');
+                }}
                 className={`p-2 rounded-lg transition-colors ${activePanel === 'search' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
                 title="Buscar"
               >
                 <Search size={16} />
               </button>
               <button
-                onClick={() => { setSidebarCollapsed(false); setActivePanel('problems'); }}
+                onClick={() => {
+                  setSidebarCollapsed(false);
+                  setActivePanel('problems');
+                }}
                 className={`p-2 rounded-lg transition-colors ${activePanel === 'problems' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
                 title="Diagnósticos"
               >
                 <AlertCircle size={16} />
               </button>
               <button
-                onClick={() => { setSidebarCollapsed(false); setActivePanel('activity'); }}
+                onClick={() => {
+                  setSidebarCollapsed(false);
+                  setActivePanel('activity');
+                }}
                 className={`p-2 rounded-lg transition-colors ${activePanel === 'activity' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
                 title="Actividad"
               >
                 <Activity size={16} />
               </button>
               <button
-                onClick={() => { setSidebarCollapsed(false); setActivePanel('predictions'); }}
+                onClick={() => {
+                  setSidebarCollapsed(false);
+                  setActivePanel('predictions');
+                }}
                 className={`p-2 rounded-lg transition-colors ${activePanel === 'predictions' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
                 title="Predictions"
               >
                 <Sparkles size={16} />
               </button>
               <button
-                onClick={() => { setSidebarCollapsed(false); setActivePanel('app-generator'); }}
+                onClick={() => {
+                  setSidebarCollapsed(false);
+                  setActivePanel('app-generator');
+                }}
                 className={`p-2 rounded-lg transition-colors ${activePanel === 'app-generator' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
                 title="App Generator"
               >
                 <Play size={16} />
               </button>
               <button
-                onClick={() => { setSidebarCollapsed(false); setActivePanel('auto-discovery'); }}
+                onClick={() => {
+                  setSidebarCollapsed(false);
+                  setActivePanel('auto-discovery');
+                }}
                 className={`p-2 rounded-lg transition-colors ${activePanel === 'auto-discovery' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
                 title="Auto Discovery"
               >
                 <Search size={16} />
               </button>
               <button
-                onClick={() => { setSidebarCollapsed(false); setActivePanel('technical-debt'); }}
+                onClick={() => {
+                  setSidebarCollapsed(false);
+                  setActivePanel('technical-debt');
+                }}
                 className={`p-2 rounded-lg transition-colors ${activePanel === 'technical-debt' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
                 title="Technical Debt"
               >
                 <AlertCircle size={16} />
               </button>
               <button
-                onClick={() => { setSidebarCollapsed(false); setActivePanel('full-stack'); }}
+                onClick={() => {
+                  setSidebarCollapsed(false);
+                  setActivePanel('full-stack');
+                }}
                 className={`p-2 rounded-lg transition-colors ${activePanel === 'full-stack' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
                 title="Full Stack"
               >
@@ -1402,11 +1939,20 @@ export function IDEDashboard() {
                       type="text"
                       value={searchQuery}
                       onChange={(e) => void handleSearch(e.target.value)}
-                      placeholder={searchFilter === 'files' ? 'Buscar archivos...' : searchFilter === 'content' ? 'Buscar contenido...' : 'Buscar archivo o texto...'}
+                      placeholder={
+                        searchFilter === 'files'
+                          ? 'Buscar archivos...'
+                          : searchFilter === 'content'
+                            ? 'Buscar contenido...'
+                            : 'Buscar archivo o texto...'
+                      }
                       className="w-full rounded bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-500"
                     />
                     {isSearching && (
-                      <RefreshCw size={12} className="absolute right-2.5 top-2.5 animate-spin text-blue-400" />
+                      <RefreshCw
+                        size={12}
+                        className="absolute right-2.5 top-2.5 animate-spin text-blue-400"
+                      />
                     )}
                   </div>
 
@@ -1418,8 +1964,14 @@ export function IDEDashboard() {
                         className="p-2 rounded bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 cursor-pointer text-xs transition-colors"
                       >
                         <div className="font-medium text-blue-300 truncate">{item.file}</div>
-                        {item.line && <div className="text-[10px] text-slate-500 mt-0.5">Línea {item.line}</div>}
-                        {item.snippet && <div className="text-[11px] text-slate-400 font-mono mt-1 truncate">{item.snippet}</div>}
+                        {item.line && (
+                          <div className="text-[10px] text-slate-500 mt-0.5">Línea {item.line}</div>
+                        )}
+                        {item.snippet && (
+                          <div className="text-[11px] text-slate-400 font-mono mt-1 truncate">
+                            {item.snippet}
+                          </div>
+                        )}
                       </div>
                     ))}
                     {searchQuery && !isSearching && searchResults.length === 0 && (
@@ -1450,245 +2002,275 @@ export function IDEDashboard() {
                   <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 mt-1">
                     {problems.length === 0 ? (
                       <div className="p-4 rounded-lg bg-slate-900/50 border border-slate-800/80 text-center">
-                        <CheckCircle size={20} className="mx-auto text-emerald-400 mb-2 opacity-80" />
+                        <CheckCircle
+                          size={20}
+                          className="mx-auto text-emerald-400 mb-2 opacity-80"
+                        />
                         <p className="text-xs text-slate-400">No hay problemas reportados</p>
-                        <p className="text-[11px] text-slate-600 mt-1">Presiona &ldquo;Escanear Repo&rdquo; para que el Rust Code Inspector examine el código.</p>
+                        <p className="text-[11px] text-slate-600 mt-1">
+                          Presiona &ldquo;Escanear Repo&rdquo; para que el Rust Code Inspector
+                          examine el código.
+                        </p>
                       </div>
                     ) : (
                       problems.map((prob) => (
                         <div
                           key={prob.id}
-                      onClick={() => void selectFile(prob.file)}
-                      className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-all hover:brightness-110 ${
-                        prob.severity === 'error' 
-                          ? 'border-red-900/60 bg-red-950/20 text-red-200' 
-                          : prob.severity === 'warning'
-                            ? 'border-amber-900/60 bg-amber-950/20 text-amber-200'
-                            : 'border-blue-900/60 bg-blue-950/20 text-blue-200'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 font-semibold text-[11px]">
-                        <AlertCircle size={12} className={prob.severity === 'error' ? 'text-red-400' : 'text-amber-400'} />
-                        <span className="uppercase tracking-wider">{prob.severity}</span>
-                        {prob.category && <span className="text-[10px] text-slate-500 font-normal">· {prob.category}</span>}
-                      </div>
-                      <p className="mt-1 text-slate-300 font-medium">{prob.message}</p>
-                      <div className="mt-1 text-[10px] text-slate-500 font-mono truncate">{prob.file}:{prob.line}</div>
-                      {prob.suggestedFix && (
-                        <div className="mt-2 p-1.5 rounded bg-black/40 text-[10px] font-mono text-emerald-300 border border-emerald-900/40">
-                          Sugerencia: {prob.suggestedFix}
+                          onClick={() => void selectFile(prob.file)}
+                          className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-all hover:brightness-110 ${
+                            prob.severity === 'error'
+                              ? 'border-red-900/60 bg-red-950/20 text-red-200'
+                              : prob.severity === 'warning'
+                                ? 'border-amber-900/60 bg-amber-950/20 text-amber-200'
+                                : 'border-blue-900/60 bg-blue-950/20 text-blue-200'
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 font-semibold text-[11px]">
+                            <AlertCircle
+                              size={12}
+                              className={
+                                prob.severity === 'error' ? 'text-red-400' : 'text-amber-400'
+                              }
+                            />
+                            <span className="uppercase tracking-wider">{prob.severity}</span>
+                            {prob.category && (
+                              <span className="text-[10px] text-slate-500 font-normal">
+                                · {prob.category}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-slate-300 font-medium">{prob.message}</p>
+                          <div className="mt-1 text-[10px] text-slate-500 font-mono truncate">
+                            {prob.file}:{prob.line}
+                          </div>
+                          {prob.suggestedFix && (
+                            <div className="mt-2 p-1.5 rounded bg-black/40 text-[10px] font-mono text-emerald-300 border border-emerald-900/40">
+                              Sugerencia: {prob.suggestedFix}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          )}
-
-          {activePanel === 'activity' && (
-            <div className="flex flex-col h-full overflow-hidden p-3">
-              <div className="flex items-center justify-between mb-2 pb-1 border-b border-slate-800">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Historial de Actividad
-                </span>
-                <button
-                  onClick={() => setActivity([])}
-                  className="text-[10px] text-slate-500 hover:text-white px-1.5 py-0.5 rounded hover:bg-slate-800"
-                >
-                  Limpiar
-                </button>
-              </div>
-
-              {/* ── Rust Sidecar status + capabilities ── */}
-              <div className={`mb-3 rounded-lg border p-2 text-xs transition-all ${
-                rustAgent.status === 'offline'
-                  ? 'border-red-900/60 bg-red-950/30'
-                  : 'border-emerald-900/50 bg-emerald-950/20'
-              }`}>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-                    <span className={`h-1.5 w-1.5 rounded-full ${rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}`} />
-                    Rust Sidecar :8080
-                  </span>
-                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                    rustAgent.status === 'offline'
-                      ? 'text-red-400 bg-red-950/60'
-                      : 'text-emerald-400 bg-emerald-950/60'
-                  }`}>
-                    {rustAgent.status}
-                    {rustAgent.version ? ` v${rustAgent.version}` : ''}
-                  </span>
+                      ))
+                    )}
+                  </div>
                 </div>
-                {rustAgent.status === 'offline' ? (
-                  <p className="text-[10px] text-red-400/80">
-                    Sidecar desconectado — ejecutá <span className="font-mono bg-slate-900 px-1 rounded">cargo run</span> en <span className="font-mono">rust-sidecar/</span>
-                  </p>
-                ) : rustAgent.capabilities.length === 0 ? (
-                  <p className="text-[10px] text-slate-500">Cargando capacidades…</p>
-                ) : (
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {rustAgent.capabilities.map((cap, idx) => (
-                      <span
-                        key={`${cap}-${idx}`}
-                        title={cap}
-                        className="inline-block max-w-[120px] truncate rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[9px] text-slate-300 font-medium"
-                      >
-                        {cap}
+              )}
+
+              {activePanel === 'activity' && (
+                <div className="flex flex-col h-full overflow-hidden p-3">
+                  <div className="flex items-center justify-between mb-2 pb-1 border-b border-slate-800">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Historial de Actividad
+                    </span>
+                    <button
+                      onClick={() => setActivity([])}
+                      className="text-[10px] text-slate-500 hover:text-white px-1.5 py-0.5 rounded hover:bg-slate-800"
+                    >
+                      Limpiar
+                    </button>
+                  </div>
+
+                  {/* ── Rust Sidecar status + capabilities ── */}
+                  <div
+                    className={`mb-3 rounded-lg border p-2 text-xs transition-all ${
+                      rustAgent.status === 'offline'
+                        ? 'border-red-900/60 bg-red-950/30'
+                        : 'border-emerald-900/50 bg-emerald-950/20'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="font-semibold text-slate-300 flex items-center gap-1.5">
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}`}
+                        />
+                        Rust Sidecar :8080
                       </span>
+                      <span
+                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                          rustAgent.status === 'offline'
+                            ? 'text-red-400 bg-red-950/60'
+                            : 'text-emerald-400 bg-emerald-950/60'
+                        }`}
+                      >
+                        {rustAgent.status}
+                        {rustAgent.version ? ` v${rustAgent.version}` : ''}
+                      </span>
+                    </div>
+                    {rustAgent.status === 'offline' ? (
+                      <p className="text-[10px] text-red-400/80">
+                        Sidecar desconectado — ejecutá{' '}
+                        <span className="font-mono bg-slate-900 px-1 rounded">cargo run</span> en{' '}
+                        <span className="font-mono">rust-sidecar/</span>
+                      </p>
+                    ) : rustAgent.capabilities.length === 0 ? (
+                      <p className="text-[10px] text-slate-500">Cargando capacidades…</p>
+                    ) : (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {rustAgent.capabilities.map((cap, idx) => (
+                          <span
+                            key={`${cap}-${idx}`}
+                            title={cap}
+                            className="inline-block max-w-[120px] truncate rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[9px] text-slate-300 font-medium"
+                          >
+                            {cap}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2">
+                    {activity.map((entry) => (
+                      <article
+                        key={entry.id}
+                        className="rounded border border-slate-800/80 bg-slate-900/50 p-2 text-xs"
+                      >
+                        <div className="flex items-start gap-1.5">
+                          {entry.status === 'success' ? (
+                            <CheckCircle size={13} className="text-emerald-400 mt-0.5 shrink-0" />
+                          ) : entry.status === 'error' ? (
+                            <AlertCircle size={13} className="text-red-400 mt-0.5 shrink-0" />
+                          ) : (
+                            <Clock size={13} className="text-blue-400 mt-0.5 shrink-0" />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between">
+                              <strong className="text-slate-200 text-[11px] truncate">
+                                {entry.title}
+                              </strong>
+                              <span className="text-[9px] text-slate-600">{entry.timestamp}</span>
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-0.5">{entry.detail}</p>
+                            {entry.file && (
+                              <button
+                                onClick={() => void selectFile(entry.file!)}
+                                className="mt-1 flex items-center gap-1 text-[10px] text-blue-400 hover:underline"
+                              >
+                                <ExternalLink size={10} />
+                                <span className="truncate">{entry.file}</span>
+                              </button>
+                            )}
+                            {entry.command && (
+                              <div className="mt-1 font-mono text-[9px] text-slate-500 bg-slate-950 p-1 rounded truncate">
+                                $ {entry.command}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </article>
                     ))}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
-              <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2">
-                {activity.map((entry) => (
-                  <article key={entry.id} className="rounded border border-slate-800/80 bg-slate-900/50 p-2 text-xs">
-                    <div className="flex items-start gap-1.5">
-                      {entry.status === 'success' ? (
-                        <CheckCircle size={13} className="text-emerald-400 mt-0.5 shrink-0" />
-                      ) : entry.status === 'error' ? (
-                        <AlertCircle size={13} className="text-red-400 mt-0.5 shrink-0" />
-                      ) : (
-                        <Clock size={13} className="text-blue-400 mt-0.5 shrink-0" />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between">
-                          <strong className="text-slate-200 text-[11px] truncate">{entry.title}</strong>
-                          <span className="text-[9px] text-slate-600">{entry.timestamp}</span>
-                        </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">{entry.detail}</p>
-                        {entry.file && (
-                          <button
-                            onClick={() => void selectFile(entry.file!)}
-                            className="mt-1 flex items-center gap-1 text-[10px] text-blue-400 hover:underline"
-                          >
-                            <ExternalLink size={10} />
-                            <span className="truncate">{entry.file}</span>
-                          </button>
-                        )}
-                        {entry.command && (
-                          <div className="mt-1 font-mono text-[9px] text-slate-500 bg-slate-950 p-1 rounded truncate">
-                            $ {entry.command}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          )}
+              {activePanel === 'predictions' && (
+                <div className="flex flex-col h-full overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Predictions
+                    </span>
+                    <button
+                      onClick={() => setActivePanel('explorer')}
+                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                      title="Cerrar panel"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-hidden">
+                    <PredictionsPanel compact={predictionsPanelCompact} />
+                  </div>
+                  <div className="absolute top-2 right-2">
+                    <button
+                      onClick={() => setPredictionsPanelCompact(!predictionsPanelCompact)}
+                      className="text-xs text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 px-2 py-1 rounded transition-colors"
+                      title={predictionsPanelCompact ? 'Vista completa' : 'Vista compacta'}
+                    >
+                      {predictionsPanelCompact ? 'Expandir' : 'Compactar'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
-          {activePanel === 'predictions' && (
-            <div className="flex flex-col h-full overflow-hidden">
-              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Predictions
-                </span>
-                <button
-                  onClick={() => setActivePanel('explorer')}
-                  className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                  title="Cerrar panel"
-                >
-                  <X size={12} />
-                </button>
-              </div>
-              <div className="flex-1 overflow-hidden">
-                <PredictionsPanel compact={predictionsPanelCompact} />
-              </div>
-              <div className="absolute top-2 right-2">
-                <button
-                  onClick={() => setPredictionsPanelCompact(!predictionsPanelCompact)}
-                  className="text-xs text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 px-2 py-1 rounded transition-colors"
-                  title={predictionsPanelCompact ? "Vista completa" : "Vista compacta"}
-                >
-                  {predictionsPanelCompact ? "Expandir" : "Compactar"}
-                </button>
-              </div>
-            </div>
-          )}
+              {activePanel === 'app-generator' && (
+                <div className="flex flex-col h-full overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      App Generator
+                    </span>
+                    <button
+                      onClick={() => setActivePanel('explorer')}
+                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                      title="Cerrar panel"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-hidden">
+                    <AppGeneratorPanel />
+                  </div>
+                </div>
+              )}
 
-          {activePanel === 'app-generator' && (
-            <div className="flex flex-col h-full overflow-hidden">
-              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  App Generator
-                </span>
-                <button
-                  onClick={() => setActivePanel('explorer')}
-                  className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                  title="Cerrar panel"
-                >
-                  <X size={12} />
-                </button>
-              </div>
-              <div className="flex-1 overflow-hidden">
-                <AppGeneratorPanel />
-              </div>
-            </div>
-          )}
+              {activePanel === 'auto-discovery' && (
+                <div className="flex flex-col h-full overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Auto Discovery
+                    </span>
+                    <button
+                      onClick={() => setActivePanel('explorer')}
+                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                      title="Cerrar panel"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-hidden">
+                    <AutoDiscoveryPanel />
+                  </div>
+                </div>
+              )}
 
-          {activePanel === 'auto-discovery' && (
-            <div className="flex flex-col h-full overflow-hidden">
-              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Auto Discovery
-                </span>
-                <button
-                  onClick={() => setActivePanel('explorer')}
-                  className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                  title="Cerrar panel"
-                >
-                  <X size={12} />
-                </button>
-              </div>
-              <div className="flex-1 overflow-hidden">
-                <AutoDiscoveryPanel />
-              </div>
-            </div>
-          )}
+              {activePanel === 'technical-debt' && (
+                <div className="flex flex-col h-full overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Technical Debt
+                    </span>
+                    <button
+                      onClick={() => setActivePanel('explorer')}
+                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                      title="Cerrar panel"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-hidden">
+                    <TechnicalDebtPanel />
+                  </div>
+                </div>
+              )}
 
-          {activePanel === 'technical-debt' && (
-            <div className="flex flex-col h-full overflow-hidden">
-              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Technical Debt
-                </span>
-                <button
-                  onClick={() => setActivePanel('explorer')}
-                  className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                  title="Cerrar panel"
-                >
-                  <X size={12} />
-                </button>
-              </div>
-              <div className="flex-1 overflow-hidden">
-                <TechnicalDebtPanel />
-              </div>
-            </div>
-          )}
-
-          {activePanel === 'full-stack' && (
-            <div className="flex flex-col h-full overflow-hidden">
-              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Full Stack
-                </span>
-                <button
-                  onClick={() => setActivePanel('explorer')}
-                  className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                  title="Cerrar panel"
-                >
-                  <X size={12} />
-                </button>
-              </div>
-              <div className="flex-1 overflow-hidden">
-                <FullStackPanel />
-              </div>
-            </div>
-          )}
-          </>
+              {activePanel === 'full-stack' && (
+                <div className="flex flex-col h-full overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Full Stack
+                    </span>
+                    <button
+                      onClick={() => setActivePanel('explorer')}
+                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                      title="Cerrar panel"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-hidden">
+                    <FullStackPanel />
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           {/* Sidebar resize handle - only when expanded */}
@@ -1696,7 +2278,11 @@ export function IDEDashboard() {
             <div
               onPointerDown={(e) => {
                 e.preventDefault();
-                dragSidebarRef.current = { active: true, startX: e.clientX, startWidth: sidebarWidth };
+                dragSidebarRef.current = {
+                  active: true,
+                  startX: e.clientX,
+                  startWidth: sidebarWidth,
+                };
                 document.body.style.cursor = 'col-resize';
                 document.body.style.userSelect = 'none';
               }}
@@ -1710,7 +2296,10 @@ export function IDEDashboard() {
         </aside>
 
         {/* Central Editor Area */}
-        <main className="flex-1 flex flex-col overflow-hidden bg-[#07090E] min-w-0" style={{ minHeight: 0 }}>
+        <main
+          className="flex-1 flex flex-col overflow-hidden bg-[#07090E] min-w-0"
+          style={{ minHeight: 0 }}
+        >
           {/* Tabs Bar */}
           <div className="flex items-center border-b border-slate-800/80 bg-[#0B0F19] overflow-x-auto custom-scrollbar">
             {openTabs.map((tab) => {
@@ -1720,15 +2309,21 @@ export function IDEDashboard() {
                   key={tab.path}
                   onClick={() => void selectFile(tab.path)}
                   className={`flex items-center gap-2 px-3 py-1.5 text-xs border-r border-slate-800/60 cursor-pointer select-none transition-colors ${
-                    isActive 
-                      ? 'bg-[#07090E] text-white font-medium border-t-2 border-t-blue-500' 
+                    isActive
+                      ? 'bg-[#07090E] text-white font-medium border-t-2 border-t-blue-500'
                       : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                   }`}
                 >
-                  <File size={12} className={tab.path.endsWith('.rs') ? 'text-orange-400' : 'text-blue-400'} />
+                  <File
+                    size={12}
+                    className={tab.path.endsWith('.rs') ? 'text-orange-400' : 'text-blue-400'}
+                  />
                   <span className="truncate max-w-44">{tab.name}</span>
                   {isActive && hasUnsavedChanges && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Cambios sin guardar" />
+                    <span
+                      className="h-1.5 w-1.5 rounded-full bg-amber-400"
+                      title="Cambios sin guardar"
+                    />
                   )}
                   <button
                     onClick={(e) => closeTab(tab.path, e)}
@@ -1756,8 +2351,8 @@ export function IDEDashboard() {
                 <button
                   onClick={() => setSplitEditorEnabled(!splitEditorEnabled)}
                   className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-all ${
-                    splitEditorEnabled 
-                      ? 'bg-purple-600 hover:bg-purple-500 text-white' 
+                    splitEditorEnabled
+                      ? 'bg-purple-600 hover:bg-purple-500 text-white'
                       : 'text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700'
                   }`}
                   title={`Split Editor (Ctrl+\\) - ${splitEditorEnabled ? 'Desactivar' : 'Activar'} vista dividida`}
@@ -1828,7 +2423,9 @@ export function IDEDashboard() {
               {selectedFile ? (
                 <>
                   {/* Primary Editor */}
-                  <div className={`${splitEditorEnabled ? 'flex-1 border-r border-slate-800' : 'w-full'} overflow-hidden`}>
+                  <div
+                    className={`${splitEditorEnabled ? 'flex-1 border-r border-slate-800' : 'w-full'} overflow-hidden`}
+                  >
                     <Editor
                       height="100%"
                       language={getLanguageFromPath(selectedFile)}
@@ -1853,7 +2450,7 @@ export function IDEDashboard() {
                       }}
                     />
                   </div>
-                  
+
                   {/* Secondary Editor (Split View) */}
                   {splitEditorEnabled && (
                     <div className="flex-1 overflow-hidden flex flex-col">
@@ -1909,44 +2506,51 @@ export function IDEDashboard() {
                       ) : (
                         <div className="h-full flex flex-col items-center justify-center text-slate-500 p-6 select-none">
                           <Columns size={48} className="mb-3 text-purple-400" />
-                          <p className="text-sm">Seleccioná un archivo para abrir en el editor secundario</p>
-                          <p className="text-xs text-slate-600 mt-2">Click derecho en el explorador → "Abrir en Split"</p>
+                          <p className="text-sm">
+                            Seleccioná un archivo para abrir en el editor secundario
+                          </p>
+                          <p className="text-xs text-slate-600 mt-2">
+                            Click derecho en el explorador → "Abrir en Split"
+                          </p>
                         </div>
                       )}
                     </div>
                   )}
                 </>
               ) : (
-              <div className="h-full flex flex-col items-center justify-center text-slate-500 p-6 select-none">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-900/60 border border-slate-800 text-3xl mb-4 shadow-xl">
-                  🦀
+                <div className="h-full flex flex-col items-center justify-center text-slate-500 p-6 select-none">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-900/60 border border-slate-800 text-3xl mb-4 shadow-xl">
+                    🦀
+                  </div>
+                  <h3 className="text-base font-semibold text-slate-300">
+                    ByeBut IDE · Repositorio Completo
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1 max-w-sm text-center">
+                    Explorá los archivos de <code className="text-blue-400">ByeBut Remix</code>,
+                    ejecutá comandos con Rust o consultá al Agente autónomo.
+                  </p>
+                  <div className="mt-6 flex flex-wrap gap-2 justify-center">
+                    <button
+                      onClick={() => void selectFile('AGENTS.md')}
+                      className="px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900/40 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
+                    >
+                      Abrir AGENTS.md
+                    </button>
+                    <button
+                      onClick={() => void selectFile('rust-sidecar/src/main.rs')}
+                      className="px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900/40 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
+                    >
+                      Abrir Rust Sidecar
+                    </button>
+                    <button
+                      onClick={() => void selectFile('server/index.ts')}
+                      className="px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900/40 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
+                    >
+                      Abrir Server Express
+                    </button>
+                  </div>
                 </div>
-                <h3 className="text-base font-semibold text-slate-300">ByeBut IDE · Repositorio Completo</h3>
-                <p className="text-xs text-slate-500 mt-1 max-w-sm text-center">
-                  Explorá los archivos de <code className="text-blue-400">ByeBut Remix</code>, ejecutá comandos con Rust o consultá al Agente autónomo.
-                </p>
-                <div className="mt-6 flex flex-wrap gap-2 justify-center">
-                  <button
-                    onClick={() => void selectFile('AGENTS.md')}
-                    className="px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900/40 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
-                  >
-                    Abrir AGENTS.md
-                  </button>
-                  <button
-                    onClick={() => void selectFile('rust-sidecar/src/main.rs')}
-                    className="px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900/40 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
-                  >
-                    Abrir Rust Sidecar
-                  </button>
-                  <button
-                    onClick={() => void selectFile('server/index.ts')}
-                    className="px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900/40 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
-                  >
-                    Abrir Server Express
-                  </button>
-                </div>
-              </div>
-            )}
+              )}
             </div>
           </div>
 
@@ -1960,7 +2564,11 @@ export function IDEDashboard() {
               <div
                 onPointerDown={(e) => {
                   e.preventDefault();
-                  dragTermRef.current = { active: true, startY: e.clientY, startHeight: terminalHeight };
+                  dragTermRef.current = {
+                    active: true,
+                    startY: e.clientY,
+                    startHeight: terminalHeight,
+                  };
                   document.body.style.cursor = 'row-resize';
                   document.body.style.userSelect = 'none';
                 }}
@@ -1976,15 +2584,19 @@ export function IDEDashboard() {
                 <button
                   onClick={() => setTerminalCollapsed(!terminalCollapsed)}
                   className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 group"
-                  title={`${terminalCollapsed ? "Expandir" : "Colapsar"} Terminal (Ctrl+\`)`}
+                  title={`${terminalCollapsed ? 'Expandir' : 'Colapsar'} Terminal (Ctrl+\`)`}
                 >
                   {terminalCollapsed ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                  <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">⌘`</span>
+                  <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">
+                    ⌘`
+                  </span>
                 </button>
                 <Terminal size={12} className="text-emerald-400" />
                 {!terminalCollapsed && (
                   <>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">Terminal</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                      Terminal
+                    </span>
                     {/* Terminal Tabs */}
                     <div className="flex items-center gap-1 ml-4">
                       {terminalTabs.map((tab) => (
@@ -2002,8 +2614,11 @@ export function IDEDashboard() {
                       ))}
                       <button
                         onClick={() => {
-                          const newId = Math.max(...terminalTabs.map(t => t.id)) + 1;
-                          setTerminalTabs([...terminalTabs, { id: newId, name: `Terminal ${newId}` }]);
+                          const newId = Math.max(...terminalTabs.map((t) => t.id)) + 1;
+                          setTerminalTabs([
+                            ...terminalTabs,
+                            { id: newId, name: `Terminal ${newId}` },
+                          ]);
                           setActiveTerminalTab(newId);
                         }}
                         className="text-slate-500 hover:text-white px-1 rounded hover:bg-slate-800"
@@ -2047,12 +2662,12 @@ export function IDEDashboard() {
                     <div
                       key={idx}
                       className={`whitespace-pre-wrap ${
-                        line.startsWith('$') 
-                          ? 'text-cyan-300 font-bold' 
-                          : line.startsWith('✅') 
-                            ? 'text-emerald-400' 
-                            : line.startsWith('❌') 
-                              ? 'text-red-400' 
+                        line.startsWith('$')
+                          ? 'text-cyan-300 font-bold'
+                          : line.startsWith('✅')
+                            ? 'text-emerald-400'
+                            : line.startsWith('❌')
+                              ? 'text-red-400'
                               : 'text-slate-400'
                       }`}
                     >
@@ -2061,7 +2676,8 @@ export function IDEDashboard() {
                   ))}
                   {terminalOutput.length === 0 && (
                     <div className="text-slate-600 text-xs">
-                      Terminal lista. Ejecutá tareas rápidas o escribí un comando abajo (cargo, git, npm, tsc, python).
+                      Terminal lista. Ejecutá tareas rápidas o escribí un comando abajo (cargo, git,
+                      npm, tsc, python).
                     </div>
                   )}
                 </div>
@@ -2093,13 +2709,13 @@ export function IDEDashboard() {
         {/* Right Side Agent Console — resizable, Cursor/Devin style */}
         {showAgent && (
           <aside
-            style={{ 
+            style={{
               width: agentMaximized ? '100%' : agentWidth,
               position: agentMaximized ? 'absolute' : 'relative',
               top: agentMaximized ? 0 : 'auto',
               right: agentMaximized ? 0 : 'auto',
               bottom: agentMaximized ? 0 : 'auto',
-              height: agentMaximized ? '100%' : 'auto'
+              height: agentMaximized ? '100%' : 'auto',
             }}
             className="border-l border-slate-800/80 bg-[#0B0F19] flex flex-col shrink-0 shadow-2xl z-10"
           >
@@ -2108,7 +2724,11 @@ export function IDEDashboard() {
               <div
                 onPointerDown={(e) => {
                   e.preventDefault();
-                  dragAgentRef.current = { active: true, startX: e.clientX, startWidth: agentWidth };
+                  dragAgentRef.current = {
+                    active: true,
+                    startX: e.clientX,
+                    startWidth: agentWidth,
+                  };
                   document.body.style.cursor = 'col-resize';
                   document.body.style.userSelect = 'none';
                 }}
@@ -2124,7 +2744,9 @@ export function IDEDashboard() {
             <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/80 bg-gradient-to-r from-blue-950/40 to-transparent shrink-0">
               <div className="flex items-center gap-2">
                 <Sparkles size={14} className="text-blue-400 animate-pulse" />
-                <span className="text-xs font-bold tracking-wide text-white">AGENTE AUTÓNOMO RUST</span>
+                <span className="text-xs font-bold tracking-wide text-white">
+                  AGENTE AUTÓNOMO RUST
+                </span>
                 {!agentMaximized && !agentCompactMode && (
                   <span className="text-[9px] text-slate-500 font-mono ml-1">{agentWidth}px</span>
                 )}
@@ -2142,18 +2764,43 @@ export function IDEDashboard() {
                 )}
                 {/* Maximize / Restore toggle */}
                 <button
-                  onClick={() => setAgentMaximized(v => !v)}
+                  onClick={() => setAgentMaximized((v) => !v)}
                   className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
                   title={agentMaximized ? 'Restaurar tamaño' : 'Maximizar consola'}
                 >
-                  <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    {agentMaximized
-                      ? <><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></>
-                      : <><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></>}
+                  <svg
+                    width={13}
+                    height={13}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    {agentMaximized ? (
+                      <>
+                        <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+                        <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+                        <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+                        <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+                      </>
+                    ) : (
+                      <>
+                        <polyline points="15 3 21 3 21 9" />
+                        <polyline points="9 21 3 21 3 15" />
+                        <line x1="21" y1="3" x2="14" y2="10" />
+                        <line x1="3" y1="21" x2="10" y2="14" />
+                      </>
+                    )}
                   </svg>
                 </button>
                 <button
-                  onClick={() => { setShowAgent(false); setAgentMaximized(false); setAgentCompactMode(false); }}
+                  onClick={() => {
+                    setShowAgent(false);
+                    setAgentMaximized(false);
+                    setAgentCompactMode(false);
+                  }}
                   className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
                   title="Cerrar consola"
                 >
@@ -2169,7 +2816,9 @@ export function IDEDashboard() {
                   <div className="text-center">
                     <Sparkles size={24} className="text-blue-400 animate-pulse mx-auto mb-2" />
                     <p className="text-xs text-slate-400">Modo compacto activo</p>
-                    <p className="text-[10px] text-slate-600 mt-1">Click en el icono de minimizar para ver el panel completo</p>
+                    <p className="text-[10px] text-slate-600 mt-1">
+                      Click en el icono de minimizar para ver el panel completo
+                    </p>
                   </div>
                 </div>
               ) : (
@@ -2183,7 +2832,10 @@ export function IDEDashboard() {
       {/* System Health — DRP Monitor */}
       {!systemHealthHidden && (
         <section className="shrink-0 border-t border-slate-800/80 z-20 bg-[#07090E]">
-          <div className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-slate-800/30 transition-colors" onClick={() => setSystemHealthCollapsed(!systemHealthCollapsed)}>
+          <div
+            className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-slate-800/30 transition-colors"
+            onClick={() => setSystemHealthCollapsed(!systemHealthCollapsed)}
+          >
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               System Health
             </h2>
@@ -2217,7 +2869,11 @@ export function IDEDashboard() {
       {/* Save Diff Review Modal */}
       {showSaveReview && selectedFile && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <section className="w-full max-w-xl rounded-xl border border-slate-700 bg-[#0D1117] p-5 shadow-2xl" role="dialog" aria-modal="true">
+          <section
+            className="w-full max-w-xl rounded-xl border border-slate-700 bg-[#0D1117] p-5 shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+          >
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
@@ -2226,7 +2882,10 @@ export function IDEDashboard() {
                 </h2>
                 <p className="mt-1 text-xs text-slate-400 font-mono">{selectedFile}</p>
               </div>
-              <button onClick={() => setShowSaveReview(false)} className="text-slate-400 hover:text-white">
+              <button
+                onClick={() => setShowSaveReview(false)}
+                className="text-slate-400 hover:text-white"
+              >
                 <X size={16} />
               </button>
             </div>
@@ -2242,7 +2901,9 @@ export function IDEDashboard() {
               </div>
               <div className="rounded-lg border border-blue-900/60 bg-blue-950/20 p-2.5">
                 <div className="text-base font-bold text-blue-400">1</div>
-                <div className="text-[10px] text-slate-400 uppercase mt-0.5">Archivo modificado</div>
+                <div className="text-[10px] text-slate-400 uppercase mt-0.5">
+                  Archivo modificado
+                </div>
               </div>
             </div>
 
@@ -2252,14 +2913,16 @@ export function IDEDashboard() {
                 <div
                   key={idx}
                   className={`px-3 py-0.5 whitespace-pre-wrap ${
-                    line.type === 'added' 
-                      ? 'bg-emerald-950/50 text-emerald-300' 
-                      : line.type === 'removed' 
-                        ? 'bg-red-950/50 text-red-300' 
+                    line.type === 'added'
+                      ? 'bg-emerald-950/50 text-emerald-300'
+                      : line.type === 'removed'
+                        ? 'bg-red-950/50 text-red-300'
                         : 'text-slate-500'
                   }`}
                 >
-                  <span className="select-none mr-2 opacity-50">{line.type === 'added' ? '+' : line.type === 'removed' ? '-' : ' '}</span>
+                  <span className="select-none mr-2 opacity-50">
+                    {line.type === 'added' ? '+' : line.type === 'removed' ? '-' : ' '}
+                  </span>
                   {line.text || ' '}
                 </div>
               ))}
@@ -2320,8 +2983,10 @@ export function IDEDashboard() {
                 </div>
               ) : (
                 <>
-                  {['Navigation', 'Panels', 'Toggles'].map(category => {
-                    const categoryCommands = filteredCommands.filter(cmd => cmd.category === category);
+                  {['Navigation', 'Panels', 'Toggles'].map((category) => {
+                    const categoryCommands = filteredCommands.filter(
+                      (cmd) => cmd.category === category
+                    );
                     if (categoryCommands.length === 0) return null;
                     return (
                       <div key={category}>
@@ -2368,7 +3033,7 @@ export function IDEDashboard() {
                 type="text"
                 value={quickOpenQuery}
                 onChange={(e) => setQuickOpenQuery(e.target.value)}
-                placeholder={quickOpenQuery ? "Search files..." : "Recent files or search..."}
+                placeholder={quickOpenQuery ? 'Search files...' : 'Recent files or search...'}
                 className="flex-1 bg-transparent text-white text-sm outline-none placeholder-slate-500"
                 autoFocus
               />
@@ -2376,9 +3041,7 @@ export function IDEDashboard() {
             </div>
             <div className="max-h-80 overflow-y-auto custom-scrollbar">
               {quickOpenResults.length === 0 ? (
-                <div className="px-4 py-8 text-center text-slate-500 text-sm">
-                  No files found
-                </div>
+                <div className="px-4 py-8 text-center text-slate-500 text-sm">No files found</div>
               ) : (
                 quickOpenResults.map((file, idx) => (
                   <button
@@ -2390,12 +3053,25 @@ export function IDEDashboard() {
                       setQuickOpenSelectedIndex(0);
                     }}
                     className={`w-full px-4 py-3 flex items-center gap-3 hover:bg-slate-800/50 transition-colors text-left ${
-                      idx === quickOpenSelectedIndex ? 'bg-blue-600/20 border-l-2 border-l-blue-500' : ''
+                      idx === quickOpenSelectedIndex
+                        ? 'bg-blue-600/20 border-l-2 border-l-blue-500'
+                        : ''
                     }`}
                   >
-                    <File size={14} className={file.endsWith('.rs') ? 'text-orange-400' : file.endsWith('.tsx') || file.endsWith('.ts') ? 'text-blue-400' : 'text-slate-400'} />
+                    <File
+                      size={14}
+                      className={
+                        file.endsWith('.rs')
+                          ? 'text-orange-400'
+                          : file.endsWith('.tsx') || file.endsWith('.ts')
+                            ? 'text-blue-400'
+                            : 'text-slate-400'
+                      }
+                    />
                     <div className="flex-1 min-w-0">
-                      <span className="text-sm text-slate-200 truncate block">{file.split('/').pop()}</span>
+                      <span className="text-sm text-slate-200 truncate block">
+                        {file.split('/').pop()}
+                      </span>
                       <span className="text-[10px] text-slate-500 truncate block">{file}</span>
                     </div>
                     {recentFiles.includes(file) && !quickOpenQuery && (
@@ -2457,8 +3133,3 @@ export function IDEDashboard() {
     </div>
   );
 }
-
-
-
-
-

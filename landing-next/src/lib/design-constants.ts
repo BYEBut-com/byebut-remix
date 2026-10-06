@@ -75,11 +75,11 @@ export const SPACING = {
   // Secciones normales
   section: 'py-20 sm:py-24 md:py-28',
   sectionCompact: 'py-16 sm:py-20 md:py-24',
-  
+
   // Hero sections (más grande, más impactante)
   hero: 'py-24 sm:py-32 md:py-40',
   heroCompact: 'py-20 sm:py-28',
-  
+
   // Container padding
   container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
   containerSm: 'max-w-4xl mx-auto px-4 sm:px-6 lg:px-8',
@@ -154,7 +154,7 @@ export const COLORS = {
     700: '#374151',
     800: '#1F2937',
     900: '#111827',
-  }
+  },
 } as const;
 
 // ============================================================
@@ -165,7 +165,17 @@ export const SECTION_BG = {
   hero: 'bg-gradient-to-br',
   light: 'bg-gray-50',
   white: 'bg-white',
-  accent: (segment: 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office') => {
+  accent: (
+    segment:
+      | 'families'
+      | 'schools'
+      | 'enterprise'
+      | 'government'
+      | 'healthcare'
+      | 'casino'
+      | 'retail'
+      | 'office'
+  ) => {
     return `bg-gradient-to-r ${GRADIENTS[segment].light}`;
   },
 } as const;
@@ -204,26 +214,59 @@ export const CTA_STYLES = {
 /**
  * Get gradient by segment
  */
-export function getGradient(segment: 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office', type: 'hero' | 'light' | 'accent' = 'hero') {
+export function getGradient(
+  segment:
+    | 'families'
+    | 'schools'
+    | 'enterprise'
+    | 'government'
+    | 'healthcare'
+    | 'casino'
+    | 'retail'
+    | 'office',
+  type: 'hero' | 'light' | 'accent' = 'hero'
+) {
   return GRADIENTS[segment][type];
 }
 
 /**
  * Get colors by segment
  */
-export function getColors(segment: 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office') {
+export function getColors(
+  segment:
+    | 'families'
+    | 'schools'
+    | 'enterprise'
+    | 'government'
+    | 'healthcare'
+    | 'casino'
+    | 'retail'
+    | 'office'
+) {
   return COLORS[segment];
 }
 
 /**
  * Get CTA button class by segment
  */
-export function getCtaButtonClass(segment: 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office', variant: 'primary' | 'secondary' | 'colored' | 'urgency' = 'primary') {
+export function getCtaButtonClass(
+  segment:
+    | 'families'
+    | 'schools'
+    | 'enterprise'
+    | 'government'
+    | 'healthcare'
+    | 'casino'
+    | 'retail'
+    | 'office',
+  variant: 'primary' | 'secondary' | 'colored' | 'urgency' = 'primary'
+) {
   if (variant === 'primary') return CTA_STYLES.primary;
   if (variant === 'secondary') return CTA_STYLES.secondary;
   if (variant === 'urgency') return CTA_STYLES.urgency;
-  
-  const coloredKey = `colored${segment.charAt(0).toUpperCase() + segment.slice(1)}` as keyof typeof CTA_STYLES;
+
+  const coloredKey =
+    `colored${segment.charAt(0).toUpperCase() + segment.slice(1)}` as keyof typeof CTA_STYLES;
   return CTA_STYLES[coloredKey] || CTA_STYLES.primary;
 }
 
@@ -231,7 +274,18 @@ export function getCtaButtonClass(segment: 'families' | 'schools' | 'enterprise'
  * Get segment color for any usage (buttons, backgrounds, text, etc.)
  * Provides consistent color access across all components
  */
-export function getSegmentColor(segment: 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office', variant: 'primary' | 'primaryLight' | 'text' | 'button' = 'primary') {
+export function getSegmentColor(
+  segment:
+    | 'families'
+    | 'schools'
+    | 'enterprise'
+    | 'government'
+    | 'healthcare'
+    | 'casino'
+    | 'retail'
+    | 'office',
+  variant: 'primary' | 'primaryLight' | 'text' | 'button' = 'primary'
+) {
   const segmentColors = COLORS[segment];
   return segmentColors[variant] || segmentColors.primary;
 }

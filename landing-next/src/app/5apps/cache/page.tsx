@@ -57,18 +57,24 @@ export default function CacheManagerDashboard() {
 
           <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-blue-400 mb-4">Hit Rate</h3>
-            <div className="text-4xl font-bold text-white">{((metrics.hit_rate ?? 0) * 100).toFixed(1)}%</div>
+            <div className="text-4xl font-bold text-white">
+              {((metrics.hit_rate ?? 0) * 100).toFixed(1)}%
+            </div>
           </div>
 
           <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-blue-400 mb-4">Size Used</h3>
-            <div className="text-4xl font-bold text-white">{((metrics.size_bytes ?? 0) / 1024 / 1024).toFixed(2)} MB</div>
-            <div className="text-sm text-gray-400 mt-2">/ {((metrics.max_size_bytes ?? 104857600) / 1024 / 1024).toFixed(0)} MB</div>
+            <div className="text-4xl font-bold text-white">
+              {((metrics.size_bytes ?? 0) / 1024 / 1024).toFixed(2)} MB
+            </div>
+            <div className="text-sm text-gray-400 mt-2">
+              / {((metrics.max_size_bytes ?? 104857600) / 1024 / 1024).toFixed(0)} MB
+            </div>
           </div>
 
           <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-blue-400 mb-4">Policy</h3>
-            <div className="text-2xl font-bold text-white">{metrics.policy ?? "LRU"}</div>
+            <div className="text-2xl font-bold text-white">{metrics.policy ?? 'LRU'}</div>
           </div>
 
           <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
@@ -91,7 +97,8 @@ export default function CacheManagerDashboard() {
       <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
         <h3 className="text-lg font-semibold text-white mb-4">ℹ️ About Cache Manager</h3>
         <p className="text-gray-300">
-          The Cache Manager is a high-performance in-memory caching system built in Rust. It uses LRU eviction policy and provides real-time metrics on cache performance.
+          The Cache Manager is a high-performance in-memory caching system built in Rust. It uses
+          LRU eviction policy and provides real-time metrics on cache performance.
         </p>
       </div>
     </div>

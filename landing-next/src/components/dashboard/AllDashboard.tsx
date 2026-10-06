@@ -1,8 +1,27 @@
 'use client';
 
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { Plus, BarChart3, RefreshCw, Sparkles, Brain, Bell, Settings, Loader2, WifiOff, AlertTriangle, CheckCircle, Wifi } from 'lucide-react';
-import { devicesApi, childDevicesApi, screenTimeApi, type Device, type ChildDevice } from '@/lib/api';
+import {
+  Plus,
+  BarChart3,
+  RefreshCw,
+  Sparkles,
+  Brain,
+  Bell,
+  Settings,
+  Loader2,
+  WifiOff,
+  AlertTriangle,
+  CheckCircle,
+  Wifi,
+} from 'lucide-react';
+import {
+  devicesApi,
+  childDevicesApi,
+  screenTimeApi,
+  type Device,
+  type ChildDevice,
+} from '@/lib/api';
 import api from '@/lib/api';
 import { useSwarmDecisions } from '@/hooks/hooks/useSwarmDecisions';
 import { useUserContext } from '@/hooks/useUserContext';
@@ -33,26 +52,61 @@ interface AllDashboardProps {
 }
 
 // Use DashboardHeader's PanelType for consistency
-type PanelType = 'main' | 'executive' | 'calendar' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse' | 'smart-tv' | 'nft';
+type PanelType =
+  | 'main'
+  | 'executive'
+  | 'calendar'
+  | 'gamification'
+  | 'co2'
+  | 'esg'
+  | 'family'
+  | 'communication'
+  | 'enterprise'
+  | 'swarm-ai'
+  | 'digital-dna'
+  | 'quantum-security'
+  | 'metaverse'
+  | 'smart-tv'
+  | 'nft';
 
 // Lazy-load componentes pesados solo cuando se necesitan
 const GamificationPanel = lazy(() => import('@/components/dashboard/dashboard/GamificationPanel'));
 const CO2TrackingPanel = lazy(() => import('@/components/dashboard/dashboard/CO2TrackingPanel'));
 const ESGDashboard = lazy(() => import('@/components/dashboard/dashboard/ESGDashboard'));
-const RewardNotificationSystem = lazy(() => import('@/components/dashboard/dashboard/RewardNotificationSystem'));
-const ChildProfileManager = lazy(() => import('@/components/dashboard/dashboard/ChildProfileManager'));
-const DeviceRulesManager = lazy(() => import('@/components/dashboard/dashboard/DeviceRulesManager'));
-const FamilyCalendarManager = lazy(() => import('@/components/dashboard/dashboard/FamilyCalendarManager'));
-const SpecialModesManager = lazy(() => import('@/components/dashboard/dashboard/SpecialModesManager'));
+const RewardNotificationSystem = lazy(
+  () => import('@/components/dashboard/dashboard/RewardNotificationSystem')
+);
+const ChildProfileManager = lazy(
+  () => import('@/components/dashboard/dashboard/ChildProfileManager')
+);
+const DeviceRulesManager = lazy(
+  () => import('@/components/dashboard/dashboard/DeviceRulesManager')
+);
+const FamilyCalendarManager = lazy(
+  () => import('@/components/dashboard/dashboard/FamilyCalendarManager')
+);
+const SpecialModesManager = lazy(
+  () => import('@/components/dashboard/dashboard/SpecialModesManager')
+);
 const FamilyChatSystem = lazy(() => import('@/components/dashboard/dashboard/FamilyChatSystem'));
-const PermissionRequestSystem = lazy(() => import('@/components/dashboard/dashboard/PermissionRequestSystem'));
-const FamilyAgreementsSystem = lazy(() => import('@/components/dashboard/dashboard/FamilyAgreementsSystem'));
-const EnterpriseDashboard = lazy(() => import('@/components/dashboard/dashboard/EnterpriseDashboard'));
+const PermissionRequestSystem = lazy(
+  () => import('@/components/dashboard/dashboard/PermissionRequestSystem')
+);
+const FamilyAgreementsSystem = lazy(
+  () => import('@/components/dashboard/dashboard/FamilyAgreementsSystem')
+);
+const EnterpriseDashboard = lazy(
+  () => import('@/components/dashboard/dashboard/EnterpriseDashboard')
+);
 const AnalyticsReports = lazy(() => import('@/components/dashboard/dashboard/AnalyticsReports'));
 const LinkDeviceModal = lazy(() => import('@/components/dashboard/dashboard/LinkDeviceModal'));
-const NotificationSettingsModal = lazy(() => import('@/components/dashboard/dashboard/NotificationSettingsModal'));
+const NotificationSettingsModal = lazy(
+  () => import('@/components/dashboard/dashboard/NotificationSettingsModal')
+);
 const NativeSetupModal = lazy(() => import('@/components/dashboard/dashboard/NativeSetupModal'));
-const SmartTvControlPanel = lazy(() => import('@/components/dashboard/dashboard/SmartTvControlPanel'));
+const SmartTvControlPanel = lazy(
+  () => import('@/components/dashboard/dashboard/SmartTvControlPanel')
+);
 const NftSummaryPanel = lazy(() => import('@/components/dashboard/dashboard/NftSummaryPanel'));
 import GlobalUniversalCheckoutModal from '@/components/payment/GlobalUniversalCheckoutModal';
 
@@ -66,19 +120,25 @@ import PrivacyConsentManager from '@/components/dashboard/dashboard/PrivacyConse
 import DataAnalyticsDashboard from '@/components/dashboard/dashboard/DataAnalyticsDashboard';
 
 import Logo from '@/components/brand';
-import EnforcementLevelIndicator, { type EnforcementLevel } from '@/components/dashboard/EnforcementLevelIndicator';
+import EnforcementLevelIndicator, {
+  type EnforcementLevel,
+} from '@/components/dashboard/EnforcementLevelIndicator';
 import DashboardHeader from '@/components/dashboard/dashboard/DashboardHeader';
 import ConnectivityAlerts from '@/components/dashboard/dashboard/ConnectivityAlerts';
 import QuickActions from '@/components/dashboard/dashboard/QuickActions';
 import ToastNotification from '@/components/dashboard/dashboard/ToastNotification';
 
 function mapDeviceToChild(d: Device, isTransitioning = false): FamilyChild {
-  const deviceType = 
-    d.device_type === 'android' ? 'android' as const
-    : d.device_type === 'ios' ? 'ios' as const
-    : d.device_type === 'desktop' ? 'windows' as const
-    : d.device_type === 'web' ? 'windows' as const
-    : 'windows' as const;
+  const deviceType =
+    d.device_type === 'android'
+      ? ('android' as const)
+      : d.device_type === 'ios'
+        ? ('ios' as const)
+        : d.device_type === 'desktop'
+          ? ('windows' as const)
+          : d.device_type === 'web'
+            ? ('windows' as const)
+            : ('windows' as const);
 
   return {
     id: d.id,
@@ -129,9 +189,16 @@ export default function AllDashboard(props: AllDashboardProps) {
 function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDashboardProps) {
   const { config, isFirstVisit } = useContextTheme();
   const term = config.terminology;
-  
+
   // Context detection for dashboard adaptation
-  const { context, loading: contextLoading, isEnterprise, isFamily, isSchool, isGovernment } = useUserContext();
+  const {
+    context,
+    loading: contextLoading,
+    isEnterprise,
+    isFamily,
+    isSchool,
+    isGovernment,
+  } = useUserContext();
 
   const [loading, setLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -150,18 +217,22 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
   const [notificationPreferences, setNotificationPreferences] = useState({
     emailAlerts: true,
     connectivityAlerts: true,
-    curfewAlerts: true
+    curfewAlerts: true,
   });
   const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const [showNativeSetup, setShowNativeSetup] = useState(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [showContextSelector, setShowContextSelector] = useState(false);
-  const [nativeSetupStatus, setNativeSetupStatus] = useState<Record<string, 'configured' | 'pending' | 'skipped'>>({});
+  const [nativeSetupStatus, setNativeSetupStatus] = useState<
+    Record<string, 'configured' | 'pending' | 'skipped'>
+  >({});
   const [activePanel, setActivePanel] = useState<PanelType>('main');
   const dashboardRef = useRef<HTMLDivElement>(null);
 
   const [childDevices, setChildDevices] = useState<ChildDevice[]>([]);
-  const [childDevicesScreenTime, setChildDevicesScreenTime] = useState<Record<string, { total_minutes: number; session_count: number }>>({});
+  const [childDevicesScreenTime, setChildDevicesScreenTime] = useState<
+    Record<string, { total_minutes: number; session_count: number }>
+  >({});
   const [showLinkModal, setShowLinkModal] = useState<boolean>(false);
   const [linkRegistrationCode, setLinkRegistrationCode] = useState<string>('');
   const [linkingDeviceId, setLinkingDeviceId] = useState<string | null>(null);
@@ -199,15 +270,15 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
   }, []);
 
   const toggleChildStatus = async (childId: string | number) => {
-    const child = children.find(c => c.id === childId);
+    const child = children.find((c) => c.id === childId);
     if (!child) return;
     const newStatus = child.status === 'active' ? 'paused' : 'active';
-    setChildren(prev => prev.map(c => c.id === childId ? { ...c, status: newStatus } : c));
+    setChildren((prev) => prev.map((c) => (c.id === childId ? { ...c, status: newStatus } : c)));
     setToast({ message: `${term.memberLabel} actualizado`, type: 'success' });
   };
 
   const handlePauseAllDevices = () => {
-    setChildren(prev => prev.map(c => ({ ...c, status: 'paused' })));
+    setChildren((prev) => prev.map((c) => ({ ...c, status: 'paused' })));
     setToast({ message: `Todos los ${term.deviceLabel}s pausados`, type: 'success' });
   };
 
@@ -252,12 +323,17 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
       {/* Context-Aware Welcome Banner */}
       {!contextLoading && context && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
-          <div className={`rounded-xl p-6 ${
-            isEnterprise ? 'bg-gradient-to-r from-blue-600 to-indigo-700' :
-            isSchool ? 'bg-gradient-to-r from-orange-500 to-amber-600' :
-            isGovernment ? 'bg-gradient-to-r from-emerald-600 to-teal-700' :
-            'bg-gradient-to-r from-purple-600 to-pink-600'
-          }`}>
+          <div
+            className={`rounded-xl p-6 ${
+              isEnterprise
+                ? 'bg-gradient-to-r from-blue-600 to-indigo-700'
+                : isSchool
+                  ? 'bg-gradient-to-r from-orange-500 to-amber-600'
+                  : isGovernment
+                    ? 'bg-gradient-to-r from-emerald-600 to-teal-700'
+                    : 'bg-gradient-to-r from-purple-600 to-pink-600'
+            }`}
+          >
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-2xl font-bold text-white mb-1">
@@ -293,7 +369,7 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
           sidecarDown={sidecarDown}
           sidecarDownTimestamp={sidecarDownTimestamp}
           connectivityAlerts={connectivityAlerts}
-          onDismissAlert={(a) => setConnectivityAlerts(prev => prev.filter(x => x !== a))}
+          onDismissAlert={(a) => setConnectivityAlerts((prev) => prev.filter((x) => x !== a))}
           onRetrySwarm={refreshSwarm}
         />
 
@@ -354,7 +430,7 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
                   last_seen_at: c.lastSeenAt || null,
                   enforcement_status: c.enforcementStatus || 'pending',
                   enforcement_enabled: false,
-                  registered_at: c.created_at || new Date().toISOString()
+                  registered_at: c.created_at || new Date().toISOString(),
                 }))}
                 childDevices={childDevices}
                 childDevicesScreenTime={childDevicesScreenTime}
@@ -371,68 +447,90 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
             <ActivitySection latestDecision={latestDecision} />
 
             {/* AI Insights Panel - Context-Aware */}
-            {!contextLoading && context && (
-              <AIInsightsPanel contextType={context.context_type} />
-            )}
+            {!contextLoading && context && <AIInsightsPanel contextType={context.context_type} />}
 
             {/* Privacy Consent Manager - Data Compliance */}
-            {!contextLoading && context && (
-              <PrivacyConsentManager />
-            )}
+            {!contextLoading && context && <PrivacyConsentManager />}
 
             {/* Data Analytics Dashboard - For Enterprise Users */}
-            {!contextLoading && context && (context.context_type?.startsWith('Enterprise') || context.context_type === 'School') && (
-              <DataAnalyticsDashboard organizationId={tenantId} />
-            )}
+            {!contextLoading &&
+              context &&
+              (context.context_type?.startsWith('Enterprise') ||
+                context.context_type === 'School') && (
+                <DataAnalyticsDashboard organizationId={tenantId} />
+              )}
           </>
         )}
 
         {activePanel === 'executive' && (
-          <ExecutiveDashboard 
-            tenantId={tenantId} 
-            children={children} 
-            childDevices={childDevices} 
-          />
+          <ExecutiveDashboard tenantId={tenantId} children={children} childDevices={childDevices} />
         )}
 
         {activePanel === 'calendar' && (
-          <CalendarIntegration 
-            tenantId={tenantId} 
-            onCalendarEvent={() => {}} 
-          />
+          <CalendarIntegration tenantId={tenantId} onCalendarEvent={() => {}} />
         )}
 
         {activePanel === 'gamification' && (
-          <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando gamificación...</div>}>
+          <Suspense
+            fallback={
+              <div className="text-center py-8 text-slate-500">Cargando gamificación...</div>
+            }
+          >
             <GamificationPanel deviceId={children[0]?.deviceId?.toString()} />
           </Suspense>
         )}
 
         {activePanel === 'co2' && (
-          <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando responsabilidad ambiental...</div>}>
+          <Suspense
+            fallback={
+              <div className="text-center py-8 text-slate-500">
+                Cargando responsabilidad ambiental...
+              </div>
+            }
+          >
             <CO2TrackingPanel userId={tenantId} />
           </Suspense>
         )}
 
         {activePanel === 'esg' && (
-          <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando métricas ESG...</div>}>
+          <Suspense
+            fallback={
+              <div className="text-center py-8 text-slate-500">Cargando métricas ESG...</div>
+            }
+          >
             <ESGDashboard organizationId={tenantId || ''} />
           </Suspense>
         )}
 
         {activePanel === 'family' && (
           <div className="space-y-6">
-            <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando perfiles...</div>}>
+            <Suspense
+              fallback={<div className="text-center py-8 text-slate-500">Cargando perfiles...</div>}
+            >
               <ChildProfileManager familyId={tenantId} userId={tenantId} />
             </Suspense>
-            <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando acuerdos y reglas...</div>}>
+            <Suspense
+              fallback={
+                <div className="text-center py-8 text-slate-500">Cargando acuerdos y reglas...</div>
+              }
+            >
               <DeviceRulesManager />
             </Suspense>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando calendario...</div>}>
+              <Suspense
+                fallback={
+                  <div className="text-center py-8 text-slate-500">Cargando calendario...</div>
+                }
+              >
                 <FamilyCalendarManager familyId={tenantId} />
               </Suspense>
-              <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando modos especiales...</div>}>
+              <Suspense
+                fallback={
+                  <div className="text-center py-8 text-slate-500">
+                    Cargando modos especiales...
+                  </div>
+                }
+              >
                 <SpecialModesManager familyId={tenantId} />
               </Suspense>
             </div>
@@ -441,14 +539,26 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
 
         {activePanel === 'communication' && (
           <div className="space-y-6">
-            <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando comunicación...</div>}>
+            <Suspense
+              fallback={
+                <div className="text-center py-8 text-slate-500">Cargando comunicación...</div>
+              }
+            >
               <FamilyChatSystem familyId={tenantId} userId={tenantId} />
             </Suspense>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando solicitudes...</div>}>
+              <Suspense
+                fallback={
+                  <div className="text-center py-8 text-slate-500">Cargando solicitudes...</div>
+                }
+              >
                 <PermissionRequestSystem familyId={tenantId} userId={tenantId} />
               </Suspense>
-              <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando acuerdos...</div>}>
+              <Suspense
+                fallback={
+                  <div className="text-center py-8 text-slate-500">Cargando acuerdos...</div>
+                }
+              >
                 <FamilyAgreementsSystem familyId={tenantId} />
               </Suspense>
             </div>
@@ -457,11 +567,19 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
 
         {activePanel === 'enterprise' && (
           <div className="space-y-6">
-            <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando panel empresarial...</div>}>
+            <Suspense
+              fallback={
+                <div className="text-center py-8 text-slate-500">Cargando panel empresarial...</div>
+              }
+            >
               <EnterpriseDashboard organizationId={tenantId} />
             </Suspense>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando analytics...</div>}>
+              <Suspense
+                fallback={
+                  <div className="text-center py-8 text-slate-500">Cargando analytics...</div>
+                }
+              >
                 <AnalyticsReports organizationId={tenantId} />
               </Suspense>
             </div>
@@ -484,7 +602,11 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
                 🎮 Abrir Modo TV Fullscreen
               </a>
             </div>
-            <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando panel Smart TV...</div>}>
+            <Suspense
+              fallback={
+                <div className="text-center py-8 text-slate-500">Cargando panel Smart TV...</div>
+              }
+            >
               <SmartTvControlPanel tenantId={tenantId} />
             </Suspense>
           </div>
@@ -504,7 +626,11 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
                 🔗 Panel Completo de Miners
               </a>
             </div>
-            <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando Carbon NFT Miners...</div>}>
+            <Suspense
+              fallback={
+                <div className="text-center py-8 text-slate-500">Cargando Carbon NFT Miners...</div>
+              }
+            >
               <NftSummaryPanel tenantId={tenantId} />
             </Suspense>
           </div>

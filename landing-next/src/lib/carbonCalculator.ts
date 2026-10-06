@@ -1,16 +1,16 @@
 /**
  * ByeBut - Carbon Hashrate Calculator Library
- * 
+ *
  * Comprehensive carbon footprint and sustainability calculation utilities
  * Implements "Carbon Hashrate" concept - mining carbon credits through digital disconnection
- * 
+ *
  * @module carbonCalculator
  */
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
 /** Average carbon intensity (kg CO₂ per kWh) - Global average */
-export const CARBON_INTENSITY_KG_PER_KWH = 0.450;
+export const CARBON_INTENSITY_KG_PER_KWH = 0.45;
 
 /** Average smartphone power consumption when screen is on (watts) */
 export const MOBILE_SCREEN_POWER_WATTS = 5.0;
@@ -28,7 +28,7 @@ export const DATA_CENTER_KWH_PER_GB = 0.006;
 export const TREE_ABSORPTION_KG_PER_YEAR = 21.0;
 
 /** Average car emissions (kg CO₂ per km) */
-export const CAR_EMISSIONS_KG_PER_KM = 0.120;
+export const CAR_EMISSIONS_KG_PER_KM = 0.12;
 
 /** Average device lifetime (years) */
 export const AVERAGE_DEVICE_LIFETIME_YEARS = 3.0;
@@ -72,7 +72,7 @@ export const MINER_TYPES = {
     name: 'Premium Miner',
     hashrate_th: 5.0, // 5 Terahash
     price_usd: 60.0,
-    daily_yield_kg: 0.30, // 300g CO₂ per day
+    daily_yield_kg: 0.3, // 300g CO₂ per day
     roi_days: 25,
   },
   enterprise: {
@@ -175,10 +175,10 @@ export function calculateCarbonFootprint(input: CarbonFootprintInput): CarbonFoo
     deviceType === 'smartphone'
       ? MOBILE_SCREEN_POWER_WATTS
       : deviceType === 'laptop'
-      ? LAPTOP_POWER_WATTS
-      : deviceType === 'desktop'
-      ? DESKTOP_POWER_WATTS
-      : 30.0; // tablet
+        ? LAPTOP_POWER_WATTS
+        : deviceType === 'desktop'
+          ? DESKTOP_POWER_WATTS
+          : 30.0; // tablet
 
   // Calculate energy consumed
   const energyConsumedKWh = (powerWatts * screenTimeHours) / 1000;
@@ -204,13 +204,15 @@ export function calculateCarbonFootprint(input: CarbonFootprintInput): CarbonFoo
   const equivalentCarKm = co2SavedKg / CAR_EMISSIONS_KG_PER_KM;
 
   // Calculate device longevity impact
-  const usageReduction = screenTimeHours < baselineHours ? (baselineHours - screenTimeHours) / baselineHours : 0;
+  const usageReduction =
+    screenTimeHours < baselineHours ? (baselineHours - screenTimeHours) / baselineHours : 0;
   const lifetimeExtendedDays = usageReduction * 365 * 0.5; // 50% correlation with lifetime
   const lifetimeExtensionFactor = lifetimeExtendedDays / (AVERAGE_DEVICE_LIFETIME_YEARS * 365);
 
   const deviceManufacturingCO2 = DEVICE_MANUFACTURING_CO2[deviceType] || 100;
   const batteryManufacturingCO2 = BATTERY_MANUFACTURING_CO2[deviceType] || 0;
-  const eWasteReducedKg = ((deviceManufacturingCO2 + batteryManufacturingCO2) * lifetimeExtensionFactor) / 1000;
+  const eWasteReducedKg =
+    ((deviceManufacturingCO2 + batteryManufacturingCO2) * lifetimeExtensionFactor) / 1000;
 
   // Calculate monetary values
   const energySavingsUSD = energySavedKWh * 0.14; // $0.14 per kWh average
@@ -234,7 +236,9 @@ export function calculateCarbonFootprint(input: CarbonFootprintInput): CarbonFoo
 /**
  * Calculate Carbon Hashrate yield and ROI for a miner
  */
-export function calculateCarbonHashrate(minerType: keyof typeof MINER_TYPES): CarbonHashrateCalculation {
+export function calculateCarbonHashrate(
+  minerType: keyof typeof MINER_TYPES
+): CarbonHashrateCalculation {
   const miner = MINER_TYPES[minerType];
   const carbonCreditPricePerKg = 0.05; // $0.05 per kg CO₂ (conservative market rate)
 
@@ -273,7 +277,14 @@ export function calculateESGScore(data: {
   complianceMet: boolean;
   avgScreenTimeHours: number;
 }): ESGScore {
-  const { totalCO2SavedKg, employeeCount, totalEnergyKWh, eWasteReducedKg, complianceMet, avgScreenTimeHours } = data;
+  const {
+    totalCO2SavedKg,
+    employeeCount,
+    totalEnergyKWh,
+    eWasteReducedKg,
+    complianceMet,
+    avgScreenTimeHours,
+  } = data;
 
   // Calculate intensity metrics
   const carbonIntensity = (totalCO2SavedKg * 1000) / employeeCount; // gCO₂ per employee
@@ -284,12 +295,15 @@ export function calculateESGScore(data: {
   const carbonScore = Math.min(100, carbonIntensity * 0.5); // 200g CO₂ saved = 100 points
   const energyScore = Math.min(100, (100 * energyEfficiency) / 50); // 50 kWh saved per employee = 100 points
   const wasteScore = Math.min(100, eWasteReducedKg * 10); // 10kg e-waste reduced = 100 points
-  const environmentalScore = (carbonScore * 0.5 + energyScore * 0.3 + wasteScore * 0.2);
+  const environmentalScore = carbonScore * 0.5 + energyScore * 0.3 + wasteScore * 0.2;
 
   // Social Score (0-100) - based on wellness and healthy usage
   // Lower screen time = better wellness
   const targetScreenTime = 4.0; // 4 hours is healthy
-  const screenTimeScore = Math.max(0, 100 - ((avgScreenTimeHours - targetScreenTime) / targetScreenTime) * 50);
+  const screenTimeScore = Math.max(
+    0,
+    100 - ((avgScreenTimeHours - targetScreenTime) / targetScreenTime) * 50
+  );
   const wellnessScore = screenTimeScore;
   const socialScore = wellnessScore;
 
@@ -298,7 +312,7 @@ export function calculateESGScore(data: {
   const governanceScore = complianceScore;
 
   // Overall ESG Score (weighted average)
-  const overallScore = environmentalScore * 0.50 + socialScore * 0.30 + governanceScore * 0.20;
+  const overallScore = environmentalScore * 0.5 + socialScore * 0.3 + governanceScore * 0.2;
 
   // Determine certification level
   let certificationLevel: ESGScore['certificationLevel'] = 'developing';

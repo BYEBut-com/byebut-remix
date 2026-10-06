@@ -32,13 +32,17 @@ const router = express.Router();
 const redisUrl = process.env.REDIS_URL;
 
 if (!redisUrl) {
-  emitServiceWarning('Consent', 'REDIS_URL not configured - using in-memory fallback', { required: false });
+  emitServiceWarning('Consent', 'REDIS_URL not configured - using in-memory fallback', {
+    required: false,
+  });
 }
 
 // Create Redis client
-const redis = redisUrl ? createRedisClient({
-  url: redisUrl,
-}) : null;
+const redis = redisUrl
+  ? createRedisClient({
+      url: redisUrl,
+    })
+  : null;
 
 // Fallback in-memory store for development
 const emailVerificationStore = new Map<
@@ -99,16 +103,20 @@ router.post('/send-verification-email', async (req: Request, res: Response) => {
 
     // Generar código 6-digit
     const code = Math.floor(100000 + Math.random() * 900000).toString();
-    
+
     // Guardar en Redis con TTL 10 min
     const verificationKey = `email_verification:${email}:${code}`;
-    
+
     if (redis) {
-      await redis.setEx(verificationKey, 600, JSON.stringify({
-        email,
-        consentType,
-        createdAt: Date.now(),
-      }));
+      await redis.setEx(
+        verificationKey,
+        600,
+        JSON.stringify({
+          email,
+          consentType,
+          createdAt: Date.now(),
+        })
+      );
     } else {
       // Fallback in-memory store
       emailVerificationStore.set(verificationKey, {
@@ -149,40 +157,44 @@ router.post('/send-verification-email', async (req: Request, res: Response) => {
           </div>
         `,
       };
-      
+
       // Send email with exponential retry
       const maxRetries = 3;
       let lastError: any;
-      
+
       for (let attempt = 0; attempt < maxRetries; attempt++) {
         try {
           await sgMail.send(msg);
-          logger.info('[Consent] Verification email sent', { email, consentType, attempt: attempt + 1 });
+          logger.info('[Consent] Verification email sent', {
+            email,
+            consentType,
+            attempt: attempt + 1,
+          });
           lastError = null;
           break; // Success - exit retry loop
         } catch (sendError) {
           lastError = sendError;
           const retryDelay = Math.pow(2, attempt) * 1000; // Exponential backoff: 1s, 2s, 4s
-          
+
           if (attempt < maxRetries - 1) {
-            logger.warn('[Consent] Email send failed, retrying', { 
-              email, 
+            logger.warn('[Consent] Email send failed, retrying', {
+              email,
               attempt: attempt + 1,
               nextRetryMs: retryDelay,
               error: sendError,
             });
             // Wait before retrying
-            await new Promise(resolve => setTimeout(resolve, retryDelay));
+            await new Promise((resolve) => setTimeout(resolve, retryDelay));
           } else {
-            logger.error('[Consent] Email send failed after all retries', { 
-              email, 
+            logger.error('[Consent] Email send failed after all retries', {
+              email,
               attempts: maxRetries,
               error: sendError,
             });
           }
         }
       }
-      
+
       if (lastError) {
         // Log this as a failed email send but don't block verification code generation
         await supabaseAdmin.from('audit_log').insert({
@@ -202,7 +214,7 @@ router.post('/send-verification-email', async (req: Request, res: Response) => {
     } else {
       logger.info('[Consent] Email NOT sent (SendGrid not configured)', { email, code });
     }
-    
+
     res.status(200).json({
       message: 'Verification email sent',
       expiresIn: 600,
@@ -225,7 +237,7 @@ router.post('/verify-email', async (req: Request, res: Response) => {
     // Buscar en Redis
     const verificationKey = `email_verification:${email}:${code}`;
     let data: { email: string; consentType: string; createdAt: number } | null = null;
-    
+
     if (redis) {
       const cachedData = await redis.get(verificationKey);
       if (cachedData && typeof cachedData === 'string') {
@@ -241,22 +253,23 @@ router.post('/verify-email', async (req: Request, res: Response) => {
 
     // Marcar como verificado en Supabase
     const userId = req.user?.id;
-    
+
     if (userId) {
       // Insertar registro de verificación de email
-      await supabaseAdmin
-        .from('user_email_verifications')
-        .upsert({
+      await supabaseAdmin.from('user_email_verifications').upsert(
+        {
           user_id: userId,
           email,
           verified_at: new Date().toISOString(),
           ip_address: extractIp(req),
           user_agent: req.headers['user-agent'] ?? null,
-        }, {
+        },
+        {
           onConflict: 'user_id,email',
-        });
+        }
+      );
     }
-    
+
     // Limpiar key de verificación
     if (redis) {
       await redis.del(verificationKey);
@@ -303,12 +316,12 @@ router.get('/status', async (req: Request, res: Response) => {
 
     // Separate active and historical consents
     const consents = data || [];
-    const active = consents.filter(c => c.is_active);
-    const history = consents.filter(c => !c.is_active);
+    const active = consents.filter((c) => c.is_active);
+    const history = consents.filter((c) => !c.is_active);
 
     res.status(200).json({
       consents: {
-        active: active.map(c => ({
+        active: active.map((c) => ({
           id: c.id,
           consentType: c.consent_type,
           label: CONSENT_LABELS[c.consent_type as ConsentType] || c.consent_type,
@@ -316,7 +329,7 @@ router.get('/status', async (req: Request, res: Response) => {
           acceptedAt: c.accepted_at,
           additionalMetadata: c.additional_metadata,
         })),
-        history: history.map(c => ({
+        history: history.map((c) => ({
           id: c.id,
           consentType: c.consent_type,
           label: CONSENT_LABELS[c.consent_type as ConsentType] || c.consent_type,
@@ -627,4 +640,3 @@ router.post('/oppose', async (req: Request, res: Response) => {
 });
 
 export default router;
-

@@ -13,20 +13,24 @@ interface UseAbTestResult {
   variant: Record<string, unknown> | null;
   variantId: string | null;
   isLoading: boolean;
-  trackEvent: (eventType: string, eventName?: string, metadata?: Record<string, unknown>) => Promise<void>;
+  trackEvent: (
+    eventType: string,
+    eventName?: string,
+    metadata?: Record<string, unknown>
+  ) => Promise<void>;
   isInControl: boolean;
 }
 
 /**
  * Hook for A/B testing individual experiments
- * 
+ *
  * Usage:
  * ```tsx
  * const { variant, trackEvent, isInControl } = useAbTest({
  *   experimentId: 'signup_form_length',
  *   autoTrack: true,
  * });
- * 
+ *
  * if (variant?.showCompanyName) {
  *   // Show company name field
  * }
@@ -40,9 +44,9 @@ export function useAbTest({ experimentId, autoTrack = false }: UseAbTestOptions)
 
   // Get variant for this experiment
   const variant = getVariant(experimentId);
-  
+
   // Find the variant ID for this experiment
-  const assignment = assignments.find(a => a.experimentId === experimentId);
+  const assignment = assignments.find((a) => a.experimentId === experimentId);
   const currentVariantId = assignment?.variantId || null;
 
   // Determine if user is in control group
@@ -102,7 +106,7 @@ export function useActiveExperiments() {
  */
 export function useIsInExperiment(experimentId: string): boolean {
   const { assignments } = useABTesting();
-  return assignments.some(a => a.experimentId === experimentId);
+  return assignments.some((a) => a.experimentId === experimentId);
 }
 
 /**
@@ -110,6 +114,6 @@ export function useIsInExperiment(experimentId: string): boolean {
  */
 export function useExperimentVariant(experimentId: string): string | null {
   const { assignments } = useABTesting();
-  const assignment = assignments.find(a => a.experimentId === experimentId);
+  const assignment = assignments.find((a) => a.experimentId === experimentId);
   return assignment?.variantName || null;
 }

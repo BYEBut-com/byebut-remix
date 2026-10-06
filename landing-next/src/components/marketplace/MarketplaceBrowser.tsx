@@ -144,9 +144,7 @@ function buildDemoPage(filters: MarketplaceFilters): MarketplacePage {
       filtered.sort((a, b) => b.price_eco_points - a.price_eco_points);
       break;
     case 'rarity':
-      filtered.sort(
-        (a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity),
-      );
+      filtered.sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity));
       break;
     case 'oldest':
       filtered.sort((a, b) => a.listed_at.localeCompare(b.listed_at));
@@ -305,9 +303,7 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
       <div className="flex items-center justify-between rounded-lg border bg-muted/40 px-4 py-2">
         <span className="text-sm font-medium">Your eco points balance</span>
         <span className="flex items-center gap-1 text-sm font-bold text-green-700 dark:text-green-400">
-          <span aria-label="Eco points balance">
-            {memberId ? balance.toLocaleString() : '—'}
-          </span>
+          <span aria-label="Eco points balance">{memberId ? balance.toLocaleString() : '—'}</span>
           <span className="font-normal text-muted-foreground">pts</span>
         </span>
       </div>
@@ -319,9 +315,7 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
           role="status"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            Showing demo listings — marketplace API is not yet connected.
-          </span>
+          <span>Showing demo listings — marketplace API is not yet connected.</span>
         </div>
       )}
 
@@ -454,10 +448,7 @@ export function MarketplaceBrowser({ memberId }: MarketplaceBrowserProps) {
 
       {/* ── Pagination ────────────────────────────────────────────────── */}
       {!isLoading && totalPages > 1 && (
-        <nav
-          className="flex items-center justify-center gap-3"
-          aria-label="Pagination"
-        >
+        <nav className="flex items-center justify-center gap-3" aria-label="Pagination">
           <button
             type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}

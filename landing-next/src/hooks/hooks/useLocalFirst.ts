@@ -1,6 +1,6 @@
 /**
  * useLocalFirst - Hook para integrar LocalFirst architecture en componentes
- * 
+ *
  * Proporciona:
  * - Datos locales (IndexedDB)
  * - Estado de sincronización
@@ -16,14 +16,14 @@ interface UseLocalFirstResult {
   rules: LocalDeviceRule[];
   habits: LocalHabit[];
   storageMode: StorageMode;
-  
+
   // Estado de sincronización
   syncStatus: SyncStatus;
-  
+
   // Loading/Error states
   loading: boolean;
   error: string | null;
-  
+
   // Acciones
   setStorageMode: (mode: StorageMode) => Promise<void>;
   addRule: (rule: Omit<LocalDeviceRule, 'id' | 'updatedAt'>) => Promise<void>;
@@ -58,7 +58,7 @@ export function useLocalFirst(): UseLocalFirstResult {
           localDB.getAll<LocalHabit>('habits'),
           Promise.resolve(localDB.getStorageMode()),
         ]);
-        
+
         setRules(loadedRules);
         setHabits(loadedHabits);
         setStorageModeState(mode);
@@ -87,7 +87,7 @@ export function useLocalFirst(): UseLocalFirstResult {
     try {
       localDB.setStorageMode(mode);
       setStorageModeState(mode);
-      
+
       // Si cambiamos a cloud mode, forzar sync
       if (mode !== 'local') {
         await syncEngine.forceSync();
@@ -110,10 +110,10 @@ export function useLocalFirst(): UseLocalFirstResult {
         blockedCategories: rule.blockedCategories || [],
         allowedApps: rule.allowedApps || [],
       } as LocalDeviceRule;
-      
+
       await localDB.put('rules', newRule);
-      setRules(prev => [...prev, newRule]);
-      
+      setRules((prev) => [...prev, newRule]);
+
       // Agregar a sync queue si no estamos en modo local
       if (storageMode !== 'local') {
         await localDB.addToSyncQueue({
@@ -133,10 +133,10 @@ export function useLocalFirst(): UseLocalFirstResult {
         ...rule,
         updatedAt: new Date().toISOString(),
       };
-      
+
       await localDB.put('rules', updatedRule);
-      setRules(prev => prev.map(r => r.id === rule.id ? updatedRule : r));
-      
+      setRules((prev) => prev.map((r) => (r.id === rule.id ? updatedRule : r)));
+
       if (storageMode !== 'local') {
         await localDB.addToSyncQueue({
           endpoint: `/api/rules/${rule.id}`,
@@ -152,8 +152,8 @@ export function useLocalFirst(): UseLocalFirstResult {
   const deleteRule = async (id: string) => {
     try {
       await localDB.delete('rules', id);
-      setRules(prev => prev.filter(r => r.id !== id));
-      
+      setRules((prev) => prev.filter((r) => r.id !== id));
+
       if (storageMode !== 'local') {
         await localDB.addToSyncQueue({
           endpoint: `/api/rules/${id}`,
@@ -177,10 +177,10 @@ export function useLocalFirst(): UseLocalFirstResult {
         streak: habit.streak || 0,
         completedToday: habit.completedToday !== undefined ? habit.completedToday : false,
       } as LocalHabit;
-      
+
       await localDB.put('habits', newHabit);
-      setHabits(prev => [...prev, newHabit]);
-      
+      setHabits((prev) => [...prev, newHabit]);
+
       if (storageMode !== 'local') {
         await localDB.addToSyncQueue({
           endpoint: '/api/habits',
@@ -199,10 +199,10 @@ export function useLocalFirst(): UseLocalFirstResult {
         ...habit,
         updatedAt: new Date().toISOString(),
       };
-      
+
       await localDB.put('habits', updatedHabit);
-      setHabits(prev => prev.map(h => h.id === habit.id ? updatedHabit : h));
-      
+      setHabits((prev) => prev.map((h) => (h.id === habit.id ? updatedHabit : h)));
+
       if (storageMode !== 'local') {
         await localDB.addToSyncQueue({
           endpoint: `/api/habits/${habit.id}`,
@@ -218,8 +218,8 @@ export function useLocalFirst(): UseLocalFirstResult {
   const deleteHabit = async (id: string) => {
     try {
       await localDB.delete('habits', id);
-      setHabits(prev => prev.filter(h => h.id !== id));
-      
+      setHabits((prev) => prev.filter((h) => h.id !== id));
+
       if (storageMode !== 'local') {
         await localDB.addToSyncQueue({
           endpoint: `/api/habits/${id}`,

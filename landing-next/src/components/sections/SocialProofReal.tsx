@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 // Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\sections\SocialProofReal.tsx
 // Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
@@ -14,7 +14,15 @@ import { SPACING } from '@/lib/design-constants';
 import { useRef } from 'react';
 
 // Type definitions
-type SocialProofSegment = 'families' | 'schools' | 'enterprise' | 'healthcare' | 'government' | 'casino' | 'retail' | 'office';
+type SocialProofSegment =
+  | 'families'
+  | 'schools'
+  | 'enterprise'
+  | 'healthcare'
+  | 'government'
+  | 'casino'
+  | 'retail'
+  | 'office';
 
 // Constants
 const DEFAULT_SEGMENT: SocialProofSegment = 'families';
@@ -22,18 +30,21 @@ const DEFAULT_SEGMENT: SocialProofSegment = 'families';
 export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: SocialProofSegment }) {
   const sectionRef = useRef<HTMLDivElement>(null);
 
-  const segmentConfig: Record<SocialProofSegment, {
-    title: string;
-    subtitle: string;
-    heroIcon: React.ReactNode;
-    heroText: string;
-    heroDescription: string;
-    metrics: Array<{
-      icon: React.ReactNode;
-      text: string;
-      description: string;
-    }>;
-  }> = {
+  const segmentConfig: Record<
+    SocialProofSegment,
+    {
+      title: string;
+      subtitle: string;
+      heroIcon: React.ReactNode;
+      heroText: string;
+      heroDescription: string;
+      metrics: Array<{
+        icon: React.ReactNode;
+        text: string;
+        description: string;
+      }>;
+    }
+  > = {
     families: {
       title: 'Herramientas para el bienestar familiar',
       subtitle: 'Configura reglas y revisa el uso de los dispositivos vinculados a tu hogar.',
@@ -229,22 +240,37 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
   };
 
   const config = segmentConfig[segment] || segmentConfig.families;
-  const primaryColor = segment === 'schools' ? '#3B82F6' :
-                      segment === 'enterprise' ? '#8B5CF6' :
-                      segment === 'healthcare' ? '#EC4899' :
-                      segment === 'government' ? '#F59E0B' :
-                      segment === 'casino' ? '#F59E0B' :
-                      segment === 'retail' ? '#10B981' :
-                      segment === 'office' ? '#3B82F6' : '#10B981';
+  const primaryColor =
+    segment === 'schools'
+      ? '#3B82F6'
+      : segment === 'enterprise'
+        ? '#8B5CF6'
+        : segment === 'healthcare'
+          ? '#EC4899'
+          : segment === 'government'
+            ? '#F59E0B'
+            : segment === 'casino'
+              ? '#F59E0B'
+              : segment === 'retail'
+                ? '#10B981'
+                : segment === 'office'
+                  ? '#3B82F6'
+                  : '#10B981';
 
   return (
     <section ref={sectionRef} className={`${SPACING.section} bg-[#F7F8F7]`}>
       <div className={SPACING.container}>
         <div className="text-center mb-12">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-[#0D1117] mb-4" style={{ letterSpacing: '-0.02em' }}>
+          <h2
+            className="text-3xl sm:text-4xl md:text-5xl font-bold text-[#0D1117] mb-4"
+            style={{ letterSpacing: '-0.02em' }}
+          >
             {config.title}
           </h2>
-          <p className="text-base sm:text-lg text-[#4B5563] max-w-2xl mx-auto" style={{ lineHeight: '1.6' }}>
+          <p
+            className="text-base sm:text-lg text-[#4B5563] max-w-2xl mx-auto"
+            style={{ lineHeight: '1.6' }}
+          >
             {config.subtitle}
           </p>
         </div>
@@ -252,18 +278,27 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
         {/* Hero capability - EN VEZ DE ESTADÍSTICA INVENTADA */}
         <div className="max-w-4xl mx-auto mb-12">
           <div className="bg-white rounded-3xl p-8 sm:p-12 border border-[#EAECEB] shadow-xl text-center">
-            <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6" style={{ backgroundColor: `${primaryColor}10` }}>
+            <div
+              className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6"
+              style={{ backgroundColor: `${primaryColor}10` }}
+            >
               {config.heroIcon}
             </div>
             <div className="mb-4">
-              <span className="text-5xl sm:text-6xl font-bold text-[#0D1117]" style={{ color: primaryColor }}>
+              <span
+                className="text-5xl sm:text-6xl font-bold text-[#0D1117]"
+                style={{ color: primaryColor }}
+              >
                 {config.heroText}
               </span>
             </div>
             <h3 className="text-xl sm:text-2xl font-semibold text-[#0D1117] mb-2">
               Capacidad Técnica Verificada
             </h3>
-            <p className="text-sm sm:text-base text-[#4B5563] max-w-lg mx-auto" style={{ lineHeight: '1.6' }}>
+            <p
+              className="text-sm sm:text-base text-[#4B5563] max-w-lg mx-auto"
+              style={{ lineHeight: '1.6' }}
+            >
               {config.heroDescription}
             </p>
           </div>
@@ -272,8 +307,14 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
         {/* Metrics grid - CARACTERÍSTICAS VERIFICABLES, NO NÚMEROS INVENTADOS */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-12">
           {config.metrics.map((metric, idx) => (
-            <div key={idx} className="bg-white rounded-2xl p-6 border border-[#EAECEB] shadow-md text-center">
-              <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: `${primaryColor}10` }}>
+            <div
+              key={idx}
+              className="bg-white rounded-2xl p-6 border border-[#EAECEB] shadow-md text-center"
+            >
+              <div
+                className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4"
+                style={{ backgroundColor: `${primaryColor}10` }}
+              >
                 {metric.icon}
               </div>
               <div className="text-lg font-bold text-[#0D1117] mb-1">{metric.text}</div>
@@ -288,19 +329,29 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
             {segment === 'families'
               ? 'La privacidad y el almacenamiento dependen del modo configurado en tu cuenta.'
               : segment === 'enterprise' || segment === 'government'
-              ? 'Cumplimiento normativo y seguridad verificada'
-              : 'Protegido por estándares de seguridad y privacidad'}
+                ? 'Cumplimiento normativo y seguridad verificada'
+                : 'Protegido por estándares de seguridad y privacidad'}
           </p>
           <div className="flex justify-center gap-4 flex-wrap">
             {(segment === 'families'
               ? ['Prueba de 7 días', 'Almacenamiento configurable', 'Reglas por dispositivo']
               : [
                   segment === 'healthcare' ? 'HIPAA-Ready' : 'GDPR Compliant',
-                  segment === 'enterprise' || segment === 'government' ? 'ISO 27001' : 'COPPA Compliant',
+                  segment === 'enterprise' || segment === 'government'
+                    ? 'ISO 27001'
+                    : 'COPPA Compliant',
                   'Código Abierto',
                 ]
             ).map((signal) => (
-              <span key={signal} className="text-xs text-[#4B5563] px-4 py-2 rounded-full" style={{ backgroundColor: `${primaryColor}10`, borderColor: `${primaryColor}20`, border: '1px solid' }}>
+              <span
+                key={signal}
+                className="text-xs text-[#4B5563] px-4 py-2 rounded-full"
+                style={{
+                  backgroundColor: `${primaryColor}10`,
+                  borderColor: `${primaryColor}20`,
+                  border: '1px solid',
+                }}
+              >
                 {signal}
               </span>
             ))}

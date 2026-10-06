@@ -48,17 +48,20 @@ const EFFICIENCY_BASELINE = 0.01; // kg CO₂/hour
 // VALIDATION SCHEMAS
 // ============================================
 
-const CarbonStatsQuerySchema = z.object({
-  account_id: z.string().uuid('account_id must be a valid UUID'),
-  period: z.enum(['daily', 'weekly', 'monthly', 'yearly']).default('daily'),
-  member_id: z.string().uuid().optional(),
-  device_id: z.string().optional(),
-  start_date: z.string().datetime().optional(),
-  end_date: z.string().datetime().optional(),
-}).refine(
-  (data) => !data.start_date || !data.end_date || new Date(data.end_date) >= new Date(data.start_date),
-  { message: 'end_date must be after or equal to start_date' }
-);
+const CarbonStatsQuerySchema = z
+  .object({
+    account_id: z.string().uuid('account_id must be a valid UUID'),
+    period: z.enum(['daily', 'weekly', 'monthly', 'yearly']).default('daily'),
+    member_id: z.string().uuid().optional(),
+    device_id: z.string().optional(),
+    start_date: z.string().datetime().optional(),
+    end_date: z.string().datetime().optional(),
+  })
+  .refine(
+    (data) =>
+      !data.start_date || !data.end_date || new Date(data.end_date) >= new Date(data.start_date),
+    { message: 'end_date must be after or equal to start_date' }
+  );
 
 type CarbonStatsQuery = z.infer<typeof CarbonStatsQuerySchema>;
 
@@ -68,21 +71,18 @@ type CarbonStatsQuery = z.infer<typeof CarbonStatsQuerySchema>;
 
 /**
  * Calculate efficiency score (0-100)
- * 
+ *
  * Formula:
  * - Get total CO₂ saved and total duration
  * - Calculate CO₂ per hour: total_co2 / (total_duration_seconds / 3600)
  * - Score = min(100, (user_rate / baseline_rate) * 100)
- * 
+ *
  * Example:
  * - User saves 0.02 kg in 2 hours = 0.01 kg/hour
  * - Baseline is 0.01 kg/hour
  * - Score = min(100, (0.01 / 0.01) * 100) = 100
  */
-function calculateEfficiencyScore(
-  totalCo2Kg: number,
-  totalDurationSeconds: number
-): number {
+function calculateEfficiencyScore(totalCo2Kg: number, totalDurationSeconds: number): number {
   if (totalDurationSeconds === 0) return 0;
 
   const durationHours = totalDurationSeconds / 3600;
@@ -271,16 +271,12 @@ router.get('/stats', async (req: AuthenticatedRequest, res: Response) => {
       });
     }
 
-    const {
-      account_id,
-      period,
-      member_id,
-      device_id,
-      start_date,
-      end_date,
-    } = parsed.data as CarbonStatsQuery;
+    const { account_id, period, member_id, device_id, start_date, end_date } =
+      parsed.data as CarbonStatsQuery;
 
-    logger.debug(`Getting carbon stats: account=${account_id}, period=${period}, member=${member_id}, device=${device_id}`);
+    logger.debug(
+      `Getting carbon stats: account=${account_id}, period=${period}, member=${member_id}, device=${device_id}`
+    );
 
     // 1. Verify user has access to account
     const userId = (req.user as any)?.id;
@@ -357,13 +353,17 @@ router.get('/stats', async (req: AuthenticatedRequest, res: Response) => {
 
     // 5. Aggregate multiple stat records if any
     const totalCo2Kg = (stats || []).reduce((sum, stat) => sum + stat.total_co2_saved_kg, 0);
-    const totalDurationSeconds = (stats || []).reduce((sum, stat) => sum + stat.total_duration_seconds, 0);
+    const totalDurationSeconds = (stats || []).reduce(
+      (sum, stat) => sum + stat.total_duration_seconds,
+      0
+    );
 
     const aggregatedActivityBreakdown: Record<string, number> = {};
     (stats || []).forEach((stat) => {
       const breakdown = stat.activity_breakdown || {};
       Object.entries(breakdown).forEach(([activity, value]) => {
-        aggregatedActivityBreakdown[activity] = (aggregatedActivityBreakdown[activity] || 0) + (value as number);
+        aggregatedActivityBreakdown[activity] =
+          (aggregatedActivityBreakdown[activity] || 0) + (value as number);
       });
     });
 
@@ -371,9 +371,10 @@ router.get('/stats', async (req: AuthenticatedRequest, res: Response) => {
     const efficiencyScore = calculateEfficiencyScore(totalCo2Kg, totalDurationSeconds);
 
     // 7. Build activity and device breakdowns
-    const activityBreakdown = Object.keys(aggregatedActivityBreakdown).length > 0
-      ? aggregatedActivityBreakdown
-      : await buildActivityBreakdown(account_id, member_id, device_id, start, end);
+    const activityBreakdown =
+      Object.keys(aggregatedActivityBreakdown).length > 0
+        ? aggregatedActivityBreakdown
+        : await buildActivityBreakdown(account_id, member_id, device_id, start, end);
 
     const deviceBreakdown = !device_id
       ? await buildDeviceBreakdown(account_id, member_id, start, end)
@@ -507,13 +508,11 @@ router.get('/leaderboard', async (req: AuthenticatedRequest, res: Response) => {
       });
     }
 
-    const {
-      account_id,
-      scope,
-      period,
-    } = parsed.data as CarbonLeaderboardQuery;
+    const { account_id, scope, period } = parsed.data as CarbonLeaderboardQuery;
 
-    logger.debug(`Getting carbon leaderboard: account=${account_id}, scope=${scope}, period=${period}`);
+    logger.debug(
+      `Getting carbon leaderboard: account=${account_id}, scope=${scope}, period=${period}`
+    );
 
     // 1. Verify user authentication
     const userId = (req.user as any)?.id;
@@ -683,9 +682,7 @@ router.get('/leaderboard', async (req: AuthenticatedRequest, res: Response) => {
     let userMemberId: string | null = null;
     if (scope === 'family') {
       // Filter to members of the specified account
-      const userMemberInAccount = (userMembers || []).find(
-        (m) => m.account_id === account_id
-      );
+      const userMemberInAccount = (userMembers || []).find((m) => m.account_id === account_id);
       userMemberId = userMemberInAccount?.id || null;
     } else {
       // Global scope: use first member (primary account)
@@ -693,9 +690,7 @@ router.get('/leaderboard', async (req: AuthenticatedRequest, res: Response) => {
     }
 
     // Find user's rank and CO₂
-    const userRanking = userMemberId
-      ? rankings.find((r) => r.member_id === userMemberId)
-      : null;
+    const userRanking = userMemberId ? rankings.find((r) => r.member_id === userMemberId) : null;
 
     const userCo2SavedKg = userRanking?.co2_saved_kg ?? 0;
     const userRank = userRanking?.rank ?? null;

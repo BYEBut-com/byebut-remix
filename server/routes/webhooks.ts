@@ -24,7 +24,10 @@ router.post('/track', async (req: Request, res: Response) => {
     const userId = req.user?.id;
 
     if (!event_type || !endpoint || !status_code) {
-      return res.status(400).json({ error: 'MISSING_FIELDS', message: 'event_type, endpoint, and status_code are required' });
+      return res.status(400).json({
+        error: 'MISSING_FIELDS',
+        message: 'event_type, endpoint, and status_code are required',
+      });
     }
 
     // Log to audit_log
@@ -103,7 +106,9 @@ router.get('/logs', async (req: Request, res: Response) => {
       endpoint: log.additional_metadata?.endpoint || 'unknown',
       status_code: log.additional_metadata?.status_code || 0,
       latency_ms: log.additional_metadata?.latency_ms || 0,
-      payload: log.additional_metadata?.payload_summary ? JSON.parse(log.additional_metadata.payload_summary) : null,
+      payload: log.additional_metadata?.payload_summary
+        ? JSON.parse(log.additional_metadata.payload_summary)
+        : null,
       created_at: log.event_timestamp,
       success: log.success,
     }));

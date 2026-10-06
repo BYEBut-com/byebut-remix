@@ -256,9 +256,7 @@ function LibraryTabContent() {
           <h3 className="text-sm font-semibold text-gray-700 mb-3">Videos</h3>
           <div className="space-y-2 max-h-[600px] overflow-y-auto">
             {filteredItems.length === 0 ? (
-              <div className="text-center text-gray-500 py-8">
-                No se encontraron videos
-              </div>
+              <div className="text-center text-gray-500 py-8">No se encontraron videos</div>
             ) : (
               filteredItems.map((item) => (
                 <div
@@ -279,12 +277,8 @@ function LibraryTabContent() {
                     onClick={() => setSelectedItem(item)}
                   />
                   <div className="p-2 bg-white">
-                    <p className="text-xs font-medium text-gray-900 truncate">
-                      {item.title}
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      {item.status || 'Sin estado'}
-                    </p>
+                    <p className="text-xs font-medium text-gray-900 truncate">{item.title}</p>
+                    <p className="text-xs text-gray-500">{item.status || 'Sin estado'}</p>
                   </div>
                 </div>
               ))
@@ -302,9 +296,7 @@ function LibraryTabContent() {
 function ComposerTabContent() {
   return (
     <div className="bg-white rounded-lg shadow-lg p-6">
-      <h2 className="text-2xl font-bold text-gray-900 mb-6">
-        Editor Avanzado
-      </h2>
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Editor Avanzado</h2>
       <VideoComposerAdvanced />
     </div>
   );
@@ -346,7 +338,9 @@ function ImageGeneratorTabContent() {
  */
 function VideoGeneratorTabContent() {
   const [prompt, setPrompt] = useState('');
-  const [style, setStyle] = useState<'cinematic' | 'animated' | 'documentary' | 'social'>('cinematic');
+  const [style, setStyle] = useState<'cinematic' | 'animated' | 'documentary' | 'social'>(
+    'cinematic'
+  );
   const [duration, setDuration] = useState<'5s' | '10s' | '15s' | '30s'>('10s');
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<{ message: string; job_id?: string } | null>(null);
@@ -383,7 +377,8 @@ function VideoGeneratorTabContent() {
         // Fallback graceful si el endpoint aún no está implementado o no hay auth en dev
         if (response.status === 404 || response.status === 405 || response.status === 401) {
           setResult({
-            message: '✅ Video encolado (simulado) — Conectando con el motor Rust en la próxima iteración.',
+            message:
+              '✅ Video encolado (simulado) — Conectando con el motor Rust en la próxima iteración.',
             job_id: `sim-${Date.now()}`,
           });
           return;
@@ -408,7 +403,9 @@ function VideoGeneratorTabContent() {
         </div>
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Video Generator AI</h2>
-          <p className="text-sm text-gray-500">Describe el video que querés crear y el motor lo genera automáticamente.</p>
+          <p className="text-sm text-gray-500">
+            Describe el video que querés crear y el motor lo genera automáticamente.
+          </p>
         </div>
       </div>
 
@@ -430,7 +427,9 @@ function VideoGeneratorTabContent() {
       {/* Options */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor="video-style" className="block text-sm font-semibold text-gray-700 mb-2">Estilo</label>
+          <label htmlFor="video-style" className="block text-sm font-semibold text-gray-700 mb-2">
+            Estilo
+          </label>
           <select
             id="video-style"
             value={style}
@@ -444,7 +443,12 @@ function VideoGeneratorTabContent() {
           </select>
         </div>
         <div>
-          <label htmlFor="video-duration" className="block text-sm font-semibold text-gray-700 mb-2">Duración</label>
+          <label
+            htmlFor="video-duration"
+            className="block text-sm font-semibold text-gray-700 mb-2"
+          >
+            Duración
+          </label>
           <select
             id="video-duration"
             value={duration}
@@ -470,7 +474,11 @@ function VideoGeneratorTabContent() {
       {result && (
         <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-4 rounded-lg">
           <p className="font-medium">{result.message}</p>
-          {result.job_id && <p className="text-sm text-green-600 mt-1">Job ID: <code className="bg-green-100 px-1 rounded">{result.job_id}</code></p>}
+          {result.job_id && (
+            <p className="text-sm text-green-600 mt-1">
+              Job ID: <code className="bg-green-100 px-1 rounded">{result.job_id}</code>
+            </p>
+          )}
         </div>
       )}
 
@@ -481,9 +489,13 @@ function VideoGeneratorTabContent() {
         className="w-full flex items-center justify-center gap-3 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-xl"
       >
         {isGenerating ? (
-          <><Loader2 className="w-5 h-5 animate-spin" /> Generando video...</>
+          <>
+            <Loader2 className="w-5 h-5 animate-spin" /> Generando video...
+          </>
         ) : (
-          <><Sparkles className="w-5 h-5" /> Generar Video</>  
+          <>
+            <Sparkles className="w-5 h-5" /> Generar Video
+          </>
         )}
       </button>
     </div>

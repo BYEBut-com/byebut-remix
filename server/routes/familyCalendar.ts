@@ -11,39 +11,87 @@ import { validateBody, validateParams, rules } from '../middleware/validation.js
 const router = express.Router();
 router.use(requireAuth);
 
-router.get('/', asyncHandler(async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-  const { data: events, error } = await supabaseAdmin
-    .from('family_calendar')
-    .select('*')
-    .eq('parent_user_id', userId)
-    .order('start_time', { ascending: true });
-  if (error) return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
-  res.status(200).json({ events: events || [] });
-}));
+router.get(
+  '/',
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.user!.id;
+    const { data: events, error } = await supabaseAdmin
+      .from('family_calendar')
+      .select('*')
+      .eq('parent_user_id', userId)
+      .order('start_time', { ascending: true });
+    if (error) return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
+    res.status(200).json({ events: events || [] });
+  })
+);
 
-router.post('/', validateBody([rules.string('title', true, 1, 200), rules.enum('event_type', ['study_session', 'family_activity', 'curfew_adjustment', 'vacation', 'special_event'], true)]), asyncHandler(async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-  const { title, description, event_type, start_time, end_time, is_all_day, participant_child_ids, special_rules } = req.body;
-  const { data: event, error } = await supabaseAdmin.from('family_calendar').insert({
-    family_id: userId, parent_user_id: userId, title, description, event_type,
-    start_time, end_time, is_all_day: is_all_day || false, participant_child_ids: participant_child_ids || [],
-    special_rules: special_rules || {}, status: 'scheduled'
-  }).select().single();
-  if (error) return res.status(400).json({ error: 'CREATE_FAILED', message: error.message });
-  res.status(201).json({ message: 'Calendar event created successfully', event });
-}));
+router.post(
+  '/',
+  validateBody([
+    rules.string('title', true, 1, 200),
+    rules.enum(
+      'event_type',
+      ['study_session', 'family_activity', 'curfew_adjustment', 'vacation', 'special_event'],
+      true
+    ),
+  ]),
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.user!.id;
+    const {
+      title,
+      description,
+      event_type,
+      start_time,
+      end_time,
+      is_all_day,
+      participant_child_ids,
+      special_rules,
+    } = req.body;
+    const { data: event, error } = await supabaseAdmin
+      .from('family_calendar')
+      .insert({
+        family_id: userId,
+        parent_user_id: userId,
+        title,
+        description,
+        event_type,
+        start_time,
+        end_time,
+        is_all_day: is_all_day || false,
+        participant_child_ids: participant_child_ids || [],
+        special_rules: special_rules || {},
+        status: 'scheduled',
+      })
+      .select()
+      .single();
+    if (error) return res.status(400).json({ error: 'CREATE_FAILED', message: error.message });
+    res.status(201).json({ message: 'Calendar event created successfully', event });
+  })
+);
 
-router.put('/:id', validateParams([rules.uuid('id')]), asyncHandler(async (req: Request, res: Response) => {
-  const { data: event, error } = await supabaseAdmin.from('family_calendar').update(req.body).eq('id', req.params.id).select().single();
-  if (error) return res.status(400).json({ error: 'UPDATE_FAILED', message: error.message });
-  res.status(200).json({ message: 'Calendar event updated successfully', event });
-}));
+router.put(
+  '/:id',
+  validateParams([rules.uuid('id')]),
+  asyncHandler(async (req: Request, res: Response) => {
+    const { data: event, error } = await supabaseAdmin
+      .from('family_calendar')
+      .update(req.body)
+      .eq('id', req.params.id)
+      .select()
+      .single();
+    if (error) return res.status(400).json({ error: 'UPDATE_FAILED', message: error.message });
+    res.status(200).json({ message: 'Calendar event updated successfully', event });
+  })
+);
 
-router.delete('/:id', validateParams([rules.uuid('id')]), asyncHandler(async (req: Request, res: Response) => {
-  const { error } = await supabaseAdmin.from('family_calendar').delete().eq('id', req.params.id);
-  if (error) return res.status(400).json({ error: 'DELETE_FAILED', message: error.message });
-  res.status(200).json({ message: 'Calendar event deleted successfully' });
-}));
+router.delete(
+  '/:id',
+  validateParams([rules.uuid('id')]),
+  asyncHandler(async (req: Request, res: Response) => {
+    const { error } = await supabaseAdmin.from('family_calendar').delete().eq('id', req.params.id);
+    if (error) return res.status(400).json({ error: 'DELETE_FAILED', message: error.message });
+    res.status(200).json({ message: 'Calendar event deleted successfully' });
+  })
+);
 
 export default router;

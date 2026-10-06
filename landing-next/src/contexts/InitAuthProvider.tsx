@@ -5,7 +5,7 @@ import { useAuthStore } from './auth-store';
 
 /**
  * InitAuthProvider
- * 
+ *
  * Hidrata el store de auth desde localStorage al montar la app.
  * Esto asegura que el token persista entre recargas de página.
  */

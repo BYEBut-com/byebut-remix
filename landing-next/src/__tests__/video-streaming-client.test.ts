@@ -48,17 +48,17 @@ describe('VideoStreamingClient', () => {
 
   it('connects successfully', async () => {
     const onProgress = vi.fn();
-    
+
     await client.connect('test-video-1', onProgress);
-    
+
     expect(client.isConnected()).toBe(true);
   });
 
   it('returns correct connection state when connected', async () => {
     const onProgress = vi.fn();
-    
+
     await client.connect('test-video-1', onProgress);
-    
+
     expect(client.getConnectionState()).toBe('OPEN');
   });
 
@@ -68,10 +68,10 @@ describe('VideoStreamingClient', () => {
 
   it('disconnects properly', async () => {
     const onProgress = vi.fn();
-    
+
     await client.connect('test-video-1', onProgress);
     expect(client.isConnected()).toBe(true);
-    
+
     client.disconnect();
     // After disconnect, state should change
     expect(client.getConnectionState()).not.toBe('OPEN');
@@ -80,86 +80,84 @@ describe('VideoStreamingClient', () => {
   it('sends message when connected', async () => {
     const onProgress = vi.fn();
     const sendSpy = vi.spyOn(MockWebSocket.prototype, 'send');
-    
+
     await client.connect('test-video-1', onProgress);
-    
+
     client.send({ action: 'start', videoId: 'test-video-1' });
-    
+
     expect(sendSpy).toHaveBeenCalled();
   });
 
   it('registers and triggers message handlers', async () => {
     const onProgress = vi.fn();
     const handler = vi.fn();
-    
+
     await client.connect('test-video-1', onProgress);
-    
+
     client.on('progress', handler);
-    
+
     expect(client['messageHandlers'].has('progress')).toBe(true);
   });
 
   it('removes message handlers', async () => {
     const onProgress = vi.fn();
-    
+
     await client.connect('test-video-1', onProgress);
-    
+
     client.on('progress', () => {});
     client.off('progress');
-    
+
     expect(client['messageHandlers'].has('progress')).toBe(false);
   });
 
   it('handles exponential backoff for reconnection', async () => {
     const onProgress = vi.fn();
-    
+
     await client.connect('test-video-1', onProgress);
-    
+
     // Verify reconnect delay increases exponentially
     expect(client['reconnectDelay']).toBe(2000);
-    
+
     // After setting reconnectAttempts
     client['reconnectAttempts'] = 1;
     const delayMultiplier = Math.pow(2, client['reconnectAttempts'] - 1);
     const expectedDelay = 2000 * delayMultiplier;
-    
+
     expect(expectedDelay).toBe(2000); // 2000 * 2^0
   });
 
   it('respects max reconnect attempts', async () => {
     const onProgress = vi.fn();
     const onError = vi.fn();
-    
+
     client['maxReconnectAttempts'] = 3;
     client['reconnectAttempts'] = 3;
-    
+
     await client.connect('test-video-1', onProgress, onError);
-    
+
     // Should not attempt further reconnects
-    expect(client['reconnectAttempts']).toBeLessThanOrEqual(
-      client['maxReconnectAttempts']
-    );
+    expect(client['reconnectAttempts']).toBeLessThanOrEqual(client['maxReconnectAttempts']);
   });
 
   it('uses protocol-appropriate URL in browser', async () => {
     const onProgress = vi.fn();
     // @ts-ignore
     const originalLocation = global.window?.location;
-    
+
     const client2 = new VideoStreamingClient('ws://localhost:8080');
-    
+
     // Just verify client initializes with correct base URL
     expect(client2['url']).toBe('ws://localhost:8080');
   });
 
   it('handles progress callback with bytes and total', async () => {
     const onProgress = vi.fn();
-    
+
     const connectPromise = client.connect('test-video-1', onProgress);
-    
+
     // Wait for connection
     await connectPromise;
-    
+
     // Simulate progress message
     const ws = (client as any).ws as MockWebSocket;
     if (ws && ws.onmessage) {
@@ -170,7 +168,7 @@ describe('VideoStreamingClient', () => {
       };
       ws.onmessage({ data: JSON.stringify(message) });
     }
-    
+
     // Verify onProgress was called
     expect(onProgress).toHaveBeenCalledWith(1024, 10240);
   });
@@ -178,9 +176,9 @@ describe('VideoStreamingClient', () => {
   it('handles completion message', async () => {
     const onProgress = vi.fn();
     const onComplete = vi.fn();
-    
+
     await client.connect('test-video-1', onProgress, undefined, onComplete);
-    
+
     // Simulate complete message
     const ws = (client as any).ws as MockWebSocket;
     if (ws && ws.onmessage) {
@@ -189,16 +187,16 @@ describe('VideoStreamingClient', () => {
       };
       ws.onmessage({ data: JSON.stringify(message) });
     }
-    
+
     expect(onComplete).toHaveBeenCalled();
   });
 
   it('handles error message', async () => {
     const onProgress = vi.fn();
     const onError = vi.fn();
-    
+
     await client.connect('test-video-1', onProgress, onError);
-    
+
     // Simulate error message
     const ws = (client as any).ws as MockWebSocket;
     if (ws && ws.onmessage) {
@@ -208,7 +206,7 @@ describe('VideoStreamingClient', () => {
       };
       ws.onmessage({ data: JSON.stringify(message) });
     }
-    
+
     expect(onError).toHaveBeenCalledWith('Stream failed');
   });
 });

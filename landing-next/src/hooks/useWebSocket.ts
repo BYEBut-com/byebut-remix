@@ -178,7 +178,10 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
         console.error('[useWebSocket] Failed to send message:', error);
       }
     } else {
-      console.warn('[useWebSocket] Cannot send message, not connected. State:', wsRef.current?.readyState);
+      console.warn(
+        '[useWebSocket] Cannot send message, not connected. State:',
+        wsRef.current?.readyState
+      );
     }
   }, []);
 
@@ -253,7 +256,9 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
        */
       ws.onmessage = (event) => {
         try {
-          const message: WebSocketMessage & { payload?: any; message?: string } = JSON.parse(event.data);
+          const message: WebSocketMessage & { payload?: any; message?: string } = JSON.parse(
+            event.data
+          );
 
           if (message.type === 'auth_ok') {
             setStatus('connected');
@@ -267,11 +272,11 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
             ws.close(1008, 'WebSocket authentication failed');
             return;
           }
-          
+
           // Dispatch to registered handlers
           const handlers = eventHandlersRef.current.get(message.type);
           if (handlers) {
-            handlers.forEach(handler => {
+            handlers.forEach((handler) => {
               try {
                 handler(message.payload ?? message.data);
               } catch (error) {
@@ -330,7 +335,15 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
       console.error('[useWebSocket] Failed to create WebSocket:', error);
       setStatus('disconnected');
     }
-  }, [url, token, accountId, autoReconnect, maxReconnectAttempts, getBackoffDelay, clearReconnectTimeout]);
+  }, [
+    url,
+    token,
+    accountId,
+    autoReconnect,
+    maxReconnectAttempts,
+    getBackoffDelay,
+    clearReconnectTimeout,
+  ]);
 
   /**
    * Handle browser tab visibility changes

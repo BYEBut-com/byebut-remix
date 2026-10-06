@@ -40,9 +40,27 @@ router.get('/config', (_req: Request, res: Response) => {
     currency: 'USD',
     tiers: [
       { minSeats: 1, maxSeats: 50, usdMonthlyPerSeat: 6.0, discountPct: 0, name: 'Starter (1-50)' },
-      { minSeats: 51, maxSeats: 250, usdMonthlyPerSeat: 4.5, discountPct: 25, name: 'Mid-Market (51-250)' },
-      { minSeats: 251, maxSeats: 1000, usdMonthlyPerSeat: 3.5, discountPct: 41, name: 'Enterprise (251-1000)' },
-      { minSeats: 1001, maxSeats: null, usdMonthlyPerSeat: 2.5, discountPct: 58, name: 'Custom Scale (>1000)' },
+      {
+        minSeats: 51,
+        maxSeats: 250,
+        usdMonthlyPerSeat: 4.5,
+        discountPct: 25,
+        name: 'Mid-Market (51-250)',
+      },
+      {
+        minSeats: 251,
+        maxSeats: 1000,
+        usdMonthlyPerSeat: 3.5,
+        discountPct: 41,
+        name: 'Enterprise (251-1000)',
+      },
+      {
+        minSeats: 1001,
+        maxSeats: null,
+        usdMonthlyPerSeat: 2.5,
+        discountPct: 58,
+        name: 'Custom Scale (>1000)',
+      },
     ],
     annualDiscount: '20%',
     trialDays: CORPORATE_PRICING.trialDays,
@@ -88,7 +106,9 @@ router.post('/checkout', optionalAuth, async (req: Request, res: Response) => {
 
     const seatCount = parseInt(seats, 10);
     if (isNaN(seatCount) || seatCount < 1) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'seats must be a positive integer' });
+      res
+        .status(400)
+        .json({ error: 'VALIDATION_ERROR', message: 'seats must be a positive integer' });
       return;
     }
 
@@ -169,13 +189,17 @@ router.get('/subscription', requireAuth, async (req: Request, res: Response) => 
   try {
     const { externalReference } = req.query;
     if (!externalReference) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'externalReference query param required' });
+      res
+        .status(400)
+        .json({ error: 'VALIDATION_ERROR', message: 'externalReference query param required' });
       return;
     }
 
     const { data, error } = await supabaseAdmin
       .from('subscriptions')
-      .select('id, status, plan_type, payment_provider, currency, amount, activated_at, current_period_ends_at, max_devices, stripe_customer_id, stripe_subscription_id')
+      .select(
+        'id, status, plan_type, payment_provider, currency, amount, activated_at, current_period_ends_at, max_devices, stripe_customer_id, stripe_subscription_id'
+      )
       .eq('external_reference', externalReference)
       .eq('payment_provider', 'stripe')
       .single();

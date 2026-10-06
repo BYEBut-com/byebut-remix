@@ -1,6 +1,6 @@
 /**
  * Advanced Monitoring Routes - OpenTelemetry & AI Anomaly Detection
- * 
+ *
  * Endpoints:
  * - GET /api/monitoring/dashboards - Get all dashboards
  * - GET /api/monitoring/dashboards/:id - Get specific dashboard
@@ -341,7 +341,7 @@ router.post('/anomaly/detect', (req, res) => {
 router.get('/metrics/:name/history', (req, res) => {
   try {
     const { name } = req.params;
-    
+
     // This would need to be exposed from the anomaly detector
     // For now, return a placeholder
     res.json({

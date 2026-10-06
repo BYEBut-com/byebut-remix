@@ -8,7 +8,15 @@ import { Shield, Lock, CheckCircle, Award } from 'lucide-react';
 import { GRADIENTS, SPACING } from '@/lib/design-constants';
 
 interface TrustBuilderProps {
-  segment?: 'families' | 'schools' | 'enterprise' | 'healthcare' | 'government' | 'casino' | 'retail' | 'office';
+  segment?:
+    | 'families'
+    | 'schools'
+    | 'enterprise'
+    | 'healthcare'
+    | 'government'
+    | 'casino'
+    | 'retail'
+    | 'office';
 }
 
 export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
@@ -230,12 +238,8 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
     <section className={`${SPACING.section} bg-gradient-to-r ${gradient.light}`}>
       <div className={SPACING.container}>
         <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
-            {data.title}
-          </h2>
-          <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            {data.subtitle}
-          </p>
+          <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">{data.title}</h2>
+          <p className="text-xl text-slate-600 max-w-2xl mx-auto">{data.subtitle}</p>
         </div>
 
         {/* Trust Items Grid */}
@@ -246,19 +250,13 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
               className="bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow border border-gray-100"
             >
               {/* Icon */}
-              <div className="text-slate-700 mb-4">
-                {item.icon}
-              </div>
+              <div className="text-slate-700 mb-4">{item.icon}</div>
 
               {/* Label */}
-              <h3 className="font-semibold text-slate-900 mb-2">
-                {item.label}
-              </h3>
+              <h3 className="font-semibold text-slate-900 mb-2">{item.label}</h3>
 
               {/* Description */}
-              <p className="text-sm text-slate-600 leading-relaxed">
-                {item.description}
-              </p>
+              <p className="text-sm text-slate-600 leading-relaxed">{item.description}</p>
             </div>
           ))}
         </div>
@@ -266,7 +264,8 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
         {/* Footer Trust Message */}
         <div className="mt-12 pt-8 border-t border-gray-200 text-center">
           <p className="text-slate-600 mb-4">
-            Mostramos el estado de conexión y distinguimos las estimaciones de los datos registrados.
+            Mostramos el estado de conexión y distinguimos las estimaciones de los datos
+            registrados.
           </p>
         </div>
       </div>

@@ -26,7 +26,7 @@ export function getCachedPreferences(): Preferences | null {
     if (!cached) return null;
 
     const data = JSON.parse(cached);
-    
+
     // Check version
     if (data.version !== CACHE_VERSION) {
       clearPreferencesCache();
@@ -37,7 +37,7 @@ export function getCachedPreferences(): Preferences | null {
     const cachedDate = new Date(data.timestamp);
     const expiryDate = new Date();
     expiryDate.setDate(expiryDate.getDate() - CACHE_EXPIRY_DAYS);
-    
+
     if (cachedDate < expiryDate) {
       clearPreferencesCache();
       return null;
@@ -59,19 +59,19 @@ export function savePreferences(preferences: Partial<Preferences>): void {
       theme: 'light',
       segment: 'family',
       lastVisited: new Date().toISOString(),
-      demoFeaturesViewed: []
+      demoFeaturesViewed: [],
     };
 
     const updated = {
       ...current,
       ...preferences,
-      lastVisited: new Date().toISOString()
+      lastVisited: new Date().toISOString(),
     };
 
     const cacheData = {
       version: CACHE_VERSION,
       timestamp: new Date().toISOString(),
-      preferences: updated
+      preferences: updated,
     };
 
     localStorage.setItem(CACHE_KEY, JSON.stringify(cacheData));
@@ -123,7 +123,7 @@ export function getCacheStats() {
   try {
     const data = JSON.parse(cached);
     const preferences = data.preferences;
-    
+
     return {
       version: data.version,
       cachedAt: data.timestamp,
@@ -133,7 +133,7 @@ export function getCacheStats() {
       featuresViewed: preferences.demoFeaturesViewed?.length || 0,
       language: preferences.language,
       theme: preferences.theme,
-      segment: preferences.segment
+      segment: preferences.segment,
     };
   } catch {
     return null;
@@ -146,5 +146,5 @@ export default {
   trackDemoFeatureView,
   getMostViewedFeatures,
   clearPreferencesCache,
-  getCacheStats
+  getCacheStats,
 };

@@ -41,19 +41,20 @@ router.get('/:organizationId/productivity', async (req: Request, res: Response) 
 
     const member = await requireOrganizationMembership(userId, orgId);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
       return;
     }
 
-    const metrics = await calculateProductivityMetrics(
-      orgId,
-      period || 'week'
-    );
+    const metrics = await calculateProductivityMetrics(orgId, period || 'week');
 
     res.status(200).json({ metrics });
   } catch (error) {
     console.error('[DashboardAnalytics] Productivity metrics error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to get productivity metrics' });
+    res
+      .status(500)
+      .json({ error: 'INTERNAL_ERROR', message: 'Failed to get productivity metrics' });
   }
 });
 
@@ -75,21 +76,21 @@ router.get('/:organizationId/burnout', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(currentUser, orgId);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
       return;
     }
 
     // Only admins can view other users' burnout metrics
     if (userId && member.role !== 'admin' && member.role !== 'owner' && userId !== currentUser) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only admins can view other users burnout metrics' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only admins can view other users burnout metrics' });
       return;
     }
 
-    const metrics = await calculateBurnoutMetrics(
-      orgId,
-      userId,
-      period || 'week'
-    );
+    const metrics = await calculateBurnoutMetrics(orgId, userId, period || 'week');
 
     res.status(200).json({ metrics });
   } catch (error) {
@@ -116,14 +117,13 @@ router.get('/:organizationId/esg', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(userId, orgId);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
       return;
     }
 
-    const metrics = await calculateESGMetrics(
-      orgId,
-      period || 'month'
-    );
+    const metrics = await calculateESGMetrics(orgId, period || 'month');
 
     res.status(200).json({ metrics });
   } catch (error) {
@@ -149,7 +149,9 @@ router.get('/:organizationId/realtime', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(userId, orgId);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
       return;
     }
 
@@ -179,7 +181,9 @@ router.get('/:organizationId/summary', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(userId, orgId);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
       return;
     }
 

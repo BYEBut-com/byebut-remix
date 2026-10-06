@@ -23,7 +23,7 @@ export default function ChildDevicesSection({
   onPauseChildDevice,
   onResumeChildDevice,
   onForceReactivation,
-  onShowLinkModal
+  onShowLinkModal,
 }: ChildDevicesSectionProps) {
   const [showInstallWizard, setShowInstallWizard] = useState(false);
   const [lastCommands, setLastCommands] = useState<CommandsMap>({});
@@ -119,7 +119,8 @@ export default function ChildDevicesSection({
             </div>
             <h3 className="text-lg font-black text-white mb-2">Protegé el primer dispositivo</h3>
             <p className="text-sm text-slate-400 max-w-sm mx-auto leading-relaxed">
-              Instalá el agente ByeBut en el dispositivo de tu hijo para activar el control parental en tiempo real.
+              Instalá el agente ByeBut en el dispositivo de tu hijo para activar el control parental
+              en tiempo real.
             </p>
           </div>
 
@@ -138,14 +139,21 @@ export default function ChildDevicesSection({
                 </div>
                 <div>
                   <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-xs font-black text-teal-100 uppercase tracking-wider">Recomendado</span>
-                    <span className="px-1.5 py-0.5 bg-white/20 rounded-full text-[10px] font-bold text-white">Rust Agent</span>
+                    <span className="text-xs font-black text-teal-100 uppercase tracking-wider">
+                      Recomendado
+                    </span>
+                    <span className="px-1.5 py-0.5 bg-white/20 rounded-full text-[10px] font-bold text-white">
+                      Rust Agent
+                    </span>
                   </div>
-                  <p className="font-black text-white text-base leading-tight">Instalar en 1 clic</p>
+                  <p className="font-black text-white text-base leading-tight">
+                    Instalar en 1 clic
+                  </p>
                 </div>
               </div>
               <p className="text-sm text-teal-100/80 leading-relaxed">
-                Descargá e instalá el agente nativo. Enforcement real vía Windows Firewall — sin configuración manual.
+                Descargá e instalá el agente nativo. Enforcement real vía Windows Firewall — sin
+                configuración manual.
               </p>
               <div className="flex items-center gap-2 text-white font-bold text-sm">
                 Empezar instalación
@@ -165,7 +173,8 @@ export default function ChildDevicesSection({
                 <p className="font-black text-white text-base leading-tight">Ya tengo el agente</p>
               </div>
               <p className="text-sm text-slate-400 leading-relaxed">
-                Si ya instalaste el agente, ingresá el código de 6 dígitos que aparece en su pantalla.
+                Si ya instalaste el agente, ingresá el código de 6 dígitos que aparece en su
+                pantalla.
               </p>
               <div className="flex items-center gap-2 text-slate-400 group-hover:text-teal-400 font-bold text-sm transition-colors">
                 Vincular por código
@@ -176,9 +185,15 @@ export default function ChildDevicesSection({
 
           {/* Trust micro-copy */}
           <div className="relative z-10 flex items-center justify-center gap-6 mt-6 text-xs text-slate-600">
-            <span className="flex items-center gap-1.5"><Shield className="w-3 h-3 text-teal-700" /> Instalación segura</span>
-            <span className="flex items-center gap-1.5"><Zap className="w-3 h-3 text-teal-700" /> Menos de 2 minutos</span>
-            <span className="flex items-center gap-1.5"><Wifi className="w-3 h-3 text-teal-700" /> Conexión cifrada</span>
+            <span className="flex items-center gap-1.5">
+              <Shield className="w-3 h-3 text-teal-700" /> Instalación segura
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Zap className="w-3 h-3 text-teal-700" /> Menos de 2 minutos
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Wifi className="w-3 h-3 text-teal-700" /> Conexión cifrada
+            </span>
           </div>
         </div>
       ) : (

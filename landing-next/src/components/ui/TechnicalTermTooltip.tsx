@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useState, useRef, useEffect } from 'react';
 import { Info, X } from 'lucide-react';
@@ -13,17 +13,17 @@ interface TechnicalTermTooltipProps {
 
 /**
  * TechnicalTermTooltip - Componente para explicar términos técnicos
- * 
+ *
  * Propósito: Proporcionar contexto sobre términos técnicos (Rust Sidecar, ESG, etc.)
  * sin saturar el contenido principal con detalles secundarios.
- * 
+ *
  * UX: Hover tooltip rápido + modal completo para explicaciones detalladas
  */
-export function TechnicalTermTooltip({ 
-  term, 
-  definition, 
+export function TechnicalTermTooltip({
+  term,
+  definition,
   context,
-  variant = 'inline' 
+  variant = 'inline',
 }: TechnicalTermTooltipProps) {
   const [isTooltipVisible, setIsTooltipVisible] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -49,14 +49,14 @@ export function TechnicalTermTooltip({
     const tooltip = tooltipRef.current;
     const trigger = triggerRef.current;
     const triggerRect = trigger.getBoundingClientRect();
-    
+
     tooltip.style.top = `${triggerRect.bottom + 8}px`;
     tooltip.style.left = `${triggerRect.left}px`;
   }, [isTooltipVisible]);
 
   if (variant === 'card') {
     return (
-      <div 
+      <div
         className="group relative inline-flex items-center gap-2 cursor-help"
         onMouseEnter={() => setIsTooltipVisible(true)}
         onMouseLeave={() => setIsTooltipVisible(false)}
@@ -65,29 +65,27 @@ export function TechnicalTermTooltip({
       >
         <span className="text-[#10B981] font-medium">{term}</span>
         <Info className="w-4 h-4 text-white/40 group-hover:text-[#10B981] transition-colors" />
-        
+
         {isTooltipVisible && (
           <div
             ref={tooltipRef}
             className="fixed z-50 bg-[#161B22] border border-white/10 rounded-lg p-4 shadow-2xl max-w-xs animate-fade-in"
-            style={{ 
+            style={{
               backgroundColor: '#161B22',
-              borderColor: `${COLORS.white}1a`
+              borderColor: `${COLORS.white}1a`,
             }}
           >
             <p className="text-sm text-white/80 leading-relaxed">{definition}</p>
-            {context && (
-              <p className="text-xs text-white/50 mt-2 italic">{context}</p>
-            )}
+            {context && <p className="text-xs text-white/50 mt-2 italic">{context}</p>}
           </div>
         )}
 
         {isModalOpen && (
-          <div 
+          <div
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
             onClick={() => setIsModalOpen(false)}
           >
-            <div 
+            <div
               className="bg-[#161B22] border border-white/10 rounded-2xl p-6 sm:p-8 max-w-lg w-full shadow-2xl animate-scaleIn"
               onClick={(e) => e.stopPropagation()}
               style={{ backgroundColor: '#161B22' }}
@@ -118,7 +116,7 @@ export function TechnicalTermTooltip({
 
   // Inline variant
   return (
-    <div 
+    <div
       className="inline-flex items-center gap-1 cursor-help border-b border-dashed border-white/30 hover:border-[#10B981] transition-colors"
       onMouseEnter={() => setIsTooltipVisible(true)}
       onMouseLeave={() => setIsTooltipVisible(false)}
@@ -127,14 +125,14 @@ export function TechnicalTermTooltip({
     >
       {term}
       <Info className="w-3 h-3 text-white/30 hover:text-[#10B981] transition-colors" />
-      
+
       {isTooltipVisible && (
         <div
           ref={tooltipRef}
           className="fixed z-50 bg-[#161B22] border border-white/10 rounded-lg p-3 shadow-xl max-w-xs animate-fade-in"
-          style={{ 
+          style={{
             backgroundColor: '#161B22',
-            borderColor: `${COLORS.white}1a`
+            borderColor: `${COLORS.white}1a`,
           }}
         >
           <p className="text-xs text-white/80 leading-relaxed">{definition}</p>
@@ -142,11 +140,11 @@ export function TechnicalTermTooltip({
       )}
 
       {isModalOpen && (
-        <div 
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
           onClick={() => setIsModalOpen(false)}
         >
-          <div 
+          <div
             className="bg-[#161B22] border border-white/10 rounded-2xl p-6 sm:p-8 max-w-lg w-full shadow-2xl animate-scaleIn"
             onClick={(e) => e.stopPropagation()}
             style={{ backgroundColor: '#161B22' }}

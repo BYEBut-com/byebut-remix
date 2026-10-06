@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata } from 'next';
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://byebut.com";
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://byebut.com';
 
 /**
  * Metadata centralizado para el landing de ByeBut.
@@ -12,94 +12,94 @@ export const siteMetadata: Metadata = {
 
   // ── Básico ──────────────────────────────────────────────────────────────
   title: {
-    default: "ByeBut - Transformación de hábitos digitales + sustentabilidad",
-    template: "%s | ByeBut",
+    default: 'ByeBut - Transformación de hábitos digitales + sustentabilidad',
+    template: '%s | ByeBut',
   },
   description:
-    "Plataforma de transformación de hábitos digitales y sustentabilidad ambiental. Gamificación + enforcement técnico para familias, escuelas y empresas. Reduce tu tiempo de pantalla y tu impacto ambiental.",
+    'Plataforma de transformación de hábitos digitales y sustentabilidad ambiental. Gamificación + enforcement técnico para familias, escuelas y empresas. Reduce tu tiempo de pantalla y tu impacto ambiental.',
   keywords: [
-    "transformación de hábitos digitales",
-    "sustentabilidad digital",
-    "bienestar digital",
-    "control parental inteligente",
-    "tiempo de pantalla",
-    "gamificación",
-    "huella digital",
-    "impacto ambiental",
-    "familias",
-    "escuelas",
-    "empresas",
-    "local-first",
-    "privacidad digital",
-    "ia on-device",
-    "seguridad infantil",
-    "encriptación E2E",
-    "blog control parental",
-    "bienestar digital familiar",
-    "inteligencia artificial parental",
+    'transformación de hábitos digitales',
+    'sustentabilidad digital',
+    'bienestar digital',
+    'control parental inteligente',
+    'tiempo de pantalla',
+    'gamificación',
+    'huella digital',
+    'impacto ambiental',
+    'familias',
+    'escuelas',
+    'empresas',
+    'local-first',
+    'privacidad digital',
+    'ia on-device',
+    'seguridad infantil',
+    'encriptación E2E',
+    'blog control parental',
+    'bienestar digital familiar',
+    'inteligencia artificial parental',
   ],
-  authors: [{ name: "ByeBut Remix", url: BASE_URL }],
-  creator: "ByeBut Remix",
-  publisher: "ByeBut Remix",
+  authors: [{ name: 'ByeBut Remix', url: BASE_URL }],
+  creator: 'ByeBut Remix',
+  publisher: 'ByeBut Remix',
   robots: {
     index: true,
     follow: true,
     googleBot: {
       index: true,
       follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
     },
   },
   alternates: {
     canonical: BASE_URL,
     languages: {
-      "es-UY": BASE_URL,
-      "es-AR": BASE_URL,
-      "es-CO": BASE_URL,
+      'es-UY': BASE_URL,
+      'es-AR': BASE_URL,
+      'es-CO': BASE_URL,
     },
   },
 
   // ── Open Graph ───────────────────────────────────────────────────────────
   openGraph: {
-    type: "website",
+    type: 'website',
     url: BASE_URL,
-    siteName: "ByeBut",
-    locale: "es_UY",
-    title: "ByeBut - Transformación de hábitos digitales + sustentabilidad ambiental",
+    siteName: 'ByeBut',
+    locale: 'es_UY',
+    title: 'ByeBut - Transformación de hábitos digitales + sustentabilidad ambiental',
     description:
-      "Plataforma de transformación de hábitos digitales y sustentabilidad ambiental. Gamificación + enforcement técnico para reducir tiempo de pantalla e impacto ambiental.",
+      'Plataforma de transformación de hábitos digitales y sustentabilidad ambiental. Gamificación + enforcement técnico para reducir tiempo de pantalla e impacto ambiental.',
     images: [
       {
-        url: "/og-image.svg",
+        url: '/og-image.svg',
         width: 1200,
         height: 630,
-        alt: "ByeBut — Transformación de hábitos digitales y sustentabilidad ambiental",
+        alt: 'ByeBut — Transformación de hábitos digitales y sustentabilidad ambiental',
       },
     ],
   },
 
   // ── Twitter / X ──────────────────────────────────────────────────────────
   twitter: {
-    card: "summary_large_image",
-    site: "@byebut",
-    creator: "@byebut",
-    title: "ByeBut - Transformación de hábitos digitales + sustentabilidad",
+    card: 'summary_large_image',
+    site: '@byebut',
+    creator: '@byebut',
+    title: 'ByeBut - Transformación de hábitos digitales + sustentabilidad',
     description:
-      "Reduce tu tiempo de pantalla y tu impacto ambiental con gamificación y enforcement técnico.",
-    images: ["/og-image.svg"],
+      'Reduce tu tiempo de pantalla y tu impacto ambiental con gamificación y enforcement técnico.',
+    images: ['/og-image.svg'],
   },
 
   // ── Íconos ───────────────────────────────────────────────────────────────
   icons: {
-    icon: "/byebut-icon-official.png",
-    apple: "/byebut-icon-official.png",
-    shortcut: "/byebut-icon-official.png",
+    icon: '/byebut-icon-official.png',
+    apple: '/byebut-icon-official.png',
+    shortcut: '/byebut-icon-official.png',
   },
 
   // ── Manifest (PWA) ───────────────────────────────────────────────────────
-  manifest: "/manifest.json",
+  manifest: '/manifest.json',
 
   // ── Verificación (agregar cuando esté disponible) ────────────────────────
   // verification: {
@@ -121,7 +121,7 @@ export const siteMetadata: Metadata = {
 export function buildPageMetadata({
   title,
   description,
-  path = "",
+  path = '',
 }: {
   title: string;
   description?: string;

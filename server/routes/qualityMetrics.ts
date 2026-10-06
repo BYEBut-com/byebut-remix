@@ -14,7 +14,11 @@ import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { validateParams, rules } from '../middleware/validation.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
-import { calculateQualityScore, getQualityTrends, QualityScore } from '../services/qualityMetricsService.js';
+import {
+  calculateQualityScore,
+  getQualityTrends,
+  QualityScore,
+} from '../services/qualityMetricsService.js';
 import { requireChildDeviceOwnership } from '../services/accessControl.js';
 
 const router = express.Router();
@@ -35,7 +39,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const deviceId = req.params.deviceId as string;
     const user = req.user as any;
-    
+
     // Default to last 7 days
     const endDate = new Date();
     const startDate = new Date();
@@ -51,12 +55,8 @@ router.get(
 
     try {
       const childDevice = await requireChildDeviceOwnership(user.id, deviceId);
-      
-      const qualityScore = await calculateQualityScore(
-        childDevice.id,
-        startDate,
-        endDate
-      );
+
+      const qualityScore = await calculateQualityScore(childDevice.id, startDate, endDate);
 
       res.status(200).json({
         device_id: deviceId,
@@ -67,9 +67,9 @@ router.get(
         quality_score: qualityScore,
       });
     } catch (error) {
-      res.status(500).json({ 
-        error: 'INTERNAL_ERROR', 
-        message: 'Failed to calculate quality score' 
+      res.status(500).json({
+        error: 'INTERNAL_ERROR',
+        message: 'Failed to calculate quality score',
       });
     }
   })
@@ -91,7 +91,7 @@ router.get(
 
     try {
       const childDevice = await requireChildDeviceOwnership(user.id, deviceId);
-      
+
       const trends = await getQualityTrends(childDevice.id, days);
 
       res.status(200).json({
@@ -100,9 +100,9 @@ router.get(
         trends,
       });
     } catch (error) {
-      res.status(500).json({ 
-        error: 'INTERNAL_ERROR', 
-        message: 'Failed to get quality trends' 
+      res.status(500).json({
+        error: 'INTERNAL_ERROR',
+        message: 'Failed to get quality trends',
       });
     }
   })
@@ -126,7 +126,7 @@ router.get(
 
     try {
       const childDevice = await requireChildDeviceOwnership(user.id, deviceId);
-      
+
       // Fetch detailed session data
       const { data: sessions, error } = await supabaseAdmin
         .from('screen_time_sessions')
@@ -147,20 +147,29 @@ router.get(
         neutral: { minutes: 0, sessions: 0 },
       };
 
-      const appBreakdown: Record<string, { minutes: number; sessions: number; category: string }> = {};
+      const appBreakdown: Record<string, { minutes: number; sessions: number; category: string }> =
+        {};
 
       for (const session of sessions || []) {
         const appName = session.app_name || 'unknown';
         const duration = session.duration_minutes || 0;
-        
+
         // Import categorizeApp function from qualityMetricsService
         // For now, use simple categorization
         let category = 'neutral';
         const lowerAppName = appName.toLowerCase();
-        
-        if (['vscode', 'intellij', 'word', 'excel', 'docs', 'notion'].some(k => lowerAppName.includes(k))) {
+
+        if (
+          ['vscode', 'intellij', 'word', 'excel', 'docs', 'notion'].some((k) =>
+            lowerAppName.includes(k)
+          )
+        ) {
           category = 'productive';
-        } else if (['instagram', 'facebook', 'twitter', 'tiktok', 'youtube', 'netflix'].some(k => lowerAppName.includes(k))) {
+        } else if (
+          ['instagram', 'facebook', 'twitter', 'tiktok', 'youtube', 'netflix'].some((k) =>
+            lowerAppName.includes(k)
+          )
+        ) {
           category = 'non_productive';
         }
 
@@ -187,9 +196,9 @@ router.get(
         app_breakdown: appBreakdown,
       });
     } catch (error) {
-      res.status(500).json({ 
-        error: 'INTERNAL_ERROR', 
-        message: 'Failed to get quality breakdown' 
+      res.status(500).json({
+        error: 'INTERNAL_ERROR',
+        message: 'Failed to get quality breakdown',
       });
     }
   })

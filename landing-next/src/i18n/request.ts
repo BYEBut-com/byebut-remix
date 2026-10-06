@@ -16,7 +16,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
 
   // Load messages synchronously to avoid HTTP access issues
   const messages = (await import(`../i18n/messages.json`)).default;
-  
+
   return {
     locale,
     messages: messages[locale as Locale] || messages[defaultLocale],

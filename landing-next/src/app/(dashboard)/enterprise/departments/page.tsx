@@ -152,22 +152,13 @@ export default function EnterpriseDepartmentsPage() {
               </div>
               <div className="flex items-center justify-between pt-2">
                 <div className="text-sm text-muted-foreground">
-                  Compliance:{' '}
-                  <span className="font-medium text-emerald-600">94%</span>
+                  Compliance: <span className="font-medium text-emerald-600">94%</span>
                 </div>
                 <div className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Configure ${dept.name}`}
-                  >
+                  <Button variant="ghost" size="sm" aria-label={`Configure ${dept.name}`}>
                     <Settings className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`More options for ${dept.name}`}
-                  >
+                  <Button variant="ghost" size="sm" aria-label={`More options for ${dept.name}`}>
                     <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>

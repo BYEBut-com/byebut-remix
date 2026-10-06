@@ -25,7 +25,7 @@ router.get('/capabilities', async (req: Request, res: Response) => {
     const result = await rustBridge.proxyAgentRequest(
       'GET',
       '/api/agent/capabilities',
-      (req as AuthenticatedRequest).jwt!,
+      (req as AuthenticatedRequest).jwt!
     );
     return res.json(result);
   } catch {
@@ -38,7 +38,7 @@ router.get('/control-plane', async (req: Request, res: Response) => {
     const result = await rustBridge.proxyAgentRequest(
       'GET',
       '/api/agent/control-plane',
-      (req as AuthenticatedRequest).jwt!,
+      (req as AuthenticatedRequest).jwt!
     );
     return res.json(result);
   } catch {
@@ -52,7 +52,7 @@ router.post('/shell/execute', async (req: Request, res: Response) => {
       'POST',
       '/api/agent/shell/execute',
       (req as AuthenticatedRequest).jwt!,
-      req.body,
+      req.body
     );
     return res.json(result);
   } catch {
@@ -66,7 +66,7 @@ router.post('/file/read', async (req: Request, res: Response) => {
       'POST',
       '/api/agent/file/read',
       (req as AuthenticatedRequest).jwt!,
-      req.body,
+      req.body
     );
     return res.json(result);
   } catch {
@@ -80,7 +80,7 @@ router.post('/file/write', async (req: Request, res: Response) => {
       'POST',
       '/api/agent/file/write',
       (req as AuthenticatedRequest).jwt!,
-      req.body,
+      req.body
     );
     return res.json(result);
   } catch {
@@ -102,7 +102,6 @@ function safePath(relativePath: string): string | null {
   if (!resolved.startsWith(WORKSPACE_ROOT)) return null;
   return resolved;
 }
-
 
 router.post('/command', async (req: Request, res: Response) => {
   try {
@@ -181,8 +180,13 @@ router.post('/chat', async (req: Request, res: Response) => {
       });
     }
 
-    const validTier = (tier === 'enterprise' || tier === 'internal') ? tier : 'consumer';
-    const response = await rustBridge.sendAgentChat(message.trim(), validTier, session_id, audio_seconds);
+    const validTier = tier === 'enterprise' || tier === 'internal' ? tier : 'consumer';
+    const response = await rustBridge.sendAgentChat(
+      message.trim(),
+      validTier,
+      session_id,
+      audio_seconds
+    );
 
     return res.status(200).json(response);
   } catch (error: any) {
@@ -330,7 +334,10 @@ router.post('/apply-fix', async (req: Request, res: Response) => {
         });
       }
     } catch (sentryErr: any) {
-      console.warn('[Agent:apply-fix] Sentry check failed, failing closed for safety:', sentryErr?.message);
+      console.warn(
+        '[Agent:apply-fix] Sentry check failed, failing closed for safety:',
+        sentryErr?.message
+      );
       return res.status(503).json({
         error: 'Security Guard Unreachable',
         message: 'Cannot verify write permission: Security Sentry is offline or rejecting writes.',
@@ -431,14 +438,28 @@ router.post('/sentry/kill-switch', async (req: Request, res: Response) => {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const SOURCE_EXTENSIONS = new Set([
-  '.ts', '.tsx', '.js', '.jsx', '.rs', '.py', '.html', '.css', '.json',
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.rs',
+  '.py',
+  '.html',
+  '.css',
+  '.json',
 ]);
 
 function extToLanguage(filePath: string): string | undefined {
   const ext = path.extname(filePath).toLowerCase();
   const map: Record<string, string> = {
-    '.ts': 'typescript', '.tsx': 'tsx', '.js': 'javascript', '.jsx': 'jsx',
-    '.rs': 'rust', '.py': 'python', '.html': 'html', '.css': 'css',
+    '.ts': 'typescript',
+    '.tsx': 'tsx',
+    '.js': 'javascript',
+    '.jsx': 'jsx',
+    '.rs': 'rust',
+    '.py': 'python',
+    '.html': 'html',
+    '.css': 'css',
   };
   return map[ext];
 }
@@ -455,9 +476,14 @@ async function walkSourceFiles(
 
   for (const entry of entries) {
     // Skip hidden dirs, node_modules, .next, target, __pycache__
-    if (entry.name.startsWith('.') || entry.name === 'node_modules' ||
-        entry.name === '.next' || entry.name === 'target' ||
-        entry.name === '__pycache__' || entry.name === 'dist') {
+    if (
+      entry.name.startsWith('.') ||
+      entry.name === 'node_modules' ||
+      entry.name === '.next' ||
+      entry.name === 'target' ||
+      entry.name === '__pycache__' ||
+      entry.name === 'dist'
+    ) {
       continue;
     }
 

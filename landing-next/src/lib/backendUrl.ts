@@ -12,7 +12,5 @@ export function getBackendBaseUrl(): string {
     return configuredUrl.replace(/\/$/, '');
   }
 
-  return process.env.NODE_ENV === 'production'
-    ? DEFAULT_PRODUCTION_BACKEND_URL
-    : LOCAL_BACKEND_URL;
+  return process.env.NODE_ENV === 'production' ? DEFAULT_PRODUCTION_BACKEND_URL : LOCAL_BACKEND_URL;
 }

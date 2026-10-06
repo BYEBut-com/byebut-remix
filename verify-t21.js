@@ -4,7 +4,7 @@ const supabaseUrl = 'https://bcnlkieshcjseyyqnrwx.supabase.co';
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 const supabase = createClient(supabaseUrl, supabaseKey, {
-  auth: { persistSession: false }
+  auth: { persistSession: false },
 });
 
 console.log('🔍 VERIFICANDO T21: Migraciones Críticas...\n');
@@ -19,7 +19,7 @@ async function verify() {
     .from('devices_unified')
     .select('id')
     .limit(1);
-  
+
   if (!err1) {
     console.log('✅ PASS: devices_unified table exists\n');
     passed++;
@@ -34,7 +34,7 @@ async function verify() {
     .from('verification_codes')
     .select('id')
     .limit(1);
-  
+
   if (!err2) {
     console.log('✅ PASS: verification_codes table exists\n');
     passed++;
@@ -44,11 +44,8 @@ async function verify() {
 
   // Test 3: Verificar audit_log existe
   console.log('Test 3: Verificar tabla audit_log...');
-  const { data: table3, error: err3 } = await supabase
-    .from('audit_log')
-    .select('id')
-    .limit(1);
-  
+  const { data: table3, error: err3 } = await supabase.from('audit_log').select('id').limit(1);
+
   if (!err3) {
     console.log('✅ PASS: audit_log table exists\n');
     passed++;

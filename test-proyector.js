@@ -3,11 +3,11 @@
  * This validates that the functions work correctly without needing vitest
  */
 
-const { 
+const {
   proyectarCostosDeInfraestructura,
   leerCostosBase,
   proyectarEscenariosTemporal,
-  proyectarEscenariosEscalado
+  proyectarEscenariosEscalado,
 } = require('./dist/src/components/ProyectorDeCostosInfra.js');
 
 // Mock config
@@ -26,15 +26,15 @@ const mockConfig = {
   parámetrosDECOCOMO: { a: 2.94, b: 1.08 },
   rangoDeWACC: {
     latAm: { bajo: 0.35, medio: 0.45, alto: 0.55 },
-    us: { bajo: 0.15, medio: 0.20, alto: 0.25 },
+    us: { bajo: 0.15, medio: 0.2, alto: 0.25 },
     eu: { bajo: 0.12, medio: 0.17, alto: 0.22 },
   },
-  tasasDEObsolescencia: { bajo: 0.10, medio: 0.20, alto: 0.30 },
+  tasasDEObsolescencia: { bajo: 0.1, medio: 0.2, alto: 0.3 },
   horasDEPersonMes: 152,
   datosDelMercado: {
     líneasLatAmSeed: { bajo: 1000000, medio: 2500000, alto: 5000000 },
     múltiplosDeSaaS: { bajo: 1, medio: 5, alto: 15 },
-    descuentoLatAm: { bajo: 0.20, medio: 0.30, alto: 0.40 },
+    descuentoLatAm: { bajo: 0.2, medio: 0.3, alto: 0.4 },
   },
 };
 
@@ -50,8 +50,10 @@ console.log('✓ APIs:', costos.apis === 200);
 console.log('\n=== Test 2: proyectarEscenariosTemporal ===');
 const escenariosTempo = proyectarEscenariosTemporal(1000, mockConfig);
 console.log('Escenarios temporales:');
-escenariosTempo.forEach(e => {
-  console.log(`  ${e.período}: $${e.costoTotal.toFixed(2)} total, $${e.costoPorMes.toFixed(2)}/mes`);
+escenariosTempo.forEach((e) => {
+  console.log(
+    `  ${e.período}: $${e.costoTotal.toFixed(2)} total, $${e.costoPorMes.toFixed(2)}/mes`
+  );
 });
 console.log('✓ 1 año <= 2 años:', escenariosTempo[0].costoTotal <= escenariosTempo[1].costoTotal);
 console.log('✓ 2 años <= 5 años:', escenariosTempo[1].costoTotal <= escenariosTempo[2].costoTotal);
@@ -59,13 +61,19 @@ console.log('✓ 2 años <= 5 años:', escenariosTempo[1].costoTotal <= escenari
 console.log('\n=== Test 3: proyectarEscenariosEscalado ===');
 const escenariosEscalado = proyectarEscenariosEscalado(1000);
 console.log('Escenarios de escalado:');
-escenariosEscalado.forEach(e => {
+escenariosEscalado.forEach((e) => {
   console.log(`  ${e.factor}: $${e.costoMensual.toFixed(2)}/mes, $${e.costoAnual.toFixed(2)}/año`);
 });
-console.log('✓ 10x < 100x:', escenariosEscalado[0].costoMensual < escenariosEscalado[1].costoMensual);
-console.log('✓ 100x < 1000x:', escenariosEscalado[1].costoMensual < escenariosEscalado[2].costoMensual);
+console.log(
+  '✓ 10x < 100x:',
+  escenariosEscalado[0].costoMensual < escenariosEscalado[1].costoMensual
+);
+console.log(
+  '✓ 100x < 1000x:',
+  escenariosEscalado[1].costoMensual < escenariosEscalado[2].costoMensual
+);
 console.log('✓ Costo anual = costo mensual × 12:');
-escenariosEscalado.forEach(e => {
+escenariosEscalado.forEach((e) => {
   console.log(`  ${e.factor}: ${e.costoAnual === e.costoMensual * 12}`);
 });
 

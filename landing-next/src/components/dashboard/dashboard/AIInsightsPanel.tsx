@@ -40,19 +40,23 @@ export default function AIInsightsPanel({ contextType }: AIInsightsPanelProps) {
     }
   };
 
-  const exampleQueries = contextType?.startsWith('Enterprise') ? [
-    '¿Cómo mejorar la productividad en reuniones?',
-    '¿Qué estrategias usar para trabajo remoto?',
-    '¿Cómo manejar distracciones digitales en call centers?',
-  ] : contextType === 'School' ? [
-    '¿Cómo evitar distracciones en el aula?',
-    '¿Qué políticas de tecnología implementar?',
-    '¿Cómo involucrar a los padres en la gestión tecnológica?',
-  ] : [
-    '¿Cómo reducir tiempo de pantallas en niños?',
-    '¿Qué hábitos de sueño fomentar?',
-    '¿Cómo hablar con adolescentes sobre tecnología?',
-  ];
+  const exampleQueries = contextType?.startsWith('Enterprise')
+    ? [
+        '¿Cómo mejorar la productividad en reuniones?',
+        '¿Qué estrategias usar para trabajo remoto?',
+        '¿Cómo manejar distracciones digitales en call centers?',
+      ]
+    : contextType === 'School'
+      ? [
+          '¿Cómo evitar distracciones en el aula?',
+          '¿Qué políticas de tecnología implementar?',
+          '¿Cómo involucrar a los padres en la gestión tecnológica?',
+        ]
+      : [
+          '¿Cómo reducir tiempo de pantallas en niños?',
+          '¿Qué hábitos de sueño fomentar?',
+          '¿Cómo hablar con adolescentes sobre tecnología?',
+        ];
 
   return (
     <div className="bg-white rounded-xl shadow-lg p-6">
@@ -81,11 +85,7 @@ export default function AIInsightsPanel({ contextType }: AIInsightsPanelProps) {
             disabled={loading || !query.trim()}
             className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            {loading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              <Send className="w-5 h-5" />
-            )}
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
             <span className="hidden sm:inline">Consultar</span>
           </button>
         </div>
@@ -129,10 +129,7 @@ export default function AIInsightsPanel({ contextType }: AIInsightsPanelProps) {
             </h4>
             <div className="space-y-3">
               {response.documents.map((doc, index) => (
-                <div
-                  key={index}
-                  className="p-4 bg-gray-50 rounded-lg border border-gray-200"
-                >
+                <div key={index} className="p-4 bg-gray-50 rounded-lg border border-gray-200">
                   <div className="flex items-start justify-between mb-2">
                     <h5 className="font-medium text-gray-900">{doc.title}</h5>
                     <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">

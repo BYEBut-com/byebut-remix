@@ -1,12 +1,12 @@
 /**
  * Monitoring Routes - Security Metrics & Health Checks
- * 
+ *
  * Purpose:
  * - Expose security metrics for alerting and dashboards
  * - Health checks for Redis, R2, database
  * - Webhook nonce cache statistics
  * - Ed25519 verification statistics
- * 
+ *
  * Requirements: P1 - Monitoring & Observability
  */
 
@@ -37,8 +37,8 @@ router.get('/health', async (req: Request, res: Response) => {
       nonceCacheHealth.status !== 'critical'
         ? 'healthy'
         : redisHealth.status === 'unhealthy' || r2Health.status === 'unhealthy'
-        ? 'unhealthy'
-        : 'degraded';
+          ? 'unhealthy'
+          : 'degraded';
 
     res.json({
       status: overallStatus,

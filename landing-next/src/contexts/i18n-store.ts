@@ -1,9 +1,9 @@
 /**
  * i18n Store - Zustand
- * 
+ *
  * Reemplaza I18nContext con Zustand para mejor performance y simplicidad.
  * Gestiona idioma, moneda y traducciones con localStorage persistence.
- * 
+ *
  * Usage:
  * ```tsx
  * const { currentLang, setCurrentLang, currentCurrency, setCurrentCurrency, t } = useI18nStore();
@@ -16,13 +16,14 @@ import { persist } from 'zustand/middleware';
 export type Language = 'es' | 'en' | 'pt';
 export type Currency = 'ARS' | 'USD' | 'BRL' | 'MXN' | 'CLP';
 
-export const currencyRates: Record<Currency, { symbol: string; rateToUSD: number; label: string }> = {
-  USD: { symbol: '$', rateToUSD: 1, label: 'USD - Dólares US' },
-  ARS: { symbol: '$', rateToUSD: 1250, label: 'ARS - Pesos Argentinos' },
-  BRL: { symbol: 'R$', rateToUSD: 5.60, label: 'BRL - Reales Brasileños' },
-  MXN: { symbol: '$', rateToUSD: 18.5, label: 'MXN - Pesos Mexicanos' },
-  CLP: { symbol: '$', rateToUSD: 940, label: 'CLP - Pesos Chilenos' },
-};
+export const currencyRates: Record<Currency, { symbol: string; rateToUSD: number; label: string }> =
+  {
+    USD: { symbol: '$', rateToUSD: 1, label: 'USD - Dólares US' },
+    ARS: { symbol: '$', rateToUSD: 1250, label: 'ARS - Pesos Argentinos' },
+    BRL: { symbol: 'R$', rateToUSD: 5.6, label: 'BRL - Reales Brasileños' },
+    MXN: { symbol: '$', rateToUSD: 18.5, label: 'MXN - Pesos Mexicanos' },
+    CLP: { symbol: '$', rateToUSD: 940, label: 'CLP - Pesos Chilenos' },
+  };
 
 // Mover las traducciones del archivo original aquí
 const translations = {
@@ -43,7 +44,8 @@ const translations = {
     hero: {
       badge: 'Solución Omnicanal B2B, B2G, B2H y B2C',
       title: 'Bienestar Digital Integrado para Empresas, Gobiernos y Familias',
-      subtitle: 'Reduzca el burnout, aumente el enfoque profundo y promueva hábitos digitales saludables en equipos corporativos, personal médico y hogares.',
+      subtitle:
+        'Reduzca el burnout, aumente el enfoque profundo y promueva hábitos digitales saludables en equipos corporativos, personal médico y hogares.',
       ctaEnterprise: 'Cotizar con Mercado Pago',
       ctaDemo: 'Descargar Gratis',
     },
@@ -66,14 +68,16 @@ const translations = {
     },
     checkout: {
       title: 'Motor de Pagos & Checkouts LATAM',
-      subtitle: 'Integración nativa con Mercado Pago, Tarjetas y Transferencias Corporativas con factura fiscal.',
+      subtitle:
+        'Integración nativa con Mercado Pago, Tarjetas y Transferencias Corporativas con factura fiscal.',
       calculateSeats: 'Calculadora de Licencias (Seats)',
       perSeatPrice: 'Precio por colaborador / mes',
       generatePreference: 'Generar Preferencia Mercado Pago',
       simulatedWebhook: 'Simular Webhook de Confirmación',
     },
     footer: {
-      description: 'Bienestar digital y conexión familiar. Ayudamos a las familias a crear hábitos digitales saludables.',
+      description:
+        'Bienestar digital y conexión familiar. Ayudamos a las familias a crear hábitos digitales saludables.',
       features: 'Características',
       pricing: 'Precios',
       download: 'Descargar',
@@ -115,7 +119,8 @@ const translations = {
     hero: {
       badge: 'Omnichannel B2B, B2G, B2H and B2C Solution',
       title: 'Integrated Digital Wellbeing for Companies, Governments, and Families',
-      subtitle: 'Reduce burnout, increase deep focus, and promote healthy digital habits in corporate teams, medical staff, and households.',
+      subtitle:
+        'Reduce burnout, increase deep focus, and promote healthy digital habits in corporate teams, medical staff, and households.',
       ctaEnterprise: 'Get Quote with Mercado Pago',
       ctaDemo: 'Download Free',
     },
@@ -124,7 +129,7 @@ const translations = {
       forFamilies: 'For Families',
       forCompanies: 'For Companies',
       familyHeroTitle: 'Transform screen time into real connection',
-      downloadNow: 'Download ByeBut now — it\'s free',
+      downloadNow: "Download ByeBut now — it's free",
       noCreditCard: 'No credit card',
       noRegistration: 'No previous registration',
       activeInMinutes: 'Active in 2 minutes',
@@ -138,14 +143,16 @@ const translations = {
     },
     checkout: {
       title: 'LATAM Payments & Checkout Engine',
-      subtitle: 'Native integration with Mercado Pago, Cards, and Corporate Transfers with fiscal invoice.',
+      subtitle:
+        'Native integration with Mercado Pago, Cards, and Corporate Transfers with fiscal invoice.',
       calculateSeats: 'License Calculator (Seats)',
       perSeatPrice: 'Price per collaborator / month',
       generatePreference: 'Generate Mercado Pago Preference',
       simulatedWebhook: 'Simulate Confirmation Webhook',
     },
     footer: {
-      description: 'Digital wellbeing and family connection. We help families create healthy digital habits.',
+      description:
+        'Digital wellbeing and family connection. We help families create healthy digital habits.',
       features: 'Features',
       pricing: 'Pricing',
       download: 'Download',
@@ -187,7 +194,8 @@ const translations = {
     hero: {
       badge: 'Solução Omnicanal B2B, B2G, B2H e B2C',
       title: 'Bem-Estar Digital Integrado para Empresas, Governos e Famílias',
-      subtitle: 'Reduza o burnout, aumente o foco profundo e promova hábitos digitais saudáveis em equipes corporativas, pessoal médico e lares.',
+      subtitle:
+        'Reduza o burnout, aumente o foco profundo e promova hábitos digitais saudáveis em equipes corporativas, pessoal médico e lares.',
       ctaEnterprise: 'Cotizar com Mercado Pago',
       ctaDemo: 'Baixar Grátis',
     },
@@ -210,14 +218,16 @@ const translations = {
     },
     checkout: {
       title: 'Motor de Pagamentos & Checkouts LATAM',
-      subtitle: 'Integração nativa com Mercado Pago, Cartões e Transferências Corporativas com nota fiscal.',
+      subtitle:
+        'Integração nativa com Mercado Pago, Cartões e Transferências Corporativas com nota fiscal.',
       calculateSeats: 'Calculadora de Licenças (Seats)',
       perSeatPrice: 'Preço por colaborador / mês',
       generatePreference: 'Gerar Preferência Mercado Pago',
       simulatedWebhook: 'Simular Webhook de Confirmação',
     },
     footer: {
-      description: 'Bem-estar digital e conexão familiar. Ajudamos as famílias a criar hábitos digitais saudáveis.',
+      description:
+        'Bem-estar digital e conexão familiar. Ajudamos as famílias a criar hábitos digitais saudáveis.',
       features: 'Características',
       pricing: 'Preços',
       download: 'Baixar',
@@ -249,7 +259,7 @@ interface I18nState {
   setCurrentLang: (lang: Language) => void;
   currentCurrency: Currency;
   setCurrentCurrency: (currency: Currency) => void;
-  t: typeof translations[Language];
+  t: (typeof translations)[Language];
   allTranslations: typeof translations;
 }
 
@@ -265,7 +275,10 @@ export const useI18nStore = create<I18nState>()(
     }),
     {
       name: 'byebut-i18n',
-      partialize: (state) => ({ currentLang: state.currentLang, currentCurrency: state.currentCurrency }),
+      partialize: (state) => ({
+        currentLang: state.currentLang,
+        currentCurrency: state.currentCurrency,
+      }),
       onRehydrateStorage: () => (state) => {
         if (state) {
           // Update t based on currentLang after rehydration

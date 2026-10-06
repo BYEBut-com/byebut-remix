@@ -2,7 +2,7 @@
 
 /**
  * ScheduledVideoUploader Component - Upload with scheduled publishing
- * 
+ *
  * Features:
  * - Video file upload
  * - Metadata entry (title, description, thumbnail)
@@ -85,7 +85,8 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024 * 1024) { // 5GB limit
+    if (file.size > 5 * 1024 * 1024 * 1024) {
+      // 5GB limit
       setErrorMessage('Video file must be less than 5GB');
       return;
     }
@@ -231,7 +232,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
 
   // Delete scheduled video
   const deleteScheduledVideo = (id: string) => {
-    setScheduledVideos(scheduledVideos.filter(v => v.id !== id));
+    setScheduledVideos(scheduledVideos.filter((v) => v.id !== id));
   };
 
   // Format file size
@@ -296,9 +297,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
         {videoFile && (
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Title *
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Title *</label>
               <input
                 type="text"
                 value={metadata.title}
@@ -309,9 +308,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Description
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
               <textarea
                 value={metadata.description}
                 onChange={(e) => setMetadata({ ...metadata, description: e.target.value })}
@@ -387,9 +384,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Date
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
               <input
                 type="date"
                 value={scheduledDate}
@@ -399,9 +394,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Time
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
               <input
                 type="time"
                 value={scheduledTime}
@@ -438,8 +431,11 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
         <div>
           <h3 className="text-lg font-semibold text-gray-900 mb-4">Scheduled Videos</h3>
           <div className="space-y-3">
-            {scheduledVideos.map(video => (
-              <div key={video.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+            {scheduledVideos.map((video) => (
+              <div
+                key={video.id}
+                className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+              >
                 <div className="flex items-center gap-3 flex-1">
                   {getStatusIcon(video.status)}
                   <div className="flex-1 min-w-0">

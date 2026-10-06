@@ -44,9 +44,16 @@ export default function AppGeneratorPanel() {
       });
 
       const data = await response.json().catch(() => ({}));
-      if (response.status === 401) throw new Error('Iniciá sesión para consultar tus aplicaciones.');
-      if (response.status === 403) throw new Error('Tu cuenta no tiene permisos de administrador para consultar aplicaciones.');
-      if (!response.ok) throw new Error(data.message || data.error || `Failed to fetch apps (HTTP ${response.status})`);
+      if (response.status === 401)
+        throw new Error('Iniciá sesión para consultar tus aplicaciones.');
+      if (response.status === 403)
+        throw new Error(
+          'Tu cuenta no tiene permisos de administrador para consultar aplicaciones.'
+        );
+      if (!response.ok)
+        throw new Error(
+          data.message || data.error || `Failed to fetch apps (HTTP ${response.status})`
+        );
       setApps(data.apps || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load apps');
@@ -76,8 +83,12 @@ export default function AppGeneratorPanel() {
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) throw new Error('Iniciá sesión para generar una aplicación.');
-      if (response.status === 403) throw new Error('Tu cuenta no tiene permisos de administrador para generar aplicaciones.');
-      if (!response.ok) throw new Error(data.message || data.error || `Generation failed (HTTP ${response.status})`);
+      if (response.status === 403)
+        throw new Error('Tu cuenta no tiene permisos de administrador para generar aplicaciones.');
+      if (!response.ok)
+        throw new Error(
+          data.message || data.error || `Generation failed (HTTP ${response.status})`
+        );
 
       setShowCreateForm(false);
       setAppName('');
@@ -198,14 +209,26 @@ export default function AppGeneratorPanel() {
         )}
 
         {showCreateForm && (
-          <form onSubmit={handleCreate} className="mb-6 grid gap-3 rounded-lg border border-gray-700 bg-gray-800 p-4 sm:grid-cols-2">
+          <form
+            onSubmit={handleCreate}
+            className="mb-6 grid gap-3 rounded-lg border border-gray-700 bg-gray-800 p-4 sm:grid-cols-2"
+          >
             <label className="grid gap-1 text-sm text-gray-300">
               App name
-              <input required value={appName} onChange={(event) => setAppName(event.target.value)} className="rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100" />
+              <input
+                required
+                value={appName}
+                onChange={(event) => setAppName(event.target.value)}
+                className="rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
             </label>
             <label className="grid gap-1 text-sm text-gray-300">
               Template
-              <select value={selectedTemplate} onChange={(event) => setSelectedTemplate(event.target.value)} className="rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100">
+              <select
+                value={selectedTemplate}
+                onChange={(event) => setSelectedTemplate(event.target.value)}
+                className="rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              >
                 <option value="wellness">Wellness Dashboard</option>
                 <option value="parental">Parental Control Hub</option>
                 <option value="co2">CO2 Impact Tracker</option>
@@ -213,9 +236,18 @@ export default function AppGeneratorPanel() {
             </label>
             <label className="grid gap-1 text-sm text-gray-300 sm:col-span-2">
               Description
-              <textarea required value={description} onChange={(event) => setDescription(event.target.value)} className="min-h-20 rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100" />
+              <textarea
+                required
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                className="min-h-20 rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
             </label>
-            <button type="submit" disabled={isGenerating} className="inline-flex items-center justify-center gap-2 rounded bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50 sm:col-span-2">
+            <button
+              type="submit"
+              disabled={isGenerating}
+              className="inline-flex items-center justify-center gap-2 rounded bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50 sm:col-span-2"
+            >
               <Play size={16} />
               {isGenerating ? 'Generating...' : 'Generate app'}
             </button>
@@ -245,9 +277,7 @@ export default function AppGeneratorPanel() {
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-xl font-bold text-gray-100">
-                          {app.app_name}
-                        </h3>
+                        <h3 className="text-xl font-bold text-gray-100">{app.app_name}</h3>
                         <span
                           className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-semibold border ${getStatusColor(
                             app.status
@@ -260,7 +290,8 @@ export default function AppGeneratorPanel() {
                     </div>
                     <div className="ml-4 text-right">
                       <p className="text-sm text-gray-400">
-                        Template: <span className="font-semibold text-gray-200">{app.template}</span>
+                        Template:{' '}
+                        <span className="font-semibold text-gray-200">{app.template}</span>
                       </p>
                       <p className="text-xs text-gray-500 mt-1">
                         Created: {new Date(app.created_at).toLocaleDateString()}
@@ -273,7 +304,8 @@ export default function AppGeneratorPanel() {
                     <div className="mb-4 p-3 bg-gray-900 rounded text-sm">
                       <p className="text-gray-300">
                         📦 {app.manifest.file_count} files generated
-                        {app.manifest.features?.length > 0 && ` • ${app.manifest.features.length} features`}
+                        {app.manifest.features?.length > 0 &&
+                          ` • ${app.manifest.features.length} features`}
                       </p>
                     </div>
                   )}

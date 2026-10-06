@@ -70,9 +70,12 @@ describe('useSwarmDecisions', () => {
 
       const { result } = renderHook(() => useSwarmDecisions('tenant-1', { disablePolling: true }));
 
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false);
-      }, { timeout: 10000 });
+      await waitFor(
+        () => {
+          expect(result.current.loading).toBe(false);
+        },
+        { timeout: 10000 }
+      );
 
       expect(result.current.latestDecision).toEqual(mockDecision);
       expect(result.current.autonomyLevel).toBe(mockAutonomyLevel);
@@ -92,9 +95,12 @@ describe('useSwarmDecisions', () => {
 
       const { result } = renderHook(() => useSwarmDecisions('tenant-1', { disablePolling: true }));
 
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false);
-      }, { timeout: 10000 });
+      await waitFor(
+        () => {
+          expect(result.current.loading).toBe(false);
+        },
+        { timeout: 10000 }
+      );
 
       expect(result.current.error).toContain('Swarm no disponible');
       expect(result.current.latestDecision).toBe(null);
@@ -103,9 +109,12 @@ describe('useSwarmDecisions', () => {
     it('should not load without tenantId', async () => {
       const { result } = renderHook(() => useSwarmDecisions());
 
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false);
-      }, { timeout: 10000 });
+      await waitFor(
+        () => {
+          expect(result.current.loading).toBe(false);
+        },
+        { timeout: 10000 }
+      );
 
       expect(result.current.latestDecision).toBe(null);
     });
@@ -131,12 +140,15 @@ describe('useSwarmDecisions', () => {
 
       const { result } = renderHook(() => useSwarmDecisions('tenant-1', { disablePolling: true }));
 
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false);
-      }, { timeout: 10000 });
+      await waitFor(
+        () => {
+          expect(result.current.loading).toBe(false);
+        },
+        { timeout: 10000 }
+      );
 
       const approved = await result.current.approveDecision('1');
-      
+
       expect(approved).toBe(true);
     });
 
@@ -144,7 +156,7 @@ describe('useSwarmDecisions', () => {
       const { result } = renderHook(() => useSwarmDecisions());
 
       const approved = await result.current.approveDecision('1');
-      
+
       expect(approved).toBe(false);
     });
   });
@@ -169,12 +181,15 @@ describe('useSwarmDecisions', () => {
 
       const { result } = renderHook(() => useSwarmDecisions('tenant-1', { disablePolling: true }));
 
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false);
-      }, { timeout: 10000 });
+      await waitFor(
+        () => {
+          expect(result.current.loading).toBe(false);
+        },
+        { timeout: 10000 }
+      );
 
       const submitted = await result.current.submitFeedback('1', 5);
-      
+
       expect(submitted).toBe(true);
     });
   });
@@ -194,9 +209,12 @@ describe('useSwarmDecisions', () => {
 
       const { result } = renderHook(() => useSwarmDecisions('tenant-1', { disablePolling: true }));
 
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false);
-      }, { timeout: 10000 });
+      await waitFor(
+        () => {
+          expect(result.current.loading).toBe(false);
+        },
+        { timeout: 10000 }
+      );
 
       await result.current.refresh();
 

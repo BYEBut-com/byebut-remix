@@ -28,12 +28,18 @@ interface SlideInProps {
   className?: string;
 }
 
-export function SlideIn({ children, direction = 'up', delay = 0, duration = 0.5, className = '' }: SlideInProps) {
+export function SlideIn({
+  children,
+  direction = 'up',
+  delay = 0,
+  duration = 0.5,
+  className = '',
+}: SlideInProps) {
   const directionOffset = {
     left: { x: -50, y: 0 },
     right: { x: 50, y: 0 },
     up: { x: 0, y: 50 },
-    down: { x: 0, y: -50 }
+    down: { x: 0, y: -50 },
   };
 
   return (

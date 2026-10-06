@@ -80,7 +80,7 @@ router.get(
     }
 
     const riskProfile = await calculateChurnRisk(userIdStr);
-    
+
     res.json({
       success: true,
       data: riskProfile,
@@ -98,7 +98,7 @@ router.get(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const segments = await segmentUsersByRisk();
-    
+
     // Enrich with user data
     const enrichedSegments = await Promise.all(
       Object.entries(segments).map(async ([segment, userIds]) => {
@@ -106,13 +106,13 @@ router.get(
           .from('users')
           .select('id, email, display_name')
           .in('id', userIds);
-        
+
         return [segment, users || []];
       })
     );
 
     const segmentsData = Object.fromEntries(enrichedSegments);
-    
+
     res.json({
       success: true,
       data: segmentsData,
@@ -130,10 +130,10 @@ router.post(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { userIds } = req.body; // Optional: specific user IDs to recalculate
-    
+
     try {
       let targetUserIds: string[] = [];
-      
+
       if (userIds && Array.isArray(userIds)) {
         targetUserIds = userIds;
       } else {
@@ -142,12 +142,12 @@ router.post(
           .from('users')
           .select('id')
           .in('subscriptions.status', ['active', 'trial']);
-        
-        targetUserIds = users?.map(u => u.id) || [];
+
+        targetUserIds = users?.map((u) => u.id) || [];
       }
 
       const result = await processUserRiskRecalculation(targetUserIds);
-      
+
       res.json({
         success: true,
         data: {
@@ -195,7 +195,7 @@ router.post(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const result = await processRetentionCampaigns();
-    
+
     res.json({
       success: true,
       data: result,
@@ -214,36 +214,36 @@ router.post(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { userId, sequenceId, dayOffset } = req.body;
-    
+
     if (!userId || !sequenceId || dayOffset === undefined) {
       return res.status(400).json({
         success: false,
         error: 'userId, sequenceId, and dayOffset are required',
       });
     }
-    
+
     try {
       const { sendRetentionEmail } = await import('../../services/retentionService.js');
-      const sequence = retentionService.RETENTION_SEQUENCES.find(s => s.id === sequenceId);
-      
+      const sequence = retentionService.RETENTION_SEQUENCES.find((s) => s.id === sequenceId);
+
       if (!sequence) {
         return res.status(404).json({
           success: false,
           error: 'Sequence not found',
         });
       }
-      
-      const email = sequence.schedule.find(e => e.dayOffset === dayOffset);
-      
+
+      const email = sequence.schedule.find((e) => e.dayOffset === dayOffset);
+
       if (!email) {
         return res.status(404).json({
           success: false,
           error: 'Email not found in sequence',
         });
       }
-      
+
       const result = await sendRetentionEmail(userId, email, sequenceId);
-      
+
       if (result.success) {
         res.json({
           success: true,
@@ -281,45 +281,53 @@ router.get(
       const { data: riskProfiles } = await supabaseAdmin
         .from('churn_risk_profiles')
         .select('risk_level');
-      
-      const riskDistribution = riskProfiles?.reduce((acc, profile) => {
-        acc[profile.risk_level] = (acc[profile.risk_level] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>) || {};
-      
+
+      const riskDistribution =
+        riskProfiles?.reduce(
+          (acc, profile) => {
+            acc[profile.risk_level] = (acc[profile.risk_level] || 0) + 1;
+            return acc;
+          },
+          {} as Record<string, number>
+        ) || {};
+
       // Get retention campaign stats
       const { data: campaignEvents } = await supabaseAdmin
         .from('retention_campaign_events')
         .select('*');
-      
+
       const totalSent = campaignEvents?.length || 0;
-      const totalOpened = campaignEvents?.filter(e => e.opened_at).length || 0;
-      const totalClicked = campaignEvents?.filter(e => e.clicked_at).length || 0;
-      const totalConverted = campaignEvents?.filter(e => e.converted_at).length || 0;
-      
+      const totalOpened = campaignEvents?.filter((e) => e.opened_at).length || 0;
+      const totalClicked = campaignEvents?.filter((e) => e.clicked_at).length || 0;
+      const totalConverted = campaignEvents?.filter((e) => e.converted_at).length || 0;
+
       // Get sequence performance
       const { data: sequenceStats } = await supabaseAdmin
         .from('retention_campaign_events')
         .select('sequence_id, sent_at, opened_at, clicked_at, converted_at');
-      
-      const sequencePerformance = sequenceStats?.reduce((acc, event) => {
-        if (!acc[event.sequence_id]) {
-          acc[event.sequence_id] = {
-            sent: 0,
-            opened: 0,
-            clicked: 0,
-            converted: 0,
-          };
-        }
-        const stats = acc[event.sequence_id];
-        if (!stats) return acc;
-        stats.sent++;
-        if (event.opened_at) stats.opened++;
-        if (event.clicked_at) stats.clicked++;
-        if (event.converted_at) stats.converted++;
-        return acc;
-      }, {} as Record<string, { sent: number; opened: number; clicked: number; converted: number }>) || {};
-      
+
+      const sequencePerformance =
+        sequenceStats?.reduce(
+          (acc, event) => {
+            if (!acc[event.sequence_id]) {
+              acc[event.sequence_id] = {
+                sent: 0,
+                opened: 0,
+                clicked: 0,
+                converted: 0,
+              };
+            }
+            const stats = acc[event.sequence_id];
+            if (!stats) return acc;
+            stats.sent++;
+            if (event.opened_at) stats.opened++;
+            if (event.clicked_at) stats.clicked++;
+            if (event.converted_at) stats.converted++;
+            return acc;
+          },
+          {} as Record<string, { sent: number; opened: number; clicked: number; converted: number }>
+        ) || {};
+
       res.json({
         success: true,
         data: {
@@ -356,24 +364,24 @@ router.get(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { userId, sequenceId, limit = 50 } = req.query;
-    
+
     try {
       let query = supabaseAdmin
         .from('retention_campaign_events')
         .select('*')
         .order('sent_at', { ascending: false })
         .limit(parseInt(limit as string));
-      
+
       if (userId) {
         query = query.eq('user_id', userId);
       }
-      
+
       if (sequenceId) {
         query = query.eq('sequence_id', sequenceId);
       }
-      
+
       const { data, error } = await query;
-      
+
       if (error) {
         console.error('[Retention] Error fetching campaign events:', error);
         return res.status(500).json({
@@ -381,7 +389,7 @@ router.get(
           error: error.message,
         });
       }
-      
+
       res.json({
         success: true,
         data: data || [],

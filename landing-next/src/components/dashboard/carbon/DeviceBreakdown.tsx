@@ -89,7 +89,9 @@ export function DeviceBreakdown({ stats, isLoading }: DeviceBreakdownProps) {
                   {getDeviceIcon(device.device_name)}
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-sm truncate">{device.device_name}</p>
-                    <p className="text-xs text-muted-foreground">{formatCO2(device.co2_saved_kg)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatCO2(device.co2_saved_kg)}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 ml-4">

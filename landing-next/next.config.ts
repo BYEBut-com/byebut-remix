@@ -1,4 +1,4 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   // output: "export" comentado para habilitar next/image con optimización
 
   // Prefijo de assets para CDN (opcional, dejar vacío para Vercel)
-  assetPrefix: "",
+  assetPrefix: '',
 
   // Turbopack deshabilitado por incompatibilidad con RainbowKit CSS
   // turbopack: {
@@ -51,38 +51,37 @@ const nextConfig: NextConfig = {
 
   // Optimizaciones de Lighthouse
   compress: true,
-  
+
   // Optimización de producción (swcMinify is now default in Next.js)
-  
+
   // Optimización de bundle
   productionBrowserSourceMaps: false,
-  
-  
+
   // Headers para cache de assets estáticos y security
   async headers() {
     const isDev = process.env.NODE_ENV === 'development';
-    
+
     // Security headers adicionales (CSP manejado por middleware.ts)
     const securityHeaders = [
       {
         key: 'X-DNS-Prefetch-Control',
-        value: 'on'
+        value: 'on',
       },
       {
         key: 'X-Frame-Options',
-        value: 'SAMEORIGIN'
+        value: 'SAMEORIGIN',
       },
       {
         key: 'X-Content-Type-Options',
-        value: 'nosniff'
+        value: 'nosniff',
       },
       {
         key: 'Referrer-Policy',
-        value: 'strict-origin-when-cross-origin'
+        value: 'strict-origin-when-cross-origin',
       },
       {
         key: 'Permissions-Policy',
-        value: 'camera=(self), microphone=(self), geolocation=(self)'
+        value: 'camera=(self), microphone=(self), geolocation=(self)',
       },
     ];
 
@@ -91,10 +90,10 @@ const nextConfig: NextConfig = {
       ...securityHeaders,
       {
         key: 'Strict-Transport-Security',
-        value: 'max-age=63072000; includeSubDomains; preload'
+        value: 'max-age=63072000; includeSubDomains; preload',
       },
     ];
-    
+
     return [
       {
         source: '/:all*(svg|jpg|jpeg|png|gif|webp|ico)',
@@ -116,7 +115,7 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
-  
+
   // Server external packages (moved from experimental)
   serverExternalPackages: ['@supabase/supabase-js'],
 
@@ -153,7 +152,7 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  
+
   // Webpack optimizations
   webpack: (config, { isServer }) => {
     // Fallback para dependencias opcionales de @coinbase/cdp-sdk

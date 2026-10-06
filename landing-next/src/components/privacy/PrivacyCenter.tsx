@@ -54,13 +54,13 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
     total: 5,
     accepted: 3,
     pending: 2,
-    lastUpdated: '2026-08-01'
+    lastUpdated: '2026-08-01',
   };
 
   const dataStats = {
     exportCount: 2,
     lastExport: '2026-07-28',
-    dataCategories: 4
+    dataCategories: 4,
   };
 
   useEffect(() => {
@@ -133,8 +133,20 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
             <ShieldCheck className="w-6 h-6 text-orange-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">{currentLang === 'es' ? 'Centro de Privacidad' : currentLang === 'en' ? 'Privacy Center' : 'Centro de Privacidade'}</h1>
-            <p className="text-slate-400 text-sm">{currentLang === 'es' ? 'Gestión completa de tus datos y consentimientos' : currentLang === 'en' ? 'Complete management of your data and consents' : 'Gerenciamento completo de seus dados e consentimentos'}</p>
+            <h1 className="text-2xl font-bold text-white">
+              {currentLang === 'es'
+                ? 'Centro de Privacidad'
+                : currentLang === 'en'
+                  ? 'Privacy Center'
+                  : 'Centro de Privacidade'}
+            </h1>
+            <p className="text-slate-400 text-sm">
+              {currentLang === 'es'
+                ? 'Gestión completa de tus datos y consentimientos'
+                : currentLang === 'en'
+                  ? 'Complete management of your data and consents'
+                  : 'Gerenciamento completo de seus dados e consentimentos'}
+            </p>
           </div>
         </div>
       </div>
@@ -170,10 +182,14 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
                   <div className="p-2 bg-emerald-500/20 rounded-lg">
                     <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                   </div>
-                  <span className="text-emerald-800 font-bold text-lg">{consentStats.accepted}/{consentStats.total}</span>
+                  <span className="text-emerald-800 font-bold text-lg">
+                    {consentStats.accepted}/{consentStats.total}
+                  </span>
                 </div>
                 <p className="text-emerald-700 text-sm font-medium">Consentimientos activos</p>
-                <p className="text-emerald-600 text-xs mt-1">Actualizado: {consentStats.lastUpdated}</p>
+                <p className="text-emerald-600 text-xs mt-1">
+                  Actualizado: {consentStats.lastUpdated}
+                </p>
               </div>
 
               <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl p-5 border border-blue-200">
@@ -192,7 +208,9 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
                   <div className="p-2 bg-amber-500/20 rounded-lg">
                     <Database className="w-5 h-5 text-amber-600" />
                   </div>
-                  <span className="text-amber-800 font-bold text-lg">{dataStats.dataCategories}</span>
+                  <span className="text-amber-800 font-bold text-lg">
+                    {dataStats.dataCategories}
+                  </span>
                 </div>
                 <p className="text-amber-700 text-sm font-medium">Categorías de datos</p>
                 <p className="text-amber-600 text-xs mt-1">Almacenadas en tus dispositivos</p>
@@ -212,7 +230,9 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
                   </div>
                   <div>
                     <p className="font-semibold text-slate-900">Exportar mis datos</p>
-                    <p className="text-xs text-slate-600">Descargar todos tus datos en formato JSON</p>
+                    <p className="text-xs text-slate-600">
+                      Descargar todos tus datos en formato JSON
+                    </p>
                   </div>
                   <ChevronRight className="w-5 h-5 text-slate-400 ml-auto" />
                 </button>
@@ -254,7 +274,9 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
                   </div>
                   <div>
                     <p className="font-semibold text-slate-900">Derechos GDPR</p>
-                    <p className="text-xs text-slate-600">Ejercer tus derechos de protección de datos</p>
+                    <p className="text-xs text-slate-600">
+                      Ejercer tus derechos de protección de datos
+                    </p>
                   </div>
                   <ChevronRight className="w-5 h-5 text-slate-400 ml-auto" />
                 </button>
@@ -293,8 +315,8 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
                 <div>
                   <p className="font-semibold text-blue-900">Gestión de Consentimientos</p>
                   <p className="text-sm text-blue-700 mt-1">
-                    Aquí puedes revisar y cambiar tus consentimientos en cualquier momento.
-                    Los cambios se aplican inmediatamente.
+                    Aquí puedes revisar y cambiar tus consentimientos en cualquier momento. Los
+                    cambios se aplican inmediatamente.
                   </p>
                 </div>
               </div>
@@ -303,7 +325,9 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
             <div className="text-center py-12">
               <Users className="w-16 h-16 text-slate-300 mx-auto mb-4" />
               <h3 className="text-lg font-bold text-slate-900 mb-2">Gestión de Consentimientos</h3>
-              <p className="text-slate-600 mb-4">Esta sección se conectará con el componente ConsentModal</p>
+              <p className="text-slate-600 mb-4">
+                Esta sección se conectará con el componente ConsentModal
+              </p>
               <button
                 onClick={() => setActiveTab('overview')}
                 className="px-6 py-2 bg-slate-900 text-white rounded-xl font-medium hover:bg-slate-800 transition-colors"
@@ -331,7 +355,9 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
             <div className="text-center py-12">
               <Database className="w-16 h-16 text-slate-300 mx-auto mb-4" />
               <h3 className="text-lg font-bold text-slate-900 mb-2">Gestión de Datos</h3>
-              <p className="text-slate-600 mb-4">Esta sección se conectará con GDPRDataPortability</p>
+              <p className="text-slate-600 mb-4">
+                Esta sección se conectará con GDPRDataPortability
+              </p>
               <button
                 onClick={() => setActiveTab('overview')}
                 className="px-6 py-2 bg-slate-900 text-white rounded-xl font-medium hover:bg-slate-800 transition-colors"
@@ -415,7 +441,8 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
                 <div>
                   <p className="font-semibold text-blue-900">Historial de Cambios Legales</p>
                   <p className="text-sm text-blue-700 mt-1">
-                    Revisa el historial completo de versiones de todos los documentos legales de ByeBut.
+                    Revisa el historial completo de versiones de todos los documentos legales de
+                    ByeBut.
                   </p>
                 </div>
               </div>
@@ -424,7 +451,9 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
             <Suspense fallback={null}>
               {/* <LegalVersionHistory /> */}
               <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <p className="text-slate-600 text-sm">Historial de versiones no disponible temporalmente</p>
+                <p className="text-slate-600 text-sm">
+                  Historial de versiones no disponible temporalmente
+                </p>
               </div>
             </Suspense>
           </div>
@@ -438,7 +467,8 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
                 <div>
                   <p className="font-semibold text-blue-900">Configuración de Idioma</p>
                   <p className="text-sm text-blue-700 mt-1">
-                    Selecciona el idioma preferido para los documentos legales. Esto ayuda a cumplir con las leyes locales de cada región.
+                    Selecciona el idioma preferido para los documentos legales. Esto ayuda a cumplir
+                    con las leyes locales de cada región.
                   </p>
                 </div>
               </div>
@@ -447,7 +477,9 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
             <Suspense fallback={null}>
               {/* <LegalLanguageSelector /> */}
               <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <p className="text-slate-600 text-sm">Selector de idioma no disponible temporalmente</p>
+                <p className="text-slate-600 text-sm">
+                  Selector de idioma no disponible temporalmente
+                </p>
               </div>
             </Suspense>
           </div>

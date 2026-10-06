@@ -54,7 +54,7 @@ interface HealthResponse {
  */
 export async function timelineHealthCheck(req: Request, res: Response) {
   const startTime = Date.now();
-  
+
   try {
     // Collect health metrics
     const healthData: HealthResponse = {
@@ -100,7 +100,7 @@ export async function timelineHealthCheck(req: Request, res: Response) {
       const dbStart = Date.now();
       const dbHealth = await checkDatabaseHealth();
       const dbLatency = Date.now() - dbStart;
-      
+
       healthData.checks.database = {
         status: dbHealth.status === 'healthy' ? 'healthy' : 'unhealthy',
         latency: dbLatency,
@@ -135,7 +135,7 @@ export async function timelineHealthCheck(req: Request, res: Response) {
 
     // Calculate overall response time
     const responseTime = Date.now() - startTime;
-    
+
     // Add response headers for monitoring
     res.set({
       'X-Response-Time': `${responseTime}ms`,
@@ -153,7 +153,7 @@ export async function timelineHealthCheck(req: Request, res: Response) {
     }
   } catch (error) {
     console.error('Timeline health check failed:', error);
-    
+
     res.status(500).json({
       status: 'unhealthy',
       timestamp: new Date().toISOString(),
@@ -192,7 +192,7 @@ export async function readinessProbe(req: Request, res: Response) {
   try {
     // Check database connectivity
     const dbHealth = await checkDatabaseHealth();
-    
+
     if (dbHealth.status === 'healthy') {
       res.status(200).json({
         status: 'ready',
@@ -221,7 +221,7 @@ export async function readinessProbe(req: Request, res: Response) {
 export function metricsEndpoint(req: Request, res: Response) {
   const memory = process.memoryUsage();
   const uptime = process.uptime();
-  
+
   const metrics = `
 # HELP node_process_cpu_seconds_total Total user and system CPU time spent in seconds.
 # TYPE node_process_cpu_seconds_total counter

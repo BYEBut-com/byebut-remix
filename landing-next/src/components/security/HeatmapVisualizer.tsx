@@ -61,35 +61,21 @@ export const HeatmapVisualizer: React.FC<{
   return (
     <div className="space-y-6">
       {/* Risk Score Card */}
-      <div
-        className={`rounded-lg border-2 p-6 ${riskConfig.color}`}
-      >
+      <div className={`rounded-lg border-2 p-6 ${riskConfig.color}`}>
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-lg font-semibold text-gray-900">
-              Overall Risk Score
-            </h3>
-            <p className={`mt-1 text-sm ${riskConfig.textColor}`}>
-              {riskConfig.label} Risk Level
-            </p>
+            <h3 className="text-lg font-semibold text-gray-900">Overall Risk Score</h3>
+            <p className={`mt-1 text-sm ${riskConfig.textColor}`}>{riskConfig.label} Risk Level</p>
           </div>
           <div className="text-right">
             <div className="text-4xl font-bold text-gray-900">
               {(analysis.risk_score * 100).toFixed(1)}%
             </div>
             <div className="mt-2 flex items-center justify-end gap-1">
-              {riskLevel === 'critical' && (
-                <AlertCircle className="h-5 w-5 text-red-600" />
-              )}
-              {riskLevel === 'high' && (
-                <AlertCircle className="h-5 w-5 text-red-500" />
-              )}
-              {riskLevel === 'moderate' && (
-                <AlertCircle className="h-5 w-5 text-yellow-600" />
-              )}
-              {riskLevel === 'low' && (
-                <CheckCircle2 className="h-5 w-5 text-green-600" />
-              )}
+              {riskLevel === 'critical' && <AlertCircle className="h-5 w-5 text-red-600" />}
+              {riskLevel === 'high' && <AlertCircle className="h-5 w-5 text-red-500" />}
+              {riskLevel === 'moderate' && <AlertCircle className="h-5 w-5 text-yellow-600" />}
+              {riskLevel === 'low' && <CheckCircle2 className="h-5 w-5 text-green-600" />}
               <span className={`text-sm font-medium ${riskConfig.textColor}`}>
                 {riskLevel.charAt(0).toUpperCase() + riskLevel.slice(1)}
               </span>
@@ -106,8 +92,7 @@ export const HeatmapVisualizer: React.FC<{
           )}
           {riskLevel === 'moderate' && (
             <p className="text-sm text-gray-700">
-              ⚠ Moderate usage detected. Consider setting usage limits for
-              peak hours.
+              ⚠ Moderate usage detected. Consider setting usage limits for peak hours.
             </p>
           )}
           {riskLevel === 'high' && (
@@ -130,19 +115,13 @@ export const HeatmapVisualizer: React.FC<{
           <p className="mt-2 text-2xl font-bold text-gray-900">
             {getHourLabel(analysis.peak_hour)}
           </p>
-          <p className="mt-1 text-xs text-gray-500">
-            Highest usage detected at this time
-          </p>
+          <p className="mt-1 text-xs text-gray-500">Highest usage detected at this time</p>
         </div>
 
         <div className="rounded-lg border border-gray-200 bg-white p-4">
           <p className="text-sm font-medium text-gray-600">Peak Day</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">
-            {DAYS[analysis.peak_day]}
-          </p>
-          <p className="mt-1 text-xs text-gray-500">
-            Most active day of the week
-          </p>
+          <p className="mt-2 text-2xl font-bold text-gray-900">{DAYS[analysis.peak_day]}</p>
+          <p className="mt-1 text-xs text-gray-500">Most active day of the week</p>
         </div>
 
         <div className="rounded-lg border border-gray-200 bg-white p-4">
@@ -150,9 +129,7 @@ export const HeatmapVisualizer: React.FC<{
           <p className="mt-2 text-2xl font-bold text-gray-900">
             {analysis.total_events.toLocaleString()}
           </p>
-          <p className="mt-1 text-xs text-gray-500">
-            App usage events processed
-          </p>
+          <p className="mt-1 text-xs text-gray-500">App usage events processed</p>
         </div>
       </div>
 
@@ -177,8 +154,8 @@ export const HeatmapVisualizer: React.FC<{
             ))}
           </div>
           <p className="mt-4 text-sm text-red-700">
-            These applications show signs of addictive usage patterns. Consider
-            setting daily limits or scheduling breaks.
+            These applications show signs of addictive usage patterns. Consider setting daily limits
+            or scheduling breaks.
           </p>
         </div>
       )}
@@ -205,7 +182,8 @@ export const HeatmapVisualizer: React.FC<{
             <TrendingUp className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-medium text-gray-900">
-                {analysis.patterns_detected} Pattern{analysis.patterns_detected !== 1 ? 's' : ''} Found
+                {analysis.patterns_detected} Pattern{analysis.patterns_detected !== 1 ? 's' : ''}{' '}
+                Found
               </p>
               <p className="mt-1 text-sm text-gray-600">
                 Behavioral patterns identified in app usage
@@ -219,8 +197,7 @@ export const HeatmapVisualizer: React.FC<{
               <div>
                 <p className="font-medium text-gray-900">High Activity Volume</p>
                 <p className="mt-1 text-sm text-gray-600">
-                  {analysis.total_events.toLocaleString()} events recorded in
-                  the analysis period
+                  {analysis.total_events.toLocaleString()} events recorded in the analysis period
                 </p>
               </div>
             </div>
@@ -239,8 +216,7 @@ export const HeatmapVisualizer: React.FC<{
           {riskLevel === 'critical' && (
             <>
               <li>
-                • Set immediate usage limits during peak hours (
-                {getHourLabel(analysis.peak_hour)})
+                • Set immediate usage limits during peak hours ({getHourLabel(analysis.peak_hour)})
               </li>
               <li>• Enable parental controls for high-risk applications</li>
               <li>• Schedule daily app-free time</li>
@@ -250,10 +226,7 @@ export const HeatmapVisualizer: React.FC<{
 
           {riskLevel === 'high' && (
             <>
-              <li>
-                • Reduce usage during peak hours (
-                {getHourLabel(analysis.peak_hour)})
-              </li>
+              <li>• Reduce usage during peak hours ({getHourLabel(analysis.peak_hour)})</li>
               <li>• Set daily time limits (60-90 minutes recommended)</li>
               <li>• Focus on high-risk apps: {analysis.high_risk_apps.slice(0, 2).join(', ')}</li>
               <li>• Track progress over the next 2 weeks</li>
@@ -280,13 +253,9 @@ export const HeatmapVisualizer: React.FC<{
 
       {/* Technical Info */}
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-        <p className="text-xs font-medium text-gray-600 mb-2">
-          TECHNICAL DETAILS
-        </p>
+        <p className="text-xs font-medium text-gray-600 mb-2">TECHNICAL DETAILS</p>
         <div className="space-y-1 text-xs text-gray-600 font-mono">
-          <p>
-            • Analysis Engine: Rust WebAssembly (Predictive Heatmap Module)
-          </p>
+          <p>• Analysis Engine: Rust WebAssembly (Predictive Heatmap Module)</p>
           <p>• Processing: Client-side (0 server load)</p>
           <p>• Speed: Real-time analysis &lt;100ms</p>
           <p>• Accuracy: Pattern-based machine learning</p>

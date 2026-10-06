@@ -120,10 +120,7 @@ async function deriveSharedAesKey(
  * @param recipientPublicKey - Recipient's public key (Base64 SPKI)
  * @returns Encrypted bytes (12-byte IV prepended to AES-GCM ciphertext)
  */
-export async function encryptPayload(
-  data: any,
-  recipientPublicKey: string
-): Promise<Uint8Array> {
+export async function encryptPayload(data: any, recipientPublicKey: string): Promise<Uint8Array> {
   const subtle = getSubtleCrypto();
   const jsonStr = JSON.stringify(data);
   const encodedData = new TextEncoder().encode(jsonStr);
@@ -138,11 +135,7 @@ export async function encryptPayload(
     const ephemeralSenderPair = await generateKeyPair();
     aesKey = await deriveSharedAesKey(ephemeralSenderPair.privateKey, recipientPublicKey);
 
-    const cipherBuffer = await subtle.encrypt(
-      { name: 'AES-GCM', iv },
-      aesKey,
-      encodedData
-    );
+    const cipherBuffer = await subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, encodedData);
 
     // Package: 12-byte IV + Ephemeral Public Key Len (2 bytes) + Ephemeral Public Key + Ciphertext
     const ephemeralPubBytes = base64ToBuffer(ephemeralSenderPair.publicKey);
@@ -163,11 +156,7 @@ export async function encryptPayload(
     const rawKeyBuffer = new TextEncoder().encode(recipientPublicKey.padEnd(32, '0').slice(0, 32));
     aesKey = await subtle.importKey('raw', rawKeyBuffer, { name: 'AES-GCM' }, false, ['encrypt']);
 
-    const cipherBuffer = await subtle.encrypt(
-      { name: 'AES-GCM', iv },
-      aesKey,
-      encodedData
-    );
+    const cipherBuffer = await subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, encodedData);
 
     const result = new Uint8Array(12 + cipherBuffer.byteLength);
     result.set(iv, 0);
@@ -190,7 +179,8 @@ export async function decryptPayload(
   publicKey: string
 ): Promise<any> {
   const subtle = getSubtleCrypto();
-  const bytes = encryptedBytes instanceof Uint8Array ? encryptedBytes : new Uint8Array(encryptedBytes);
+  const bytes =
+    encryptedBytes instanceof Uint8Array ? encryptedBytes : new Uint8Array(encryptedBytes);
 
   const iv = bytes.slice(0, 12);
 
@@ -207,11 +197,7 @@ export async function decryptPayload(
 
       try {
         aesKey = await deriveSharedAesKey(privateKey, ephemeralPubBase64);
-        const decryptedBuffer = await subtle.decrypt(
-          { name: 'AES-GCM', iv },
-          aesKey,
-          ciphertext
-        );
+        const decryptedBuffer = await subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, ciphertext);
         const jsonStr = new TextDecoder().decode(decryptedBuffer);
         return JSON.parse(jsonStr);
       } catch (_e) {
@@ -230,11 +216,7 @@ export async function decryptPayload(
     aesKey = await subtle.importKey('raw', rawKeyBuffer, { name: 'AES-GCM' }, false, ['decrypt']);
   }
 
-  const decryptedBuffer = await subtle.decrypt(
-    { name: 'AES-GCM', iv },
-    aesKey,
-    ciphertext
-  );
+  const decryptedBuffer = await subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, ciphertext);
 
   const jsonStr = new TextDecoder().decode(decryptedBuffer);
   return JSON.parse(jsonStr);

@@ -42,15 +42,20 @@ export async function POST(request: Request) {
 
         if (sessions && sessions.length > 0) {
           sessionCount = sessions.length;
-          totalSessionMinutes = sessions.reduce((sum: number, s: any) => sum + (s.duration_seconds || 0), 0) / 60;
+          totalSessionMinutes =
+            sessions.reduce((sum: number, s: any) => sum + (s.duration_seconds || 0), 0) / 60;
           numHours = Math.round(totalSessionMinutes / 60);
 
           // Calculate CO₂ from Wh saved (IEA factor: 0.42 kg CO₂/kWh)
-          const totalWh = sessions.reduce((sum: number, s: any) => sum + (s.energy_saved_wh || 0), 0);
+          const totalWh = sessions.reduce(
+            (sum: number, s: any) => sum + (s.energy_saved_wh || 0),
+            0
+          );
           const co2FromWh = (totalWh / 1000) * IEA_CO2_PER_KWH; // kg
 
           // Also sum direct co2_grams_saved column if present
-          const co2FromGrams = sessions.reduce((sum: number, s: any) => sum + (s.co2_grams_saved || 0), 0) / 1000;
+          const co2FromGrams =
+            sessions.reduce((sum: number, s: any) => sum + (s.co2_grams_saved || 0), 0) / 1000;
 
           numCo2Kg = Math.max(co2FromWh + co2FromGrams, co2FromGrams || 1);
           dataSource = 'live_telemetry';
@@ -61,20 +66,36 @@ export async function POST(request: Request) {
     }
 
     // ─── Algorithmic Rarity Tier (based on audited CO₂) ──────────────────────
-    const rarity = numCo2Kg >= 100 ? 'Genesis' : numCo2Kg >= 50 ? 'Premium' : numCo2Kg >= 10 ? 'Standard' : 'Starter';
+    const rarity =
+      numCo2Kg >= 100
+        ? 'Genesis'
+        : numCo2Kg >= 50
+          ? 'Premium'
+          : numCo2Kg >= 10
+            ? 'Standard'
+            : 'Starter';
     const certificationLevel =
-      numHours >= 150 && numCo2Kg >= 50 ? 'Platinum' :
-      numHours >= 80  && numCo2Kg >= 25 ? 'Gold' :
-      numHours >= 30  && numCo2Kg >= 10 ? 'Silver' : 'Basic';
+      numHours >= 150 && numCo2Kg >= 50
+        ? 'Platinum'
+        : numHours >= 80 && numCo2Kg >= 25
+          ? 'Gold'
+          : numHours >= 30 && numCo2Kg >= 10
+            ? 'Silver'
+            : 'Basic';
 
-    const tokenId = `${Math.floor(Date.now() / 1000).toString().slice(-4)}${Math.floor(Math.random() * 900 + 100)}`;
+    const tokenId = `${Math.floor(Date.now() / 1000)
+      .toString()
+      .slice(-4)}${Math.floor(Math.random() * 900 + 100)}`;
 
     const energySavedKWh = Number((numCo2Kg * KWH_PER_KG_CO2).toFixed(2));
-    const dailyYieldKg   = Number((numCo2Kg * 0.0015).toFixed(4));
-    const dailyYieldUSD  = Number((dailyYieldKg * 0.05 * 10).toFixed(4)); // ~$0.50/kg carbon
+    const dailyYieldKg = Number((numCo2Kg * 0.0015).toFixed(4));
+    const dailyYieldUSD = Number((dailyYieldKg * 0.05 * 10).toFixed(4)); // ~$0.50/kg carbon
     const purchasePriceUSD = Number((numCo2Kg * 5.0).toFixed(2));
-    const currentValueUSD  = Number((numCo2Kg * 5.5).toFixed(2));
-    const estimatedROI = Math.min(Math.round(((dailyYieldUSD * 365) / Math.max(purchasePriceUSD, 10)) * 100), 120);
+    const currentValueUSD = Number((numCo2Kg * 5.5).toFixed(2));
+    const estimatedROI = Math.min(
+      Math.round(((dailyYieldUSD * 365) / Math.max(purchasePriceUSD, 10)) * 100),
+      120
+    );
 
     // ─── Cryptographic SHA-256 Monotonic Proof of Disconnect Hash ────────────
     const proofPayload = [
@@ -85,15 +106,19 @@ export async function POST(request: Request) {
       numHours,
       sessionCount,
       dataSource,
-      Date.now()
+      Date.now(),
     ].join(':');
     const verificationHash = `0x${createHash('sha256').update(proofPayload).digest('hex')}`;
     const txHash = `0x${createHash('sha256').update(`TX-${proofPayload}`).digest('hex')}`;
 
     const imageUrl =
-      rarity === 'Genesis'  ? '/assets/nft/genesis.png'  :
-      rarity === 'Premium'  ? '/assets/nft/premium.png'  :
-      rarity === 'Standard' ? '/assets/nft/standard.png' : '/assets/nft/starter.png';
+      rarity === 'Genesis'
+        ? '/assets/nft/genesis.png'
+        : rarity === 'Premium'
+          ? '/assets/nft/premium.png'
+          : rarity === 'Standard'
+            ? '/assets/nft/standard.png'
+            : '/assets/nft/starter.png';
 
     return NextResponse.json({
       success: true,
@@ -131,9 +156,10 @@ export async function POST(request: Request) {
         totalSessionMinutes: Math.round(totalSessionMinutes),
         verificationHash,
       },
-      message: dataSource === 'live_telemetry'
-        ? `Carbon NFT minted from ${sessionCount} real PoD sessions (${numHours}h of verified disconnection)`
-        : 'Carbon NFT minted with provided PoD parameters',
+      message:
+        dataSource === 'live_telemetry'
+          ? `Carbon NFT minted from ${sessionCount} real PoD sessions (${numHours}h of verified disconnection)`
+          : 'Carbon NFT minted with provided PoD parameters',
     });
   } catch (error) {
     console.error('[NFT Mint] Error:', error);

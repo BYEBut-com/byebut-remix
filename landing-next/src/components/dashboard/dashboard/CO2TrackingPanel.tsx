@@ -1,6 +1,6 @@
 /**
  * CO2TrackingPanel for AllDashboard
- * 
+ *
  * Advanced CO₂ tracking visualization with real-time calculations:
  * - CO₂ avoided from reduced screen time
  * - Trend graphs and comparisons
@@ -9,8 +9,28 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Leaf, TreePine, Car, Zap, TrendingUp, TrendingDown, Calendar, BarChart3 } from 'lucide-react';
-import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import {
+  Leaf,
+  TreePine,
+  Car,
+  Zap,
+  TrendingUp,
+  TrendingDown,
+  Calendar,
+  BarChart3,
+} from 'lucide-react';
+import {
+  LineChart,
+  Line,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+} from 'recharts';
 
 interface CO2Data {
   date: string;
@@ -38,23 +58,23 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
   const fetchCO2Data = async () => {
     try {
       setLoading(true);
-      
+
       // Fetch CO₂ data from backend
       const response = await fetch(`/api/carbon/report?period=${timeRange}`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
       });
-      
+
       if (!response.ok) {
         throw new Error(`Failed to fetch CO₂ data: ${response.status} ${response.statusText}`);
       }
-      
+
       const data = await response.json();
-      
+
       // Process the data for visualization
       const processedData: CO2Data[] = data.historicalData || [];
-      
+
       if (processedData.length === 0) {
         // Show empty state instead of mock data
         setCO2Data([]);
@@ -76,14 +96,12 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
     }
   };
 
-
-
   // Calculate environmental equivalents
   const getEnvironmentalEquivalents = (co2Kg: number) => ({
     trees: Math.round(co2Kg * 0.05), // 1 tree absorbs ~20kg CO2/year
     carKm: Math.round(co2Kg * 5), // Average car emits ~0.2kg CO2/km
     lightBulbHours: Math.round(co2Kg * 50), // 60W bulb ~0.02kg CO2/hour
-    smartphonesCharged: Math.round(co2Kg * 100) // Smartphone charge ~0.01kg CO2
+    smartphonesCharged: Math.round(co2Kg * 100), // Smartphone charge ~0.01kg CO2
   });
 
   const equivalents = getEnvironmentalEquivalents(totalCO2Avoided);
@@ -106,8 +124,8 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
           <Leaf className="w-12 h-12 text-gray-300 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-gray-600 mb-2">Sin datos de CO₂</h3>
           <p className="text-sm text-gray-500">
-            No hay datos de impacto ambiental disponibles para este período.
-            Comienza a reducir tu tiempo de pantalla para ver el impacto aquí.
+            No hay datos de impacto ambiental disponibles para este período. Comienza a reducir tu
+            tiempo de pantalla para ver el impacto aquí.
           </p>
         </div>
       </div>
@@ -135,7 +153,7 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
             </select>
           </div>
         </div>
-        
+
         {/* Stats Overview */}
         <div className="grid grid-cols-2 gap-4">
           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
@@ -144,12 +162,18 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
               <span className="text-xs text-white/80">CO₂ Evitado</span>
             </div>
             <p className="text-3xl font-bold">{totalCO2Avoided.toFixed(2)} kg</p>
-            <div className={`flex items-center gap-1 mt-1 text-sm ${monthlyTrend >= 0 ? 'text-green-200' : 'text-red-200'}`}>
-              {monthlyTrend >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+            <div
+              className={`flex items-center gap-1 mt-1 text-sm ${monthlyTrend >= 0 ? 'text-green-200' : 'text-red-200'}`}
+            >
+              {monthlyTrend >= 0 ? (
+                <TrendingUp className="w-3 h-3" />
+              ) : (
+                <TrendingDown className="w-3 h-3" />
+              )}
               <span>{Math.abs(monthlyTrend).toFixed(1)}% vs mes anterior</span>
             </div>
           </div>
-          
+
           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <Zap className="w-4 h-4" />
@@ -169,8 +193,8 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
           {[
             { id: 'overview', label: 'Resumen', icon: BarChart3 },
             { id: 'trends', label: 'Tendencias', icon: TrendingUp },
-            { id: 'comparisons', label: 'Comparaciones', icon: Calendar }
-          ].map(tab => (
+            { id: 'comparisons', label: 'Comparaciones', icon: Calendar },
+          ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
@@ -190,28 +214,27 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
       {/* Content */}
       <div className="p-6">
         {activeTab === 'overview' && (
-          <OverviewTab 
-            co2Data={co2Data} 
+          <OverviewTab
+            co2Data={co2Data}
             totalCO2Avoided={totalCO2Avoided}
             equivalents={equivalents}
           />
         )}
-        {activeTab === 'trends' && (
-          <TrendsTab co2Data={co2Data} />
-        )}
+        {activeTab === 'trends' && <TrendsTab co2Data={co2Data} />}
         {activeTab === 'comparisons' && (
-          <ComparisonsTab 
-            totalCO2Avoided={totalCO2Avoided}
-            organizationId={organizationId}
-          />
+          <ComparisonsTab totalCO2Avoided={totalCO2Avoided} organizationId={organizationId} />
         )}
       </div>
     </div>
   );
 }
 
-function OverviewTab({ co2Data, totalCO2Avoided, equivalents }: { 
-  co2Data: CO2Data[]; 
+function OverviewTab({
+  co2Data,
+  totalCO2Avoided,
+  equivalents,
+}: {
+  co2Data: CO2Data[];
   totalCO2Avoided: number;
   equivalents: any;
 }) {
@@ -226,19 +249,19 @@ function OverviewTab({ co2Data, totalCO2Avoided, equivalents }: {
             <p className="text-2xl font-bold text-green-700">{equivalents.trees}</p>
             <p className="text-xs text-green-600">árboles plantados/año</p>
           </div>
-          
+
           <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
             <Car className="w-8 h-8 text-blue-600 mb-2" />
             <p className="text-2xl font-bold text-blue-700">{equivalents.carKm}</p>
             <p className="text-xs text-blue-600">km no conducidos</p>
           </div>
-          
+
           <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
             <Zap className="w-8 h-8 text-yellow-600 mb-2" />
             <p className="text-2xl font-bold text-yellow-700">{equivalents.lightBulbHours}</p>
             <p className="text-xs text-yellow-600">horas de luz LED</p>
           </div>
-          
+
           <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
             <Leaf className="w-8 h-8 text-purple-600 mb-2" />
             <p className="text-2xl font-bold text-purple-700">{equivalents.smartphonesCharged}</p>
@@ -251,20 +274,28 @@ function OverviewTab({ co2Data, totalCO2Avoided, equivalents }: {
       <div>
         <h4 className="text-sm font-semibold text-gray-900 mb-3">Actividad Reciente</h4>
         <div className="space-y-2">
-          {co2Data.slice(-5).reverse().map((day, index) => (
-            <div key={index} className="flex items-center justify-between bg-gray-50 rounded-lg p-3">
-              <div className="flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-green-500" />
-                <div>
-                  <p className="text-sm font-medium text-gray-900">{day.date}</p>
-                  <p className="text-xs text-gray-500">{day.screen_time_hours.toFixed(1)}h reducidas</p>
+          {co2Data
+            .slice(-5)
+            .reverse()
+            .map((day, index) => (
+              <div
+                key={index}
+                className="flex items-center justify-between bg-gray-50 rounded-lg p-3"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 rounded-full bg-green-500" />
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">{day.date}</p>
+                    <p className="text-xs text-gray-500">
+                      {day.screen_time_hours.toFixed(1)}h reducidas
+                    </p>
+                  </div>
                 </div>
+                <p className="text-sm font-semibold text-green-600">
+                  {day.co2_avoided_kg.toFixed(2)} kg CO₂
+                </p>
               </div>
-              <p className="text-sm font-semibold text-green-600">
-                {day.co2_avoided_kg.toFixed(2)} kg CO₂
-              </p>
-            </div>
-          ))}
+            ))}
         </div>
       </div>
     </div>
@@ -281,27 +312,29 @@ function TrendsTab({ co2Data }: { co2Data: CO2Data[] }) {
             <AreaChart data={co2Data}>
               <defs>
                 <linearGradient id="colorCO2" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.8} />
+                  <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis 
-                dataKey="date" 
+              <XAxis
+                dataKey="date"
                 tick={{ fontSize: 12 }}
-                tickFormatter={(value) => new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                tickFormatter={(value) =>
+                  new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+                }
               />
               <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip 
+              <Tooltip
                 formatter={(value: any) => [`${Number(value).toFixed(2)} kg`, 'CO₂ evitado']}
                 labelFormatter={(value: any) => new Date(value).toLocaleDateString('es-ES')}
               />
-              <Area 
-                type="monotone" 
-                dataKey="co2_avoided_kg" 
-                stroke="#10b981" 
-                fillOpacity={1} 
-                fill="url(#colorCO2)" 
+              <Area
+                type="monotone"
+                dataKey="co2_avoided_kg"
+                stroke="#10b981"
+                fillOpacity={1}
+                fill="url(#colorCO2)"
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -309,32 +342,36 @@ function TrendsTab({ co2Data }: { co2Data: CO2Data[] }) {
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-gray-900 mb-3">Relación: Tiempo Pantalla vs CO₂</h4>
+        <h4 className="text-sm font-semibold text-gray-900 mb-3">
+          Relación: Tiempo Pantalla vs CO₂
+        </h4>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={co2Data}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis 
+              <XAxis
                 dataKey="date"
                 tick={{ fontSize: 12 }}
-                tickFormatter={(value) => new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                tickFormatter={(value) =>
+                  new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+                }
               />
               <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip 
+              <Tooltip
                 labelFormatter={(value: any) => new Date(value).toLocaleDateString('es-ES')}
               />
               <Legend />
-              <Line 
-                type="monotone" 
-                dataKey="co2_avoided_kg" 
-                stroke="#10b981" 
+              <Line
+                type="monotone"
+                dataKey="co2_avoided_kg"
+                stroke="#10b981"
                 name="CO₂ (kg)"
                 strokeWidth={2}
               />
-              <Line 
-                type="monotone" 
-                dataKey="screen_time_hours" 
-                stroke="#3b82f6" 
+              <Line
+                type="monotone"
+                dataKey="screen_time_hours"
+                stroke="#3b82f6"
                 name="Tiempo reducido (h)"
                 strokeWidth={2}
               />
@@ -346,7 +383,10 @@ function TrendsTab({ co2Data }: { co2Data: CO2Data[] }) {
   );
 }
 
-function ComparisonsTab({ totalCO2Avoided, organizationId }: { 
+function ComparisonsTab({
+  totalCO2Avoided,
+  organizationId,
+}: {
   totalCO2Avoided: number;
   organizationId?: string;
 }) {
@@ -367,10 +407,8 @@ function ComparisonsTab({ totalCO2Avoided, organizationId }: {
       }
 
       // Placeholder for future leaderboard integration
-      const placeholderComparisons = [
-        { name: 'Tu familia', co2: totalCO2Avoided, isUser: true },
-      ];
-      
+      const placeholderComparisons = [{ name: 'Tu familia', co2: totalCO2Avoided, isUser: true }];
+
       setComparisonData(placeholderComparisons);
     } catch (error) {
       console.error('Error fetching comparison data:', error);
@@ -395,7 +433,7 @@ function ComparisonsTab({ totalCO2Avoided, organizationId }: {
     );
   }
 
-  const maxCO2 = Math.max(...comparisonData.map(d => d.co2));
+  const maxCO2 = Math.max(...comparisonData.map((d) => d.co2));
 
   return (
     <div className="space-y-6">
@@ -403,17 +441,22 @@ function ComparisonsTab({ totalCO2Avoided, organizationId }: {
         <h4 className="text-sm font-semibold text-gray-900 mb-3">Comparación con otras familias</h4>
         <div className="space-y-3">
           {comparisonData.map((family, index) => (
-            <div key={index} className={`flex items-center gap-3 ${family.isUser ? 'bg-green-50 border-2 border-green-300' : 'bg-gray-50'} rounded-lg p-3`}>
+            <div
+              key={index}
+              className={`flex items-center gap-3 ${family.isUser ? 'bg-green-50 border-2 border-green-300' : 'bg-gray-50'} rounded-lg p-3`}
+            >
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center text-white font-bold text-sm">
                 {index + 1}
               </div>
               <div className="flex-1">
-                <p className={`text-sm font-medium ${family.isUser ? 'text-green-700' : 'text-gray-900'}`}>
+                <p
+                  className={`text-sm font-medium ${family.isUser ? 'text-green-700' : 'text-gray-900'}`}
+                >
                   {family.name}
                   {family.isUser && ' (Tú)'}
                 </p>
                 <div className="mt-1 h-2 bg-gray-200 rounded-full overflow-hidden">
-                  <div 
+                  <div
                     className="h-full bg-gradient-to-r from-green-400 to-emerald-500 transition-all duration-500"
                     style={{ width: `${(family.co2 / maxCO2) * 100}%` }}
                   />
@@ -428,8 +471,14 @@ function ComparisonsTab({ totalCO2Avoided, organizationId }: {
       <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
         <h4 className="text-sm font-semibold text-blue-900 mb-2">Impacto Regional</h4>
         <p className="text-sm text-blue-700">
-          Tu familia está en el top <span className="font-bold">{Math.round((1 - comparisonData.findIndex(d => d.isUser) / comparisonData.length) * 100)}%</span> 
-          {' '}de tu región en reducción de CO₂. ¡Sigue así!
+          Tu familia está en el top{' '}
+          <span className="font-bold">
+            {Math.round(
+              (1 - comparisonData.findIndex((d) => d.isUser) / comparisonData.length) * 100
+            )}
+            %
+          </span>{' '}
+          de tu región en reducción de CO₂. ¡Sigue así!
         </p>
       </div>
     </div>

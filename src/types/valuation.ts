@@ -9,10 +9,10 @@
 export interface DatosDeObsolescencia {
   /** Tasa de obsolescencia (0.10 a 0.30) */
   tasaDeObsolescencia: number;
-  
+
   /** Justificación de la tasa */
   justificación: string;
-  
+
   /** Tipo de módulo para determinar tasa por defecto */
   tipoDeModulo?: 'frontend' | 'backend' | 'rust' | 'python' | 'database' | 'otro';
 }
@@ -23,7 +23,7 @@ export interface DatosDeObsolescencia {
 export interface CostoDeReposiciónNuevo {
   /** Costo total de reposición */
   total: number;
-  
+
   /** Desglose por componentes */
   desglose: {
     desarrollo: number;
@@ -39,10 +39,10 @@ export interface CostoDeReposiciónNuevo {
 export interface DatosDeObsolescencia {
   /** Tasa de obsolescencia (0.10 a 0.30) */
   tasaDeObsolescencia: number;
-  
+
   /** Justificación de la tasa */
   justificación: string;
-  
+
   /** Tipo de módulo para determinar tasa por defecto */
   tipoDeModulo?: 'frontend' | 'backend' | 'rust' | 'python' | 'database' | 'otro';
 }
@@ -53,23 +53,23 @@ export interface DatosDeObsolescencia {
 export interface CostoDeReposiciónNuevoMenosDepreciación {
   /** Costo de Reposición Nuevo base */
   rcn: CostoDeReposiciónNuevo;
-  
+
   /** Costo de deuda técnica a remediar */
   costoDEDeudaTécnica: number;
-  
+
   /** Tasa de obsolescencia aplicada (0.10 a 0.30) */
   tasaDeObsolescencia: number;
-  
+
   /** Monto en unidades monetarias de obsolescencia */
   montoDeObsolescencia: number;
-  
+
   /** RCNLD final: RCN - Obsolescencia + DeudaTécnica */
   rcnld: {
     bajo: number;
     medio: number;
     alto: number;
   };
-  
+
   /** Justificación y explicación de los cálculos */
   justificación: string;
 }
@@ -83,16 +83,16 @@ export interface FlujoDeCajaDescontado {
     año: number;
     flujo: number;
   }[];
-  
+
   /** Tasas de descuento aplicadas */
   tasas: {
     año: number;
     tasa: number;
   }[];
-  
+
   /** Valor Presente Neto (VPN) */
   vpm: number;
-  
+
   /** Valor terminal descontado */
   terminal: number;
 }
@@ -107,10 +107,10 @@ export interface ValoraciónDEBerkus {
     puntuación: number;
     peso: number;
   }[];
-  
+
   /** Puntaje total acumulado */
   puntaje: number;
-  
+
   /** Valoración total en moneda base */
   total: number;
 }
@@ -121,16 +121,16 @@ export interface ValoraciónDEBerkus {
 export interface ValoraciónDeScorecard {
   /** Valoración base de mercado comparable */
   baseline: number;
-  
+
   /** Factores de ajuste aplicados */
   factores: {
     nombre: string;
     porcentaje: number;
   }[];
-  
+
   /** Ajuste total calculado */
   ajuste: number;
-  
+
   /** Valoración total resultante */
   total: number;
 }

@@ -63,7 +63,7 @@ export function useYield(): UseYieldResult {
         setYieldData({
           claimableUSD: 2.47,
           claimableCO2Kg: 0.73,
-          totalEarnedUSD: 48.20,
+          totalEarnedUSD: 48.2,
           totalEarnedCO2Kg: 14.3,
           lastDistributedAt: new Date(Date.now() - 86400000).toISOString(),
           minerCount: 3,
@@ -94,19 +94,23 @@ export function useYield(): UseYieldResult {
         setClaimSuccess(true);
         // Refetch yield data después del claim
         setTimeout(() => {
-          setTick(t => t + 1);
+          setTick((t) => t + 1);
           setClaimSuccess(false);
         }, 4000);
       } else {
         // Demo: simular claim exitoso
         setClaimSuccess(true);
-        setYieldData(prev => prev ? {
-          ...prev,
-          claimableUSD: 0,
-          claimableCO2Kg: 0,
-          totalEarnedUSD: prev.totalEarnedUSD + prev.claimableUSD,
-          totalEarnedCO2Kg: prev.totalEarnedCO2Kg + prev.claimableCO2Kg,
-        } : null);
+        setYieldData((prev) =>
+          prev
+            ? {
+                ...prev,
+                claimableUSD: 0,
+                claimableCO2Kg: 0,
+                totalEarnedUSD: prev.totalEarnedUSD + prev.claimableUSD,
+                totalEarnedCO2Kg: prev.totalEarnedCO2Kg + prev.claimableCO2Kg,
+              }
+            : null
+        );
         setTimeout(() => setClaimSuccess(false), 4000);
       }
     } catch (err: any) {
@@ -116,7 +120,7 @@ export function useYield(): UseYieldResult {
     }
   };
 
-  const refetch = () => setTick(t => t + 1);
+  const refetch = () => setTick((t) => t + 1);
 
   return {
     yieldData,

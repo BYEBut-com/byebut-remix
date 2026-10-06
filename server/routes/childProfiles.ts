@@ -27,28 +27,31 @@ router.use(requireAuth);
  * GET /api/child-profiles
  * Get all child profiles for the current user
  */
-router.get('/', asyncHandler(async (req: Request, res: Response) => {
-  const userId = req.user!.id;
+router.get(
+  '/',
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.user!.id;
 
-  try {
-    const { data: profiles, error } = await supabaseAdmin
-      .from('child_profiles')
-      .select('*')
-      .eq('parent_user_id', userId)
-      .eq('is_active', true)
-      .order('created_at', { ascending: false });
+    try {
+      const { data: profiles, error } = await supabaseAdmin
+        .from('child_profiles')
+        .select('*')
+        .eq('parent_user_id', userId)
+        .eq('is_active', true)
+        .order('created_at', { ascending: false });
 
-    if (error) {
-      return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
+      if (error) {
+        return res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
+      }
+
+      res.status(200).json({
+        profiles: profiles || [],
+      });
+    } catch (error) {
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch child profiles' });
     }
-
-    res.status(200).json({
-      profiles: profiles || [],
-    });
-  } catch (error) {
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch child profiles' });
-  }
-}));
+  })
+);
 
 /**
  * POST /api/child-profiles
@@ -66,7 +69,16 @@ router.post(
   ]),
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
-    const { child_id, display_name, avatar_emoji, theme_color, birth_date, grade_level, permissions, notification_preferences } = req.body;
+    const {
+      child_id,
+      display_name,
+      avatar_emoji,
+      theme_color,
+      birth_date,
+      grade_level,
+      permissions,
+      notification_preferences,
+    } = req.body;
 
     try {
       // Verify child exists and belongs to user
@@ -78,7 +90,9 @@ router.post(
         .single();
 
       if (!child) {
-        return res.status(404).json({ error: 'CHILD_NOT_FOUND', message: 'Child not found or not owned by user' });
+        return res
+          .status(404)
+          .json({ error: 'CHILD_NOT_FOUND', message: 'Child not found or not owned by user' });
       }
 
       const { data: profile, error } = await supabaseAdmin
@@ -95,13 +109,13 @@ router.post(
             can_request_extra_time: true,
             can_negotiate_curfew: false,
             can_see_family_stats: false,
-            max_daily_screen_time_override: 30
+            max_daily_screen_time_override: 30,
           },
           notification_preferences: notification_preferences || {
             curfew_reminders: true,
             screen_time_warnings: true,
             achievement_alerts: true,
-            parent_check_ins: true
+            parent_check_ins: true,
           },
           is_active: true,
         })
@@ -152,7 +166,9 @@ router.get(
         .single();
 
       if (error || !profile) {
-        return res.status(404).json({ error: 'PROFILE_NOT_FOUND', message: 'Child profile not found' });
+        return res
+          .status(404)
+          .json({ error: 'PROFILE_NOT_FOUND', message: 'Child profile not found' });
       }
 
       res.status(200).json({ profile });
@@ -180,7 +196,16 @@ router.put(
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const { id } = req.params as Record<string, string>;
-    const { display_name, avatar_emoji, theme_color, birth_date, grade_level, permissions, notification_preferences, is_active } = req.body;
+    const {
+      display_name,
+      avatar_emoji,
+      theme_color,
+      birth_date,
+      grade_level,
+      permissions,
+      notification_preferences,
+      is_active,
+    } = req.body;
 
     try {
       // Verify profile ownership
@@ -192,7 +217,9 @@ router.put(
         .single();
 
       if (!existingProfile) {
-        return res.status(404).json({ error: 'PROFILE_NOT_FOUND', message: 'Child profile not found' });
+        return res
+          .status(404)
+          .json({ error: 'PROFILE_NOT_FOUND', message: 'Child profile not found' });
       }
 
       const updateData: Record<string, any> = {
@@ -205,7 +232,8 @@ router.put(
       if (birth_date !== undefined) updateData.birth_date = birth_date;
       if (grade_level !== undefined) updateData.grade_level = grade_level;
       if (permissions !== undefined) updateData.permissions = permissions;
-      if (notification_preferences !== undefined) updateData.notification_preferences = notification_preferences;
+      if (notification_preferences !== undefined)
+        updateData.notification_preferences = notification_preferences;
       if (is_active !== undefined) updateData.is_active = is_active;
 
       const { data: profile, error } = await supabaseAdmin
@@ -260,13 +288,12 @@ router.delete(
         .single();
 
       if (!existingProfile) {
-        return res.status(404).json({ error: 'PROFILE_NOT_FOUND', message: 'Child profile not found' });
+        return res
+          .status(404)
+          .json({ error: 'PROFILE_NOT_FOUND', message: 'Child profile not found' });
       }
 
-      const { error } = await supabaseAdmin
-        .from('child_profiles')
-        .delete()
-        .eq('id', id);
+      const { error } = await supabaseAdmin.from('child_profiles').delete().eq('id', id);
 
       if (error) {
         return res.status(400).json({ error: 'DELETE_FAILED', message: error.message });

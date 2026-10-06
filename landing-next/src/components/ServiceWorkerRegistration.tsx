@@ -39,10 +39,9 @@ export function ServiceWorkerRegistration() {
 
     const registerServiceWorker = async () => {
       try {
-        const registration = await navigator.serviceWorker.register(
-          '/service-worker.js',
-          { scope: '/' }
-        );
+        const registration = await navigator.serviceWorker.register('/service-worker.js', {
+          scope: '/',
+        });
         console.log('[SW] Registered successfully in production:', registration);
       } catch (error) {
         console.error('[SW] Registration failed:', error);

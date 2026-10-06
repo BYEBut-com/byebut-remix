@@ -1,9 +1,9 @@
 /**
  * FAB Component (Floating Action Button)
- * 
+ *
  * Button that toggles panel expansion. Only visible on mobile/tablet when collapsed.
  * Supports drag repositioning.
- * 
+ *
  * WCAG 2.1 AA Compliance:
  * - aria-pressed to indicate expanded/collapsed state
  * - aria-label for screen readers
@@ -33,7 +33,7 @@ export const FAB = React.forwardRef<HTMLButtonElement, FABProps>(
       ariaLabel = 'Open agent panel (Floating Action Button)',
       disabled = false,
     },
-    ref,
+    ref
   ) => {
     const handleMouseDown = (e: React.MouseEvent) => {
       // Prevent expand if dragging
@@ -95,7 +95,7 @@ export const FAB = React.forwardRef<HTMLButtonElement, FABProps>(
         </span>
       </>
     );
-  },
+  }
 );
 
 FAB.displayName = 'FAB';

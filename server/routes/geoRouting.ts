@@ -1,6 +1,6 @@
 /**
  * Geo-Routing Routes - Multi-region deployment endpoints
- * 
+ *
  * Endpoints:
  * - GET /api/geo/routing - Get optimal region for user
  * - POST /api/geo/routing/by-ip - Get region by IP address
@@ -14,7 +14,11 @@
  */
 
 import express from 'express';
-import { GeoRoutingService, CDNManagementService, DatabaseReplicationService } from '../services/geoRoutingService.js';
+import {
+  GeoRoutingService,
+  CDNManagementService,
+  DatabaseReplicationService,
+} from '../services/geoRoutingService.js';
 
 const router = express.Router();
 
@@ -33,10 +37,11 @@ const cdnService = new CDNManagementService({
 });
 
 // Initialize DB replication service
-const dbReplicationService = new DatabaseReplicationService(
-  'us-east-1',
-  ['us-west-2', 'eu-west-1', 'ap-southeast-1']
-);
+const dbReplicationService = new DatabaseReplicationService('us-east-1', [
+  'us-west-2',
+  'eu-west-1',
+  'ap-southeast-1',
+]);
 
 // ─── Public Endpoints ───────────────────────────────────────────────────────
 
@@ -238,7 +243,7 @@ router.get('/health', async (req, res) => {
     const regions = await geoRoutingService.performHealthChecks();
 
     const healthyCount = Array.from(regions.values()).filter(
-      r => r.health.status === 'healthy'
+      (r) => r.health.status === 'healthy'
     ).length;
 
     res.json({
@@ -247,12 +252,8 @@ router.get('/health', async (req, res) => {
       summary: {
         total: regions.size,
         healthy: healthyCount,
-        degraded: Array.from(regions.values()).filter(
-          r => r.health.status === 'degraded'
-        ).length,
-        down: Array.from(regions.values()).filter(
-          r => r.health.status === 'down'
-        ).length,
+        degraded: Array.from(regions.values()).filter((r) => r.health.status === 'degraded').length,
+        down: Array.from(regions.values()).filter((r) => r.health.status === 'down').length,
       },
     });
   } catch (error: any) {
@@ -313,9 +314,9 @@ router.get('/replication/lag', async (req, res) => {
       data: Object.fromEntries(lagMap),
       summary: {
         totalReplicas: lagMap.size,
-        healthyReplicas: Array.from(lagMap.values()).filter(lag => lag >= 0 && lag < 5).length,
-        laggingReplicas: Array.from(lagMap.values()).filter(lag => lag >= 5).length,
-        errorReplicas: Array.from(lagMap.values()).filter(lag => lag < 0).length,
+        healthyReplicas: Array.from(lagMap.values()).filter((lag) => lag >= 0 && lag < 5).length,
+        laggingReplicas: Array.from(lagMap.values()).filter((lag) => lag >= 5).length,
+        errorReplicas: Array.from(lagMap.values()).filter((lag) => lag < 0).length,
       },
     });
   } catch (error: any) {

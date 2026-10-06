@@ -1,17 +1,17 @@
 import { useState, useEffect } from 'react';
-import { 
-  Smartphone, 
-  Clock, 
-  Wifi, 
-  AlertTriangle, 
-  CheckCircle, 
-  TrendingUp, 
-  Users, 
+import {
+  Smartphone,
+  Clock,
+  Wifi,
+  AlertTriangle,
+  CheckCircle,
+  TrendingUp,
+  Users,
   Shield,
   Activity,
   Calendar,
   Zap,
-  Leaf
+  Leaf,
 } from 'lucide-react';
 
 interface ExecutiveDashboardProps {
@@ -30,7 +30,11 @@ interface KPICard {
   description: string;
 }
 
-export default function ExecutiveDashboard({ tenantId, children = [], childDevices = [] }: ExecutiveDashboardProps) {
+export default function ExecutiveDashboard({
+  tenantId,
+  children = [],
+  childDevices = [],
+}: ExecutiveDashboardProps) {
   const [kpis, setKPIs] = useState<KPICard[]>([]);
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState<'today' | 'week' | 'month'>('today');
@@ -41,23 +45,26 @@ export default function ExecutiveDashboard({ tenantId, children = [], childDevic
 
   const loadExecutiveKPIs = () => {
     setLoading(true);
-    
+
     // Calculate KPIs based on current data
     const totalDevices = children.length + childDevices.length;
-    const activeDevices = children.filter(c => c.status === 'active').length + 
-                         childDevices.filter(d => d.enforcement_status === 'active').length;
+    const activeDevices =
+      children.filter((c) => c.status === 'active').length +
+      childDevices.filter((d) => d.enforcement_status === 'active').length;
     const pausedDevices = totalDevices - activeDevices;
-    
+
     // Calculate screen time metrics
     const totalScreenTime = children.reduce((acc, child) => acc + (child.screenTimeToday || 0), 0);
     const avgScreenTime = totalDevices > 0 ? Math.round(totalScreenTime / totalDevices) : 0;
-    
+
     // Calculate alerts
-    const criticalAlerts = children.filter(c => 
-      c.screenTimeToday !== null && c.screenTimeLimit !== null && 
-      (c.screenTimeToday || 0) >= (c.screenTimeLimit || 0)
+    const criticalAlerts = children.filter(
+      (c) =>
+        c.screenTimeToday !== null &&
+        c.screenTimeLimit !== null &&
+        (c.screenTimeToday || 0) >= (c.screenTimeLimit || 0)
     ).length;
-    
+
     // Generate KPI cards
     const newKPIs: KPICard[] = [
       {
@@ -67,7 +74,7 @@ export default function ExecutiveDashboard({ tenantId, children = [], childDevic
         trendValue: '+2 esta semana',
         icon: <Smartphone className="w-5 h-5" />,
         color: 'blue',
-        description: 'Dispositivos conectados y monitoreados'
+        description: 'Dispositivos conectados y monitoreados',
       },
       {
         title: 'Tiempo de Pantalla Promedio',
@@ -76,15 +83,23 @@ export default function ExecutiveDashboard({ tenantId, children = [], childDevic
         trendValue: '-15% vs ayer',
         icon: <Clock className="w-5 h-5" />,
         color: 'green',
-        description: 'Promedio diario por dispositivo'
+        description: 'Promedio diario por dispositivo',
       },
       {
         title: 'Estado del Sistema',
         value: criticalAlerts === 0 ? 'Saludable' : 'Atención',
         trend: criticalAlerts === 0 ? 'neutral' : 'down',
-        icon: criticalAlerts === 0 ? <CheckCircle className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />,
+        icon:
+          criticalAlerts === 0 ? (
+            <CheckCircle className="w-5 h-5" />
+          ) : (
+            <AlertTriangle className="w-5 h-5" />
+          ),
         color: criticalAlerts === 0 ? 'green' : 'red',
-        description: criticalAlerts === 0 ? 'Todos los sistemas operativos' : `${criticalAlerts} alerta(s) activa(s)`
+        description:
+          criticalAlerts === 0
+            ? 'Todos los sistemas operativos'
+            : `${criticalAlerts} alerta(s) activa(s)`,
       },
       {
         title: 'Conectividad',
@@ -93,7 +108,7 @@ export default function ExecutiveDashboard({ tenantId, children = [], childDevic
         trendValue: '+0.3% esta semana',
         icon: <Wifi className="w-5 h-5" />,
         color: 'teal',
-        description: 'Disponibilidad de red y servicios'
+        description: 'Disponibilidad de red y servicios',
       },
       {
         title: 'Reglas Activas',
@@ -102,7 +117,7 @@ export default function ExecutiveDashboard({ tenantId, children = [], childDevic
         trendValue: '+3 esta semana',
         icon: <Shield className="w-5 h-5" />,
         color: 'purple',
-        description: 'Reglas de control parental aplicadas'
+        description: 'Reglas de control parental aplicadas',
       },
       {
         title: 'Acciones de Swarm AI',
@@ -111,7 +126,7 @@ export default function ExecutiveDashboard({ tenantId, children = [], childDevic
         trendValue: '+12 esta semana',
         icon: <Activity className="w-5 h-5" />,
         color: 'orange',
-        description: 'Decisiones automatizadas ejecutadas'
+        description: 'Decisiones automatizadas ejecutadas',
       },
       {
         title: 'Eventos del Calendario',
@@ -119,7 +134,7 @@ export default function ExecutiveDashboard({ tenantId, children = [], childDevic
         trend: 'neutral',
         icon: <Calendar className="w-5 h-5" />,
         color: 'blue',
-        description: 'Próximos eventos familiares programados'
+        description: 'Próximos eventos familiares programados',
       },
       {
         title: 'Huella de Carbono',
@@ -128,8 +143,8 @@ export default function ExecutiveDashboard({ tenantId, children = [], childDevic
         trendValue: '+5% reducción',
         icon: <Leaf className="w-5 h-5" />,
         color: 'green',
-        description: 'Impacto ambiental positivo esta semana'
-      }
+        description: 'Impacto ambiental positivo esta semana',
+      },
     ];
 
     setKPIs(newKPIs);
@@ -183,7 +198,9 @@ export default function ExecutiveDashboard({ tenantId, children = [], childDevic
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-white mb-1">Dashboard Ejecutivo</h2>
-          <p className="text-slate-400 text-sm">Vista general de métricas clave y rendimiento del sistema</p>
+          <p className="text-slate-400 text-sm">
+            Vista general de métricas clave y rendimiento del sistema
+          </p>
         </div>
         <div className="flex gap-2">
           {(['today', 'week', 'month'] as const).map((range) => (
@@ -210,14 +227,24 @@ export default function ExecutiveDashboard({ tenantId, children = [], childDevic
             className={`bg-gradient-to-br ${getColorClasses(kpi.color)} border rounded-2xl p-5 hover:scale-105 transition-transform duration-200 cursor-pointer`}
           >
             <div className="flex items-start justify-between mb-3">
-              <div className={`w-10 h-10 rounded-xl ${getIconBgColor(kpi.color)} border flex items-center justify-center`}>
+              <div
+                className={`w-10 h-10 rounded-xl ${getIconBgColor(kpi.color)} border flex items-center justify-center`}
+              >
                 {kpi.icon}
               </div>
               {kpi.trend && (
                 <div className="flex items-center gap-1 text-xs">
                   {getTrendIcon(kpi.trend)}
                   {kpi.trendValue && (
-                    <span className={kpi.trend === 'up' ? 'text-green-400' : kpi.trend === 'down' ? 'text-red-400' : 'text-slate-400'}>
+                    <span
+                      className={
+                        kpi.trend === 'up'
+                          ? 'text-green-400'
+                          : kpi.trend === 'down'
+                            ? 'text-red-400'
+                            : 'text-slate-400'
+                      }
+                    >
                       {kpi.trendValue}
                     </span>
                   )}

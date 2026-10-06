@@ -58,14 +58,11 @@ interface HeatmapAnalysisResult {
 
 type TabType = 'overview' | 'config' | 'audit' | 'heatmap' | 'reports';
 
-export const SecurityDashboard: React.FC<{ organizationId: string }> = ({
-  organizationId,
-}) => {
+export const SecurityDashboard: React.FC<{ organizationId: string }> = ({ organizationId }) => {
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [heatmapAnalysis, setHeatmapAnalysis] =
-    useState<HeatmapAnalysisResult | null>(null);
+  const [heatmapAnalysis, setHeatmapAnalysis] = useState<HeatmapAnalysisResult | null>(null);
   const [heatmapLoading, setHeatmapLoading] = useState(false);
 
   useEffect(() => {
@@ -74,9 +71,7 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({
 
   const loadDashboardStats = async () => {
     try {
-      const response = await fetch(
-        `/api/v1/compliance/levels?org=${organizationId}`
-      );
+      const response = await fetch(`/api/v1/compliance/levels?org=${organizationId}`);
       const data = await response.json();
       setStats(data);
     } catch (error) {
@@ -113,30 +108,21 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({
   };
 
   const generateMockUsageEvents = (): AppUsageEvent[] => {
-    const apps = [
-      'Instagram',
-      'TikTok',
-      'YouTube',
-      'Twitter',
-      'Snapchat',
-      'Discord',
-    ];
+    const apps = ['Instagram', 'TikTok', 'YouTube', 'Twitter', 'Snapchat', 'Discord'];
     const events: AppUsageEvent[] = [];
 
     for (let day = 0; day < 7; day++) {
       for (let hour = 0; hour < 24; hour++) {
         if (Math.random() > 0.7) {
           const app = apps[Math.floor(Math.random() * apps.length)];
-          const timestamp = Math.floor(
-            Date.now() / 1000 - (7 - day) * 86400 + hour * 3600
-          );
+          const timestamp = Math.floor(Date.now() / 1000 - (7 - day) * 86400 + hour * 3600);
 
           events.push({
             app_name: app,
             duration_ms: Math.random() * 3600000,
             timestamp,
             hour,
-            day_of_week: (new Date(timestamp * 1000).getDay()) as any,
+            day_of_week: new Date(timestamp * 1000).getDay() as any,
           });
         }
       }
@@ -164,9 +150,7 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Shield className="h-8 w-8 text-blue-600" />
-              <h1 className="text-2xl font-bold text-gray-900">
-                Security & Compliance
-              </h1>
+              <h1 className="text-2xl font-bold text-gray-900">Security & Compliance</h1>
             </div>
             <button
               onClick={loadDashboardStats}
@@ -187,12 +171,8 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({
               <p className="text-sm font-medium text-gray-600">Compliance</p>
               <div className="mt-2 flex items-end justify-between">
                 <div>
-                  <p className="text-3xl font-bold text-gray-900">
-                    {stats.conformance_score}%
-                  </p>
-                  <p className="mt-1 text-xs text-gray-500 uppercase">
-                    {stats.compliance_level}
-                  </p>
+                  <p className="text-3xl font-bold text-gray-900">{stats.conformance_score}%</p>
+                  <p className="mt-1 text-xs text-gray-500 uppercase">{stats.compliance_level}</p>
                 </div>
                 <CheckCircle2 className="h-8 w-8 text-green-600" />
               </div>
@@ -212,9 +192,7 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({
             </div>
 
             <div className="rounded-lg bg-white p-6 border border-gray-200 shadow-sm">
-              <p className="text-sm font-medium text-gray-600">
-                Risk Score
-              </p>
+              <p className="text-sm font-medium text-gray-600">Risk Score</p>
               <div className="mt-2 flex items-end justify-between">
                 <div>
                   <p className="text-3xl font-bold text-gray-900">
@@ -224,30 +202,22 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({
                 </div>
                 <TrendingUp
                   className={`h-8 w-8 ${
-                    stats.heatmap_risk_score > 0.7
-                      ? 'text-red-600'
-                      : 'text-yellow-600'
+                    stats.heatmap_risk_score > 0.7 ? 'text-red-600' : 'text-yellow-600'
                   }`}
                 />
               </div>
             </div>
 
             <div className="rounded-lg bg-white p-6 border border-gray-200 shadow-sm">
-              <p className="text-sm font-medium text-gray-600">
-                Violations
-              </p>
+              <p className="text-sm font-medium text-gray-600">Violations</p>
               <div className="mt-2 flex items-end justify-between">
                 <div>
-                  <p className="text-3xl font-bold text-gray-900">
-                    {stats.violations_this_month}
-                  </p>
+                  <p className="text-3xl font-bold text-gray-900">{stats.violations_this_month}</p>
                   <p className="mt-1 text-xs text-gray-500">This month</p>
                 </div>
                 <AlertCircle
                   className={`h-8 w-8 ${
-                    stats.violations_this_month > 0
-                      ? 'text-red-600'
-                      : 'text-green-600'
+                    stats.violations_this_month > 0 ? 'text-red-600' : 'text-green-600'
                   }`}
                 />
               </div>
@@ -284,9 +254,7 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({
         {/* Tab Content */}
         <div className="rounded-b-lg bg-white border border-gray-200 border-t-0 p-6">
           {/* Overview Tab */}
-          {activeTab === 'overview' && (
-            <SecurityCompliancePanel organizationId={organizationId} />
-          )}
+          {activeTab === 'overview' && <SecurityCompliancePanel organizationId={organizationId} />}
 
           {/* Configuration Tab */}
           {activeTab === 'config' && (
@@ -296,9 +264,7 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({
           )}
 
           {/* Audit Logs Tab */}
-          {activeTab === 'audit' && (
-            <SecurityCompliancePanel organizationId={organizationId} />
-          )}
+          {activeTab === 'audit' && <SecurityCompliancePanel organizationId={organizationId} />}
 
           {/* Heatmap Tab */}
           {activeTab === 'heatmap' && (
@@ -310,8 +276,7 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({
                       Predictive Heatmap Analysis
                     </h3>
                     <p className="mt-1 text-sm text-gray-600">
-                      High-performance Rust WebAssembly analysis for addiction
-                      detection patterns
+                      High-performance Rust WebAssembly analysis for addiction detection patterns
                     </p>
                   </div>
                   <button
@@ -334,16 +299,12 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({
                 </div>
               </div>
 
-              {heatmapAnalysis && (
-                <HeatmapVisualizer analysis={heatmapAnalysis} />
-              )}
+              {heatmapAnalysis && <HeatmapVisualizer analysis={heatmapAnalysis} />}
             </div>
           )}
 
           {/* Reports Tab */}
-          {activeTab === 'reports' && (
-            <DownloadSecurityReport organizationId={organizationId} />
-          )}
+          {activeTab === 'reports' && <DownloadSecurityReport organizationId={organizationId} />}
         </div>
       </div>
     </div>

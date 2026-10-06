@@ -16,13 +16,32 @@
 
 import { useState, useEffect } from 'react';
 import {
-  Sparkles, Award, Coins, Flame, MessageSquare, Gift, CheckCircle,
-  Clock, TrendingUp, Target, Zap, Trophy, ShieldCheck
+  Sparkles,
+  Award,
+  Coins,
+  Flame,
+  MessageSquare,
+  Gift,
+  CheckCircle,
+  Clock,
+  TrendingUp,
+  Target,
+  Zap,
+  Trophy,
+  ShieldCheck,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useGamification } from '../../../hooks/hooks/useGamification';
 import type { GamificationState } from '../../../lib/lib/gamification/types';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts';
 import { VirtualList } from '../../ui/VirtualList';
 import { useContextTheme } from '@/contexts/context-theme';
 
@@ -43,7 +62,9 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
   const term = config.terminology;
   const { palette } = config.option;
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'challenges' | 'rewards' | 'messages' | 'achievements'>(DEFAULT_TAB);
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'challenges' | 'rewards' | 'messages' | 'achievements'
+  >(DEFAULT_TAB);
   const [showLevelUpAnimation, setShowLevelUpAnimation] = useState(false);
   const [xpHistory, setXpHistory] = useState<unknown[]>([]);
 
@@ -61,7 +82,7 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
     return Array.from({ length: days }, (_, i) => ({
       date: new Date(Date.now() - (days - i - 1) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       xp: Math.max(0, currentXP - (days - i - 1) * Math.random() * 50),
-      coins: Math.random() * 20
+      coins: Math.random() * 20,
     }));
   };
 
@@ -70,7 +91,8 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
   const getXPProgress = () => {
     const currentLevelBaseXP = (state.level - 1) * 1000;
     const nextLevelXP = state.level * 1000;
-    const progress = ((state.totalXP - currentLevelBaseXP) / (nextLevelXP - currentLevelBaseXP)) * 100;
+    const progress =
+      ((state.totalXP - currentLevelBaseXP) / (nextLevelXP - currentLevelBaseXP)) * 100;
     return Math.min(100, Math.max(0, progress));
   };
 
@@ -96,7 +118,7 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
   return (
     <div className="bg-slate-900/70 backdrop-blur-md rounded-3xl border border-slate-800 overflow-hidden relative">
       {/* Header Banner */}
-      <div 
+      <div
         className="p-6 md:p-8 text-white relative overflow-hidden"
         style={{
           background: `linear-gradient(135deg, ${palette.gradientFrom}cc, ${palette.gradientTo}cc)`,
@@ -108,7 +130,9 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
               <Sparkles className="w-5 h-5 text-amber-300" />
               {term.gamificationTitle}
             </h3>
-            <p className="text-xs text-white/70 mt-0.5">Reconocimiento y hábitos saludables compartidos</p>
+            <p className="text-xs text-white/70 mt-0.5">
+              Reconocimiento y hábitos saludables compartidos
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <div className="bg-white/15 backdrop-blur-md rounded-2xl px-4 py-1.5 border border-white/20">
@@ -116,7 +140,7 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
             </div>
           </div>
         </div>
-        
+
         {/* Stats Overview */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 relative z-10">
           <div className="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4">
@@ -126,16 +150,18 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
             </div>
             <p className="text-2xl font-bold">{state.totalXP} XP</p>
             <div className="h-1.5 bg-white/20 rounded-full mt-2 overflow-hidden">
-              <motion.div 
+              <motion.div
                 className="h-full bg-white rounded-full"
                 initial={{ width: 0 }}
                 animate={{ width: `${getXPProgress()}%` }}
                 transition={{ duration: 1, ease: 'easeOut' }}
               />
             </div>
-            <p className="text-[11px] text-white/60 mt-1.5">{getNextLevelXP() - state.totalXP} XP para nivel {state.level + 1}</p>
+            <p className="text-[11px] text-white/60 mt-1.5">
+              {getNextLevelXP() - state.totalXP} XP para nivel {state.level + 1}
+            </p>
           </div>
-          
+
           <div className="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4">
             <div className="flex items-center gap-2 mb-1">
               <Coins className="w-4 h-4 text-emerald-300" />
@@ -144,13 +170,15 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
             <p className="text-2xl font-bold">{state.totalCoins}</p>
             <p className="text-[11px] text-white/60 mt-1.5">disponibles para reconocimientos</p>
           </div>
-          
+
           <div className="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4">
             <div className="flex items-center gap-2 mb-1">
               <Flame className="w-4 h-4 text-orange-300 animate-pulse" />
               <span className="text-xs text-white/80">Racha de Constancia</span>
             </div>
-            <p className="text-2xl font-bold">{state.currentStreak} {term.streakLabel}</p>
+            <p className="text-2xl font-bold">
+              {state.currentStreak} {term.streakLabel}
+            </p>
             <p className="text-[11px] text-white/60 mt-1.5">¡Gran ritmo de bienestar!</p>
           </div>
         </div>
@@ -158,7 +186,7 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
         {/* Level Up Pop Animation */}
         <AnimatePresence>
           {showLevelUpAnimation && (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
@@ -167,7 +195,9 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
               <div className="bg-slate-900 border border-amber-500/40 rounded-3xl p-8 text-center max-w-sm shadow-2xl">
                 <Trophy className="w-16 h-16 text-amber-400 mx-auto mb-4 animate-bounce" />
                 <h4 className="text-2xl font-bold text-white">¡Nivel {state.level} Alcanzado!</h4>
-                <p className="text-slate-300 text-sm mt-2">Has desbloqueado nuevos logros de bienestar compartido.</p>
+                <p className="text-slate-300 text-sm mt-2">
+                  Has desbloqueado nuevos logros de bienestar compartido.
+                </p>
               </div>
             </motion.div>
           )}
@@ -182,8 +212,8 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
             { id: 'challenges', label: 'Desafíos Activos', icon: Award },
             { id: 'rewards', label: 'Reconocimientos', icon: Gift },
             { id: 'messages', label: 'Comunidad', icon: MessageSquare },
-            { id: 'achievements', label: 'Medallero', icon: Trophy }
-          ].map(tab => (
+            { id: 'achievements', label: 'Medallero', icon: Trophy },
+          ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
@@ -195,14 +225,15 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
             >
               <tab.icon className="w-3.5 h-3.5" />
               {tab.label}
-              {tab.id === 'challenges' && state.challenges.filter(c => c.status === 'active').length > 0 && (
-                <span className="bg-blue-500/20 text-blue-300 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
-                  {state.challenges.filter(c => c.status === 'active').length}
-                </span>
-              )}
-              {tab.id === 'achievements' && state.medals.filter(m => m.unlocked).length > 0 && (
+              {tab.id === 'challenges' &&
+                state.challenges.filter((c) => c.status === 'active').length > 0 && (
+                  <span className="bg-blue-500/20 text-blue-300 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                    {state.challenges.filter((c) => c.status === 'active').length}
+                  </span>
+                )}
+              {tab.id === 'achievements' && state.medals.filter((m) => m.unlocked).length > 0 && (
                 <span className="bg-amber-500/20 text-amber-300 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
-                  {state.medals.filter(m => m.unlocked).length}
+                  {state.medals.filter((m) => m.unlocked).length}
                 </span>
               )}
             </button>
@@ -218,12 +249,8 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
         {activeTab === 'challenges' && (
           <ChallengesTab state={state} actions={actions} config={config} />
         )}
-        {activeTab === 'rewards' && (
-          <RewardsTab state={state} actions={actions} config={config} />
-        )}
-        {activeTab === 'messages' && (
-          <MessagesTab state={state} actions={actions} />
-        )}
+        {activeTab === 'rewards' && <RewardsTab state={state} actions={actions} config={config} />}
+        {activeTab === 'messages' && <MessagesTab state={state} actions={actions} />}
         {activeTab === 'achievements' && (
           <AchievementsTab state={state} actions={actions} config={config} />
         )}
@@ -232,9 +259,19 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
   );
 }
 
-function OverviewTab({ state, actions, xpHistory, config }: { state: GamificationState; actions: any; xpHistory: any[]; config: any }) {
-  const activeChallenges = state.challenges.filter(c => c.status === 'active');
-  const pendingRewards = state.rewards.filter(r => r.status === 'pending');
+function OverviewTab({
+  state,
+  actions,
+  xpHistory,
+  config,
+}: {
+  state: GamificationState;
+  actions: any;
+  xpHistory: any[];
+  config: any;
+}) {
+  const activeChallenges = state.challenges.filter((c) => c.status === 'active');
+  const pendingRewards = state.rewards.filter((r) => r.status === 'pending');
   const recentMessages = state.messages.slice(0, 3);
   const term = config.terminology;
 
@@ -251,30 +288,41 @@ function OverviewTab({ state, actions, xpHistory, config }: { state: Gamificatio
             <AreaChart data={xpHistory}>
               <defs>
                 <linearGradient id="colorXP" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.6}/>
-                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.6} />
+                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-              <XAxis 
+              <XAxis
                 dataKey="date"
                 tick={{ fontSize: 10, fill: 'rgb(148,163,184)' }}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(value) => new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                tickFormatter={(value) =>
+                  new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+                }
               />
-              <YAxis tick={{ fontSize: 10, fill: 'rgb(148,163,184)' }} axisLine={false} tickLine={false} />
-              <Tooltip 
-                contentStyle={{ background: '#0f172a', borderColor: '#334155', borderRadius: '12px', color: '#fff' }}
+              <YAxis
+                tick={{ fontSize: 10, fill: 'rgb(148,163,184)' }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip
+                contentStyle={{
+                  background: '#0f172a',
+                  borderColor: '#334155',
+                  borderRadius: '12px',
+                  color: '#fff',
+                }}
                 formatter={(value: any) => [`${Number(value).toFixed(0)} XP`, 'Puntos acumulados']}
                 labelFormatter={(value: any) => new Date(value).toLocaleDateString('es-ES')}
               />
-              <Area 
-                type="monotone" 
-                dataKey="xp" 
-                stroke="#3b82f6" 
-                fillOpacity={1} 
-                fill="url(#colorXP)" 
+              <Area
+                type="monotone"
+                dataKey="xp"
+                stroke="#3b82f6"
+                fillOpacity={1}
+                fill="url(#colorXP)"
                 strokeWidth={2}
               />
             </AreaChart>
@@ -291,7 +339,7 @@ function OverviewTab({ state, actions, xpHistory, config }: { state: Gamificatio
           </div>
           <p className="text-xl font-bold text-white">{activeChallenges.length}</p>
         </div>
-        
+
         <div className="bg-slate-800/40 rounded-2xl p-4 border border-slate-700/60">
           <div className="flex items-center gap-2 mb-1">
             <Gift className="w-4 h-4 text-amber-400" />
@@ -299,13 +347,15 @@ function OverviewTab({ state, actions, xpHistory, config }: { state: Gamificatio
           </div>
           <p className="text-xl font-bold text-white">{pendingRewards.length}</p>
         </div>
-        
+
         <div className="bg-slate-800/40 rounded-2xl p-4 border border-slate-700/60">
           <div className="flex items-center gap-2 mb-1">
             <Trophy className="w-4 h-4 text-amber-400" />
             <span className="text-xs text-slate-300">Medallas Obtenidas</span>
           </div>
-          <p className="text-xl font-bold text-white">{state.medals.filter(m => m.unlocked).length}</p>
+          <p className="text-xl font-bold text-white">
+            {state.medals.filter((m) => m.unlocked).length}
+          </p>
         </div>
       </div>
 
@@ -314,8 +364,11 @@ function OverviewTab({ state, actions, xpHistory, config }: { state: Gamificatio
         <div>
           <h4 className="text-sm font-semibold text-slate-200 mb-3">Misiones Destacadas</h4>
           <div className="space-y-2.5">
-            {activeChallenges.slice(0, 2).map(challenge => (
-              <div key={challenge.id} className="bg-slate-800/40 rounded-2xl p-3.5 border border-slate-700/50 flex items-center justify-between">
+            {activeChallenges.slice(0, 2).map((challenge) => (
+              <div
+                key={challenge.id}
+                className="bg-slate-800/40 rounded-2xl p-3.5 border border-slate-700/50 flex items-center justify-between"
+              >
                 <div>
                   <p className="font-semibold text-white text-sm">{challenge.title}</p>
                   <p className="text-xs text-slate-400 mt-0.5">{challenge.category}</p>
@@ -334,7 +387,15 @@ function OverviewTab({ state, actions, xpHistory, config }: { state: Gamificatio
   );
 }
 
-function ChallengesTab({ state, actions, config }: { state: GamificationState; actions: any; config: any }) {
+function ChallengesTab({
+  state,
+  actions,
+  config,
+}: {
+  state: GamificationState;
+  actions: any;
+  config: any;
+}) {
   return (
     <div className="space-y-3">
       {state.challenges.length === 0 ? (
@@ -347,7 +408,10 @@ function ChallengesTab({ state, actions, config }: { state: GamificationState; a
           items={state.challenges}
           height={380}
           renderItem={(challenge) => (
-            <div key={challenge.id} className="bg-slate-800/40 rounded-2xl p-4 border border-slate-700/50 mb-3">
+            <div
+              key={challenge.id}
+              className="bg-slate-800/40 rounded-2xl p-4 border border-slate-700/50 mb-3"
+            >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
                   <h4 className="font-semibold text-white text-sm">{challenge.title}</h4>
@@ -385,7 +449,15 @@ function ChallengesTab({ state, actions, config }: { state: GamificationState; a
   );
 }
 
-function RewardsTab({ state, actions, config }: { state: GamificationState; actions: any; config: any }) {
+function RewardsTab({
+  state,
+  actions,
+  config,
+}: {
+  state: GamificationState;
+  actions: any;
+  config: any;
+}) {
   const term = config.terminology;
   return (
     <div className="space-y-3">
@@ -399,10 +471,15 @@ function RewardsTab({ state, actions, config }: { state: GamificationState; acti
           items={state.rewards}
           height={380}
           renderItem={(reward) => (
-            <div key={reward.id} className="bg-slate-800/40 rounded-2xl p-4 border border-slate-700/50 mb-3 flex items-center justify-between">
+            <div
+              key={reward.id}
+              className="bg-slate-800/40 rounded-2xl p-4 border border-slate-700/50 mb-3 flex items-center justify-between"
+            >
               <div>
                 <h4 className="font-semibold text-white text-sm">{reward.title}</h4>
-                <p className="text-xs text-slate-400 mt-0.5">Valor: {reward.cost} {term.pointsLabel}</p>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Valor: {reward.cost} {term.pointsLabel}
+                </p>
               </div>
               <div className="flex items-center gap-2">
                 {reward.status === 'pending' && (
@@ -444,8 +521,11 @@ function MessagesTab({ state, actions }: { state: GamificationState; actions: an
           <p className="text-sm font-medium">Buzón de mensajes de bienestar al día</p>
         </div>
       ) : (
-        state.messages.map(message => (
-          <div key={message.id} className="bg-slate-800/40 rounded-2xl p-4 border border-slate-700/50 flex items-start justify-between gap-4">
+        state.messages.map((message) => (
+          <div
+            key={message.id}
+            className="bg-slate-800/40 rounded-2xl p-4 border border-slate-700/50 flex items-start justify-between gap-4"
+          >
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
                 <h4 className="font-semibold text-white text-sm">{message.title}</h4>
@@ -468,9 +548,17 @@ function MessagesTab({ state, actions }: { state: GamificationState; actions: an
   );
 }
 
-function AchievementsTab({ state, actions, config }: { state: GamificationState; actions: any; config: any }) {
-  const unlockedMedals = state.medals.filter(m => m.unlocked);
-  const lockedMedals = state.medals.filter(m => !m.unlocked);
+function AchievementsTab({
+  state,
+  actions,
+  config,
+}: {
+  state: GamificationState;
+  actions: any;
+  config: any;
+}) {
+  const unlockedMedals = state.medals.filter((m) => m.unlocked);
+  const lockedMedals = state.medals.filter((m) => !m.unlocked);
 
   return (
     <div className="space-y-6">
@@ -482,12 +570,14 @@ function AchievementsTab({ state, actions, config }: { state: GamificationState;
             Medallas y Reconocimientos Desbloqueados
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {unlockedMedals.map(medal => (
-              <div 
-                key={medal.id} 
+            {unlockedMedals.map((medal) => (
+              <div
+                key={medal.id}
                 className="medal-card bg-gradient-to-br from-amber-500/10 via-slate-800/60 to-slate-900/80 border border-amber-500/30 rounded-2xl p-4 flex items-center gap-3.5"
               >
-                <div className="text-3xl p-2 rounded-2xl bg-amber-500/10 shrink-0">{medal.emoji}</div>
+                <div className="text-3xl p-2 rounded-2xl bg-amber-500/10 shrink-0">
+                  {medal.emoji}
+                </div>
                 <div className="flex-1 min-w-0">
                   <h5 className="font-bold text-white text-sm">{medal.title}</h5>
                   <p className="text-xs text-slate-400 mt-0.5 line-clamp-1">{medal.description}</p>
@@ -507,16 +597,21 @@ function AchievementsTab({ state, actions, config }: { state: GamificationState;
         <div>
           <h4 className="text-sm font-semibold text-slate-300 mb-3">En Camino a Desbloquear</h4>
           <div className="space-y-2.5">
-            {lockedMedals.map(medal => (
-              <div key={medal.id} className="bg-slate-800/30 rounded-2xl p-3.5 border border-slate-700/40 flex items-center gap-3.5">
+            {lockedMedals.map((medal) => (
+              <div
+                key={medal.id}
+                className="bg-slate-800/30 rounded-2xl p-3.5 border border-slate-700/40 flex items-center gap-3.5"
+              >
                 <div className="text-2xl opacity-40 grayscale shrink-0">{medal.emoji}</div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">
                     <h5 className="font-semibold text-slate-300 text-xs">{medal.title}</h5>
-                    <span className="text-[11px] font-bold text-slate-400">{medal.current}/{medal.target}</span>
+                    <span className="text-[11px] font-bold text-slate-400">
+                      {medal.current}/{medal.target}
+                    </span>
                   </div>
                   <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                    <div 
+                    <div
                       className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full"
                       style={{ width: `${(medal.current / medal.target) * 100}%` }}
                     />

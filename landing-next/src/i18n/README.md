@@ -13,20 +13,26 @@ This directory contains the internationalization (i18n) configuration for ByeBut
 ## Files
 
 ### `config.ts`
+
 Central configuration file for i18n settings:
+
 - Locales: `['en', 'es', 'pt']`
 - Default locale: `'es'`
 - Locale prefix: `'as-needed'` (only shows prefix when not default)
 - Pathnames mapping for all major routes
 
 ### `request.ts`
+
 Server-side i18n configuration:
+
 - Validates incoming locale parameter
 - Loads messages for the current locale
 - Falls back to default locale if translation missing
 
 ### `messages.json`
+
 Translation strings for all languages:
+
 - **common**: App-wide strings (login, logout, settings, etc.)
 - **auth**: Authentication related strings
 - **landing**: Landing page specific strings
@@ -34,14 +40,18 @@ Translation strings for all languages:
 - **privacy**: Privacy center strings
 
 ### `hooks.ts`
+
 React hooks for client-side i18n usage:
+
 - `useCurrentLocale()` - Get current locale
 - `useI18n()` - Get translation function
 - `useI18nContext()` - Get locale + translations + helper flags
 - `getLocaleName(locale)` - Get locale name in its own language
 
 ### `client.ts`
+
 Client-side utilities:
+
 - `useChangeLocale()` - Hook to change locale
 - `getStoredLocale()` - Get locale from localStorage
 - `getPreferredLocale()` - Get preferred locale (stored > navigator > default)
@@ -49,6 +59,7 @@ Client-side utilities:
 ## Middleware Integration
 
 The i18n middleware (`middleware.ts`) handles:
+
 - Locale detection from URL path
 - Automatic locale prefix injection when needed
 - Fallback to default locale
@@ -73,7 +84,7 @@ import { useTranslations } from 'next-intl';
 
 export default function Component() {
   const t = useTranslations('dashboard');
-  
+
   return <h1>{t('title')}</h1>; // "Dashboard" or "Dashboard" or "Painel"
 }
 ```
@@ -89,18 +100,15 @@ import { useChangeLocale } from '@/i18n/client';
 export default function LanguageSwitcher() {
   const { locale, t } = useI18nContext();
   const changeLocale = useChangeLocale();
-  
-  return (
-    <button onClick={() => changeLocale('en')}>
-      Switch to English
-    </button>
-  );
+
+  return <button onClick={() => changeLocale('en')}>Switch to English</button>;
 }
 ```
 
 ## Adding New Translations
 
 1. Add new keys to `messages.json`:
+
    ```json
    "en": {
      "section": {
@@ -120,6 +128,7 @@ export default function LanguageSwitcher() {
 ## Locale Detection
 
 The middleware detects locale in this order:
+
 1. URL path prefix (`/en`, `/es`, `/pt`)
 2. Browser's `Accept-Language` header
 3. `localStorage.preferred-locale`
@@ -141,6 +150,7 @@ The middleware detects locale in this order:
 ## Common Strings (translations/common)
 
 Available in all languages:
+
 - Common UI actions (login, logout, register, settings, etc.)
 - Navigation helpers (language switcher, help, etc.)
 - Generic status messages (loading, success, error, etc.)

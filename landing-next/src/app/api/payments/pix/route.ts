@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { amountBRL = 49.90, userEmail, planName = 'ByeBut Premium', cpf } = body;
+    const { amountBRL = 49.9, userEmail, planName = 'ByeBut Premium', cpf } = body;
 
     // Generar ID único de transacción Pix
     const txId = `PIX${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -26,10 +26,10 @@ export async function POST(request: Request) {
         qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(pixCopiaECola)}`,
         status: 'pending',
         expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-        instructions: 'Abre la app de tu banco, selecciona Pix > Pagar con QR o Copia e Cola y confirma el pago instantáneo.',
+        instructions:
+          'Abre la app de tu banco, selecciona Pix > Pagar con QR o Copia e Cola y confirma el pago instantáneo.',
       },
     });
-
   } catch (error: any) {
     console.error('[Pix Payment Route] Error:', error);
     return NextResponse.json(

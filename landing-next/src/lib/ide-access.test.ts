@@ -47,7 +47,7 @@ describe('authorizeIDEAccess', () => {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'public-key';
 
     await expect(
-      authorizeIDEAccess(new Headers({ host: 'ide.example.com' }), 'session-token'),
+      authorizeIDEAccess(new Headers({ host: 'ide.example.com' }), 'session-token')
     ).resolves.toEqual({ allowed: false, status: 404 });
     expect(getUser).not.toHaveBeenCalled();
   });
@@ -63,7 +63,7 @@ describe('authorizeIDEAccess', () => {
     });
 
     await expect(
-      authorizeIDEAccess(new Headers({ host: 'ide.example.com' }), 'session-token'),
+      authorizeIDEAccess(new Headers({ host: 'ide.example.com' }), 'session-token')
     ).resolves.toEqual({ allowed: true, status: 200 });
     expect(getUser).toHaveBeenCalledWith('session-token');
   });
@@ -79,7 +79,7 @@ describe('authorizeIDEAccess', () => {
     });
 
     await expect(
-      authorizeIDEAccess(new Headers({ host: 'ide.example.com' }), 'session-token'),
+      authorizeIDEAccess(new Headers({ host: 'ide.example.com' }), 'session-token')
     ).resolves.toEqual({ allowed: false, status: 403 });
   });
 });

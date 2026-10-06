@@ -34,9 +34,7 @@ function getRustWsUrl(): string {
   return (
     process.env.RUST_WS_URL ||
     process.env.RUST_SIDECAR_URL ||
-    (process.env.NODE_ENV === 'production'
-      ? 'http://rust-sidecar:8080'
-      : 'http://localhost:8080')
+    (process.env.NODE_ENV === 'production' ? 'http://rust-sidecar:8080' : 'http://localhost:8080')
   );
 }
 
@@ -82,15 +80,16 @@ const BroadcastBodySchema = z.object({
   payload: z.record(z.string(), z.unknown()),
 });
 
-
-
 function requireInternalSecret(req: Request, res: Response, next: () => void): void {
   const secret = getInternalSecret();
   if (!secret) {
     // Dev mode: env var not configured → skip check, warn once per request.
-    logger.warn('[Broadcast] INTERNAL_BROADCAST_SECRET is not set — auth check skipped (dev mode)', {
-      event: 'broadcast.secret_skipped',
-    });
+    logger.warn(
+      '[Broadcast] INTERNAL_BROADCAST_SECRET is not set — auth check skipped (dev mode)',
+      {
+        event: 'broadcast.secret_skipped',
+      }
+    );
     return next();
   }
 

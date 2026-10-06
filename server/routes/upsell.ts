@@ -42,7 +42,7 @@ router.get(
 
     try {
       const opportunities = await detectUpsellOpportunities(userId);
-      
+
       res.json({
         success: true,
         data: opportunities,
@@ -79,7 +79,7 @@ router.get(
     try {
       // Find campaign in default campaigns
       const campaign = upsellService.DEFAULT_CAMPAIGNS.find((c: any) => c.id === campaignId);
-      
+
       if (!campaign) {
         return res.status(404).json({
           success: false,
@@ -89,9 +89,10 @@ router.get(
 
       // Check if user should see this campaign
       const campaignIdStr = Array.isArray(campaignId) ? campaignId[0] : campaignId;
-      if (!campaignIdStr) return res.status(400).json({ success: false, error: 'campaignId is required' });
+      if (!campaignIdStr)
+        return res.status(400).json({ success: false, error: 'campaignId is required' });
       const shouldShow = await shouldShowUpsell(userId, campaignIdStr);
-      
+
       if (!shouldShow.show) {
         return res.json({
           success: true,
@@ -141,7 +142,7 @@ router.post(
 
     try {
       const result = await trackUpsellInteraction(userId, campaignId, action, metadata);
-      
+
       if (result.success) {
         res.json({
           success: true,
@@ -173,7 +174,7 @@ router.get(
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     // Check if user is admin
     const isAdmin = req.user?.metadata?.role === 'admin' || req.user?.role === 'admin';
-    
+
     if (!isAdmin) {
       return res.status(403).json({
         success: false,
@@ -183,7 +184,7 @@ router.get(
 
     try {
       const campaigns = upsellService.DEFAULT_CAMPAIGNS.filter((c: any) => c.enabled);
-      
+
       res.json({
         success: true,
         data: campaigns,
@@ -209,7 +210,7 @@ router.get(
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     // Check if user is admin
     const isAdmin = req.user?.metadata?.role === 'admin' || req.user?.role === 'admin';
-    
+
     if (!isAdmin) {
       return res.status(403).json({
         success: false,
@@ -221,9 +222,10 @@ router.get(
 
     try {
       const campaignIdStr = Array.isArray(campaignId) ? campaignId[0] : campaignId;
-      if (!campaignIdStr) return res.status(400).json({ success: false, error: 'campaignId is required' });
+      if (!campaignIdStr)
+        return res.status(400).json({ success: false, error: 'campaignId is required' });
       const metrics = await getCampaignMetrics(campaignIdStr);
-      
+
       res.json({
         success: true,
         data: metrics,

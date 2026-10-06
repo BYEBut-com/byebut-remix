@@ -1,22 +1,30 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Header } from "@/components/sections/Header";
-import { FooterPremium } from "@/components/sections/FooterPremium";
-import { BlogListContainer } from "@/components/sections/BlogListContainer";
-import { BLOG_POSTS } from "@/data/blogPosts";
-import { generateMetadata as seoGenerateMetadata } from "@/lib/seo";
-import { Metadata } from "next";
+import { Header } from '@/components/sections/Header';
+import { FooterPremium } from '@/components/sections/FooterPremium';
+import { BlogListContainer } from '@/components/sections/BlogListContainer';
+import { BLOG_POSTS } from '@/data/blogPosts';
+import { generateMetadata as seoGenerateMetadata } from '@/lib/seo';
+import { Metadata } from 'next';
 
 type Segment = 'families' | 'enterprise' | 'schools' | 'all';
 
 // Note: generateMetadata is moved outside of component since this is now a client component
 export async function generateMetadata(): Promise<Metadata> {
   return seoGenerateMetadata({
-    title: "Blog & Recursos sobre Bienestar Digital | ByeBut",
-    description: "Artículos, guías y recursos prácticos sobre control de uso, bienestar digital en familias, empresas y escuelas.",
-    keywords: ["blog bienestar digital", "control de uso", "crianza digital", "productividad empresarial", "educación digital", "byebut"],
-    canonical: "/blog",
+    title: 'Blog & Recursos sobre Bienestar Digital | ByeBut',
+    description:
+      'Artículos, guías y recursos prácticos sobre control de uso, bienestar digital en familias, empresas y escuelas.',
+    keywords: [
+      'blog bienestar digital',
+      'control de uso',
+      'crianza digital',
+      'productividad empresarial',
+      'educación digital',
+      'byebut',
+    ],
+    canonical: '/blog',
   });
 }
 
@@ -30,7 +38,7 @@ export default function BlogPage() {
     if (segment === 'all') {
       return BLOG_POSTS;
     }
-    return BLOG_POSTS.filter(post => {
+    return BLOG_POSTS.filter((post) => {
       // Check if post has a segment meta field
       const postSegment = (post as any).segment || (post as any).meta?.segment;
       return postSegment === segment;
@@ -40,20 +48,21 @@ export default function BlogPage() {
   const segmentInfo = {
     families: {
       label: '👨‍👩‍👧‍👦 Familias',
-      description: 'Artículos sobre control parental, bienestar digital infantil y crianza en la era digital'
+      description:
+        'Artículos sobre control parental, bienestar digital infantil y crianza en la era digital',
     },
     enterprise: {
       label: '🏢 Empresas',
-      description: 'Contenido sobre productividad corporativa, BYOD y bienestar de equipos'
+      description: 'Contenido sobre productividad corporativa, BYOD y bienestar de equipos',
     },
     schools: {
       label: '🎓 Escuelas',
-      description: 'Recursos para educadores sobre gestión de tecnología en el aula'
+      description: 'Recursos para educadores sobre gestión de tecnología en el aula',
     },
     all: {
       label: '📚 Todos',
-      description: 'Toda nuestra colección de artículos de bienestar digital'
-    }
+      description: 'Toda nuestra colección de artículos de bienestar digital',
+    },
   };
 
   return (
@@ -93,7 +102,7 @@ export default function BlogPage() {
           {filteredPosts.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-slate-600 text-lg">
-                No hay artículos disponibles para este segmento aún. 
+                No hay artículos disponibles para este segmento aún.
               </p>
               <button
                 onClick={() => setSegment('all')}
@@ -105,9 +114,10 @@ export default function BlogPage() {
           ) : (
             <>
               <p className="text-center text-slate-500 text-sm mb-8">
-                {filteredPosts.length} {filteredPosts.length === 1 ? 'artículo' : 'artículos'} disponibles
+                {filteredPosts.length} {filteredPosts.length === 1 ? 'artículo' : 'artículos'}{' '}
+                disponibles
               </p>
-              
+
               {/* Render client component list container */}
               <BlogListContainer posts={filteredPosts} />
             </>

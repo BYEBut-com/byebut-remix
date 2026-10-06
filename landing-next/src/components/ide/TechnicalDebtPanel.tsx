@@ -127,14 +127,18 @@ export default function TechnicalDebtPanel() {
                 <Clock className="text-blue-400" size={20} />
                 <div className="text-sm text-gray-400">Effort Hours</div>
               </div>
-              <div className="text-2xl font-bold text-gray-100">{summary.total_effort_hours.toFixed(1)}h</div>
+              <div className="text-2xl font-bold text-gray-100">
+                {summary.total_effort_hours.toFixed(1)}h
+              </div>
             </div>
             <div className="bg-gray-800 rounded-lg border border-gray-700 p-4">
               <div className="flex items-center gap-2 mb-2">
                 <DollarSign className="text-green-400" size={20} />
                 <div className="text-sm text-gray-400">Est. Cost</div>
               </div>
-              <div className="text-2xl font-bold text-gray-100">${summary.total_cost.toFixed(0)}</div>
+              <div className="text-2xl font-bold text-gray-100">
+                ${summary.total_cost.toFixed(0)}
+              </div>
             </div>
             <div className="bg-gray-800 rounded-lg border border-gray-700 p-4">
               <div className="flex items-center gap-2 mb-2">
@@ -142,7 +146,13 @@ export default function TechnicalDebtPanel() {
                 <div className="text-sm text-gray-400">Avg Impact</div>
               </div>
               <div className="text-2xl font-bold text-gray-100">
-                {debtItems.length > 0 ? (debtItems.reduce((acc, item) => acc + item.impact, 0) / debtItems.length * 100).toFixed(0) : 0}%
+                {debtItems.length > 0
+                  ? (
+                      (debtItems.reduce((acc, item) => acc + item.impact, 0) / debtItems.length) *
+                      100
+                    ).toFixed(0)
+                  : 0}
+                %
               </div>
             </div>
           </div>
@@ -160,11 +170,15 @@ export default function TechnicalDebtPanel() {
                 >
                   <div className="flex justify-between items-center mb-2">
                     <h3 className="font-semibold text-gray-200">{module.module_name}</h3>
-                    <span className={`px-2 py-1 rounded text-sm ${
-                      module.debt_score > 50 ? 'bg-red-900 text-red-100' :
-                      module.debt_score > 25 ? 'bg-yellow-900 text-yellow-100' :
-                      'bg-green-900 text-green-100'
-                    }`}>
+                    <span
+                      className={`px-2 py-1 rounded text-sm ${
+                        module.debt_score > 50
+                          ? 'bg-red-900 text-red-100'
+                          : module.debt_score > 25
+                            ? 'bg-yellow-900 text-yellow-100'
+                            : 'bg-green-900 text-green-100'
+                      }`}
+                    >
                       Score: {module.debt_score.toFixed(0)}
                     </span>
                   </div>
@@ -215,8 +229,8 @@ export default function TechnicalDebtPanel() {
                           {item.estimated_effort_hours.toFixed(1)}h
                         </p>
                         <p className="text-sm text-gray-400 mt-1">
-                          <DollarSign size={14} className="inline mr-1" />
-                          ${item.estimated_cost.toFixed(0)}
+                          <DollarSign size={14} className="inline mr-1" />$
+                          {item.estimated_cost.toFixed(0)}
                         </p>
                       </div>
                     </div>

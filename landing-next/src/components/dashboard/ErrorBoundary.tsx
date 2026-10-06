@@ -20,10 +20,7 @@ interface State {
   error: Error | null;
 }
 
-export default class ErrorBoundary extends React.Component<
-  ErrorBoundaryProps,
-  State
-> {
+export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, State> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false, error: null };
@@ -44,19 +41,17 @@ export default class ErrorBoundary extends React.Component<
 
   render() {
     if (this.state.hasError && this.state.error) {
-      return (
-        this.props.fallback ? (
-          this.props.fallback(this.state.error, this.handleRetry)
-        ) : (
-          <div style={{ padding: '20px', backgroundColor: COLORS.lightGray, borderRadius: '8px' }}>
-            <ErrorAlert
-              title="Something went wrong"
-              message={this.state.error.message}
-              onRetry={this.handleRetry}
-              severity="error"
-            />
-          </div>
-        )
+      return this.props.fallback ? (
+        this.props.fallback(this.state.error, this.handleRetry)
+      ) : (
+        <div style={{ padding: '20px', backgroundColor: COLORS.lightGray, borderRadius: '8px' }}>
+          <ErrorAlert
+            title="Something went wrong"
+            message={this.state.error.message}
+            onRetry={this.handleRetry}
+            severity="error"
+          />
+        </div>
       );
     }
 

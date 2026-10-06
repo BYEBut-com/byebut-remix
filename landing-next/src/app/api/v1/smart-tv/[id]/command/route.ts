@@ -33,12 +33,12 @@ export async function POST(request: Request, { params }: RouteParams) {
 
     // Optimistic stub response
     const commandMessages: Record<string, string> = {
-      lock:      'TV bloqueada correctamente',
-      unlock:    'TV desbloqueada correctamente',
-      ambient:   'Modo Ambient activado',
+      lock: 'TV bloqueada correctamente',
+      unlock: 'TV desbloqueada correctamente',
+      ambient: 'Modo Ambient activado',
       power_off: 'Señal de apagado enviada',
-      notify:    'Notificación enviada a la TV',
-      eco_dim:   'Eco-Dimming activado (50% brillo)',
+      notify: 'Notificación enviada a la TV',
+      eco_dim: 'Eco-Dimming activado (50% brillo)',
     };
 
     return NextResponse.json({
@@ -52,7 +52,6 @@ export async function POST(request: Request, { params }: RouteParams) {
         stub: true,
       },
     });
-
   } catch (error) {
     console.error('[Smart TV Command]', error);
     return NextResponse.json({ success: false, error: 'Error enviando comando' }, { status: 500 });
@@ -78,8 +77,10 @@ export async function GET(request: Request, { params }: RouteParams) {
     }
 
     return NextResponse.json({ success: true, commands: [], stub: true });
-
   } catch (error) {
-    return NextResponse.json({ success: false, error: 'Error consultando comandos pendientes' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error consultando comandos pendientes' },
+      { status: 500 }
+    );
   }
 }

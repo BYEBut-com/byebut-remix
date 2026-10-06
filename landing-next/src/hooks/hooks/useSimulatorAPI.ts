@@ -17,51 +17,81 @@ import { simulatorApi } from '../../lib/api';
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export interface FamilyMember {
-  id: string; name: string; relation: string;
-  role: 'padre' | 'hijo' | 'escuela'; avatar: string; label?: string;
+  id: string;
+  name: string;
+  relation: string;
+  role: 'padre' | 'hijo' | 'escuela';
+  avatar: string;
+  label?: string;
 }
 
 export interface FamilyChallenge {
-  id: string; title: string; description: string;
-  xp_reward: number; duration_days: number;
+  id: string;
+  title: string;
+  description: string;
+  xp_reward: number;
+  duration_days: number;
   category: 'almuerzos' | 'pantallas' | 'sueno' | 'movimiento' | 'lectura';
   is_custom?: boolean;
-  completed_parents: boolean; completed_kids: boolean;
+  completed_parents: boolean;
+  completed_kids: boolean;
   status: 'active' | 'completed' | 'pending';
   created_at?: string;
 }
 
 export interface KidHabit {
-  id: string; name: string; category: string;
-  xp: number; claimed_today: boolean; last_claimed_at: string | null;
+  id: string;
+  name: string;
+  category: string;
+  xp: number;
+  claimed_today: boolean;
+  last_claimed_at: string | null;
 }
 
 export interface RewardRequest {
-  id: string; title: string; cost: number;
+  id: string;
+  title: string;
+  cost: number;
   status: 'pending' | 'approved' | 'declined';
 }
 
 export interface FamilyMessage {
-  id: string; sender_role: 'padre' | 'hijo';
-  title: string; text: string; badge: string | null;
-  coin_bonus: number; claimed: boolean; reply: string | null;
+  id: string;
+  sender_role: 'padre' | 'hijo';
+  title: string;
+  text: string;
+  badge: string | null;
+  coin_bonus: number;
+  claimed: boolean;
+  reply: string | null;
   created_at: string;
 }
 
 export interface MedalOfHonor {
-  id: string; title: string; description: string; emoji: string;
-  current: number; target: number; unlocked: boolean; claimed: boolean;
-  reward_coins: number; reward_xp: number;
+  id: string;
+  title: string;
+  description: string;
+  emoji: string;
+  current: number;
+  target: number;
+  unlocked: boolean;
+  claimed: boolean;
+  reward_coins: number;
+  reward_xp: number;
 }
 
 export interface WeekendQuest {
-  id: string; title: string; emoji: string; description: string;
-  xp_reward: number; coins_reward: number;
+  id: string;
+  title: string;
+  emoji: string;
+  description: string;
+  xp_reward: number;
+  coins_reward: number;
   status: 'inactive' | 'active' | 'completed';
   tasks: { id: string; text: string; done: boolean }[];
 }
 
-export type CompletedChallenge = FamilyChallenge
+export type CompletedChallenge = FamilyChallenge;
 
 export interface SimulatorState {
   family_xp: number;
@@ -83,11 +113,16 @@ export interface SimulatorState {
 }
 
 export interface SimulationActions {
-  createdPact: boolean; sentNudge: boolean; adjustedWeights: boolean;
-  registeredHistory: boolean; claimedHabit: boolean; validatedChallenge: boolean;
-  redeemedPrize: boolean; startedTimer: boolean; certifiedFocus: boolean;
+  createdPact: boolean;
+  sentNudge: boolean;
+  adjustedWeights: boolean;
+  registeredHistory: boolean;
+  claimedHabit: boolean;
+  validatedChallenge: boolean;
+  redeemedPrize: boolean;
+  startedTimer: boolean;
+  certifiedFocus: boolean;
 }
-
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Hook
@@ -127,9 +162,15 @@ export function useSimulatorApi() {
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
   const [completedChallenges, setCompletedChallenges] = useState<CompletedChallenge[]>([]);
   const [simulationActions, setSimulationActions] = useState<SimulationActions>(() => ({
-    createdPact: false, sentNudge: false, adjustedWeights: false,
-    registeredHistory: false, claimedHabit: false, validatedChallenge: false,
-    redeemedPrize: false, startedTimer: false, certifiedFocus: false,
+    createdPact: false,
+    sentNudge: false,
+    adjustedWeights: false,
+    registeredHistory: false,
+    claimedHabit: false,
+    validatedChallenge: false,
+    redeemedPrize: false,
+    startedTimer: false,
+    certifiedFocus: false,
   }));
 
   // Initialize from backend on mount
@@ -151,7 +192,8 @@ export function useSimulatorApi() {
       ]);
       if (sr?.data?.state) {
         const bs = sr.data.state;
-        setState(p => ({ ...p,
+        setState((p) => ({
+          ...p,
           family_xp: bs.family_xp ?? p.family_xp,
           kid_coins: bs.kid_coins ?? p.kid_coins,
           synchrony_history: bs.synchrony_history ?? p.synchrony_history,
@@ -183,124 +225,220 @@ export function useSimulatorApi() {
   }, []);
 
   // Sync helpers
-  const syncState = useCallback((u: Partial<SimulatorState>) => { simulatorApi.updateState(u); }, []);
-
-  const addXp = useCallback((amt: number) => {
-    setState(p => { const n = { ...p, family_xp: p.family_xp + amt }; syncState({ family_xp: n.family_xp }); return n; });
-  }, [syncState]);
-
-  const addCoins = useCallback((amt: number) => {
-    setState(p => { const n = { ...p, kid_coins: p.kid_coins + amt }; syncState({ kid_coins: n.kid_coins }); return n; });
-  }, [syncState]);
-
-  const updateState = useCallback((u: Partial<SimulatorState>) => { setState(p => ({ ...p, ...u })); syncState(u); }, [syncState]);
-
-  // Challenge actions
-  const createChallenge = useCallback(async (d: { title: string; description?: string; xp_reward?: number; duration_days?: number; category?: string; }) => {
-    const r = await simulatorApi.createChallenge(d);
-    if (r.data?.challenge) { setChallenges(p => [r.data?.challenge, ...p]); return r.data?.challenge; }
-    throw new Error('Failed to create challenge');
+  const syncState = useCallback((u: Partial<SimulatorState>) => {
+    simulatorApi.updateState(u);
   }, []);
 
-  const validateChallenge = useCallback(async (id: string, actor: 'parents' | 'kids') => {
-    const u: Partial<FamilyChallenge> = {};
-    if (actor === 'parents') u.completed_parents = true;
-    if (actor === 'kids') u.completed_kids = true;
-    await simulatorApi.updateChallenge(id, u);
-    setChallenges(p => p.map(c => {
-      if (c.id !== id) return c;
-      const up = { ...c, ...u } as FamilyChallenge;
-      if (up.completed_parents && up.completed_kids) {
-        up.status = 'completed';
-        addXp(c.xp_reward);
-        addCoins(Math.floor(c.xp_reward / 5));
-        setCompletedChallenges(pc => pc.some(cc => cc.id === id) ? pc : [{ ...up }, ...pc]);
+  const addXp = useCallback(
+    (amt: number) => {
+      setState((p) => {
+        const n = { ...p, family_xp: p.family_xp + amt };
+        syncState({ family_xp: n.family_xp });
+        return n;
+      });
+    },
+    [syncState]
+  );
+
+  const addCoins = useCallback(
+    (amt: number) => {
+      setState((p) => {
+        const n = { ...p, kid_coins: p.kid_coins + amt };
+        syncState({ kid_coins: n.kid_coins });
+        return n;
+      });
+    },
+    [syncState]
+  );
+
+  const updateState = useCallback(
+    (u: Partial<SimulatorState>) => {
+      setState((p) => ({ ...p, ...u }));
+      syncState(u);
+    },
+    [syncState]
+  );
+
+  // Challenge actions
+  const createChallenge = useCallback(
+    async (d: {
+      title: string;
+      description?: string;
+      xp_reward?: number;
+      duration_days?: number;
+      category?: string;
+    }) => {
+      const r = await simulatorApi.createChallenge(d);
+      if (r.data?.challenge) {
+        setChallenges((p) => [r.data?.challenge, ...p]);
+        return r.data?.challenge;
       }
-      return up;
-    }));
-  }, [addXp, addCoins]);
+      throw new Error('Failed to create challenge');
+    },
+    []
+  );
+
+  const validateChallenge = useCallback(
+    async (id: string, actor: 'parents' | 'kids') => {
+      const u: Partial<FamilyChallenge> = {};
+      if (actor === 'parents') u.completed_parents = true;
+      if (actor === 'kids') u.completed_kids = true;
+      await simulatorApi.updateChallenge(id, u);
+      setChallenges((p) =>
+        p.map((c) => {
+          if (c.id !== id) return c;
+          const up = { ...c, ...u } as FamilyChallenge;
+          if (up.completed_parents && up.completed_kids) {
+            up.status = 'completed';
+            addXp(c.xp_reward);
+            addCoins(Math.floor(c.xp_reward / 5));
+            setCompletedChallenges((pc) =>
+              pc.some((cc) => cc.id === id) ? pc : [{ ...up }, ...pc]
+            );
+          }
+          return up;
+        })
+      );
+    },
+    [addXp, addCoins]
+  );
 
   const deleteChallenge = useCallback(async (id: string) => {
     await simulatorApi.deleteChallenge(id);
-    setChallenges(p => p.filter(c => c.id !== id));
+    setChallenges((p) => p.filter((c) => c.id !== id));
   }, []);
 
   // Habit actions
-  const claimHabit = useCallback(async (id: string) => {
-    const r = await simulatorApi.claimHabit(id);
-    if (r.data?.habit) { const h = r.data.habit; setHabits(p => p.map(x => x.id === id ? h : x)); addXp(h.xp); addCoins(Math.floor(h.xp / 2)); return h; }
-    throw new Error('Failed to claim habit');
-  }, [addXp, addCoins]);
+  const claimHabit = useCallback(
+    async (id: string) => {
+      const r = await simulatorApi.claimHabit(id);
+      if (r.data?.habit) {
+        const h = r.data.habit;
+        setHabits((p) => p.map((x) => (x.id === id ? h : x)));
+        addXp(h.xp);
+        addCoins(Math.floor(h.xp / 2));
+        return h;
+      }
+      throw new Error('Failed to claim habit');
+    },
+    [addXp, addCoins]
+  );
 
   const resetHabits = useCallback(async () => {
     await simulatorApi.resetHabits();
-    setHabits(p => p.map(h => ({ ...h, claimed_today: false, last_claimed_at: null })));
+    setHabits((p) => p.map((h) => ({ ...h, claimed_today: false, last_claimed_at: null })));
   }, []);
 
   // Reward actions
-  const createReward = useCallback(async (title: string, cost: number) => {
-    if (state.kid_coins < cost) return false;
-    const r = await simulatorApi.createReward(title, cost);
-    if (r.data?.reward) { addCoins(-cost); setRewardRequests(p => [r.data?.reward, ...p]); return true; }
-    throw new Error('Failed to create reward');
-  }, [state.kid_coins, addCoins]);
+  const createReward = useCallback(
+    async (title: string, cost: number) => {
+      if (state.kid_coins < cost) return false;
+      const r = await simulatorApi.createReward(title, cost);
+      if (r.data?.reward) {
+        addCoins(-cost);
+        setRewardRequests((p) => [r.data?.reward, ...p]);
+        return true;
+      }
+      throw new Error('Failed to create reward');
+    },
+    [state.kid_coins, addCoins]
+  );
 
   const approveReward = useCallback(async (id: string) => {
     await simulatorApi.approveReward(id);
-    setRewardRequests(p => p.map(r => r.id === id ? { ...r, status: 'approved' } : r));
+    setRewardRequests((p) => p.map((r) => (r.id === id ? { ...r, status: 'approved' } : r)));
   }, []);
 
   // Message actions
-  const createMessage = useCallback(async (d: { sender_role: 'padre' | 'hijo'; title: string; text: string; badge?: string; coin_bonus?: number; }) => {
-    const r = await simulatorApi.createMessage(d);
-    if (r.data?.message) { setMessages(p => [r.data?.message, ...p]); return r.data?.message; }
-    throw new Error('Failed to create message');
-  }, []);
+  const createMessage = useCallback(
+    async (d: {
+      sender_role: 'padre' | 'hijo';
+      title: string;
+      text: string;
+      badge?: string;
+      coin_bonus?: number;
+    }) => {
+      const r = await simulatorApi.createMessage(d);
+      if (r.data?.message) {
+        setMessages((p) => [r.data?.message, ...p]);
+        return r.data?.message;
+      }
+      throw new Error('Failed to create message');
+    },
+    []
+  );
 
-  const claimMessageCoins = useCallback(async (id: string, coins: number) => {
-    await simulatorApi.claimMessageCoins(id);
-    setMessages(p => p.map(m => m.id === id ? { ...m, claimed: true } : m));
-    addCoins(coins);
-  }, [addCoins]);
+  const claimMessageCoins = useCallback(
+    async (id: string, coins: number) => {
+      await simulatorApi.claimMessageCoins(id);
+      setMessages((p) => p.map((m) => (m.id === id ? { ...m, claimed: true } : m)));
+      addCoins(coins);
+    },
+    [addCoins]
+  );
 
   const replyToMessage = useCallback(async (id: string, reply: string) => {
     await simulatorApi.replyToMessage(id, reply);
-    setMessages(p => p.map(m => m.id === id ? { ...m, reply } : m));
+    setMessages((p) => p.map((m) => (m.id === id ? { ...m, reply } : m)));
   }, []);
 
   // Quest actions
   const updateQuest = useCallback(async (id: string, updates: Partial<WeekendQuest>) => {
     await simulatorApi.updateQuest(id, updates);
-    setQuests(p => p.map(q => q.id === id ? { ...q, ...updates } : q));
+    setQuests((p) => p.map((q) => (q.id === id ? { ...q, ...updates } : q)));
   }, []);
 
-  const completeQuest = useCallback(async (id: string, xp: number, coins: number) => {
-    await simulatorApi.completeQuest(id, xp, coins);
-    setQuests(p => p.map(q => q.id === id ? { ...q, status: 'completed' } : q));
-    addXp(xp); addCoins(coins);
-  }, [addXp, addCoins]);
+  const completeQuest = useCallback(
+    async (id: string, xp: number, coins: number) => {
+      await simulatorApi.completeQuest(id, xp, coins);
+      setQuests((p) => p.map((q) => (q.id === id ? { ...q, status: 'completed' } : q)));
+      addXp(xp);
+      addCoins(coins);
+    },
+    [addXp, addCoins]
+  );
 
   // Medal actions
   const progressMedal = useCallback(async (id: string) => {
     const r = await simulatorApi.progressMedal(id);
-    if (r.data?.medal) { setMedals(p => p.map(m => m.id === id ? r.data?.medal : m)); return; }
+    if (r.data?.medal) {
+      setMedals((p) => p.map((m) => (m.id === id ? r.data?.medal : m)));
+      return;
+    }
     throw new Error('Failed to progress medal');
   }, []);
 
-  const claimMedal = useCallback(async (id: string) => {
-    const r = await simulatorApi.claimMedal(id);
-    if (r.data?.medal) { setMedals(p => p.map(m => m.id === id ? r.data?.medal : m)); addXp(r.data?.medal?.reward_xp || 0); addCoins(r.data?.medal?.reward_coins || 0); return; }
-    throw new Error('Failed to claim medal');
-  }, [addXp, addCoins]);
+  const claimMedal = useCallback(
+    async (id: string) => {
+      const r = await simulatorApi.claimMedal(id);
+      if (r.data?.medal) {
+        setMedals((p) => p.map((m) => (m.id === id ? r.data?.medal : m)));
+        addXp(r.data?.medal?.reward_xp || 0);
+        addCoins(r.data?.medal?.reward_coins || 0);
+        return;
+      }
+      throw new Error('Failed to claim medal');
+    },
+    [addXp, addCoins]
+  );
 
   const markAction = useCallback((action: string) => {
-    setSimulationActions(p => ({ ...p, [action]: true }));
+    setSimulationActions((p) => ({ ...p, [action]: true }));
   }, []);
 
   return {
-    initialized, loading,
-    state, challenges, habits, rewardRequests, messages, quests,
-    medals, familyMembers, completedChallenges, simulationActions,
+    initialized,
+    loading,
+    state,
+    challenges,
+    habits,
+    rewardRequests,
+    messages,
+    quests,
+    medals,
+    familyMembers,
+    completedChallenges,
+    simulationActions,
     getState: () => state,
     getChallenges: () => challenges,
     getHabits: () => habits,
@@ -309,13 +447,29 @@ export function useSimulatorApi() {
     getQuests: () => quests,
     getMedals: () => medals,
     getMembers: () => familyMembers,
-    updateState, addXp, addCoins,
-    createChallenge, validateChallenge, deleteChallenge, setChallenges,
-    claimHabit, resetHabits,
-    createReward, approveReward,
-    createMessage, claimMessageCoins, replyToMessage,
-    updateQuest, completeQuest,
-    progressMedal, claimMedal,
-    markAction, setSimulationActions, setFamilyMembers, setMessages, setMedals, setQuests,
+    updateState,
+    addXp,
+    addCoins,
+    createChallenge,
+    validateChallenge,
+    deleteChallenge,
+    setChallenges,
+    claimHabit,
+    resetHabits,
+    createReward,
+    approveReward,
+    createMessage,
+    claimMessageCoins,
+    replyToMessage,
+    updateQuest,
+    completeQuest,
+    progressMedal,
+    claimMedal,
+    markAction,
+    setSimulationActions,
+    setFamilyMembers,
+    setMessages,
+    setMedals,
+    setQuests,
   };
 }

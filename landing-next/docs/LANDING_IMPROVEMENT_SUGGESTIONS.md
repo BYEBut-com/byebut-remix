@@ -1,6 +1,7 @@
 # Sugerencias de Mejoras para la Landing ByeBut
 
 ## Estado Actual
+
 - ✅ Header mejorado y centrado con enlace al blog
 - ✅ Paleta de colores consistente definida (Blue + Violet + Emerald + Slate)
 - ✅ Flujo de conversión limpio (eliminado ruido: simulador, calculadora, gobierno)
@@ -9,6 +10,7 @@
 ## Sugerencias de Mejoras Prioritarias
 
 ### 1. Mejoras Visuales y UX
+
 - **Hero Section Mejorado**
   - Agregar video de fondo sutil o animación más profesional
   - Mejorar la tarjeta de preview con microinteracciones más fluidas
@@ -22,6 +24,7 @@
   - Animaciones de scroll más naturales
 
 ### 2. Contenido y Copywriting
+
 - **Storytelling en Hero**
   - Narrativa más emocional y menos técnica
   - Casos de éxito reales con nombres/compañías
@@ -38,6 +41,7 @@
   - Timeline de implementación rápida
 
 ### 3. Funcionalidades Interactivas
+
 - **Calculadora de ROI**
   - Input: tamaño de equipo/familia
   - Output: horas recuperadas, productividad ganada
@@ -54,6 +58,7 @@
   - Tour guiado del dashboard
 
 ### 4. Optimización de Conversión
+
 - **CTAs Estratégicos**
   - CTA secundario en cada sección
   - Urgencia sutil (cupos limitados, oferta temporal)
@@ -70,6 +75,7 @@
   - Newsletter signup con valor inmediato
 
 ### 5. SEO y Performance
+
 - **Optimización Técnica**
   - Imágenes WebP con lazy loading
   - Critical CSS inline
@@ -82,6 +88,7 @@
   - Schema markup para rich snippets
 
 ### 6. Accesibilidad e Inclusión
+
 - **WCAG AA Compliance**
   - Contraste de colores verificado
   - Navegación por teclado completa
@@ -94,6 +101,7 @@
   - Localización de fechas y monedas
 
 ### 7. Analytics y Tracking
+
 - **Event Tracking**
   - Scroll depth por sección
   - CTR de CTAs por ubicación
@@ -106,6 +114,7 @@
   - Session recording para UX insights
 
 ### 8. Integraciones Técnicas
+
 - **CRM Integration**
   - HubSpot/Salesforce para leads
   - Automatización de follow-up emails
@@ -117,6 +126,7 @@
   - Soporte multicanal
 
 ### 9. Mobile Experience
+
 - **Mobile-First Design**
   - Header hamburguesa optimizado
   - Touch targets de 44px mínimo
@@ -129,6 +139,7 @@
   - Push notifications para updates
 
 ### 10. Social Media Integration
+
 - **Social Sharing**
   - Botones de compartir en blog
   - Open Graph tags optimizados
@@ -142,24 +153,28 @@
 ## Roadmap de Implementación
 
 ### Fase 1 - Inmediata (1-2 semanas)
+
 - [ ] Aplicar paleta de colores consistente en todos los componentes
 - [ ] Mejorar mobile responsiveness del header
 - [ ] Agregar sección de trust con logos
 - [ ] Optimizar CTAs y reducir fricción
 
 ### Fase 2 - Corto Plazo (1 mes)
+
 - [ ] Implementar calculadora de ROI
 - [ ] Agregar quiz de bienestar digital
 - [ ] Mejoras de accesibilidad WCAG AA
 - [ ] Optimización de performance y SEO
 
 ### Fase 3 - Mediano Plazo (2-3 meses)
+
 - [ ] Demo interactiva mejorada
 - [ ] Integración CRM y chat
 - [ ] Analytics avanzados y heatmaps
 - [ ] PWA features
 
 ### Fase 4 - Largo Plazo (3-6 meses)
+
 - [ ] Multiidioma completo
 - [ ] Landing pages por segmento
 - [ ] Social media integration avanzada
@@ -168,18 +183,21 @@
 ## Métricas de Éxito
 
 ### Conversion Metrics
+
 - Tasa de conversión landing → registro
 - Tasa de activación post-registro
 - Costo por adquisición (CAC)
 - Lifetime value (LTV)
 
 ### Engagement Metrics
+
 - Tiempo en página
 - Scroll depth promedio
 - Interacciones con elementos interactivos
 - Tasa de rebounce por sección
 
 ### Technical Metrics
+
 - Core Web Vitals (LCP, FID, CLS)
 - Tiempo de carga
 - Error rate
@@ -188,21 +206,25 @@
 ## Recursos Necesarios
 
 ### Design
+
 - Diseñador UI/UX para microinteracciones
 - Ilustrador para gráficos custom
 - Motion designer para animaciones
 
 ### Development
+
 - Frontend developer (React/Next.js)
 - Backend developer (API integrations)
 - DevOps (deployment, monitoring)
 
 ### Content
+
 - Copywriter para storytelling
 - Content writer para blog
 - Video producer para demos
 
 ### Marketing
+
 - SEO specialist
 - Growth marketer
 - Community manager

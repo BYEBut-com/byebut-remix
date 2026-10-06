@@ -1,6 +1,6 @@
 /**
  * useSwarmAIReal - Hook para integración real con Swarm AI del Rust sidecar
- * 
+ *
  * Conecta el frontend con el sistema Swarm AI del Rust sidecar vía WebSocket
  * Proporciona decisiones AI en tiempo real con sistema de aprobación humano
  */
@@ -13,15 +13,15 @@ interface SwarmAIRealResult {
   decisions: SwarmDecision[];
   autonomyLevel: SwarmAutonomyLevel;
   aiInsights: AIInsight[];
-  
+
   // Estado de conexión
   connected: boolean;
   connecting: boolean;
   error: string | null;
-  
+
   // Estado de aprobación
   pendingApprovals: SwarmDecision[];
-  
+
   // Acciones
   approveDecision: (decisionId: string) => Promise<boolean>;
   rejectDecision: (decisionId: string) => Promise<boolean>;
@@ -60,7 +60,7 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
+
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const mountedRef = useRef(true);
@@ -68,32 +68,34 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
   // Conectar a WebSocket del Rust sidecar
   const connectWebSocket = useCallback(() => {
     if (connecting || connected) return;
-    
+
     setConnecting(true);
     setError(null);
-    
+
     try {
       const ws = new WebSocket(`${RUST_SIDECAR_WS_URL}/swarm/stream`);
-      
+
       ws.onopen = () => {
         if (!mountedRef.current) return;
         console.log('[SwarmAI] WebSocket connected');
         setConnected(true);
         setConnecting(false);
-        
+
         // Solicitar estado inicial
-        ws.send(JSON.stringify({
-          type: 'get_state',
-          tenant_id: tenantId,
-        }));
+        ws.send(
+          JSON.stringify({
+            type: 'get_state',
+            tenant_id: tenantId,
+          })
+        );
       };
-      
+
       ws.onmessage = (event) => {
         if (!mountedRef.current) return;
-        
+
         try {
           const message = JSON.parse(event.data);
-          
+
           switch (message.type) {
             case 'decision':
               handleNewDecision(message.data);
@@ -116,7 +118,7 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
           console.error('[SwarmAI] Error parsing message:', err);
         }
       };
-      
+
       ws.onerror = (event) => {
         if (!mountedRef.current) return;
         console.error('[SwarmAI] WebSocket error:', event);
@@ -124,13 +126,13 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
         setConnected(false);
         setConnecting(false);
       };
-      
+
       ws.onclose = () => {
         if (!mountedRef.current) return;
         console.log('[SwarmAI] WebSocket disconnected');
         setConnected(false);
         setConnecting(false);
-        
+
         // Reconnect after 5 seconds
         if (reconnectTimeoutRef.current) {
           clearTimeout(reconnectTimeoutRef.current);
@@ -141,7 +143,7 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
           }
         }, 5000);
       };
-      
+
       wsRef.current = ws;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al conectar WebSocket');
@@ -151,10 +153,10 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
 
   // Manejar nueva decisión del swarm
   const handleNewDecision = useCallback((decision: SwarmDecision) => {
-    setDecisions(prev => {
-      const exists = prev.find(d => d.id === decision.id);
+    setDecisions((prev) => {
+      const exists = prev.find((d) => d.id === decision.id);
       if (exists) {
-        return prev.map(d => d.id === decision.id ? decision : d);
+        return prev.map((d) => (d.id === decision.id ? decision : d));
       }
       return [decision, ...prev];
     });
@@ -162,102 +164,118 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
 
   // Manejar nuevo insight del swarm
   const handleNewInsight = useCallback((insight: AIInsight) => {
-    setAiInsights(prev => {
-      const exists = prev.find(i => i.id === insight.id);
+    setAiInsights((prev) => {
+      const exists = prev.find((i) => i.id === insight.id);
       if (exists) {
-        return prev.map(i => i.id === insight.id ? insight : i);
+        return prev.map((i) => (i.id === insight.id ? insight : i));
       }
       return [insight, ...prev];
     });
   }, []);
 
   // Aprobar decisión
-  const approveDecision = useCallback(async (decisionId: string): Promise<boolean> => {
-    try {
-      const response = await fetch(`${SWARM_API_URL}/decisions/${decisionId}/approve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tenant_id: tenantId }),
-      });
-      
-      if (response.ok) {
-        setDecisions(prev => prev.map(d => 
-          d.id === decisionId 
-            ? { ...d, approved: true, was_executed: true, pending_approval: false }
-            : d
-        ));
-        return true;
+  const approveDecision = useCallback(
+    async (decisionId: string): Promise<boolean> => {
+      try {
+        const response = await fetch(`${SWARM_API_URL}/decisions/${decisionId}/approve`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tenant_id: tenantId }),
+        });
+
+        if (response.ok) {
+          setDecisions((prev) =>
+            prev.map((d) =>
+              d.id === decisionId
+                ? { ...d, approved: true, was_executed: true, pending_approval: false }
+                : d
+            )
+          );
+          return true;
+        }
+        return false;
+      } catch (err) {
+        console.error('[SwarmAI] Error approving decision:', err);
+        return false;
       }
-      return false;
-    } catch (err) {
-      console.error('[SwarmAI] Error approving decision:', err);
-      return false;
-    }
-  }, [tenantId]);
+    },
+    [tenantId]
+  );
 
   // Rechazar decisión
-  const rejectDecision = useCallback(async (decisionId: string): Promise<boolean> => {
-    try {
-      const response = await fetch(`${SWARM_API_URL}/decisions/${decisionId}/reject`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tenant_id: tenantId }),
-      });
-      
-      if (response.ok) {
-        setDecisions(prev => prev.map(d => 
-          d.id === decisionId 
-            ? { ...d, approved: false, was_executed: false, pending_approval: false }
-            : d
-        ));
-        return true;
+  const rejectDecision = useCallback(
+    async (decisionId: string): Promise<boolean> => {
+      try {
+        const response = await fetch(`${SWARM_API_URL}/decisions/${decisionId}/reject`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tenant_id: tenantId }),
+        });
+
+        if (response.ok) {
+          setDecisions((prev) =>
+            prev.map((d) =>
+              d.id === decisionId
+                ? { ...d, approved: false, was_executed: false, pending_approval: false }
+                : d
+            )
+          );
+          return true;
+        }
+        return false;
+      } catch (err) {
+        console.error('[SwarmAI] Error rejecting decision:', err);
+        return false;
       }
-      return false;
-    } catch (err) {
-      console.error('[SwarmAI] Error rejecting decision:', err);
-      return false;
-    }
-  }, [tenantId]);
+    },
+    [tenantId]
+  );
 
   // Solicitar nueva decisión al swarm
-  const requestDecision = useCallback(async (context: DecisionContext): Promise<void> => {
-    try {
-      const response = await fetch(`${SWARM_API_URL}/decisions/request`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tenant_id: tenantId,
-          context,
-        }),
-      });
-      
-      if (!response.ok) {
-        throw new Error('Error al solicitar decisión');
+  const requestDecision = useCallback(
+    async (context: DecisionContext): Promise<void> => {
+      try {
+        const response = await fetch(`${SWARM_API_URL}/decisions/request`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tenant_id: tenantId,
+            context,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Error al solicitar decisión');
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Error al solicitar decisión');
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al solicitar decisión');
-    }
-  }, [tenantId]);
+    },
+    [tenantId]
+  );
 
   // Cambiar nivel de autonomía
-  const setAutonomyLevel = useCallback(async (level: SwarmAutonomyLevel): Promise<void> => {
-    try {
-      const response = await fetch(`${SWARM_API_URL}/autonomy`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tenant_id: tenantId,
-          level,
-        }),
-      });
-      
-      if (response.ok) {
-        setAutonomyLevelState(level);
+  const setAutonomyLevel = useCallback(
+    async (level: SwarmAutonomyLevel): Promise<void> => {
+      try {
+        const response = await fetch(`${SWARM_API_URL}/autonomy`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tenant_id: tenantId,
+            level,
+          }),
+        });
+
+        if (response.ok) {
+          setAutonomyLevelState(level);
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Error al cambiar autonomía');
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al cambiar autonomía');
-    }
-  }, [tenantId]);
+    },
+    [tenantId]
+  );
 
   // Refresh manual
   const refresh = useCallback(async () => {
@@ -278,7 +296,7 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
   useEffect(() => {
     mountedRef.current = true;
     connectWebSocket();
-    
+
     return () => {
       mountedRef.current = false;
       if (reconnectTimeoutRef.current) {
@@ -291,7 +309,7 @@ export function useSwarmAIReal(tenantId?: string): SwarmAIRealResult {
   }, [connectWebSocket]);
 
   // Pending approvals
-  const pendingApprovals = decisions.filter(d => d.pending_approval && !d.approved);
+  const pendingApprovals = decisions.filter((d) => d.pending_approval && !d.approved);
 
   return {
     decisions,

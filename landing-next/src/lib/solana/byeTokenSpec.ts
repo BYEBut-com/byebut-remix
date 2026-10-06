@@ -31,11 +31,12 @@ export const BYE_TOKEN_CONFIG = {
   name: 'ByeBut Digital Wellness Token',
   symbol: '$BYE',
   decimals: 9,
-  maxSupply: 1_000_000_000,           // 1B tokens
-  initialCirculating: 0,              // 100% earned via PoD (NO PRE-MINE)
+  maxSupply: 1_000_000_000, // 1B tokens
+  initialCirculating: 0, // 100% earned via PoD (NO PRE-MINE)
   logo: 'https://www.byebut.com/assets/bye-token-logo.png',
   website: 'https://www.byebut.com',
-  description: 'Utility token earned through verified Proof of Disconnect (PoD) — the digital wellness standard.',
+  description:
+    'Utility token earned through verified Proof of Disconnect (PoD) — the digital wellness standard.',
 
   // SPL Token-2022 Program ID
   tokenProgramId: 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',
@@ -46,13 +47,14 @@ export const BYE_TOKEN_CONFIG = {
   // Authorities
   mintAuthority: process.env.SOLANA_POD_VERIFIER || 'ByeButPoDVerifier11111111111111111111111111',
   freezeAuthority: process.env.SOLANA_MULTISIG || 'ByeButMultisig3of511111111111111111111111111',
-  treasuryAddress: process.env.SOLANA_TREASURY_ADDRESS || '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU',
+  treasuryAddress:
+    process.env.SOLANA_TREASURY_ADDRESS || '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU',
 
   // Token-2022 Extensions
   extensions: {
     transferHook: {
       enabled: true,
-      burnRatePerTransfer: 0.005,     // 0.5% burn por transferencia
+      burnRatePerTransfer: 0.005, // 0.5% burn por transferencia
       programId: 'ByeButTransferHook11111111111111111111111111',
     },
     metadata: {
@@ -61,8 +63,8 @@ export const BYE_TOKEN_CONFIG = {
     },
     interestBearing: {
       enabled: true,
-      baseRateAPY: 3.2,               // 3.2% APY base para stakers PoD
-      maxRateAPY: 12.0,               // 12% APY máximo para Genesis Miners
+      baseRateAPY: 3.2, // 3.2% APY base para stakers PoD
+      maxRateAPY: 12.0, // 12% APY máximo para Genesis Miners
     },
     permanentDelegate: {
       enabled: true,
@@ -83,9 +85,10 @@ export const BYE_TOKENOMICS = {
     podMining: {
       percentage: 55,
       tokens: 550_000_000,
-      description: 'Distribuido a usuarios que verifican desconexión de pantallas y ahorro energético.',
+      description:
+        'Distribuido a usuarios que verifican desconexión de pantallas y ahorro energético.',
       vestingSchedule: 'Emitido dinámicamente según CO₂ evitado. Sin pre-mine.',
-      dailyEmissionCap: 150_000,       // Máximo 150K $BYE/día
+      dailyEmissionCap: 150_000, // Máximo 150K $BYE/día
     },
 
     // 15% — Tesorería del Ecosistema
@@ -138,11 +141,11 @@ export const BYE_TOKENOMICS = {
   // Mecanismos deflacionarios
   deflationaryMechanics: {
     transferBurn: {
-      rate: 0.005,                     // 0.5% por cada transferencia
+      rate: 0.005, // 0.5% por cada transferencia
       description: 'Burn automático del 0.5% en cada transferencia vía Transfer Hook.',
     },
     buybackBurn: {
-      revenueShare: 0.30,             // 30% de ingresos enterprise
+      revenueShare: 0.3, // 30% de ingresos enterprise
       frequency: 'Semanal (cada viernes, 00:00 UTC)',
       executor: 'ByeBut Treasury Multisig 3/5',
     },
@@ -171,7 +174,7 @@ export interface PoDMintingEvent {
 
 /**
  * Calcula la cantidad de $BYE a mintear basado en la sesión PoD verificada.
- * 
+ *
  * Fórmula:
  *   BASE = CO₂_kg × 10 $BYE/kg
  *   MULTIPLIER = Rarity Bonus (1x → 4x)
@@ -193,7 +196,7 @@ export function calculatePoDMintAmount(params: {
   };
 
   const multiplier = rarityMultipliers[params.minerRarity] || 1.0;
-  const streakBonus = Math.min(params.consecutiveDaysStreak * 0.05, 0.50); // +5%/día, máx 50%
+  const streakBonus = Math.min(params.consecutiveDaysStreak * 0.05, 0.5); // +5%/día, máx 50%
 
   const tokens = params.co2AvoidedKg * BASE_RATE * multiplier * (1 + streakBonus);
 
@@ -281,7 +284,14 @@ export const BYEBUT_ANCHOR_IDL_SUMMARY = {
     {
       name: 'initializeToken',
       description: 'Inicializa el token $BYE con extensiones Token-2022.',
-      accounts: ['mintAccount', 'mintAuthority', 'metadataAccount', 'transferHookProgram', 'tokenProgram', 'systemProgram'],
+      accounts: [
+        'mintAccount',
+        'mintAuthority',
+        'metadataAccount',
+        'transferHookProgram',
+        'tokenProgram',
+        'systemProgram',
+      ],
       args: [
         { name: 'name', type: 'string' },
         { name: 'symbol', type: 'string' },
@@ -292,7 +302,13 @@ export const BYEBUT_ANCHOR_IDL_SUMMARY = {
     {
       name: 'mintFromPoD',
       description: 'Mintea $BYE a un usuario tras verificar su Proof of Disconnect on-chain.',
-      accounts: ['mintAccount', 'recipientTokenAccount', 'podVerifierAuthority', 'clock', 'tokenProgram'],
+      accounts: [
+        'mintAccount',
+        'recipientTokenAccount',
+        'podVerifierAuthority',
+        'clock',
+        'tokenProgram',
+      ],
       args: [
         { name: 'amount', type: 'u64' },
         { name: 'podProofHash', type: '[u8; 32]' },
@@ -319,18 +335,26 @@ export const BYEBUT_ANCHOR_IDL_SUMMARY = {
     {
       name: 'burnFromTransferHook',
       description: 'Hook ejecutado automáticamente en cada transferencia para quemar 0.5%.',
-      accounts: ['sourceAccount', 'destinationAccount', 'mintAccount', 'burnAuthority', 'tokenProgram'],
-      args: [
-        { name: 'transferAmount', type: 'u64' },
+      accounts: [
+        'sourceAccount',
+        'destinationAccount',
+        'mintAccount',
+        'burnAuthority',
+        'tokenProgram',
       ],
+      args: [{ name: 'transferAmount', type: 'u64' }],
     },
     {
       name: 'executeBuybackBurn',
       description: 'Ejecuta buy-back semanal con fondos del treasury y quema los tokens.',
-      accounts: ['treasuryTokenAccount', 'mintAccount', 'burnAuthority', 'jupiterSwapProgram', 'tokenProgram'],
-      args: [
-        { name: 'usdcAmount', type: 'u64' },
+      accounts: [
+        'treasuryTokenAccount',
+        'mintAccount',
+        'burnAuthority',
+        'jupiterSwapProgram',
+        'tokenProgram',
       ],
+      args: [{ name: 'usdcAmount', type: 'u64' }],
     },
   ],
   accounts: [
@@ -361,8 +385,16 @@ export const BYEBUT_ANCHOR_IDL_SUMMARY = {
     },
   ],
   errors: [
-    { code: 6000, name: 'InvalidPoDProof', msg: 'The Proof of Disconnect hash is invalid or already used.' },
-    { code: 6001, name: 'DailyMintCapExceeded', msg: 'Daily $BYE mint cap (150,000) has been reached.' },
+    {
+      code: 6000,
+      name: 'InvalidPoDProof',
+      msg: 'The Proof of Disconnect hash is invalid or already used.',
+    },
+    {
+      code: 6001,
+      name: 'DailyMintCapExceeded',
+      msg: 'Daily $BYE mint cap (150,000) has been reached.',
+    },
     { code: 6002, name: 'UnauthorizedMinter', msg: 'Only the PoD Verifier can mint $BYE tokens.' },
     { code: 6003, name: 'StakingLockupActive', msg: 'Staking lockup period has not ended yet.' },
     { code: 6004, name: 'InsufficientStakeBalance', msg: 'Insufficient $BYE balance for staking.' },

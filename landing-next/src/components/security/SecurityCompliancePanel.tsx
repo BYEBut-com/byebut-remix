@@ -43,9 +43,7 @@ interface AuditEntry {
 export const SecurityCompliancePanel: React.FC<{ organizationId: string }> = ({
   organizationId,
 }) => {
-  const [complianceStatus, setComplianceStatus] = useState<ComplianceStatus | null>(
-    null
-  );
+  const [complianceStatus, setComplianceStatus] = useState<ComplianceStatus | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [downloadingReport, setDownloadingReport] = useState(false);
@@ -57,9 +55,7 @@ export const SecurityCompliancePanel: React.FC<{ organizationId: string }> = ({
 
   const loadComplianceStatus = async () => {
     try {
-      const response = await fetch(
-        `/api/v1/compliance/levels?org=${organizationId}`
-      );
+      const response = await fetch(`/api/v1/compliance/levels?org=${organizationId}`);
       const data = await response.json();
       setComplianceStatus(data);
     } catch (error) {
@@ -123,9 +119,7 @@ export const SecurityCompliancePanel: React.FC<{ organizationId: string }> = ({
             Compliance Status
           </h2>
           <button
-            onClick={() =>
-              window.location.href = `/compliance/wizard?org=${organizationId}`
-            }
+            onClick={() => (window.location.href = `/compliance/wizard?org=${organizationId}`)}
             className="inline-flex items-center gap-2 rounded-md bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
           >
             <Settings className="h-4 w-4" />
@@ -270,9 +264,7 @@ export const SecurityCompliancePanel: React.FC<{ organizationId: string }> = ({
         <div className="space-y-3 text-sm">
           <div className="flex justify-between py-2 border-b border-gray-100">
             <span className="text-gray-600">Algorithm</span>
-            <span className="font-medium text-gray-900">
-              AES-256-GCM (FIPS 140-2)
-            </span>
+            <span className="font-medium text-gray-900">AES-256-GCM (FIPS 140-2)</span>
           </div>
           <div className="flex justify-between py-2 border-b border-gray-100">
             <span className="text-gray-600">Key Rotation</span>

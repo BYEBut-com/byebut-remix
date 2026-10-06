@@ -1,6 +1,6 @@
 /**
  * Tests para rutas de suscripción
- * 
+ *
  * Spec: .kiro/specs/monetization-revenue-streams/tasks.md §3.1
  * Endpoints testeados:
  *  - GET  /api/v1/subscriptions/status
@@ -87,11 +87,11 @@ vi.mock('../services/supabaseClient.js', () => {
 function setupTestApp(): Express {
   const app = express();
   app.use(express.json());
-  
+
   // Montar router de subscriptions
   app.use('/subscriptions', subscriptionsRouter);
   app.use(errorHandler);
-  
+
   return app;
 }
 
@@ -129,9 +129,7 @@ describe('Subscriptions Router', () => {
     });
 
     it('debe retornar 401 sin JWT válido', async () => {
-      const response = await request(app)
-        .get('/subscriptions/status')
-        .expect(401);
+      const response = await request(app).get('/subscriptions/status').expect(401);
 
       expect(response.body).toHaveProperty('error');
     });
@@ -250,10 +248,7 @@ describe('Subscriptions Router', () => {
     });
 
     it('debe retornar 401 sin JWT válido', async () => {
-      const response = await request(app)
-        .post('/subscriptions/cancel')
-        .send({})
-        .expect(401);
+      const response = await request(app).post('/subscriptions/cancel').send({}).expect(401);
 
       expect(response.body).toHaveProperty('error');
     });
@@ -266,9 +261,7 @@ describe('Subscriptions Router', () => {
   describe('Invariantes de contrato', () => {
     it('todos los endpoints deben requerir JWT', async () => {
       // GET /status sin JWT
-      const statusRes = await request(app)
-        .get('/subscriptions/status')
-        .expect(401);
+      const statusRes = await request(app).get('/subscriptions/status').expect(401);
       expect(statusRes.body).toHaveProperty('error');
 
       // POST /change-cycle sin JWT
@@ -279,10 +272,7 @@ describe('Subscriptions Router', () => {
       expect(changeCycleRes.body).toHaveProperty('error');
 
       // POST /cancel sin JWT
-      const cancelRes = await request(app)
-        .post('/subscriptions/cancel')
-        .send({})
-        .expect(401);
+      const cancelRes = await request(app).post('/subscriptions/cancel').send({}).expect(401);
       expect(cancelRes.body).toHaveProperty('error');
     });
 

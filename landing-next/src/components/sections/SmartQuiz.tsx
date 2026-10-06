@@ -1,10 +1,22 @@
-"use client";
+'use client';
 
 // Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\sections\SmartQuiz.tsx
 // Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
 
 import { useState, useEffect, useRef } from 'react';
-import { ArrowRight, ChevronRight, Check, Users, Building2, GraduationCap, Shield, Sparkles, Store, Briefcase, Leaf } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronRight,
+  Check,
+  Users,
+  Building2,
+  GraduationCap,
+  Shield,
+  Sparkles,
+  Store,
+  Briefcase,
+  Leaf,
+} from 'lucide-react';
 import Link from 'next/link';
 import { sanitizeInput } from '@/lib/security';
 
@@ -37,14 +49,14 @@ interface QuizQuestion {
 }
 
 const sanitizeQuizOptions = (questions: QuizQuestion[]): QuizQuestion[] => {
-  return questions.map(question => ({
+  return questions.map((question) => ({
     ...question,
     question: sanitizeInput(question.question),
-    options: question.options.map(option => ({
+    options: question.options.map((option) => ({
       ...option,
       label: sanitizeInput(option.label),
-      sanitizedLabel: sanitizeInput(option.label)
-    }))
+      sanitizedLabel: sanitizeInput(option.label),
+    })),
   }));
 };
 
@@ -53,45 +65,53 @@ const QUESTIONS: QuizQuestion[] = sanitizeQuizOptions([
     id: 'user_type',
     question: '¿Qué describe mejor tu situación actual?',
     options: [
-      { 
-        id: 'parent', 
+      {
+        id: 'parent',
         label: 'Soy padre/madre preocupado por el tiempo de pantalla de mi familia',
         icon: Users,
         next: 'parent_concern',
-        color: 'emerald'
+        color: 'emerald',
       },
-      { 
-        id: 'enterprise', 
+      {
+        id: 'enterprise',
         label: 'Soy responsable de bienestar/ESG en una empresa',
         icon: Building2,
         next: 'enterprise_size',
-        color: 'blue'
+        color: 'blue',
       },
-      { 
-        id: 'education', 
+      {
+        id: 'education',
         label: 'Trabajo en educación (escuela, universidad, institución)',
         icon: GraduationCap,
         next: 'education_type',
-        color: 'green'
+        color: 'green',
       },
-      { 
-        id: 'other', 
+      {
+        id: 'other',
         label: 'Otra situación (casino, retail, healthcare, gobierno, office)',
         icon: Briefcase,
         next: 'other_industry',
-        color: 'purple'
-      }
-    ]
+        color: 'purple',
+      },
+    ],
   },
   {
     id: 'parent_concern',
     question: '¿Cuál es tu mayor preocupación actual?',
     options: [
-      { id: 'screen_time', label: 'Tiempo excesivo de pantallas (6+ horas diarios)', next: 'result' },
+      {
+        id: 'screen_time',
+        label: 'Tiempo excesivo de pantallas (6+ horas diarios)',
+        next: 'result',
+      },
       { id: 'content', label: 'Contenido inapropiado o preocupante', next: 'result' },
       { id: 'conflicts', label: 'Conflictos familiares por límites de pantalla', next: 'result' },
-      { id: 'wellbeing', label: 'Bienestar general y hábitos digitales saludables', next: 'result' }
-    ]
+      {
+        id: 'wellbeing',
+        label: 'Bienestar general y hábitos digitales saludables',
+        next: 'result',
+      },
+    ],
   },
   {
     id: 'enterprise_size',
@@ -100,8 +120,8 @@ const QUESTIONS: QuizQuestion[] = sanitizeQuizOptions([
       { id: 'small', label: '1-50 empleados', next: 'enterprise_concern' },
       { id: 'medium', label: '51-500 empleados', next: 'enterprise_concern' },
       { id: 'large', label: '501-5000 empleados', next: 'enterprise_concern' },
-      { id: 'enterprise', label: '5000+ empleados', next: 'enterprise_concern' }
-    ]
+      { id: 'enterprise', label: '5000+ empleados', next: 'enterprise_concern' },
+    ],
   },
   {
     id: 'enterprise_concern',
@@ -110,8 +130,8 @@ const QUESTIONS: QuizQuestion[] = sanitizeQuizOptions([
       { id: 'burnout', label: 'Reducir burnout digital del equipo', next: 'result' },
       { id: 'esg', label: 'Reportes ESG y sostenibilidad', next: 'result' },
       { id: 'productivity', label: 'Mejorar productividad y eficiencia', next: 'result' },
-      { id: 'compliance', label: 'Compliance regulatorio y auditorías', next: 'result' }
-    ]
+      { id: 'compliance', label: 'Compliance regulatorio y auditorías', next: 'result' },
+    ],
   },
   {
     id: 'education_type',
@@ -120,8 +140,8 @@ const QUESTIONS: QuizQuestion[] = sanitizeQuizOptions([
       { id: 'school', label: 'Escuela primaria/secundaria', next: 'education_concern' },
       { id: 'university', label: 'Universidad o institución superior', next: 'education_concern' },
       { id: 'training', label: 'Centro de formación o capacitación', next: 'education_concern' },
-      { id: 'other', label: 'Otro tipo de institución educativa', next: 'education_concern' }
-    ]
+      { id: 'other', label: 'Otro tipo de institución educativa', next: 'education_concern' },
+    ],
   },
   {
     id: 'education_concern',
@@ -130,8 +150,8 @@ const QUESTIONS: QuizQuestion[] = sanitizeQuizOptions([
       { id: 'focus', label: 'Estudiantes distraídos en clase por dispositivos', next: 'result' },
       { id: 'parents', label: 'Padres quejosos por falta de control', next: 'result' },
       { id: 'wellbeing', label: 'Bienestar digital de estudiantes y docentes', next: 'result' },
-      { id: 'reporting', label: 'Necesidad de reportes y métricas', next: 'result' }
-    ]
+      { id: 'reporting', label: 'Necesidad de reportes y métricas', next: 'result' },
+    ],
   },
   {
     id: 'other_industry',
@@ -141,9 +161,14 @@ const QUESTIONS: QuizQuestion[] = sanitizeQuizOptions([
       { id: 'casino', label: 'Casino / Gaming / Entretenimiento', icon: Sparkles, next: 'result' },
       { id: 'retail', label: 'Retail / Comercio / Tiendas', icon: Store, next: 'result' },
       { id: 'government', label: 'Gobierno / Sector público', icon: Building2, next: 'result' },
-      { id: 'office', label: 'Oficina / Productividad corporativa', icon: Briefcase, next: 'result' }
-    ]
-  }
+      {
+        id: 'office',
+        label: 'Oficina / Productividad corporativa',
+        icon: Briefcase,
+        next: 'result',
+      },
+    ],
+  },
 ]);
 
 const RECOMMENDATIONS = {
@@ -154,12 +179,12 @@ const RECOMMENDATIONS = {
       'Reducción promedio de 2.5 horas diarias de pantalla',
       'Contenido filtering automático por edad',
       'Reportes semanales de hábitos digitales',
-      'Gamificación positiva para niños'
+      'Gamificación positiva para niños',
     ],
     route: '/families',
     cta: 'Probar gratis 7 días',
     icon: Users,
-    color: 'from-emerald-500 to-teal-600'
+    color: 'from-emerald-500 to-teal-600',
   },
   enterprise: {
     title: 'ByeBut Enterprise',
@@ -168,12 +193,12 @@ const RECOMMENDATIONS = {
       'Reducción de burnout digital (medible)',
       'Reportes ESG automatizados para stakeholders',
       'Huella de carbono reducida y certificada',
-      'Integración con Slack/Teams/Oktas'
+      'Integración con Slack/Teams/Oktas',
     ],
     route: '/enterprise',
     cta: 'Schedule demo 30 min',
     icon: Building2,
-    color: 'from-purple-500 to-pink-600'
+    color: 'from-purple-500 to-pink-600',
   },
   education: {
     title: 'ByeBut Educación',
@@ -182,12 +207,12 @@ const RECOMMENDATIONS = {
       'Mejora del 23% en foco de clase',
       'Reportes automáticos para padres',
       'Integración con Google Classroom/Teams',
-      'Métricas de bienestar estudiantil'
+      'Métricas de bienestar estudiantil',
     ],
     route: '/schools',
     cta: 'Iniciar piloto 60 días',
     icon: GraduationCap,
-    color: 'from-blue-500 to-indigo-600'
+    color: 'from-blue-500 to-indigo-600',
   },
   healthcare: {
     title: 'ByeBut Healthcare',
@@ -196,12 +221,12 @@ const RECOMMENDATIONS = {
       'Detección temprana de fatiga digital',
       'Mejora en calidad de atención al paciente',
       'HIPAA compliance garantizado',
-      'Dashboard de bienestar del equipo'
+      'Dashboard de bienestar del equipo',
     ],
     route: '/healthcare',
     cta: 'Solicitar demo healthcare',
     icon: Shield,
-    color: 'from-pink-500 to-rose-600'
+    color: 'from-pink-500 to-rose-600',
   },
   casino: {
     title: 'Casino Eco-Dimming',
@@ -210,12 +235,12 @@ const RECOMMENDATIONS = {
       'Ahorro energético del 30-40%',
       'Experiencia del cliente mantenida',
       'Certificados de sostenibilidad',
-      'ROI positivo en 6 meses'
+      'ROI positivo en 6 meses',
     ],
     route: '/casino',
     cta: 'Solicitar demo casino',
     icon: Sparkles,
-    color: 'from-amber-500 to-yellow-600'
+    color: 'from-amber-500 to-yellow-600',
   },
   retail: {
     title: 'ByeBut Retail',
@@ -224,12 +249,12 @@ const RECOMMENDATIONS = {
       'Reducción de turnover (costo ahorrado)',
       'Scheduling optimizado por demanda',
       'Aumento de productividad (medible)',
-      'Bienestar del equipo mejorado'
+      'Bienestar del equipo mejorado',
     ],
     route: '/retail',
     cta: 'Solicitar demo retail',
     icon: Store,
-    color: 'from-green-500 to-emerald-600'
+    color: 'from-green-500 to-emerald-600',
   },
   government: {
     title: 'ByeBut Gobierno',
@@ -238,12 +263,12 @@ const RECOMMENDATIONS = {
       'Escalabilidad a 100k+ usuarios',
       'Compliance y audit trails',
       'Costo por usuario reducido',
-      'Impacto medible en bienestar público'
+      'Impacto medible en bienestar público',
     ],
     route: '/government',
     cta: 'Solicitar propuesta gobierno',
     icon: Building2,
-    color: 'from-red-500 to-orange-600'
+    color: 'from-red-500 to-orange-600',
   },
   office: {
     title: 'Productividad Office',
@@ -252,13 +277,13 @@ const RECOMMENDATIONS = {
       'Detección de sobrecarga digital',
       'Recomendaciones proactivas',
       'Productividad aumentada (medible)',
-      'Retención de talento mejorada'
+      'Retención de talento mejorada',
     ],
     route: '/office',
     cta: 'Solicitar demo office',
     icon: Briefcase,
-    color: 'from-indigo-500 to-blue-600'
-  }
+    color: 'from-indigo-500 to-blue-600',
+  },
 };
 
 export function SmartQuiz() {
@@ -273,7 +298,9 @@ export function SmartQuiz() {
     const el = sectionRef.current;
     if (!el) return;
     const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) setVisible(true); },
+      ([entry]) => {
+        if (entry.isIntersecting) setVisible(true);
+      },
       { threshold: 0.1 }
     );
     observer.observe(el);
@@ -287,8 +314,8 @@ export function SmartQuiz() {
     setAnswers(newAnswers);
 
     // Check if this is the last question or if we need to skip to result
-    const nextQuestionId = currentQuestion.options.find(opt => opt.id === answerId)?.next;
-    
+    const nextQuestionId = currentQuestion.options.find((opt) => opt.id === answerId)?.next;
+
     if (nextQuestionId === 'result' || !nextQuestionId) {
       // Calculate recommendation
       const rec = calculateRecommendation(newAnswers);
@@ -296,7 +323,7 @@ export function SmartQuiz() {
       setShowResult(true);
     } else {
       // Find next question by ID
-      const nextQuestionIndex = QUESTIONS.findIndex(q => q.id === nextQuestionId);
+      const nextQuestionIndex = QUESTIONS.findIndex((q) => q.id === nextQuestionId);
       if (nextQuestionIndex !== -1) {
         setCurrentQuestionIndex(nextQuestionIndex);
       } else {
@@ -310,25 +337,25 @@ export function SmartQuiz() {
 
   const calculateRecommendation = (userAnswers: Record<string, string>) => {
     const userType = userAnswers.user_type;
-    
+
     // Logic for different paths
     if (userType === 'parent') {
       return RECOMMENDATIONS.parent;
     }
-    
+
     if (userType === 'enterprise') {
       return RECOMMENDATIONS.enterprise;
     }
-    
+
     if (userType === 'education') {
       return RECOMMENDATIONS.education;
     }
-    
+
     if (userType === 'other') {
       const industry = userAnswers.other_industry;
       return RECOMMENDATIONS[industry as keyof typeof RECOMMENDATIONS] || RECOMMENDATIONS.office;
     }
-    
+
     return RECOMMENDATIONS.parent; // Default
   };
 
@@ -344,7 +371,7 @@ export function SmartQuiz() {
   if (!visible) return null;
 
   return (
-    <section 
+    <section
       ref={sectionRef}
       className="relative overflow-hidden bg-gradient-to-b from-[#0D1117] via-[#161B22] to-[#0D1117] py-20 sm:py-24"
     >
@@ -355,30 +382,29 @@ export function SmartQuiz() {
       </div>
 
       <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-
         {/* Live region for screen readers */}
-        <div 
-          aria-live="polite" 
-          aria-atomic="true" 
-          className="sr-only"
-          role="status"
-        >
-          {showResult 
+        <div aria-live="polite" aria-atomic="true" className="sr-only" role="status">
+          {showResult
             ? `Cuestionario completado. Recomendación: ${recommendation.title}. ${recommendation.description}`
-            : `Pregunta ${currentQuestionIndex + 1} de ${QUESTIONS.length}: ${currentQuestion.question}`
-          }
+            : `Pregunta ${currentQuestionIndex + 1} de ${QUESTIONS.length}: ${currentQuestion.question}`}
         </div>
 
         {!showResult ? (
-          <div className={`transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+          <div
+            className={`transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}
+          >
             {/* Progress bar */}
             <div className="mb-8">
               <div className="flex justify-between items-center mb-2">
-                <span className="text-white/60 text-sm">Pregunta {currentQuestionIndex + 1} de {QUESTIONS.length}</span>
-                <span className="text-[#10B981] text-sm font-semibold">{Math.round(progress)}%</span>
+                <span className="text-white/60 text-sm">
+                  Pregunta {currentQuestionIndex + 1} de {QUESTIONS.length}
+                </span>
+                <span className="text-[#10B981] text-sm font-semibold">
+                  {Math.round(progress)}%
+                </span>
               </div>
               <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                <div 
+                <div
                   className="h-full bg-gradient-to-r from-[#10B981] to-[#238636] transition-all duration-500"
                   style={{ width: `${progress}%` }}
                 />
@@ -386,8 +412,15 @@ export function SmartQuiz() {
             </div>
 
             {/* Question */}
-            <div className="bg-[#161B22] border border-white/10 rounded-2xl p-8 sm:p-10" role="group" aria-labelledby="quiz-question">
-              <h3 id="quiz-question" className="text-2xl sm:text-3xl font-bold text-white mb-8 leading-tight">
+            <div
+              className="bg-[#161B22] border border-white/10 rounded-2xl p-8 sm:p-10"
+              role="group"
+              aria-labelledby="quiz-question"
+            >
+              <h3
+                id="quiz-question"
+                className="text-2xl sm:text-3xl font-bold text-white mb-8 leading-tight"
+              >
                 {currentQuestion.question}
               </h3>
 
@@ -408,21 +441,30 @@ export function SmartQuiz() {
                     aria-label={`Opción: ${option.label}`}
                     tabIndex={0}
                     className={`w-full text-left p-6 rounded-xl border transition-all duration-200 hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-[#10B981]/50 ${
-                      answers[currentQuestion.id] === option.id ? 'ring-2 ring-[#10B981]/50 scale-[1.02]' :
-                      index === 0 ? 'bg-[#10B981]/10 border-[#10B981]/30 hover:bg-[#10B981]/20' :
-                      index === 1 ? 'bg-[#C9A227]/10 border-[#C9A227]/30 hover:bg-[#C9A227]/20' :
-                      index === 2 ? 'bg-[#8B5CF6]/10 border-[#8B5CF6]/30 hover:bg-[#8B5CF6]/20' :
-                      'bg-white/5 border-white/10 hover:bg-white/10'
+                      answers[currentQuestion.id] === option.id
+                        ? 'ring-2 ring-[#10B981]/50 scale-[1.02]'
+                        : index === 0
+                          ? 'bg-[#10B981]/10 border-[#10B981]/30 hover:bg-[#10B981]/20'
+                          : index === 1
+                            ? 'bg-[#C9A227]/10 border-[#C9A227]/30 hover:bg-[#C9A227]/20'
+                            : index === 2
+                              ? 'bg-[#8B5CF6]/10 border-[#8B5CF6]/30 hover:bg-[#8B5CF6]/20'
+                              : 'bg-white/5 border-white/10 hover:bg-white/10'
                     }`}
                   >
                     <div className="flex items-start gap-4">
                       {option.icon && (
-                        <div className={`p-2 rounded-lg bg-gradient-to-br ${option.color}`} aria-hidden="true">
+                        <div
+                          className={`p-2 rounded-lg bg-gradient-to-br ${option.color}`}
+                          aria-hidden="true"
+                        >
                           <option.icon className="w-5 h-5 text-white" />
                         </div>
                       )}
                       <div className="flex-1">
-                        <span className="text-white font-medium text-lg">{option.sanitizedLabel || option.label}</span>
+                        <span className="text-white font-medium text-lg">
+                          {option.sanitizedLabel || option.label}
+                        </span>
                       </div>
                       <ChevronRight className="w-5 h-5 text-white/30 mt-1" aria-hidden="true" />
                     </div>
@@ -441,19 +483,19 @@ export function SmartQuiz() {
             </div>
           </div>
         ) : (
-          <div className={`transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+          <div
+            className={`transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}
+          >
             {/* Result */}
             <div className="bg-[#161B22] border border-white/10 rounded-2xl p-8 sm:p-10">
               <div className="text-center mb-8">
-                <div className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br ${recommendation.color} p-4 mb-6`}>
+                <div
+                  className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br ${recommendation.color} p-4 mb-6`}
+                >
                   <recommendation.icon className="w-8 h-8 text-white" />
                 </div>
-                <h3 className="text-3xl font-bold text-white mb-3">
-                  {recommendation.title}
-                </h3>
-                <p className="text-white/70 text-lg">
-                  {recommendation.description}
-                </p>
+                <h3 className="text-3xl font-bold text-white mb-3">{recommendation.title}</h3>
+                <p className="text-white/70 text-lg">{recommendation.description}</p>
               </div>
 
               {/* Benefits */}
@@ -492,7 +534,6 @@ export function SmartQuiz() {
             </div>
           </div>
         )}
-
       </div>
     </section>
   );

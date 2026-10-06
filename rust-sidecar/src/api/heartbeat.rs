@@ -2,7 +2,6 @@
 //!
 //! This module handles heartbeat requests from the child agent's Service Worker,
 //! verifying device status and returning curfew enforcement state.
-#![allow(deprecated)]
 
 use actix_web::{web, HttpResponse, Responder, HttpRequest};
 use chrono::{DateTime, Utc};
@@ -14,7 +13,7 @@ use sqlx::Row;
 
 use crate::modules::auth::AuthEngine;
 use crate::swarm::database::CurfewDatabase;
-use crate::modules::curfew_engine::{CurfewEngine, CurfewStatus};
+use crate::modules::wellness_engine::{CurfewEngine, CurfewStatus};
 
 #[derive(Deserialize)]
 pub struct HeartbeatRequest {
@@ -161,15 +160,7 @@ pub async fn handle_heartbeat(
 
     // Validate curfew status
     let engine = CurfewEngine::new();
-    let curfew_status = match engine.validate_curfew(&curfew_config, now) {
-        Ok(status) => status,
-        Err(e) => {
-            error!("Failed to validate curfew for device {}: {}", device_id, e);
-            return HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": "Failed to validate curfew status"
-            }));
-        }
-    };
+    let curfew_status = engine.validate_curfew(&curfew_config, now);
 
     // Determine curfew active state and data
     let (curfew_active, curfew_data) = match curfew_status {

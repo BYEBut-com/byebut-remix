@@ -1,6 +1,6 @@
-import { FAQ } from "@/components/sections/FAQ";
-import { FooterPremium } from "@/components/sections/FooterPremium";
-import { Header } from "@/components/sections/Header";
+import { FAQ } from '@/components/sections/FAQ';
+import { FooterPremium } from '@/components/sections/FooterPremium';
+import { Header } from '@/components/sections/Header';
 
 export const metadata = {
   title: 'Preguntas frecuentes | ByeBut',

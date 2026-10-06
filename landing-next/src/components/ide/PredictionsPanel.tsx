@@ -13,10 +13,11 @@
  * Modo compacto: Solo 3 tabs principales (Code Analysis, Predictions, Insights)
  */
 
-"use client";
+'use client';
 
-import React, { useState, useCallback, useReducer } from "react";
-import { Bot,
+import React, { useState, useCallback, useReducer } from 'react';
+import {
+  Bot,
   FileText,
   Search,
   GitBranch,
@@ -38,7 +39,9 @@ import { Bot,
   TrendingUp,
   Download,
   Minimize2,
-} from "lucide-react";
+  Book,
+  Zap,
+} from 'lucide-react';
 import type {
   PredictionsPanelState,
   PredictionsTab,
@@ -48,45 +51,62 @@ import type {
   OptimizationPrediction,
   ComprehensiveInsight,
   SeverityLevel,
+  PredictionScope,
+  BusinessSegment,
+  ComprehensivePredictionBatch,
   InsightType,
   Urgency,
   AgentStatusResponse,
   FrontendAnalysisResponse,
-} from "./types";
-import * as RustAPI from "@/lib/rust-sidecar-api";
+} from './types';
+import * as RustAPI from '@/lib/rust-sidecar-api';
 
 interface PredictionsPanelProps {
   compact?: boolean;
 }
 
 interface PredictionAction {
-  type: "SET_LOADING" | "SET_SCAN_RESULT" | "SET_PREDICTIONS" | "SET_INSIGHTS" | "SET_VULNERABILITIES" | "SET_OPPORTUNITIES" | "SET_ERROR" | "SET_AGENT_STATUS" | "CLEAR_ERROR" | "RESET" | "SET_WORKFLOWS" | "SET_CREATIVITY" | "SET_TECHNOLOGY" | "SET_MARKET";
+  type:
+    | 'SET_LOADING'
+    | 'SET_SCAN_RESULT'
+    | 'SET_PREDICTIONS'
+    | 'SET_INSIGHTS'
+    | 'SET_VULNERABILITIES'
+    | 'SET_OPPORTUNITIES'
+    | 'SET_ERROR'
+    | 'SET_AGENT_STATUS'
+    | 'CLEAR_ERROR'
+    | 'RESET'
+    | 'SET_WORKFLOWS'
+    | 'SET_CREATIVITY'
+    | 'SET_TECHNOLOGY'
+    | 'SET_MARKET';
   payload?: unknown;
 }
 
 // Constants
 const SEVERITY_COLORS: Record<SeverityLevel, string> = {
-  critical: "bg-red-900 text-red-100 border-red-700",
-  high: "bg-orange-900 text-orange-100 border-orange-700",
-  medium: "bg-yellow-900 text-yellow-100 border-yellow-700",
-  low: "bg-blue-900 text-blue-100 border-blue-700",
-  info: "bg-slate-700 text-slate-100 border-slate-600",
+  critical: 'bg-red-900 text-red-100 border-red-700',
+  high: 'bg-orange-900 text-orange-100 border-orange-700',
+  medium: 'bg-yellow-900 text-yellow-100 border-yellow-700',
+  low: 'bg-blue-900 text-blue-100 border-blue-700',
+  info: 'bg-slate-700 text-slate-100 border-slate-600',
 };
 
 const INSIGHT_TYPE_COLORS: Record<InsightType, string> = {
-  opportunity: "bg-green-900 text-green-100",
-  warning: "bg-yellow-900 text-yellow-100",
-  suggestion: "bg-blue-900 text-blue-100",
-  innovation: "bg-purple-900 text-purple-100",
-  market_trend: "bg-teal-900 text-teal-100",
-  technology_trend: "bg-indigo-900 text-indigo-100",
+  opportunity: 'bg-green-900 text-green-100',
+  warning: 'bg-yellow-900 text-yellow-100',
+  suggestion: 'bg-blue-900 text-blue-100',
+  innovation: 'bg-purple-900 text-purple-100',
+  market_trend: 'bg-teal-900 text-teal-100',
+  technology_trend: 'bg-indigo-900 text-indigo-100',
 };
 
 const URGENCY_COLORS: Record<Urgency, string> = {
-  critical: "bg-red-500",
-  high: "bg-orange-500",
-  medium: "bg-yellow-500",
-  low: "bg-slate-500",
+  critical: 'bg-red-500',
+  high: 'bg-orange-500',
+  medium: 'bg-yellow-500',
+  low: 'bg-slate-500',
 };
 
 // Initial state
@@ -96,7 +116,14 @@ const initialState: PredictionsPanelState = {
   insights: [],
   vulnerabilities: [],
   opportunities: [],
-  agentStatus: { status: "connecting", version: "", uptime_seconds: 0, active_modules: [], capabilities: [], openai_configured: false },
+  agentStatus: {
+    status: 'connecting',
+    version: '',
+    uptime_seconds: 0,
+    active_modules: [],
+    capabilities: [],
+    openai_configured: false,
+  },
   loading: {
     scan: false,
     predictions: false,
@@ -107,6 +134,9 @@ const initialState: PredictionsPanelState = {
     technology: false,
     market: false,
     autonomous_gen: false,
+    domain: false,
+    knowledge: false,
+    comprehensive: false,
   },
   errors: {},
   lastUpdate: {},
@@ -118,12 +148,12 @@ function predictionsReducer(
   action: PredictionAction
 ): PredictionsPanelState {
   switch (action.type) {
-    case "SET_LOADING":
+    case 'SET_LOADING':
       return {
         ...state,
         loading: { ...state.loading, [action.payload as string]: true },
       };
-    case "SET_SCAN_RESULT": {
+    case 'SET_SCAN_RESULT': {
       const scanResult = action.payload as CodeScanResult;
       return {
         ...state,
@@ -134,31 +164,31 @@ function predictionsReducer(
         lastUpdate: { ...state.lastUpdate, scan: new Date().toISOString() },
       };
     }
-    case "SET_PREDICTIONS":
+    case 'SET_PREDICTIONS':
       return {
         ...state,
         predictions: (action.payload as OptimizationPrediction[]) || [],
         loading: { ...state.loading, predictions: false },
         lastUpdate: { ...state.lastUpdate, predictions: new Date().toISOString() },
       };
-    case "SET_INSIGHTS":
+    case 'SET_INSIGHTS':
       return {
         ...state,
         insights: (action.payload as ComprehensiveInsight[]) || [],
         loading: { ...state.loading, insights: false },
         lastUpdate: { ...state.lastUpdate, insights: new Date().toISOString() },
       };
-    case "SET_VULNERABILITIES":
+    case 'SET_VULNERABILITIES':
       return {
         ...state,
         vulnerabilities: (action.payload as Vulnerability[]) || [],
       };
-    case "SET_OPPORTUNITIES":
+    case 'SET_OPPORTUNITIES':
       return {
         ...state,
         opportunities: (action.payload as OptimizationOpportunity[]) || [],
       };
-    case "SET_ERROR": {
+    case 'SET_ERROR': {
       const { key, msg } = action.payload as { key: string; msg: string };
       return {
         ...state,
@@ -166,12 +196,12 @@ function predictionsReducer(
         loading: { ...state.loading, [key]: false },
       };
     }
-    case "SET_AGENT_STATUS":
+    case 'SET_AGENT_STATUS':
       return {
         ...state,
         agentStatus: (action.payload as AgentStatusResponse) || undefined,
       };
-    case "CLEAR_ERROR":
+    case 'CLEAR_ERROR':
       return {
         ...state,
         errors: { ...state.errors, [action.payload as string]: undefined },
@@ -183,24 +213,27 @@ function predictionsReducer(
 
 // Tab definitions
 const ALL_TABS: { id: PredictionsTab; label: string; icon: React.FC<any> }[] = [
-  { id: "autonomous_gen", label: "App Gen (Rust)", icon: Bot },
-  { id: "code_analysis", label: "Code Analysis", icon: FileText },
-  { id: "predictions", label: "Predictions", icon: Sparkles },
-  { id: "insights", label: "Insights", icon: Activity },
-  { id: "workflow", label: "Workflow", icon: RefreshCw },
-  { id: "creativity", label: "Creativity", icon: Play },
-  { id: "technology", label: "Technology", icon: Search },
-  { id: "market", label: "Market", icon: GlobeIcon },
+  { id: 'autonomous_gen', label: 'App Gen (Rust)', icon: Bot },
+  { id: 'code_analysis', label: 'Code Analysis', icon: FileText },
+  { id: 'predictions', label: 'Predictions', icon: Sparkles },
+  { id: 'insights', label: 'Insights', icon: Activity },
+  { id: 'workflow', label: 'Workflow', icon: RefreshCw },
+  { id: 'creativity', label: 'Creativity', icon: Play },
+  { id: 'technology', label: 'Technology', icon: Search },
+  { id: 'market', label: 'Market', icon: GlobeIcon },
+  { id: 'domain', label: 'Domain (8 Segments)', icon: ShieldAlert },
+  { id: 'knowledge', label: 'General Knowledge', icon: Book },
+  { id: 'comprehensive', label: 'Comprehensive', icon: Zap },
 ];
 
 const COMPACT_TABS: { id: PredictionsTab; label: string; icon: React.FC<any> }[] = [
-  { id: "code_analysis", label: "Code Analysis", icon: FileText },
-  { id: "predictions", label: "Predictions", icon: Sparkles },
-  { id: "insights", label: "Insights", icon: Activity },
+  { id: 'code_analysis', label: 'Code Analysis', icon: FileText },
+  { id: 'predictions', label: 'Predictions', icon: Sparkles },
+  { id: 'insights', label: 'Insights', icon: Activity },
 ];
 
 // Mock component for missing icons
-function GlobeIcon({ size = 16, className = "" }: { size?: number; className?: string }) {
+function GlobeIcon({ size = 16, className = '' }: { size?: number; className?: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -226,7 +259,7 @@ function SummaryCard({
   title,
   value,
   subtext,
-  color = "bg-slate-800",
+  color = 'bg-slate-800',
 }: {
   title: string;
   value: string | number;
@@ -245,9 +278,7 @@ function SummaryCard({
 // Severity Badge
 function SeverityBadge({ severity }: { severity: SeverityLevel }) {
   return (
-    <span
-      className={`px-2 py-1 rounded text-xs font-medium border ${SEVERITY_COLORS[severity]}`}
-    >
+    <span className={`px-2 py-1 rounded text-xs font-medium border ${SEVERITY_COLORS[severity]}`}>
       {severity.toUpperCase()}
     </span>
   );
@@ -256,9 +287,9 @@ function SeverityBadge({ severity }: { severity: SeverityLevel }) {
 // Priority Badge
 function PriorityBadge({ priority }: { priority: number }) {
   const getColor = () => {
-    if (priority >= 8) return "bg-green-500";
-    if (priority >= 5) return "bg-yellow-500";
-    return "bg-orange-500";
+    if (priority >= 8) return 'bg-green-500';
+    if (priority >= 5) return 'bg-yellow-500';
+    return 'bg-orange-500';
   };
   return (
     <span className={`px-2 py-1 rounded text-xs font-medium ${getColor()} text-white`}>
@@ -277,13 +308,7 @@ function LoadingSpinner() {
 }
 
 // Error Alert
-function ErrorAlert({
-  message,
-  onRetry,
-}: {
-  message: string;
-  onRetry?: () => void;
-}) {
+function ErrorAlert({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div className="bg-red-900/30 border border-red-700 rounded-lg p-4 flex items-start gap-3">
       <AlertCircle className="text-red-500 shrink-0 mt-0.5" size={20} />
@@ -316,18 +341,18 @@ function CodeAnalysisTab({
   onGetOpportunities: () => void;
   compact?: boolean;
 }) {
-  const padding = compact ? "p-3" : "p-4";
-  const headerSize = compact ? "text-sm" : "text-lg";
-  const buttonSize = compact ? "text-xs" : "text-sm";
+  const padding = compact ? 'p-3' : 'p-4';
+  const headerSize = compact ? 'text-sm' : 'text-lg';
+  const buttonSize = compact ? 'text-xs' : 'text-sm';
   const iconSize = compact ? 12 : 16;
 
   return (
-    <div className={`${padding} space-y-${compact ? "4" : "6"}`}>
+    <div className={`${padding} space-y-${compact ? '4' : '6'}`}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h3 className={`${headerSize} font-semibold text-white`}>Code Analysis</h3>
-          <p className={`${compact ? "text-xs" : "text-sm"} text-slate-400`}>
+          <p className={`${compact ? 'text-xs' : 'text-sm'} text-slate-400`}>
             Escaneo de codebase y análisis de calidad
           </p>
         </div>
@@ -350,14 +375,14 @@ function CodeAnalysisTab({
         </button>
       </div>
 
-      {state.errors.scan && (
-        <ErrorAlert message={state.errors.scan} onRetry={onScan} />
-      )}
+      {state.errors.scan && <ErrorAlert message={state.errors.scan} onRetry={onScan} />}
 
       {state.scanResult ? (
         <>
           {/* Summary Cards */}
-          <div className={`grid ${compact ? "grid-cols-2" : "grid-cols-2 md:grid-cols-4"} gap-${compact ? "2" : "4"}`}>
+          <div
+            className={`grid ${compact ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-4'} gap-${compact ? '2' : '4'}`}
+          >
             <SummaryCard
               title="Archivos escaneados"
               value={state.scanResult.files_scanned}
@@ -367,23 +392,31 @@ function CodeAnalysisTab({
               title="Vulnerabilidades"
               value={state.scanResult.vulnerabilities_found}
               subtext={`${state.vulnerabilities.length} local`}
-              color={state.scanResult.vulnerabilities_found > 0 ? "bg-red-900/20 border-red-700" : "bg-green-900/20 border-green-700"}
+              color={
+                state.scanResult.vulnerabilities_found > 0
+                  ? 'bg-red-900/20 border-red-700'
+                  : 'bg-green-900/20 border-green-700'
+              }
             />
             <SummaryCard
               title="Oportunidades"
               value={state.scanResult.opportunities_found}
               subtext={`${state.opportunities.length} local`}
-              color={state.scanResult.opportunities_found > 0 ? "bg-yellow-900/20 border-yellow-700" : "bg-blue-900/20 border-blue-700"}
+              color={
+                state.scanResult.opportunities_found > 0
+                  ? 'bg-yellow-900/20 border-yellow-700'
+                  : 'bg-blue-900/20 border-blue-700'
+              }
             />
             <SummaryCard
               title="Salud general"
               value={`${state.scanResult.overall_health_score}/100`}
               color={
                 state.scanResult.overall_health_score >= 80
-                  ? "bg-green-900/20 border-green-700"
+                  ? 'bg-green-900/20 border-green-700'
                   : state.scanResult.overall_health_score >= 50
-                  ? "bg-yellow-900/20 border-yellow-700"
-                  : "bg-red-900/20 border-red-700"
+                    ? 'bg-yellow-900/20 border-yellow-700'
+                    : 'bg-red-900/20 border-red-700'
               }
             />
           </div>
@@ -395,49 +428,73 @@ function CodeAnalysisTab({
                 <SummaryCard
                   title="Seguridad"
                   value={`${state.scanResult.security_score}/100`}
-                  subtext={state.scanResult.security_score >= 80 ? "Excelente" : state.scanResult.security_score >= 50 ? "Aceptable" : "Crítico"}
+                  subtext={
+                    state.scanResult.security_score >= 80
+                      ? 'Excelente'
+                      : state.scanResult.security_score >= 50
+                        ? 'Aceptable'
+                        : 'Crítico'
+                  }
                   color={
                     state.scanResult.security_score >= 80
-                      ? "bg-green-900/20 border-green-700"
+                      ? 'bg-green-900/20 border-green-700'
                       : state.scanResult.security_score >= 50
-                      ? "bg-yellow-900/20 border-yellow-700"
-                      : "bg-red-900/20 border-red-700"
+                        ? 'bg-yellow-900/20 border-yellow-700'
+                        : 'bg-red-900/20 border-red-700'
                   }
                 />
                 <SummaryCard
                   title="Rendimiento"
                   value={`${state.scanResult.performance_score}/100`}
-                  subtext={state.scanResult.performance_score >= 80 ? "Excelente" : state.scanResult.performance_score >= 50 ? "Aceptable" : "Crítico"}
+                  subtext={
+                    state.scanResult.performance_score >= 80
+                      ? 'Excelente'
+                      : state.scanResult.performance_score >= 50
+                        ? 'Aceptable'
+                        : 'Crítico'
+                  }
                   color={
                     state.scanResult.performance_score >= 80
-                      ? "bg-green-900/20 border-green-700"
+                      ? 'bg-green-900/20 border-green-700'
                       : state.scanResult.performance_score >= 50
-                      ? "bg-yellow-900/20 border-yellow-700"
-                      : "bg-red-900/20 border-red-700"
+                        ? 'bg-yellow-900/20 border-yellow-700'
+                        : 'bg-red-900/20 border-red-700'
                   }
                 />
                 <SummaryCard
                   title="Mantenibilidad"
                   value={`${state.scanResult.maintainability_score}/100`}
-                  subtext={state.scanResult.maintainability_score >= 80 ? "Excelente" : state.scanResult.maintainability_score >= 50 ? "Aceptable" : "Crítico"}
+                  subtext={
+                    state.scanResult.maintainability_score >= 80
+                      ? 'Excelente'
+                      : state.scanResult.maintainability_score >= 50
+                        ? 'Aceptable'
+                        : 'Crítico'
+                  }
                   color={
                     state.scanResult.maintainability_score >= 80
-                      ? "bg-green-900/20 border-green-700"
+                      ? 'bg-green-900/20 border-green-700'
                       : state.scanResult.maintainability_score >= 50
-                      ? "bg-yellow-900/20 border-yellow-700"
-                      : "bg-red-900/20 border-red-700"
+                        ? 'bg-yellow-900/20 border-yellow-700'
+                        : 'bg-red-900/20 border-red-700'
                   }
                 />
                 <SummaryCard
                   title="Deuda técnica"
                   value={`${state.scanResult.tech_debt_score}/100`}
-                  subtext={state.scanResult.tech_debt_score <= 20 ? "Baja" : state.scanResult.tech_debt_score <= 50 ? "Media" : "Alta"}
+                  subtext={
+                    state.scanResult.tech_debt_score <= 20
+                      ? 'Baja'
+                      : state.scanResult.tech_debt_score <= 50
+                        ? 'Media'
+                        : 'Alta'
+                  }
                   color={
                     state.scanResult.tech_debt_score <= 20
-                      ? "bg-green-900/20 border-green-700"
+                      ? 'bg-green-900/20 border-green-700'
                       : state.scanResult.tech_debt_score <= 50
-                      ? "bg-yellow-900/20 border-yellow-700"
-                      : "bg-red-900/20 border-red-700"
+                        ? 'bg-yellow-900/20 border-yellow-700'
+                        : 'bg-red-900/20 border-red-700'
                   }
                 />
               </div>
@@ -469,10 +526,7 @@ function CodeAnalysisTab({
                   </thead>
                   <tbody className="text-sm">
                     {state.vulnerabilities.map((vuln) => (
-                      <tr
-                        key={vuln.id}
-                        className="border-b border-slate-800 hover:bg-slate-800/50"
-                      >
+                      <tr key={vuln.id} className="border-b border-slate-800 hover:bg-slate-800/50">
                         <td className="px-4 py-2">
                           <SeverityBadge severity={vuln.severity} />
                         </td>
@@ -558,30 +612,30 @@ function PredictionsTab({
   onGenerate: () => void;
   compact?: boolean;
 }) {
-  const padding = compact ? "p-3" : "p-4";
-  const headerSize = compact ? "text-sm" : "text-lg";
-  const buttonSize = compact ? "text-xs" : "text-sm";
+  const padding = compact ? 'p-3' : 'p-4';
+  const headerSize = compact ? 'text-sm' : 'text-lg';
+  const buttonSize = compact ? 'text-xs' : 'text-sm';
   const iconSize = compact ? 12 : 16;
 
   const getImpactBadge = (score: number) => {
-    if (score >= 80) return "bg-green-500";
-    if (score >= 50) return "bg-yellow-500";
-    return "bg-orange-500";
+    if (score >= 80) return 'bg-green-500';
+    if (score >= 50) return 'bg-yellow-500';
+    return 'bg-orange-500';
   };
 
   const getRiskBadge = (score: number) => {
-    if (score >= 80) return "bg-red-500";
-    if (score >= 50) return "bg-yellow-500";
-    return "bg-green-500";
+    if (score >= 80) return 'bg-red-500';
+    if (score >= 50) return 'bg-yellow-500';
+    return 'bg-green-500';
   };
 
   return (
-    <div className={`${padding} space-y-${compact ? "4" : "6"}`}>
+    <div className={`${padding} space-y-${compact ? '4' : '6'}`}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h3 className={`${headerSize} font-semibold text-white`}>Predictions</h3>
-          <p className={`${compact ? "text-xs" : "text-sm"} text-slate-400`}>
+          <p className={`${compact ? 'text-xs' : 'text-sm'} text-slate-400`}>
             Optimizaciones con predicción de ROI
           </p>
         </div>
@@ -609,7 +663,7 @@ function PredictionsTab({
       )}
 
       {state.predictions.length > 0 ? (
-        <div className={`grid ${compact ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-2"} gap-4`}>
+        <div className={`grid ${compact ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2'} gap-4`}>
           {state.predictions.map((prediction) => (
             <div
               key={prediction.id}
@@ -627,7 +681,7 @@ function PredictionsTab({
                   {prediction.category}
                 </span>
                 <span className="px-2 py-1 rounded text-xs bg-slate-700 text-slate-300 border border-slate-600">
-                  {prediction.source === "code" ? "Code Analysis" : "Market Data"}
+                  {prediction.source === 'code' ? 'Code Analysis' : 'Market Data'}
                 </span>
               </div>
 
@@ -638,9 +692,7 @@ function PredictionsTab({
                     <div
                       className={`w-16 h-2 rounded-full ${getImpactBadge(prediction.impact_score)}`}
                     />
-                    <span className="text-xs text-slate-300">
-                      {prediction.impact_score}/100
-                    </span>
+                    <span className="text-xs text-slate-300">{prediction.impact_score}/100</span>
                   </div>
                 </div>
                 <div>
@@ -649,9 +701,7 @@ function PredictionsTab({
                     <div
                       className={`w-16 h-2 rounded-full ${getRiskBadge(prediction.risk_score)}`}
                     />
-                    <span className="text-xs text-slate-300">
-                      {prediction.risk_score}/100
-                    </span>
+                    <span className="text-xs text-slate-300">{prediction.risk_score}/100</span>
                   </div>
                 </div>
               </div>
@@ -659,15 +709,21 @@ function PredictionsTab({
               <div className="bg-slate-900/50 rounded-lg p-3 space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-slate-400">Costo</span>
-                  <span className="text-white">${prediction.estimated_cost_usd?.toFixed(2) || "N/A"}</span>
+                  <span className="text-white">
+                    ${prediction.estimated_cost_usd?.toFixed(2) || 'N/A'}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Tiempo</span>
-                  <span className="text-white">{prediction.estimated_time_hours?.toFixed(1) || "N/A"}h</span>
+                  <span className="text-white">
+                    {prediction.estimated_time_hours?.toFixed(1) || 'N/A'}h
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">ROI</span>
-                  <span className="text-green-400">{prediction.roi_months?.toFixed(1) || "N/A"} meses</span>
+                  <span className="text-green-400">
+                    {prediction.roi_months?.toFixed(1) || 'N/A'} meses
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Confianza</span>
@@ -701,18 +757,18 @@ function InsightsTab({
   onGetInsights: () => void;
   compact?: boolean;
 }) {
-  const padding = compact ? "p-3" : "p-4";
-  const headerSize = compact ? "text-sm" : "text-lg";
-  const buttonSize = compact ? "text-xs" : "text-sm";
+  const padding = compact ? 'p-3' : 'p-4';
+  const headerSize = compact ? 'text-sm' : 'text-lg';
+  const buttonSize = compact ? 'text-xs' : 'text-sm';
   const iconSize = compact ? 12 : 16;
 
   return (
-    <div className={`${padding} space-y-${compact ? "4" : "6"}`}>
+    <div className={`${padding} space-y-${compact ? '4' : '6'}`}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h3 className={`${headerSize} font-semibold text-white`}>Insights</h3>
-          <p className={`${compact ? "text-xs" : "text-sm"} text-slate-400`}>
+          <p className={`${compact ? 'text-xs' : 'text-sm'} text-slate-400`}>
             Insights comprehensivos con IA
           </p>
         </div>
@@ -753,12 +809,8 @@ function InsightsTab({
                   >
                     {insight.insight_type.toUpperCase()}
                   </span>
-                  <span
-                    className={`w-2 h-2 rounded-full ${URGENCY_COLORS[insight.urgency]}`}
-                  />
-                  <span className="text-xs text-slate-400">
-                    {insight.urgency.toUpperCase()}
-                  </span>
+                  <span className={`w-2 h-2 rounded-full ${URGENCY_COLORS[insight.urgency]}`} />
+                  <span className="text-xs text-slate-400">{insight.urgency.toUpperCase()}</span>
                 </div>
                 <span className="text-xs text-slate-500">
                   {new Date(insight.generated_at).toLocaleString()}
@@ -854,7 +906,7 @@ function AutonomousGenTab({
   state: PredictionsPanelState;
   onGenerate: (prompt: string) => void;
 }) {
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState('');
 
   return (
     <div className="p-4 space-y-6">
@@ -869,7 +921,7 @@ function AutonomousGenTab({
           </p>
         </div>
       </div>
-      
+
       <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700">
         <label className="block text-sm font-medium text-slate-300 mb-2">
           ¿Qué sección o funcionalidad quieres generar?
@@ -900,18 +952,35 @@ function AutonomousGenTab({
           </button>
         </div>
       </div>
-      
+
       {state.errors.autonomous_gen && (
         <ErrorAlert message={state.errors.autonomous_gen} onRetry={() => onGenerate(prompt)} />
       )}
-      
+
       <div className="mt-6 border-t border-slate-700/50 pt-6">
-        <h4 className="text-sm font-semibold text-slate-400 mb-3 uppercase tracking-wider">Cómo funciona</h4>
+        <h4 className="text-sm font-semibold text-slate-400 mb-3 uppercase tracking-wider">
+          Cómo funciona
+        </h4>
         <ul className="space-y-2 text-sm text-slate-500">
-          <li className="flex gap-2"><CheckCircle size={16} className="text-emerald-500 shrink-0 mt-0.5" /> El motor de Rust parsea el pedido y planifica los archivos.</li>
-          <li className="flex gap-2"><CheckCircle size={16} className="text-emerald-500 shrink-0 mt-0.5" /> Escribe los componentes en el sistema de archivos (landing-next/src/...).</li>
-          <li className="flex gap-2"><CheckCircle size={16} className="text-emerald-500 shrink-0 mt-0.5" /> Ejecuta <code className="text-xs bg-slate-800 px-1 py-0.5 rounded text-slate-300">npm run type-check</code> para verificar sintaxis.</li>
-          <li className="flex gap-2"><CheckCircle size={16} className="text-emerald-500 shrink-0 mt-0.5" /> Aplica correcciones automáticas si detecta errores.</li>
+          <li className="flex gap-2">
+            <CheckCircle size={16} className="text-emerald-500 shrink-0 mt-0.5" /> El motor de Rust
+            parsea el pedido y planifica los archivos.
+          </li>
+          <li className="flex gap-2">
+            <CheckCircle size={16} className="text-emerald-500 shrink-0 mt-0.5" /> Escribe los
+            componentes en el sistema de archivos (landing-next/src/...).
+          </li>
+          <li className="flex gap-2">
+            <CheckCircle size={16} className="text-emerald-500 shrink-0 mt-0.5" /> Ejecuta{' '}
+            <code className="text-xs bg-slate-800 px-1 py-0.5 rounded text-slate-300">
+              npm run type-check
+            </code>{' '}
+            para verificar sintaxis.
+          </li>
+          <li className="flex gap-2">
+            <CheckCircle size={16} className="text-emerald-500 shrink-0 mt-0.5" /> Aplica
+            correcciones automáticas si detecta errores.
+          </li>
         </ul>
       </div>
     </div>
@@ -926,23 +995,23 @@ export default function PredictionsPanel({ compact = false }: PredictionsPanelPr
 
   // Handlers
   const handleScanCodebase = useCallback(async () => {
-    dispatch({ type: "SET_LOADING", payload: "scan" });
+    dispatch({ type: 'SET_LOADING', payload: 'scan' });
     try {
       const result = await RustAPI.scanCodebase();
-      dispatch({ type: "SET_SCAN_RESULT", payload: result });
+      dispatch({ type: 'SET_SCAN_RESULT', payload: result });
       // Fetch vulnerabilities and opportunities if found
       if (result.vulnerabilities_found > 0) {
         const vulns = await RustAPI.getVulnerabilities(50);
-        dispatch({ type: "SET_VULNERABILITIES", payload: vulns });
+        dispatch({ type: 'SET_VULNERABILITIES', payload: vulns });
       }
       if (result.opportunities_found > 0) {
         const opps = await RustAPI.getOpportunities(50);
-        dispatch({ type: "SET_OPPORTUNITIES", payload: opps });
+        dispatch({ type: 'SET_OPPORTUNITIES', payload: opps });
       }
     } catch (err) {
       dispatch({
-        type: "SET_ERROR",
-        payload: { key: "scan", msg: err instanceof Error ? err.message : "Unknown error" },
+        type: 'SET_ERROR',
+        payload: { key: 'scan', msg: err instanceof Error ? err.message : 'Unknown error' },
       });
     }
   }, []);
@@ -950,11 +1019,14 @@ export default function PredictionsPanel({ compact = false }: PredictionsPanelPr
   const handleGetVulnerabilities = useCallback(async () => {
     try {
       const vulns = await RustAPI.getVulnerabilities(50);
-      dispatch({ type: "SET_VULNERABILITIES", payload: vulns });
+      dispatch({ type: 'SET_VULNERABILITIES', payload: vulns });
     } catch (err) {
       dispatch({
-        type: "SET_ERROR",
-        payload: { key: "vulnerabilities", msg: err instanceof Error ? err.message : "Unknown error" },
+        type: 'SET_ERROR',
+        payload: {
+          key: 'vulnerabilities',
+          msg: err instanceof Error ? err.message : 'Unknown error',
+        },
       });
     }
   }, []);
@@ -962,53 +1034,76 @@ export default function PredictionsPanel({ compact = false }: PredictionsPanelPr
   const handleGetOpportunities = useCallback(async () => {
     try {
       const opps = await RustAPI.getOpportunities(50);
-      dispatch({ type: "SET_OPPORTUNITIES", payload: opps });
+      dispatch({ type: 'SET_OPPORTUNITIES', payload: opps });
     } catch (err) {
       dispatch({
-        type: "SET_ERROR",
-        payload: { key: "opportunities", msg: err instanceof Error ? err.message : "Unknown error" },
+        type: 'SET_ERROR',
+        payload: {
+          key: 'opportunities',
+          msg: err instanceof Error ? err.message : 'Unknown error',
+        },
       });
     }
   }, []);
 
   const handleGeneratePredictions = useCallback(async () => {
-    dispatch({ type: "SET_LOADING", payload: "predictions" });
+    dispatch({ type: 'SET_LOADING', payload: 'predictions' });
     try {
-      const predictions = await RustAPI.generatePredictions("code");
-      dispatch({ type: "SET_PREDICTIONS", payload: predictions });
+      const predictions = await RustAPI.generatePredictions('code');
+      dispatch({ type: 'SET_PREDICTIONS', payload: predictions });
     } catch (err) {
       dispatch({
-        type: "SET_ERROR",
-        payload: { key: "predictions", msg: err instanceof Error ? err.message : "Unknown error" },
+        type: 'SET_ERROR',
+        payload: { key: 'predictions', msg: err instanceof Error ? err.message : 'Unknown error' },
       });
     }
   }, []);
 
+  const handleGenerateComprehensivePredictions = useCallback(
+    async (scope: PredictionScope, segment?: BusinessSegment) => {
+      dispatch({ type: 'SET_LOADING', payload: 'comprehensive' });
+      try {
+        const batch = await RustAPI.generateComprehensivePredictions(scope, segment, 100);
+        dispatch({ type: 'SET_PREDICTIONS', payload: batch.predictions });
+        console.log('[Comprehensive] Metadata:', batch.metadata);
+      } catch (err) {
+        dispatch({
+          type: 'SET_ERROR',
+          payload: {
+            key: 'comprehensive',
+            msg: err instanceof Error ? err.message : 'Unknown error',
+          },
+        });
+      }
+    },
+    []
+  );
+
   const handleGetInsights = useCallback(async () => {
-    dispatch({ type: "SET_LOADING", payload: "insights" });
+    dispatch({ type: 'SET_LOADING', payload: 'insights' });
     try {
-      const insights = await RustAPI.getInsights("optimizar código y mejorar productividad");
-      dispatch({ type: "SET_INSIGHTS", payload: insights });
+      const insights = await RustAPI.getInsights('optimizar código y mejorar productividad');
+      dispatch({ type: 'SET_INSIGHTS', payload: insights });
     } catch (err) {
       dispatch({
-        type: "SET_ERROR",
-        payload: { key: "insights", msg: err instanceof Error ? err.message : "Unknown error" },
+        type: 'SET_ERROR',
+        payload: { key: 'insights', msg: err instanceof Error ? err.message : 'Unknown error' },
       });
     }
   }, []);
 
   const handleGenerateAutonomousApp = useCallback(async (_prompt: string) => {
     dispatch({
-      type: "SET_ERROR",
+      type: 'SET_ERROR',
       payload: {
-        key: "autonomous_gen",
-        msg: "La generación autónoma de apps en Rust todavía no ejecuta generación real. Usa el panel App Generator, conectado al servicio de Express.",
+        key: 'autonomous_gen',
+        msg: 'La generación autónoma de apps en Rust todavía no ejecuta generación real. Usa el panel App Generator, conectado al servicio de Express.',
       },
     });
   }, []);
 
   const handleClearError = useCallback((key: string) => {
-    dispatch({ type: "CLEAR_ERROR", payload: key });
+    dispatch({ type: 'CLEAR_ERROR', payload: key });
   }, []);
 
   return (
@@ -1018,28 +1113,28 @@ export default function PredictionsPanel({ compact = false }: PredictionsPanelPr
         <div className="flex items-center gap-2 p-3 border-b border-slate-700 bg-slate-800">
           <span className="text-sm font-semibold text-slate-400">Quick Access:</span>
           <button
-            onClick={() => window.location.href = '/ide/app-generator'}
+            onClick={() => (window.location.href = '/ide/app-generator')}
             className="flex items-center gap-2 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium transition"
           >
             <Bot size={16} />
             App Generator
           </button>
           <button
-            onClick={() => window.location.href = '/ide/auto-discovery'}
+            onClick={() => (window.location.href = '/ide/auto-discovery')}
             className="flex items-center gap-2 px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-sm font-medium transition"
           >
             <Search size={16} />
             Auto-Discovery
           </button>
           <button
-            onClick={() => window.location.href = '/ide/technical-debt'}
+            onClick={() => (window.location.href = '/ide/technical-debt')}
             className="flex items-center gap-2 px-3 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-sm font-medium transition"
           >
             <TrendingUp size={16} />
             Technical Debt
           </button>
           <button
-            onClick={() => window.location.href = '/ide/full-stack'}
+            onClick={() => (window.location.href = '/ide/full-stack')}
             className="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition"
           >
             <Rocket size={16} />
@@ -1059,8 +1154,8 @@ export default function PredictionsPanel({ compact = false }: PredictionsPanelPr
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-3 min-w-max transition border-r border-slate-700 ${
                 isActive
-                  ? "bg-slate-900 text-blue-400 border-b-2 border-blue-500"
-                  : "text-slate-400 hover:text-white hover:bg-slate-700/50"
+                  ? 'bg-slate-900 text-blue-400 border-b-2 border-blue-500'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
               }`}
             >
               <Icon size={16} />
@@ -1076,24 +1171,24 @@ export default function PredictionsPanel({ compact = false }: PredictionsPanelPr
           <span className="flex items-center gap-1">
             <div
               className={`w-2 h-2 rounded-full ${
-                state.agentStatus.status === "connected" ? "bg-green-500" : "bg-yellow-500"
+                state.agentStatus.status === 'connected' ? 'bg-green-500' : 'bg-yellow-500'
               }`}
             />
             Rust Sidecar: {state.agentStatus.status}
           </span>
           <span>•</span>
-          <span>Version: {state.agentStatus.version || "N/A"}</span>
+          <span>Version: {state.agentStatus.version || 'N/A'}</span>
         </div>
         {Object.keys(state.lastUpdate).length > 0 && (
           <div className="text-right">
-            Última actualización: {Object.values(state.lastUpdate).pop() || "N/A"}
+            Última actualización: {Object.values(state.lastUpdate).pop() || 'N/A'}
           </div>
         )}
       </div>
 
       {/* Tab Content */}
       <div className="flex-1 overflow-auto">
-        {activeTab === "code_analysis" && (
+        {activeTab === 'code_analysis' && (
           <CodeAnalysisTab
             state={state}
             onScan={handleScanCodebase}
@@ -1102,17 +1197,61 @@ export default function PredictionsPanel({ compact = false }: PredictionsPanelPr
             compact={compact}
           />
         )}
-        {activeTab === "predictions" && (
+        {activeTab === 'predictions' && (
           <PredictionsTab state={state} onGenerate={handleGeneratePredictions} compact={compact} />
         )}
-        {activeTab === "insights" && (
+        {activeTab === 'insights' && (
           <InsightsTab state={state} onGetInsights={handleGetInsights} compact={compact} />
         )}
-        {activeTab === "workflow" && <WorkflowTab />}
-        {activeTab === "creativity" && <CreativityTab />}
-        {activeTab === "technology" && <TechnologyTab />}
-        {activeTab === "market" && <MarketTab />}
-        {activeTab === "autonomous_gen" && <AutonomousGenTab state={state} onGenerate={handleGenerateAutonomousApp} />}
+        {activeTab === 'workflow' && <WorkflowTab />}
+        {activeTab === 'creativity' && <CreativityTab />}
+        {activeTab === 'technology' && <TechnologyTab />}
+        {activeTab === 'market' && <MarketTab />}
+        {activeTab === 'domain' && (
+          <div className="p-4">
+            <h3 className="text-lg font-semibold mb-2">Domain Predictions (8 Segments)</h3>
+            <p className="text-sm text-slate-400 mb-4">
+              Predicciones específicas por segmento de negocio ByeBut.
+            </p>
+            <button
+              onClick={() => handleGenerateComprehensivePredictions('domain', 'families')}
+              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+            >
+              Generar predicciones Families
+            </button>
+          </div>
+        )}
+        {activeTab === 'knowledge' && (
+          <div className="p-4">
+            <h3 className="text-lg font-semibold mb-2">General Knowledge</h3>
+            <p className="text-sm text-slate-400 mb-4">
+              Conocimiento general de Rust, arquitectura y mejores prácticas.
+            </p>
+            <button
+              onClick={() => handleGenerateComprehensivePredictions('code_knowledge')}
+              className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 text-sm"
+            >
+              Generar con conocimiento general
+            </button>
+          </div>
+        )}
+        {activeTab === 'comprehensive' && (
+          <div className="p-4">
+            <h3 className="text-lg font-semibold mb-2">Comprehensive Predictions</h3>
+            <p className="text-sm text-slate-400 mb-4">
+              Predicciones comprehensivas de todos los motores.
+            </p>
+            <button
+              onClick={() => handleGenerateComprehensivePredictions('comprehensive')}
+              className="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-sm"
+            >
+              Generar predicciones comprehensivas
+            </button>
+          </div>
+        )}
+        {activeTab === 'autonomous_gen' && (
+          <AutonomousGenTab state={state} onGenerate={handleGenerateAutonomousApp} />
+        )}
       </div>
     </div>
   );

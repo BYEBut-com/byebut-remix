@@ -75,9 +75,7 @@ router.get('/', async (req, res) => {
       });
     }
 
-    logger.debug(
-      `Listing challenges for account=${accountId}${status ? ` status=${status}` : ''}`
-    );
+    logger.debug(`Listing challenges for account=${accountId}${status ? ` status=${status}` : ''}`);
 
     // Attempt cache (only for requests without status filter)
     if (!status) {
@@ -389,9 +387,7 @@ router.get('/:id/progress', async (req, res) => {
         memberNames = Object.fromEntries(
           members.map((m) => [
             m.id,
-            (m.metadata as any)?.name ||
-              (m.metadata as any)?.email ||
-              m.id,
+            (m.metadata as any)?.name || (m.metadata as any)?.email || m.id,
           ])
         );
       }
@@ -403,22 +399,18 @@ router.get('/:id/progress', async (req, res) => {
       typeof goalTarget.value === 'number'
         ? goalTarget.value
         : typeof goalTarget.target === 'number'
-        ? goalTarget.target
-        : 0;
+          ? goalTarget.target
+          : 0;
 
     // 4. Build per-participant progress breakdown from the progress JSONB field
     const progressData = (challenge.progress as Record<string, any>) ?? {};
 
     const progressBreakdown = participantIds.map((memberId) => {
       const currentValue: number =
-        typeof progressData[memberId]?.value === 'number'
-          ? progressData[memberId].value
-          : 0;
+        typeof progressData[memberId]?.value === 'number' ? progressData[memberId].value : 0;
 
       const percentage =
-        targetValue > 0
-          ? Math.min(100, Math.round((currentValue / targetValue) * 100))
-          : 0;
+        targetValue > 0 ? Math.min(100, Math.round((currentValue / targetValue) * 100)) : 0;
 
       return {
         member_id: memberId,

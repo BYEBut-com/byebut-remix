@@ -1,6 +1,6 @@
 /**
  * ESGDashboard for Enterprise Organizations
- * 
+ *
  * Comprehensive ESG (Environmental, Social, Governance) reporting dashboard:
  * - Environmental scores and carbon tracking
  * - Social metrics (employee wellbeing, diversity)
@@ -10,13 +10,36 @@
  */
 
 import { useState, useEffect } from 'react';
-import { 
-  Leaf, Users, Scale, TrendingUp, Award, FileText, Download, 
-  Calendar, BarChart3, Target, CheckCircle, AlertCircle 
+import {
+  Leaf,
+  Users,
+  Scale,
+  TrendingUp,
+  Award,
+  FileText,
+  Download,
+  Calendar,
+  BarChart3,
+  Target,
+  CheckCircle,
+  AlertCircle,
 } from 'lucide-react';
-import { 
-  RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, 
-  ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Area, AreaChart 
+import {
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Radar,
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  Area,
+  AreaChart,
 } from 'recharts';
 import { getBackendBaseUrl } from '@/lib/backendUrl';
 
@@ -49,13 +72,15 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
     e_score: 75,
     s_score: 80,
     g_score: 70,
-    overall_score: 75
+    overall_score: 75,
   });
   const [historicalReports, setHistoricalReports] = useState<ESGReport[]>([]);
   const [carbonCredits, setCarbonCredits] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'environmental' | 'social' | 'governance' | 'reports'>('overview');
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'environmental' | 'social' | 'governance' | 'reports'
+  >('overview');
   const [timeRange, setTimeRange] = useState<'monthly' | 'quarterly' | 'annual'>('quarterly');
 
   useEffect(() => {
@@ -66,25 +91,28 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
     try {
       setLoading(true);
       setError(null);
-      
+
       // Fetch ESG data from backend
-      const response = await fetch(`${getBackendBaseUrl()}/api/v1/enterprise-metrics/${organizationId}/esg`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+      const response = await fetch(
+        `${getBackendBaseUrl()}/api/v1/enterprise-metrics/${organizationId}/esg`,
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('token')}`,
+          },
         }
-      });
-      
+      );
+
       if (!response.ok) throw new Error('Failed to fetch ESG data');
-      
+
       const data = await response.json();
-      
+
       setCurrentScores({
         e_score: data.eScore,
         s_score: data.sScore,
         g_score: data.gScore,
-        overall_score: data.overallScore
+        overall_score: data.overallScore,
       });
-      
+
       setCarbonCredits(data.carbonCredits || 0);
       setHistoricalReports(data.historicalData || []);
     } catch (error) {
@@ -99,7 +127,8 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
   };
 
   const getCertificationLevel = (score: number): { level: string; color: string; icon: string } => {
-    if (score >= 90) return { level: 'Platinum', color: 'from-purple-500 to-indigo-600', icon: '💎' };
+    if (score >= 90)
+      return { level: 'Platinum', color: 'from-purple-500 to-indigo-600', icon: '💎' };
     if (score >= 80) return { level: 'Gold', color: 'from-yellow-500 to-amber-600', icon: '🥇' };
     if (score >= 70) return { level: 'Silver', color: 'from-gray-400 to-gray-500', icon: '🥈' };
     if (score >= 60) return { level: 'Bronze', color: 'from-orange-500 to-orange-700', icon: '🥉' };
@@ -130,7 +159,9 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
     return (
       <div className="bg-white rounded-2xl border border-gray-200 p-6">
         <h3 className="text-lg font-semibold text-gray-700">Sin datos ESG</h3>
-        <p className="mt-2 text-sm text-gray-500">Todavía no hay reportes ESG para esta organización.</p>
+        <p className="mt-2 text-sm text-gray-500">
+          Todavía no hay reportes ESG para esta organización.
+        </p>
       </div>
     );
   }
@@ -153,7 +184,7 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
             </div>
           </div>
         </div>
-        
+
         {/* ESG Scores Overview */}
         <div className="grid grid-cols-4 gap-4">
           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
@@ -163,13 +194,13 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
             </div>
             <p className="text-3xl font-bold">{currentScores.e_score}</p>
             <div className="h-1 bg-white/20 rounded-full mt-2">
-              <div 
+              <div
                 className="h-full bg-green-400 rounded-full transition-all duration-500"
                 style={{ width: `${currentScores.e_score}%` }}
               />
             </div>
           </div>
-          
+
           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <Users className="w-4 h-4" />
@@ -177,13 +208,13 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
             </div>
             <p className="text-3xl font-bold">{currentScores.s_score}</p>
             <div className="h-1 bg-white/20 rounded-full mt-2">
-              <div 
+              <div
                 className="h-full bg-blue-400 rounded-full transition-all duration-500"
                 style={{ width: `${currentScores.s_score}%` }}
               />
             </div>
           </div>
-          
+
           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <Scale className="w-4 h-4" />
@@ -191,13 +222,13 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
             </div>
             <p className="text-3xl font-bold">{currentScores.g_score}</p>
             <div className="h-1 bg-white/20 rounded-full mt-2">
-              <div 
+              <div
                 className="h-full bg-purple-400 rounded-full transition-all duration-500"
                 style={{ width: `${currentScores.g_score}%` }}
               />
             </div>
           </div>
-          
+
           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <Award className="w-4 h-4" />
@@ -205,7 +236,7 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
             </div>
             <p className="text-3xl font-bold">{currentScores.overall_score}</p>
             <div className="h-1 bg-white/20 rounded-full mt-2">
-              <div 
+              <div
                 className="h-full bg-gradient-to-r from-green-400 to-blue-400 rounded-full transition-all duration-500"
                 style={{ width: `${currentScores.overall_score}%` }}
               />
@@ -222,8 +253,8 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
             { id: 'environmental', label: 'Ambiental', icon: Leaf },
             { id: 'social', label: 'Social', icon: Users },
             { id: 'governance', label: 'Gobernanza', icon: Scale },
-            { id: 'reports', label: 'Reportes', icon: FileText }
-          ].map(tab => (
+            { id: 'reports', label: 'Reportes', icon: FileText },
+          ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
@@ -243,30 +274,20 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
       {/* Content */}
       <div className="p-6">
         {activeTab === 'overview' && (
-          <OverviewTab 
-            scores={currentScores} 
+          <OverviewTab
+            scores={currentScores}
             historicalReports={historicalReports}
             carbonCredits={carbonCredits}
             certification={certification}
           />
         )}
         {activeTab === 'environmental' && (
-          <EnvironmentalTab 
-            reports={historicalReports}
-            carbonCredits={carbonCredits}
-          />
+          <EnvironmentalTab reports={historicalReports} carbonCredits={carbonCredits} />
         )}
-        {activeTab === 'social' && (
-          <SocialTab organizationId={organizationId} />
-        )}
-        {activeTab === 'governance' && (
-          <GovernanceTab organizationId={organizationId} />
-        )}
+        {activeTab === 'social' && <SocialTab organizationId={organizationId} />}
+        {activeTab === 'governance' && <GovernanceTab organizationId={organizationId} />}
         {activeTab === 'reports' && (
-          <ReportsTab 
-            reports={historicalReports}
-            organizationId={organizationId}
-          />
+          <ReportsTab reports={historicalReports} organizationId={organizationId} />
         )}
       </div>
     </div>
@@ -312,37 +333,39 @@ function OverviewTab({ scores, historicalReports, carbonCredits, certification }
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={historicalReports.slice(-6)}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis 
+                <XAxis
                   dataKey="report_date"
                   tick={{ fontSize: 12 }}
-                  tickFormatter={(value) => new Date(value).toLocaleDateString('es-ES', { month: 'short' })}
+                  tickFormatter={(value) =>
+                    new Date(value).toLocaleDateString('es-ES', { month: 'short' })
+                  }
                 />
                 <YAxis tick={{ fontSize: 12 }} domain={[0, 100]} />
-                <Tooltip 
+                <Tooltip
                   labelFormatter={(value: any) => new Date(value).toLocaleDateString('es-ES')}
                 />
                 <Legend />
-                <Area 
-                  type="monotone" 
-                  dataKey="overall_score" 
-                  stroke="#6366f1" 
-                  fill="#6366f1" 
+                <Area
+                  type="monotone"
+                  dataKey="overall_score"
+                  stroke="#6366f1"
+                  fill="#6366f1"
                   fillOpacity={0.4}
                   name="Overall"
                 />
-                <Area 
-                  type="monotone" 
-                  dataKey="e_score" 
-                  stroke="#10b981" 
-                  fill="#10b981" 
+                <Area
+                  type="monotone"
+                  dataKey="e_score"
+                  stroke="#10b981"
+                  fill="#10b981"
                   fillOpacity={0.3}
                   name="Ambiental"
                 />
-                <Area 
-                  type="monotone" 
-                  dataKey="s_score" 
-                  stroke="#3b82f6" 
-                  fill="#3b82f6" 
+                <Area
+                  type="monotone"
+                  dataKey="s_score"
+                  stroke="#3b82f6"
+                  fill="#3b82f6"
                   fillOpacity={0.3}
                   name="Social"
                 />
@@ -369,9 +392,13 @@ function OverviewTab({ scores, historicalReports, carbonCredits, certification }
             <span className="text-sm font-medium text-blue-900">Mejora Mensual</span>
           </div>
           <p className="text-2xl font-bold text-blue-700">
-            {historicalReports.length > 1 
-              ? ((historicalReports[historicalReports.length - 1].overall_score - historicalReports[historicalReports.length - 2].overall_score)).toFixed(1)
-              : 0}%
+            {historicalReports.length > 1
+              ? (
+                  historicalReports[historicalReports.length - 1].overall_score -
+                  historicalReports[historicalReports.length - 2].overall_score
+                ).toFixed(1)
+              : 0}
+            %
           </p>
           <p className="text-xs text-blue-600 mt-1">vs mes anterior</p>
         </div>
@@ -390,7 +417,10 @@ function OverviewTab({ scores, historicalReports, carbonCredits, certification }
 }
 
 function EnvironmentalTab({ reports, carbonCredits }: any) {
-  const totalCO2Avoided = reports.reduce((sum: number, r: any) => sum + (r.co2_avoided_tons || 0), 0);
+  const totalCO2Avoided = reports.reduce(
+    (sum: number, r: any) => sum + (r.co2_avoided_tons || 0),
+    0
+  );
 
   return (
     <div className="space-y-6">
@@ -409,26 +439,30 @@ function EnvironmentalTab({ reports, carbonCredits }: any) {
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-gray-900 mb-3">Historial de Emisiones Evitadas</h4>
+        <h4 className="text-sm font-semibold text-gray-900 mb-3">
+          Historial de Emisiones Evitadas
+        </h4>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={reports}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis 
+              <XAxis
                 dataKey="report_date"
                 tick={{ fontSize: 12 }}
-                tickFormatter={(value) => new Date(value).toLocaleDateString('es-ES', { month: 'short' })}
+                tickFormatter={(value) =>
+                  new Date(value).toLocaleDateString('es-ES', { month: 'short' })
+                }
               />
               <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip 
+              <Tooltip
                 formatter={(value: any) => [`${Number(value).toFixed(2)} tons`, 'CO₂ evitado']}
                 labelFormatter={(value: any) => new Date(value).toLocaleDateString('es-ES')}
               />
-              <Area 
-                type="monotone" 
-                dataKey="co2_avoided_tons" 
-                stroke="#10b981" 
-                fill="#10b981" 
+              <Area
+                type="monotone"
+                dataKey="co2_avoided_tons"
+                stroke="#10b981"
+                fill="#10b981"
                 fillOpacity={0.6}
               />
             </AreaChart>
@@ -475,10 +509,10 @@ function SocialTab({ organizationId }: { organizationId: string }) {
     try {
       const response = await fetch(`/api/enterprise-metrics/${organizationId}/wellbeing`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setWellbeingData(data);
@@ -499,19 +533,25 @@ function SocialTab({ organizationId }: { organizationId: string }) {
       <div className="grid grid-cols-3 gap-4">
         <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
           <h4 className="text-sm font-semibold text-blue-900 mb-2">Índice de Bienestar</h4>
-          <p className="text-3xl font-bold text-blue-700">{wellbeingData?.avgWellbeingScore || 78}</p>
+          <p className="text-3xl font-bold text-blue-700">
+            {wellbeingData?.avgWellbeingScore || 78}
+          </p>
           <p className="text-xs text-blue-600">promedio organizacional</p>
         </div>
 
         <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
           <h4 className="text-sm font-semibold text-purple-900 mb-2">Horas de Enfoque</h4>
-          <p className="text-3xl font-bold text-purple-700">{wellbeingData?.activeFocusHours || 1250}</p>
+          <p className="text-3xl font-bold text-purple-700">
+            {wellbeingData?.activeFocusHours || 1250}
+          </p>
           <p className="text-xs text-purple-600">horas productivas</p>
         </div>
 
         <div className="bg-green-50 rounded-lg p-4 border border-green-200">
           <h4 className="text-sm font-semibold text-green-900 mb-2">Pausas Ergonómicas</h4>
-          <p className="text-3xl font-bold text-green-700">{wellbeingData?.ergonomicPausasCompleted || 340}</p>
+          <p className="text-3xl font-bold text-green-700">
+            {wellbeingData?.ergonomicPausasCompleted || 340}
+          </p>
           <p className="text-xs text-green-600">pausas completadas</p>
         </div>
       </div>
@@ -545,10 +585,10 @@ function GovernanceTab({ organizationId }: { organizationId: string }) {
     try {
       const response = await fetch(`/api/enterprise-metrics/${organizationId}/compliance`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setComplianceData(data);
@@ -572,7 +612,9 @@ function GovernanceTab({ organizationId }: { organizationId: string }) {
             <CheckCircle className="w-5 h-5 text-green-600" />
             <h4 className="text-sm font-semibold text-green-900">Cumplimiento Normativo</h4>
           </div>
-          <p className="text-3xl font-bold text-green-700">{complianceData?.complianceRate || 95}%</p>
+          <p className="text-3xl font-bold text-green-700">
+            {complianceData?.complianceRate || 95}%
+          </p>
           <p className="text-xs text-green-600 mt-1">políticas cumplidas</p>
         </div>
 
@@ -581,7 +623,9 @@ function GovernanceTab({ organizationId }: { organizationId: string }) {
             <FileText className="w-5 h-5 text-blue-600" />
             <h4 className="text-sm font-semibold text-blue-900">Auditorías Completadas</h4>
           </div>
-          <p className="text-3xl font-bold text-blue-700">{complianceData?.completedAudits || 12}</p>
+          <p className="text-3xl font-bold text-blue-700">
+            {complianceData?.completedAudits || 12}
+          </p>
           <p className="text-xs text-blue-600 mt-1">auditorías este año</p>
         </div>
       </div>
@@ -603,11 +647,13 @@ function GovernanceTab({ organizationId }: { organizationId: string }) {
               )}
               <span className="text-sm font-medium text-gray-900">{policy.name}</span>
             </div>
-            <span className={`text-xs px-2 py-1 rounded ${
-              policy.status === 'active' 
-                ? 'bg-green-100 text-green-700' 
-                : 'bg-yellow-100 text-yellow-700'
-            }`}>
+            <span
+              className={`text-xs px-2 py-1 rounded ${
+                policy.status === 'active'
+                  ? 'bg-green-100 text-green-700'
+                  : 'bg-yellow-100 text-yellow-700'
+              }`}
+            >
               {policy.status === 'active' ? 'Activa' : 'En revisión'}
             </span>
           </div>
@@ -622,10 +668,10 @@ function ReportsTab({ reports, organizationId }: { reports: ESGReport[]; organiz
     try {
       const response = await fetch(`/api/carbon/report/${reportId}/download`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
       });
-      
+
       if (response.ok) {
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
@@ -652,43 +698,56 @@ function ReportsTab({ reports, organizationId }: { reports: ESGReport[]; organiz
       </div>
 
       <div className="space-y-2">
-        {reports.slice().reverse().map((report) => (
-          <div key={report.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-4 hover:bg-gray-100 transition-colors">
-            <div className="flex items-center gap-4">
-              <div className="w-10 h-10 rounded-lg bg-indigo-100 flex items-center justify-center">
-                <FileText className="w-5 h-5 text-indigo-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-900">
-                  Reporte {report.report_type === 'monthly' ? 'Mensual' : report.report_type === 'quarterly' ? 'Trimestral' : 'Anual'}
-                </p>
-                <div className="flex items-center gap-2 mt-1">
-                  <Calendar className="w-3 h-3 text-gray-500" />
-                  <span className="text-xs text-gray-500">
-                    {new Date(report.report_date).toLocaleDateString('es-ES', { 
-                      year: 'numeric', 
-                      month: 'long', 
-                      day: 'numeric' 
-                    })}
-                  </span>
+        {reports
+          .slice()
+          .reverse()
+          .map((report) => (
+            <div
+              key={report.id}
+              className="flex items-center justify-between bg-gray-50 rounded-lg p-4 hover:bg-gray-100 transition-colors"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-lg bg-indigo-100 flex items-center justify-center">
+                  <FileText className="w-5 h-5 text-indigo-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-900">
+                    Reporte{' '}
+                    {report.report_type === 'monthly'
+                      ? 'Mensual'
+                      : report.report_type === 'quarterly'
+                        ? 'Trimestral'
+                        : 'Anual'}
+                  </p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <Calendar className="w-3 h-3 text-gray-500" />
+                    <span className="text-xs text-gray-500">
+                      {new Date(report.report_date).toLocaleDateString('es-ES', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                      })}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-            
-            <div className="flex items-center gap-4">
-              <div className="text-right">
-                <p className="text-sm font-semibold text-gray-900">{report.overall_score.toFixed(0)}/100</p>
-                <p className="text-xs text-gray-500">Score ESG</p>
+
+              <div className="flex items-center gap-4">
+                <div className="text-right">
+                  <p className="text-sm font-semibold text-gray-900">
+                    {report.overall_score.toFixed(0)}/100
+                  </p>
+                  <p className="text-xs text-gray-500">Score ESG</p>
+                </div>
+                <button
+                  onClick={() => downloadReport(report.id)}
+                  className="p-2 text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                onClick={() => downloadReport(report.id)}
-                className="p-2 text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-              >
-                <Download className="w-4 h-4" />
-              </button>
             </div>
-          </div>
-        ))}
+          ))}
       </div>
     </div>
   );

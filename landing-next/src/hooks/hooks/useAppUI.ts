@@ -1,12 +1,12 @@
 /**
  * useAppUI - Custom hook for accessing app UI context
- * 
+ *
  * Provides easy access to modal states, form data, and UI control functions.
  * Throws error if used outside AppUIProvider.
- * 
+ *
  * Usage:
  * ```tsx
- * const { 
+ * const {
  *   showAuthModal,
  *   openAuthModal,
  *   closeAuthModal,
@@ -15,10 +15,10 @@
  *   userType,
  *   setUserType,
  * } = useAppUI();
- * 
+ *
  * // Open auth modal
  * <button onClick={openAuthModal}>Login</button>
- * 
+ *
  * // Check modal state
  * {showAuthModal && <AuthModal onClose={closeAuthModal} />}
  * ```

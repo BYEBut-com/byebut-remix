@@ -24,7 +24,7 @@ const IGNORED_DIRS = new Set([
   'dist-valuation',
   'htmlcov',
   'playwright-report',
-  '.local-runtime'
+  '.local-runtime',
 ]);
 
 interface FileItem {
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
   try {
     const access = await authorizeIDEAccess(
       request.headers,
-      (await cookies()).get('byebut_session')?.value,
+      (await cookies()).get('byebut_session')?.value
     );
     if (!access.allowed) {
       return NextResponse.json({ error: 'Autenticación requerida' }, { status: access.status });
@@ -62,11 +62,14 @@ export async function GET(request: NextRequest) {
 
     const stat = fs.statSync(targetDir);
     if (!stat.isDirectory()) {
-      return NextResponse.json({ error: 'La ruta especificada no es un directorio' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'La ruta especificada no es un directorio' },
+        { status: 400 }
+      );
     }
 
     const entries = fs.readdirSync(targetDir, { withFileTypes: true });
-    
+
     // Sort: directories first, then files alphabetically
     const sorted = entries.sort((a, b) => {
       if (a.isDirectory() && !b.isDirectory()) return -1;
@@ -86,7 +89,7 @@ export async function GET(request: NextRequest) {
         let hasChildren = false;
         try {
           const subEntries = fs.readdirSync(fullEntryPath);
-          hasChildren = subEntries.some(sub => !IGNORED_DIRS.has(sub));
+          hasChildren = subEntries.some((sub) => !IGNORED_DIRS.has(sub));
         } catch {
           hasChildren = false;
         }
@@ -95,7 +98,7 @@ export async function GET(request: NextRequest) {
           name: entry.name,
           path: relativePath,
           type: 'folder',
-          hasChildren
+          hasChildren,
         });
       } else if (entry.isFile()) {
         try {
@@ -104,13 +107,13 @@ export async function GET(request: NextRequest) {
             name: entry.name,
             path: relativePath,
             type: 'file',
-            size: fileStat.size
+            size: fileStat.size,
           });
         } catch {
           items.push({
             name: entry.name,
             path: relativePath,
-            type: 'file'
+            type: 'file',
           });
         }
       }
@@ -119,7 +122,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       rootName: path.basename(repoRoot),
       currentPath: subpath,
-      items
+      items,
     });
   } catch (error) {
     console.error('Error al explorar el repositorio:', error);

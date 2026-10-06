@@ -15,17 +15,15 @@ export default function SuccessPage() {
           <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle className="w-10 h-10 text-green-600" />
           </div>
-          
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">
-            ¡Pago Exitoso!
-          </h1>
-          
+
+          <h1 className="text-3xl font-bold text-gray-900 mb-4">¡Pago Exitoso!</h1>
+
           <p className="text-xl text-gray-600 mb-8">
             Tu suscripción ha sido activada correctamente. Ya puedes comenzar a usar ByeBut Premium.
           </p>
 
           <PaymentStatusCard paymentId={paymentId || undefined} />
-          
+
           <div className="bg-green-50 rounded-lg p-6 mb-8">
             <h2 className="text-lg font-semibold text-green-900 mb-4">¿Qué sigue?</h2>
             <ul className="text-left space-y-3 text-gray-700">
@@ -47,7 +45,7 @@ export default function SuccessPage() {
               </li>
             </ul>
           </div>
-          
+
           <div className="flex flex-col sm:flex-row gap-4">
             <Link
               href="/dashboard"
@@ -62,7 +60,7 @@ export default function SuccessPage() {
               Ver Factura
             </Link>
           </div>
-          
+
           <div className="mt-8 pt-8 border-t border-gray-200">
             <p className="text-sm text-gray-600">
               ¿Tienes preguntas? Contacta a soporte en{' '}
@@ -71,9 +69,7 @@ export default function SuccessPage() {
               </a>
             </p>
             {preferenceId && (
-              <p className="text-xs text-gray-500 mt-2">
-                ID de preferencia: {preferenceId}
-              </p>
+              <p className="text-xs text-gray-500 mt-2">ID de preferencia: {preferenceId}</p>
             )}
           </div>
         </div>

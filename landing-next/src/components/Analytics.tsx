@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useEffect } from 'react';
 
@@ -19,7 +19,7 @@ export function Analytics() {
       document.head.appendChild(script);
 
       window.dataLayer = window.dataLayer || [];
-      window.gtag = function(...args: any[]) {
+      window.gtag = function (...args: any[]) {
         window.dataLayer?.push(args);
       };
 

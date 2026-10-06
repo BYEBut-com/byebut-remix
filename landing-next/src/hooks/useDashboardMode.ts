@@ -38,17 +38,20 @@ export function useDashboardMode({ tenantId }: UseDashboardModeProps = {}): UseD
         if (tenantId) {
           const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
           const token = localStorage.getItem('token');
-          
+
           if (token) {
             const response = await fetch(`${backendUrl}${MODE_API_ENDPOINT}`, {
               headers: {
-                'Authorization': `Bearer ${token}`
-              }
+                Authorization: `Bearer ${token}`,
+              },
             });
 
             if (response.ok) {
               const data = await response.json();
-              if (data.dashboardMode && (data.dashboardMode === 'simple' || data.dashboardMode === 'advanced')) {
+              if (
+                data.dashboardMode &&
+                (data.dashboardMode === 'simple' || data.dashboardMode === 'advanced')
+              ) {
                 setModeState(data.dashboardMode);
                 localStorage.setItem(MODE_STORAGE_KEY, data.dashboardMode);
               }
@@ -67,37 +70,40 @@ export function useDashboardMode({ tenantId }: UseDashboardModeProps = {}): UseD
     loadModePreference();
   }, [tenantId]);
 
-  const setMode = useCallback((newMode: DashboardMode | ((prev: DashboardMode) => DashboardMode)) => {
-    const modeToSet = typeof newMode === 'function' ? newMode(mode) : newMode;
-    setModeState(modeToSet);
-    localStorage.setItem(MODE_STORAGE_KEY, modeToSet);
-    
-    // Also save to backend if tenantId exists
-    if (tenantId) {
-      savePreference(modeToSet);
-    }
-  }, [tenantId, mode]);
+  const setMode = useCallback(
+    (newMode: DashboardMode | ((prev: DashboardMode) => DashboardMode)) => {
+      const modeToSet = typeof newMode === 'function' ? newMode(mode) : newMode;
+      setModeState(modeToSet);
+      localStorage.setItem(MODE_STORAGE_KEY, modeToSet);
+
+      // Also save to backend if tenantId exists
+      if (tenantId) {
+        savePreference(modeToSet);
+      }
+    },
+    [tenantId, mode]
+  );
 
   const toggleMode = useCallback(() => {
-    setMode((prev: DashboardMode) => prev === 'simple' ? 'advanced' : 'simple');
+    setMode((prev: DashboardMode) => (prev === 'simple' ? 'advanced' : 'simple'));
   }, []);
 
   const savePreference = useCallback(async (newMode: DashboardMode) => {
     try {
       const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
       const token = localStorage.getItem('token');
-      
+
       if (!token) return;
 
       const response = await fetch(`${backendUrl}${MODE_API_ENDPOINT}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          dashboardMode: newMode
-        })
+          dashboardMode: newMode,
+        }),
       });
 
       if (!response.ok) {

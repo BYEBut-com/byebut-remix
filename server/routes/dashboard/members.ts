@@ -1,8 +1,8 @@
 /**
  * Members API Routes
- * 
+ *
  * Endpoints for account member management (invite, list, update, remove).
- * 
+ *
  * Task: 1.13 Create API route structure
  * Routes: 2.3 Implement member management endpoints
  */
@@ -23,14 +23,14 @@ const router = Router();
 
 /**
  * POST /api/dashboard/members
- * 
+ *
  * Invite new member to account
- * 
+ *
  * Body:
  * - account_id: UUID
  * - email: string
  * - member_role: 'owner' | 'admin' | 'parent' | 'child' | 'employee' | 'manager' | 'teacher' | 'student' | 'staff' | 'public_user'
- * 
+ *
  * Returns: Invitation sent to email
  */
 router.post(
@@ -42,9 +42,7 @@ router.post(
       const { account_id, email, member_role, metadata } = req.body;
       const userId = (req as any).user?.id;
 
-      logger.debug(
-        `Inviting member: email=${email}, role=${member_role}, account=${account_id}`
-      );
+      logger.debug(`Inviting member: email=${email}, role=${member_role}, account=${account_id}`);
 
       // 1. Find user by email (or create placeholder if not registered yet)
       let targetUserId: string;
@@ -52,7 +50,10 @@ router.post(
 
       // Try to find user in Supabase Auth
       try {
-        const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers();
+        const {
+          data: { users },
+          error: listError,
+        } = await supabaseAdmin.auth.admin.listUsers();
         if (!listError) {
           authUser = users?.find((u: any) => u.email === email);
         }
@@ -66,9 +67,7 @@ router.post(
         // User not yet registered - we'll create a placeholder member record
         // User will be linked when they register
         targetUserId = `pending:${email}`;
-        logger.debug(
-          `User not yet registered for email=${email}, creating pending member`
-        );
+        logger.debug(`User not yet registered for email=${email}, creating pending member`);
       }
 
       // 2. Check if member already exists in account
@@ -135,49 +134,45 @@ router.post(
 
 /**
  * GET /api/dashboard/members?account_id=:id
- * 
+ *
  * List all members of account
- * 
+ *
  * Returns: Array of members with roles and status
  */
-router.get(
-  '/',
-  requireAccountAccess(),
-  async (req, res) => {
-    try {
-      const accountId = req.query.account_id as string;
+router.get('/', requireAccountAccess(), async (req, res) => {
+  try {
+    const accountId = req.query.account_id as string;
 
-      logger.debug(`Listing members for account=${accountId}`);
+    logger.debug(`Listing members for account=${accountId}`);
 
-      const { data: members, error } = await supabaseAdmin
-        .from('account_members')
-        .select('*')
-        .eq('account_id', accountId)
-        .order('joined_at', { ascending: false });
+    const { data: members, error } = await supabaseAdmin
+      .from('account_members')
+      .select('*')
+      .eq('account_id', accountId)
+      .order('joined_at', { ascending: false });
 
-      if (error) {
-        logger.error('Member listing failed:', error);
-        return res.status(500).json({
-          error: 'Internal Server Error',
-          message: 'Failed to list members',
-        });
-      }
-
-      logger.debug(`✓ Listed ${members.length} members for account=${accountId}`);
-
-      res.status(200).json({
-        members,
-        total: members.length,
-      });
-    } catch (error) {
-      logger.error('Member listing exception:', error);
-      res.status(500).json({
+    if (error) {
+      logger.error('Member listing failed:', error);
+      return res.status(500).json({
         error: 'Internal Server Error',
         message: 'Failed to list members',
       });
     }
+
+    logger.debug(`✓ Listed ${members.length} members for account=${accountId}`);
+
+    res.status(200).json({
+      members,
+      total: members.length,
+    });
+  } catch (error) {
+    logger.error('Member listing exception:', error);
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to list members',
+    });
   }
-);
+});
 
 // ============================================
 // UPDATE MEMBER
@@ -185,95 +180,91 @@ router.get(
 
 /**
  * PUT /api/dashboard/members/:id
- * 
+ *
  * Update member (change role, status, etc.)
- * 
+ *
  * Body:
  * - member_role: string (optional)
  * - status: 'active' | 'suspended' | 'pending' (optional)
  * - metadata: JSONB (optional)
- * 
+ *
  * Returns: Updated member
  */
-router.put(
-  '/:id',
-  validate(UpdateMemberSchema),
-  async (req, res) => {
-    try {
-      const memberId = req.params.id;
-      const userId = (req as any).user?.id;
-      const { member_role, status, metadata } = req.body;
+router.put('/:id', validate(UpdateMemberSchema), async (req, res) => {
+  try {
+    const memberId = req.params.id;
+    const userId = (req as any).user?.id;
+    const { member_role, status, metadata } = req.body;
 
-      logger.debug(`Updating member=${memberId}`);
+    logger.debug(`Updating member=${memberId}`);
 
-      // 1. Get current member to verify account access
-      const { data: currentMember, error: fetchError } = await supabaseAdmin
-        .from('account_members')
-        .select('account_id')
-        .eq('id', memberId)
-        .single();
+    // 1. Get current member to verify account access
+    const { data: currentMember, error: fetchError } = await supabaseAdmin
+      .from('account_members')
+      .select('account_id')
+      .eq('id', memberId)
+      .single();
 
-      if (fetchError || !currentMember) {
-        return res.status(404).json({
-          error: 'Not Found',
-          message: 'Member not found',
-        });
-      }
+    if (fetchError || !currentMember) {
+      return res.status(404).json({
+        error: 'Not Found',
+        message: 'Member not found',
+      });
+    }
 
-      // 2. Verify user has permission to update members in this account
-      const { data: permission } = await supabaseAdmin
-        .from('account_members')
-        .select('member_role')
-        .eq('account_id', currentMember.account_id)
-        .eq('user_id', userId)
-        .eq('status', 'active')
-        .single();
+    // 2. Verify user has permission to update members in this account
+    const { data: permission } = await supabaseAdmin
+      .from('account_members')
+      .select('member_role')
+      .eq('account_id', currentMember.account_id)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .single();
 
-      if (!permission || !['owner', 'admin'].includes(permission.member_role)) {
-        return res.status(403).json({
-          error: 'Forbidden',
-          message: 'You do not have permission to update members',
-        });
-      }
+    if (!permission || !['owner', 'admin'].includes(permission.member_role)) {
+      return res.status(403).json({
+        error: 'Forbidden',
+        message: 'You do not have permission to update members',
+      });
+    }
 
-      // 3. Build update object
-      const updateData: any = {};
-      if (member_role !== undefined) updateData.member_role = member_role;
-      if (status !== undefined) updateData.status = status;
-      if (metadata !== undefined) updateData.metadata = metadata;
-      updateData.updated_at = new Date().toISOString();
+    // 3. Build update object
+    const updateData: any = {};
+    if (member_role !== undefined) updateData.member_role = member_role;
+    if (status !== undefined) updateData.status = status;
+    if (metadata !== undefined) updateData.metadata = metadata;
+    updateData.updated_at = new Date().toISOString();
 
-      // 4. Update member
-      const { data: updated, error: updateError } = await supabaseAdmin
-        .from('account_members')
-        .update(updateData)
-        .eq('id', memberId)
-        .select()
-        .single();
+    // 4. Update member
+    const { data: updated, error: updateError } = await supabaseAdmin
+      .from('account_members')
+      .update(updateData)
+      .eq('id', memberId)
+      .select()
+      .single();
 
-      if (updateError) {
-        logger.error('Member update failed:', updateError);
-        return res.status(500).json({
-          error: 'Internal Server Error',
-          message: 'Failed to update member',
-        });
-      }
-
-      // Invalidate cache
-      await cacheInvalidatePattern(`byebut:members:${currentMember.account_id}`);
-
-      logger.info(`✓ Member updated=${memberId}`);
-
-      res.status(200).json(updated);
-    } catch (error) {
-      logger.error('Member update exception:', error);
-      res.status(500).json({
+    if (updateError) {
+      logger.error('Member update failed:', updateError);
+      return res.status(500).json({
         error: 'Internal Server Error',
         message: 'Failed to update member',
       });
     }
+
+    // Invalidate cache
+    await cacheInvalidatePattern(`byebut:members:${currentMember.account_id}`);
+
+    logger.info(`✓ Member updated=${memberId}`);
+
+    res.status(200).json(updated);
+  } catch (error) {
+    logger.error('Member update exception:', error);
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to update member',
+    });
   }
-);
+});
 
 // ============================================
 // REMOVE MEMBER
@@ -281,9 +272,9 @@ router.put(
 
 /**
  * DELETE /api/dashboard/members/:id
- * 
+ *
  * Remove member from account
- * 
+ *
  * Returns: Success message
  */
 router.delete('/:id', async (req, res) => {
@@ -346,9 +337,7 @@ router.delete('/:id', async (req, res) => {
     }
 
     // Invalidate cache
-    await cacheInvalidatePattern(
-      `byebut:members:${currentMember.account_id}`
-    );
+    await cacheInvalidatePattern(`byebut:members:${currentMember.account_id}`);
 
     logger.info(`✓ Member removed=${memberId}`);
 

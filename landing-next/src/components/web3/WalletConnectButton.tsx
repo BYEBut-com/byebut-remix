@@ -109,9 +109,7 @@ export function WalletConnectButton({ compact = false }: WalletConnectButtonProp
               ) : (
                 <div className="wallet-avatar" />
               )}
-              <span className="wallet-address">
-                {account.ensName ?? account.displayName}
-              </span>
+              <span className="wallet-address">{account.ensName ?? account.displayName}</span>
               {account.displayBalance && !compact && (
                 <span className="wallet-balance">{account.displayBalance}</span>
               )}

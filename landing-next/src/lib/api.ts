@@ -16,9 +16,10 @@ import { localDB, type StorageMode } from './lib/localDatabase';
 import { syncEngine } from './lib/syncEngine';
 
 // Dev: http://localhost:3002 | Prod Railway: https://byebut-remix-production.up.railway.app | Prod Vercel: /api
-const API_BASE_URL = process.env.NODE_ENV === 'production'
-  ? (process.env.NEXT_PUBLIC_API_URL || '/api')
-  : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002');
+const API_BASE_URL =
+  process.env.NODE_ENV === 'production'
+    ? process.env.NEXT_PUBLIC_API_URL || '/api'
+    : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 
 /**
  * Normalize API path based on deployment target.
@@ -51,7 +52,8 @@ export interface Organization {
   id: string;
   name: string;
   slug: string;
-  organization_type: 'school' | 'school_district' | 'corporate' | 'non_profit' | 'government' | 'family_center';
+  organization_type:
+    'school' | 'school_district' | 'corporate' | 'non_profit' | 'government' | 'family_center';
   email: string;
   phone?: string;
   website?: string;
@@ -72,7 +74,7 @@ export interface Organization {
   updated_at: string;
   trial_ends_at?: string;
   subscription_renews_at?: string;
-  
+
   // Campos computados/calculados (no en DB)
   total_members?: number;
   active_users_30d?: number;
@@ -177,7 +179,7 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
 
 async function refreshAuthToken(): Promise<boolean> {
   if (!supabase) return false;
-  
+
   try {
     const { data, error } = await supabase.auth.refreshSession();
     if (error) {
@@ -250,7 +252,7 @@ export function getRequestLogs(): RequestLog[] {
 }
 
 function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function requestWithTimeout(
@@ -361,14 +363,16 @@ export async function request<T = unknown>(
         path,
         status: response.status,
         duration,
-        error: !response.ok ? (getResponseError(json) || 'Request failed') : undefined,
+        error: !response.ok ? getResponseError(json) || 'Request failed' : undefined,
       };
       logRequest(logEntry);
 
       // Retry on 5xx errors with exponential backoff
       if (!response.ok && response.status >= 500 && attempt < maxRetries) {
         const backoffMs = Math.min(1000 * Math.pow(2, attempt), 5000);
-        console.log(`[API] ${response.status} error, retrying in ${backoffMs}ms (attempt ${attempt + 1}/${maxRetries})`);
+        console.log(
+          `[API] ${response.status} error, retrying in ${backoffMs}ms (attempt ${attempt + 1}/${maxRetries})`
+        );
         await sleep(backoffMs);
         continue;
       }
@@ -385,7 +389,7 @@ export async function request<T = unknown>(
 
       return {
         data: json as T,
-        error: response.ok ? null : (getResponseError(json) || 'Request failed'),
+        error: response.ok ? null : getResponseError(json) || 'Request failed',
         status: response.status,
       };
     } catch (error) {
@@ -394,7 +398,10 @@ export async function request<T = unknown>(
       // Retry on network errors with exponential backoff
       if (attempt < maxRetries) {
         const backoffMs = Math.min(1000 * Math.pow(2, attempt), 5000);
-        console.log(`[API] Network error, retrying in ${backoffMs}ms (attempt ${attempt + 1}/${maxRetries})`, lastError.message);
+        console.log(
+          `[API] Network error, retrying in ${backoffMs}ms (attempt ${attempt + 1}/${maxRetries})`,
+          lastError.message
+        );
         await sleep(backoffMs);
         continue;
       }
@@ -457,8 +464,7 @@ export const authApi = {
 export const organizationsApi = {
   list: () => request<{ organizations: Organization[] }>('GET', '/api/organizations'),
 
-  get: (id: string) =>
-    request<{ organization: Organization }>('GET', `/api/organizations/${id}`),
+  get: (id: string) => request<{ organization: Organization }>('GET', `/api/organizations/${id}`),
 
   create: (data: {
     name: string;
@@ -474,14 +480,19 @@ export const organizationsApi = {
   update: (id: string, data: Partial<Organization>) =>
     request<{ organization: Organization }>('PUT', `/api/organizations/${id}`, data),
 
-  delete: (id: string) =>
-    request<{ message: string }>('DELETE', `/api/organizations/${id}`),
+  delete: (id: string) => request<{ message: string }>('DELETE', `/api/organizations/${id}`),
 
   getMetrics: (id: string, from?: string, to?: string) =>
-    request<{ metrics: any[] }>('GET', `/api/organizations/${id}/metrics${from || to ? `?${new URLSearchParams({ from: from || '', to: to || '' }).toString()}` : ''}`),
+    request<{ metrics: any[] }>(
+      'GET',
+      `/api/organizations/${id}/metrics${from || to ? `?${new URLSearchParams({ from: from || '', to: to || '' }).toString()}` : ''}`
+    ),
 
   getEsgReport: (id: string, period?: string) =>
-    request<{ report: any }>('GET', `/api/organizations/${id}/esg-report${period ? `?period=${period}` : ''}`),
+    request<{ report: any }>(
+      'GET',
+      `/api/organizations/${id}/esg-report${period ? `?period=${period}` : ''}`
+    ),
 
   inviteMember: (id: string, email: string, role: string) =>
     request<{ member: any }>('POST', `/api/organizations/${id}/members`, { email, role }),
@@ -500,11 +511,8 @@ export const devicesApi = {
 
   get: (id: string) => request<{ device: Device }>('GET', `/api/devices/${id}`),
 
-  register: (data: {
-    deviceId: string;
-    deviceName?: string;
-    deviceType?: string;
-  }) => request<{ device: Device }>('POST', '/api/devices/register', data),
+  register: (data: { deviceId: string; deviceName?: string; deviceType?: string }) =>
+    request<{ device: Device }>('POST', '/api/devices/register', data),
 
   update: (id: string, data: Partial<Device>) =>
     request<{ device: Device }>('PUT', `/api/devices/${id}`, data),
@@ -521,8 +529,7 @@ export const devicesApi = {
       `/api/devices/${id}/resume`
     ),
 
-  unregister: (id: string) =>
-    request<{ message: string }>('DELETE', `/api/devices/${id}`),
+  unregister: (id: string) => request<{ message: string }>('DELETE', `/api/devices/${id}`),
 
   enforcementStatus: (id: string) =>
     request<DeviceEnforcementStatus>('GET', `/api/devices/${id}/enforcement-status`),
@@ -551,8 +558,7 @@ export const childDevicesApi = {
   resume: (id: string) =>
     request<{ device: ChildDevice; message: string }>('POST', `/api/child-devices/${id}/resume`),
 
-  delete: (id: string) =>
-    request<{ message: string }>('DELETE', `/api/child-devices/${id}`),
+  delete: (id: string) => request<{ message: string }>('DELETE', `/api/child-devices/${id}`),
 
   getScreenTime: (id: string, date?: string) =>
     request<{
@@ -563,7 +569,12 @@ export const childDevicesApi = {
       daily_limit_minutes: number | null;
       limit_exceeded: boolean;
       sessions: any[];
-    }>('GET', `/api/child-devices/${id}/screen-time`, undefined, date ? { queryParams: { date } } : undefined),
+    }>(
+      'GET',
+      `/api/child-devices/${id}/screen-time`,
+      undefined,
+      date ? { queryParams: { date } } : undefined
+    ),
 
   addExtraTime: (id: string) =>
     request<{
@@ -576,7 +587,7 @@ export const childDevicesApi = {
   enqueueCommand: (
     deviceId: string,
     type: 'pause' | 'resume' | 'set_curfew' | 'unlock',
-    params: Record<string, unknown> = {},
+    params: Record<string, unknown> = {}
   ) =>
     request<{ command: DeviceCommand }>('POST', `/api/child-devices/${deviceId}/commands`, {
       type,
@@ -605,7 +616,13 @@ export const swarmApi = {
     ),
 
   getHistory: (tenantId?: string, limit: number = 50, offset: number = 0) =>
-    request<{ tenant_id: string; total: number; limit: number; offset: number; decisions: SwarmDecision[] }>(
+    request<{
+      tenant_id: string;
+      total: number;
+      limit: number;
+      offset: number;
+      decisions: SwarmDecision[];
+    }>(
       'GET',
       `/api/swarm/decisions/history?limit=${limit}&offset=${offset}`,
       undefined,
@@ -657,7 +674,8 @@ export const swarmApi = {
 
 export const healthApi = {
   check: () => request<{ status: string; services: any }>('GET', '/api/health'),
-  metrics: () => request<{ timestamp: string; rust_sidecar: any; node: any }>('GET', '/api/metrics'),
+  metrics: () =>
+    request<{ timestamp: string; rust_sidecar: any; node: any }>('GET', '/api/metrics'),
 };
 
 // ─── Context Detection & RAG API ─────────────────────────────────────────────
@@ -730,7 +748,10 @@ export const contextApi = {
     request<PricingResponse>('POST', '/api/context/pricing', data),
 
   getDashboardConfig: (contextType: string) =>
-    request<ContextDetectionResponse['dashboard_config']>('GET', `/api/context/dashboard/${contextType}`),
+    request<ContextDetectionResponse['dashboard_config']>(
+      'GET',
+      `/api/context/dashboard/${contextType}`
+    ),
 
   ragQuery: (data: RAGQueryRequest) =>
     request<RAGQueryResponse>('POST', '/api/context/rag-query', data),
@@ -741,7 +762,8 @@ export const contextApi = {
 export const simulatorApi = {
   getState: () => request<{ state: any }>('GET', '/api/simulator/state'),
   updateState: (updates: any) => request<{ state: any }>('PUT', '/api/simulator/state', updates),
-  initialize: () => request<{ message: string; state: any }>('POST', '/api/simulator/state/initialize'),
+  initialize: () =>
+    request<{ message: string; state: any }>('POST', '/api/simulator/state/initialize'),
 
   getMembers: () => request<{ members: any[] }>('GET', '/api/simulator/members'),
   updateMember: (id: string, updates: any) =>
@@ -764,8 +786,7 @@ export const simulatorApi = {
     request<{ message: string }>('DELETE', `/api/simulator/challenges/${id}`),
 
   getHabits: () => request<{ habits: any[] }>('GET', '/api/simulator/habits'),
-  claimHabit: (id: string) =>
-    request<{ habit: any }>('POST', `/api/simulator/habits/${id}/claim`),
+  claimHabit: (id: string) => request<{ habit: any }>('POST', `/api/simulator/habits/${id}/claim`),
   resetHabits: () => request<{ message: string }>('POST', '/api/simulator/habits/reset'),
 
   getRewards: () => request<{ rewards: any[] }>('GET', '/api/simulator/rewards'),
@@ -789,11 +810,13 @@ export const simulatorApi = {
   updateQuest: (id: string, updates: any) =>
     request<{ quest: any }>('PUT', `/api/simulator/quests/${id}`, updates),
   completeQuest: (id: string, xp_reward?: number, coins_reward?: number) =>
-    request<{ quest: any }>('POST', `/api/simulator/quests/${id}/complete`, { xp_reward, coins_reward }),
+    request<{ quest: any }>('POST', `/api/simulator/quests/${id}/complete`, {
+      xp_reward,
+      coins_reward,
+    }),
 
   getMedals: () => request<{ medals: any[] }>('GET', '/api/simulator/medals'),
-  claimMedal: (id: string) =>
-    request<{ medal: any }>('POST', `/api/simulator/medals/${id}/claim`),
+  claimMedal: (id: string) => request<{ medal: any }>('POST', `/api/simulator/medals/${id}/claim`),
   progressMedal: (id: string) =>
     request<{ medal: any }>('POST', `/api/simulator/medals/${id}/progress`),
   replyToMessage: (id: string, reply: string) =>
@@ -803,21 +826,29 @@ export const simulatorApi = {
 // ─── Gamification API ───────────────────────────────────────────────────────
 
 export const gamificationApi = {
-  getState: (_deviceId?: string) =>
-    request<{ state: any }>('GET', '/api/simulator/state'),
+  getState: (_deviceId?: string) => request<{ state: any }>('GET', '/api/simulator/state'),
 
-  getRules: () =>
-    request<{ rules: any }>('GET', '/api/gamification/rules'),
+  getRules: () => request<{ rules: any }>('GET', '/api/gamification/rules'),
 
-  getLeaderboard: () =>
-    request<{ leaderboard: any[] }>('GET', '/api/gamification/leaderboard'),
+  getLeaderboard: () => request<{ leaderboard: any[] }>('GET', '/api/gamification/leaderboard'),
 
   reportEvent: (data: {
     device_id: string;
-    event_type: 'screen_time_respected' | 'curfew_complied' | 'healthy_break_taken' | 'content_filtered' | 'positive_behavior';
+    event_type:
+      | 'screen_time_respected'
+      | 'curfew_complied'
+      | 'healthy_break_taken'
+      | 'content_filtered'
+      | 'positive_behavior';
     timestamp: string;
     data?: Record<string, any>;
-  }) => request<{ success: boolean; reward_applied: boolean; xp_rewarded?: number; coins_rewarded?: number }>('POST', '/api/gamification/events', data),
+  }) =>
+    request<{
+      success: boolean;
+      reward_applied: boolean;
+      xp_rewarded?: number;
+      coins_rewarded?: number;
+    }>('POST', '/api/gamification/events', data),
 
   getDeviceData: (deviceId: string) =>
     request<{ data: any }>('GET', `/api/gamification/device/${deviceId}`),
@@ -831,25 +862,34 @@ export const gamificationApi = {
   updateQuest: (id: string, updates: any) =>
     request<{ quest: any }>('PUT', `/api/simulator/quests/${id}`, updates),
   completeQuest: (id: string, xp_reward?: number, coins_reward?: number) =>
-    request<{ quest: any }>('POST', `/api/simulator/quests/${id}/complete`, { xp_reward, coins_reward }),
+    request<{ quest: any }>('POST', `/api/simulator/quests/${id}/complete`, {
+      xp_reward,
+      coins_reward,
+    }),
 
   getMedals: () => request<{ medals: any[] }>('GET', '/api/simulator/medals'),
   progressMedal: (id: string) =>
     request<{ medal: any }>('POST', `/api/simulator/medals/${id}/progress`),
-  claimMedal: (id: string) =>
-    request<{ medal: any }>('POST', `/api/simulator/medals/${id}/claim`),
+  claimMedal: (id: string) => request<{ medal: any }>('POST', `/api/simulator/medals/${id}/claim`),
 };
 
 // ─── Payments API (Mercado Pago) ──────────────────────────────────────────
 
 export const paymentsApi = {
-  getConfig: () => request<{
-    configured: boolean;
-    publicKey: string;
-    tiers: Array<{ minSeats: number; maxSeats: number | null; usdMonthlyPerSeat: number; discountPct: number; name: string }>;
-    supportedCurrencies: string[];
-    supportedSegments: string[];
-  }>('GET', '/api/payments/config'),
+  getConfig: () =>
+    request<{
+      configured: boolean;
+      publicKey: string;
+      tiers: Array<{
+        minSeats: number;
+        maxSeats: number | null;
+        usdMonthlyPerSeat: number;
+        discountPct: number;
+        name: string;
+      }>;
+      supportedCurrencies: string[];
+      supportedSegments: string[];
+    }>('GET', '/api/payments/config'),
 
   createSubscriptionPlan: (data: {
     reason: string;
@@ -862,7 +902,12 @@ export const paymentsApi = {
     clientName: string;
     segment: AppSegmentType;
     taxId?: string;
-  }) => request<{ success: boolean; plan: any; pricing: any }>('POST', '/api/payments/subscription-plan', data),
+  }) =>
+    request<{ success: boolean; plan: any; pricing: any }>(
+      'POST',
+      '/api/payments/subscription-plan',
+      data
+    ),
 
   createCheckout: (data: {
     items: Array<{ title: string; quantity: number; unitPrice: number; currencyId: string }>;
@@ -871,9 +916,14 @@ export const paymentsApi = {
   }) => request<{ success: boolean; preference: any }>('POST', '/api/payments/checkout', data),
 
   getSubscriptionStatus: (externalReference?: string) =>
-    request<{ exists: boolean; subscription: any }>('GET', '/api/payments/subscription/status', undefined, {
-      ...(externalReference ? { queryParams: { external_reference: externalReference } } : {}),
-    }),
+    request<{ exists: boolean; subscription: any }>(
+      'GET',
+      '/api/payments/subscription/status',
+      undefined,
+      {
+        ...(externalReference ? { queryParams: { external_reference: externalReference } } : {}),
+      }
+    ),
 
   createFamilySubscription: (data: {
     payerEmail: string;
@@ -881,7 +931,12 @@ export const paymentsApi = {
     totalAmount: number;
     currency: string;
     externalReference?: string;
-  }) => request<{ success: boolean; plan: any; pricing: any }>('POST', '/api/payments/family-subscription', data),
+  }) =>
+    request<{ success: boolean; plan: any; pricing: any }>(
+      'POST',
+      '/api/payments/family-subscription',
+      data
+    ),
 
   createFamilySubscriptionWithCardToken: (data: {
     payerEmail: string;
@@ -889,13 +944,25 @@ export const paymentsApi = {
     currency: string;
     externalReference?: string;
     cardTokenId: string;
-  }) => request<{ success: boolean; plan: any; pricing: any }>('POST', '/api/payments/family-subscription-with-card', data),
+  }) =>
+    request<{ success: boolean; plan: any; pricing: any }>(
+      'POST',
+      '/api/payments/family-subscription-with-card',
+      data
+    ),
 };
 
 // ─── Stripe API (International / USD) ──────────────────────────────────────
 
 export const stripeApi = {
-  getConfig: () => request<{ configured: boolean; simulationMode: boolean; publishableKey: string; tiers: any[]; trialDays: number }>('GET', '/api/stripe/config'),
+  getConfig: () =>
+    request<{
+      configured: boolean;
+      simulationMode: boolean;
+      publishableKey: string;
+      tiers: any[];
+      trialDays: number;
+    }>('GET', '/api/stripe/config'),
 
   createCheckout: (data: {
     customerEmail: string;
@@ -904,36 +971,61 @@ export const stripeApi = {
     billingCycle?: 'monthly' | 'annual';
     externalReference?: string;
     metadata?: Record<string, string>;
-  }) => request<{ success: boolean; session: { id: string; url: string; externalReference: string }; pricing: any }>('POST', '/api/stripe/checkout', data),
+  }) =>
+    request<{
+      success: boolean;
+      session: { id: string; url: string; externalReference: string };
+      pricing: any;
+    }>('POST', '/api/stripe/checkout', data),
 
   createPortalSession: (customerEmail?: string) =>
-    request<{ success: boolean; url: string }>('POST', '/api/stripe/portal', customerEmail ? { customerEmail } : {}),
+    request<{ success: boolean; url: string }>(
+      'POST',
+      '/api/stripe/portal',
+      customerEmail ? { customerEmail } : {}
+    ),
 
   getSubscriptionStatus: (externalReference: string) =>
-    request<{ exists: boolean; subscription: any }>('GET', `/api/stripe/subscription?externalReference=${encodeURIComponent(externalReference)}`),
+    request<{ exists: boolean; subscription: any }>(
+      'GET',
+      `/api/stripe/subscription?externalReference=${encodeURIComponent(externalReference)}`
+    ),
 };
 
 // ─── White Label API ─────────────────────────────────────────────────────────
 
 export const whiteLabelApi = {
   getConfig: (tenantId: string) =>
-    request<{ exists: boolean; config: any }>('GET', '/api/white-label/config', undefined, { tenantId }),
+    request<{ exists: boolean; config: any }>('GET', '/api/white-label/config', undefined, {
+      tenantId,
+    }),
 
   createConfig: (data: Record<string, unknown>, tenantId: string) =>
-    request<{ success: boolean; config: any }>('POST', '/api/white-label/config', data, { tenantId }),
+    request<{ success: boolean; config: any }>('POST', '/api/white-label/config', data, {
+      tenantId,
+    }),
 
   updateConfig: (data: Record<string, unknown>, tenantId: string) =>
-    request<{ success: boolean; config: any }>('PUT', '/api/white-label/config', data, { tenantId }),
+    request<{ success: boolean; config: any }>('PUT', '/api/white-label/config', data, {
+      tenantId,
+    }),
 
   lookupByDomain: (host: string) =>
-    request<{ found: boolean; brand: any }>('GET', `/api/white-label/config/domain?host=${encodeURIComponent(host)}`),
+    request<{ found: boolean; brand: any }>(
+      'GET',
+      `/api/white-label/config/domain?host=${encodeURIComponent(host)}`
+    ),
 };
 
 // ─── Analytics API ────────────────────────────────────────────────────────────
 
 export const analyticsApi = {
   trackEvent: (event: string, properties?: Record<string, unknown>, distinctId?: string) =>
-    request<{ tracked: boolean }>('POST', '/api/analytics/event', { event, distinctId, properties }),
+    request<{ tracked: boolean }>('POST', '/api/analytics/event', {
+      event,
+      distinctId,
+      properties,
+    }),
 
   identify: (properties: Record<string, unknown>, distinctId?: string) =>
     request<{ identified: boolean }>('POST', '/api/analytics/identify', { distinctId, properties }),
@@ -967,10 +1059,13 @@ export interface ConsentStatusResponse {
 }
 
 export const consentApi = {
-  status: () =>
-    request<ConsentStatusResponse>('GET', '/api/consent/status'),
+  status: () => request<ConsentStatusResponse>('GET', '/api/consent/status'),
 
-  accept: (consentType: string, documentVersion: string, additionalMetadata?: Record<string, any>) =>
+  accept: (
+    consentType: string,
+    documentVersion: string,
+    additionalMetadata?: Record<string, any>
+  ) =>
     request<{ message: string; consent: ConsentRecord }>('POST', '/api/consent/accept', {
       consentType,
       documentVersion,
@@ -990,11 +1085,15 @@ export const consentApi = {
 };
 
 export const parentalConsentApi = {
-  request: (parentEmail: string, parentName: string, consentMethod: 'email_verification' = 'email_verification') =>
+  request: (
+    parentEmail: string,
+    parentName: string,
+    consentMethod: 'email_verification' = 'email_verification'
+  ) =>
     request<{ message: string; consent: { id: string; status: string } }>(
       'POST',
       '/api/v1/age-verification/parental-consent/request',
-      { parentEmail, parentName, consentMethod },
+      { parentEmail, parentName, consentMethod }
     ),
 };
 
@@ -1052,7 +1151,11 @@ export const carbonApi = {
     source?: string;
     verification_data?: Record<string, any>;
   }) =>
-    request<{ transaction: CarbonTransaction; credits_earned: number }>('POST', '/api/carbon/credits', data),
+    request<{ transaction: CarbonTransaction; credits_earned: number }>(
+      'POST',
+      '/api/carbon/credits',
+      data
+    ),
 
   getTransactions: (params?: { limit?: number; offset?: number; type?: string }) =>
     request<{ transactions: CarbonTransaction[] }>(
@@ -1063,10 +1166,7 @@ export const carbonApi = {
   getReport: (period: '7d' | '30d' | '90d' = '30d') =>
     request<{ report: CarbonReport }>('GET', `/api/carbon/report?period=${period}`),
 
-  verify: (data: {
-    organization_id: string;
-    verification_code: string;
-  }) =>
+  verify: (data: { organization_id: string; verification_code: string }) =>
     request<{ verified: boolean; verified_at: string; credits_verified: number }>(
       'POST',
       '/api/carbon/verify',
@@ -1088,19 +1188,24 @@ export interface DeletionRequest {
 }
 
 export const meApi = {
-  export: () =>
-    request<Record<string, any>>('GET', '/api/me/export'),
+  export: () => request<Record<string, any>>('GET', '/api/me/export'),
 
   requestDeletion: (reason?: string) =>
-    request<{ message: string; deletionRequest: DeletionRequest }>('POST', '/api/me/request-deletion', {
-      reason,
-    }),
+    request<{ message: string; deletionRequest: DeletionRequest }>(
+      'POST',
+      '/api/me/request-deletion',
+      {
+        reason,
+      }
+    ),
 
   deletionStatus: () =>
-    request<{ hasActiveRequest: boolean; deletionRequest: DeletionRequest | null }>('GET', '/api/me/deletion-status'),
+    request<{ hasActiveRequest: boolean; deletionRequest: DeletionRequest | null }>(
+      'GET',
+      '/api/me/deletion-status'
+    ),
 
-  cancelDeletion: () =>
-    request<{ message: string }>('POST', '/api/me/cancel-deletion'),
+  cancelDeletion: () => request<{ message: string }>('POST', '/api/me/cancel-deletion'),
 };
 
 // ─── Screen Time API ───────────────────────────────────────────────────────────
@@ -1152,17 +1257,24 @@ export interface ScreenTimeHistory {
 }
 
 export const screenTimeApi = {
-  reportSession: (deviceId: string, session: {
-    start_time: string;
-    end_time: string;
-    duration_minutes: number;
-    active_window?: string;
-    app_name?: string;
-  }) =>
-    request<{ success: boolean; session_id: string; message: string }>('POST', '/api/screen-time/session', {
-      device_id: deviceId,
-      ...session,
-    }),
+  reportSession: (
+    deviceId: string,
+    session: {
+      start_time: string;
+      end_time: string;
+      duration_minutes: number;
+      active_window?: string;
+      app_name?: string;
+    }
+  ) =>
+    request<{ success: boolean; session_id: string; message: string }>(
+      'POST',
+      '/api/screen-time/session',
+      {
+        device_id: deviceId,
+        ...session,
+      }
+    ),
 
   getToday: (deviceId: string) =>
     request<ScreenTimeToday>('GET', `/api/screen-time/${deviceId}/today`),
@@ -1171,7 +1283,10 @@ export const screenTimeApi = {
     request<ScreenTimeHistory>('GET', `/api/screen-time/${deviceId}/history?days=${days}`),
 
   getSummary: (deviceId: string, date?: string) =>
-    request<ScreenTimeToday>('GET', `/api/screen-time/${deviceId}/summary${date ? `?date=${date}` : ''}`),
+    request<ScreenTimeToday>(
+      'GET',
+      `/api/screen-time/${deviceId}/summary${date ? `?date=${date}` : ''}`
+    ),
 };
 
 // ─── Schools API ───────────────────────────────────────────────────────────────
@@ -1222,16 +1337,14 @@ export const schoolsApi = {
     plan?: string;
     contactEmail: string;
     contactPhone?: string;
-  }) =>
-    request<{ institution: SchoolInstitution }>('POST', '/api/schools/institutions', data),
+  }) => request<{ institution: SchoolInstitution }>('POST', '/api/schools/institutions', data),
 
   createClassroom: (data: {
     institutionId: string;
     name: string;
     grade?: string;
     subject?: string;
-  }) =>
-    request<{ classroom: SchoolClassroom }>('POST', '/api/schools/classrooms', data),
+  }) => request<{ classroom: SchoolClassroom }>('POST', '/api/schools/classrooms', data),
 };
 
 // ─── Enterprise Metrics API ─────────────────────────────────────────────────────
@@ -1282,7 +1395,10 @@ export interface EnterpriseCompliance {
 
 export const enterpriseMetricsApi = {
   getWellbeing: (organizationId: string) =>
-    request<EnterpriseWellbeingMetrics>('GET', `/api/enterprise-metrics/${organizationId}/wellbeing`),
+    request<EnterpriseWellbeingMetrics>(
+      'GET',
+      `/api/enterprise-metrics/${organizationId}/wellbeing`
+    ),
 
   getBurnoutRisk: (organizationId: string) =>
     request<EnterpriseBurnoutRisk>('GET', `/api/enterprise-metrics/${organizationId}/burnout`),
@@ -1307,7 +1423,6 @@ export const downloadsApi = {
       };
     }>('GET', '/api/downloads/info'),
 };
-
 
 export const privacyApi = {
   getStorageMode: (): StorageMode => localDB.getStorageMode(),

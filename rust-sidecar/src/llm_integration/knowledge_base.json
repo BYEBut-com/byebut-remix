@@ -113,7 +113,17 @@
     "version": "3.0",
     "last_updated": "2026-08-15",
     "total_documents": 12,
-    "categories": ["familia", "educacion", "empresa_software", "empresa_remoto", "empresa_oficina", "empresa_callcenter", "empresa_financiera", "empresa_rrhh", "gobierno"],
+    "categories": [
+      "familia",
+      "educacion",
+      "empresa_software",
+      "empresa_remoto",
+      "empresa_oficina",
+      "empresa_callcenter",
+      "empresa_financiera",
+      "empresa_rrhh",
+      "gobierno"
+    ],
     "contexts": ["familia", "escuela", "empresa", "gobierno"]
   }
 }

@@ -3,7 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const supabaseAnonKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 /**
  * POST /api/auth/register (y alias /api/auth/signup)
@@ -13,7 +14,16 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || proc
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { email, password, fullName, displayName, userType = 'family', country, plan = 'trial-7', referralCode } = body;
+    const {
+      email,
+      password,
+      fullName,
+      displayName,
+      userType = 'family',
+      country,
+      plan = 'trial-7',
+      referralCode,
+    } = body;
 
     const name = fullName || displayName || email?.split('@')[0] || 'Usuario';
 
@@ -44,7 +54,7 @@ export async function POST(request: Request) {
     // 1. Si tenemos Supabase con service role, creamos usuario con confirmación automática
     if (supabaseUrl && supabaseServiceKey) {
       const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
-        auth: { autoRefreshToken: false, persistSession: false }
+        auth: { autoRefreshToken: false, persistSession: false },
       });
 
       // Resolver referente si se proporcionó código
@@ -54,12 +64,16 @@ export async function POST(request: Request) {
 
       if (cleanRefCode) {
         try {
-          const { data: usersData } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+          const { data: usersData } = await supabaseAdmin.auth.admin.listUsers({
+            page: 1,
+            perPage: 1000,
+          });
           referrerUser = usersData?.users?.find(
             (u) =>
               u.id.toLowerCase().startsWith(cleanRefCode) ||
               u.id.replace(/-/g, '').toLowerCase().startsWith(cleanRefCode) ||
-              (u.user_metadata?.referral_code && u.user_metadata.referral_code.toLowerCase() === cleanRefCode)
+              (u.user_metadata?.referral_code &&
+                u.user_metadata.referral_code.toLowerCase() === cleanRefCode)
           );
 
           if (referrerUser) {
@@ -89,9 +103,15 @@ export async function POST(request: Request) {
       });
 
       if (adminError) {
-        if (adminError.message?.toLowerCase().includes('already') || adminError.message?.toLowerCase().includes('exists')) {
+        if (
+          adminError.message?.toLowerCase().includes('already') ||
+          adminError.message?.toLowerCase().includes('exists')
+        ) {
           return NextResponse.json(
-            { success: false, message: 'Este correo electrónico ya está registrado. Por favor inicia sesión.' },
+            {
+              success: false,
+              message: 'Este correo electrónico ya está registrado. Por favor inicia sesión.',
+            },
             { status: 409 }
           );
         }
@@ -143,8 +163,13 @@ export async function POST(request: Request) {
             .maybeSingle();
 
           if (refSub?.trial_end_date) {
-            const extendedDate = new Date(new Date(refSub.trial_end_date).getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
-            await supabaseAdmin.from('subscriptions').update({ trial_end_date: extendedDate }).eq('id', refSub.id);
+            const extendedDate = new Date(
+              new Date(refSub.trial_end_date).getTime() + 30 * 24 * 60 * 60 * 1000
+            ).toISOString();
+            await supabaseAdmin
+              .from('subscriptions')
+              .update({ trial_end_date: extendedDate })
+              .eq('id', refSub.id);
           }
         } catch (rewardErr) {
           console.error('[Register] Error awarding win-win referral rewards:', rewardErr);
@@ -154,7 +179,9 @@ export async function POST(request: Request) {
       // Crear registro en tabla subscriptions para el nuevo usuario
       try {
         const now = new Date();
-        const trialEndDate = new Date(now.getTime() + bonusDays * 24 * 60 * 60 * 1000).toISOString();
+        const trialEndDate = new Date(
+          now.getTime() + bonusDays * 24 * 60 * 60 * 1000
+        ).toISOString();
         await supabaseAdmin.from('subscriptions').insert({
           user_id: newUserId,
           plan_type: effectivePlan,
@@ -176,20 +203,25 @@ export async function POST(request: Request) {
           password: password.trim(),
         });
 
-        const registerResponse = NextResponse.json({
-          success: true,
-          message: 'Cuenta creada exitosamente',
-          userId: adminData.user.id,
-          email: cleanEmail,
-          displayName: name,
-          userType,
-          plan: effectivePlan,
-          bonusDays,
-          token: sessionData?.session?.access_token || null,
-          refreshToken: sessionData?.session?.refresh_token || null,
-          expiresAt: sessionData?.session?.expires_at ? new Date(sessionData.session.expires_at * 1000).toISOString() : null,
-          user: adminData.user,
-        }, { status: 201 });
+        const registerResponse = NextResponse.json(
+          {
+            success: true,
+            message: 'Cuenta creada exitosamente',
+            userId: adminData.user.id,
+            email: cleanEmail,
+            displayName: name,
+            userType,
+            plan: effectivePlan,
+            bonusDays,
+            token: sessionData?.session?.access_token || null,
+            refreshToken: sessionData?.session?.refresh_token || null,
+            expiresAt: sessionData?.session?.expires_at
+              ? new Date(sessionData.session.expires_at * 1000).toISOString()
+              : null,
+            user: adminData.user,
+          },
+          { status: 201 }
+        );
 
         // Fijar cookie HTTP para acceso inmediato al dashboard post-registro
         if (sessionData?.session?.access_token) {
@@ -205,17 +237,20 @@ export async function POST(request: Request) {
         return registerResponse;
       }
 
-      return NextResponse.json({
-        success: true,
-        message: 'Cuenta creada exitosamente',
-        userId: adminData.user.id,
-        email: cleanEmail,
-        displayName: name,
-        userType,
-        plan: effectivePlan,
-        bonusDays,
-        user: adminData.user,
-      }, { status: 201 });
+      return NextResponse.json(
+        {
+          success: true,
+          message: 'Cuenta creada exitosamente',
+          userId: adminData.user.id,
+          email: cleanEmail,
+          displayName: name,
+          userType,
+          plan: effectivePlan,
+          bonusDays,
+          user: adminData.user,
+        },
+        { status: 201 }
+      );
     }
 
     // 2. Si solo tenemos client anon key
@@ -236,23 +271,23 @@ export async function POST(request: Request) {
       });
 
       if (error) {
-        return NextResponse.json(
-          { success: false, message: error.message },
-          { status: 400 }
-        );
+        return NextResponse.json({ success: false, message: error.message }, { status: 400 });
       }
 
-      const anonRegisterResponse = NextResponse.json({
-        success: true,
-        message: 'Cuenta creada exitosamente',
-        userId: data.user?.id,
-        email: cleanEmail,
-        displayName: name,
-        userType,
-        token: data.session?.access_token || null,
-        refreshToken: data.session?.refresh_token || null,
-        user: data.user,
-      }, { status: 201 });
+      const anonRegisterResponse = NextResponse.json(
+        {
+          success: true,
+          message: 'Cuenta creada exitosamente',
+          userId: data.user?.id,
+          email: cleanEmail,
+          displayName: name,
+          userType,
+          token: data.session?.access_token || null,
+          refreshToken: data.session?.refresh_token || null,
+          user: data.user,
+        },
+        { status: 201 }
+      );
 
       // Fijar cookie HTTP para acceso inmediato al dashboard post-registro
       if (data.session?.access_token) {
@@ -272,11 +307,13 @@ export async function POST(request: Request) {
       { success: false, message: 'El servicio de autenticación no está configurado' },
       { status: 503 }
     );
-
   } catch (err: any) {
     console.error('[Register Route] Error:', err);
     return NextResponse.json(
-      { success: false, message: err?.message || 'Error interno del servidor al procesar el registro' },
+      {
+        success: false,
+        message: err?.message || 'Error interno del servidor al procesar el registro',
+      },
       { status: 500 }
     );
   }

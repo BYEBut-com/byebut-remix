@@ -78,9 +78,7 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
         <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-4">
           {/* Status Filter */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Estado
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Estado</label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
@@ -98,9 +96,7 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
           {/* Date Range Filter */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Desde
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Desde</label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
                 <input
@@ -113,9 +109,7 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Hasta
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Hasta</label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
                 <input
@@ -147,10 +141,7 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
           {query && (
             <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">
               📝 {query}
-              <button
-                onClick={() => setQuery('')}
-                className="ml-1 hover:text-blue-900 font-bold"
-              >
+              <button onClick={() => setQuery('')} className="ml-1 hover:text-blue-900 font-bold">
                 ×
               </button>
             </span>
@@ -158,10 +149,7 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
           {status && (
             <span className="inline-flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm">
               {status}
-              <button
-                onClick={() => setStatus('')}
-                className="ml-1 hover:text-green-900 font-bold"
-              >
+              <button onClick={() => setStatus('')} className="ml-1 hover:text-green-900 font-bold">
                 ×
               </button>
             </span>

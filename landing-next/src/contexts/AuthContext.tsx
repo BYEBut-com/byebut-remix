@@ -1,9 +1,9 @@
 /**
  * Auth Context Provider
- * 
+ *
  * Manages authentication state across the application.
  * Provides auth hooks for components to use.
- * 
+ *
  * Task: 1.8 Implement Supabase Auth integration
  * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.2 API Authentication
  */
@@ -224,11 +224,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
 /**
  * Hook to use auth context
- * 
+ *
  * Must be used inside AuthProvider
- * 
+ *
  * @throws Error if used outside AuthProvider
- * 
+ *
  * @example
  * const { user, isAuthenticated, signIn } = useAuth();
  */

@@ -1,11 +1,15 @@
 interface DashboardMockupProps {
   glow?: boolean;
-  variant?: "main" | "alt";
+  variant?: 'main' | 'alt';
   className?: string;
 }
 
-export function DashboardMockup({ glow = false, variant = "main", className = "" }: DashboardMockupProps) {
-  const glowClass = glow ? "animate-screen-glow" : "";
+export function DashboardMockup({
+  glow = false,
+  variant = 'main',
+  className = '',
+}: DashboardMockupProps) {
+  const glowClass = glow ? 'animate-screen-glow' : '';
 
   return (
     <div className={`${glowClass} ${className}`}>
@@ -47,8 +51,17 @@ export function DashboardMockup({ glow = false, variant = "main", className = ""
         </defs>
 
         {/* Monitor Body */}
-        <rect x="20" y="10" width="440" height="270" rx="12" fill={`url(#monitorGrad-${variant})`} stroke="#334155" strokeWidth="2" />
-        
+        <rect
+          x="20"
+          y="10"
+          width="440"
+          height="270"
+          rx="12"
+          fill={`url(#monitorGrad-${variant})`}
+          stroke="#334155"
+          strokeWidth="2"
+        />
+
         {/* Screen */}
         <rect x="32" y="22" width="416" height="246" rx="6" fill={`url(#screenGrad-${variant})`} />
 
@@ -57,7 +70,16 @@ export function DashboardMockup({ glow = false, variant = "main", className = ""
         <circle cx="52" cy="38" r="5" fill="#EF4444" opacity="0.8" />
         <circle cx="68" cy="38" r="5" fill="#F59E0B" opacity="0.8" />
         <circle cx="84" cy="38" r="5" fill="#10B981" opacity="0.8" />
-        <text x="240" y="42" textAnchor="middle" fill="#64748B" fontSize="10" fontFamily="Inter, sans-serif">ByeBut Dashboard</text>
+        <text
+          x="240"
+          y="42"
+          textAnchor="middle"
+          fill="#64748B"
+          fontSize="10"
+          fontFamily="Inter, sans-serif"
+        >
+          ByeBut Dashboard
+        </text>
 
         {/* Sidebar */}
         <rect x="32" y="54" width="80" height="214" fill="#0a1018" />
@@ -70,25 +92,96 @@ export function DashboardMockup({ glow = false, variant = "main", className = ""
         <rect x="42" y="168" width="60" height="6" rx="3" fill="#1E293B" opacity="0.5" />
         <rect x="42" y="182" width="48" height="6" rx="3" fill="#1E293B" opacity="0.5" />
 
-        {variant === "main" ? (
+        {variant === 'main' ? (
           <>
             {/* Main Content Area - Stats Cards */}
-            <rect x="124" y="64" width="96" height="52" rx="8" fill="#111827" stroke="#1E293B" strokeWidth="1" />
-            <text x="134" y="82" fill="#64748B" fontSize="8" fontFamily="Inter, sans-serif">Tiempo de pantalla</text>
-            <text x="134" y="102" fill="#3B82F6" fontSize="18" fontWeight="bold" fontFamily="Inter, sans-serif">3h 24m</text>
+            <rect
+              x="124"
+              y="64"
+              width="96"
+              height="52"
+              rx="8"
+              fill="#111827"
+              stroke="#1E293B"
+              strokeWidth="1"
+            />
+            <text x="134" y="82" fill="#64748B" fontSize="8" fontFamily="Inter, sans-serif">
+              Tiempo de pantalla
+            </text>
+            <text
+              x="134"
+              y="102"
+              fill="#3B82F6"
+              fontSize="18"
+              fontWeight="bold"
+              fontFamily="Inter, sans-serif"
+            >
+              3h 24m
+            </text>
 
-            <rect x="230" y="64" width="96" height="52" rx="8" fill="#111827" stroke="#1E293B" strokeWidth="1" />
-            <text x="240" y="82" fill="#64748B" fontSize="8" fontFamily="Inter, sans-serif">Score Bienestar</text>
-            <text x="240" y="102" fill="#10B981" fontSize="18" fontWeight="bold" fontFamily="Inter, sans-serif">87/100</text>
+            <rect
+              x="230"
+              y="64"
+              width="96"
+              height="52"
+              rx="8"
+              fill="#111827"
+              stroke="#1E293B"
+              strokeWidth="1"
+            />
+            <text x="240" y="82" fill="#64748B" fontSize="8" fontFamily="Inter, sans-serif">
+              Score Bienestar
+            </text>
+            <text
+              x="240"
+              y="102"
+              fill="#10B981"
+              fontSize="18"
+              fontWeight="bold"
+              fontFamily="Inter, sans-serif"
+            >
+              87/100
+            </text>
 
-            <rect x="336" y="64" width="100" height="52" rx="8" fill="#111827" stroke="#1E293B" strokeWidth="1" />
-            <text x="346" y="82" fill="#64748B" fontSize="8" fontFamily="Inter, sans-serif">CO₂ Ahorrado</text>
-            <text x="346" y="102" fill="#F59E0B" fontSize="18" fontWeight="bold" fontFamily="Inter, sans-serif">1.2 kg</text>
+            <rect
+              x="336"
+              y="64"
+              width="100"
+              height="52"
+              rx="8"
+              fill="#111827"
+              stroke="#1E293B"
+              strokeWidth="1"
+            />
+            <text x="346" y="82" fill="#64748B" fontSize="8" fontFamily="Inter, sans-serif">
+              CO₂ Ahorrado
+            </text>
+            <text
+              x="346"
+              y="102"
+              fill="#F59E0B"
+              fontSize="18"
+              fontWeight="bold"
+              fontFamily="Inter, sans-serif"
+            >
+              1.2 kg
+            </text>
 
             {/* Bar Chart */}
-            <rect x="124" y="126" width="206" height="130" rx="8" fill="#111827" stroke="#1E293B" strokeWidth="1" />
-            <text x="134" y="144" fill="#94A3B8" fontSize="9" fontFamily="Inter, sans-serif">Actividad semanal</text>
-            
+            <rect
+              x="124"
+              y="126"
+              width="206"
+              height="130"
+              rx="8"
+              fill="#111827"
+              stroke="#1E293B"
+              strokeWidth="1"
+            />
+            <text x="134" y="144" fill="#94A3B8" fontSize="9" fontFamily="Inter, sans-serif">
+              Actividad semanal
+            </text>
+
             {/* Bar chart bars */}
             <rect x="144" y="200" width="18" height="40" rx="4" fill={`url(#bar1-${variant})`} />
             <rect x="168" y="180" width="18" height="60" rx="4" fill={`url(#bar2-${variant})`} />
@@ -97,43 +190,156 @@ export function DashboardMockup({ glow = false, variant = "main", className = ""
             <rect x="240" y="195" width="18" height="45" rx="4" fill={`url(#bar1-${variant})`} />
             <rect x="264" y="210" width="18" height="30" rx="4" fill={`url(#bar2-${variant})`} />
             <rect x="288" y="185" width="18" height="55" rx="4" fill={`url(#bar3-${variant})`} />
-            
+
             {/* X-axis labels */}
-            <text x="153" y="250" textAnchor="middle" fill="#475569" fontSize="7" fontFamily="Inter, sans-serif">Lun</text>
-            <text x="177" y="250" textAnchor="middle" fill="#475569" fontSize="7" fontFamily="Inter, sans-serif">Mar</text>
-            <text x="201" y="250" textAnchor="middle" fill="#475569" fontSize="7" fontFamily="Inter, sans-serif">Mié</text>
-            <text x="225" y="250" textAnchor="middle" fill="#475569" fontSize="7" fontFamily="Inter, sans-serif">Jue</text>
-            <text x="249" y="250" textAnchor="middle" fill="#475569" fontSize="7" fontFamily="Inter, sans-serif">Vie</text>
-            <text x="273" y="250" textAnchor="middle" fill="#475569" fontSize="7" fontFamily="Inter, sans-serif">Sáb</text>
-            <text x="297" y="250" textAnchor="middle" fill="#475569" fontSize="7" fontFamily="Inter, sans-serif">Dom</text>
+            <text
+              x="153"
+              y="250"
+              textAnchor="middle"
+              fill="#475569"
+              fontSize="7"
+              fontFamily="Inter, sans-serif"
+            >
+              Lun
+            </text>
+            <text
+              x="177"
+              y="250"
+              textAnchor="middle"
+              fill="#475569"
+              fontSize="7"
+              fontFamily="Inter, sans-serif"
+            >
+              Mar
+            </text>
+            <text
+              x="201"
+              y="250"
+              textAnchor="middle"
+              fill="#475569"
+              fontSize="7"
+              fontFamily="Inter, sans-serif"
+            >
+              Mié
+            </text>
+            <text
+              x="225"
+              y="250"
+              textAnchor="middle"
+              fill="#475569"
+              fontSize="7"
+              fontFamily="Inter, sans-serif"
+            >
+              Jue
+            </text>
+            <text
+              x="249"
+              y="250"
+              textAnchor="middle"
+              fill="#475569"
+              fontSize="7"
+              fontFamily="Inter, sans-serif"
+            >
+              Vie
+            </text>
+            <text
+              x="273"
+              y="250"
+              textAnchor="middle"
+              fill="#475569"
+              fontSize="7"
+              fontFamily="Inter, sans-serif"
+            >
+              Sáb
+            </text>
+            <text
+              x="297"
+              y="250"
+              textAnchor="middle"
+              fill="#475569"
+              fontSize="7"
+              fontFamily="Inter, sans-serif"
+            >
+              Dom
+            </text>
 
             {/* Right side - Device list */}
-            <rect x="340" y="126" width="96" height="130" rx="8" fill="#111827" stroke="#1E293B" strokeWidth="1" />
-            <text x="350" y="144" fill="#94A3B8" fontSize="9" fontFamily="Inter, sans-serif">Dispositivos</text>
-            
+            <rect
+              x="340"
+              y="126"
+              width="96"
+              height="130"
+              rx="8"
+              fill="#111827"
+              stroke="#1E293B"
+              strokeWidth="1"
+            />
+            <text x="350" y="144" fill="#94A3B8" fontSize="9" fontFamily="Inter, sans-serif">
+              Dispositivos
+            </text>
+
             <circle cx="358" cy="164" r="4" fill="#10B981" />
-            <text x="368" y="167" fill="#CBD5E1" fontSize="8" fontFamily="Inter, sans-serif">Tablet Ana</text>
+            <text x="368" y="167" fill="#CBD5E1" fontSize="8" fontFamily="Inter, sans-serif">
+              Tablet Ana
+            </text>
 
             <circle cx="358" cy="184" r="4" fill="#10B981" />
-            <text x="368" y="187" fill="#CBD5E1" fontSize="8" fontFamily="Inter, sans-serif">Celular Tomás</text>
+            <text x="368" y="187" fill="#CBD5E1" fontSize="8" fontFamily="Inter, sans-serif">
+              Celular Tomás
+            </text>
 
             <circle cx="358" cy="204" r="4" fill="#F59E0B" />
-            <text x="368" y="207" fill="#CBD5E1" fontSize="8" fontFamily="Inter, sans-serif">PC Estudio</text>
+            <text x="368" y="207" fill="#CBD5E1" fontSize="8" fontFamily="Inter, sans-serif">
+              PC Estudio
+            </text>
 
             <circle cx="358" cy="224" r="4" fill="#64748B" />
-            <text x="368" y="227" fill="#64748B" fontSize="8" fontFamily="Inter, sans-serif">iPad (offline)</text>
+            <text x="368" y="227" fill="#64748B" fontSize="8" fontFamily="Inter, sans-serif">
+              iPad (offline)
+            </text>
           </>
         ) : (
           <>
             {/* Alt variant - different dashboard view */}
-            <rect x="124" y="64" width="312" height="52" rx="8" fill="#111827" stroke="#1E293B" strokeWidth="1" />
-            <text x="134" y="82" fill="#64748B" fontSize="8" fontFamily="Inter, sans-serif">Resumen familiar — Última semana</text>
-            <text x="134" y="102" fill="#E2E8F0" fontSize="14" fontWeight="bold" fontFamily="Inter, sans-serif">Todo en orden 🌟 Score promedio: 91</text>
+            <rect
+              x="124"
+              y="64"
+              width="312"
+              height="52"
+              rx="8"
+              fill="#111827"
+              stroke="#1E293B"
+              strokeWidth="1"
+            />
+            <text x="134" y="82" fill="#64748B" fontSize="8" fontFamily="Inter, sans-serif">
+              Resumen familiar — Última semana
+            </text>
+            <text
+              x="134"
+              y="102"
+              fill="#E2E8F0"
+              fontSize="14"
+              fontWeight="bold"
+              fontFamily="Inter, sans-serif"
+            >
+              Todo en orden 🌟 Score promedio: 91
+            </text>
 
             {/* Line chart area */}
-            <rect x="124" y="126" width="312" height="130" rx="8" fill="#111827" stroke="#1E293B" strokeWidth="1" />
-            <text x="134" y="144" fill="#94A3B8" fontSize="9" fontFamily="Inter, sans-serif">Tendencia de bienestar</text>
-            
+            <rect
+              x="124"
+              y="126"
+              width="312"
+              height="130"
+              rx="8"
+              fill="#111827"
+              stroke="#1E293B"
+              strokeWidth="1"
+            />
+            <text x="134" y="144" fill="#94A3B8" fontSize="9" fontFamily="Inter, sans-serif">
+              Tendencia de bienestar
+            </text>
+
             {/* Line chart */}
             <polyline
               points="144,220 180,200 216,210 252,185 288,175 324,180 360,160 396,155"
@@ -165,7 +371,15 @@ export function DashboardMockup({ glow = false, variant = "main", className = ""
         <rect x="190" y="308" width="100" height="6" rx="3" fill="#334155" />
 
         {/* Subtle reflection on screen */}
-        <rect x="32" y="22" width="416" height="246" rx="6" fill="url(#screenReflection)" opacity="0.03" />
+        <rect
+          x="32"
+          y="22"
+          width="416"
+          height="246"
+          rx="6"
+          fill="url(#screenReflection)"
+          opacity="0.03"
+        />
         <defs>
           <linearGradient id="screenReflection" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="white" />

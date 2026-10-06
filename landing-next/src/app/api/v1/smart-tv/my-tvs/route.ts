@@ -49,9 +49,11 @@ export async function GET(request: Request) {
       ],
       stub: true,
     });
-
   } catch (error) {
     console.error('[My TVs]', error);
-    return NextResponse.json({ success: false, error: 'Error obteniendo Smart TVs' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error obteniendo Smart TVs' },
+      { status: 500 }
+    );
   }
 }

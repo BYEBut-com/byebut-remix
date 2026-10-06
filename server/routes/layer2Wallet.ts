@@ -1,6 +1,6 @@
 /**
  * ByeBut Backend - Layer 2 Wallet Routes
- * 
+ *
  * Endpoints de gestión de billeteras Layer 2 ($BYE token):
  *  - POST /api/v1/layer2/wallet/create          → crear nueva billetera
  *  - GET  /api/v1/layer2/wallet/{address}       → obtener balance
@@ -8,7 +8,7 @@
  *  - POST /api/v1/layer2/stake                  → staking
  *  - GET  /api/v1/layer2/merkle/root            → obtener Merkle root
  *  - POST /api/v1/layer2/bridge/{user_id}       → bridge a off-chain
- * 
+ *
  * Spec: Phase 3 - Token $BYE and Staking (Layer 2 implementation)
  */
 
@@ -54,7 +54,10 @@ const CreateWalletResponseSchema = z.object({
  * Solicitud de transferencia
  */
 const TransferRequestSchema = z.object({
-  to_address: z.string().length(64).regex(/^[0-9a-f]{64}$/),
+  to_address: z
+    .string()
+    .length(64)
+    .regex(/^[0-9a-f]{64}$/),
   amount: z.number().positive(),
 });
 
@@ -105,7 +108,7 @@ router.use(extractJWT(), authenticateUser());
 
 /**
  * Crea una nueva billetera Layer 2 para el usuario autenticado.
- * 
+ *
  * Respuesta (200):
  * {
  *   "address": "0x123...",
@@ -113,7 +116,7 @@ router.use(extractJWT(), authenticateUser());
  *   "balance": 0,
  *   "created_at": "2026-09-19T12:00:00Z"
  * }
- * 
+ *
  * Errores:
  * - 401: Sin JWT válido
  * - 500: Error en Layer 2 o Postgres
@@ -149,7 +152,7 @@ router.post(
 
 /**
  * Obtiene el balance de una billetera Layer 2.
- * 
+ *
  * Respuesta (200):
  * {
  *   "address": "0x123...",
@@ -157,7 +160,7 @@ router.post(
  *   "staked": 500.00,
  *   "available": 500.50
  * }
- * 
+ *
  * Errores:
  * - 401: Sin JWT válido
  * - 404: Billetera no encontrada
@@ -181,7 +184,11 @@ router.get(
     // Get balance from Layer 2
     const balance = await getLayer2Balance(address);
 
-    logger.info('[Layer2WalletRouter] Balance retrieved', { userId, address, balance: balance.balance });
+    logger.info('[Layer2WalletRouter] Balance retrieved', {
+      userId,
+      address,
+      balance: balance.balance,
+    });
 
     res.status(200).json(balance);
   })
@@ -193,13 +200,13 @@ router.get(
 
 /**
  * Ejecuta una transferencia de tokens $BYE entre billeteras.
- * 
+ *
  * Body requerido:
  * {
  *   "to_address": "0x456...",
  *   "amount": 100.50
  * }
- * 
+ *
  * Respuesta (200):
  * {
  *   "tx_id": "uuid",
@@ -208,7 +215,7 @@ router.get(
  *   "amount": 100.50,
  *   "timestamp": "2026-09-19T12:00:00Z"
  * }
- * 
+ *
  * Errores:
  * - 400: Monto inválido o balance insuficiente
  * - 401: Sin JWT válido
@@ -244,15 +251,14 @@ router.post(
       .single();
 
     if (walletError || !wallet) {
-      throw new BadRequestError('User wallet not found. Create a wallet first.', 'WALLET_NOT_FOUND');
+      throw new BadRequestError(
+        'User wallet not found. Create a wallet first.',
+        'WALLET_NOT_FOUND'
+      );
     }
 
     // Execute transfer in Layer 2
-    const result = await executeLayer2Transfer(
-      wallet.wallet_address,
-      body.to_address,
-      body.amount
-    );
+    const result = await executeLayer2Transfer(wallet.wallet_address, body.to_address, body.amount);
 
     const response: z.infer<typeof TransferResponseSchema> = {
       tx_id: result.tx_id,
@@ -279,19 +285,19 @@ router.post(
 
 /**
  * Ejecuta una operación de staking de tokens $BYE.
- * 
+ *
  * Body requerido:
  * {
  *   "amount": 100.50
  * }
- * 
+ *
  * Respuesta (200):
  * {
  *   "position_id": "uuid",
  *   "staked_amount": 100.50,
  *   "timestamp": "2026-09-19T12:00:00Z"
  * }
- * 
+ *
  * Errores:
  * - 400: Monto inválido o balance insuficiente
  * - 401: Sin JWT válido
@@ -327,7 +333,10 @@ router.post(
       .single();
 
     if (walletError || !wallet) {
-      throw new BadRequestError('User wallet not found. Create a wallet first.', 'WALLET_NOT_FOUND');
+      throw new BadRequestError(
+        'User wallet not found. Create a wallet first.',
+        'WALLET_NOT_FOUND'
+      );
     }
 
     // Execute staking in Layer 2
@@ -356,13 +365,13 @@ router.post(
 /**
  * Obtiene el Merkle root actual del Layer 2.
  * Útil para verificación de estado.
- * 
+ *
  * Respuesta (200):
  * {
  *   "root_hash": "0xabc...",
  *   "timestamp": "2026-09-19T12:00:00Z"
  * }
- * 
+ *
  * Errores:
  * - 500: Error en Layer 2
  */
@@ -391,14 +400,14 @@ router.get(
 /**
  * Ejecuta un bridge del estado Layer 2 a off-chain Postgres.
  * Genera un recibo criptográfico verificable.
- * 
+ *
  * Respuesta (200):
  * {
  *   "receipt": "BRIDGE_RECEIPT_...",
  *   "user_id": "uuid",
  *   "timestamp": "2026-09-19T12:00:00Z"
  * }
- * 
+ *
  * Errores:
  * - 401: Sin JWT válido
  * - 500: Error en Layer 2 o Postgres

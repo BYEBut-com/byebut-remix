@@ -2,7 +2,15 @@
 
 // ─── Web Speech API type declarations (not in all TS lib.dom versions) ────────
 declare global {
-  type SpeechRecognitionErrorCode = 'aborted' | 'audio-capture' | 'language-not-supported' | 'network' | 'no-speech' | 'phrases-not-supported' | 'service-not-allowed' | 'permission-denied';
+  type SpeechRecognitionErrorCode =
+    | 'aborted'
+    | 'audio-capture'
+    | 'language-not-supported'
+    | 'network'
+    | 'no-speech'
+    | 'phrases-not-supported'
+    | 'service-not-allowed'
+    | 'permission-denied';
 
   interface SpeechRecognitionAlternative {
     readonly transcript: string;
@@ -125,7 +133,13 @@ interface AgentChatRequest {
   action_id?: string; // Para chips: action_id explícito
 }
 
-type VoiceState = 'idle' | 'requesting_permission' | 'listening' | 'processing' | 'error_permission' | 'error_network';
+type VoiceState =
+  | 'idle'
+  | 'requesting_permission'
+  | 'listening'
+  | 'processing'
+  | 'error_permission'
+  | 'error_network';
 type WorkingState = 'idle' | 'thinking' | 'reading' | 'writing' | 'executing' | 'analyzing';
 
 type SpeechRecognitionCtor = SpeechRecognitionConstructor;
@@ -138,20 +152,98 @@ const AGENT_APPLY_FIX_URL = process.env.NEXT_PUBLIC_AGENT_APPLY_FIX_URL ?? '/api
 const AGENT_HEALTH_URL = process.env.NEXT_PUBLIC_AGENT_HEALTH_URL ?? '/health';
 const AGENT_SHELL_URL = process.env.NEXT_PUBLIC_AGENT_SHELL_URL ?? '/api/agent/shell/execute';
 const AGENT_FILE_READ_URL = process.env.NEXT_PUBLIC_AGENT_FILE_READ_URL ?? '/api/agent/file/read';
-const AGENT_FILE_WRITE_URL = process.env.NEXT_PUBLIC_AGENT_FILE_WRITE_URL ?? '/api/agent/file/write';
+const AGENT_FILE_WRITE_URL =
+  process.env.NEXT_PUBLIC_AGENT_FILE_WRITE_URL ?? '/api/agent/file/write';
 
 const QUICK_PROMPTS = [
-  { label: '🛡️ Estado Centinela & Kill-Switch', text: 'Verificar estado del Security Sentry y del Kill-Switch de persistencia', mode: 'operator', gate: 'fact', actionId: 'view_security_sentry', category: 'Seguridad' },
-  { label: '🔍 Inspeccionar TODO el repo', text: 'Chequear todo el código del repo ByeBut Remix', mode: 'code', gate: 'code', actionId: 'run_code_inspection', category: 'Código' },
-  { label: '💻 Listar archivos', text: 'dir', mode: 'code', gate: 'action', actionId: 'execute_shell_command', category: 'Sistema' },
-  { label: '📄 Leer archivo', text: 'C:\\Users\\byebu\\Desktop\\ByeBut Remix\\landing-next\\src\\app\\page.tsx', mode: 'code', gate: 'action', actionId: 'read_file', category: 'Archivos' },
-  { label: '✏️ Escribir archivo', text: 'Modificar o crear un archivo', mode: 'code', gate: 'action', actionId: 'write_file', category: 'Archivos' },
-  { label: '🌱 CO2 esta semana', text: '¿Cuánto CO2 ahorramos y cuál es la huella de carbono esta semana?', mode: 'operator', gate: 'fact', actionId: 'view_co2_metrics', category: 'Métricas' },
-  { label: '🛡️ Toque de queda', text: 'Configurar toque de queda nocturno para los dispositivos de los menores', mode: 'operator', gate: 'action', actionId: 'apply_curfew_policy', category: 'Control' },
-  { label: '🔒 Seguridad digital', text: '¿Hay alguna alerta de ciberacoso o riesgo de seguridad en los dispositivos?', mode: 'operator', gate: 'fact', actionId: 'run_local_safety_audit', category: 'Seguridad' },
-  { label: '📱 Estado dispositivos', text: '¿Cuál es el estado de los dispositivos sincronizados?', mode: 'operator', gate: 'fact', actionId: 'sync_devices_unified', category: 'Dispositivos' },
-  { label: '💎 Tokens & margen', text: '¿Cuántos tokens ahorramos y cuál es el margen de monetización del motor Rust?', mode: 'operator', gate: 'fact', actionId: 'view_token_ledger', category: 'Métricas' },
-  { label: '⚡ Rachas & XP', text: '¿Cuál es la racha familiar y cuántos puntos XP acumulamos hoy?', mode: 'operator', gate: 'fact', actionId: 'view_habit_leaderboard', category: 'Gamificación' },
+  {
+    label: '🛡️ Estado Centinela & Kill-Switch',
+    text: 'Verificar estado del Security Sentry y del Kill-Switch de persistencia',
+    mode: 'operator',
+    gate: 'fact',
+    actionId: 'view_security_sentry',
+    category: 'Seguridad',
+  },
+  {
+    label: '🔍 Inspeccionar TODO el repo',
+    text: 'Chequear todo el código del repo ByeBut Remix',
+    mode: 'code',
+    gate: 'code',
+    actionId: 'run_code_inspection',
+    category: 'Código',
+  },
+  {
+    label: '💻 Listar archivos',
+    text: 'dir',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'execute_shell_command',
+    category: 'Sistema',
+  },
+  {
+    label: '📄 Leer archivo',
+    text: 'C:\\Users\\byebu\\Desktop\\ByeBut Remix\\landing-next\\src\\app\\page.tsx',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'read_file',
+    category: 'Archivos',
+  },
+  {
+    label: '✏️ Escribir archivo',
+    text: 'Modificar o crear un archivo',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'write_file',
+    category: 'Archivos',
+  },
+  {
+    label: '🌱 CO2 esta semana',
+    text: '¿Cuánto CO2 ahorramos y cuál es la huella de carbono esta semana?',
+    mode: 'operator',
+    gate: 'fact',
+    actionId: 'view_co2_metrics',
+    category: 'Métricas',
+  },
+  {
+    label: '🛡️ Toque de queda',
+    text: 'Configurar toque de queda nocturno para los dispositivos de los menores',
+    mode: 'operator',
+    gate: 'action',
+    actionId: 'apply_curfew_policy',
+    category: 'Control',
+  },
+  {
+    label: '🔒 Seguridad digital',
+    text: '¿Hay alguna alerta de ciberacoso o riesgo de seguridad en los dispositivos?',
+    mode: 'operator',
+    gate: 'fact',
+    actionId: 'run_local_safety_audit',
+    category: 'Seguridad',
+  },
+  {
+    label: '📱 Estado dispositivos',
+    text: '¿Cuál es el estado de los dispositivos sincronizados?',
+    mode: 'operator',
+    gate: 'fact',
+    actionId: 'sync_devices_unified',
+    category: 'Dispositivos',
+  },
+  {
+    label: '💎 Tokens & margen',
+    text: '¿Cuántos tokens ahorramos y cuál es el margen de monetización del motor Rust?',
+    mode: 'operator',
+    gate: 'fact',
+    actionId: 'view_token_ledger',
+    category: 'Métricas',
+  },
+  {
+    label: '⚡ Rachas & XP',
+    text: '¿Cuál es la racha familiar y cuántos puntos XP acumulamos hoy?',
+    mode: 'operator',
+    gate: 'fact',
+    actionId: 'view_habit_leaderboard',
+    category: 'Gamificación',
+  },
 ];
 
 const STORAGE_KEY = 'byebut-agent-history';
@@ -160,7 +252,11 @@ const STORAGE_KEY = 'byebut-agent-history';
 function renderInlineMarkdown(text: string) {
   return text.split(/(\*\*.+?\*\*)/g).map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) {
-      return <strong key={index} className="text-white">{part.slice(2, -2)}</strong>;
+      return (
+        <strong key={index} className="text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
     }
     return <span key={index}>{part}</span>;
   });
@@ -172,16 +268,36 @@ function SimpleMarkdown({ text }: { text: string }) {
     <div className="space-y-1">
       {lines.map((line, i) => {
         if (line.startsWith('# '))
-          return <h1 key={i} className="text-lg font-bold text-white">{line.slice(2)}</h1>;
+          return (
+            <h1 key={i} className="text-lg font-bold text-white">
+              {line.slice(2)}
+            </h1>
+          );
         if (line.startsWith('## '))
-          return <h2 key={i} className="text-base font-semibold text-emerald-400">{line.slice(3)}</h2>;
+          return (
+            <h2 key={i} className="text-base font-semibold text-emerald-400">
+              {line.slice(3)}
+            </h2>
+          );
         if (line.startsWith('### '))
-          return <h3 key={i} className="text-sm font-semibold text-emerald-300">{line.slice(4)}</h3>;
+          return (
+            <h3 key={i} className="text-sm font-semibold text-emerald-300">
+              {line.slice(4)}
+            </h3>
+          );
         if (line.startsWith('- ') || line.startsWith('* ')) {
-          return <li key={i} className="ml-4 text-slate-300 text-sm list-disc">{renderInlineMarkdown(line.slice(2))}</li>;
+          return (
+            <li key={i} className="ml-4 text-slate-300 text-sm list-disc">
+              {renderInlineMarkdown(line.slice(2))}
+            </li>
+          );
         }
         if (line.trim() === '') return <br key={i} />;
-        return <p key={i} className="text-slate-300 text-sm">{renderInlineMarkdown(line)}</p>;
+        return (
+          <p key={i} className="text-slate-300 text-sm">
+            {renderInlineMarkdown(line)}
+          </p>
+        );
       })}
     </div>
   );
@@ -220,8 +336,9 @@ function MessageBubble({
   const latencyMs = msg.metadata?.latency_us ? (msg.metadata.latency_us / 1000).toFixed(2) : null;
 
   // Determinar si mostrar acción sugerida
-  const shouldShowAction = msg.metadata?.action_suggested && 
-    msg.metadata.intent && 
+  const shouldShowAction =
+    msg.metadata?.action_suggested &&
+    msg.metadata.intent &&
     !['social', 'repair', 'meta'].includes(msg.metadata.intent.toLowerCase());
 
   return (
@@ -240,13 +357,13 @@ function MessageBubble({
       </div>
 
       {/* Bubble */}
-      <div className={`flex-1 max-w-[80%] ${isUser ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
+      <div
+        className={`flex-1 max-w-[80%] ${isUser ? 'items-end' : 'items-start'} flex flex-col gap-1`}
+      >
         <div
           className="rounded-2xl px-4 py-3"
           style={{
-            background: isUser
-              ? 'linear-gradient(135deg, #1A5F1A40, #10B98120)'
-              : '#161B22',
+            background: isUser ? 'linear-gradient(135deg, #1A5F1A40, #10B98120)' : '#161B22',
             border: isUser ? '1px solid #10B98130' : '1px solid #30363D',
           }}
         >
@@ -261,9 +378,7 @@ function MessageBubble({
         {!isUser && msg.metadata && (
           <div className="flex flex-col gap-1 w-full">
             {/* Token metering */}
-            {msg.metadata.token_metering && (
-              <TokenBadge metering={msg.metadata.token_metering} />
-            )}
+            {msg.metadata.token_metering && <TokenBadge metering={msg.metadata.token_metering} />}
 
             {/* Action suggestion - solo si gate NO es social|repair|meta */}
             {shouldShowAction && msg.metadata.action_suggested && (
@@ -294,7 +409,10 @@ function MessageBubble({
 
         {/* Timestamp */}
         <span className="text-[10px] text-slate-700 px-1">
-          {new Date(msg.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
+          {new Date(msg.timestamp).toLocaleTimeString('es-AR', {
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
         </span>
       </div>
     </div>
@@ -322,13 +440,13 @@ export function ByeButAgentConsole() {
   const [workingDetails, setWorkingDetails] = useState<string | null>(null);
 
   // Hook de voces mejorado
-  const { 
-    voices, 
-    isLoading: voicesLoading, 
-    selectedVoice, 
-    setSelectedVoice, 
-    resolveVoice, 
-    speak 
+  const {
+    voices,
+    isLoading: voicesLoading,
+    selectedVoice,
+    setSelectedVoice,
+    resolveVoice,
+    speak,
   } = useSpeechVoices();
 
   // Inspection state
@@ -450,10 +568,10 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
 ¿Deberíamos implementar nuestra propia solución de Speech-to-Text en Rust para no depender de servicios externos? ¿Qué herramientas Rust existen para reconocimiento de voz local (zero-egress)? ¿Nos predice qué carajo tenemos que crear nosotros para eliminar esta dependencia externa?`,
               user_tier: 'enterprise',
               mode: 'operator',
-              gate: 'code'
-            })
+              gate: 'code',
+            }),
           });
-          
+
           if (response.ok) {
             const data = await response.json();
             console.log('Respuesta del Agente Rust sobre Speech Recognition:', data);
@@ -488,7 +606,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       try {
         // setOperationLog(prev => [...prev, `[${timestamp}] Conectando: Enviando al Rust sidecar...`]);
         const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
-        
+
         const requestBody: AgentChatRequest = {
           message: trimmed,
           user_tier: userTier,
@@ -513,7 +631,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         }
 
         const response: AgentChatResponse = await res.json();
-        
+
         // setOperationLog(prev => [...prev, `[${timestamp}] Analizando: Interpretando respuesta - gate: ${response.gate}, modo: ${response.mode}`);
 
         // Convertir respuesta del nuevo contrato al formato de mensaje
@@ -525,11 +643,13 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           metadata: {
             intent: response.gate,
             latency_us: response.trace_ms * 1000, // Convertir ms a microsegundos
-            action_suggested: response.suggest ? {
-              action_id: response.suggest.action_id as string,
-              title: response.suggest.title as string,
-              parameters: response.suggest.parameters as Record<string, unknown>,
-            } : undefined,
+            action_suggested: response.suggest
+              ? {
+                  action_id: response.suggest.action_id as string,
+                  title: response.suggest.title as string,
+                  parameters: response.suggest.parameters as Record<string, unknown>,
+                }
+              : undefined,
           },
         };
 
@@ -540,7 +660,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         setTotalSaved((prev) => prev + 10); // Placeholder hasta que el backend envíe token metering
 
         // setOperationLog(prev => [...prev, `[${timestamp}] Completado: Respuesta generada en ${response.trace_ms}ms`]);
-        
+
         setMessages((prev) => [...prev, agentMsg]);
 
         // Auto-execute code inspection if suggested
@@ -557,18 +677,18 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           setIsSpeaking(true);
           const success = await speak(plain, selectedVoice, { rate: speechRate });
           setIsSpeaking(false);
-          
+
           if (!success) {
             console.warn('Speech synthesis failed, falling back to default');
           }
         }
-        
+
         setWorkingState('idle');
         setWorkingDetails(null);
       } catch (err: unknown) {
         const errorText = err instanceof Error ? err.message : 'Error desconocido';
         // setOperationLog(prev => [...prev, `[${timestamp}] Error: Fallo: ${errorText}`]);
-        
+
         setMessages((prev) => [
           ...prev,
           {
@@ -578,7 +698,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             timestamp: new Date().toISOString(),
           },
         ]);
-        
+
         setWorkingState('idle');
         setWorkingDetails(null);
       } finally {
@@ -637,11 +757,13 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           metadata: {
             intent: response.gate,
             latency_us: response.trace_ms * 1000,
-            action_suggested: response.suggest ? {
-              action_id: response.suggest.action_id as string,
-              title: response.suggest.title as string,
-              parameters: response.suggest.parameters as Record<string, unknown>,
-            } : undefined,
+            action_suggested: response.suggest
+              ? {
+                  action_id: response.suggest.action_id as string,
+                  title: response.suggest.title as string,
+                  parameters: response.suggest.parameters as Record<string, unknown>,
+                }
+              : undefined,
           },
         };
 
@@ -653,11 +775,18 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         setMessages((prev) => [...prev, agentMsg]);
 
         // Text-to-speech
-        if (isTtsEnabled && agentMsg.content && typeof window !== 'undefined' && window.speechSynthesis) {
+        if (
+          isTtsEnabled &&
+          agentMsg.content &&
+          typeof window !== 'undefined' &&
+          window.speechSynthesis
+        ) {
           window.speechSynthesis.cancel();
           const plain = agentMsg.content.replace(/[#*`]/g, '').slice(0, 450);
           const utterance = new SpeechSynthesisUtterance(plain);
-          const selected = window.speechSynthesis.getVoices().find((voice) => voice.name === selectedVoice);
+          const selected = window.speechSynthesis
+            .getVoices()
+            .find((voice) => voice.name === selectedVoice);
           if (selected) utterance.voice = selected;
           utterance.lang = selected?.lang || 'es-AR';
           utterance.rate = speechRate;
@@ -685,12 +814,16 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
   );
 
   const handleScreenCapture = useCallback(() => {
-    setMessages((prev) => [...prev, {
-      id: `screen-unavailable-${Date.now()}`,
-      role: 'Agent',
-      content: 'La captura de pantalla todavía no tiene análisis visual implementado. No se capturó ni envió ningún frame.',
-      timestamp: new Date().toISOString(),
-    }]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `screen-unavailable-${Date.now()}`,
+        role: 'Agent',
+        content:
+          'La captura de pantalla todavía no tiene análisis visual implementado. No se capturó ni envió ningún frame.',
+        timestamp: new Date().toISOString(),
+      },
+    ]);
   }, []);
 
   // File upload handler
@@ -711,23 +844,31 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       const isJson = response.headers.get('content-type')?.includes('application/json');
       const result = isJson ? await response.json() : null;
       if (!response.ok || !result?.success) {
-        throw new Error(result?.error ?? `El servicio de análisis respondió HTTP ${response.status}.`);
+        throw new Error(
+          result?.error ?? `El servicio de análisis respondió HTTP ${response.status}.`
+        );
       }
 
-      setMessages((prev) => [...prev, {
-        id: `file-${Date.now()}`,
-        role: 'Agent',
-        content: result.summary,
-        timestamp: new Date().toISOString(),
-      }]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `file-${Date.now()}`,
+          role: 'Agent',
+          content: result.summary,
+          timestamp: new Date().toISOString(),
+        },
+      ]);
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'Error desconocido';
-      setMessages((prev) => [...prev, {
-        id: `file-error-${Date.now()}`,
-        role: 'Agent',
-        content: `No se pudo analizar “${file.name}”: ${reason}`,
-        timestamp: new Date().toISOString(),
-      }]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `file-error-${Date.now()}`,
+          role: 'Agent',
+          content: `No se pudo analizar “${file.name}”: ${reason}`,
+          timestamp: new Date().toISOString(),
+        },
+      ]);
     } finally {
       setIsUploading(false);
       // Reset input
@@ -778,11 +919,16 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           const isJson = response.headers.get('content-type')?.includes('application/json');
           const result = isJson ? await response.json() : null;
 
-          if (response.ok && result?.success && typeof result.text === 'string' && result.text.trim()) {
+          if (
+            response.ok &&
+            result?.success &&
+            typeof result.text === 'string' &&
+            result.text.trim()
+          ) {
             console.log('Transcripción completada:', result.text);
             setInput(result.text.trim());
             setVoiceState('idle');
-            
+
             // Reiniciar el timeout de 10 segundos
             if (voiceTimeoutRef.current) {
               clearTimeout(voiceTimeoutRef.current);
@@ -795,24 +941,31 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               }
             }, 10000);
           } else {
-            const reason = result?.error ?? `El servicio de transcripción respondió HTTP ${response.status}.`;
-            setMessages((prev) => [...prev, {
-              id: `transcription-error-${Date.now()}`,
-              role: 'Agent',
-              content: `No se pudo transcribir el audio: ${reason}`,
-              timestamp: new Date().toISOString(),
-            }]);
+            const reason =
+              result?.error ?? `El servicio de transcripción respondió HTTP ${response.status}.`;
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `transcription-error-${Date.now()}`,
+                role: 'Agent',
+                content: `No se pudo transcribir el audio: ${reason}`,
+                timestamp: new Date().toISOString(),
+              },
+            ]);
             setVoiceState('error_network');
           }
         } catch (error) {
           console.error('Error al enviar audio a Rust:', error);
           const reason = error instanceof Error ? error.message : 'Error desconocido';
-          setMessages((prev) => [...prev, {
-            id: `transcription-error-${Date.now()}`,
-            role: 'Agent',
-            content: `No se pudo procesar el audio: ${reason}`,
-            timestamp: new Date().toISOString(),
-          }]);
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `transcription-error-${Date.now()}`,
+              role: 'Agent',
+              content: `No se pudo procesar el audio: ${reason}`,
+              timestamp: new Date().toISOString(),
+            },
+          ]);
           setVoiceState('error_network');
         }
       };
@@ -824,9 +977,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       // Grabar por 10 segundos
       setTimeout(() => {
         mediaRecorder.stop();
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach((track) => track.stop());
       }, 10000);
-
     } catch (error) {
       console.error('Error al iniciar grabación:', error);
       setVoiceState('error_permission');
@@ -862,7 +1014,6 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
   }, [isSpeaking, stopSpeech]);
-
 
   // ── Inspection handlers ──
   const handleInspect = useCallback(
@@ -904,44 +1055,41 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
     []
   );
 
-  const handleApplyFix = useCallback(
-    async (finding: CodeFinding) => {
-      if (!finding.suggested_fix || !finding.original_code) return;
+  const handleApplyFix = useCallback(async (finding: CodeFinding) => {
+    if (!finding.suggested_fix || !finding.original_code) return;
 
-      try {
-        const res = await fetch(AGENT_APPLY_FIX_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            file_path: finding.file_path,
-            original: finding.original_code,
-            replacement: finding.suggested_fix,
-          }),
-        });
+    try {
+      const res = await fetch(AGENT_APPLY_FIX_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          file_path: finding.file_path,
+          original: finding.original_code,
+          replacement: finding.suggested_fix,
+        }),
+      });
 
-        if (res.ok) {
-          setAppliedFixes((prev) => new Set(prev).add(finding.id));
-        } else {
-          const err = await res.json().catch(() => ({}));
-          console.error('Apply fix failed:', err);
-        }
-      } catch (err) {
-        console.error('Apply fix error:', err);
+      if (res.ok) {
+        setAppliedFixes((prev) => new Set(prev).add(finding.id));
+      } else {
+        const err = await res.json().catch(() => ({}));
+        console.error('Apply fix failed:', err);
       }
-    },
-    []
-  );
+    } catch (err) {
+      console.error('Apply fix error:', err);
+    }
+  }, []);
 
   // ── Shell command execution ──
   const handleShellCommand = useCallback(
     async (command: string, workingDirectory?: string) => {
       const workDir = workingDirectory || 'C:\\Users\\byebu\\Desktop\\ByeBut Remix'; // Repo root por defecto
-      
+
       setWorkingState('executing');
       const timestamp = new Date().toLocaleTimeString('es-AR');
       // setOperationLog(prev => [...prev, `[${timestamp}] Iniciando: Ejecutando comando: ${command} en ${workDir}`]);
       setWorkingDetails(`Ejecutando comando: ${command}`);
-      
+
       // Paso 1: Explicar qué va a hacer
       if (verboseMode) {
         setMessages((prev) => [
@@ -956,16 +1104,16 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             },
           },
         ]);
-        
+
         // Pausa en modo lento
         if (slowMode) {
-          await new Promise(resolve => setTimeout(resolve, 2000));
+          await new Promise((resolve) => setTimeout(resolve, 2000));
         }
       }
 
       try {
         // setOperationLog(prev => [...prev, `[${timestamp}] Conectando: Enviando comando al Rust sidecar...`]);
-        
+
         // Paso 2: Ejecutar comando
         const res = await fetch(AGENT_SHELL_URL, {
           method: 'POST',
@@ -985,9 +1133,9 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         }
 
         const result = await res.json();
-        
+
         // setOperationLog(prev => [...prev, `[${timestamp}] Completado: Comando exitoso - ${result.execution_time_ms}ms, exit code: ${result.exit_code}`]);
-        
+
         // Paso 3: Mostrar resultado detallado
         setMessages((prev) => [
           ...prev,
@@ -1009,7 +1157,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       } catch (err: unknown) {
         const errorText = err instanceof Error ? err.message : 'Error desconocido';
         // setOperationLog(prev => [...prev, `[${timestamp}] Error: Fallo: ${errorText}`]);
-        
+
         setMessages((prev) => [
           ...prev,
           {
@@ -1019,7 +1167,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             timestamp: new Date().toISOString(),
           },
         ]);
-        
+
         setWorkingState('idle');
         setWorkingDetails(null);
         throw err;
@@ -1033,7 +1181,6 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
     async (filePath: string) => {
       setWorkingState('reading');
 
-      
       // Paso 1: Explicar qué va a hacer
       if (verboseMode) {
         setMessages((prev) => [
@@ -1048,15 +1195,15 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             },
           },
         ]);
-        
+
         if (slowMode) {
-          await new Promise(resolve => setTimeout(resolve, 1500));
+          await new Promise((resolve) => setTimeout(resolve, 1500));
         }
       }
 
       try {
         // logOperation('Conectando', 'Solicitando lectura al servidor...'); // Temporalmente deshabilitado
-        
+
         // Paso 2: Leer archivo
         const res = await fetch(AGENT_FILE_READ_URL, {
           method: 'POST',
@@ -1072,14 +1219,15 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         }
 
         const result = await res.json();
-        
+
         // logOperation('Completado', `Archivo leído - ${result.size_bytes} bytes`); // Temporalmente deshabilitado
-        
+
         // Paso 3: Mostrar resultado detallado
-        const preview = result.content.length > 500 
-          ? result.content.substring(0, 500) + '... (truncated)' 
-          : result.content;
-        
+        const preview =
+          result.content.length > 500
+            ? result.content.substring(0, 500) + '... (truncated)'
+            : result.content;
+
         setMessages((prev) => [
           ...prev,
           {
@@ -1099,7 +1247,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       } catch (err: unknown) {
         const errorText = err instanceof Error ? err.message : 'Error desconocido';
         // logOperation('Error', `Fallo: ${errorText}`); // Temporalmente deshabilitado
-        
+
         setMessages((prev) => [
           ...prev,
           {
@@ -1109,7 +1257,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             timestamp: new Date().toISOString(),
           },
         ]);
-        
+
         setWorkingState('idle');
         setWorkingDetails(null);
         throw err;
@@ -1122,13 +1270,12 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
     async (filePath: string, content: string, createDirs = true) => {
       setWorkingState('writing');
       // logOperation('Iniciando', `Escribiendo archivo: ${filePath} (${content.length} bytes)`); // Temporalmente deshabilitado
-      
+
       // Paso 1: Explicar qué va a hacer
       if (verboseMode) {
-        const contentPreview = content.length > 200 
-          ? content.substring(0, 200) + '... (truncated)' 
-          : content;
-        
+        const contentPreview =
+          content.length > 200 ? content.substring(0, 200) + '... (truncated)' : content;
+
         setMessages((prev) => [
           ...prev,
           {
@@ -1141,15 +1288,15 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             },
           },
         ]);
-        
+
         if (slowMode) {
-          await new Promise(resolve => setTimeout(resolve, 2000));
+          await new Promise((resolve) => setTimeout(resolve, 2000));
         }
       }
 
       try {
         // logOperation('Conectando', 'Enviando contenido al servidor...'); // Temporalmente deshabilitado
-        
+
         // Paso 2: Escribir archivo
         const res = await fetch(AGENT_FILE_WRITE_URL, {
           method: 'POST',
@@ -1169,9 +1316,9 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         }
 
         const result = await res.json();
-        
+
         // logOperation('Completado', `Archivo escrito - ${result.bytes_written} bytes`); // Temporalmente deshabilitado
-        
+
         // Paso 3: Mostrar resultado detallado
         setMessages((prev) => [
           ...prev,
@@ -1192,7 +1339,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       } catch (err: unknown) {
         const errorText = err instanceof Error ? err.message : 'Error desconocido';
         // logOperation('Error', `Fallo: ${errorText}`); // Temporalmente deshabilitado
-        
+
         setMessages((prev) => [
           ...prev,
           {
@@ -1202,7 +1349,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             timestamp: new Date().toISOString(),
           },
         ]);
-        
+
         setWorkingState('idle');
         setWorkingDetails(null);
         throw err;
@@ -1230,7 +1377,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             'server/src',
             'server/routes',
             'rust-sidecar/src',
-            'device-agent'
+            'device-agent',
           ];
           const categories = params.categories as string[] | undefined;
           handleInspect(paths, categories);
@@ -1238,7 +1385,9 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         case 'execute_shell_command':
           const command = (params.command as string) || input; // Usar input si no hay parámetro
           if (!command || command.trim() === '') {
-            sendMessage('❌ Error: El comando no puede estar vacío. Por favor ingresá un comando válido.');
+            sendMessage(
+              '❌ Error: El comando no puede estar vacío. Por favor ingresá un comando válido.'
+            );
             return;
           }
           const workingDir = (params.working_directory as string | undefined) || '.'; // Ruta relativa al workspace
@@ -1254,7 +1403,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           break;
         case 'write_file':
           const writePath = (params.file_path as string) || input;
-          const content = params.content as string || '';
+          const content = (params.content as string) || '';
           const createDirs = params.create_dirs as boolean | undefined;
           if (!writePath || writePath.trim() === '') {
             sendMessage('❌ Error: La ruta del archivo no puede estar vacía.');
@@ -1286,7 +1435,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
 
   // Export conversation
   const exportConversation = () => {
-    const text = messages.map(m => `[${m.role.toUpperCase()}] ${m.content}`).join('\n\n');
+    const text = messages.map((m) => `[${m.role.toUpperCase()}] ${m.content}`).join('\n\n');
     const blob = new Blob([text], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1360,17 +1509,12 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
 
         {/* Security Sentry - icon only */}
         <div className="shrink-0" title="Security Sentry">
-          <SecuritySentryBadge
-            onStatusChange={(isArmed) => setIsKillSwitchActive(!isArmed)}
-          />
+          <SecuritySentryBadge onStatusChange={(isArmed) => setIsKillSwitchActive(!isArmed)} />
         </div>
 
         {/* Working status - icon only */}
         {workingState !== 'idle' && (
-          <div
-            className="text-[10px] shrink-0"
-            title={`Estado: ${workingState}`}
-          >
+          <div className="text-[10px] shrink-0" title={`Estado: ${workingState}`}>
             {workingState === 'thinking' && '🧠'}
             {workingState === 'reading' && '📄'}
             {workingState === 'writing' && '✏️'}
@@ -1443,7 +1587,13 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             } else if (action.actionId === 'read_file') {
               params.file_path = action.text;
             } else if (action.actionId === 'run_code_inspection') {
-              params.paths = ['landing-next/src', 'server/src', 'server/routes', 'rust-sidecar/src', 'device-agent'];
+              params.paths = [
+                'landing-next/src',
+                'server/src',
+                'server/routes',
+                'rust-sidecar/src',
+                'device-agent',
+              ];
             }
             handleAction(action.actionId, params);
           } else {
@@ -1474,7 +1624,9 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               style={{ background: '#161B22', border: '1px solid #30363D' }}
             >
               <div className="text-slate-500 text-[10px] mb-1">Tokens Ahorrados</div>
-              <div className="text-emerald-400 font-mono text-lg">{totalSaved.toLocaleString()}</div>
+              <div className="text-emerald-400 font-mono text-lg">
+                {totalSaved.toLocaleString()}
+              </div>
             </div>
             <div
               className="p-3 rounded-xl"
@@ -1516,9 +1668,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         >
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <div className="text-[10px] text-emerald-400 font-mono truncate">
-              {workingDetails}
-            </div>
+            <div className="text-[10px] text-emerald-400 font-mono truncate">{workingDetails}</div>
           </div>
         </div>
       )}
@@ -1538,7 +1688,10 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           <div className="flex gap-3">
             <div
               className="w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0"
-              style={{ background: 'linear-gradient(135deg, #0D1117, #161B22)', border: '1px solid #C9A22740' }}
+              style={{
+                background: 'linear-gradient(135deg, #0D1117, #161B22)',
+                border: '1px solid #C9A22740',
+              }}
             >
               🦀
             </div>
@@ -1577,10 +1730,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       )}
 
       {/* ── Input area ── */}
-      <div
-        className="shrink-0 px-3 py-3"
-        style={{ borderTop: '1px solid #21262D' }}
-      >
+      <div className="shrink-0 px-3 py-3" style={{ borderTop: '1px solid #21262D' }}>
         {/* Voice error banner */}
         {voiceState === 'error_permission' && (
           <div
@@ -1706,8 +1856,20 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path d="M22 2L11 13" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path
+                d="M22 2L11 13"
+                stroke="white"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M22 2L15 22L11 13L2 9L22 2Z"
+                stroke="white"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </button>
         </div>

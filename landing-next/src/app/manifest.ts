@@ -111,7 +111,6 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
 
-
     categories: ['productivity', 'utilities', 'lifestyle', 'education'],
     prefer_related_applications: false,
   };

@@ -135,8 +135,7 @@ export function useRealtime({
 
     try {
       // Determine WebSocket URL (configurable for testing/env-specific)
-      const url =
-        wsUrl || process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws';
+      const url = wsUrl || process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws';
 
       console.log('[WebSocket] Connecting to', url);
       const ws = new WebSocket(url);
@@ -174,7 +173,11 @@ export function useRealtime({
           const data = JSON.parse(event.data);
 
           // Handle authentication confirmation
-          if (data.type === 'auth_ok' || data.status === 'authenticated' || data.status === 'connected') {
+          if (
+            data.type === 'auth_ok' ||
+            data.status === 'authenticated' ||
+            data.status === 'connected'
+          ) {
             setIsConnected(true);
             setConnectionError(null);
             reconnectAttemptsRef.current = 0;
@@ -236,10 +239,7 @@ export function useRealtime({
         stopPingInterval();
 
         // Attempt reconnection if enabled and within max attempts
-        if (
-          autoReconnect &&
-          reconnectAttemptsRef.current < maxReconnectAttempts
-        ) {
+        if (autoReconnect && reconnectAttemptsRef.current < maxReconnectAttempts) {
           const backoffDelay = getBackoffDelay(reconnectAttemptsRef.current);
           console.log(
             `[WebSocket] Reconnection attempt ${reconnectAttemptsRef.current + 1} in ${backoffDelay}ms`
@@ -251,9 +251,7 @@ export function useRealtime({
             connect();
           }, backoffDelay);
         } else if (reconnectAttemptsRef.current >= maxReconnectAttempts) {
-          console.error(
-            '[WebSocket] Max reconnection attempts reached, giving up'
-          );
+          console.error('[WebSocket] Max reconnection attempts reached, giving up');
           setConnectionError('Max reconnection attempts reached');
         }
       };

@@ -50,10 +50,7 @@ export default [
       'prefer-const': 'error',
       'no-var': 'error',
       'no-console': ['error', { allow: ['warn', 'error'] }],
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { argsIgnorePattern: '^_' },
-      ],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'error',
       'no-restricted-imports': [
         'error',
@@ -66,8 +63,7 @@ export default [
             },
             {
               group: ['server/*', 'rust-sidecar/*'],
-              message:
-                '❌ FORBIDDEN: Cannot import from backend modules in frontend.',
+              message: '❌ FORBIDDEN: Cannot import from backend modules in frontend.',
             },
           ],
         },

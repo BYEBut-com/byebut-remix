@@ -60,7 +60,11 @@ router.get('/feedback', async (req: Request, res: Response) => {
     }
 
     const limitQuery = req.query.limit as any;
-    const limitStr: string = Array.isArray(limitQuery) ? limitQuery[0] : (typeof limitQuery === 'string' ? limitQuery : '20');
+    const limitStr: string = Array.isArray(limitQuery)
+      ? limitQuery[0]
+      : typeof limitQuery === 'string'
+        ? limitQuery
+        : '20';
     const limit = Math.min(parseInt(limitStr) || 20, 100);
 
     const feedback = await autoLearningService.getLearningFeedback(userId, limit);

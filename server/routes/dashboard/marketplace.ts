@@ -24,7 +24,12 @@ import {
 } from '../../schemas/dashboard';
 import { supabaseAdmin } from '../../lib/supabase-server';
 import { logger } from '../../services/logger';
-import { purchaseNFT, createTradeOffer, acceptTradeOffer, cancelTradeOffer } from '../../services/nftService';
+import {
+  purchaseNFT,
+  createTradeOffer,
+  acceptTradeOffer,
+  cancelTradeOffer,
+} from '../../services/nftService';
 import { cacheGet, cacheSet } from '../../lib/redis';
 import { extractJWT, authenticateUser } from '../../middleware/auth';
 import crypto from 'crypto';
@@ -37,9 +42,9 @@ const router = Router();
 
 /**
  * Generate stable cache key hash for marketplace browse query
- * 
+ *
  * Includes all filter/sort/pagination params to distinguish cache entries
- * 
+ *
  * @example
  * buildMarketplaceCacheKey({ category: 'premium_skin', rarity: 'epic', page: 1, limit: 20 })
  * // -> "byebut:marketplace:browse:abc123def456"
@@ -75,12 +80,12 @@ function buildMarketplaceCacheKey(params: {
  * - limit:    number  (default: 20, max: 100)
  *
  * Returns: paginated list of tradeable NFTs
- * 
+ *
  * Caching:
  * - Cache key includes all filter params (category, rarity, sort, page, limit)
  * - TTL: 5 minutes (Requirement 8.2)
  * - Cache hit improves response time from ~500ms to <10ms
- * 
+ *
  * Cache invalidation happens via:
  * - Automatic 5-minute expiry (Redis)
  * - Manual invalidation when NFT purchase completes (todo: implement)
@@ -273,9 +278,7 @@ router.get(
         .single();
 
       if (memberError || !member) {
-        logger.warn(
-          `NFT collection: member ${member_id} not found in account ${account_id}`
-        );
+        logger.warn(`NFT collection: member ${member_id} not found in account ${account_id}`);
         return res.status(404).json({
           error: 'Not Found',
           message: 'Member not found in account',
@@ -521,10 +524,7 @@ router.post('/purchase', validate(PurchaseNFTSchema), async (req, res) => {
     logger.error('NFT purchase exception:', err);
 
     // Surface known business errors as 400
-    if (
-      message === 'Insufficient eco points balance' ||
-      message === 'Cannot buy your own NFT'
-    ) {
+    if (message === 'Insufficient eco points balance' || message === 'Cannot buy your own NFT') {
       return res.status(400).json({ error: 'Bad Request', message });
     }
 
@@ -561,13 +561,12 @@ router.post(
   '/trade/offer',
   validate(CreateTradeOfferSchema),
   async (req: Request, res: Response) => {
-    const { nft_id, offered_by_member_id, target_member_id, offer_eco_points } =
-      req.body as {
-        nft_id: string;
-        offered_by_member_id: string;
-        target_member_id: string;
-        offer_eco_points: number;
-      };
+    const { nft_id, offered_by_member_id, target_member_id, offer_eco_points } = req.body as {
+      nft_id: string;
+      offered_by_member_id: string;
+      target_member_id: string;
+      offer_eco_points: number;
+    };
 
     const userId = (req as any).user?.id;
     logger.debug(
@@ -689,9 +688,7 @@ router.put(
     };
 
     const userId = (req as any).user?.id;
-    logger.debug(
-      `NFT trade cancel: user=${userId} nft_id=${nft_id} member=${member_id}`
-    );
+    logger.debug(`NFT trade cancel: user=${userId} nft_id=${nft_id} member=${member_id}`);
 
     try {
       await cancelTradeOffer({ nft_id, member_id });
@@ -719,4 +716,3 @@ router.put(
 );
 
 export default router;
-

@@ -121,7 +121,10 @@ export async function createHeatmapAnalyzer(): Promise<HeatmapAnalyzer> {
   const get_heatmap = () => JSON.stringify(state.heatmap);
 
   const get_patterns = () => {
-    const appMap: Record<string, { total: number; morning: number; evening: number; weekend: number }> = {};
+    const appMap: Record<
+      string,
+      { total: number; morning: number; evening: number; weekend: number }
+    > = {};
     for (const ev of state.events) {
       if (!appMap[ev.app_name]) {
         appMap[ev.app_name] = { total: 0, morning: 0, evening: 0, weekend: 0 };
@@ -165,7 +168,7 @@ export async function createHeatmapAnalyzer(): Promise<HeatmapAnalyzer> {
     const total_duration_minutes = Math.round(
       state.events.reduce((s, ev) => s + ev.duration_ms / 60000, 0)
     );
-    const unique_apps = new Set(state.events.map(e => e.app_name)).size;
+    const unique_apps = new Set(state.events.map((e) => e.app_name)).size;
     const hourTotals = new Array(24).fill(0);
     const dayTotals = new Array(7).fill(0);
     for (const ev of state.events) {

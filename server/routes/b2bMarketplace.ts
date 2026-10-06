@@ -1,9 +1,9 @@
 /**
  * ByeBut Backend - B2B Data Marketplace Routes
- * 
+ *
  * Endpoints de acceso a Data Packages para organizaciones B2B:
  *  - GET /api/v1/public/data-packages/:packageId → acceder a data package con validación DPA
- * 
+ *
  * Spec: .kiro/specs/monetization-revenue-streams/tasks.md §18.2
  */
 
@@ -49,18 +49,18 @@ type DataPackageResponse = z.infer<typeof DataPackageResponseSchema>;
  * Valida que la organización tenga un contrato DPA activo.
  * Verifica que el data package esté anonimizado (sin PII).
  * Registra el acceso en data_access_audit.
- * 
+ *
  * Headers requeridos:
  * - X-API-Key: API key de la organización
- * 
+ *
  * Parámetros:
  * - packageId: ID del data package a acceder
- * 
+ *
  * Query params opcionales:
  * - cohortSize: tamaño de cohorte (para cálculo de precio)
  * - granularity: nivel de granularidad (daily, weekly, monthly)
  * - dataType: tipo de datos (screen_time, carbon, wellness)
- * 
+ *
  * Respuesta (200):
  * {
  *   "package_id": "pkg-123",
@@ -71,7 +71,7 @@ type DataPackageResponse = z.infer<typeof DataPackageResponseSchema>;
  *   "access_price_usd": 250.00,
  *   "accessed_at": "2026-09-04T12:00:00Z"
  * }
- * 
+ *
  * Errores:
  * - 401: API key ausente o inválida
  * - 403: Contrato DPA no activo o plan no elegible
@@ -81,11 +81,18 @@ router.get(
   '/data-packages/:packageId',
   asyncHandler(async (req: Request, res: Response) => {
     const packageId = req.params.packageId;
-    const apiKey = Array.isArray(req.headers['x-api-key']) ? req.headers['x-api-key'][0] : req.headers['x-api-key'];
-    const orgId = Array.isArray(req.headers['x-tenant-id']) ? req.headers['x-tenant-id'][0] : req.headers['x-tenant-id'];
+    const apiKey = Array.isArray(req.headers['x-api-key'])
+      ? req.headers['x-api-key'][0]
+      : req.headers['x-api-key'];
+    const orgId = Array.isArray(req.headers['x-tenant-id'])
+      ? req.headers['x-tenant-id'][0]
+      : req.headers['x-tenant-id'];
 
     if (!packageId || !orgId) {
-      throw new BadRequestError('packageId and X-Tenant-ID are required', 'MISSING_PACKAGE_CONTEXT');
+      throw new BadRequestError(
+        'packageId and X-Tenant-ID are required',
+        'MISSING_PACKAGE_CONTEXT'
+      );
     }
 
     // Validar API key (TODO: implementar validateApiKey de apiKeys.js)
@@ -141,7 +148,10 @@ router.get(
         packageId,
         error: err instanceof Error ? err.message : String(err),
       });
-      throw new BadRequestError('Data package contains personally identifiable information', 'DATA_ANONYMIZATION_VIOLATION');
+      throw new BadRequestError(
+        'Data package contains personally identifiable information',
+        'DATA_ANONYMIZATION_VIOLATION'
+      );
     }
 
     // Registrar acceso en audit

@@ -1,9 +1,9 @@
 import { Express, Router } from 'express';
-import { 
-  authRateLimiter, 
-  organizationRateLimiter, 
-  userRateLimiter, 
-  webhookRateLimiter 
+import {
+  authRateLimiter,
+  organizationRateLimiter,
+  userRateLimiter,
+  webhookRateLimiter,
 } from '../middleware/rateLimiter.js';
 import { extractJWT, authenticateUser } from '../middleware/auth.js';
 
@@ -108,6 +108,8 @@ import predictionRoutes from './predictions.js';
 import auditRoutes from './audit.js';
 import learningRoutes from './learning.js';
 import generatorRoutes from './generator.js';
+import { previewRouter } from './preview.js';
+import { appSecretsRouter } from './appSecrets.js';
 import { autonomousRouter } from './autonomous.js';
 import analysisSedRoutes from './analysis_sed.js';
 import { sustainabilityRouter } from './sustainability.js';
@@ -149,7 +151,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/special-modes', specialModesRoutes);
   apiV1Router.use('/curfew', curfewRoutes);
   apiV1Router.use('/agent', agentRoutes);
-  apiV1Router.use('/agent', tamperingRoutes); 
+  apiV1Router.use('/agent', tamperingRoutes);
 
   // 3. Sidecar & Swarm
   apiV1Router.use('/relay', relayRoutes);
@@ -213,6 +215,8 @@ export function loadRoutes(app: Express) {
 
   // 8. Misc / Integrations
   apiV1Router.use('/generator', extractJWT(), authenticateUser(), generatorRoutes);
+  apiV1Router.use('/generator', extractJWT(), authenticateUser(), previewRouter);
+  apiV1Router.use('/generator', extractJWT(), authenticateUser(), appSecretsRouter);
   apiV1Router.use('/autonomous', autonomousRouter);
   apiV1Router.use('/bybotbot', extractJWT(), authenticateUser(), bybotbotRoutes);
   apiV1Router.use('/video/image', imageGenerationRoutes); // No auth global: tiene propio verifyAuth con dev bypass
@@ -242,7 +246,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/notifications', notificationRoutes);
 
   // Energy Discovery System (experimental)
-  import('./energy.js').then(m => {
+  import('./energy.js').then((m) => {
     apiV1Router.use('/energy', m.default);
   });
 
@@ -261,7 +265,7 @@ export function loadRoutes(app: Express) {
   // Public API routes (with API key auth)
   apiV1Router.use('/public', publicApiRoutes);
   apiV1Router.use('/public/data-packages', b2bMarketplaceRoutes);
-  
+
   // Landing page public routes (no auth required)
   apiV1Router.use('/landing', landingRoutes);
 
@@ -299,4 +303,3 @@ export function loadRoutes(app: Express) {
   // Mount Legacy Routes (Alias of v1)
   app.use('/api', apiV1Router);
 }
-

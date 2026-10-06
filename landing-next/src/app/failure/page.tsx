@@ -6,19 +6,27 @@ export default function FailurePage() {
       <div className="max-w-2xl mx-auto text-center">
         <div className="bg-white rounded-2xl shadow-lg p-8">
           <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
-            <svg className="w-10 h-10 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+            <svg
+              className="w-10 h-10 text-red-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </div>
-          
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">
-            Pago Fallido
-          </h1>
-          
+
+          <h1 className="text-3xl font-bold text-gray-900 mb-4">Pago Fallido</h1>
+
           <p className="text-xl text-gray-600 mb-8">
             Hubo un error al procesar tu pago. Por favor intenta nuevamente o contacta a soporte.
           </p>
-          
+
           <div className="bg-red-50 rounded-lg p-6 mb-8">
             <h2 className="text-lg font-semibold text-red-900 mb-4">Posibles Causas</h2>
             <ul className="text-left space-y-3 text-gray-700">
@@ -40,7 +48,7 @@ export default function FailurePage() {
               </li>
             </ul>
           </div>
-          
+
           <div className="flex flex-col sm:flex-row gap-4">
             <Link
               href="/checkout"
@@ -55,7 +63,7 @@ export default function FailurePage() {
               Volver al Inicio
             </Link>
           </div>
-          
+
           <div className="mt-8 pt-8 border-t border-gray-200">
             <p className="text-sm text-gray-600">
               ¿Necesitas ayuda? Contacta a soporte en{' '}

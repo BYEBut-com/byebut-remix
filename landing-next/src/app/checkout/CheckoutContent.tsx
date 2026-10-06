@@ -14,16 +14,17 @@ export default function CheckoutContent() {
   const [error, setError] = useState<string | null>(null);
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string>('');
-  
+
   const planId = searchParams.get('plan') || 'family-premium';
   const billingCycle = (searchParams.get('cycle') as 'monthly' | 'annual') || 'annual';
   const currency = searchParams.get('currency') || 'USD';
   const trialExpired = searchParams.get('trial_expired') === 'true';
   const reason = searchParams.get('reason');
-  
-  const pricing = billingCycle === 'annual' 
-    ? FAMILY_PRICING.premium.annualUSD 
-    : FAMILY_PRICING.premium.monthlyUSD;
+
+  const pricing =
+    billingCycle === 'annual'
+      ? FAMILY_PRICING.premium.annualUSD
+      : FAMILY_PRICING.premium.monthlyUSD;
 
   useEffect(() => {
     // Get user email from localStorage or Supabase
@@ -85,9 +86,7 @@ export default function CheckoutContent() {
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 to-emerald-50">
         <div className="text-center p-8">
           <Loader2 className="w-12 h-12 animate-spin text-orange-500 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-gray-800 mb-2">
-            Cargando...
-          </h1>
+          <h1 className="text-2xl font-bold text-gray-800 mb-2">Cargando...</h1>
           <p className="text-gray-600">Un momento por favor</p>
         </div>
       </div>
@@ -110,10 +109,9 @@ export default function CheckoutContent() {
             {trialExpired ? 'Reactivar Suscripción' : 'Checkout'}
           </h1>
           <p className="text-gray-600">
-            {trialExpired 
+            {trialExpired
               ? 'Tu trial ha expirado. Suscríbete para continuar disfrutando de ByeBut Premium'
-              : 'Completa tu suscripción a ByeBut Premium'
-            }
+              : 'Completa tu suscripción a ByeBut Premium'}
           </p>
         </div>
 
@@ -123,7 +121,8 @@ export default function CheckoutContent() {
             <AlertCircle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
             <div className="flex-1">
               <p className="text-sm text-orange-800">
-                <strong>Tu trial ha expirado</strong>. Suscríbete ahora para continuar accediendo a todas las funciones Premium.
+                <strong>Tu trial ha expirado</strong>. Suscríbete ahora para continuar accediendo a
+                todas las funciones Premium.
               </p>
             </div>
           </div>
@@ -132,40 +131,37 @@ export default function CheckoutContent() {
         <div className="grid md:grid-cols-2 gap-8">
           {/* Plan Summary */}
           <div className="bg-white rounded-xl shadow-sm p-6">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">
-              Resumen del Plan
-            </h2>
-            
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Resumen del Plan</h2>
+
             <div className="space-y-4">
               <div className="flex justify-between items-center py-3 border-b">
                 <span className="text-gray-600">Plan</span>
                 <span className="font-semibold text-gray-900">Premium Familiar</span>
               </div>
-              
+
               <div className="flex justify-between items-center py-3 border-b">
                 <span className="text-gray-600">Ciclo de facturación</span>
                 <span className="font-semibold text-gray-900">
                   {billingCycle === 'annual' ? 'Anual' : 'Mensual'}
                 </span>
               </div>
-              
+
               <div className="flex justify-between items-center py-3 border-b">
                 <span className="text-gray-600">Moneda</span>
                 <span className="font-semibold text-gray-900">{currency}</span>
               </div>
-              
+
               <div className="flex justify-between items-center py-3">
                 <span className="text-gray-600">Total</span>
                 <span className="text-2xl font-bold text-gray-900">
-                  {currency === 'USD' ? '$' : 'U$'}{pricing.toFixed(2)}
+                  {currency === 'USD' ? '$' : 'U$'}
+                  {pricing.toFixed(2)}
                 </span>
               </div>
-              
+
               {billingCycle === 'annual' && (
                 <div className="bg-green-50 rounded-lg p-3 mt-4">
-                  <p className="text-sm text-green-800">
-                    Ahorras 30% con el plan anual
-                  </p>
+                  <p className="text-sm text-green-800">Ahorras 30% con el plan anual</p>
                 </div>
               )}
             </div>
@@ -175,9 +171,7 @@ export default function CheckoutContent() {
           <div className="space-y-6">
             {/* Email Input */}
             <div className="bg-white rounded-xl shadow-sm p-6">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Email
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
               <input
                 type="email"
                 value={userEmail}
@@ -189,10 +183,8 @@ export default function CheckoutContent() {
 
             {/* Payment Method Selection */}
             <div className="bg-white rounded-xl shadow-sm p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                Método de Pago
-              </h3>
-              
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Método de Pago</h3>
+
               <div className="space-y-4">
                 {/* Mercado Pago Option */}
                 <div className="border rounded-lg p-4 hover:border-orange-500 cursor-pointer transition-colors">

@@ -45,7 +45,11 @@ router.post('/', validateBody(schemas.createOrganization), async (req: Request, 
     const userId = req.user!.id;
 
     // Generar slug desde name
-    const finalSlug = name.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    const finalSlug = name
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9-]/g, '');
 
     // Usar la función create_organization_with_owner
     const { data, error } = await supabaseAdmin.rpc('create_organization_with_owner', {
@@ -73,7 +77,9 @@ router.post('/', validateBody(schemas.createOrganization), async (req: Request, 
       .single();
 
     if (orgError || !orgData) {
-      res.status(500).json({ error: 'RETRIEVE_FAILED', message: 'Failed to retrieve created organization' });
+      res
+        .status(500)
+        .json({ error: 'RETRIEVE_FAILED', message: 'Failed to retrieve created organization' });
       return;
     }
 
@@ -94,7 +100,8 @@ router.get('/', async (req: Request, res: Response) => {
 
     const { data, error } = await supabaseAdmin
       .from('organization_members')
-      .select(`
+      .select(
+        `
         role,
         organizations (
           id,
@@ -110,7 +117,8 @@ router.get('/', async (req: Request, res: Response) => {
           created_at,
           updated_at
         )
-      `)
+      `
+      )
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
@@ -122,7 +130,7 @@ router.get('/', async (req: Request, res: Response) => {
 
     const organizations = (data || []).map((member: any) => ({
       ...member.organizations,
-      user_role: member.role
+      user_role: member.role,
     }));
 
     res.status(200).json({ organizations });
@@ -143,7 +151,9 @@ router.get('/:id', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(userId, id);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
       return;
     }
 
@@ -177,14 +187,16 @@ router.put('/:id', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners and admins can update organization' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only owners and admins can update organization' });
       return;
     }
 
     // Solo permitir campos específicos
     const allowedFields = ['name', 'industry', 'size', 'country', 'timezone', 'settings'];
     const sanitizedUpdates: Record<string, unknown> = {};
-    
+
     for (const field of allowedFields) {
       if (updates[field] !== undefined) {
         sanitizedUpdates[field] = updates[field];
@@ -204,7 +216,9 @@ router.put('/:id', async (req: Request, res: Response) => {
       .single();
 
     if (error || !data) {
-      res.status(404).json({ error: 'NOT_FOUND', message: 'Organization not found or access denied' });
+      res
+        .status(404)
+        .json({ error: 'NOT_FOUND', message: 'Organization not found or access denied' });
       return;
     }
 
@@ -230,10 +244,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
       return;
     }
 
-    const { error } = await supabaseAdmin
-      .from('organizations')
-      .delete()
-      .eq('id', id);
+    const { error } = await supabaseAdmin.from('organizations').delete().eq('id', id);
 
     if (error) {
       console.error('[Organizations] Delete error:', error);
@@ -260,7 +271,9 @@ router.get('/:id/metrics', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(userId, id);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
       return;
     }
 
@@ -288,7 +301,9 @@ router.get('/:id/metrics', async (req: Request, res: Response) => {
     res.status(200).json({ metrics: data || [] });
   } catch (error) {
     console.error('[Organizations] Metrics error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to get organization metrics' });
+    res
+      .status(500)
+      .json({ error: 'INTERNAL_ERROR', message: 'Failed to get organization metrics' });
   }
 });
 
@@ -304,7 +319,9 @@ router.get('/:id/esg-report', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(userId, id);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
       return;
     }
 
@@ -323,7 +340,9 @@ router.get('/:id/esg-report', async (req: Request, res: Response) => {
     if (error) {
       // Si no hay reporte, devolver 404
       if (error.code === 'PGRST116') {
-        res.status(404).json({ error: 'NOT_FOUND', message: 'No ESG report found for this organization' });
+        res
+          .status(404)
+          .json({ error: 'NOT_FOUND', message: 'No ESG report found for this organization' });
         return;
       }
       console.error('[Organizations] ESG report error:', error);
@@ -350,7 +369,9 @@ router.post('/:id/members', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners and admins can invite members' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only owners and admins can invite members' });
       return;
     }
 
@@ -378,7 +399,7 @@ router.post('/:id/members', async (req: Request, res: Response) => {
         org_id: id,
         user_id: userData.id,
         role: role,
-        invited_at: new Date().toISOString()
+        invited_at: new Date().toISOString(),
       })
       .select()
       .single();
@@ -412,7 +433,6 @@ router.put('/:id/members/:userId', async (req: Request, res: Response) => {
       res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners can update member roles' });
       return;
     }
-
 
     if (!role) {
       res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Role is required' });
@@ -456,7 +476,9 @@ router.post('/:id/seats', async (req: Request, res: Response) => {
     }
 
     if (!seats || seats <= 0) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Seats must be a positive number' });
+      res
+        .status(400)
+        .json({ error: 'VALIDATION_ERROR', message: 'Seats must be a positive number' });
       return;
     }
 
@@ -476,13 +498,13 @@ router.post('/:id/seats', async (req: Request, res: Response) => {
     const newTotalSeats = (org.size || 0) + seats;
     const { data: updatedOrg, error: updateError } = await supabaseAdmin
       .from('organizations')
-      .update({ 
+      .update({
         size: newTotalSeats,
         settings: {
           ...org.settings,
           last_seat_update: new Date().toISOString(),
-          billing_cycle: billingCycle || org.settings?.billing_cycle || 'monthly'
-        }
+          billing_cycle: billingCycle || org.settings?.billing_cycle || 'monthly',
+        },
       })
       .eq('id', id)
       .select()
@@ -490,14 +512,16 @@ router.post('/:id/seats', async (req: Request, res: Response) => {
 
     if (updateError || !updatedOrg) {
       console.error('[Organizations] Add seats error:', updateError);
-      res.status(400).json({ error: 'UPDATE_FAILED', message: updateError?.message || 'Failed to add seats' });
+      res
+        .status(400)
+        .json({ error: 'UPDATE_FAILED', message: updateError?.message || 'Failed to add seats' });
       return;
     }
 
-    res.status(200).json({ 
+    res.status(200).json({
       organization: updatedOrg,
       seats_added: seats,
-      total_seats: newTotalSeats 
+      total_seats: newTotalSeats,
     });
   } catch (error) {
     console.error('[Organizations] Add seats error:', error);
@@ -551,7 +575,9 @@ router.get('/:id/bulk-import/template', async (req: Request, res: Response) => {
 
     const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
     if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners and admins can access bulk import' });
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only owners and admins can access bulk import' });
       return;
     }
 
@@ -570,57 +596,69 @@ router.get('/:id/bulk-import/template', async (req: Request, res: Response) => {
  * POST /api/organizations/:id/bulk-import
  * Bulk import users from CSV (solo owner/admin)
  */
-router.post('/:id/bulk-import', validateBody(schemas.bulkImport), async (req: Request, res: Response) => {
-  try {
-    const id = req.params.id as string;
-    const userId = req.user!.id;
-    const { csvContent, defaultRole, sendInvitations, skipExisting } = req.body;
+router.post(
+  '/:id/bulk-import',
+  validateBody(schemas.bulkImport),
+  async (req: Request, res: Response) => {
+    try {
+      const id = req.params.id as string;
+      const userId = req.user!.id;
+      const { csvContent, defaultRole, sendInvitations, skipExisting } = req.body;
 
-    const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
-    if (!member) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners and admins can bulk import users' });
-      return;
-    }
+      const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
+      if (!member) {
+        res
+          .status(403)
+          .json({ error: 'FORBIDDEN', message: 'Only owners and admins can bulk import users' });
+        return;
+      }
 
-    if (!csvContent) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'CSV content is required' });
-      return;
-    }
+      if (!csvContent) {
+        res.status(400).json({ error: 'VALIDATION_ERROR', message: 'CSV content is required' });
+        return;
+      }
 
-    // Validate CSV content size (max 5MB)
-    if (csvContent.length > 5 * 1024 * 1024) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'CSV content too large (max 5MB)' });
-      return;
-    }
+      // Validate CSV content size (max 5MB)
+      if (csvContent.length > 5 * 1024 * 1024) {
+        res
+          .status(400)
+          .json({ error: 'VALIDATION_ERROR', message: 'CSV content too large (max 5MB)' });
+        return;
+      }
 
-    const result = await bulkImportUsers(csvContent, {
-      organizationId: id,
-      defaultRole: defaultRole || 'member',
-      sendInvitations: sendInvitations !== false,
-      skipExisting: skipExisting !== false,
-    }, {
-      ipAddress: extractIp(req) ?? undefined,
-      userAgent: req.headers['user-agent'] ?? undefined,
-      userId,
-    });
+      const result = await bulkImportUsers(
+        csvContent,
+        {
+          organizationId: id,
+          defaultRole: defaultRole || 'member',
+          sendInvitations: sendInvitations !== false,
+          skipExisting: skipExisting !== false,
+        },
+        {
+          ipAddress: extractIp(req) ?? undefined,
+          userAgent: req.headers['user-agent'] ?? undefined,
+          userId,
+        }
+      );
 
-    if (!result.success) {
-      res.status(400).json({
-        error: 'IMPORT_PARTIAL_FAILURE',
-        message: 'Import completed with errors',
+      if (!result.success) {
+        res.status(400).json({
+          error: 'IMPORT_PARTIAL_FAILURE',
+          message: 'Import completed with errors',
+          result,
+        });
+        return;
+      }
+
+      res.status(200).json({
+        message: 'Bulk import completed successfully',
         result,
       });
-      return;
+    } catch (error) {
+      console.error('[Organizations] Bulk import error:', error);
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to bulk import users' });
     }
-
-    res.status(200).json({
-      message: 'Bulk import completed successfully',
-      result,
-    });
-  } catch (error) {
-    console.error('[Organizations] Bulk import error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to bulk import users' });
   }
-});
+);
 
 export default router;

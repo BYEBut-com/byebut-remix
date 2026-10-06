@@ -1,9 +1,9 @@
 /**
  * FloatingAgentPanel Component
- * 
+ *
  * Main container for the floating, resizable agent panel.
  * Orchestrates FAB, header, content, and resize handle.
- * 
+ *
  * WCAG 2.1 AA Compliance:
  * - role="application" for main panel (non-modal split mode)
  * - role="dialog" + aria-modal for modal overlay mode
@@ -29,10 +29,7 @@ const PANEL_DESCRIPTION_ID = 'floating-panel-description';
 /**
  * FloatingAgentPanel main component with full accessibility and focus management
  */
-export const FloatingAgentPanel = React.forwardRef<
-  HTMLDivElement,
-  FloatingAgentPanelProps
->(
+export const FloatingAgentPanel = React.forwardRef<HTMLDivElement, FloatingAgentPanelProps>(
   (
     {
       isExpanded,
@@ -50,11 +47,11 @@ export const FloatingAgentPanel = React.forwardRef<
       children,
       reducedMotion = false,
     },
-    ref,
+    ref
   ) => {
     const [isMounted, setIsMounted] = useState(false);
     const fabButtonRef = useRef<HTMLButtonElement>(null);
-    
+
     // Initialize focus management
     const { panelRef, triggerRef } = useFocusManagement({
       isExpanded,
@@ -128,11 +125,7 @@ export const FloatingAgentPanel = React.forwardRef<
             </div>
 
             {/* Resize handle */}
-            <ResizeHandle
-              mode={mode}
-              onResizeStart={onResizeStart}
-              disabled={isTransitioning}
-            />
+            <ResizeHandle mode={mode} onResizeStart={onResizeStart} disabled={isTransitioning} />
 
             {/* Panel area (flex-end) */}
             <div
@@ -144,15 +137,13 @@ export const FloatingAgentPanel = React.forwardRef<
                 transition: reducedMotion ? 'none' : 'width 0.3s ease',
               }}
             >
-              <PanelHeader
-                onCollapse={onCollapse}
-                title="Agent Panel"
-              />
+              <PanelHeader onCollapse={onCollapse} title="Agent Panel" />
               <PanelContent>{children}</PanelContent>
             </div>
 
             <span id={PANEL_DESCRIPTION_ID} className="sr-only">
-              Agent panel is displayed alongside your editor. Use the resize handle to adjust the split or close button to hide the panel.
+              Agent panel is displayed alongside your editor. Use the resize handle to adjust the
+              split or close button to hide the panel.
             </span>
           </div>
         )}
@@ -190,21 +181,19 @@ export const FloatingAgentPanel = React.forwardRef<
                 transition: reducedMotion ? 'none' : `transform ${transitionDuration}ms ease`,
               }}
             >
-              <PanelHeader
-                onCollapse={onCollapse}
-                title="Agent Panel"
-              />
+              <PanelHeader onCollapse={onCollapse} title="Agent Panel" />
               <PanelContent>{children}</PanelContent>
 
               <span id={PANEL_DESCRIPTION_ID} className="sr-only">
-                Agent panel opened as a modal. Press ESC or click outside to close. Focus is trapped within this panel.
+                Agent panel opened as a modal. Press ESC or click outside to close. Focus is trapped
+                within this panel.
               </span>
             </div>
           </>
         )}
       </>
     );
-  },
+  }
 );
 
 FloatingAgentPanel.displayName = 'FloatingAgentPanel';

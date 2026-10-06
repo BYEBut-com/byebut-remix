@@ -1,25 +1,25 @@
 /**
  * Unified Monitoring Dashboard - Dashboard consolidado de métricas
- * 
+ *
  * Propósito:
  * - Consolidar métricas de todos los sistemas (Prometheus, OpenTelemetry, Health Checks)
  * - Visibilidad unificada de infraestructura, seguridad, y compliance
  * - Alertas en tiempo real y tendencias históricas
- * 
+ *
  * Prioridad: Fase 2 - Consolidación Monitoreo
  */
 
 'use client';
 
 import { useState, useEffect } from 'react';
-import { 
-  Activity, 
-  Database, 
-  Server, 
-  Shield, 
-  AlertTriangle, 
-  CheckCircle, 
-  XCircle, 
+import {
+  Activity,
+  Database,
+  Server,
+  Shield,
+  AlertTriangle,
+  CheckCircle,
+  XCircle,
   Clock,
   Cpu,
   HardDrive,
@@ -30,7 +30,7 @@ import {
   RefreshCw,
   Settings,
   Download,
-  Bell
+  Bell,
 } from 'lucide-react';
 
 interface HealthStatus {
@@ -129,7 +129,7 @@ export default function UnifiedMonitoringDashboard() {
   // Cargar datos iniciales
   useEffect(() => {
     loadAllMetrics();
-    
+
     if (autoRefresh) {
       const interval = setInterval(loadAllMetrics, refreshInterval * 1000);
       return () => clearInterval(interval);
@@ -139,7 +139,7 @@ export default function UnifiedMonitoringDashboard() {
   const loadAllMetrics = async () => {
     try {
       setRefreshing(true);
-      
+
       // Cargar health status
       const healthRes = await fetch('/api/v1/monitoring/health');
       if (healthRes.ok) {
@@ -162,14 +162,21 @@ export default function UnifiedMonitoringDashboard() {
           timestamp: complianceData.timestamp,
           gdpr: {
             status: complianceData.framework.gdpr.status,
-            childrenDataRetention: complianceData.data_retention.find((d: any) => d.table_name === 'children')?.retention_policy || 'N/A',
-            telemetryRetention: complianceData.data_retention.find((d: any) => d.table_name === 'device_telemetry')?.retention_policy || 'N/A',
-            consentRecords: complianceData.data_retention.find((d: any) => d.table_name === 'data_consent_records')?.retention_policy || 'N/A'
+            childrenDataRetention:
+              complianceData.data_retention.find((d: any) => d.table_name === 'children')
+                ?.retention_policy || 'N/A',
+            telemetryRetention:
+              complianceData.data_retention.find((d: any) => d.table_name === 'device_telemetry')
+                ?.retention_policy || 'N/A',
+            consentRecords:
+              complianceData.data_retention.find(
+                (d: any) => d.table_name === 'data_consent_records'
+              )?.retention_policy || 'N/A',
           },
           lgpd: {
             status: complianceData.framework.lgpd.status,
-            lastAudit: complianceData.framework.lgpd.last_audit
-          }
+            lastAudit: complianceData.framework.lgpd.last_audit,
+          },
         });
       }
 
@@ -186,12 +193,11 @@ export default function UnifiedMonitoringDashboard() {
         cpu: { usage: 45, cores: 8 },
         memory: { used: 8.2, total: 16, usage: 51 },
         network: { in: 1.2, out: 0.8 },
-        disk: { used: 250, total: 500, usage: 50 }
+        disk: { used: 250, total: 500, usage: 50 },
       });
 
       // Generar alerts basados en el estado
       generateAlerts(healthStatus, securityMetrics, complianceMetrics);
-
     } catch (error) {
       console.error('Error loading metrics:', error);
     } finally {
@@ -201,7 +207,7 @@ export default function UnifiedMonitoringDashboard() {
   };
 
   const generateAlerts = (
-    health: HealthStatus | null, 
+    health: HealthStatus | null,
     security: SecurityMetrics | null,
     compliance: ComplianceMetrics | null
   ) => {
@@ -214,28 +220,40 @@ export default function UnifiedMonitoringDashboard() {
         title: 'System Health Critical',
         description: 'One or more components are unhealthy',
         timestamp: new Date().toISOString(),
-        source: 'health-check'
+        source: 'health-check',
       });
-      
+
       // Enviar notificación real para alertas críticas
-      sendRealTimeAlert('health', 'critical', 'System Health Critical', 
-        'One or more components are unhealthy', { health });
+      sendRealTimeAlert(
+        'health',
+        'critical',
+        'System Health Critical',
+        'One or more components are unhealthy',
+        { health }
+      );
     }
 
-    if (security?.webhooks?.nonceCache?.duplicateRate && 
-        parseFloat(security.webhooks.nonceCache.duplicateRate) > 5) {
+    if (
+      security?.webhooks?.nonceCache?.duplicateRate &&
+      parseFloat(security.webhooks.nonceCache.duplicateRate) > 5
+    ) {
       newAlerts.push({
         id: 'security-duplicates',
         severity: 'warning',
         title: 'High Duplicate Rate',
         description: `Nonce cache duplicate rate: ${security.webhooks.nonceCache.duplicateRate}`,
         timestamp: new Date().toISOString(),
-        source: 'security-metrics'
+        source: 'security-metrics',
       });
-      
+
       // Enviar notificación para alertas de seguridad
-      sendRealTimeAlert('security', 'warning', 'High Duplicate Rate',
-        `Nonce cache duplicate rate: ${security.webhooks.nonceCache.duplicateRate}`, { security });
+      sendRealTimeAlert(
+        'security',
+        'warning',
+        'High Duplicate Rate',
+        `Nonce cache duplicate rate: ${security.webhooks.nonceCache.duplicateRate}`,
+        { security }
+      );
     }
 
     if (compliance?.gdpr?.status === 'action_required') {
@@ -245,12 +263,17 @@ export default function UnifiedMonitoringDashboard() {
         title: 'GDPR Compliance Action Required',
         description: 'Some data retention policies need attention',
         timestamp: new Date().toISOString(),
-        source: 'compliance-check'
+        source: 'compliance-check',
       });
-      
+
       // Enviar notificación para alertas de compliance
-      sendRealTimeAlert('compliance', 'warning', 'GDPR Compliance Action Required',
-        'Some data retention policies need attention', { compliance });
+      sendRealTimeAlert(
+        'compliance',
+        'warning',
+        'GDPR Compliance Action Required',
+        'Some data retention policies need attention',
+        { compliance }
+      );
     }
 
     setAlerts(newAlerts);
@@ -267,15 +290,15 @@ export default function UnifiedMonitoringDashboard() {
       const response = await fetch('/api/v1/notifications/send', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           alertType,
           severity,
           title,
           message,
-          metadata
-        })
+          metadata,
+        }),
       });
 
       if (response.ok) {
@@ -291,13 +314,20 @@ export default function UnifiedMonitoringDashboard() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'healthy': return 'text-green-500';
-      case 'degraded': return 'text-yellow-500';
-      case 'unhealthy': return 'text-red-500';
-      case 'compliant': return 'text-green-500';
-      case 'action_required': return 'text-yellow-500';
-      case 'non_compliant': return 'text-red-500';
-      default: return 'text-gray-500';
+      case 'healthy':
+        return 'text-green-500';
+      case 'degraded':
+        return 'text-yellow-500';
+      case 'unhealthy':
+        return 'text-red-500';
+      case 'compliant':
+        return 'text-green-500';
+      case 'action_required':
+        return 'text-yellow-500';
+      case 'non_compliant':
+        return 'text-red-500';
+      default:
+        return 'text-gray-500';
     }
   };
 
@@ -331,7 +361,9 @@ export default function UnifiedMonitoringDashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Dashboard de Monitoreo Unificado</h1>
-          <p className="text-gray-600 mt-1">Visibilidad consolidada de infraestructura, seguridad y compliance</p>
+          <p className="text-gray-600 mt-1">
+            Visibilidad consolidada de infraestructura, seguridad y compliance
+          </p>
         </div>
         <div className="flex items-center gap-4">
           <button
@@ -362,7 +394,9 @@ export default function UnifiedMonitoringDashboard() {
       <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className={`p-3 rounded-full ${getStatusColor(healthStatus?.status || 'unknown')} bg-opacity-10`}>
+            <div
+              className={`p-3 rounded-full ${getStatusColor(healthStatus?.status || 'unknown')} bg-opacity-10`}
+            >
               <Activity className="w-8 h-8" />
             </div>
             <div>
@@ -370,7 +404,9 @@ export default function UnifiedMonitoringDashboard() {
               <p className="text-gray-600">Última actualización: {new Date().toLocaleString()}</p>
             </div>
           </div>
-          <div className={`flex items-center gap-2 ${getStatusColor(healthStatus?.status || 'unknown')}`}>
+          <div
+            className={`flex items-center gap-2 ${getStatusColor(healthStatus?.status || 'unknown')}`}
+          >
             {getStatusIcon(healthStatus?.status || 'unknown')}
             <span className="text-xl font-semibold capitalize">
               {healthStatus?.status || 'Unknown'}
@@ -390,13 +426,15 @@ export default function UnifiedMonitoringDashboard() {
             </span>
           </div>
           <div className="space-y-3">
-            {alerts.map(alert => (
+            {alerts.map((alert) => (
               <div
                 key={alert.id}
                 className={`p-4 rounded-lg border-l-4 ${
-                  alert.severity === 'critical' ? 'border-red-500 bg-red-50' :
-                  alert.severity === 'warning' ? 'border-yellow-500 bg-yellow-50' :
-                  'border-blue-500 bg-blue-50'
+                  alert.severity === 'critical'
+                    ? 'border-red-500 bg-red-50'
+                    : alert.severity === 'warning'
+                      ? 'border-yellow-500 bg-yellow-50'
+                      : 'border-blue-500 bg-blue-50'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -430,7 +468,9 @@ export default function UnifiedMonitoringDashboard() {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-600">Estado:</span>
-              <span className="font-medium capitalize">{healthStatus?.components.redis?.status || 'Unknown'}</span>
+              <span className="font-medium capitalize">
+                {healthStatus?.components.redis?.status || 'Unknown'}
+              </span>
             </div>
             {healthStatus?.components.redis?.latency && (
               <div className="flex justify-between">
@@ -455,7 +495,9 @@ export default function UnifiedMonitoringDashboard() {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-600">Estado:</span>
-              <span className="font-medium capitalize">{healthStatus?.components.database?.status || 'Unknown'}</span>
+              <span className="font-medium capitalize">
+                {healthStatus?.components.database?.status || 'Unknown'}
+              </span>
             </div>
           </div>
         </div>
@@ -467,14 +509,18 @@ export default function UnifiedMonitoringDashboard() {
               <Cpu className="w-5 h-5 text-orange-500" />
               <h3 className="font-semibold text-gray-900">Rust Sidecar</h3>
             </div>
-            <div className={getStatusColor(healthStatus?.components.rustSidecar?.status || 'unknown')}>
+            <div
+              className={getStatusColor(healthStatus?.components.rustSidecar?.status || 'unknown')}
+            >
               {getStatusIcon(healthStatus?.components.rustSidecar?.status || 'unknown')}
             </div>
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-600">Estado:</span>
-              <span className="font-medium capitalize">{healthStatus?.components.rustSidecar?.status || 'Unknown'}</span>
+              <span className="font-medium capitalize">
+                {healthStatus?.components.rustSidecar?.status || 'Unknown'}
+              </span>
             </div>
           </div>
         </div>
@@ -493,7 +539,9 @@ export default function UnifiedMonitoringDashboard() {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-600">Estado:</span>
-              <span className="font-medium capitalize">{healthStatus?.components.r2?.status || 'Unknown'}</span>
+              <span className="font-medium capitalize">
+                {healthStatus?.components.r2?.status || 'Unknown'}
+              </span>
             </div>
           </div>
         </div>
@@ -512,7 +560,9 @@ export default function UnifiedMonitoringDashboard() {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-600">Estado:</span>
-              <span className="font-medium capitalize">{healthStatus?.components.nextjs?.status || 'Unknown'}</span>
+              <span className="font-medium capitalize">
+                {healthStatus?.components.nextjs?.status || 'Unknown'}
+              </span>
             </div>
           </div>
         </div>
@@ -531,7 +581,9 @@ export default function UnifiedMonitoringDashboard() {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-600">Nonce Cache Hit Rate:</span>
-              <span className="font-medium">{securityMetrics?.webhooks?.nonceCache?.hitRate || 'N/A'}</span>
+              <span className="font-medium">
+                {securityMetrics?.webhooks?.nonceCache?.hitRate || 'N/A'}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Auth Failure Rate:</span>
@@ -553,7 +605,7 @@ export default function UnifiedMonitoringDashboard() {
                 <span className="text-sm font-medium">{systemMetrics.cpu.usage}%</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
-                <div 
+                <div
                   className="bg-blue-500 h-2 rounded-full transition-all"
                   style={{ width: `${systemMetrics.cpu.usage}%` }}
                 />
@@ -568,12 +620,14 @@ export default function UnifiedMonitoringDashboard() {
                 <span className="text-sm font-medium">{systemMetrics.memory.usage}%</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
-                <div 
+                <div
                   className="bg-green-500 h-2 rounded-full transition-all"
                   style={{ width: `${systemMetrics.memory.usage}%` }}
                 />
               </div>
-              <p className="text-xs text-gray-500 mt-1">{systemMetrics.memory.used}GB / {systemMetrics.memory.total}GB</p>
+              <p className="text-xs text-gray-500 mt-1">
+                {systemMetrics.memory.used}GB / {systemMetrics.memory.total}GB
+              </p>
             </div>
 
             {/* Disk */}
@@ -583,12 +637,14 @@ export default function UnifiedMonitoringDashboard() {
                 <span className="text-sm font-medium">{systemMetrics.disk.usage}%</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
-                <div 
+                <div
                   className="bg-purple-500 h-2 rounded-full transition-all"
                   style={{ width: `${systemMetrics.disk.usage}%` }}
                 />
               </div>
-              <p className="text-xs text-gray-500 mt-1">{systemMetrics.disk.used}GB / {systemMetrics.disk.total}GB</p>
+              <p className="text-xs text-gray-500 mt-1">
+                {systemMetrics.disk.used}GB / {systemMetrics.disk.total}GB
+              </p>
             </div>
 
             {/* Network */}
@@ -628,11 +684,15 @@ export default function UnifiedMonitoringDashboard() {
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Estado:</span>
-                  <span className="font-medium capitalize">{complianceMetrics.gdpr.status.replace('_', ' ')}</span>
+                  <span className="font-medium capitalize">
+                    {complianceMetrics.gdpr.status.replace('_', ' ')}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Retención Children:</span>
-                  <span className="font-medium">{complianceMetrics.gdpr.childrenDataRetention}</span>
+                  <span className="font-medium">
+                    {complianceMetrics.gdpr.childrenDataRetention}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Retención Telemetría:</span>
@@ -656,14 +716,16 @@ export default function UnifiedMonitoringDashboard() {
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Estado:</span>
-                  <span className="font-medium capitalize">{complianceMetrics.lgpd.status.replace('_', ' ')}</span>
+                  <span className="font-medium capitalize">
+                    {complianceMetrics.lgpd.status.replace('_', ' ')}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Última Auditoría:</span>
                   <span className="font-medium">
-                    {complianceMetrics.lgpd.lastAudit ? 
-                      new Date(complianceMetrics.lgpd.lastAudit).toLocaleDateString() : 
-                      'N/A'}
+                    {complianceMetrics.lgpd.lastAudit
+                      ? new Date(complianceMetrics.lgpd.lastAudit).toLocaleDateString()
+                      : 'N/A'}
                   </span>
                 </div>
               </div>

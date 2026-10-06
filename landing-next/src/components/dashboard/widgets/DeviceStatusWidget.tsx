@@ -74,7 +74,7 @@ export function DeviceStatusWidget({ accountId }: { accountId?: string }) {
       // Handle device_status_update events
       if (event.type === 'device_status_update') {
         const { device_id, status, last_seen } = event.data;
-        
+
         // Update specific device in local state
         setDevices((prev) =>
           prev.map((device) =>
@@ -148,7 +148,9 @@ export function DeviceStatusWidget({ accountId }: { accountId?: string }) {
       {/* Connection Status Indicator */}
       <li className="flex items-center justify-between text-xs mb-3 px-1 py-1">
         <span className="text-[#6B7280]">Actualizaciones en tiempo real</span>
-        <span className={`flex items-center gap-1 ${isConnected ? 'text-[#10B981]' : 'text-[#C9A227]'}`}>
+        <span
+          className={`flex items-center gap-1 ${isConnected ? 'text-[#10B981]' : 'text-[#C9A227]'}`}
+        >
           <Circle className="h-2 w-2 fill-current" aria-hidden="true" />
           {isConnected ? 'Conectado' : 'Conectando...'}
         </span>
@@ -162,18 +164,17 @@ export function DeviceStatusWidget({ accountId }: { accountId?: string }) {
             key={d.device_id}
             className="flex items-center gap-3 rounded-md border border-[#E2E8F0] px-3 py-2 hover:border-[#1A5F1A]/30 transition-colors"
           >
-            <Icon
-              className="h-4 w-4 shrink-0 text-[#6B7280]"
-              aria-hidden="true"
-            />
+            <Icon className="h-4 w-4 shrink-0 text-[#6B7280]" aria-hidden="true" />
             <span className="flex-1 text-sm font-medium truncate text-[#0D1117]">
               {d.device_name}
             </span>
-            <span
-              className={`flex items-center gap-1 text-xs ${STATUS_COLOR[d.status]}`}
-            >
+            <span className={`flex items-center gap-1 text-xs ${STATUS_COLOR[d.status]}`}>
               <Circle className="h-2 w-2 fill-current" aria-hidden="true" />
-              {d.status === 'online' ? 'En línea' : d.status === 'offline' ? 'Desconectado' : 'Restringido'}
+              {d.status === 'online'
+                ? 'En línea'
+                : d.status === 'offline'
+                  ? 'Desconectado'
+                  : 'Restringido'}
             </span>
           </li>
         );

@@ -80,10 +80,7 @@ export async function fetchCarbonStats(
 /**
  * Hook for fetching carbon statistics
  */
-export function useCarbonStats(
-  accountId: string | null,
-  period: CarbonPeriod = 'weekly'
-) {
+export function useCarbonStats(accountId: string | null, period: CarbonPeriod = 'weekly') {
   const fetch = useCallback(async () => {
     if (!accountId) return null;
     return fetchCarbonStats(accountId, period);

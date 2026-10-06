@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 
 // Dirección corporativa / tesorería de ByeBut en Solana (Mainnet / Devnet)
-const BYEBUT_SOLANA_TREASURY = process.env.SOLANA_TREASURY_ADDRESS || '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
+const BYEBUT_SOLANA_TREASURY =
+  process.env.SOLANA_TREASURY_ADDRESS || '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
 const USDC_SOLANA_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 
 /**
@@ -13,17 +14,20 @@ const USDC_SOLANA_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { 
-      amountUSD = 9.99, 
-      planId = 'family-monthly', 
-      userEmail, 
+    const {
+      amountUSD = 9.99,
+      planId = 'family-monthly',
+      userEmail,
       payerWallet,
-      planName = 'ByeBut Premium' 
+      planName = 'ByeBut Premium',
     } = body;
 
     // Generar referencia criptográfica única para tracking on-chain
-    const reference = `0x${createHash('sha256').update(`BYEBUT-SOLPAY:${userEmail || 'ANON'}:${Date.now()}`).digest('hex').slice(0, 32)}`;
-    
+    const reference = `0x${createHash('sha256')
+      .update(`BYEBUT-SOLPAY:${userEmail || 'ANON'}:${Date.now()}`)
+      .digest('hex')
+      .slice(0, 32)}`;
+
     // Solana Pay URL Spec (BIP-21 style for Solana)
     const label = encodeURIComponent('ByeBut Digital Wellness');
     const message = encodeURIComponent(`Suscripción ${planName}`);
@@ -31,7 +35,7 @@ export async function POST(request: Request) {
 
     // Formato estándar Solana Pay URL
     const solanaPayUrl = `solana:${BYEBUT_SOLANA_TREASURY}?amount=${amountUSD}&spl-token=${USDC_SOLANA_MINT}&reference=${reference}&label=${label}&message=${message}&memo=${memo}`;
-    
+
     // Fallback SOL transfer url
     const solEquivalent = Number((amountUSD / 180).toFixed(4)); // Precio de referencia SOL ~$180
     const solPayUrl = `solana:${BYEBUT_SOLANA_TREASURY}?amount=${solEquivalent}&reference=${reference}&label=${label}&message=${message}&memo=${memo}`;
@@ -52,7 +56,6 @@ export async function POST(request: Request) {
         expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
       },
     });
-
   } catch (error: any) {
     console.error('[Solana Pay Route] Error:', error);
     return NextResponse.json(
@@ -86,6 +89,9 @@ export async function GET(request: Request) {
       network: 'Solana',
     });
   } catch {
-    return NextResponse.json({ success: false, error: 'Error verificando transacción' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error verificando transacción' },
+      { status: 500 }
+    );
   }
 }

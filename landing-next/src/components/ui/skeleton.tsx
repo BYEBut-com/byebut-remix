@@ -33,15 +33,11 @@ export function SkeletonCard({ className }: SkeletonProps) {
 }
 
 export function SkeletonAvatar({ className }: SkeletonProps) {
-  return (
-    <Skeleton className={cn('h-10 w-10 rounded-full', className)} />
-  );
+  return <Skeleton className={cn('h-10 w-10 rounded-full', className)} />;
 }
 
 export function SkeletonButton({ className }: SkeletonProps) {
-  return (
-    <Skeleton className={cn('h-10 w-24 rounded-md', className)} />
-  );
+  return <Skeleton className={cn('h-10 w-24 rounded-md', className)} />;
 }
 
 export function DeviceCardSkeleton({ className }: SkeletonProps) {
@@ -82,7 +78,10 @@ export function ActivityLogSkeleton({ className }: SkeletonProps) {
   return (
     <div className={cn('space-y-3', className)}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className="flex items-start gap-3 p-3 rounded-lg border border-slate-800 bg-slate-900/30">
+        <div
+          key={i}
+          className="flex items-start gap-3 p-3 rounded-lg border border-slate-800 bg-slate-900/30"
+        >
           <Skeleton className="h-8 w-8 rounded-full flex-shrink-0" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-4 w-full" />

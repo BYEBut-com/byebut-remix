@@ -20,7 +20,15 @@ const sizeMap = { sm: 32, md: 44, lg: 56, xl: 72 };
 // Deep-forest gradient square + geometric "B" where the right strokes
 // naturally curve into a sprouting leaf form. Pure curvature, no drop-shadow.
 // ─────────────────────────────────────────────────────────────────────────────
-function ConceptBioKinetic({ px, theme, idSuffix }: { px: number; theme: string; idSuffix: string }) {
+function ConceptBioKinetic({
+  px,
+  theme,
+  idSuffix,
+}: {
+  px: number;
+  theme: string;
+  idSuffix: string;
+}) {
   const isMono = theme === 'mono';
   const bgFill = isMono ? '#000' : `url(#bk-bg-${idSuffix})`;
   const mainFill = isMono ? '#fff' : `url(#bk-main-${idSuffix})`;
@@ -37,18 +45,39 @@ function ConceptBioKinetic({ px, theme, idSuffix }: { px: number; theme: string;
     >
       <defs>
         {/* Deep-forest background */}
-        <linearGradient id={`bk-bg-${idSuffix}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`bk-bg-${idSuffix}`}
+          x1="0"
+          y1="0"
+          x2="100"
+          y2="100"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#052e16" />
           <stop offset="100%" stopColor="#14532d" />
         </linearGradient>
         {/* Emerald body gradient */}
-        <linearGradient id={`bk-main-${idSuffix}`} x1="30" y1="20" x2="70" y2="80" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`bk-main-${idSuffix}`}
+          x1="30"
+          y1="20"
+          x2="70"
+          y2="80"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#6ee7b7" />
           <stop offset="60%" stopColor="#10b981" />
           <stop offset="100%" stopColor="#059669" />
         </linearGradient>
         {/* Lime accent for the leaf sprout */}
-        <linearGradient id={`bk-accent-${idSuffix}`} x1="55" y1="20" x2="75" y2="50" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`bk-accent-${idSuffix}`}
+          x1="55"
+          y1="20"
+          x2="75"
+          y2="50"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#a3e635" />
           <stop offset="100%" stopColor="#65a30d" />
         </linearGradient>
@@ -66,10 +95,7 @@ function ConceptBioKinetic({ px, theme, idSuffix }: { px: number; theme: string;
         fill={mainFill}
       />
       {/* Upper inner cutout */}
-      <path
-        d="M 39 28 L 55 28 C 61 28 64 31 64 34.5 C 64 38 61 41 55 41 L 39 41 Z"
-        fill={bgFill}
-      />
+      <path d="M 39 28 L 55 28 C 61 28 64 31 64 34.5 C 64 38 61 41 55 41 L 39 41 Z" fill={bgFill} />
 
       {/* Lower bowl of B — wider, organic, transitions into leaf */}
       <path
@@ -77,10 +103,7 @@ function ConceptBioKinetic({ px, theme, idSuffix }: { px: number; theme: string;
         fill={mainFill}
       />
       {/* Lower inner cutout */}
-      <path
-        d="M 39 53 L 57 53 C 65 53 69 56 69 60 C 69 64 65 67.5 57 68 L 39 67 Z"
-        fill={bgFill}
-      />
+      <path d="M 39 53 L 57 53 C 65 53 69 56 69 60 C 69 64 65 67.5 57 68 L 39 67 Z" fill={bgFill} />
 
       {/* Leaf/sprout sprouting from top-right of B — the DNA of ByeBut */}
       {!isMono && (
@@ -106,7 +129,15 @@ function ConceptBioKinetic({ px, theme, idSuffix }: { px: number; theme: string;
 // A bold hexagonal shield shape with two inner triangle planes creating
 // a 3D-faceted "glass" effect without any drop-shadow filter.
 // ─────────────────────────────────────────────────────────────────────────────
-function ConceptSentinelPrism({ px, theme, idSuffix }: { px: number; theme: string; idSuffix: string }) {
+function ConceptSentinelPrism({
+  px,
+  theme,
+  idSuffix,
+}: {
+  px: number;
+  theme: string;
+  idSuffix: string;
+}) {
   const isMono = theme === 'mono';
   const isLight = theme === 'white';
   const bg = isMono ? '#000' : isLight ? '#f0fdf4' : '#06020f';
@@ -122,22 +153,50 @@ function ConceptSentinelPrism({ px, theme, idSuffix }: { px: number; theme: stri
     >
       <defs>
         {/* Deep violet-to-cyan background for card */}
-        <linearGradient id={`sp-bg-${idSuffix}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`sp-bg-${idSuffix}`}
+          x1="0"
+          y1="0"
+          x2="100"
+          y2="100"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#0f0a2a" />
           <stop offset="100%" stopColor="#042f2e" />
         </linearGradient>
         {/* Top-left facet: cyan */}
-        <linearGradient id={`sp-a-${idSuffix}`} x1="18" y1="18" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`sp-a-${idSuffix}`}
+          x1="18"
+          y1="18"
+          x2="50"
+          y2="50"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#67e8f9" />
           <stop offset="100%" stopColor="#06b6d4" />
         </linearGradient>
         {/* Top-right facet: emerald */}
-        <linearGradient id={`sp-b-${idSuffix}`} x1="82" y1="18" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`sp-b-${idSuffix}`}
+          x1="82"
+          y1="18"
+          x2="50"
+          y2="50"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#34d399" />
           <stop offset="100%" stopColor="#059669" />
         </linearGradient>
         {/* Bottom facet: deeper teal */}
-        <linearGradient id={`sp-c-${idSuffix}`} x1="50" y1="82" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`sp-c-${idSuffix}`}
+          x1="50"
+          y1="82"
+          x2="50"
+          y2="50"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#0f766e" />
           <stop offset="100%" stopColor="#134e4a" />
         </linearGradient>
@@ -192,7 +251,15 @@ function ConceptSentinelPrism({ px, theme, idSuffix }: { px: number; theme: stri
 // Fluid orbital arc pair forming a balanced, continuous yin-yang-like
 // symbol of equilibrium between digital life and wellbeing.
 // ─────────────────────────────────────────────────────────────────────────────
-function ConceptHarmonySpark({ px, theme, idSuffix }: { px: number; theme: string; idSuffix: string }) {
+function ConceptHarmonySpark({
+  px,
+  theme,
+  idSuffix,
+}: {
+  px: number;
+  theme: string;
+  idSuffix: string;
+}) {
   const isMono = theme === 'mono';
   const isLight = theme === 'white';
 
@@ -207,18 +274,39 @@ function ConceptHarmonySpark({ px, theme, idSuffix }: { px: number; theme: strin
     >
       <defs>
         {/* Dark card bg */}
-        <linearGradient id={`hs-bg-${idSuffix}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`hs-bg-${idSuffix}`}
+          x1="0"
+          y1="0"
+          x2="100"
+          y2="100"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#080f1a" />
           <stop offset="100%" stopColor="#0c1a14" />
         </linearGradient>
         {/* Primary arc: electric cyan → emerald */}
-        <linearGradient id={`hs-arc1-${idSuffix}`} x1="20" y1="20" x2="80" y2="50" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`hs-arc1-${idSuffix}`}
+          x1="20"
+          y1="20"
+          x2="80"
+          y2="50"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#38bdf8" />
           <stop offset="50%" stopColor="#10b981" />
           <stop offset="100%" stopColor="#a3e635" />
         </linearGradient>
         {/* Secondary arc: gold → emerald */}
-        <linearGradient id={`hs-arc2-${idSuffix}`} x1="80" y1="80" x2="20" y2="50" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`hs-arc2-${idSuffix}`}
+          x1="80"
+          y1="80"
+          x2="20"
+          y2="50"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#f59e0b" />
           <stop offset="60%" stopColor="#10b981" />
           <stop offset="100%" stopColor="#059669" />
@@ -226,7 +314,12 @@ function ConceptHarmonySpark({ px, theme, idSuffix }: { px: number; theme: strin
       </defs>
 
       {/* Card bg */}
-      <rect width="100" height="100" rx="22" fill={isLight ? '#f0fdf4' : isMono ? '#000' : `url(#hs-bg-${idSuffix})`} />
+      <rect
+        width="100"
+        height="100"
+        rx="22"
+        fill={isLight ? '#f0fdf4' : isMono ? '#000' : `url(#hs-bg-${idSuffix})`}
+      />
 
       {/* Primary fluid arc (upper-left sweeping right) — thick stroke */}
       <path
@@ -260,10 +353,13 @@ function ConceptHarmonySpark({ px, theme, idSuffix }: { px: number; theme: strin
 // ─────────────────────────────────────────────────────────────────────────────
 function Wordmark({ px, theme }: { px: number; theme: string }) {
   const color =
-    theme === 'white' ? '#ffffff'
-    : theme === 'dark' ? '#ffffff'
-    : theme === 'mono' ? '#000000'
-    : '#10b981';
+    theme === 'white'
+      ? '#ffffff'
+      : theme === 'dark'
+        ? '#ffffff'
+        : theme === 'mono'
+          ? '#000000'
+          : '#10b981';
 
   return (
     <span
@@ -289,7 +385,15 @@ function Wordmark({ px, theme }: { px: number; theme: string }) {
 // Efecto: Geometría compleja pero balanceada, memorable a primera vista
 // Colores: Gradiente de verde esmeralda (vida) a cian eléctrico (tecnología)
 // ─────────────────────────────────────────────────────────────────────────────
-function ConceptNeuralForge({ px, theme, idSuffix }: { px: number; theme: string; idSuffix: string }) {
+function ConceptNeuralForge({
+  px,
+  theme,
+  idSuffix,
+}: {
+  px: number;
+  theme: string;
+  idSuffix: string;
+}) {
   const isMono = theme === 'mono';
   const isLight = theme === 'white';
 
@@ -304,28 +408,56 @@ function ConceptNeuralForge({ px, theme, idSuffix }: { px: number; theme: string
     >
       <defs>
         {/* Background gradient - Dark tech to emerald */}
-        <linearGradient id={`nf-bg-${idSuffix}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`nf-bg-${idSuffix}`}
+          x1="0"
+          y1="0"
+          x2="100"
+          y2="100"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#020617" />
           <stop offset="50%" stopColor="#064e3b" />
           <stop offset="100%" stopColor="#065f46" />
         </linearGradient>
-        
+
         {/* Neural core gradient - Electric emerald */}
-        <linearGradient id={`nf-core-${idSuffix}`} x1="30" y1="30" x2="70" y2="70" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`nf-core-${idSuffix}`}
+          x1="30"
+          y1="30"
+          x2="70"
+          y2="70"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#34d399" />
           <stop offset="50%" stopColor="#10b981" />
           <stop offset="100%" stopColor="#059669" />
         </linearGradient>
-        
+
         {/* Circuit lines gradient - Cyan tech */}
-        <linearGradient id={`nf-circuit-${idSuffix}`} x1="0" y1="50" x2="100" y2="50" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`nf-circuit-${idSuffix}`}
+          x1="0"
+          y1="50"
+          x2="100"
+          y2="50"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#22d3ee" />
           <stop offset="50%" stopColor="#06b6d4" />
           <stop offset="100%" stopColor="#0891b2" />
         </linearGradient>
-        
+
         {/* Shield rim gradient - Gold security */}
-        <linearGradient id={`nf-rim-${idSuffix}`} x1="50" y1="10" x2="50" y2="90" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`nf-rim-${idSuffix}`}
+          x1="50"
+          y1="10"
+          x2="50"
+          y2="90"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#fbbf24" />
           <stop offset="50%" stopColor="#f59e0b" />
           <stop offset="100%" stopColor="#d97706" />
@@ -333,25 +465,30 @@ function ConceptNeuralForge({ px, theme, idSuffix }: { px: number; theme: string
 
         {/* Glow filter for epic effect */}
         <filter id={`nf-glow-${idSuffix}`}>
-          <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+          <feGaussianBlur stdDeviation="2" result="coloredBlur" />
           <feMerge>
-            <feMergeNode in="coloredBlur"/>
-            <feMergeNode in="SourceGraphic"/>
+            <feMergeNode in="coloredBlur" />
+            <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
       </defs>
 
       {/* Card background */}
-      <rect width="100" height="100" rx="22" fill={isMono ? '#000' : isLight ? '#f0fdf4' : `url(#nf-bg-${idSuffix})`} />
+      <rect
+        width="100"
+        height="100"
+        rx="22"
+        fill={isMono ? '#000' : isLight ? '#f0fdf4' : `url(#nf-bg-${idSuffix})`}
+      />
 
       {/* Outer cryptographic shield rim */}
-      <rect 
-        x="12" 
-        y="12" 
-        width="76" 
-        height="76" 
-        rx="16" 
-        fill="none" 
+      <rect
+        x="12"
+        y="12"
+        width="76"
+        height="76"
+        rx="16"
+        fill="none"
         stroke={isMono ? '#fff' : `url(#nf-rim-${idSuffix})`}
         strokeWidth="2"
         opacity={isMono ? 0.8 : 0.9}
@@ -365,7 +502,7 @@ function ConceptNeuralForge({ px, theme, idSuffix }: { px: number; theme: string
           fill={isMono ? '#fff' : `url(#nf-core-${idSuffix})`}
           opacity={isMono ? 0.9 : 1}
         />
-        
+
         {/* Inner neural pathways - Circuit pattern */}
         <path
           d="M 50 35 L 50 45 M 50 55 L 50 65 M 35 50 L 45 50 M 55 50 L 65 50"
@@ -374,7 +511,7 @@ function ConceptNeuralForge({ px, theme, idSuffix }: { px: number; theme: string
           strokeLinecap="round"
           opacity={isMono ? 0.7 : 0.8}
         />
-        
+
         {/* Diagonal neural connections */}
         <path
           d="M 38 38 L 45 45 M 62 38 L 55 45 M 38 62 L 45 55 M 62 62 L 55 55"
@@ -424,19 +561,8 @@ function ConceptNeuralForge({ px, theme, idSuffix }: { px: number; theme: string
       )}
 
       {/* Central node highlight - The "spark" of intelligence */}
-      <circle 
-        cx="50" 
-        cy="50" 
-        r="4" 
-        fill={isMono ? '#000' : '#fff'} 
-        opacity={isMono ? 0.8 : 0.9}
-      />
-      <circle 
-        cx="50" 
-        cy="50" 
-        r="2" 
-        fill={isMono ? '#fff' : `url(#nf-core-${idSuffix})`}
-      />
+      <circle cx="50" cy="50" r="4" fill={isMono ? '#000' : '#fff'} opacity={isMono ? 0.8 : 0.9} />
+      <circle cx="50" cy="50" r="2" fill={isMono ? '#fff' : `url(#nf-core-${idSuffix})`} />
 
       {/* Subtle orbiting elements - Dynamic feeling */}
       {!isMono && (
@@ -461,13 +587,9 @@ function ConceptHandAtom({ px, theme, idSuffix }: { px: number; theme: string; i
   const isLight = theme === 'white';
 
   // Dark teal line color for the original design
-  const strokeColor = isMono 
-    ? (isLight ? '#000' : '#fff')
-    : '#0d9488'; // Teal-600 (darker, closer to original)
+  const strokeColor = isMono ? (isLight ? '#000' : '#fff') : '#0d9488'; // Teal-600 (darker, closer to original)
 
-  const fillColor = isMono
-    ? (isLight ? '#000' : '#fff')
-    : '#0d9488';
+  const fillColor = isMono ? (isLight ? '#000' : '#fff') : '#0d9488';
 
   return (
     <svg
@@ -482,12 +604,12 @@ function ConceptHandAtom({ px, theme, idSuffix }: { px: number; theme: string; i
       <g stroke={strokeColor} strokeWidth="2.5" fill="none" strokeLinecap="round">
         {/* Central nucleus */}
         <circle cx="50" cy="22" r="4" fill={fillColor} />
-        
+
         {/* Three orbital paths - Classic atom structure */}
         <ellipse cx="50" cy="22" rx="15" ry="5" />
         <ellipse cx="50" cy="22" rx="15" ry="5" transform="rotate(60 50 22)" />
         <ellipse cx="50" cy="22" rx="15" ry="5" transform="rotate(120 50 22)" />
-        
+
         {/* Electrons on orbits */}
         <circle cx="65" cy="22" r="2.5" fill={fillColor} />
         <circle cx="42" cy="35" r="2.5" fill={fillColor} />
@@ -495,23 +617,29 @@ function ConceptHandAtom({ px, theme, idSuffix }: { px: number; theme: string; i
       </g>
 
       {/* Hand Supporting - Based on reference image */}
-      <g stroke={strokeColor} strokeWidth="4.5" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <g
+        stroke={strokeColor}
+        strokeWidth="4.5"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         {/* Palm - wide curved base */}
         <path d="M 18 80 C 30 77 40 75 50 77 C 60 79 70 77 82 70" />
-        
+
         {/* Thumb - prominent on left, outward angle */}
         <path d="M 26 77 C 20 70 22 65 30 62 L 34 60" />
-        
+
         {/* Four fingers - long and clearly visible */}
         <path d="M 36 77 L 38 58" />
         <path d="M 46 77 L 48 58" />
         <path d="M 56 77 L 58 58" />
         <path d="M 66 77 L 68 58" />
-        
+
         {/* Wrist lines */}
         <path d="M 18 80 L 12 88" />
         <path d="M 82 70 L 88 62" />
-        
+
         {/* Cuff detail - prominent */}
         <path d="M 15 84 L 21 84" />
         <circle cx="18" cy="84" r="2" fill={fillColor} />
@@ -536,27 +664,34 @@ const Logo: React.FC<LogoProps> = ({
   const activeConcept = concept ?? OFFICIAL_LOGO_CONCEPT;
   const idSuffix = `${activeConcept}-${variant}-${px}`;
 
-  const officialAsset = variant === 'icon' || variant === 'app-icon'
-    ? '/byebut-icon.svg'
-    : theme === 'white'
-      ? '/byebut-logo-white.svg'
-      : theme === 'dark'
-        ? '/byebut-logo-dark.svg'
-        : theme === 'mono'
-          ? '/byebut-logo-mono.svg'
-          : '/byebut-logo.svg';
+  const officialAsset =
+    variant === 'icon' || variant === 'app-icon'
+      ? '/byebut-icon.svg'
+      : theme === 'white'
+        ? '/byebut-logo-white.svg'
+        : theme === 'dark'
+          ? '/byebut-logo-dark.svg'
+          : theme === 'mono'
+            ? '/byebut-logo-mono.svg'
+            : '/byebut-logo.svg';
 
   // Always use the inline SVG concept for the official logo
   // External assets are deprecated in favor of the configurable concept system
 
   const IconNode = (() => {
     switch (activeConcept) {
-      case 1: return <ConceptBioKinetic px={px} theme={theme} idSuffix={idSuffix} />;
-      case 2: return <ConceptSentinelPrism px={px} theme={theme} idSuffix={idSuffix} />;
-      case 3: return <ConceptHarmonySpark px={px} theme={theme} idSuffix={idSuffix} />;
-      case 4: return <ConceptNeuralForge px={px} theme={theme} idSuffix={idSuffix} />;
-      case 5: return <ConceptHandAtom px={px} theme={theme} idSuffix={idSuffix} />;
-      default: return <ConceptHandAtom px={px} theme={theme} idSuffix={idSuffix} />;
+      case 1:
+        return <ConceptBioKinetic px={px} theme={theme} idSuffix={idSuffix} />;
+      case 2:
+        return <ConceptSentinelPrism px={px} theme={theme} idSuffix={idSuffix} />;
+      case 3:
+        return <ConceptHarmonySpark px={px} theme={theme} idSuffix={idSuffix} />;
+      case 4:
+        return <ConceptNeuralForge px={px} theme={theme} idSuffix={idSuffix} />;
+      case 5:
+        return <ConceptHandAtom px={px} theme={theme} idSuffix={idSuffix} />;
+      default:
+        return <ConceptHandAtom px={px} theme={theme} idSuffix={idSuffix} />;
     }
   })();
 

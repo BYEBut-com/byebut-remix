@@ -1,27 +1,23 @@
 'use client';
 
 import { useState } from 'react';
-import { 
-  X, 
-  Sparkles, 
-  Smartphone, 
-  Calendar, 
-  Clock, 
-  BarChart3, 
-  ShieldCheck, 
-  Check, 
+import {
+  X,
+  Sparkles,
+  Smartphone,
+  Calendar,
+  Clock,
+  BarChart3,
+  ShieldCheck,
+  Check,
   Lock,
-  ArrowRight
+  ArrowRight,
 } from 'lucide-react';
 import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/lib/pricing';
 import GlobalUniversalCheckoutModal from '@/components/payment/GlobalUniversalCheckoutModal';
 
-export type PaywallTrigger = 
-  | 'device_limit'
-  | 'history_limit'
-  | 'schedule_limit'
-  | 'report_daily'
-  | 'advanced_filter';
+export type PaywallTrigger =
+  'device_limit' | 'history_limit' | 'schedule_limit' | 'report_daily' | 'advanced_filter';
 
 interface PaywallContextualProps {
   isOpen: boolean;
@@ -30,38 +26,46 @@ interface PaywallContextualProps {
   userEmail?: string;
 }
 
-const TRIGGER_DETAILS: Record<PaywallTrigger, {
-  tag: string;
-  title: string;
-  subtitle: string;
-  icon: typeof Smartphone;
-  whyItMatters: string;
-}> = {
+const TRIGGER_DETAILS: Record<
+  PaywallTrigger,
+  {
+    tag: string;
+    title: string;
+    subtitle: string;
+    icon: typeof Smartphone;
+    whyItMatters: string;
+  }
+> = {
   device_limit: {
     tag: 'Límite de dispositivos alcanzado',
     title: `El plan Free cubre ${FREE_LIMITS.maxDevices} dispositivo`,
-    subtitle: 'Protegé el teléfono, la tablet y la computadora de todos tus hijos sin límites de cantidad.',
+    subtitle:
+      'Protegé el teléfono, la tablet y la computadora de todos tus hijos sin límites de cantidad.',
     icon: Smartphone,
     whyItMatters: 'Conecta todos los dispositivos de la casa para una protección unificada.',
   },
   history_limit: {
     tag: 'Historial extendido',
     title: `El plan Free guarda ${FREE_LIMITS.historyDays} días de historial`,
-    subtitle: 'Tu historial completo está listo para ser explorado. No pierdas patrones de uso a lo largo del mes.',
+    subtitle:
+      'Tu historial completo está listo para ser explorado. No pierdas patrones de uso a lo largo del mes.',
     icon: Calendar,
     whyItMatters: 'Descubrí hábitos mensuales y tendencias de uso en el tiempo.',
   },
   schedule_limit: {
     tag: 'Límite de reglas de horario',
     title: `El plan Free incluye ${FREE_LIMITS.maxSchedules} horario activo`,
-    subtitle: 'Creá horarios diferenciados para días escolares, fines de semana y cada hijo por separado.',
+    subtitle:
+      'Creá horarios diferenciados para días escolares, fines de semana y cada hijo por separado.',
     icon: Clock,
-    whyItMatters: 'Flexibilidad total para que las reglas se adapten a la rutina real de tu familia.',
+    whyItMatters:
+      'Flexibilidad total para que las reglas se adapten a la rutina real de tu familia.',
   },
   report_daily: {
     tag: 'Reportes diarios en tiempo real',
     title: 'Reportes diarios para saber qué pasó hoy',
-    subtitle: 'El plan Free incluye resúmenes semanales. El plan Premium te envía un desglose diario detallado.',
+    subtitle:
+      'El plan Free incluye resúmenes semanales. El plan Premium te envía un desglose diario detallado.',
     icon: BarChart3,
     whyItMatters: 'Detectá picos de uso en el día sin esperar al fin de semana.',
   },
@@ -126,7 +130,6 @@ export default function PaywallContextual({
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
         <div className="relative w-full max-w-xl bg-white dark:bg-[#11161d] border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden p-6 sm:p-8 text-slate-900 dark:text-white">
-          
           {/* Ambient Glow */}
           <div className="absolute -top-20 -right-20 w-52 h-52 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute -bottom-20 -left-20 w-52 h-52 bg-teal-500/15 rounded-full blur-3xl pointer-events-none" />
@@ -198,16 +201,20 @@ export default function PaywallContextual({
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-                      isChosen 
-                        ? 'border-orange-500 bg-orange-500 text-white' 
-                        : 'border-slate-300 dark:border-slate-600'
-                    }`}>
+                    <div
+                      className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                        isChosen
+                          ? 'border-orange-500 bg-orange-500 text-white'
+                          : 'border-slate-300 dark:border-slate-600'
+                      }`}
+                    >
                       {isChosen && <div className="w-2 h-2 bg-white rounded-full" />}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-slate-900 dark:text-white">{p.name}</span>
+                        <span className="font-semibold text-sm text-slate-900 dark:text-white">
+                          {p.name}
+                        </span>
                         {p.badge && (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300">
                             {p.badge}
@@ -219,8 +226,13 @@ export default function PaywallContextual({
                   </div>
 
                   <div className="text-right">
-                    <span className="font-bold text-base text-slate-900 dark:text-white">{p.price}</span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-normal"> {p.period}</span>
+                    <span className="font-bold text-base text-slate-900 dark:text-white">
+                      {p.price}
+                    </span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">
+                      {' '}
+                      {p.period}
+                    </span>
                   </div>
                 </button>
               );
@@ -233,14 +245,14 @@ export default function PaywallContextual({
               onClick={handleProceedToCheckout}
               className="w-full py-3.5 px-6 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-orange-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>Continuar con {plans.find(p => p.id === selectedPlan)?.name}</span>
+              <span>Continuar con {plans.find((p) => p.id === selectedPlan)?.name}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
             <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
               <span className="flex items-center gap-1">
-                <Lock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                7 días de prueba gratis en suscripción
+                <Lock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />7 días de prueba
+                gratis en suscripción
               </span>
               <button
                 onClick={onClose}

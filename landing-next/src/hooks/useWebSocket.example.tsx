@@ -1,6 +1,6 @@
 /**
  * Usage example for useWebSocket hook
- * 
+ *
  * This file demonstrates how to use the WebSocket hook in a React component.
  * Delete this file after reviewing - it's just documentation.
  */
@@ -43,10 +43,7 @@ export function DeviceDashboard({ deviceId }: { deviceId: string }) {
     // Handler for burnout alerts
     const handleBurnoutAlert = (data: any) => {
       if (data.device_id === deviceId) {
-        setAlerts(prev => [
-          ...prev,
-          `${data.severity}: ${data.message}`,
-        ]);
+        setAlerts((prev) => [...prev, `${data.severity}: ${data.message}`]);
       }
     };
 
@@ -97,7 +94,9 @@ export function DeviceDashboard({ deviceId }: { deviceId: string }) {
           <h2 className="text-lg font-bold">Alertas</h2>
           <ul>
             {alerts.map((alert, index) => (
-              <li key={index} className="text-red-500">{alert}</li>
+              <li key={index} className="text-red-500">
+                {alert}
+              </li>
             ))}
           </ul>
         </div>

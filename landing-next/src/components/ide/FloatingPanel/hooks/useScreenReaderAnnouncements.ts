@@ -1,12 +1,12 @@
 /**
  * useScreenReaderAnnouncements Hook
- * 
+ *
  * Manages screen reader announcements for panel state changes:
  * - Expansion/collapse events
  * - Keyboard navigation feedback
  * - Focus management announcements
  * - Status updates
- * 
+ *
  * WCAG 2.1 AA Compliance:
  * - Status messages announced via aria-live (4.1.3)
  * - Different politeness levels for different contexts
@@ -78,7 +78,7 @@ export function useStateChangeAnnouncements(
     panelWidth?: number;
     editorWidth?: number;
   },
-  triggerAnnouncement?: (message: string) => void,
+  triggerAnnouncement?: (message: string) => void
 ) {
   const previousStateRef = useRef(state);
 
@@ -97,15 +97,13 @@ export function useStateChangeAnnouncements(
     // Mode change
     if (state.mode !== prev.mode) {
       triggerAnnouncement?.(
-        `Layout changed to ${state.mode} mode. ${state.mode === 'split' ? 'Use arrow keys to resize.' : 'Tab to navigate within the panel.'}`,
+        `Layout changed to ${state.mode} mode. ${state.mode === 'split' ? 'Use arrow keys to resize.' : 'Tab to navigate within the panel.'}`
       );
     }
 
     // Breakpoint change
     if (state.breakpoint !== prev.breakpoint) {
-      triggerAnnouncement?.(
-        `Screen size changed to ${state.breakpoint}. Layout adjusted.`,
-      );
+      triggerAnnouncement?.(`Screen size changed to ${state.breakpoint}. Layout adjusted.`);
     }
 
     // Dimension changes (announce significant resizes)

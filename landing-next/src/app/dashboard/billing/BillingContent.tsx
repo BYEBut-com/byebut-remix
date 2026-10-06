@@ -69,7 +69,7 @@ export default function BillingContent() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {}),
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
         credentials: 'include',
         body: JSON.stringify({
@@ -141,7 +141,7 @@ export default function BillingContent() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {}),
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
         credentials: 'include',
         body: JSON.stringify({
@@ -206,7 +206,7 @@ export default function BillingContent() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {}),
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
         credentials: 'include',
         body: JSON.stringify({
@@ -258,7 +258,9 @@ export default function BillingContent() {
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
           <p className="text-slate-600 mb-4">Debes iniciar sesión para acceder a la suscripción</p>
-          <Link href="/auth" className="text-emerald-600 hover:underline">Ir a autenticación</Link>
+          <Link href="/auth" className="text-emerald-600 hover:underline">
+            Ir a autenticación
+          </Link>
         </div>
       </div>
     );
@@ -321,7 +323,7 @@ export default function BillingContent() {
     },
   ];
 
-  const currentPlan = plans.find(p => p.current);
+  const currentPlan = plans.find((p) => p.current);
 
   return (
     <div className="min-h-screen bg-slate-50 py-8">
@@ -338,10 +340,13 @@ export default function BillingContent() {
             <div>
               <p className="font-medium text-blue-900">
                 Plan actual: {currentPlan?.name || 'Free'}
-                {subscriptionStatus.trialStatus.isActive && ` · Trial (${subscriptionStatus.trialStatus.daysRemaining} días restantes)`}
+                {subscriptionStatus.trialStatus.isActive &&
+                  ` · Trial (${subscriptionStatus.trialStatus.daysRemaining} días restantes)`}
               </p>
               <p className="text-sm text-blue-700">
-                {subscriptionStatus.deviceCount} dispositivo{subscriptionStatus.deviceCount !== 1 ? 's' : ''} registrado{subscriptionStatus.deviceCount !== 1 ? 's' : ''}
+                {subscriptionStatus.deviceCount} dispositivo
+                {subscriptionStatus.deviceCount !== 1 ? 's' : ''} registrado
+                {subscriptionStatus.deviceCount !== 1 ? 's' : ''}
                 {currentPlan?.id === 'free' && ' · Actualiza para desbloquear todas las funciones.'}
               </p>
             </div>
@@ -364,13 +369,13 @@ export default function BillingContent() {
                   </span>
                 </div>
               )}
-              
+
               <h3 className="text-xl font-bold text-slate-900 mb-2">{plan.name}</h3>
               <div className="mb-6">
                 <span className="text-3xl font-bold text-slate-900">{plan.price}</span>
                 <span className="text-slate-500">{plan.period}</span>
               </div>
-              
+
               <ul className="space-y-3 mb-6">
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2">
@@ -379,12 +384,13 @@ export default function BillingContent() {
                   </li>
                 ))}
               </ul>
-              
+
               {plan.current ? (
                 <Button variant="outline" className="w-full" disabled>
                   Plan actual
                 </Button>
-              ) : subscriptionStatus?.plan !== 'free' && (plan.id === 'annual' || plan.id === 'monthly') ? (
+              ) : subscriptionStatus?.plan !== 'free' &&
+                (plan.id === 'annual' || plan.id === 'monthly') ? (
                 <Button
                   className="w-full"
                   variant="default"
@@ -401,8 +407,8 @@ export default function BillingContent() {
                   )}
                 </Button>
               ) : (
-                <Button 
-                  className="w-full" 
+                <Button
+                  className="w-full"
                   variant={plan.popular ? 'glow' : 'default'}
                   onClick={() => handleUpgrade(plan.id === 'annual' ? 'annual' : 'monthly')}
                   disabled={loading}
@@ -436,13 +442,10 @@ export default function BillingContent() {
           <div className="bg-white rounded-xl shadow-sm p-6 mb-6 border border-red-200">
             <h2 className="text-xl font-semibold text-slate-900 mb-4">Cancelar suscripción</h2>
             <p className="text-slate-600 mb-4">
-              Tu suscripción se cancelará al final del ciclo actual. Podrás seguir usando las funciones Premium hasta esa fecha.
+              Tu suscripción se cancelará al final del ciclo actual. Podrás seguir usando las
+              funciones Premium hasta esa fecha.
             </p>
-            <Button
-              variant="destructive"
-              onClick={handleCancelSubscription}
-              disabled={loading}
-            >
+            <Button variant="destructive" onClick={handleCancelSubscription} disabled={loading}>
               {loading ? 'Procesando...' : 'Cancelar suscripción'}
             </Button>
           </div>

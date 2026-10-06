@@ -38,7 +38,6 @@ export async function POST(request: Request) {
         stub: true,
       },
     });
-
   } catch (error) {
     console.error('[Smart TV Pair]', error);
     return NextResponse.json({ success: false, error: 'Error emparejando TV' }, { status: 500 });

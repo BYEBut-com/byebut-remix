@@ -44,15 +44,15 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="w-16 h-16 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-8 h-8 text-red-600 dark:text-red-400" />
             </div>
-            
+
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
               Algo salió mal
             </h2>
-            
+
             <p className="text-slate-600 dark:text-slate-400 mb-6">
               {this.state.error?.message || 'Ocurrió un error inesperado'}
             </p>
-            
+
             <button
               onClick={this.handleReset}
               className="inline-flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"

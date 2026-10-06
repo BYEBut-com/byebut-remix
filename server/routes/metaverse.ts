@@ -44,7 +44,9 @@ router.get(
         .single();
 
       if (childError || !childProfile) {
-        return res.status(404).json({ error: 'CHILD_NOT_FOUND', message: 'Child profile not found or access denied' });
+        return res
+          .status(404)
+          .json({ error: 'CHILD_NOT_FOUND', message: 'Child profile not found or access denied' });
       }
 
       // Get child's current activity state
@@ -65,11 +67,13 @@ router.get(
       const { data: activeRules } = await supabaseAdmin
         .from('device_rules')
         .select('rule_type, rule_config, is_active')
-        .in('child_device_id', devices?.map(d => d.id) || [])
+        .in('child_device_id', devices?.map((d) => d.id) || [])
         .eq('is_active', true);
 
       // Calculate screen time today
-      const todayScreenTime = screenTime?.find(log => log.date === new Date().toISOString().split('T')[0])?.minutes || 0;
+      const todayScreenTime =
+        screenTime?.find((log) => log.date === new Date().toISOString().split('T')[0])?.minutes ||
+        0;
 
       // Determine mood based on activity
       const mood = todayScreenTime > 120 ? 'moderate' : todayScreenTime > 180 ? 'poor' : 'good';
@@ -85,24 +89,37 @@ router.get(
           color: '#4F46E5',
           expression: mood === 'good' ? 'happy' : mood === 'moderate' ? 'neutral' : 'focused',
         },
-        currentActivity: devices?.find(d => d.is_active)?.current_app || 'idle',
+        currentActivity: devices?.find((d) => d.is_active)?.current_app || 'idle',
         screenTimeToday: todayScreenTime,
         screenTimeLimit: 120, // Default limit
         mood: mood as 'excellent' | 'good' | 'moderate' | 'poor' | 'critical',
         energyLevel: Math.max(0, 100 - todayScreenTime / 2),
-        blockedApps: activeRules?.filter(r => r.rule_type === 'app_category_block').map(r => r.rule_config.blocked_categories).flat() || [],
-        allowedApps: activeRules?.filter(r => r.rule_type === 'app_category_block').map(r => r.rule_config.exceptions).flat() || [],
+        blockedApps:
+          activeRules
+            ?.filter((r) => r.rule_type === 'app_category_block')
+            .map((r) => r.rule_config.blocked_categories)
+            .flat() || [],
+        allowedApps:
+          activeRules
+            ?.filter((r) => r.rule_type === 'app_category_block')
+            .map((r) => r.rule_config.exceptions)
+            .flat() || [],
       };
 
       // Build digital environment
       const digitalEnvironment = {
-        devices: devices?.map(device => ({
-          id: device.id,
-          type: device.device_type,
-          position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as [number, number, number],
-          active: device.is_active,
-          currentApp: device.current_app,
-        })) || [],
+        devices:
+          devices?.map((device) => ({
+            id: device.id,
+            type: device.device_type,
+            position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as [
+              number,
+              number,
+              number,
+            ],
+            active: device.is_active,
+            currentApp: device.current_app,
+          })) || [],
         apps: [],
         blockedAreas: [],
         activityZones: [],
@@ -143,7 +160,9 @@ router.post(
         .single();
 
       if (childError || !childProfile) {
-        return res.status(404).json({ error: 'CHILD_NOT_FOUND', message: 'Child profile not found or access denied' });
+        return res
+          .status(404)
+          .json({ error: 'CHILD_NOT_FOUND', message: 'Child profile not found or access denied' });
       }
 
       // Calculate target date based on offset
@@ -212,7 +231,9 @@ router.post(
           .single();
 
         if (!device) {
-          return res.status(404).json({ error: 'DEVICE_NOT_FOUND', message: 'Device not found or access denied' });
+          return res
+            .status(404)
+            .json({ error: 'DEVICE_NOT_FOUND', message: 'Device not found or access denied' });
         }
         deviceTarget = device;
       }
@@ -236,7 +257,9 @@ router.post(
           result = await executeMessageCommand(target, userId, req.body.message);
           break;
         default:
-          return res.status(400).json({ error: 'INVALID_COMMAND', message: 'Command not implemented' });
+          return res
+            .status(400)
+            .json({ error: 'INVALID_COMMAND', message: 'Command not implemented' });
       }
 
       // Audit log
@@ -281,7 +304,9 @@ router.get(
         .single();
 
       if (childError || !childProfile) {
-        return res.status(404).json({ error: 'CHILD_NOT_FOUND', message: 'Child profile not found or access denied' });
+        return res
+          .status(404)
+          .json({ error: 'CHILD_NOT_FOUND', message: 'Child profile not found or access denied' });
       }
 
       // Get devices
@@ -294,26 +319,38 @@ router.get(
       const { data: rules } = await supabaseAdmin
         .from('device_rules')
         .select('rule_type, rule_config')
-        .in('child_device_id', devices?.map(d => d.id) || [])
+        .in('child_device_id', devices?.map((d) => d.id) || [])
         .eq('is_active', true);
 
       const digitalEnvironment = {
-        devices: devices?.map(device => ({
-          id: device.id,
-          type: device.device_type,
-          position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as [number, number, number],
-          active: device.is_active,
-          currentApp: device.current_app,
-        })) || [],
+        devices:
+          devices?.map((device) => ({
+            id: device.id,
+            type: device.device_type,
+            position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as [
+              number,
+              number,
+              number,
+            ],
+            active: device.is_active,
+            currentApp: device.current_app,
+          })) || [],
         apps: [],
-        blockedAreas: rules?.filter(r => r.rule_type === 'website_filter').map(r => ({
-          id: `blocked-${Date.now()}`,
-          name: 'Blocked Content',
-          position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as [number, number, number],
-          size: [2, 2, 2] as [number, number, number],
-          color: '#EF4444',
-          opacity: 0.5,
-        })) || [],
+        blockedAreas:
+          rules
+            ?.filter((r) => r.rule_type === 'website_filter')
+            .map((r) => ({
+              id: `blocked-${Date.now()}`,
+              name: 'Blocked Content',
+              position: [Math.random() * 10 - 5, 0, Math.random() * 10 - 5] as [
+                number,
+                number,
+                number,
+              ],
+              size: [2, 2, 2] as [number, number, number],
+              color: '#EF4444',
+              opacity: 0.5,
+            })) || [],
         activityZones: [],
       };
 
@@ -353,7 +390,9 @@ router.post(
         .single();
 
       if (childError || !childProfile) {
-        return res.status(404).json({ error: 'CHILD_NOT_FOUND', message: 'Child profile not found or access denied' });
+        return res
+          .status(404)
+          .json({ error: 'CHILD_NOT_FOUND', message: 'Child profile not found or access denied' });
       }
 
       // Update metadata with metaverse settings
@@ -362,8 +401,12 @@ router.post(
         ...currentMetadata,
         metaverse: {
           ...currentMetadata.metaverse,
-          vr_enabled: vr_enabled !== undefined ? vr_enabled : currentMetadata.metaverse?.vr_enabled || false,
-          hologram_enabled: hologram_enabled !== undefined ? hologram_enabled : currentMetadata.metaverse?.hologram_enabled || false,
+          vr_enabled:
+            vr_enabled !== undefined ? vr_enabled : currentMetadata.metaverse?.vr_enabled || false,
+          hologram_enabled:
+            hologram_enabled !== undefined
+              ? hologram_enabled
+              : currentMetadata.metaverse?.hologram_enabled || false,
           display_settings: display_settings || currentMetadata.metaverse?.display_settings || {},
         },
       };
@@ -410,7 +453,11 @@ async function executeResumeCommand(target: string, userId: string): Promise<any
   return { resumed: true, target };
 }
 
-async function executeMessageCommand(target: string, userId: string, message?: string): Promise<any> {
+async function executeMessageCommand(
+  target: string,
+  userId: string,
+  message?: string
+): Promise<any> {
   // Implement message logic
   return { message_sent: true, target, message };
 }

@@ -1,4 +1,12 @@
-type Segment = 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office';
+type Segment =
+  | 'families'
+  | 'schools'
+  | 'enterprise'
+  | 'government'
+  | 'healthcare'
+  | 'casino'
+  | 'retail'
+  | 'office';
 
 export const officeConfig = {
   segment: 'office' as Segment,
@@ -40,26 +48,22 @@ export const officeConfig = {
       {
         icon: '🎯',
         title: 'Modo Enfoque',
-        description:
-          'Bloquea distracciones durante sesiones de trabajo profundo',
+        description: 'Bloquea distracciones durante sesiones de trabajo profundo',
       },
       {
         icon: '📊',
         title: 'Meeting Analytics',
-        description:
-          'Análisis de carga de meetings y recomendaciones de optimización',
+        description: 'Análisis de carga de meetings y recomendaciones de optimización',
       },
       {
         icon: '⚡',
         title: 'Productividad en Tiempo Real',
-        description:
-          'Métricas de productividad y bienestar del equipo',
+        description: 'Métricas de productividad y bienestar del equipo',
       },
       {
         icon: '💚',
         title: 'Alertas de Burnout',
-        description:
-          'Detección temprana de sobrecarga digital para prevención',
+        description: 'Detección temprana de sobrecarga digital para prevención',
       },
     ],
   },
@@ -133,12 +137,7 @@ export const officeConfig = {
         name: 'Plan Enterprise',
         description: '201+ empleados',
         price: 'Custom',
-        features: [
-          'Todo en Scale',
-          'SSO integrado',
-          'API access',
-          'Consultoría de productividad',
-        ],
+        features: ['Todo en Scale', 'SSO integrado', 'API access', 'Consultoría de productividad'],
         ctaText: 'Contactar Ventas',
         ctaLink: '/contact?type=office&plan=enterprise',
       },

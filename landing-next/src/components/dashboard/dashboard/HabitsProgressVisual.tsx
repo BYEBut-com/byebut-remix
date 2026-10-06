@@ -16,7 +16,15 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle2, Flame, Trophy, TrendingUp, Calendar } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts';
 import { useContextTheme } from '@/contexts/context-theme';
 
 // Constants
@@ -48,57 +56,105 @@ function generateDemoHabits(contextType: string): HabitEntry[] {
   const habitsByContext: Record<string, HabitEntry[]> = {
     corporate: [
       {
-        id: '1', name: 'Descanso activo', icon: '🧘', streak: 12, color: '#3B82F6',
+        id: '1',
+        name: 'Descanso activo',
+        icon: '🧘',
+        streak: 12,
+        color: '#3B82F6',
         completedDays: Array.from({ length: 35 }, (_, i) => i % 3 !== 0 && Math.random() > 0.2),
       },
       {
-        id: '2', name: 'Hidratación', icon: '💧', streak: 7, color: '#06B6D4',
+        id: '2',
+        name: 'Hidratación',
+        icon: '💧',
+        streak: 7,
+        color: '#06B6D4',
         completedDays: Array.from({ length: 35 }, (_, i) => Math.random() > 0.3),
       },
       {
-        id: '3', name: 'Sin reuniones al mediodía', icon: '🍃', streak: 5, color: '#10B981',
+        id: '3',
+        name: 'Sin reuniones al mediodía',
+        icon: '🍃',
+        streak: 5,
+        color: '#10B981',
         completedDays: Array.from({ length: 35 }, (_, i) => Math.random() > 0.4),
       },
       {
-        id: '4', name: 'Pausa digital', icon: '📵', streak: 18, color: '#8B5CF6',
+        id: '4',
+        name: 'Pausa digital',
+        icon: '📵',
+        streak: 18,
+        color: '#8B5CF6',
         completedDays: Array.from({ length: 35 }, (_, i) => i % 4 !== 0),
       },
     ],
     school: [
       {
-        id: '1', name: 'Pausa de enfoque', icon: '🧠', streak: 9, color: '#10B981',
+        id: '1',
+        name: 'Pausa de enfoque',
+        icon: '🧠',
+        streak: 9,
+        color: '#10B981',
         completedDays: Array.from({ length: 35 }, () => Math.random() > 0.25),
       },
       {
-        id: '2', name: 'Lectura diaria', icon: '📚', streak: 14, color: '#F59E0B',
+        id: '2',
+        name: 'Lectura diaria',
+        icon: '📚',
+        streak: 14,
+        color: '#F59E0B',
         completedDays: Array.from({ length: 35 }, () => Math.random() > 0.2),
       },
       {
-        id: '3', name: 'Tiempo sin pantalla', icon: '🌿', streak: 6, color: '#06B6D4',
+        id: '3',
+        name: 'Tiempo sin pantalla',
+        icon: '🌿',
+        streak: 6,
+        color: '#06B6D4',
         completedDays: Array.from({ length: 35 }, () => Math.random() > 0.35),
       },
     ],
     family: [
       {
-        id: '1', name: 'Cena familiar', icon: '🍽️', streak: 21, color: '#F97316',
+        id: '1',
+        name: 'Cena familiar',
+        icon: '🍽️',
+        streak: 21,
+        color: '#F97316',
         completedDays: Array.from({ length: 35 }, (_, i) => i % 7 < 5),
       },
       {
-        id: '2', name: 'Tiempo sin pantallas', icon: '📵', streak: 8, color: '#EC4899',
+        id: '2',
+        name: 'Tiempo sin pantallas',
+        icon: '📵',
+        streak: 8,
+        color: '#EC4899',
         completedDays: Array.from({ length: 35 }, () => Math.random() > 0.3),
       },
       {
-        id: '3', name: 'Actividad física', icon: '🏃', streak: 5, color: '#10B981',
+        id: '3',
+        name: 'Actividad física',
+        icon: '🏃',
+        streak: 5,
+        color: '#10B981',
         completedDays: Array.from({ length: 35 }, () => Math.random() > 0.4),
       },
     ],
     other: [
       {
-        id: '1', name: 'Meditación', icon: '🧘', streak: 15, color: '#8B5CF6',
+        id: '1',
+        name: 'Meditación',
+        icon: '🧘',
+        streak: 15,
+        color: '#8B5CF6',
         completedDays: Array.from({ length: 35 }, () => Math.random() > 0.2),
       },
       {
-        id: '2', name: 'Ejercicio', icon: '💪', streak: 7, color: '#06B6D4',
+        id: '2',
+        name: 'Ejercicio',
+        icon: '💪',
+        streak: 7,
+        color: '#06B6D4',
         completedDays: Array.from({ length: 35 }, () => Math.random() > 0.3),
       },
     ],
@@ -108,7 +164,7 @@ function generateDemoHabits(contextType: string): HabitEntry[] {
 
 function generateWeeklyData() {
   const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-  return days.map(day => ({
+  return days.map((day) => ({
     day,
     progreso: Math.round(40 + Math.random() * 55),
     objetivo: 80,
@@ -133,21 +189,33 @@ function HeatmapCell({ active, color, delay }: { active: boolean; color: string;
 
 // ── Milestone Badge ────────────────────────────────────────────────────────────
 function MilestoneBadge({ streak }: { streak: number }) {
-  if (streak >= 30) return (
-    <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{ background: 'rgba(251,191,36,0.2)', color: '#fbbf24' }}>
-      🏆 30 días
-    </span>
-  );
-  if (streak >= 14) return (
-    <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{ background: 'rgba(139,92,246,0.2)', color: '#a78bfa' }}>
-      ⭐ 14 días
-    </span>
-  );
-  if (streak >= 7) return (
-    <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{ background: 'rgba(16,185,129,0.2)', color: '#34d399' }}>
-      🔥 7 días
-    </span>
-  );
+  if (streak >= 30)
+    return (
+      <span
+        className="text-xs px-2 py-0.5 rounded-full font-bold"
+        style={{ background: 'rgba(251,191,36,0.2)', color: '#fbbf24' }}
+      >
+        🏆 30 días
+      </span>
+    );
+  if (streak >= 14)
+    return (
+      <span
+        className="text-xs px-2 py-0.5 rounded-full font-bold"
+        style={{ background: 'rgba(139,92,246,0.2)', color: '#a78bfa' }}
+      >
+        ⭐ 14 días
+      </span>
+    );
+  if (streak >= 7)
+    return (
+      <span
+        className="text-xs px-2 py-0.5 rounded-full font-bold"
+        style={{ background: 'rgba(16,185,129,0.2)', color: '#34d399' }}
+      >
+        🔥 7 días
+      </span>
+    );
   return null;
 }
 
@@ -163,10 +231,7 @@ function CustomTooltip({ active, payload, label }: any) {
 }
 
 // ── Main Component ─────────────────────────────────────────────────────────────
-export default function HabitsProgressVisual({
-  habits,
-  weeklyData,
-}: HabitsProgressVisualProps) {
+export default function HabitsProgressVisual({ habits, weeklyData }: HabitsProgressVisualProps) {
   const { config } = useContextTheme();
   const [activeTab, setActiveTab] = useState<'habits' | 'chart'>('habits');
   const [celebrationHabit, setCelebrationHabit] = useState<string | null>(null);
@@ -255,7 +320,10 @@ export default function HabitsProgressVisual({
                   </div>
 
                   {/* Heatmap */}
-                  <div className="grid gap-1" style={{ gridTemplateColumns: 'repeat(35, minmax(0, 1fr))' }}>
+                  <div
+                    className="grid gap-1"
+                    style={{ gridTemplateColumns: 'repeat(35, minmax(0, 1fr))' }}
+                  >
                     {habit.completedDays.map((active, dayIndex) => (
                       <HeatmapCell
                         key={dayIndex}
@@ -276,8 +344,8 @@ export default function HabitsProgressVisual({
                         className="mt-2 flex items-center gap-2 text-xs font-bold rounded-lg px-3 py-2"
                         style={{ background: `${habit.color}20`, color: habit.color }}
                       >
-                        <Trophy className="w-3.5 h-3.5" />
-                        ¡{habit.streak} días de constancia! Sigue así 🎉
+                        <Trophy className="w-3.5 h-3.5" />¡{habit.streak} días de constancia! Sigue
+                        así 🎉
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -307,8 +375,18 @@ export default function HabitsProgressVisual({
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="day" tick={{ fill: 'rgb(148,163,184)', fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: 'rgb(148,163,184)', fontSize: 11 }} axisLine={false} tickLine={false} domain={[0, 100]} />
+                <XAxis
+                  dataKey="day"
+                  tick={{ fill: 'rgb(148,163,184)', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fill: 'rgb(148,163,184)', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  domain={[0, 100]}
+                />
                 <Tooltip content={<CustomTooltip />} />
                 <Area
                   type="monotone"

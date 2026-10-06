@@ -1,6 +1,6 @@
 /**
  * FamilyAgreementsSystem for Family Contracts and Agreements
- * 
+ *
  * Family agreement system:
  * - Screen time contracts
  * - Behavior agreements
@@ -10,13 +10,23 @@
  */
 
 import { useState } from 'react';
-import { FileText, Clock, CheckCircle, AlertCircle, Plus, Edit, Trash2, TrendingUp } from 'lucide-react';
+import {
+  FileText,
+  Clock,
+  CheckCircle,
+  AlertCircle,
+  Plus,
+  Edit,
+  Trash2,
+  TrendingUp,
+} from 'lucide-react';
 
 interface FamilyAgreement {
   id: string;
   title: string;
   description: string;
-  agreement_type: 'screen_time_contract' | 'behavior_agreement' | 'device_usage_policy' | 'chore_exchange';
+  agreement_type:
+    'screen_time_contract' | 'behavior_agreement' | 'device_usage_policy' | 'chore_exchange';
   participant_child_ids: string[];
   terms: {
     rules: any[];
@@ -35,10 +45,25 @@ export default function FamilyAgreementsSystem({ familyId }: { familyId?: string
   const [showNewAgreement, setShowNewAgreement] = useState(false);
 
   const AGREEMENT_TYPES = [
-    { id: 'screen_time_contract', label: 'Contrato de Tiempo de Pantalla', icon: Clock, color: 'blue' },
-    { id: 'behavior_agreement', label: 'Acuerdo de Comportamiento', icon: CheckCircle, color: 'green' },
-    { id: 'device_usage_policy', label: 'Política de Uso de Dispositivos', icon: FileText, color: 'purple' },
-    { id: 'chore_exchange', label: 'Intercambio de Tareas', icon: TrendingUp, color: 'orange' }
+    {
+      id: 'screen_time_contract',
+      label: 'Contrato de Tiempo de Pantalla',
+      icon: Clock,
+      color: 'blue',
+    },
+    {
+      id: 'behavior_agreement',
+      label: 'Acuerdo de Comportamiento',
+      icon: CheckCircle,
+      color: 'green',
+    },
+    {
+      id: 'device_usage_policy',
+      label: 'Política de Uso de Dispositivos',
+      icon: FileText,
+      color: 'purple',
+    },
+    { id: 'chore_exchange', label: 'Intercambio de Tareas', icon: TrendingUp, color: 'orange' },
   ];
 
   // Mock data
@@ -51,16 +76,19 @@ export default function FamilyAgreementsSystem({ familyId }: { familyId?: string
         agreement_type: 'screen_time_contract',
         participant_child_ids: ['child-1'],
         terms: {
-          rules: [{ text: 'Máximo 2 horas diarios entre semana' }, { text: 'Sin pantallas durante comidas' }],
+          rules: [
+            { text: 'Máximo 2 horas diarios entre semana' },
+            { text: 'Sin pantallas durante comidas' },
+          ],
           rewards: [{ text: '30 min extra el fin de semana' }],
           consequences: [{ text: 'Reducir tiempo al día siguiente' }],
-          duration_days: 7
+          duration_days: 7,
         },
         status: 'active',
         compliance_score: 85,
         effective_date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-        expiry_date: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()
-      }
+        expiry_date: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+      },
     ]);
   });
 
@@ -89,11 +117,11 @@ export default function FamilyAgreementsSystem({ familyId }: { familyId?: string
             <p>No hay acuerdos activos</p>
           </div>
         ) : (
-          agreements.map(agreement => (
+          agreements.map((agreement) => (
             <AgreementCard
               key={agreement.id}
               agreement={agreement}
-              agreementType={AGREEMENT_TYPES.find(t => t.id === agreement.agreement_type)}
+              agreementType={AGREEMENT_TYPES.find((t) => t.id === agreement.agreement_type)}
             />
           ))
         )}
@@ -118,11 +146,15 @@ function AgreementCard({ agreement, agreementType }: any) {
             <p className="text-xs text-gray-500">{agreementType?.label}</p>
           </div>
         </div>
-        <span className={`text-xs px-2 py-0.5 rounded-full ${
-          agreement.status === 'active' ? 'bg-green-100 text-green-700' :
-          agreement.status === 'draft' ? 'bg-gray-100 text-gray-700' :
-          'bg-yellow-100 text-yellow-700'
-        }`}>
+        <span
+          className={`text-xs px-2 py-0.5 rounded-full ${
+            agreement.status === 'active'
+              ? 'bg-green-100 text-green-700'
+              : agreement.status === 'draft'
+                ? 'bg-gray-100 text-gray-700'
+                : 'bg-yellow-100 text-yellow-700'
+          }`}
+        >
           {agreement.status === 'active' ? 'Activo' : agreement.status}
         </span>
       </div>
@@ -136,7 +168,7 @@ function AgreementCard({ agreement, agreementType }: any) {
             <span className="font-semibold text-gray-900 ml-1">{agreement.compliance_score}%</span>
           </div>
           <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div 
+            <div
               className="h-full bg-green-500 transition-all"
               style={{ width: `${agreement.compliance_score}%` }}
             />

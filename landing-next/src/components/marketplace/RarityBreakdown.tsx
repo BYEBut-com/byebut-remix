@@ -8,13 +8,7 @@
  * Requirements: 8.1, 8.9
  */
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { NFTRarity } from './NFTCard';
 
@@ -77,8 +71,7 @@ export function RarityBreakdown({
   totalValueEcoPoints,
   className,
 }: RarityBreakdownProps) {
-  const totalNFTs =
-    breakdown.common + breakdown.rare + breakdown.epic + breakdown.legendary;
+  const totalNFTs = breakdown.common + breakdown.rare + breakdown.epic + breakdown.legendary;
 
   return (
     <Card className={cn(className)}>
@@ -109,11 +102,7 @@ export function RarityBreakdown({
             const pct = totalNFTs > 0 ? Math.round((count / totalNFTs) * 100) : 0;
 
             return (
-              <div
-                key={rarity}
-                role="listitem"
-                className="flex items-center gap-3"
-              >
+              <div key={rarity} role="listitem" className="flex items-center gap-3">
                 {/* Dot */}
                 <span
                   className={cn('h-2.5 w-2.5 shrink-0 rounded-full', config.dotClass)}
@@ -124,7 +113,7 @@ export function RarityBreakdown({
                 <span
                   className={cn(
                     'inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold',
-                    config.badgeClass,
+                    config.badgeClass
                   )}
                 >
                   {config.label}

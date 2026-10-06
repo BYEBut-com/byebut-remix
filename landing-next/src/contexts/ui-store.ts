@@ -1,9 +1,9 @@
 /**
  * UI Store - Zustand
- * 
+ *
  * Reemplaza AppUIContext con Zustand para mejor performance y simplicidad.
  * No requiere Provider wrapper - usar directamente en cualquier componente.
- * 
+ *
  * Usage:
  * ```tsx
  * const { showAuthModal, openAuthModal, closeAuthModal } = useUIStore();
@@ -87,14 +87,15 @@ export const useUIStore = create<UIState>((set) => ({
   setCustomChallenge: (challenge) => set({ customChallenge: challenge }),
 
   // Reset all UI state
-  resetUIState: () => set({
-    showAuthModal: false,
-    showInstallWizard: false,
-    showOnboarding: false,
-    showGuidedOnboarding: false,
-    onboardingData: null,
-    corporateFormData: null,
-    userType: null,
-    customChallenge: null,
-  }),
+  resetUIState: () =>
+    set({
+      showAuthModal: false,
+      showInstallWizard: false,
+      showOnboarding: false,
+      showGuidedOnboarding: false,
+      onboardingData: null,
+      corporateFormData: null,
+      userType: null,
+      customChallenge: null,
+    }),
 }));

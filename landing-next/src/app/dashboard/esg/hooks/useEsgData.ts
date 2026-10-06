@@ -34,8 +34,7 @@ export function useEsgData(): UseEsgDataReturn {
     setLoading(true);
     setError(null);
     try {
-      const backendUrl =
-        process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
       const response = await fetch(`${backendUrl}/api/v1/esg/report/demo`, {
         headers: { 'Content-Type': 'application/json' },
       });

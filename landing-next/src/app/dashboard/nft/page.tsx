@@ -1,15 +1,15 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { 
-  Sparkles, 
-  TrendingUp, 
-  Coins, 
-  Leaf, 
-  ShieldCheck, 
-  Zap, 
-  ShoppingBag, 
-  PlusCircle, 
+import {
+  Sparkles,
+  TrendingUp,
+  Coins,
+  Leaf,
+  ShieldCheck,
+  Zap,
+  ShoppingBag,
+  PlusCircle,
   Award,
   Filter,
   ArrowUpRight,
@@ -20,7 +20,7 @@ import {
   Info,
   Layers,
   Clock,
-  X
+  X,
 } from 'lucide-react';
 import { WalletConnectButton } from '@/components/web3/WalletConnectButton';
 import { useAccount } from 'wagmi';
@@ -68,7 +68,10 @@ export default function CarbonNFTDashboardPage() {
   const [claimedAmount, setClaimedAmount] = useState<number | null>(null);
   const [selectedMinerDetail, setSelectedMinerDetail] = useState<Miner | null>(null);
   const [buyingId, setBuyingId] = useState<string | null>(null);
-  const [notification, setNotification] = useState<{ message: string; type: 'success' | 'info' } | null>(null);
+  const [notification, setNotification] = useState<{
+    message: string;
+    type: 'success' | 'info';
+  } | null>(null);
 
   // Fetch data
   useEffect(() => {
@@ -142,7 +145,10 @@ export default function CarbonNFTDashboardPage() {
           colors: ['#10b981', '#34d399', '#06b6d4', '#fbbf24'],
         });
 
-        showToast(`¡Has cobrado exitosamente $${data.claimedUSD} USD! Recompensas acreditadas.`, 'success');
+        showToast(
+          `¡Has cobrado exitosamente $${data.claimedUSD} USD! Recompensas acreditadas.`,
+          'success'
+        );
         setTimeout(() => setClaimSuccess(false), 5000);
       }
     } catch (err) {
@@ -154,14 +160,18 @@ export default function CarbonNFTDashboardPage() {
     e.preventDefault();
     setIsMinting(true);
     try {
-      const endpoint = selectedNetwork === 'solana' ? '/api/v1/solana/mint-cnft' : '/api/v1/nft/mint';
+      const endpoint =
+        selectedNetwork === 'solana' ? '/api/v1/solana/mint-cnft' : '/api/v1/nft/mint';
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           co2Kg: mintCo2Kg,
           hoursDisconnected: Math.round(mintCo2Kg * 2.4),
-          customName: selectedNetwork === 'solana' ? `Solana cNFT #${Math.floor(Math.random() * 9000 + 1000)}` : `Miner #${Math.floor(Math.random() * 9000 + 1000)}`,
+          customName:
+            selectedNetwork === 'solana'
+              ? `Solana cNFT #${Math.floor(Math.random() * 9000 + 1000)}`
+              : `Miner #${Math.floor(Math.random() * 9000 + 1000)}`,
           walletAddress: address || '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU',
         }),
       });
@@ -176,7 +186,10 @@ export default function CarbonNFTDashboardPage() {
           particleCount: 100,
           spread: 80,
           origin: { y: 0.5 },
-          colors: selectedNetwork === 'solana' ? ['#a855f7', '#fbbf24', '#10b981'] : ['#10b981', '#06b6d4', '#f59e0b'],
+          colors:
+            selectedNetwork === 'solana'
+              ? ['#a855f7', '#fbbf24', '#10b981']
+              : ['#10b981', '#06b6d4', '#f59e0b'],
         });
 
         showToast(
@@ -219,7 +232,10 @@ export default function CarbonNFTDashboardPage() {
           origin: { y: 0.6 },
         });
 
-        showToast(`🎉 ¡Compraste ${item.name} por $${item.priceUSD} USD! Ya está activo en tu portafolio.`, 'success');
+        showToast(
+          `🎉 ¡Compraste ${item.name} por $${item.priceUSD} USD! Ya está activo en tu portafolio.`,
+          'success'
+        );
       }
     } catch (err) {
       console.error(err);
@@ -255,9 +271,10 @@ export default function CarbonNFTDashboardPage() {
     }
   };
 
-  const filteredMarket = filterRarity === 'all' 
-    ? marketListings 
-    : marketListings.filter(m => m.rarity.toLowerCase() === filterRarity.toLowerCase());
+  const filteredMarket =
+    filterRarity === 'all'
+      ? marketListings
+      : marketListings.filter((m) => m.rarity.toLowerCase() === filterRarity.toLowerCase());
 
   const totalCO2Miners = miners.reduce((acc, m) => acc + (m.co2Kg || 0), 0);
   const totalDailyYieldUSD = miners.reduce((acc, m) => acc + (m.dailyYieldUSD || 0), 0);
@@ -288,10 +305,9 @@ export default function CarbonNFTDashboardPage() {
                 Carbon NFT Marketplace
               </h1>
               <p className="text-sm text-slate-400">
-                {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true' 
+                {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true'
                   ? 'Minería de CO₂ verificada on-chain mediante Proof of Disconnection (PoD) y bienestar digital.'
-                  : 'Minería de CO₂ verificada mediante Proof of Disconnection (PoD) y bienestar digital. Blockchain on-chain próximamente.'
-                }
+                  : 'Minería de CO₂ verificada mediante Proof of Disconnection (PoD) y bienestar digital. Blockchain on-chain próximamente.'}
               </p>
             </div>
           </div>
@@ -343,7 +359,8 @@ export default function CarbonNFTDashboardPage() {
             <Leaf className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="text-2xl md:text-3xl font-black text-slate-100">
-            {totalCO2Miners.toFixed(1)} <span className="text-sm font-normal text-emerald-400">kg CO₂</span>
+            {totalCO2Miners.toFixed(1)}{' '}
+            <span className="text-sm font-normal text-emerald-400">kg CO₂</span>
           </div>
           <div className="text-xs text-slate-400 mt-2 flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> 100% Verificado Polygon Amoy
@@ -356,7 +373,8 @@ export default function CarbonNFTDashboardPage() {
             <Zap className="w-4 h-4 text-amber-400" />
           </div>
           <div className="text-2xl md:text-3xl font-black text-slate-100">
-            +${totalDailyYieldUSD.toFixed(3)} <span className="text-xs font-normal text-amber-400">USD/día</span>
+            +${totalDailyYieldUSD.toFixed(3)}{' '}
+            <span className="text-xs font-normal text-amber-400">USD/día</span>
           </div>
           <div className="text-xs text-emerald-400 mt-2 flex items-center gap-1 font-medium">
             <TrendingUp className="w-3.5 h-3.5" /> Pago automático diario
@@ -369,7 +387,8 @@ export default function CarbonNFTDashboardPage() {
             <Coins className="w-4 h-4 text-cyan-400" />
           </div>
           <div className="text-2xl md:text-3xl font-black text-slate-100">
-            ${totalPortfolioUSD.toFixed(2)} <span className="text-xs font-normal text-cyan-400">USD</span>
+            ${totalPortfolioUSD.toFixed(2)}{' '}
+            <span className="text-xs font-normal text-cyan-400">USD</span>
           </div>
           <div className="text-xs text-slate-400 mt-2">
             {miners.length} {miners.length === 1 ? 'Miner Activo' : 'Miners Activos'}
@@ -378,8 +397,12 @@ export default function CarbonNFTDashboardPage() {
 
         <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-950/40 to-slate-900/90 border border-emerald-500/30 backdrop-blur-xl shadow-xl flex flex-col justify-between">
           <div>
-            <div className="text-xs text-emerald-300 font-semibold mb-1">RECOMPENSAS ACUMULADAS</div>
-            <div className="text-2xl font-black text-emerald-400">${totalAccruedYield.toFixed(2)} USD</div>
+            <div className="text-xs text-emerald-300 font-semibold mb-1">
+              RECOMPENSAS ACUMULADAS
+            </div>
+            <div className="text-2xl font-black text-emerald-400">
+              ${totalAccruedYield.toFixed(2)} USD
+            </div>
           </div>
           <button
             onClick={handleClaimYield}
@@ -438,9 +461,12 @@ export default function CarbonNFTDashboardPage() {
             {miners.length === 0 ? (
               <div className="text-center py-16 px-4 rounded-3xl bg-slate-900/40 border border-slate-800/80">
                 <Leaf className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-                <h3 className="text-lg font-bold text-slate-200 mb-2">Aún no tienes Miners de Carbono</h3>
+                <h3 className="text-lg font-bold text-slate-200 mb-2">
+                  Aún no tienes Miners de Carbono
+                </h3>
                 <p className="text-sm text-slate-400 max-w-md mx-auto mb-6">
-                  Convierte tus horas de desconexión y hábitos saludables en activos digitales que generan yield diario.
+                  Convierte tus horas de desconexión y hábitos saludables en activos digitales que
+                  generan yield diario.
                 </p>
                 <button
                   onClick={() => setShowMintModal(true)}
@@ -459,7 +485,9 @@ export default function CarbonNFTDashboardPage() {
                     <div>
                       {/* Top Tag & ID */}
                       <div className="flex items-center justify-between mb-3">
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs ${getRarityBadge(miner.rarity)}`}>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-xs ${getRarityBadge(miner.rarity)}`}
+                        >
                           {miner.rarity}
                         </span>
                         <span className="text-xs text-slate-400 font-mono">#{miner.tokenId}</span>
@@ -475,7 +503,9 @@ export default function CarbonNFTDashboardPage() {
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
                         <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between">
                           <div>
-                            <span className="text-xs font-bold text-slate-100 block drop-shadow-md">{miner.name}</span>
+                            <span className="text-xs font-bold text-slate-100 block drop-shadow-md">
+                              {miner.name}
+                            </span>
                             <span className="text-[11px] text-emerald-400 font-mono flex items-center gap-1 drop-shadow-md">
                               <Leaf className="w-3 h-3 inline" /> {miner.co2Kg} kg CO₂
                             </span>
@@ -490,19 +520,27 @@ export default function CarbonNFTDashboardPage() {
                       <div className="grid grid-cols-2 gap-3 py-3 border-y border-slate-800/80 text-xs mb-4">
                         <div>
                           <span className="text-slate-400 block mb-0.5">Yield 24h</span>
-                          <span className="font-bold text-emerald-400">+${miner.dailyYieldUSD} USD</span>
+                          <span className="font-bold text-emerald-400">
+                            +${miner.dailyYieldUSD} USD
+                          </span>
                         </div>
                         <div>
                           <span className="text-slate-400 block mb-0.5">ROI Estimado</span>
-                          <span className="font-bold text-amber-400">{miner.estimatedROI}% Anual</span>
+                          <span className="font-bold text-amber-400">
+                            {miner.estimatedROI}% Anual
+                          </span>
                         </div>
                         <div>
                           <span className="text-slate-400 block mb-0.5">Certificación</span>
-                          <span className="font-semibold text-slate-200">{miner.certificationLevel} ESG</span>
+                          <span className="font-semibold text-slate-200">
+                            {miner.certificationLevel} ESG
+                          </span>
                         </div>
                         <div>
                           <span className="text-slate-400 block mb-0.5">Valor Actual</span>
-                          <span className="font-semibold text-slate-200">${miner.currentValueUSD} USD</span>
+                          <span className="font-semibold text-slate-200">
+                            ${miner.currentValueUSD} USD
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -560,7 +598,9 @@ export default function CarbonNFTDashboardPage() {
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <span className={`px-2.5 py-0.5 rounded-full text-xs ${getRarityBadge(item.rarity)}`}>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs ${getRarityBadge(item.rarity)}`}
+                      >
                         {item.rarity}
                       </span>
                       <span className="text-xs text-slate-400 font-mono">#{item.tokenId}</span>
@@ -575,7 +615,9 @@ export default function CarbonNFTDashboardPage() {
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
                       <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between">
                         <div>
-                          <span className="text-xs font-bold text-slate-100 block drop-shadow-md">{item.name}</span>
+                          <span className="text-xs font-bold text-slate-100 block drop-shadow-md">
+                            {item.name}
+                          </span>
                           <span className="text-[11px] text-emerald-400 font-mono flex items-center gap-1 drop-shadow-md">
                             <Leaf className="w-3 h-3 inline" /> {item.co2Kg} kg CO₂
                           </span>
@@ -589,7 +631,9 @@ export default function CarbonNFTDashboardPage() {
                     <div className="grid grid-cols-2 gap-3 py-3 border-y border-slate-800 text-xs mb-4">
                       <div>
                         <span className="text-slate-400 block mb-0.5">Yield Proyectado</span>
-                        <span className="font-bold text-emerald-400">+${item.dailyYieldUSD} USD/día</span>
+                        <span className="font-bold text-emerald-400">
+                          +${item.dailyYieldUSD} USD/día
+                        </span>
                       </div>
                       <div>
                         <span className="text-slate-400 block mb-0.5">ROI</span>
@@ -601,7 +645,9 @@ export default function CarbonNFTDashboardPage() {
                   <div className="flex items-center justify-between pt-2">
                     <div>
                       <span className="text-xs text-slate-400 block">Precio</span>
-                      <span className="text-xl font-extrabold text-slate-100">${item.priceUSD} USD</span>
+                      <span className="text-xl font-extrabold text-slate-100">
+                        ${item.priceUSD} USD
+                      </span>
                     </div>
                     <button
                       onClick={() => handleBuyNFT(item)}
@@ -629,19 +675,27 @@ export default function CarbonNFTDashboardPage() {
               <div className="space-y-4 text-sm">
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Total CO₂ Evitado</span>
-                  <span className="font-bold text-slate-100">{stats?.totalCO2AvoidedKg || '1,458.50'} kg</span>
+                  <span className="font-bold text-slate-100">
+                    {stats?.totalCO2AvoidedKg || '1,458.50'} kg
+                  </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Equivalente en Árboles</span>
-                  <span className="font-bold text-emerald-400">{stats?.equivalentTreesPlanted || 69} Árboles Plantados</span>
+                  <span className="font-bold text-emerald-400">
+                    {stats?.equivalentTreesPlanted || 69} Árboles Plantados
+                  </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Horas de Desconexión</span>
-                  <span className="font-bold text-slate-100">{stats?.hoursDisconnectedTotal || 12480} Horas</span>
+                  <span className="font-bold text-slate-100">
+                    {stats?.hoursDisconnectedTotal || 12480} Horas
+                  </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Miners en Circulación</span>
-                  <span className="font-bold text-slate-100">{stats?.totalMinersMinted || 142} NFTs</span>
+                  <span className="font-bold text-slate-100">
+                    {stats?.totalMinersMinted || 142} NFTs
+                  </span>
                 </div>
               </div>
             </div>
@@ -654,11 +708,15 @@ export default function CarbonNFTDashboardPage() {
               <div className="space-y-4 text-sm">
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Volumen Total del Mercado</span>
-                  <span className="font-bold text-slate-100">${stats?.totalVolumeUSD || '18,450.00'} USD</span>
+                  <span className="font-bold text-slate-100">
+                    ${stats?.totalVolumeUSD || '18,450.00'} USD
+                  </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Rendimiento Promedio Diario</span>
-                  <span className="font-bold text-cyan-400">${stats?.dailyAvgYieldUSD || '45.20'} USD</span>
+                  <span className="font-bold text-cyan-400">
+                    ${stats?.dailyAvgYieldUSD || '45.20'} USD
+                  </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Comisión del Protocolo</span>
@@ -685,31 +743,55 @@ export default function CarbonNFTDashboardPage() {
             <p className="text-xs text-slate-400 mb-4">
               {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true'
                 ? 'Convierte tus horas de desconexión acumuladas en un Miner coleccionable con firma notarial EIP-712 y yield diario on-chain.'
-                : 'Convierte tus horas de desconexión acumuladas en un Miner coleccionable con yield diario. Registro on-chain próximamente.'
-              }
+                : 'Convierte tus horas de desconexión acumuladas en un Miner coleccionable con yield diario. Registro on-chain próximamente.'}
             </p>
 
             {/* Live Visual Preview */}
             <div className="h-44 rounded-2xl relative overflow-hidden mb-4 border border-emerald-500/30 bg-slate-950 shadow-inner flex items-center justify-center">
               <img
-                src={getMinerImage(mintCo2Kg >= 100 ? 'Genesis' : mintCo2Kg >= 50 ? 'Premium' : mintCo2Kg >= 10 ? 'Standard' : 'Starter')}
+                src={getMinerImage(
+                  mintCo2Kg >= 100
+                    ? 'Genesis'
+                    : mintCo2Kg >= 50
+                      ? 'Premium'
+                      : mintCo2Kg >= 10
+                        ? 'Standard'
+                        : 'Starter'
+                )}
                 alt="Preview"
                 className="w-full h-full object-cover object-center"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent" />
               <div className="absolute bottom-2 left-3 right-3 flex justify-between items-center">
                 <span className="text-xs font-bold text-slate-100">
-                  {mintCo2Kg >= 100 ? 'Genesis Core' : mintCo2Kg >= 50 ? 'Premium Gyro' : mintCo2Kg >= 10 ? 'Standard Prism' : 'Starter Monolith'}
+                  {mintCo2Kg >= 100
+                    ? 'Genesis Core'
+                    : mintCo2Kg >= 50
+                      ? 'Premium Gyro'
+                      : mintCo2Kg >= 10
+                        ? 'Standard Prism'
+                        : 'Starter Monolith'}
                 </span>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full ${getRarityBadge(mintCo2Kg >= 100 ? 'Genesis' : mintCo2Kg >= 50 ? 'Premium' : mintCo2Kg >= 10 ? 'Standard' : 'Starter')}`}>
-                  {mintCo2Kg >= 100 ? 'Genesis' : mintCo2Kg >= 50 ? 'Premium' : mintCo2Kg >= 10 ? 'Standard' : 'Starter'}
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full ${getRarityBadge(mintCo2Kg >= 100 ? 'Genesis' : mintCo2Kg >= 50 ? 'Premium' : mintCo2Kg >= 10 ? 'Standard' : 'Starter')}`}
+                >
+                  {mintCo2Kg >= 100
+                    ? 'Genesis'
+                    : mintCo2Kg >= 50
+                      ? 'Premium'
+                      : mintCo2Kg >= 10
+                        ? 'Standard'
+                        : 'Starter'}
                 </span>
               </div>
             </div>
 
             <form onSubmit={handleMintNFT} className="space-y-4">
               <div>
-                <label htmlFor="mint-co2-amount" className="block text-xs font-semibold text-slate-300 mb-2">
+                <label
+                  htmlFor="mint-co2-amount"
+                  className="block text-xs font-semibold text-slate-300 mb-2"
+                >
                   Cantidad de CO₂ a Mintear (kg)
                 </label>
                 <input
@@ -729,7 +811,13 @@ export default function CarbonNFTDashboardPage() {
                 <div className="flex justify-between">
                   <span className="text-slate-400">Rareza Obtenida:</span>
                   <span className="font-bold text-emerald-400">
-                    {mintCo2Kg >= 100 ? 'Genesis (Tier 1)' : mintCo2Kg >= 50 ? 'Premium (Tier 2)' : mintCo2Kg >= 10 ? 'Standard (Tier 3)' : 'Starter (Tier 4)'}
+                    {mintCo2Kg >= 100
+                      ? 'Genesis (Tier 1)'
+                      : mintCo2Kg >= 50
+                        ? 'Premium (Tier 2)'
+                        : mintCo2Kg >= 10
+                          ? 'Standard (Tier 3)'
+                          : 'Starter (Tier 4)'}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -746,9 +834,7 @@ export default function CarbonNFTDashboardPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Firma Notarial:</span>
-                  <span className="font-mono text-cyan-400">
-                    EIP-712 (Polygon Amoy)
-                  </span>
+                  <span className="font-mono text-cyan-400">EIP-712 (Polygon Amoy)</span>
                 </div>
               </div>
 
@@ -790,7 +876,9 @@ export default function CarbonNFTDashboardPage() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-slate-100">{selectedMinerDetail.name}</h3>
-                <p className="text-xs text-slate-400">Auditoría Criptográfica y Telemetría Proof of Disconnection</p>
+                <p className="text-xs text-slate-400">
+                  Auditoría Criptográfica y Telemetría Proof of Disconnection
+                </p>
               </div>
             </div>
 
@@ -802,7 +890,9 @@ export default function CarbonNFTDashboardPage() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent" />
               <div className="absolute bottom-3 left-4 right-4 flex justify-between items-center">
-                <span className={`text-xs px-2.5 py-0.5 rounded-full ${getRarityBadge(selectedMinerDetail.rarity)}`}>
+                <span
+                  className={`text-xs px-2.5 py-0.5 rounded-full ${getRarityBadge(selectedMinerDetail.rarity)}`}
+                >
                   {selectedMinerDetail.rarity}
                 </span>
                 <span className="text-xs font-mono text-emerald-400">
@@ -815,23 +905,29 @@ export default function CarbonNFTDashboardPage() {
               <div className="flex justify-between py-1.5 border-b border-slate-800/80">
                 <span className="text-slate-400">Red Blockchain</span>
                 <span className="font-semibold text-slate-200">
-                  {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true' 
-                    ? (selectedMinerDetail.network || 'Polygon Amoy (80002)')
-                    : 'Off-chain (Preview)'
-                  }
+                  {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true'
+                    ? selectedMinerDetail.network || 'Polygon Amoy (80002)'
+                    : 'Off-chain (Preview)'}
                 </span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-800/80">
                 <span className="text-slate-400">Energía Ahorrada</span>
-                <span className="font-semibold text-emerald-400">{selectedMinerDetail.energySavedKWh} kWh</span>
+                <span className="font-semibold text-emerald-400">
+                  {selectedMinerDetail.energySavedKWh} kWh
+                </span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-800/80">
                 <span className="text-slate-400">Horas Fuera de Pantalla</span>
-                <span className="font-semibold text-slate-200">{selectedMinerDetail.hoursDisconnected || 114} horas</span>
+                <span className="font-semibold text-slate-200">
+                  {selectedMinerDetail.hoursDisconnected || 114} horas
+                </span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-800/80">
                 <span className="text-slate-400">Hash de Verificación ZKP</span>
-                <span className="font-mono text-cyan-400 truncate max-w-[200px]" title={selectedMinerDetail.verificationHash}>
+                <span
+                  className="font-mono text-cyan-400 truncate max-w-[200px]"
+                  title={selectedMinerDetail.verificationHash}
+                >
                   {selectedMinerDetail.verificationHash || '0x1a2b...f1a2b'}
                 </span>
               </div>

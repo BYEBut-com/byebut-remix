@@ -12,7 +12,7 @@ describe('DashboardHeader', () => {
     onAddChild: vi.fn(),
     onShowGDPRHub: vi.fn(),
     onShowNotificationSettings: vi.fn(),
-    onShowNativeSetup: vi.fn()
+    onShowNativeSetup: vi.fn(),
   };
 
   it('renders user name correctly', () => {

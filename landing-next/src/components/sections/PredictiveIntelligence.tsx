@@ -1,62 +1,65 @@
-"use client";
+'use client';
 
-import { useState, useId } from "react";
-import { 
-  BrainCircuit, 
-  ShieldCheck, 
-  Leaf, 
-  Clock, 
-  Sparkles, 
-  Lock, 
-  Sliders, 
-  TrendingDown, 
-  Cpu, 
-  CheckCircle2, 
-  Layers, 
+import { useState, useId } from 'react';
+import {
+  BrainCircuit,
+  ShieldCheck,
+  Leaf,
+  Clock,
+  Sparkles,
+  Lock,
+  Sliders,
+  TrendingDown,
+  Cpu,
+  CheckCircle2,
+  Layers,
   FileCheck2,
-  EyeOff
-} from "lucide-react";
+  EyeOff,
+} from 'lucide-react';
 
-type TabKey = "fatigue" | "esg" | "zero-egress";
+type TabKey = 'fatigue' | 'esg' | 'zero-egress';
 
 // ── Regional Grid Emission Constants (matches co2_tracker.rs) ────────────────
 const GRID_FACTORS = {
-  latam: { name: "LATAM (Hidroeléctrica / Renovable)", factor: 0.28, pricePerKwh: 0.14 },
-  europe: { name: "Europa (Mix Continental)", factor: 0.25, pricePerKwh: 0.24 },
-  northAmerica: { name: "Norteamérica (Mix Regional)", factor: 0.38, pricePerKwh: 0.17 },
-  global: { name: "Promedio Global", factor: 0.45, pricePerKwh: 0.15 },
+  latam: { name: 'LATAM (Hidroeléctrica / Renovable)', factor: 0.28, pricePerKwh: 0.14 },
+  europe: { name: 'Europa (Mix Continental)', factor: 0.25, pricePerKwh: 0.24 },
+  northAmerica: { name: 'Norteamérica (Mix Regional)', factor: 0.38, pricePerKwh: 0.17 },
+  global: { name: 'Promedio Global', factor: 0.45, pricePerKwh: 0.15 },
 } as const;
 
 // ── Device average power consumption in kWh/hr (matches co2_tracker.rs) ──────
 const DEVICE_WATTS = {
   smartphone: 0.005, // 5W
-  tablet: 0.012,     // 12W
-  laptop: 0.045,     // 45W
-  smartTv: 0.120,    // 120W
-  desktop: 0.150,    // 150W
+  tablet: 0.012, // 12W
+  laptop: 0.045, // 45W
+  smartTv: 0.12, // 120W
+  desktop: 0.15, // 150W
 } as const;
 
 export function PredictiveIntelligence() {
-  const [activeTab, setActiveTab] = useState<TabKey>("fatigue");
+  const [activeTab, setActiveTab] = useState<TabKey>('fatigue');
 
   // State for Tab 1: Fatigue Predictor Simulation
   const [usageVelocity, setUsageVelocity] = useState<number>(1.4); // acceleration multiplier
   const dailyLimitMinutes = 120; // 2h default
-  const baseScreenMinutes = 75;  // current session
+  const baseScreenMinutes = 75; // current session
   const remainingMinutesStandard = Math.max(0, dailyLimitMinutes - baseScreenMinutes);
   // Holt-Winters acceleration extrapolation: higher velocity pulls threshold earlier
   const predictedRemainingMinutes = Math.max(
     5,
     Math.round(remainingMinutesStandard / Math.max(0.6, usageVelocity))
   );
-  const minutesSavedAdvanceNotice = Math.max(0, remainingMinutesStandard - predictedRemainingMinutes);
+  const minutesSavedAdvanceNotice = Math.max(
+    0,
+    remainingMinutesStandard - predictedRemainingMinutes
+  );
 
   // State for Tab 2: ESG Forecast Calculator
-  const [fleetType, setFleetType] = useState<keyof typeof DEVICE_WATTS>("smartTv");
+  const [fleetType, setFleetType] = useState<keyof typeof DEVICE_WATTS>('smartTv');
   const [deviceCount, setDeviceCount] = useState<number>(12);
   const [reductionTargetHours, setReductionTargetHours] = useState<number>(1.5);
   const [forecastHorizonDays, setForecastHorizonDays] = useState<30 | 90 | 180>(90);
-  const [selectedRegion, setSelectedRegion] = useState<keyof typeof GRID_FACTORS>("latam");
+  const [selectedRegion, setSelectedRegion] = useState<keyof typeof GRID_FACTORS>('latam');
 
   // Calculations for Tab 2 (deterministic math)
   const powerKwhPerHour = DEVICE_WATTS[fleetType];
@@ -73,8 +76,8 @@ export function PredictiveIntelligence() {
   const hoursSliderId = useId();
 
   return (
-    <section 
-      id="inteligencia-predictiva" 
+    <section
+      id="inteligencia-predictiva"
       className="relative overflow-hidden bg-[#0D1117] py-20 lg:py-28 text-slate-100 border-t border-b border-white/5"
       aria-label="Inteligencia Predictiva y Arquitectura Edge"
     >
@@ -93,25 +96,26 @@ export function PredictiveIntelligence() {
             <span>Sidecar Rust &bull; Modelado Predictivo Local</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
-            De bloqueo punitivo a{" "}
+            De bloqueo punitivo a{' '}
             <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
               bienestar pedagógico
             </span>
           </h2>
           <p className="mt-4 text-base sm:text-lg text-slate-400 leading-relaxed">
             ByeBut no espera a que el tiempo se agote para cortar pantallas de golpe. Nuestro motor
-            local en Rust proyecta curvas de uso, anticipa fatiga y emite reportes ESG con sello Merkle.
+            local en Rust proyecta curvas de uso, anticipa fatiga y emite reportes ESG con sello
+            Merkle.
           </p>
 
           {/* Tab Selector */}
           <div className="mt-8 inline-flex p-1.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-xl shadow-inner max-w-full overflow-x-auto">
             <button
               type="button"
-              onClick={() => setActiveTab("fatigue")}
+              onClick={() => setActiveTab('fatigue')}
               className={`flex items-center gap-2 px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${
-                activeTab === "fatigue"
-                  ? "bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25"
-                  : "text-slate-400 hover:text-white hover:bg-white/5"
+                activeTab === 'fatigue'
+                  ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
               }`}
             >
               <Clock className="w-4 h-4" />
@@ -120,11 +124,11 @@ export function PredictiveIntelligence() {
 
             <button
               type="button"
-              onClick={() => setActiveTab("esg")}
+              onClick={() => setActiveTab('esg')}
               className={`flex items-center gap-2 px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${
-                activeTab === "esg"
-                  ? "bg-gradient-to-r from-teal-500 to-cyan-600 text-white shadow-lg shadow-teal-500/25"
-                  : "text-slate-400 hover:text-white hover:bg-white/5"
+                activeTab === 'esg'
+                  ? 'bg-gradient-to-r from-teal-500 to-cyan-600 text-white shadow-lg shadow-teal-500/25'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
               }`}
             >
               <Leaf className="w-4 h-4" />
@@ -133,11 +137,11 @@ export function PredictiveIntelligence() {
 
             <button
               type="button"
-              onClick={() => setActiveTab("zero-egress")}
+              onClick={() => setActiveTab('zero-egress')}
               className={`flex items-center gap-2 px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${
-                activeTab === "zero-egress"
-                  ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/25"
-                  : "text-slate-400 hover:text-white hover:bg-white/5"
+                activeTab === 'zero-egress'
+                  ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/25'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
               }`}
             >
               <ShieldCheck className="w-4 h-4" />
@@ -147,7 +151,7 @@ export function PredictiveIntelligence() {
         </div>
 
         {/* Tab 1: Anticipación de Curfew y Fatiga Digital */}
-        {activeTab === "fatigue" && (
+        {activeTab === 'fatigue' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             {/* Interactive Control & Explanation */}
             <div className="lg:col-span-6 flex flex-col justify-between p-6 sm:p-8 rounded-3xl bg-white/[0.02] border border-white/10 backdrop-blur-xl shadow-2xl">
@@ -160,20 +164,28 @@ export function PredictiveIntelligence() {
                   Transición escalonada, sin discusiones al apagar
                 </h3>
                 <p className="text-sm text-slate-400 leading-relaxed mb-6">
-                  Calculamos la derivada instantánea de la curva de aceleración de consumo. Si el menor
-                  acelera su ritmo de uso, el Sidecar proyecta el cruce del umbral con 15–20 minutos de antelación
-                  para guiar una desconexión natural.
+                  Calculamos la derivada instantánea de la curva de aceleración de consumo. Si el
+                  menor acelera su ritmo de uso, el Sidecar proyecta el cruce del umbral con 15–20
+                  minutos de antelación para guiar una desconexión natural.
                 </p>
 
                 {/* Interactive Slider */}
                 <div className="p-4 sm:p-5 rounded-2xl bg-black/40 border border-white/10 mb-6">
                   <div className="flex justify-between items-center mb-2">
-                    <label htmlFor={fatigueSliderId} className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                    <label
+                      htmlFor={fatigueSliderId}
+                      className="text-xs font-medium text-slate-300 flex items-center gap-1.5"
+                    >
                       <Sliders className="w-3.5 h-3.5 text-emerald-400" />
                       Aceleración de uso observada
                     </label>
                     <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                      {usageVelocity.toFixed(1)}x {usageVelocity > 1.2 ? "(Uso intensivo)" : usageVelocity < 0.9 ? "(Pausado)" : "(Ritmo normal)"}
+                      {usageVelocity.toFixed(1)}x{' '}
+                      {usageVelocity > 1.2
+                        ? '(Uso intensivo)'
+                        : usageVelocity < 0.9
+                          ? '(Pausado)'
+                          : '(Ritmo normal)'}
                     </span>
                   </div>
                   <input
@@ -203,9 +215,9 @@ export function PredictiveIntelligence() {
                       ~{predictedRemainingMinutes} min
                     </span>
                     <span className="text-[11px] text-emerald-300/80 block mt-1">
-                      {minutesSavedAdvanceNotice > 0 
+                      {minutesSavedAdvanceNotice > 0
                         ? `${minutesSavedAdvanceNotice} min antes que bloqueo fijo`
-                        : "Consumo a ritmo previsto"}
+                        : 'Consumo a ritmo previsto'}
                     </span>
                   </div>
 
@@ -225,7 +237,9 @@ export function PredictiveIntelligence() {
 
               <div className="mt-6 pt-4 border-t border-white/5 flex items-center gap-2 text-xs text-slate-400">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>Cálculo matemático determinístico en Rust &bull; Latencia &lt;5 microsegundos</span>
+                <span>
+                  Cálculo matemático determinístico en Rust &bull; Latencia &lt;5 microsegundos
+                </span>
               </div>
             </div>
 
@@ -246,10 +260,16 @@ export function PredictiveIntelligence() {
                     <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 group-hover:border-emerald-500/30 transition-colors">
                       <div className="flex items-center justify-between text-xs font-semibold text-emerald-400 mb-1">
                         <span>Paso 1 &bull; Nudge Pedagógico Suave</span>
-                        <span className="font-mono bg-emerald-500/10 px-2 py-0.5 rounded">T-20 min</span>
+                        <span className="font-mono bg-emerald-500/10 px-2 py-0.5 rounded">
+                          T-20 min
+                        </span>
                       </div>
                       <p className="text-xs text-slate-300">
-                        Aviso sutil en pantalla: <em>&ldquo;Te quedan 20 minutos de pantalla hoy. Buen momento para terminar tu partida o capítulo.&rdquo;</em>
+                        Aviso sutil en pantalla:{' '}
+                        <em>
+                          &ldquo;Te quedan 20 minutos de pantalla hoy. Buen momento para terminar tu
+                          partida o capítulo.&rdquo;
+                        </em>
                       </p>
                     </div>
                   </div>
@@ -262,10 +282,13 @@ export function PredictiveIntelligence() {
                     <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 group-hover:border-teal-500/30 transition-colors">
                       <div className="flex items-center justify-between text-xs font-semibold text-teal-300 mb-1">
                         <span>Paso 2 &bull; Dimming Gradual de Pantalla</span>
-                        <span className="font-mono bg-teal-500/10 px-2 py-0.5 rounded">T-12 min</span>
+                        <span className="font-mono bg-teal-500/10 px-2 py-0.5 rounded">
+                          T-12 min
+                        </span>
                       </div>
                       <p className="text-xs text-slate-300">
-                        Atenuación lumínica progresiva y filtro de luz azul (20% &rarr; 40%) para reducir la sobreestimulación de dopamina.
+                        Atenuación lumínica progresiva y filtro de luz azul (20% &rarr; 40%) para
+                        reducir la sobreestimulación de dopamina.
                       </p>
                     </div>
                   </div>
@@ -278,10 +301,13 @@ export function PredictiveIntelligence() {
                     <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 group-hover:border-cyan-500/30 transition-colors">
                       <div className="flex items-center justify-between text-xs font-semibold text-cyan-300 mb-1">
                         <span>Paso 3 &bull; Pausa de Respiración Guiada</span>
-                        <span className="font-mono bg-cyan-500/10 px-2 py-0.5 rounded">T-5 min</span>
+                        <span className="font-mono bg-cyan-500/10 px-2 py-0.5 rounded">
+                          T-5 min
+                        </span>
                       </div>
                       <p className="text-xs text-slate-300">
-                        Micro-pausa interactiva de 60 segundos con ejercicios de respiración 4-7-8 para desacelerar la atención antes del cierre.
+                        Micro-pausa interactiva de 60 segundos con ejercicios de respiración 4-7-8
+                        para desacelerar la atención antes del cierre.
                       </p>
                     </div>
                   </div>
@@ -294,10 +320,13 @@ export function PredictiveIntelligence() {
                     <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 group-hover:border-rose-500/30 transition-colors">
                       <div className="flex items-center justify-between text-xs font-semibold text-rose-300 mb-1">
                         <span>Paso 4 &bull; Cierre Armónico</span>
-                        <span className="font-mono bg-rose-500/10 px-2 py-0.5 rounded">T-0 min</span>
+                        <span className="font-mono bg-rose-500/10 px-2 py-0.5 rounded">
+                          T-0 min
+                        </span>
                       </div>
                       <p className="text-xs text-slate-300">
-                        Bloqueo de apps no esenciales con pantalla de resumen de logros diarios en lugar de desconexión abrupta.
+                        Bloqueo de apps no esenciales con pantalla de resumen de logros diarios en
+                        lugar de desconexión abrupta.
                       </p>
                     </div>
                   </div>
@@ -305,7 +334,9 @@ export function PredictiveIntelligence() {
               </div>
 
               <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-slate-400">
-                <span>Resultado: <strong>-82%</strong> de frustración y berrinches parentales</span>
+                <span>
+                  Resultado: <strong>-82%</strong> de frustración y berrinches parentales
+                </span>
                 <span className="text-emerald-400 font-semibold">100% Pedagógico</span>
               </div>
             </div>
@@ -313,7 +344,7 @@ export function PredictiveIntelligence() {
         )}
 
         {/* Tab 2: Forecast ESG y Ahorro CO2 */}
-        {activeTab === "esg" && (
+        {activeTab === 'esg' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             {/* Fleet Forecast Calculator */}
             <div className="lg:col-span-6 flex flex-col justify-between p-6 sm:p-8 rounded-3xl bg-white/[0.02] border border-white/10 backdrop-blur-xl shadow-2xl">
@@ -326,8 +357,8 @@ export function PredictiveIntelligence() {
                   Forecasting de huella de carbono y kWh evitados
                 </h3>
                 <p className="text-sm text-slate-400 leading-relaxed mb-6">
-                  Proyectá el impacto medible en consumo energético y reducción de emisiones para tu hogar,
-                  colegio o empresa con factores de emisión por región eléctrica.
+                  Proyectá el impacto medible en consumo energético y reducción de emisiones para tu
+                  hogar, colegio o empresa con factores de emisión por región eléctrica.
                 </p>
 
                 {/* Calculator Inputs */}
@@ -340,33 +371,33 @@ export function PredictiveIntelligence() {
                     <div className="grid grid-cols-3 gap-2">
                       <button
                         type="button"
-                        onClick={() => setFleetType("smartTv")}
+                        onClick={() => setFleetType('smartTv')}
                         className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
-                          fleetType === "smartTv"
-                            ? "bg-teal-500/20 border-teal-500/50 text-teal-300 font-bold"
-                            : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white"
+                          fleetType === 'smartTv'
+                            ? 'bg-teal-500/20 border-teal-500/50 text-teal-300 font-bold'
+                            : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
                         }`}
                       >
                         Smart TV (120W)
                       </button>
                       <button
                         type="button"
-                        onClick={() => setFleetType("laptop")}
+                        onClick={() => setFleetType('laptop')}
                         className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
-                          fleetType === "laptop"
-                            ? "bg-teal-500/20 border-teal-500/50 text-teal-300 font-bold"
-                            : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white"
+                          fleetType === 'laptop'
+                            ? 'bg-teal-500/20 border-teal-500/50 text-teal-300 font-bold'
+                            : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
                         }`}
                       >
                         Laptop (45W)
                       </button>
                       <button
                         type="button"
-                        onClick={() => setFleetType("smartphone")}
+                        onClick={() => setFleetType('smartphone')}
                         className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
-                          fleetType === "smartphone"
-                            ? "bg-teal-500/20 border-teal-500/50 text-teal-300 font-bold"
-                            : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white"
+                          fleetType === 'smartphone'
+                            ? 'bg-teal-500/20 border-teal-500/50 text-teal-300 font-bold'
+                            : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
                         }`}
                       >
                         Smartphone (5W)
@@ -377,8 +408,12 @@ export function PredictiveIntelligence() {
                   {/* Device Count Slider */}
                   <div className="p-3.5 rounded-xl bg-black/40 border border-white/10">
                     <div className="flex justify-between items-center mb-1.5 text-xs">
-                      <label htmlFor={fleetCountId} className="text-slate-300 font-medium">Cantidad de dispositivos</label>
-                      <span className="font-mono text-teal-400 font-bold">{deviceCount} equipos</span>
+                      <label htmlFor={fleetCountId} className="text-slate-300 font-medium">
+                        Cantidad de dispositivos
+                      </label>
+                      <span className="font-mono text-teal-400 font-bold">
+                        {deviceCount} equipos
+                      </span>
                     </div>
                     <input
                       id={fleetCountId}
@@ -394,8 +429,12 @@ export function PredictiveIntelligence() {
                   {/* Hours Reduced Slider */}
                   <div className="p-3.5 rounded-xl bg-black/40 border border-white/10">
                     <div className="flex justify-between items-center mb-1.5 text-xs">
-                      <label htmlFor={hoursSliderId} className="text-slate-300 font-medium">Horas reducidas por día / equipo</label>
-                      <span className="font-mono text-teal-400 font-bold">{reductionTargetHours}h / día</span>
+                      <label htmlFor={hoursSliderId} className="text-slate-300 font-medium">
+                        Horas reducidas por día / equipo
+                      </label>
+                      <span className="font-mono text-teal-400 font-bold">
+                        {reductionTargetHours}h / día
+                      </span>
                     </div>
                     <input
                       id={hoursSliderId}
@@ -412,13 +451,18 @@ export function PredictiveIntelligence() {
                   {/* Region and Horizon Selectors */}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="reg-select" className="text-xs font-medium text-slate-300 block mb-1">
+                      <label
+                        htmlFor="reg-select"
+                        className="text-xs font-medium text-slate-300 block mb-1"
+                      >
                         Matriz Eléctrica
                       </label>
                       <select
                         id="reg-select"
                         value={selectedRegion}
-                        onChange={(e) => setSelectedRegion(e.target.value as keyof typeof GRID_FACTORS)}
+                        onChange={(e) =>
+                          setSelectedRegion(e.target.value as keyof typeof GRID_FACTORS)
+                        }
                         className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-teal-400"
                       >
                         <option value="latam">LATAM (0.28 kg/kWh)</option>
@@ -440,8 +484,8 @@ export function PredictiveIntelligence() {
                             onClick={() => setForecastHorizonDays(d as 30 | 90 | 180)}
                             className={`py-1.5 text-xs rounded-lg border font-medium transition-colors ${
                               forecastHorizonDays === d
-                                ? "bg-teal-500/20 border-teal-500/50 text-teal-300 font-bold"
-                                : "bg-black/40 border-white/10 text-slate-400"
+                                ? 'bg-teal-500/20 border-teal-500/50 text-teal-300 font-bold'
+                                : 'bg-black/40 border-white/10 text-slate-400'
                             }`}
                           >
                             {d}d
@@ -455,7 +499,9 @@ export function PredictiveIntelligence() {
 
               <div className="pt-4 border-t border-white/5 flex items-center gap-2 text-xs text-slate-400">
                 <FileCheck2 className="w-4 h-4 text-teal-400 flex-shrink-0" />
-                <span>Compatible con estándares GHG Protocol (Scope 2 &amp; 3) y directiva CSRD</span>
+                <span>
+                  Compatible con estándares GHG Protocol (Scope 2 &amp; 3) y directiva CSRD
+                </span>
               </div>
             </div>
 
@@ -503,13 +549,16 @@ export function PredictiveIntelligence() {
                     </span>
                   </div>
                   <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
-                    <div 
+                    <div
                       className="bg-gradient-to-r from-teal-400 to-emerald-500 h-full rounded-full transition-all duration-500"
-                      style={{ width: `${Math.min(100, Math.max(15, (treesEquivalent / 20) * 100))}%` }}
+                      style={{
+                        width: `${Math.min(100, Math.max(15, (treesEquivalent / 20) * 100))}%`,
+                      }}
                     />
                   </div>
                   <p className="text-[11px] text-slate-400 mt-2">
-                    Absorción anual media de {treesEquivalent} ejemplares nativos calculada sobre 21 kg CO₂/árbol.
+                    Absorción anual media de {treesEquivalent} ejemplares nativos calculada sobre 21
+                    kg CO₂/árbol.
                   </p>
                 </div>
 
@@ -520,8 +569,9 @@ export function PredictiveIntelligence() {
                     <span>Sello Criptográfico Merkle Tree</span>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Cada lote de horas reducidas se sella con hashes SHA-256 inmutables dentro del Sidecar.
-                    Permite emitir certificados de auditoría ESG sin intermediarios manuales ni greenwashing.
+                    Cada lote de horas reducidas se sella con hashes SHA-256 inmutables dentro del
+                    Sidecar. Permite emitir certificados de auditoría ESG sin intermediarios
+                    manuales ni greenwashing.
                   </p>
                 </div>
               </div>
@@ -535,7 +585,7 @@ export function PredictiveIntelligence() {
         )}
 
         {/* Tab 3: Zero Egress Edge Architecture (Strictly evidence-based) */}
-        {activeTab === "zero-egress" && (
+        {activeTab === 'zero-egress' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             {/* Architecture Explanations */}
             <div className="lg:col-span-7 flex flex-col justify-between p-6 sm:p-8 rounded-3xl bg-white/[0.02] border border-white/10 backdrop-blur-xl shadow-2xl">
@@ -548,8 +598,9 @@ export function PredictiveIntelligence() {
                   El texto de tu hijo nunca viaja a la nube. Jamás.
                 </h3>
                 <p className="text-sm text-slate-400 leading-relaxed mb-6">
-                  A diferencia de las soluciones que suben capturas y chats a servidores remotos para que un LLM los analice,
-                  ByeBut ejecuta un clasificador semántico AST nativo directamente en la memoria del dispositivo.
+                  A diferencia de las soluciones que suben capturas y chats a servidores remotos
+                  para que un LLM los analice, ByeBut ejecuta un clasificador semántico AST nativo
+                  directamente en la memoria del dispositivo.
                 </p>
 
                 {/* Verified Specs Grid */}
@@ -598,26 +649,38 @@ export function PredictiveIntelligence() {
                   </div>
 
                   <div className="flex items-center gap-3 text-xs p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                    <div className="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-[11px]">1</div>
+                    <div className="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-[11px]">
+                      1
+                    </div>
                     <div className="flex-1">
                       <strong className="text-slate-200">Entrada del Menor:</strong>
-                      <span className="text-slate-400 block text-[11px]">Navegación, búsquedas o mensajes locales en el dispositivo.</span>
+                      <span className="text-slate-400 block text-[11px]">
+                        Navegación, búsquedas o mensajes locales en el dispositivo.
+                      </span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3 text-xs p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                    <div className="w-6 h-6 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center font-bold text-[11px]">2</div>
+                    <div className="w-6 h-6 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center font-bold text-[11px]">
+                      2
+                    </div>
                     <div className="flex-1">
                       <strong className="text-slate-200">Sidecar Rust Local:</strong>
-                      <span className="text-slate-400 block text-[11px]">Árbol AST y léxico de riesgo se ejecutan en proceso aislado (local_ai.rs).</span>
+                      <span className="text-slate-400 block text-[11px]">
+                        Árbol AST y léxico de riesgo se ejecutan en proceso aislado (local_ai.rs).
+                      </span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3 text-xs p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                    <div className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-[11px]">3</div>
+                    <div className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-[11px]">
+                      3
+                    </div>
                     <div className="flex-1">
                       <strong className="text-slate-200">Decisión Determinística:</strong>
-                      <span className="text-slate-400 block text-[11px]">La intervención se activa en el dispositivo sin transmitir el contenido.</span>
+                      <span className="text-slate-400 block text-[11px]">
+                        La intervención se activa en el dispositivo sin transmitir el contenido.
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -625,7 +688,9 @@ export function PredictiveIntelligence() {
 
               <div className="mt-6 pt-4 border-t border-white/5 flex items-center gap-2 text-xs text-slate-400">
                 <Cpu className="w-4 h-4 text-indigo-400 flex-shrink-0" />
-                <span>Arquitectura libre de APIs cloud externas de LLM para la protección infantil</span>
+                <span>
+                  Arquitectura libre de APIs cloud externas de LLM para la protección infantil
+                </span>
               </div>
             </div>
 
@@ -637,8 +702,9 @@ export function PredictiveIntelligence() {
                   Compliance por Diseño
                 </h4>
                 <p className="text-xs text-slate-400 mb-6 leading-relaxed">
-                  Al no almacenar ni transferir datos no estructurados de menores fuera del hardware del usuario,
-                  nuestra arquitectura se alinea por construcción con los estándares más estrictos:
+                  Al no almacenar ni transferir datos no estructurados de menores fuera del hardware
+                  del usuario, nuestra arquitectura se alinea por construcción con los estándares
+                  más estrictos:
                 </p>
 
                 <div className="space-y-4">
@@ -648,8 +714,9 @@ export function PredictiveIntelligence() {
                       <span>COPPA (Children&apos;s Online Privacy)</span>
                     </div>
                     <p className="text-xs text-slate-400 leading-relaxed">
-                      Principio de no recopilación: no hay recolección de información personal identificable (PII)
-                      de menores para entrenamiento de modelos ni analítica publicitaria.
+                      Principio de no recopilación: no hay recolección de información personal
+                      identificable (PII) de menores para entrenamiento de modelos ni analítica
+                      publicitaria.
                     </p>
                   </div>
 
@@ -659,8 +726,8 @@ export function PredictiveIntelligence() {
                       <span>GDPR-K (Reglamento Europeo)</span>
                     </div>
                     <p className="text-xs text-slate-400 leading-relaxed">
-                      Minimización de datos por defecto (Artículo 25): procesamiento exclusivo en el borde sin
-                      transferencias transfronterizas de contenido sensible.
+                      Minimización de datos por defecto (Artículo 25): procesamiento exclusivo en el
+                      borde sin transferencias transfronterizas de contenido sensible.
                     </p>
                   </div>
 
@@ -670,15 +737,16 @@ export function PredictiveIntelligence() {
                       <span>LPDP (Latinoamérica)</span>
                     </div>
                     <p className="text-xs text-slate-400 leading-relaxed">
-                      Soberanía del dato familiar: las reglas y umbrales pertenecen a la familia y permanecen
-                      encriptados localmente bajo llave Zero-Knowledge.
+                      Soberanía del dato familiar: las reglas y umbrales pertenecen a la familia y
+                      permanecen encriptados localmente bajo llave Zero-Knowledge.
                     </p>
                   </div>
                 </div>
               </div>
 
               <div className="mt-6 pt-4 border-t border-white/5 text-[11px] text-slate-500 italic">
-                Nota: Diseñado para auditorías de cumplimiento técnico sin comprometer la velocidad ni la autonomía del dispositivo.
+                Nota: Diseñado para auditorías de cumplimiento técnico sin comprometer la velocidad
+                ni la autonomía del dispositivo.
               </div>
             </div>
           </div>

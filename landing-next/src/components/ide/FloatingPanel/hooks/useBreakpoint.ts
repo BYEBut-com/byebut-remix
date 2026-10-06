@@ -1,6 +1,6 @@
 /**
  * useBreakpoint Hook
- * 
+ *
  * Detects viewport breakpoint and syncs with FloatingPanel context.
  * Auto-collapses panel on mobile, handles responsive mode switching.
  */

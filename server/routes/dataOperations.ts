@@ -1,10 +1,10 @@
 /**
  * Data Operations Routes - GDPR Art. 17 & 20
- * 
+ *
  * Purpose:
  * - Data export endpoints (Art. 20)
  * - Deletion request endpoints (Art. 17)
- * 
+ *
  * Requirements: P0 - GDPR compliance
  */
 

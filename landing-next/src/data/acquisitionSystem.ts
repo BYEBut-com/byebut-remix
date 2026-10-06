@@ -89,6 +89,8 @@ export const acquisitionFunnel: FunnelStage[] = [
 export const acquisitionPolicy = {
   leadStorage: 'localStorage para captura inmediata y fallback seguro cuando no hay CRM activo',
   crmMode: 'hybrid: CRM opcional + persistencia local + segmentación por fuente',
-  messagePrinciple: 'Cada canal comunica una promesa concreta y no promete “control total” sin contexto útil.',
-  successRule: 'Si no hay CRM activo, la conversión sigue existiendo y el lead queda disponible para follow-up posterior.',
+  messagePrinciple:
+    'Cada canal comunica una promesa concreta y no promete “control total” sin contexto útil.',
+  successRule:
+    'Si no hay CRM activo, la conversión sigue existiendo y el lead queda disponible para follow-up posterior.',
 };

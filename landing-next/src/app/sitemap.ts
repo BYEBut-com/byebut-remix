@@ -33,9 +33,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         changeFrequency,
         priority,
         alternates: {
-          languages: Object.fromEntries(
-            locales.map((loc) => [loc, `${baseUrl}/${loc}${path}`])
-          ),
+          languages: Object.fromEntries(locales.map((loc) => [loc, `${baseUrl}/${loc}${path}`])),
         },
       });
     });

@@ -1,9 +1,9 @@
 /**
  * useTheme - Custom hook for accessing theme context
- * 
+ *
  * Provides easy access to theme state and functions.
  * Throws error if used outside ThemeProvider.
- * 
+ *
  * Usage:
  * ```tsx
  * const { theme, setTheme, toggleTheme } = useTheme();

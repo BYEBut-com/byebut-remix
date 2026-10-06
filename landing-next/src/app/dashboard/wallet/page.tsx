@@ -8,7 +8,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Wallet, Send, ArrowUpRight, ArrowDownLeft, Shield, Lock, Copy, CheckCircle, AlertCircle } from 'lucide-react';
+import {
+  Loader2,
+  Wallet,
+  Send,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Shield,
+  Lock,
+  Copy,
+  CheckCircle,
+  AlertCircle,
+} from 'lucide-react';
 
 interface WalletData {
   address: string;
@@ -34,12 +45,12 @@ export default function WalletPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  
+
   // Transfer form state
   const [transferAmount, setTransferAmount] = useState('');
   const [transferTo, setTransferTo] = useState('');
   const [transferring, setTransferring] = useState(false);
-  
+
   // Stake form state
   const [stakeAmount, setStakeAmount] = useState('');
   const [staking, setStaking] = useState(false);
@@ -54,7 +65,7 @@ export default function WalletPage() {
     try {
       setLoading(true);
       setError(null);
-      
+
       const response = await fetch('/api/v1/layer2/wallet/create', {
         method: 'POST',
         headers: {
@@ -90,7 +101,7 @@ export default function WalletPage() {
 
     try {
       setTransferring(true);
-      
+
       const response = await fetch('/api/v1/layer2/transfer', {
         method: 'POST',
         headers: {
@@ -109,10 +120,10 @@ export default function WalletPage() {
 
       const data = await response.json();
       console.log('Transfer successful:', data);
-      
+
       // Reload wallet to get updated balance
       await loadWallet();
-      
+
       // Reset form
       setTransferAmount('');
       setTransferTo('');
@@ -128,7 +139,7 @@ export default function WalletPage() {
 
     try {
       setStaking(true);
-      
+
       const response = await fetch('/api/v1/layer2/stake', {
         method: 'POST',
         headers: {
@@ -146,10 +157,10 @@ export default function WalletPage() {
 
       const data = await response.json();
       console.log('Stake successful:', data);
-      
+
       // Reload wallet to get updated balance
       await loadWallet();
-      
+
       // Reset form
       setStakeAmount('');
     } catch (err) {
@@ -256,7 +267,9 @@ export default function WalletPage() {
                 <CardTitle className="text-sm font-medium">Available</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold text-green-600">{wallet.available.toFixed(2)} $BYE</div>
+                <div className="text-3xl font-bold text-green-600">
+                  {wallet.available.toFixed(2)} $BYE
+                </div>
                 <p className="text-xs text-muted-foreground mt-1">Ready to transfer</p>
               </CardContent>
             </Card>
@@ -266,7 +279,9 @@ export default function WalletPage() {
                 <CardTitle className="text-sm font-medium">Staked</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold text-blue-600">{wallet.staked.toFixed(2)} $BYE</div>
+                <div className="text-3xl font-bold text-blue-600">
+                  {wallet.staked.toFixed(2)} $BYE
+                </div>
                 <p className="text-xs text-muted-foreground mt-1">Earning 10% APY</p>
               </CardContent>
             </Card>
@@ -279,22 +294,12 @@ export default function WalletPage() {
                 <Lock className="w-4 h-4" />
                 Wallet Address
               </CardTitle>
-              <CardDescription>
-                Your custodial wallet address on Layer 2
-              </CardDescription>
+              <CardDescription>Your custodial wallet address on Layer 2</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2">
-                <Input
-                  value={wallet.address}
-                  readOnly
-                  className="font-mono text-sm"
-                />
-                <Button
-                  size="icon"
-                  variant="outline"
-                  onClick={handleCopyAddress}
-                >
+                <Input value={wallet.address} readOnly className="font-mono text-sm" />
+                <Button size="icon" variant="outline" onClick={handleCopyAddress}>
                   {copied ? (
                     <CheckCircle className="w-4 h-4 text-green-600" />
                   ) : (
@@ -332,9 +337,7 @@ export default function WalletPage() {
               <Card>
                 <CardHeader>
                   <CardTitle>Transfer $BYE</CardTitle>
-                  <CardDescription>
-                    Send $BYE tokens to another wallet address
-                  </CardDescription>
+                  <CardDescription>Send $BYE tokens to another wallet address</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
@@ -414,7 +417,8 @@ export default function WalletPage() {
                     <div className="flex justify-between text-sm mt-1">
                       <span>Estimated Rewards</span>
                       <span className="font-semibold">
-                        {stakeAmount ? (parseFloat(stakeAmount) * 0.10).toFixed(2) : '0.00'} $BYE/year
+                        {stakeAmount ? (parseFloat(stakeAmount) * 0.1).toFixed(2) : '0.00'}{' '}
+                        $BYE/year
                       </span>
                     </div>
                   </div>

@@ -1,9 +1,9 @@
 /**
  * Componente de Virtualización de Listas
- * 
+ *
  * Este componente proporciona una lista optimizada con scroll CSS,
  * evitando la dependencia de react-window.
- * 
+ *
  * @example
  * ```tsx
  * <VirtualList
@@ -31,12 +31,7 @@ interface VirtualListProps<T> {
   className?: string;
 }
 
-export function VirtualList<T>({
-  items,
-  renderItem,
-  height,
-  className = '',
-}: VirtualListProps<T>) {
+export function VirtualList<T>({ items, renderItem, height, className = '' }: VirtualListProps<T>) {
   if (items.length === 0) {
     return (
       <div className={`flex items-center justify-center h-full text-gray-500 ${className}`}>
@@ -46,14 +41,9 @@ export function VirtualList<T>({
   }
 
   return (
-    <div 
-      className={`overflow-y-auto ${className}`}
-      style={{ height }}
-    >
+    <div className={`overflow-y-auto ${className}`} style={{ height }}>
       {items.map((item, index) => (
-        <div key={index}>
-          {renderItem(item, index)}
-        </div>
+        <div key={index}>{renderItem(item, index)}</div>
       ))}
     </div>
   );

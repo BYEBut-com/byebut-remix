@@ -1,12 +1,12 @@
 /**
  * Minor Data Protection Routes - COPPA/GDPR Compliance
- * 
+ *
  * Purpose:
  * - Endpoints for minor data deletion requests
  * - Retention policy management
  * - Parent/guardian deletion request handling
  * - Compliance status monitoring
- * 
+ *
  * Requirements: P0 - COPPA/GDPR Data Protection for Minors
  */
 
@@ -14,7 +14,7 @@ import express, { Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
-import { 
+import {
   requestMinorDataDeletion,
   getMinorDeletionStatus,
   cancelMinorDeletion,
@@ -71,7 +71,14 @@ router.post(
     }
 
     // Validate reason type
-    const validReasons = ['parent_request', 'user_request', 'legal_requirement', 'compliance_violation', 'age_threshold_reached', 'other'];
+    const validReasons = [
+      'parent_request',
+      'user_request',
+      'legal_requirement',
+      'compliance_violation',
+      'age_threshold_reached',
+      'other',
+    ];
     if (!validReasons.includes(reason)) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
@@ -132,12 +139,7 @@ router.post(
   '/deletion/request/:userId',
   asyncHandler(async (req: Request, res: Response) => {
     const { userId } = req.params as { userId: string };
-    const {
-      requesterEmail,
-      requesterRelation = 'parent',
-      reason,
-      reasonDetails,
-    } = req.body;
+    const { requesterEmail, requesterRelation = 'parent', reason, reasonDetails } = req.body;
 
     // Validate required fields
     if (!requesterEmail || !reason) {
@@ -358,7 +360,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     // Get minors with retention policies
     const retentionResult = await getMinorsWithRetentionPolicies();
-    
+
     // Get total minors count
     const { data: totalMinors, error: countError } = await supabaseAdmin
       .from('profiles')
@@ -378,7 +380,8 @@ router.get(
         totalMinors: totalMinors || 0,
         softDeletedMinors: softDeletedMinors || 0,
         activeRetentionPolicies: retentionResult.minors?.length || 0,
-        policiesRequiringAction: retentionResult.minors?.filter((m: any) => m.actionRequired !== 'none').length || 0,
+        policiesRequiringAction:
+          retentionResult.minors?.filter((m: any) => m.actionRequired !== 'none').length || 0,
         minorsWithPolicies: retentionResult.minors || [],
       },
       timestamp: new Date().toISOString(),

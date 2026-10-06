@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
@@ -167,7 +167,9 @@ export function BenefitsPremium({ segment }: BenefitsPremiumProps) {
   const [visibleItems, setVisibleItems] = useState<Set<number>>(new Set());
   const [hoveredItem, setHoveredItem] = useState<number | null>(null);
   const refs = useRef<(HTMLDivElement | null)[]>([]);
-  const { elementRef: sectionRef, isVisible: sectionVisible } = useScrollEffect({ threshold: SCROLL_THRESHOLD });
+  const { elementRef: sectionRef, isVisible: sectionVisible } = useScrollEffect({
+    threshold: SCROLL_THRESHOLD,
+  });
 
   const benefits = getBenefitsBySegment(segment);
 
@@ -177,7 +179,7 @@ export function BenefitsPremium({ segment }: BenefitsPremiumProps) {
       const observer = new IntersectionObserver(
         ([entry]) => {
           if (entry.isIntersecting) {
-            setVisibleItems(prev => new Set([...prev, idx]));
+            setVisibleItems((prev) => new Set([...prev, idx]));
           }
         },
         { threshold: 0.15 }
@@ -185,26 +187,38 @@ export function BenefitsPremium({ segment }: BenefitsPremiumProps) {
       observer.observe(el);
       return observer;
     });
-    return () => observers.forEach(o => o?.disconnect());
+    return () => observers.forEach((o) => o?.disconnect());
   }, []);
 
   return (
-    <section ref={sectionRef} className="relative overflow-hidden border-t border-[#E5E7EB] bg-gradient-to-b from-[#111820] via-[#18231F] to-[#F7F8F7] py-20 sm:py-24 md:py-32">
+    <section
+      ref={sectionRef}
+      className="relative overflow-hidden border-t border-[#E5E7EB] bg-gradient-to-b from-[#111820] via-[#18231F] to-[#F7F8F7] py-20 sm:py-24 md:py-32"
+    >
       {/* Background effects - más sutiles, menos genérico */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className={`absolute top-0 right-[25%] w-[400px] h-[400px] bg-[#10B981]/4 rounded-full blur-[120px] transition-transform duration-1000 ${sectionVisible ? 'scale-100' : 'scale-75'}`} />
-        <div className={`absolute bottom-0 left-[15%] w-[300px] h-[300px] bg-[#C9A227]/3 rounded-full blur-[100px] transition-transform duration-1000 ${sectionVisible ? 'scale-100' : 'scale-75'}`} style={{ transitionDelay: '0.2s' }} />
+        <div
+          className={`absolute top-0 right-[25%] w-[400px] h-[400px] bg-[#10B981]/4 rounded-full blur-[120px] transition-transform duration-1000 ${sectionVisible ? 'scale-100' : 'scale-75'}`}
+        />
+        <div
+          className={`absolute bottom-0 left-[15%] w-[300px] h-[300px] bg-[#C9A227]/3 rounded-full blur-[100px] transition-transform duration-1000 ${sectionVisible ? 'scale-100' : 'scale-75'}`}
+          style={{ transitionDelay: '0.2s' }}
+        />
       </div>
 
       {/* ASIMETRÍA INTENCIONAL: 60/40 split */}
-      <div className={`relative max-w-7xl mx-auto px-4 sm:px-6 md:px-8 transition-all duration-1000 ${sectionVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-
+      <div
+        className={`relative max-w-7xl mx-auto px-4 sm:px-6 md:px-8 transition-all duration-1000 ${sectionVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}
+      >
         {/* TYPOGRAPHY-FIRST: Tight tracking, larger headline */}
         <div className="mb-16 max-w-2xl">
           <p className="text-xs font-semibold text-[#10B981] uppercase tracking-widest mb-4">
             Por qué ByeBut
           </p>
-          <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold leading-tight text-white" style={{ letterSpacing: '-0.02em' }}>
+          <h2
+            className="text-4xl sm:text-5xl md:text-6xl font-bold leading-tight text-white"
+            style={{ letterSpacing: '-0.02em' }}
+          >
             Una forma más clara de cuidar tu relación con la tecnología.
           </h2>
         </div>
@@ -216,21 +230,20 @@ export function BenefitsPremium({ segment }: BenefitsPremiumProps) {
             return (
               <div
                 key={idx}
-                ref={el => { refs.current[idx] = el; }}
+                ref={(el) => {
+                  refs.current[idx] = el;
+                }}
                 className={`
                   group relative rounded-2xl overflow-hidden bg-white border border-[#EAECEB]
                   hover:shadow-xl
                   transition-all duration-500 ease-out
-                  ${visibleItems.has(idx)
-                    ? 'opacity-100 translate-y-0'
-                    : 'opacity-0 translate-y-8'
-                  }
+                  ${visibleItems.has(idx) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}
                   ${hoveredItem === idx ? 'scale-[1.02]' : ''}
                 `}
-                style={{ 
+                style={{
                   transitionDelay: `${idx * 150}ms`,
                   borderColor: hoveredItem === idx ? `${item.accent}40` : '#EAECEB',
-                  boxShadow: hoveredItem === idx ? `0 20px 25px -5px ${item.accent}19` : 'none'
+                  boxShadow: hoveredItem === idx ? `0 20px 25px -5px ${item.accent}19` : 'none',
                 }}
                 onMouseEnter={() => setHoveredItem(idx)}
                 onMouseLeave={() => setHoveredItem(null)}
@@ -244,8 +257,14 @@ export function BenefitsPremium({ segment }: BenefitsPremiumProps) {
                 {/* Content */}
                 <div className="relative z-10 p-6 sm:p-8">
                   {/* Icon */}
-                  <div className={`mb-4 w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ${hoveredItem === idx ? 'scale-110' : ''}`} style={{ backgroundColor: `${item.accent}15` }}>
-                    <Icon className={`w-6 h-6 transition-colors duration-300`} style={{ color: item.accent }} />
+                  <div
+                    className={`mb-4 w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ${hoveredItem === idx ? 'scale-110' : ''}`}
+                    style={{ backgroundColor: `${item.accent}15` }}
+                  >
+                    <Icon
+                      className={`w-6 h-6 transition-colors duration-300`}
+                      style={{ color: item.accent }}
+                    />
                   </div>
 
                   {/* Tag */}
@@ -286,7 +305,6 @@ export function BenefitsPremium({ segment }: BenefitsPremiumProps) {
             );
           })}
         </div>
-
       </div>
     </section>
   );

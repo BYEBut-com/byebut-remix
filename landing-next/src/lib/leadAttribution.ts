@@ -23,7 +23,10 @@ export interface LeadAttributionSummary {
 export function normalizeAttributionValue(value?: string | null, fallback = 'direct'): string {
   const normalized = (value ?? fallback).trim();
   if (!normalized) return fallback;
-  return normalized.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-_]/gi, '-');
+  return normalized
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-_]/gi, '-');
 }
 
 export function getLeadAttribution(search?: string, pathnameOverride?: string): LeadAttribution {
@@ -34,9 +37,13 @@ export function getLeadAttribution(search?: string, pathnameOverride?: string): 
   const campaign = params.get('utm_campaign') || params.get('campaign') || 'general';
   const content = params.get('utm_content') || params.get('content') || 'landing';
   const referral = params.get('ref') || params.get('referrer') || '';
-  const landingPage = pathnameOverride ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
+  const landingPage =
+    pathnameOverride ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
   const referrer = typeof document !== 'undefined' ? document.referrer : '';
-  const sessionId = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const sessionId =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
   return {
     source: normalizeAttributionValue(source),
@@ -69,7 +76,12 @@ export function writeStoredLeadEvents(entries: LeadAttributionEntry[]): void {
   window.localStorage.setItem('byebut_lead_events', JSON.stringify(entries));
 }
 
-export function persistLeadEvent(email: string, source: string, campaign: string, additional: Partial<LeadAttribution> = {}): LeadAttributionEntry {
+export function persistLeadEvent(
+  email: string,
+  source: string,
+  campaign: string,
+  additional: Partial<LeadAttribution> = {}
+): LeadAttributionEntry {
   const event = {
     ...getLeadAttribution(),
     ...additional,
@@ -85,7 +97,9 @@ export function persistLeadEvent(email: string, source: string, campaign: string
   return event;
 }
 
-export function summarizeLeadAttribution(items: Array<{ source: string; campaign: string; count: number }>): LeadAttributionSummary {
+export function summarizeLeadAttribution(
+  items: Array<{ source: string; campaign: string; count: number }>
+): LeadAttributionSummary {
   const sources: Record<string, number> = {};
   const campaigns: Record<string, number> = {};
 

@@ -30,7 +30,9 @@ export function I18nProvider({ children }: I18nProviderProps) {
         : defaultLocale;
     const detectedLocale: Locale = validLocales.includes(pathLocale as Locale)
       ? (pathLocale as Locale)
-      : (validLocales.includes(fallbackLocale as Locale) ? fallbackLocale : defaultLocale);
+      : validLocales.includes(fallbackLocale as Locale)
+        ? fallbackLocale
+        : defaultLocale;
 
     document.documentElement.lang = detectedLocale;
     document.documentElement.dir = 'ltr';

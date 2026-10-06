@@ -116,9 +116,7 @@ export function CollectionGrid({ accountId, memberId }: CollectionGridProps) {
 
       const data: CollectionResponse = await res.json();
       setNfts(data.nfts ?? []);
-      setRarityBreakdown(
-        data.rarity_breakdown ?? { common: 0, rare: 0, epic: 0, legendary: 0 },
-      );
+      setRarityBreakdown(data.rarity_breakdown ?? { common: 0, rare: 0, epic: 0, legendary: 0 });
       setTotalValueEcoPoints(data.total_value_eco_points ?? 0);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
@@ -149,7 +147,7 @@ export function CollectionGrid({ accountId, memberId }: CollectionGridProps) {
         });
 
         if (!res.ok) {
-          const body = await res.json().catch(() => ({})) as { error?: string };
+          const body = (await res.json().catch(() => ({}))) as { error?: string };
           throw new Error(body.error ?? `Request failed (${res.status})`);
         }
 
@@ -178,7 +176,7 @@ export function CollectionGrid({ accountId, memberId }: CollectionGridProps) {
         setEquippingId(null);
       }
     },
-    [equippingId, memberId],
+    [equippingId, memberId]
   );
 
   const handleUnequip = useCallback(
@@ -195,13 +193,13 @@ export function CollectionGrid({ accountId, memberId }: CollectionGridProps) {
         });
 
         if (!res.ok) {
-          const body = await res.json().catch(() => ({})) as { error?: string };
+          const body = (await res.json().catch(() => ({}))) as { error?: string };
           throw new Error(body.error ?? `Request failed (${res.status})`);
         }
 
         // Mark the unequipped NFT locally
         setNfts((prev) =>
-          prev.map((n) => (n.nft_id === nft.nft_id ? { ...n, is_equipped: false } : n)),
+          prev.map((n) => (n.nft_id === nft.nft_id ? { ...n, is_equipped: false } : n))
         );
 
         showToast('NFT unequipped');
@@ -212,7 +210,7 @@ export function CollectionGrid({ accountId, memberId }: CollectionGridProps) {
         setEquippingId(null);
       }
     },
-    [equippingId, memberId],
+    [equippingId, memberId]
   );
 
   // ── Toast helper ─────────────────────────────────────────────────────────
@@ -253,10 +251,7 @@ export function CollectionGrid({ accountId, memberId }: CollectionGridProps) {
           disabled={isLoading}
           aria-label="Refresh collection"
         >
-          <RefreshCw
-            className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
-            aria-hidden="true"
-          />
+          <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span className="ml-1.5">Refresh</span>
         </Button>
       </div>

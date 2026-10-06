@@ -20,6 +20,8 @@ use crate::modules::prediction_engine::{
     PredictionBatch,
     PredictionExecutionResult,
 };
+use crate::modules::prediction_orchestrator::{PredictionOrchestrator, PredictionScope, ComprehensivePredictionBatch};
+use crate::modules::business_context::BusinessContext;
 // use crate::modules::activation_report_generator::{
 //     ActivationReportGenerator,
 //     ReportType,
@@ -180,6 +182,22 @@ pub struct IterativeLoopResponse {
     pub total_iterations: usize,
     pub final_state: String,
     pub summary: String,
+    pub error: Option<String>,
+}
+
+/// Request para predicciones comprehensivas
+#[derive(Debug, Deserialize)]
+pub struct ComprehensivePredictionsRequest {
+    pub scope: String, // "code", "code_knowledge", "domain", "comprehensive"
+    pub segment: Option<String>, // "families", "schools", etc.
+    pub limit: Option<usize>,
+}
+
+/// Response con predicciones comprehensivas
+#[derive(Debug, Serialize)]
+pub struct ComprehensivePredictionsResponse {
+    pub success: bool,
+    pub batch: Option<ComprehensivePredictionBatch>,
     pub error: Option<String>,
 }
 
@@ -820,6 +838,65 @@ pub async fn generate_activation_report(
     }))
 }
 
+/// Generar predicciones comprehensivas
+pub async fn generate_comprehensive_predictions(
+    orchestrator: web::Data<Arc<PredictionOrchestrator>>,
+    request: web::Json<ComprehensivePredictionsRequest>,
+) -> impl Responder {
+    let scope = match request.scope.as_str() {
+        "code" => PredictionScope::CodeOnly,
+        "code_knowledge" => PredictionScope::CodeWithKnowledge,
+        "domain" => PredictionScope::DomainSpecific,
+        "comprehensive" => PredictionScope::Comprehensive,
+        _ => return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "Invalid scope. Use 'code', 'code_knowledge', 'domain', or 'comprehensive'"
+        })),
+    };
+    
+    let context = request.segment.as_ref().and_then(|seg| {
+        Some(BusinessContext {
+            segment: match seg.as_str() {
+                "families" => crate::modules::business_context::BusinessSegment::Families,
+                "schools" => crate::modules::business_context::BusinessSegment::Schools,
+                "government" => crate::modules::business_context::BusinessSegment::Government,
+                "healthcare" => crate::modules::business_context::BusinessSegment::Healthcare,
+                "casino" => crate::modules::business_context::BusinessSegment::Casino,
+                "retail" => crate::modules::business_context::BusinessSegment::Retail,
+                "office" => crate::modules::business_context::BusinessSegment::Office,
+                "enterprise" => crate::modules::business_context::BusinessSegment::Enterprise,
+                _ => crate::modules::business_context::BusinessSegment::Families,
+            },
+            market_tier: crate::modules::business_context::MarketTier::SMB,
+            regulatory_requirements: vec![],
+            user_base_metrics: crate::modules::business_context::UserBaseMetrics {
+                total_users: 1000,
+                active_users_30d: 500,
+                churn_rate_pct: 5.0,
+                ltv_usd: 120.0,
+                cac_usd: 30.0,
+            },
+            revenue_model: crate::modules::business_context::RevenueModel::Subscription,
+            current_mrr_usd: 10000.0,
+            growth_target_pct: 10.0,
+        })
+    });
+    
+    let result = orchestrator.generate_comprehensive_predictions(scope, context).await;
+    
+    match result {
+        Ok(batch) => HttpResponse::Ok().json(ComprehensivePredictionsResponse {
+            success: true,
+            batch: Some(batch),
+            error: None,
+        }),
+        Err(e) => HttpResponse::InternalServerError().json(ComprehensivePredictionsResponse {
+            success: false,
+            batch: None,
+            error: Some(e),
+        }),
+    }
+}
+
 /// Imperial Intelligence API routes
 pub fn imperial_intelligence_routes() -> actix_web::Scope {
     web::scope("/imperial-intelligence")
@@ -836,5 +913,6 @@ pub fn imperial_intelligence_routes() -> actix_web::Scope {
         .route("/predictions/handoff-agent", web::post().to(handoff_prediction_to_agent))
         .route("/predictions/priority", web::get().to(get_predictions_by_priority))
         .route("/predictions/iterative-loop", web::post().to(run_iterative_loop))
+        .route("/predictions/comprehensive", web::post().to(generate_comprehensive_predictions))
         .route("/frontend/analyze", web::post().to(analyze_frontend))
 }

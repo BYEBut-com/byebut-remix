@@ -19,10 +19,10 @@ interface WebAuthnAuthProps {
 
 /**
  * WebAuthnAuth - Componente para autenticación con passkeys
- * 
+ *
  * NOTA: Este componente usa WebAuthn estándar del navegador.
  * Requiere HTTPS en producción y soporte del navegador.
- * 
+ *
  * Estados:
  * - idle: Esperando interacción del usuario
  * - loading: Procesando operación WebAuthn
@@ -33,7 +33,7 @@ export default function WebAuthnAuth({
   mode = 'login',
   deviceName = 'Default Device',
   onSuccess,
-  onCancel
+  onCancel,
 }: WebAuthnAuthProps) {
   const router = useRouter();
   const { user } = useAuthStore();
@@ -47,17 +47,12 @@ export default function WebAuthnAuth({
     for (let i = 0; i < bytes.byteLength; i++) {
       binary += String.fromCharCode(bytes[i]);
     }
-    return btoa(binary)
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=/g, '');
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
   };
 
   // Helper: Convertir Base64URL a ArrayBuffer
   const base64URLToBuffer = (base64url: string): ArrayBuffer => {
-    const base64 = base64url
-      .replace(/-/g, '+')
-      .replace(/_/g, '/');
+    const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
     const padding = '='.repeat((4 - (base64.length % 4)) % 4);
     const binary = atob(base64 + padding);
     const bytes = new Uint8Array(binary.length);
@@ -83,13 +78,13 @@ export default function WebAuthnAuth({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+          Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
         },
         body: JSON.stringify({
           user_id: user.id,
           user_display_name: user.email || 'Unknown User',
-          device_name: deviceName
-        })
+          device_name: deviceName,
+        }),
       });
 
       if (!startResponse.ok) {
@@ -97,7 +92,7 @@ export default function WebAuthnAuth({
       }
 
       const startData = await startResponse.json();
-      
+
       if (!startData.success || !startData.data) {
         throw new Error('Respuesta inválida del servidor');
       }
@@ -108,27 +103,29 @@ export default function WebAuthnAuth({
           challenge: base64URLToBuffer(startData.data.challenge),
           rp: {
             id: window.location.hostname,
-            name: 'ByeBut'
+            name: 'ByeBut',
           },
           user: {
             id: new TextEncoder().encode(user.id),
             name: user.email || 'unknown@byebut.com',
-            displayName: user.email || 'Unknown User'
+            displayName: user.email || 'Unknown User',
           },
           pubKeyCredParams: [
             { alg: -7, type: 'public-key' }, // ES256
-            { alg: -257, type: 'public-key' } // RS256
+            { alg: -257, type: 'public-key' }, // RS256
           ],
           authenticatorSelection: {
             authenticatorAttachment: 'platform',
-            userVerification: 'preferred'
+            userVerification: 'preferred',
           },
           timeout: 60000,
-          attestation: 'direct'
-        }
+          attestation: 'direct',
+        },
       };
 
-      const credential = await navigator.credentials.create(publicKeyCredentialCreationOptions) as PublicKeyCredential;
+      const credential = (await navigator.credentials.create(
+        publicKeyCredentialCreationOptions
+      )) as PublicKeyCredential;
 
       if (!credential) {
         throw new Error('No se pudo crear la credencial');
@@ -141,15 +138,15 @@ export default function WebAuthnAuth({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+          Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
         },
         body: JSON.stringify({
           user_id: user.id,
           credential_id: bufferToBase64URL(credential.rawId),
           attestation_object: bufferToBase64URL(response.attestationObject),
           client_data_json: bufferToBase64URL(response.clientDataJSON),
-          device_name: deviceName
-        })
+          device_name: deviceName,
+        }),
       });
 
       if (!finishResponse.ok) {
@@ -166,7 +163,6 @@ export default function WebAuthnAuth({
       setTimeout(() => {
         onSuccess?.();
       }, 1500);
-
     } catch (err) {
       console.error('[WebAuthn] Registration error:', err);
       setError(err instanceof Error ? err.message : 'Error desconocido');
@@ -189,11 +185,11 @@ export default function WebAuthnAuth({
       const startResponse = await fetch('/api/v1/auth/webauthn/login/start', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          user_id: user.id
-        })
+          user_id: user.id,
+        }),
       });
 
       if (!startResponse.ok) {
@@ -201,7 +197,7 @@ export default function WebAuthnAuth({
       }
 
       const startData = await startResponse.json();
-      
+
       if (!startData.success || !startData.data) {
         throw new Error('Respuesta inválida del servidor');
       }
@@ -213,14 +209,17 @@ export default function WebAuthnAuth({
           rpId: window.location.hostname,
           userVerification: 'preferred',
           timeout: 60000,
-          allowCredentials: startData.data.allowCredentials?.map((cred: any) => ({
-            id: base64URLToBuffer(cred.id),
-            type: 'public-key'
-          })) || []
-        }
+          allowCredentials:
+            startData.data.allowCredentials?.map((cred: any) => ({
+              id: base64URLToBuffer(cred.id),
+              type: 'public-key',
+            })) || [],
+        },
       };
 
-      const credential = await navigator.credentials.get(publicKeyCredentialRequestOptions) as PublicKeyCredential;
+      const credential = (await navigator.credentials.get(
+        publicKeyCredentialRequestOptions
+      )) as PublicKeyCredential;
 
       if (!credential) {
         throw new Error('No se pudo autenticar la credencial');
@@ -232,7 +231,7 @@ export default function WebAuthnAuth({
       const finishResponse = await fetch('/api/v1/auth/webauthn/login/finish', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           user_id: user.id,
@@ -240,8 +239,8 @@ export default function WebAuthnAuth({
           authenticator_data: bufferToBase64URL(response.authenticatorData),
           client_data_json: bufferToBase64URL(response.clientDataJSON),
           signature: bufferToBase64URL(response.signature),
-          user_handle: response.userHandle ? bufferToBase64URL(response.userHandle) : undefined
-        })
+          user_handle: response.userHandle ? bufferToBase64URL(response.userHandle) : undefined,
+        }),
       });
 
       if (!finishResponse.ok) {
@@ -259,7 +258,6 @@ export default function WebAuthnAuth({
         onSuccess?.();
         router.push('/dashboard');
       }, 1500);
-
     } catch (err) {
       console.error('[WebAuthn] Login error:', err);
       setError(err instanceof Error ? err.message : 'Error desconocido');
@@ -268,9 +266,8 @@ export default function WebAuthnAuth({
   };
 
   // Verificar soporte WebAuthn
-  const isWebAuthnSupported = typeof window !== 'undefined' && 
-    window.navigator && 
-    window.navigator.credentials;
+  const isWebAuthnSupported =
+    typeof window !== 'undefined' && window.navigator && window.navigator.credentials;
 
   if (!isWebAuthnSupported) {
     return (
@@ -283,8 +280,8 @@ export default function WebAuthnAuth({
         </CardHeader>
         <CardContent>
           <p className="text-sm text-red-600">
-            Tu navegador no soporta WebAuthn/Passkeys. Por favor usa un navegador moderno 
-            (Chrome, Safari, Firefox, Edge) en HTTPS.
+            Tu navegador no soporta WebAuthn/Passkeys. Por favor usa un navegador moderno (Chrome,
+            Safari, Firefox, Edge) en HTTPS.
           </p>
         </CardContent>
       </Card>
@@ -299,10 +296,9 @@ export default function WebAuthnAuth({
           {mode === 'register' ? 'Registrar Passkey' : 'Iniciar con Passkey'}
         </CardTitle>
         <CardDescription>
-          {mode === 'register' 
+          {mode === 'register'
             ? 'Agrega un método de autenticación sin contraseña para tu cuenta'
-            : 'Usa tu huella digital, Face ID o PIN para iniciar sesión'
-          }
+            : 'Usa tu huella digital, Face ID o PIN para iniciar sesión'}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -317,11 +313,7 @@ export default function WebAuthnAuth({
               {mode === 'register' ? 'Registrar Passkey' : 'Usar Passkey'}
             </Button>
             {onCancel && (
-              <Button
-                onClick={onCancel}
-                variant="outline"
-                className="w-full"
-              >
+              <Button onClick={onCancel} variant="outline" className="w-full">
                 Cancelar
               </Button>
             )}
@@ -332,10 +324,9 @@ export default function WebAuthnAuth({
           <div className="flex flex-col items-center gap-3 py-4">
             <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
             <p className="text-sm text-gray-600">
-              {mode === 'register' 
+              {mode === 'register'
                 ? 'Registrando passkey... sigue las instrucciones de tu dispositivo'
-                : 'Autenticando... usa tu método biométrico'
-              }
+                : 'Autenticando... usa tu método biométrico'}
             </p>
           </div>
         )}
@@ -344,10 +335,7 @@ export default function WebAuthnAuth({
           <div className="flex flex-col items-center gap-3 py-4">
             <CheckCircle className="w-8 h-8 text-green-600" />
             <p className="text-sm text-green-600 font-medium">
-              {mode === 'register' 
-                ? 'Passkey registrado exitosamente'
-                : 'Autenticación exitosa'
-              }
+              {mode === 'register' ? 'Passkey registrado exitosamente' : 'Autenticación exitosa'}
             </p>
           </div>
         )}
@@ -372,11 +360,7 @@ export default function WebAuthnAuth({
               Reintentar
             </Button>
             {onCancel && (
-              <Button
-                onClick={onCancel}
-                variant="ghost"
-                className="w-full"
-              >
+              <Button onClick={onCancel} variant="ghost" className="w-full">
                 Cancelar
               </Button>
             )}

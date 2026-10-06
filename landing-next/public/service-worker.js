@@ -8,12 +8,7 @@ const CACHE_NAMES = {
   assets: `byebut-assets-${CACHE_VERSION}`,
 };
 
-const PRECACHE_URLS = [
-  '/',
-  '/dashboard',
-  '/offline',
-  '/manifest.webmanifest',
-];
+const PRECACHE_URLS = ['/', '/dashboard', '/offline', '/manifest.webmanifest'];
 
 const API_TIMEOUT = 10000; // 10 segundos
 
@@ -21,9 +16,7 @@ const API_TIMEOUT = 10000; // 10 segundos
 function fetchWithTimeout(request, timeout = API_TIMEOUT) {
   return Promise.race([
     fetch(request),
-    new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Request timeout')), timeout)
-    ),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Request timeout')), timeout)),
   ]);
 }
 
@@ -31,17 +24,20 @@ function fetchWithTimeout(request, timeout = API_TIMEOUT) {
 self.addEventListener('install', (event) => {
   console.log('[SW] Installing Service Worker...');
   event.waitUntil(
-    caches.open(CACHE_NAMES.html).then((cache) => {
-      console.log('[SW] Precaching HTML resources');
-      return cache.addAll(PRECACHE_URLS).catch((err) => {
-        console.warn('[SW] Precache error (non-blocking):', err);
-        // No lanzar error si algún precache falla
-        return Promise.resolve();
-      });
-    }).then(() => {
-      console.log('[SW] Skipping waiting');
-      return self.skipWaiting();
-    })
+    caches
+      .open(CACHE_NAMES.html)
+      .then((cache) => {
+        console.log('[SW] Precaching HTML resources');
+        return cache.addAll(PRECACHE_URLS).catch((err) => {
+          console.warn('[SW] Precache error (non-blocking):', err);
+          // No lanzar error si algún precache falla
+          return Promise.resolve();
+        });
+      })
+      .then(() => {
+        console.log('[SW] Skipping waiting');
+        return self.skipWaiting();
+      })
   );
 });
 
@@ -49,21 +45,24 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   console.log('[SW] Activating Service Worker...');
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      console.log('[SW] Available caches:', cacheNames);
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          // Limpiar caches viejos
-          if (!Object.values(CACHE_NAMES).includes(cacheName)) {
-            console.log('[SW] Deleting old cache:', cacheName);
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    }).then(() => {
-      console.log('[SW] Claiming clients');
-      return self.clients.claim();
-    })
+    caches
+      .keys()
+      .then((cacheNames) => {
+        console.log('[SW] Available caches:', cacheNames);
+        return Promise.all(
+          cacheNames.map((cacheName) => {
+            // Limpiar caches viejos
+            if (!Object.values(CACHE_NAMES).includes(cacheName)) {
+              console.log('[SW] Deleting old cache:', cacheName);
+              return caches.delete(cacheName);
+            }
+          })
+        );
+      })
+      .then(() => {
+        console.log('[SW] Claiming clients');
+        return self.clients.claim();
+      })
   );
 });
 
@@ -95,26 +94,27 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => {
           // Si fetch falla, buscar en cache
-          return caches.match(request)
+          return caches
+            .match(request)
             .then((cachedResponse) => {
               if (cachedResponse) {
                 console.log('[SW] Serving from API cache:', url.pathname);
                 return cachedResponse;
               }
               // Si no en cache, retornar JSON de error 503
-              return new Response(
-                JSON.stringify({ error: 'Service Unavailable' }),
-                {
-                  status: 503,
-                  statusText: 'Service Unavailable',
-                  headers: { 'Content-Type': 'application/json' },
-                }
-              );
+              return new Response(JSON.stringify({ error: 'Service Unavailable' }), {
+                status: 503,
+                statusText: 'Service Unavailable',
+                headers: { 'Content-Type': 'application/json' },
+              });
             })
-            .catch(() => new Response(JSON.stringify({ error: 'Service Unavailable' }), {
-              status: 503,
-              headers: { 'Content-Type': 'application/json' },
-            }));
+            .catch(
+              () =>
+                new Response(JSON.stringify({ error: 'Service Unavailable' }), {
+                  status: 503,
+                  headers: { 'Content-Type': 'application/json' },
+                })
+            );
         })
     );
     return;
@@ -123,10 +123,15 @@ self.addEventListener('fetch', (event) => {
   // /api/agent/ routes go directly to network (external Rust sidecar)
   if (url.pathname.startsWith('/api/agent/')) {
     console.log('[SW] Bypass cache for external agent API:', url.pathname);
-    event.respondWith(fetch(request).catch(() => new Response(JSON.stringify({ error: 'Agent unavailable' }), {
-      status: 503,
-      headers: { 'Content-Type': 'application/json' },
-    })));
+    event.respondWith(
+      fetch(request).catch(
+        () =>
+          new Response(JSON.stringify({ error: 'Agent unavailable' }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
+          })
+      )
+    );
     return;
   }
 
@@ -138,31 +143,30 @@ self.addEventListener('fetch', (event) => {
   ) {
     console.log('[SW] Cache-first (asset):', url.pathname);
     event.respondWith(
-      caches.match(request)
-        .then((cachedResponse) => {
-          if (cachedResponse) {
-            console.log('[SW] Serving from asset cache:', url.pathname);
-            return cachedResponse;
-          }
-          // Si no en cache, fetch + cache + retornar
-          return fetch(request)
-            .then((response) => {
-              if (!response.ok) {
-                return response;
-              }
-              const responseClone = response.clone();
-              caches.open(CACHE_NAMES.assets).then((cache) => {
-                cache.put(request, responseClone);
-              });
+      caches.match(request).then((cachedResponse) => {
+        if (cachedResponse) {
+          console.log('[SW] Serving from asset cache:', url.pathname);
+          return cachedResponse;
+        }
+        // Si no en cache, fetch + cache + retornar
+        return fetch(request)
+          .then((response) => {
+            if (!response.ok) {
               return response;
-            })
-            .catch(() => {
-              // Si fetch falla y no hay cache, retornar error
-              console.warn('[SW] Asset not available:', url.pathname);
-              return new Response('Asset not available', { status: 404 });
-            })
-            .catch(() => new Response('Asset not available', { status: 404 }));
-        })
+            }
+            const responseClone = response.clone();
+            caches.open(CACHE_NAMES.assets).then((cache) => {
+              cache.put(request, responseClone);
+            });
+            return response;
+          })
+          .catch(() => {
+            // Si fetch falla y no hay cache, retornar error
+            console.warn('[SW] Asset not available:', url.pathname);
+            return new Response('Asset not available', { status: 404 });
+          })
+          .catch(() => new Response('Asset not available', { status: 404 }));
+      })
     );
     return;
   }
@@ -183,7 +187,8 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => {
           // Si fetch falla, buscar en cache
-          return caches.match(request)
+          return caches
+            .match(request)
             .then((cachedResponse) => {
               if (cachedResponse) {
                 console.log('[SW] Serving from HTML cache:', url.pathname);
@@ -191,7 +196,8 @@ self.addEventListener('fetch', (event) => {
               }
               // Si no en cache, servir página offline
               console.log('[SW] Fallback to offline page');
-              return caches.match('/offline')
+              return caches
+                .match('/offline')
                 .then((offlineResponse) => {
                   if (offlineResponse) {
                     return offlineResponse;
@@ -221,8 +227,11 @@ self.addEventListener('fetch', (event) => {
       })
       .catch((error) => {
         console.warn('[SW] Fetch failed for:', request.url, error);
-        return caches.match(request)
-          .then((cachedResponse) => cachedResponse || new Response('Not available', { status: 503 }))
+        return caches
+          .match(request)
+          .then(
+            (cachedResponse) => cachedResponse || new Response('Not available', { status: 503 })
+          )
           .catch(() => new Response('Not available', { status: 503 }));
       })
   );

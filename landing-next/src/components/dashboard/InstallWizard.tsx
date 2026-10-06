@@ -1,5 +1,16 @@
 import { useState, useEffect } from 'react';
-import { X, Download, Smartphone, Laptop, CheckCircle, Shield, ArrowRight, Wifi, Copy, RefreshCw } from 'lucide-react';
+import {
+  X,
+  Download,
+  Smartphone,
+  Laptop,
+  CheckCircle,
+  Shield,
+  ArrowRight,
+  Wifi,
+  Copy,
+  RefreshCw,
+} from 'lucide-react';
 
 interface InstallWizardProps {
   isOpen: boolean;
@@ -10,7 +21,11 @@ interface InstallWizardProps {
 type Platform = 'windows' | 'android' | 'ios' | '';
 type WizardStep = 'platform' | 'download' | 'connect';
 
-export default function InstallWizard({ isOpen, onClose, showConnectStep = true }: InstallWizardProps) {
+export default function InstallWizard({
+  isOpen,
+  onClose,
+  showConnectStep = true,
+}: InstallWizardProps) {
   const [currentStep, setCurrentStep] = useState<WizardStep>('platform');
   const [selectedPlatform, setSelectedPlatform] = useState<Platform>('');
   const [linkingCode, setLinkingCode] = useState('');
@@ -80,10 +95,7 @@ export default function InstallWizard({ isOpen, onClose, showConnectStep = true 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
-      <div 
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
 
       {/* Modal */}
       <div className="relative bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 rounded-3xl border border-slate-700 shadow-2xl max-w-2xl w-full overflow-hidden animate-in fade-in zoom-in duration-200">
@@ -98,27 +110,45 @@ export default function InstallWizard({ isOpen, onClose, showConnectStep = true 
         {/* Progress indicator */}
         <div className="px-8 pt-8 pb-4">
           <div className="flex items-center justify-center gap-2">
-            <div className={`flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold transition-all ${
-              currentStep === 'platform' ? 'bg-teal-500 text-white' : 'bg-slate-800 text-slate-400'
-            }`}>
+            <div
+              className={`flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold transition-all ${
+                currentStep === 'platform'
+                  ? 'bg-teal-500 text-white'
+                  : 'bg-slate-800 text-slate-400'
+              }`}
+            >
               1
             </div>
-            <div className={`h-1 w-16 rounded-full transition-all ${
-              currentStep !== 'platform' ? 'bg-teal-500' : 'bg-slate-800'
-            }`} />
-            <div className={`flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold transition-all ${
-              currentStep === 'download' ? 'bg-teal-500 text-white' : currentStep === 'connect' ? 'bg-slate-700 text-slate-300' : 'bg-slate-800 text-slate-400'
-            }`}>
+            <div
+              className={`h-1 w-16 rounded-full transition-all ${
+                currentStep !== 'platform' ? 'bg-teal-500' : 'bg-slate-800'
+              }`}
+            />
+            <div
+              className={`flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold transition-all ${
+                currentStep === 'download'
+                  ? 'bg-teal-500 text-white'
+                  : currentStep === 'connect'
+                    ? 'bg-slate-700 text-slate-300'
+                    : 'bg-slate-800 text-slate-400'
+              }`}
+            >
               2
             </div>
             {showConnectStep && (
               <>
-                <div className={`h-1 w-16 rounded-full transition-all ${
-                  currentStep === 'connect' ? 'bg-teal-500' : 'bg-slate-800'
-                }`} />
-                <div className={`flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold transition-all ${
-                  currentStep === 'connect' ? 'bg-teal-500 text-white' : 'bg-slate-800 text-slate-400'
-                }`}>
+                <div
+                  className={`h-1 w-16 rounded-full transition-all ${
+                    currentStep === 'connect' ? 'bg-teal-500' : 'bg-slate-800'
+                  }`}
+                />
+                <div
+                  className={`flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold transition-all ${
+                    currentStep === 'connect'
+                      ? 'bg-teal-500 text-white'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
                   3
                 </div>
               </>
@@ -133,7 +163,9 @@ export default function InstallWizard({ isOpen, onClose, showConnectStep = true 
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
               <div className="text-center mb-6">
                 <h2 className="text-2xl font-black text-white mb-2">Seleccioná tu dispositivo</h2>
-                <p className="text-slate-400 text-sm">Elegí la plataforma donde querés instalar el agente ByeBut</p>
+                <p className="text-slate-400 text-sm">
+                  Elegí la plataforma donde querés instalar el agente ByeBut
+                </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -184,7 +216,9 @@ export default function InstallWizard({ isOpen, onClose, showConnectStep = true 
                   <Download className="w-8 h-8 text-white" />
                 </div>
                 <h2 className="text-2xl font-black text-white mb-2">Descargá el agente</h2>
-                <p className="text-slate-400 text-sm">El archivo de instalación se descargará automáticamente</p>
+                <p className="text-slate-400 text-sm">
+                  El archivo de instalación se descargará automáticamente
+                </p>
               </div>
 
               <div className="p-6 rounded-2xl bg-slate-800/60 border border-slate-700">
@@ -294,7 +328,9 @@ export default function InstallWizard({ isOpen, onClose, showConnectStep = true 
 
               <div className="p-8 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 border-2 border-teal-500/40">
                 <div className="text-center mb-6">
-                  <p className="text-xs text-slate-400 mb-3 font-bold uppercase tracking-wider">Código de vinculación</p>
+                  <p className="text-xs text-slate-400 mb-3 font-bold uppercase tracking-wider">
+                    Código de vinculación
+                  </p>
                   <div className="flex items-center justify-center gap-2">
                     <div className="font-mono text-5xl font-black text-white tracking-[0.3em]">
                       {linkingCode}
@@ -304,11 +340,17 @@ export default function InstallWizard({ isOpen, onClose, showConnectStep = true 
                       className="w-10 h-10 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-600 flex items-center justify-center text-slate-300 hover:text-white transition-all ml-4"
                       title="Copiar código"
                     >
-                      {copied ? <CheckCircle className="w-5 h-5 text-teal-400" /> : <Copy className="w-5 h-5" />}
+                      {copied ? (
+                        <CheckCircle className="w-5 h-5 text-teal-400" />
+                      ) : (
+                        <Copy className="w-5 h-5" />
+                      )}
                     </button>
                   </div>
                   {copied && (
-                    <p className="text-xs text-teal-400 mt-2 animate-in fade-in duration-200">¡Código copiado!</p>
+                    <p className="text-xs text-teal-400 mt-2 animate-in fade-in duration-200">
+                      ¡Código copiado!
+                    </p>
                   )}
                 </div>
 

@@ -28,87 +28,52 @@ import type { CSSProperties } from 'react';
 // ============================================================
 
 export type ColorToken =
-  | 'primary'        // Bienestar: #059669 (Emerald-600)
-  | 'accent'         // Tecnología: #0d9488 (Teal)
-  | 'cta'            // Urgencia: #f97316 (Orange-500)
-  | 'luxury'         // ESG: #fbbf24 (Gold)
-  | 'dark'           // Fondos: #0f172a (Dark slate)
-  | 'white'          // Neutrals: #ffffff
-  | 'light-gray'     // Light: #f8fafc
-  | 'text-primary'   // Text Primary: #0f172a
+  | 'primary' // Bienestar: #059669 (Emerald-600)
+  | 'accent' // Tecnología: #0d9488 (Teal)
+  | 'cta' // Urgencia: #f97316 (Orange-500)
+  | 'luxury' // ESG: #fbbf24 (Gold)
+  | 'dark' // Fondos: #0f172a (Dark slate)
+  | 'white' // Neutrals: #ffffff
+  | 'light-gray' // Light: #f8fafc
+  | 'text-primary' // Text Primary: #0f172a
   | 'text-secondary'; // Text Secondary: #64748b
 
-export type TypographyScale =
-  | 'h1'
-  | 'h2'
-  | 'h3'
-  | 'body-lg'
-  | 'body'
-  | 'caption'
-  | 'small';
+export type TypographyScale = 'h1' | 'h2' | 'h3' | 'body-lg' | 'body' | 'caption' | 'small';
 
 export type SpacingUnit =
-  | 'xs'    // 4px
-  | 'sm'    // 8px
-  | 'md'    // 12px
-  | 'lg'    // 16px
-  | 'xl'    // 24px
-  | '2xl'   // 32px
-  | '3xl'   // 48px
-  | '4xl';  // 64px
+  | 'xs' // 4px
+  | 'sm' // 8px
+  | 'md' // 12px
+  | 'lg' // 16px
+  | 'xl' // 24px
+  | '2xl' // 32px
+  | '3xl' // 48px
+  | '4xl'; // 64px
 
 export type MotionSpeed =
-  | 'fast'      // 150ms (UI feedback, hover)
-  | 'standard'  // 300ms (section reveals, theme change)
-  | 'slow';     // 500ms (page transitions, modal)
+  | 'fast' // 150ms (UI feedback, hover)
+  | 'standard' // 300ms (section reveals, theme change)
+  | 'slow'; // 500ms (page transitions, modal)
 
 export type Breakpoint =
-  | 'xs'    // 0px (mobile-first default)
-  | 'sm'    // 640px (tablet)
-  | 'md'    // 768px (desktop)
-  | 'lg'    // 1024px (large desktop)
-  | 'xl'    // 1280px (extra large)
-  | '2xl';  // 1536px (ultra wide)
+  | 'xs' // 0px (mobile-first default)
+  | 'sm' // 640px (tablet)
+  | 'md' // 768px (desktop)
+  | 'lg' // 1024px (large desktop)
+  | 'xl' // 1280px (extra large)
+  | '2xl'; // 1536px (ultra wide)
 
-export type ShadowLevel =
-  | 'sm'
-  | 'md'
-  | 'lg'
-  | 'xl'
-  | '2xl';
+export type ShadowLevel = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
-export type BorderRadiusSize =
-  | 'sm'
-  | 'md'
-  | 'lg'
-  | 'xl'
-  | 'full';
+export type BorderRadiusSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
-export type ElevationLevel =
-  | 'base'
-  | 'dropdown'
-  | 'sticky'
-  | 'modal'
-  | 'toast';
+export type ElevationLevel = 'base' | 'dropdown' | 'sticky' | 'modal' | 'toast';
 
-export type AnimationName =
-  | 'fadeIn'
-  | 'slideInUp'
-  | 'slideInDown'
-  | 'scaleIn'
-  | 'glowPulse';
+export type AnimationName = 'fadeIn' | 'slideInUp' | 'slideInDown' | 'scaleIn' | 'glowPulse';
 
-export type GradientType =
-  | 'hero'
-  | 'light'
-  | 'accent'
-  | 'luxury';
+export type GradientType = 'hero' | 'light' | 'accent' | 'luxury';
 
-export type ButtonVariant =
-  | 'primary'
-  | 'secondary'
-  | 'ghost'
-  | 'urgency';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'urgency';
 
 // ============================================================
 // COLORS - Official ByeBut Palette
@@ -116,51 +81,51 @@ export type ButtonVariant =
 
 export const COLORS = {
   // Primary colors (official ByeBut)
-  primary: '#059669',           // Emerald-600 (Bienestar)
-  accent: '#0d9488',            // Teal (Tecnología)
-  cta: '#f97316',               // Orange-500 (Urgencia)
-  luxury: '#fbbf24',            // Gold (ESG)
-  dark: '#0f172a',              // Dark slate (Fondos)
-  white: '#ffffff',             // White (Neutrals)
-  lightGray: '#f8fafc',         // Light slate
-  textPrimary: '#0f172a',       // Text primary (dark slate)
-  textSecondary: '#64748b',     // Text secondary (slate-500)
+  primary: '#059669', // Emerald-600 (Bienestar)
+  accent: '#0d9488', // Teal (Tecnología)
+  cta: '#f97316', // Orange-500 (Urgencia)
+  luxury: '#fbbf24', // Gold (ESG)
+  dark: '#0f172a', // Dark slate (Fondos)
+  white: '#ffffff', // White (Neutrals)
+  lightGray: '#f8fafc', // Light slate
+  textPrimary: '#0f172a', // Text primary (dark slate)
+  textSecondary: '#64748b', // Text secondary (slate-500)
 
   // Color variations (light shades for backgrounds, hover states)
-  primaryLight: '#d1fae5',      // Emerald-100
-  primaryLighter: '#ecfdf5',    // Emerald-50
-  accentLight: '#ccfbf1',       // Teal-100
-  accentLighter: '#f0fdfa',     // Teal-50
-  ctaLight: '#fed7aa',          // Orange-100
-  ctaLighter: '#fffbeb',        // Orange-50
-  luxuryLight: '#fef3c7',       // Gold-100
-  luxuryLighter: '#fffbeb',     // Gold-50
+  primaryLight: '#d1fae5', // Emerald-100
+  primaryLighter: '#ecfdf5', // Emerald-50
+  accentLight: '#ccfbf1', // Teal-100
+  accentLighter: '#f0fdfa', // Teal-50
+  ctaLight: '#fed7aa', // Orange-100
+  ctaLighter: '#fffbeb', // Orange-50
+  luxuryLight: '#fef3c7', // Gold-100
+  luxuryLighter: '#fffbeb', // Gold-50
 
   // Neutral spectrum
-  neutralLight: '#f1f5f9',      // Slate-100
-  neutralMedium: '#cbd5e1',     // Slate-300
-  neutralDark: '#334155',       // Slate-700
+  neutralLight: '#f1f5f9', // Slate-100
+  neutralMedium: '#cbd5e1', // Slate-300
+  neutralDark: '#334155', // Slate-700
 
   // Dark mode support
-  darkText: '#ffffff',          // White text on dark
-  darkBg: '#0a0f1f',            // Very dark blue
-  darkBgSecondary: '#1e293b',   // Dark slate
+  darkText: '#ffffff', // White text on dark
+  darkBg: '#0a0f1f', // Very dark blue
+  darkBgSecondary: '#1e293b', // Dark slate
 
   // Additional utilities
-  error: '#dc2626',             // Red-600
-  success: '#16a34a',           // Green-600
-  warning: '#ea580c',           // Orange-600
-  info: '#0284c7',              // Blue-600
+  error: '#dc2626', // Red-600
+  success: '#16a34a', // Green-600
+  warning: '#ea580c', // Orange-600
+  info: '#0284c7', // Blue-600
 } as const;
 
 // Color token map for type-safe access
 export const COLOR_MAP: Record<ColorToken, string> = {
-  'primary': COLORS.primary,
-  'accent': COLORS.accent,
-  'cta': COLORS.cta,
-  'luxury': COLORS.luxury,
-  'dark': COLORS.dark,
-  'white': COLORS.white,
+  primary: COLORS.primary,
+  accent: COLORS.accent,
+  cta: COLORS.cta,
+  luxury: COLORS.luxury,
+  dark: COLORS.dark,
+  white: COLORS.white,
   'light-gray': COLORS.lightGray,
   'text-primary': COLORS.textPrimary,
   'text-secondary': COLORS.textSecondary,
@@ -307,32 +272,32 @@ export const TYPOGRAPHY: Record<TypographyScale, ResponsiveTypography> = {
 // ============================================================
 
 export const SPACING: Record<SpacingUnit, string> = {
-  xs: '4px',      // 0.25rem
-  sm: '8px',      // 0.5rem
-  md: '12px',     // 0.75rem
-  lg: '16px',     // 1rem
-  xl: '24px',     // 1.5rem
-  '2xl': '32px',  // 2rem
-  '3xl': '48px',  // 3rem
-  '4xl': '64px',  // 4rem
+  xs: '4px', // 0.25rem
+  sm: '8px', // 0.5rem
+  md: '12px', // 0.75rem
+  lg: '16px', // 1rem
+  xl: '24px', // 1.5rem
+  '2xl': '32px', // 2rem
+  '3xl': '48px', // 3rem
+  '4xl': '64px', // 4rem
 } as const;
 
 export const SECTION_PADDING = {
   mobile: {
-    vertical: '64px',  // py-16 (4 * 16px)
+    vertical: '64px', // py-16 (4 * 16px)
     horizontal: '16px', // px-4
   },
   desktop: {
-    vertical: '96px',  // py-24 (6 * 16px)
+    vertical: '96px', // py-24 (6 * 16px)
     horizontal: '32px', // px-8
   },
 } as const;
 
 export const CONTAINER = {
-  maxWidth: '80rem',      // max-w-7xl (1280px)
+  maxWidth: '80rem', // max-w-7xl (1280px)
   maxWidthMedium: '56rem', // max-w-4xl (896px)
-  paddingMobile: '16px',   // px-4
-  paddingDesktop: '32px',  // px-8
+  paddingMobile: '16px', // px-4
+  paddingDesktop: '32px', // px-8
 } as const;
 
 // ============================================================
@@ -346,9 +311,9 @@ export const MOTION: Record<MotionSpeed, { duration: number; durationMs: string 
 } as const;
 
 export const EASING = {
-  inOut: 'cubic-bezier(0.4, 0, 0.2, 1)',    // Standard ease-in-out
-  out: 'cubic-bezier(0, 0, 0.2, 1)',        // Ease-out (enter animations)
-  in: 'cubic-bezier(0.4, 0, 1, 1)',         // Ease-in (exit animations)
+  inOut: 'cubic-bezier(0.4, 0, 0.2, 1)', // Standard ease-in-out
+  out: 'cubic-bezier(0, 0, 0.2, 1)', // Ease-out (enter animations)
+  in: 'cubic-bezier(0.4, 0, 1, 1)', // Ease-in (exit animations)
   bounce: 'cubic-bezier(0.34, 1.56, 0.64, 1)', // Bounce effect
 } as const;
 
@@ -446,11 +411,11 @@ export const SHADOWS: Record<ShadowLevel, string> = {
 } as const;
 
 export const Z_INDEX: Record<ElevationLevel, number> = {
-  base: 0,        // Default stacking
-  dropdown: 10,   // Dropdowns, menus
-  sticky: 20,     // Sticky headers, navbars
-  modal: 30,      // Modals, dialogs
-  toast: 40,      // Toast notifications, alerts
+  base: 0, // Default stacking
+  dropdown: 10, // Dropdowns, menus
+  sticky: 20, // Sticky headers, navbars
+  modal: 30, // Modals, dialogs
+  toast: 40, // Toast notifications, alerts
 } as const;
 
 // ============================================================
@@ -458,10 +423,10 @@ export const Z_INDEX: Record<ElevationLevel, number> = {
 // ============================================================
 
 export const BORDER_RADIUS: Record<BorderRadiusSize, string> = {
-  sm: '4px',      // Small elements
-  md: '8px',      // Standard elements
-  lg: '12px',     // Buttons, cards
-  xl: '16px',     // Large cards, hero sections
+  sm: '4px', // Small elements
+  md: '8px', // Standard elements
+  lg: '12px', // Buttons, cards
+  xl: '16px', // Large cards, hero sections
   full: '9999px', // Pills, fully rounded buttons
 } as const;
 
@@ -470,11 +435,11 @@ export const BORDER_RADIUS: Record<BorderRadiusSize, string> = {
 // ============================================================
 
 export const BREAKPOINTS: Record<Breakpoint, string> = {
-  xs: '0px',       // Mobile-first default
-  sm: '640px',     // Tablet
-  md: '768px',     // Desktop (iPad landscape)
-  lg: '1024px',    // Large desktop
-  xl: '1280px',    // Extra large
+  xs: '0px', // Mobile-first default
+  sm: '640px', // Tablet
+  md: '768px', // Desktop (iPad landscape)
+  lg: '1024px', // Large desktop
+  xl: '1280px', // Extra large
   '2xl': '1536px', // Ultra wide
 } as const;
 
@@ -708,7 +673,7 @@ export const PRESETS = {
 
 /**
  * Design System v2 Export Summary
- * 
+ *
  * Main exports:
  * - COLORS: Official ByeBut color palette
  * - TYPOGRAPHY: Complete typographic scale
@@ -723,7 +688,7 @@ export const PRESETS = {
  * - GRADIENTS: Hero, light, accent, luxury gradients
  * - PRESETS: Common style combinations
  * - KEYFRAMES: CSS animation definitions
- * 
+ *
  * Utility functions:
  * - getTypography(), getSpacing(), getMotionSpeed()
  * - getShadow(), getZIndex(), getBorderRadius()

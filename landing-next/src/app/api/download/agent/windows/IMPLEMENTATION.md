@@ -26,10 +26,12 @@ This API route serves Windows agent installers to authenticated users. It implem
 ### CDN Strategy
 
 **Production Mode** (CDN_URL configured):
+
 - Redirects to: `${CDN_URL}/installers/ByeButAgent-v${VERSION}.exe`
 - Example: `https://cdn.byebut.com/installers/ByeButAgent-v1.0.0.exe`
 
 **Development Mode** (CDN_URL not set):
+
 - Redirects to: `${ORIGIN}/installers/ByeButAgent-v${VERSION}.exe`
 - Example: `http://localhost:3000/installers/ByeButAgent-v1.0.0.exe`
 - Serves from `landing-next/public/installers/` directory
@@ -37,6 +39,7 @@ This API route serves Windows agent installers to authenticated users. It implem
 ### Analytics Tracking
 
 Fire-and-forget POST to backend:
+
 ```typescript
 POST ${BACKEND_URL}/api/v1/analytics/track
 {
@@ -72,12 +75,14 @@ AGENT_VERSION=1.0.0
 ## Testing
 
 ### Manual Test - Unauthenticated
+
 ```bash
 curl -v http://localhost:3000/api/download/agent/windows
 # Expected: 401 Unauthorized
 ```
 
 ### Manual Test - Authenticated (Dev Mode)
+
 ```bash
 # 1. Login to dashboard and inspect cookies
 # 2. Copy the sb-xxx-auth-token cookie value
@@ -87,6 +92,7 @@ curl -v http://localhost:3000/api/download/agent/windows \
 ```
 
 ### Manual Test - With CDN
+
 ```bash
 # 1. Set CDN_URL=https://cdn.byebut.com in .env
 # 2. Restart dev server
@@ -98,6 +104,7 @@ curl -v http://localhost:3000/api/download/agent/windows \
 ## Production Setup
 
 ### Option 1: Cloudflare R2 (Recommended)
+
 ```bash
 # Upload installer
 wrangler r2 object put byebut-cdn/installers/ByeButAgent-v1.0.0.exe \
@@ -109,6 +116,7 @@ AGENT_VERSION=1.0.0
 ```
 
 ### Option 2: GitHub Releases (Free)
+
 ```bash
 # Create release and upload
 gh release create v1.0.0 device-agent/dist/ByeButAgent-v1.0.0.exe
@@ -119,6 +127,7 @@ AGENT_VERSION=1.0.0
 ```
 
 ### Option 3: Vercel Blob
+
 ```bash
 # Upload to Vercel Blob
 npx vercel blob upload device-agent/dist/ByeButAgent-v1.0.0.exe
