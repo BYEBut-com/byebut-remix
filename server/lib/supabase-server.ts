@@ -1,9 +1,9 @@
 /**
  * Supabase Server Client
- * 
+ *
  * Server-side Supabase client with service role key for database operations.
  * Uses RLS bypass with service_role for internal operations.
- * 
+ *
  * Task: 1.15 Set up Supabase client for backend
  * Spec: .kiro/specs/unified-platform-dashboard/design.md §3 Multi-Tenant Data Model
  */
@@ -22,7 +22,7 @@ const supabaseServiceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!supabaseUrl || !supabaseServiceRole) {
   throw new Error(
     'Missing Supabase configuration. ' +
-    'Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in environment variables.'
+      'Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in environment variables.'
   );
 }
 
@@ -32,37 +32,33 @@ if (!supabaseUrl || !supabaseServiceRole) {
 
 /**
  * Supabase admin client (service_role)
- * 
+ *
  * - Bypasses Row-Level Security
  * - Use ONLY for internal operations (migrations, admin functions, webhooks)
  * - NEVER use for user-facing API endpoints without validation
  */
-export const supabaseAdmin = createClient<Database>(
-  supabaseUrl!,
-  supabaseServiceRole!,
-  {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
+export const supabaseAdmin = createClient<Database>(supabaseUrl!, supabaseServiceRole!, {
+  auth: {
+    autoRefreshToken: false,
+    persistSession: false,
+  },
+  global: {
+    headers: {
+      'X-Client-Info': 'byebut-api/1.0.0',
     },
-    global: {
-      headers: {
-        'X-Client-Info': 'byebut-api/1.0.0',
-      },
-    },
-  }
-);
+  },
+});
 
 /**
  * Create user-scoped Supabase client
- * 
+ *
  * Use this for user-facing API operations.
  * Respects Row-Level Security policies.
- * 
+ *
  * @param userJWT - User's JWT token from Supabase Auth
- * 
+ *
  * @returns Supabase client scoped to user
- * 
+ *
  * @example
  * const client = createUserClient(req.jwt);
  * const { data } = await client
@@ -91,22 +87,19 @@ export function createUserClient(userJWT: string) {
 
 /**
  * Execute query and handle errors consistently
- * 
+ *
  * @param queryBuilder - Query builder (will be converted to promise)
  * @param context - Context for logging
- * 
+ *
  * @returns Resolved data or throws error
- * 
+ *
  * @example
  * const data = await executeQuery(
  *   supabaseAdmin.from('accounts').select(),
  *   'fetch accounts'
  * );
  */
-export async function executeQuery<T>(
-  queryBuilder: PromiseLike<any>,
-  context: string
-): Promise<T> {
+export async function executeQuery<T>(queryBuilder: PromiseLike<any>, context: string): Promise<T> {
   try {
     const { data, error } = await queryBuilder;
 
@@ -147,7 +140,8 @@ export async function getAccountWithMembers(accountId: string) {
   return executeQuery(
     supabaseAdmin
       .from('accounts')
-      .select(`
+      .select(
+        `
         *,
         members: account_members(
           id,
@@ -156,7 +150,8 @@ export async function getAccountWithMembers(accountId: string) {
           status,
           joined_at
         )
-      `)
+      `
+      )
       .eq('id', accountId)
       .single(),
     `get account ${accountId}`
@@ -170,7 +165,8 @@ export async function getUserAccounts(userId: string) {
   return executeQuery(
     supabaseAdmin
       .from('account_members')
-      .select(`
+      .select(
+        `
         account:accounts(
           id,
           account_type,
@@ -179,7 +175,8 @@ export async function getUserAccounts(userId: string) {
           owner_id,
           created_at
         )
-      `)
+      `
+      )
       .eq('user_id', userId)
       .eq('status', 'active'),
     `get accounts for user ${userId}`
@@ -189,10 +186,7 @@ export async function getUserAccounts(userId: string) {
 /**
  * Get user's role in account
  */
-export async function getUserRole(
-  userId: string,
-  accountId: string
-): Promise<string | null> {
+export async function getUserRole(userId: string, accountId: string): Promise<string | null> {
   try {
     const { data, error } = await supabaseAdmin
       .from('account_members')
@@ -233,15 +227,12 @@ export async function hasRole(
 
 /**
  * Test Supabase connection
- * 
+ *
  * @returns true if connection successful
  */
 export async function testConnection(): Promise<boolean> {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('accounts')
-      .select('id')
-      .limit(1);
+    const { data, error } = await supabaseAdmin.from('accounts').select('id').limit(1);
 
     if (error) {
       logger.error('Supabase connection test failed:', { error: String(error) });

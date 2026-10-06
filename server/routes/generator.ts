@@ -15,10 +15,17 @@ import { logger } from '../services/logger.js';
 import { pool } from '../services/dbPool.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 import { requireAdmin } from '../middleware/adminAuth.js';
-import { getSecretsManager, CreateSecretInput, UpdateSecretInput } from '../services/secretsManager.js';
+import {
+  getSecretsManager,
+  CreateSecretInput,
+  UpdateSecretInput,
+} from '../services/secretsManager.js';
 import { getLivePreviewManager, PreviewConfig } from '../services/livePreview.js';
 import { getPredictionsIntegrationManager } from '../services/predictionsIntegration.js';
-import { getAdvancedGeneratorIntegration, AdvancedGenerationConfig } from '../services/advancedGeneratorIntegration.js';
+import {
+  getAdvancedGeneratorIntegration,
+  AdvancedGenerationConfig,
+} from '../services/advancedGeneratorIntegration.js';
 
 export const generatorRouter = Router();
 
@@ -140,7 +147,7 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
       if (run_predictions) {
         try {
           logger.info(`[GeneratorAPI] Running predictions for app ${app_id}`);
-          
+
           const filesJson: Record<string, string> = {};
           for (const [filepath, content] of files.entries()) {
             filesJson[filepath] = content;
@@ -164,7 +171,7 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
           // Apply high-priority insights
           if (predictions.total_suggestions > 0) {
             const improvedFiles = await predictionsManager.applyInsights(filesJson, predictions);
-            
+
             // Update files with improvements
             files.clear();
             for (const [filepath, content] of Object.entries(improvedFiles)) {
@@ -172,7 +179,9 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
             }
           }
 
-          logger.info(`[GeneratorAPI] Predictions completed with ${predictions.overall_confidence.toFixed(2)} confidence`);
+          logger.info(
+            `[GeneratorAPI] Predictions completed with ${predictions.overall_confidence.toFixed(2)} confidence`
+          );
         } catch (predError: any) {
           logger.error(`[GeneratorAPI] Predictions failed for ${app_id}:`, predError);
           // Continue without predictions if they fail
@@ -211,7 +220,11 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
           };
 
           const advancedIntegration = getAdvancedGeneratorIntegration();
-          advancedResult = await advancedIntegration.runAdvancedGeneration(filesJson, blueprint, advancedConfig);
+          advancedResult = await advancedIntegration.runAdvancedGeneration(
+            filesJson,
+            blueprint,
+            advancedConfig
+          );
 
           // Merge generated files with advanced generation output
           if (advancedResult.docker_files) {
@@ -238,7 +251,9 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
             files.set('src/logger.ts', advancedResult.logging_config);
           }
 
-          logger.info(`[GeneratorAPI] Advanced generation completed: ${advancedResult.passed_checks.length} passed, ${advancedResult.failed_checks.length} failed`);
+          logger.info(
+            `[GeneratorAPI] Advanced generation completed: ${advancedResult.passed_checks.length} passed, ${advancedResult.failed_checks.length} failed`
+          );
         } catch (advError: any) {
           logger.error(`[GeneratorAPI] Advanced generation failed for ${app_id}:`, advError);
           // Continue without advanced generation if it fails
@@ -254,16 +269,20 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
         features,
         file_count: files.size,
         generated_timestamp: new Date().toISOString(),
-        ...(predictions && { predictions_summary: {
-          overall_confidence: predictions.overall_confidence,
-          total_suggestions: predictions.total_suggestions,
-          total_warnings: predictions.total_warnings,
-        }}),
-        ...(advancedResult && { advanced_generation_summary: {
-          passed_checks: advancedResult.passed_checks,
-          failed_checks: advancedResult.failed_checks,
-          total_issues: advancedResult.total_issues,
-        }}),
+        ...(predictions && {
+          predictions_summary: {
+            overall_confidence: predictions.overall_confidence,
+            total_suggestions: predictions.total_suggestions,
+            total_warnings: predictions.total_warnings,
+          },
+        }),
+        ...(advancedResult && {
+          advanced_generation_summary: {
+            passed_checks: advancedResult.passed_checks,
+            failed_checks: advancedResult.failed_checks,
+            total_issues: advancedResult.total_issues,
+          },
+        }),
       };
 
       // Convert Map to JSON-serializable object
@@ -1102,38 +1121,42 @@ generatorRouter.delete('/secrets/:id/:key', requireAdmin, async (req: Request, r
  * POST /api/v1/generator/secrets/:id/:key/rotate
  * Rotate a secret (increment version, re-encrypt) (ADMIN ONLY)
  */
-generatorRouter.post('/secrets/:id/:key/rotate', requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const user = (req as AuthenticatedRequest).user;
-    if (!user) {
-      return res.status(401).json({ error: 'Unauthorized' });
+generatorRouter.post(
+  '/secrets/:id/:key/rotate',
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    try {
+      const user = (req as AuthenticatedRequest).user;
+      if (!user) {
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
+
+      const { id: app_id, key: secret_key } = req.params;
+
+      // Verify app ownership
+      const appCheck = await pool.query(
+        `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
+        [app_id, user.id]
+      );
+
+      if (appCheck.rows.length === 0) {
+        return res.status(404).json({ error: 'App not found' });
+      }
+
+      const secretsManager = getSecretsManager();
+      const result = await secretsManager.rotateSecret(app_id, secret_key);
+
+      logger.info(`[SecretsManager] Rotated secret ${secret_key} for app ${app_id}`);
+      return res.json(result);
+    } catch (error: any) {
+      logger.error('[SecretsManager] rotate error:', error);
+      return res.status(500).json({
+        error: 'Failed to rotate secret',
+        details: error instanceof Error ? error.message : 'Unknown error',
+      });
     }
-
-    const { id: app_id, key: secret_key } = req.params;
-
-    // Verify app ownership
-    const appCheck = await pool.query(
-      `SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2`,
-      [app_id, user.id]
-    );
-
-    if (appCheck.rows.length === 0) {
-      return res.status(404).json({ error: 'App not found' });
-    }
-
-    const secretsManager = getSecretsManager();
-    const result = await secretsManager.rotateSecret(app_id, secret_key);
-
-    logger.info(`[SecretsManager] Rotated secret ${secret_key} for app ${app_id}`);
-    return res.json(result);
-  } catch (error: any) {
-    logger.error('[SecretsManager] rotate error:', error);
-    return res.status(500).json({
-      error: 'Failed to rotate secret',
-      details: error instanceof Error ? error.message : 'Unknown error',
-    });
   }
-});
+);
 
 /**
  * POST /api/v1/generator/preview/:id
@@ -1329,12 +1352,11 @@ generatorRouter.get('/previews', requireAdmin, async (req: Request, res: Respons
     const previews = livePreviewManager.listActivePreviews();
 
     // Filter to only show user's previews
-    const userAppIds = (await pool.query(
-      `SELECT id FROM generated_apps WHERE user_id = $1`,
-      [user.id]
-    )).rows.map(row => row.id);
+    const userAppIds = (
+      await pool.query(`SELECT id FROM generated_apps WHERE user_id = $1`, [user.id])
+    ).rows.map((row) => row.id);
 
-    const userPreviews = previews.filter(p => userAppIds.includes(p.app_id));
+    const userPreviews = previews.filter((p) => userAppIds.includes(p.app_id));
 
     return res.json({ previews: userPreviews });
   } catch (error: any) {

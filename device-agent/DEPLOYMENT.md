@@ -24,6 +24,7 @@ python3 generate_ed25519_keys.py
 ```
 
 **Verification:**
+
 ```bash
 # Verify key format
 wc -c private_key.hex  # Should be 64 characters (32 bytes hex)
@@ -86,6 +87,7 @@ az keyvault secret show \
 ```
 
 #### Post-Storage Checklist:
+
 - [ ] Private key stored successfully
 - [ ] Access logs show only authorized users can view
 - [ ] Encryption at rest enabled
@@ -136,6 +138,7 @@ pub async fn verify_update_signature(
 ```
 
 #### Verification:
+
 ```bash
 # Verify key matches between development and source code
 diff public_key.hex <(grep -oP "(?<=const DEVICE_AGENT_PUBLIC_KEY: &str = \")[^\"]*" rust-device-agent/src/main.rs)
@@ -152,6 +155,7 @@ echo "$(cat public_key.hex)" | sha256sum
 **Location:** CI/CD Pipeline (GitHub Actions or similar)
 
 #### Environment Variables Required:
+
 ```bash
 # Must be set in GitHub Secrets (or equivalent)
 DEVICE_AGENT_SIGNING_KEY_ID="byebut/device-agent/signing-key"  # AWS Secrets Manager ID
@@ -193,34 +197,34 @@ jobs:
             --query SecretString \
             --output text)
           echo "DEVICE_AGENT_PRIVATE_KEY=$PRIVATE_KEY" >> $GITHUB_ENV
-          
+
       - name: Build device agent binary
         run: |
           cd rust-device-agent
           cargo build --release
-          
+
       - name: Sign release binary
         run: |
           # Store private key temporarily
           echo "${{ env.DEVICE_AGENT_PRIVATE_KEY }}" > /tmp/private_key.hex
           chmod 600 /tmp/private_key.hex
-          
+
           # Sign the binary
           python3 device-agent/sign_release.py \
             rust-device-agent/target/release/byebut-agent \
             --private-key-file /tmp/private_key.hex \
             --version $(echo $GITHUB_REF | sed 's/refs\/tags\/device-agent-//')
-          
+
           # Clean up private key
           rm /tmp/private_key.hex
-          
+
       - name: Upload to CDN
         run: |
           # Upload binary to CDN (Cloudflare, AWS S3, etc.)
           aws s3 cp rust-device-agent/target/release/byebut-agent \
             s3://byebut-updates/$(echo $GITHUB_REF | sed 's/refs\/tags\/device-agent-//') \
             --metadata "Content-Type=application/octet-stream"
-            
+
       - name: Register version in backend
         run: |
           # POST /api/device-updates to register new version
@@ -288,6 +292,7 @@ python3 device-agent/verify_signature.py agent.bin \
 ## 🔄 Key Rotation Process
 
 **When to Rotate:**
+
 - Annually (security best practice)
 - If private key is compromised
 - Before major version release
@@ -415,6 +420,7 @@ LIMIT 100;
 ## 📞 Support & Troubleshooting
 
 ### Signature Generation Fails:
+
 ```bash
 # Check PyNaCl installed
 pip list | grep PyNaCl
@@ -427,6 +433,7 @@ python3 device-agent/sign_release.py test_binary --help
 ```
 
 ### Signature Verification Fails on Device:
+
 ```bash
 # 1. Verify public key matches
 echo "EMBEDDED_KEY" | sha256sum
@@ -452,4 +459,3 @@ ntpstat  # Verify NTP sync
 - [NaCl Crypto Library](https://nacl.cr.yp.to/)
 - [AWS Secrets Manager Best Practices](https://docs.aws.amazon.com/secretsmanager/latest/userguide/best-practices.html)
 - [Device Agent Security Integration Guide](./DEVICE_AGENT_SECURITY_INTEGRATION.md)
-

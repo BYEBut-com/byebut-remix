@@ -13,7 +13,12 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { E2E_TEST_EMAIL, E2E_TEST_PASSWORD, E2E_FRONTEND_URL, E2E_BACKEND_URL } from './test-constants';
+import {
+  E2E_TEST_EMAIL,
+  E2E_TEST_PASSWORD,
+  E2E_FRONTEND_URL,
+  E2E_BACKEND_URL,
+} from './test-constants';
 
 test.describe('Gamification Flow', () => {
   test.beforeEach(async ({ page }) => {
@@ -22,7 +27,10 @@ test.describe('Gamification Flow', () => {
     await page.waitForLoadState('networkidle');
   });
 
-  test('Complete gamification flow: Login → Dashboard → Events → Rewards → Leaderboard', async ({ page, request }) => {
+  test('Complete gamification flow: Login → Dashboard → Events → Rewards → Leaderboard', async ({
+    page,
+    request,
+  }) => {
     // ── Step 1: Login ────────────────────────────────────────────────
     console.log('[Gamification Flow] Step 1: Login');
 
@@ -46,7 +54,9 @@ test.describe('Gamification Flow', () => {
 
     // Fill registration form
     const emailInput = page.locator('#auth-email').or(page.getByPlaceholder(/email|correo/i));
-    const passwordInput = page.locator('#auth-password').or(page.getByPlaceholder(/contraseña|password/i));
+    const passwordInput = page
+      .locator('#auth-password')
+      .or(page.getByPlaceholder(/contraseña|password/i));
 
     await expect(emailInput.first()).toBeVisible();
     await emailInput.first().fill(testEmail);
@@ -59,15 +69,21 @@ test.describe('Gamification Flow', () => {
     // Check registration result
     const currentUrl = page.url();
     console.log(`[Gamification Flow] Registration result URL: ${currentUrl}`);
-    
+
     // Should be redirected to onboarding or dashboard
     const isAuthSuccess = currentUrl.includes('dashboard') || currentUrl.includes('onboarding');
     expect(isAuthSuccess).toBeTruthy();
 
     // ── Step 2: Skip Onboarding (if shown) ─────────────────────────────
     console.log('[Gamification Flow] Step 2: Skip onboarding if shown');
-    
-    if (currentUrl.includes('onboarding') || await page.getByText(/Bienvenido|Configure/i).isVisible().catch(() => false)) {
+
+    if (
+      currentUrl.includes('onboarding') ||
+      (await page
+        .getByText(/Bienvenido|Configure/i)
+        .isVisible()
+        .catch(() => false))
+    ) {
       const skipButton = page.getByRole('button', { name: /Saltar|Omitir|Skip/i }).first();
       if (await skipButton.isVisible({ timeout: 3000 }).catch(() => false)) {
         await skipButton.click();
@@ -77,7 +93,7 @@ test.describe('Gamification Flow', () => {
 
     // ── Step 3: Navigate to Dashboard ───────────────────────────────────
     console.log('[Gamification Flow] Step 3: Navigate to dashboard');
-    
+
     if (!page.url().includes('dashboard')) {
       await page.goto(`${E2E_FRONTEND_URL}/dashboard`);
       await page.waitForLoadState('networkidle');
@@ -89,17 +105,23 @@ test.describe('Gamification Flow', () => {
     console.log('[Gamification Flow] Step 4: Check gamification elements');
 
     // Look for XP display
-    const xpDisplay = page.getByText(/XP|Puntos de experiencia/i).or(page.locator('[data-testid="xp-display"]'));
+    const xpDisplay = page
+      .getByText(/XP|Puntos de experiencia/i)
+      .or(page.locator('[data-testid="xp-display"]'));
     const hasXP = await xpDisplay.isVisible().catch(() => false);
     console.log(`[Gamification Flow] XP display visible: ${hasXP}`);
 
     // Look for Coins display
-    const coinsDisplay = page.getByText(/Coins|Monedas/i).or(page.locator('[data-testid="coins-display"]'));
+    const coinsDisplay = page
+      .getByText(/Coins|Monedas/i)
+      .or(page.locator('[data-testid="coins-display"]'));
     const hasCoins = await coinsDisplay.isVisible().catch(() => false);
     console.log(`[Gamification Flow] Coins display visible: ${hasCoins}`);
 
     // Look for gamification section or challenges
-    const gamificationSection = page.getByText(/Desafíos|Retos|Challenges/i).or(page.locator('[data-testid="gamification-section"]'));
+    const gamificationSection = page
+      .getByText(/Desafíos|Retos|Challenges/i)
+      .or(page.locator('[data-testid="gamification-section"]'));
     const hasGamificationSection = await gamificationSection.isVisible().catch(() => false);
     console.log(`[Gamification Flow] Gamification section visible: ${hasGamificationSection}`);
 
@@ -108,7 +130,7 @@ test.describe('Gamification Flow', () => {
 
     // Get user ID from localStorage or API
     let userId: string | null = null;
-    
+
     try {
       // Try to get user ID from localStorage
       userId = await page.evaluate(() => {
@@ -132,18 +154,18 @@ test.describe('Gamification Flow', () => {
         {
           event_type: 'screen_time_respected',
           device_id: 'test-device-001',
-          metadata: { duration_minutes: 60 }
+          metadata: { duration_minutes: 60 },
         },
         {
           event_type: 'curfew_complied',
           device_id: 'test-device-001',
-          metadata: { curfew_time: '22:00' }
+          metadata: { curfew_time: '22:00' },
         },
         {
           event_type: 'healthy_break_taken',
           device_id: 'test-device-001',
-          metadata: { break_duration: 15 }
-        }
+          metadata: { break_duration: 15 },
+        },
       ];
 
       for (const event of gamificationEvents) {
@@ -153,8 +175,8 @@ test.describe('Gamification Flow', () => {
               user_id: userId,
               device_id: event.device_id,
               event_type: event.event_type,
-              metadata: event.metadata
-            }
+              metadata: event.metadata,
+            },
           });
 
           console.log(`[Gamification Flow] Event ${event.event_type} status: ${response.status()}`);
@@ -177,8 +199,12 @@ test.describe('Gamification Flow', () => {
     await page.waitForTimeout(3000);
 
     // Check if XP or Coins increased
-    const xpAfter = page.getByText(/XP|Puntos de experiencia/i).or(page.locator('[data-testid="xp-display"]'));
-    const coinsAfter = page.getByText(/Coins|Monedas/i).or(page.locator('[data-testid="coins-display"]'));
+    const xpAfter = page
+      .getByText(/XP|Puntos de experiencia/i)
+      .or(page.locator('[data-testid="xp-display"]'));
+    const coinsAfter = page
+      .getByText(/Coins|Monedas/i)
+      .or(page.locator('[data-testid="coins-display"]'));
 
     const hasXPAfter = await xpAfter.isVisible().catch(() => false);
     const hasCoinsAfter = await coinsAfter.isVisible().catch(() => false);
@@ -192,10 +218,12 @@ test.describe('Gamification Flow', () => {
     try {
       const rulesResponse = await request.get(`${E2E_BACKEND_URL}/api/gamification/rules`);
       console.log(`[Gamification Flow] Rules endpoint status: ${rulesResponse.status()}`);
-      
+
       if (rulesResponse.ok()) {
         const rules = await rulesResponse.json();
-        console.log(`[Gamification Flow] Rules received: ${JSON.stringify(rules).substring(0, 200)}...`);
+        console.log(
+          `[Gamification Flow] Rules received: ${JSON.stringify(rules).substring(0, 200)}...`
+        );
         expect(rules).toHaveProperty('rules');
       }
     } catch (error) {
@@ -206,9 +234,13 @@ test.describe('Gamification Flow', () => {
     console.log('[Gamification Flow] Step 8: Verify leaderboard endpoint');
 
     try {
-      const leaderboardResponse = await request.get(`${E2E_BACKEND_URL}/api/gamification/leaderboard`);
-      console.log(`[Gamification Flow] Leaderboard endpoint status: ${leaderboardResponse.status()}`);
-      
+      const leaderboardResponse = await request.get(
+        `${E2E_BACKEND_URL}/api/gamification/leaderboard`
+      );
+      console.log(
+        `[Gamification Flow] Leaderboard endpoint status: ${leaderboardResponse.status()}`
+      );
+
       if (leaderboardResponse.ok()) {
         const leaderboard = await leaderboardResponse.json();
         console.log(`[Gamification Flow] Leaderboard entries: ${leaderboard.length || 0}`);
@@ -223,9 +255,13 @@ test.describe('Gamification Flow', () => {
 
     if (userId) {
       try {
-        const deviceDataResponse = await request.get(`${E2E_BACKEND_URL}/api/gamification/device/test-device-001`);
-        console.log(`[Gamification Flow] Device data endpoint status: ${deviceDataResponse.status()}`);
-        
+        const deviceDataResponse = await request.get(
+          `${E2E_BACKEND_URL}/api/gamification/device/test-device-001`
+        );
+        console.log(
+          `[Gamification Flow] Device data endpoint status: ${deviceDataResponse.status()}`
+        );
+
         if (deviceDataResponse.ok()) {
           const deviceData = await deviceDataResponse.json();
           console.log(`[Gamification Flow] Device data received`);
@@ -244,37 +280,47 @@ test.describe('Gamification Flow', () => {
 
     // Test rules endpoint
     const rulesResponse = await request.get(`${E2E_BACKEND_URL}/api/gamification/rules`);
-    
+
     if (rulesResponse.ok()) {
       const rules = await rulesResponse.json();
       console.log('[Gamification Flow] Rules endpoint responding');
-      
+
       // Verify rules structure
       expect(rules).toHaveProperty('rules');
       expect(Array.isArray(rules.rules)).toBeTruthy();
-      
+
       // Verify expected event types exist
       const eventTypes = rules.rules.map((r: any) => r.event_type);
-      const expectedEvents = ['screen_time_respected', 'curfew_complied', 'healthy_break_taken', 'content_filtered', 'positive_behavior'];
-      
+      const expectedEvents = [
+        'screen_time_respected',
+        'curfew_complied',
+        'healthy_break_taken',
+        'content_filtered',
+        'positive_behavior',
+      ];
+
       for (const expectedEvent of expectedEvents) {
         const hasEvent = eventTypes.includes(expectedEvent);
         console.log(`[Gamification Flow] Event type ${expectedEvent} exists: ${hasEvent}`);
       }
     } else {
-      console.log('[Gamification Flow] Rules endpoint not responding, skipping structure validation');
+      console.log(
+        '[Gamification Flow] Rules endpoint not responding, skipping structure validation'
+      );
     }
 
     // Test leaderboard endpoint
-    const leaderboardResponse = await request.get(`${E2E_BACKEND_URL}/api/gamification/leaderboard`);
-    
+    const leaderboardResponse = await request.get(
+      `${E2E_BACKEND_URL}/api/gamification/leaderboard`
+    );
+
     if (leaderboardResponse.ok()) {
       const leaderboard = await leaderboardResponse.json();
       console.log('[Gamification Flow] Leaderboard endpoint responding');
-      
+
       // Verify leaderboard structure
       expect(Array.isArray(leaderboard)).toBeTruthy();
-      
+
       if (leaderboard.length > 0) {
         const firstEntry = leaderboard[0];
         console.log('[Gamification Flow] Leaderboard entry structure:', Object.keys(firstEntry));
@@ -282,7 +328,9 @@ test.describe('Gamification Flow', () => {
         expect(firstEntry).toHaveProperty('total_xp');
       }
     } else {
-      console.log('[Gamification Flow] Leaderboard endpoint not responding, skipping structure validation');
+      console.log(
+        '[Gamification Flow] Leaderboard endpoint not responding, skipping structure validation'
+      );
     }
   });
 
@@ -293,23 +341,25 @@ test.describe('Gamification Flow', () => {
     const testDeviceId = 'test-device-rate-limit';
 
     // Send multiple identical events quickly to test cooldown
-    const events = Array(5).fill(null).map((_, i) => ({
-      user_id: testUserId,
-      device_id: testDeviceId,
-      event_type: 'screen_time_respected',
-      metadata: { test_run: i }
-    }));
+    const events = Array(5)
+      .fill(null)
+      .map((_, i) => ({
+        user_id: testUserId,
+        device_id: testDeviceId,
+        event_type: 'screen_time_respected',
+        metadata: { test_run: i },
+      }));
 
     const responses = await Promise.all(
-      events.map(event => 
+      events.map((event) =>
         request.post(`${E2E_BACKEND_URL}/api/gamification/events`, {
-          data: event
+          data: event,
         })
       )
     );
 
-    const successCount = responses.filter(r => r.ok()).length;
-    const rateLimitedCount = responses.filter(r => r.status() === 429).length;
+    const successCount = responses.filter((r) => r.ok()).length;
+    const rateLimitedCount = responses.filter((r) => r.status() === 429).length;
 
     console.log(`[Gamification Flow] Successful events: ${successCount}`);
     console.log(`[Gamification Flow] Rate limited events: ${rateLimitedCount}`);

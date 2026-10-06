@@ -5,7 +5,7 @@ const supabaseUrl = 'https://bcnlkieshcjseyyqnrwx.supabase.co';
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 const supabase = createClient(supabaseUrl, supabaseKey, {
-  auth: { persistSession: false }
+  auth: { persistSession: false },
 });
 
 console.log('🚨 EJECUTANDO MIGRACIONES CRÍTICAS (T21 - P0-CRITICAL)...\n');
@@ -16,8 +16,8 @@ const sqlContent = readFileSync('supabase/EXECUTE_CRITICAL_MIGRATIONS_2026-09-01
 // Dividir en statements individuales y ejecutar
 const statements = sqlContent
   .split(';')
-  .map(s => s.trim())
-  .filter(s => s.length > 0 && !s.startsWith('--'));
+  .map((s) => s.trim())
+  .filter((s) => s.length > 0 && !s.startsWith('--'));
 
 console.log(`📝 Ejecutando ${statements.length} statements SQL...\n`);
 
@@ -25,7 +25,7 @@ console.log(`📝 Ejecutando ${statements.length} statements SQL...\n`);
 for (let i = 0; i < Math.min(5, statements.length); i++) {
   const stmt = statements[i];
   if (stmt.includes('BEGIN') || stmt.includes('DO $$') || stmt.length > 1000) {
-    console.log(`⚠️ Statement ${i+1}: Complejo (${stmt.substring(0, 50)}...)`);
+    console.log(`⚠️ Statement ${i + 1}: Complejo (${stmt.substring(0, 50)}...)`);
   }
 }
 

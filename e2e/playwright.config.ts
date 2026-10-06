@@ -25,10 +25,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 1,
   workers: 1, // Sequential to avoid auth conflicts
-  reporter: [
-    ['html', { outputFolder: path.resolve(__dirname, '../playwright-report') }],
-    ['list'],
-  ],
+  reporter: [['html', { outputFolder: path.resolve(__dirname, '../playwright-report') }], ['list']],
   timeout: 120_000,
   expect: {
     timeout: 15_000,
@@ -79,4 +76,3 @@ export default defineConfig({
     },
   ],
 });
-

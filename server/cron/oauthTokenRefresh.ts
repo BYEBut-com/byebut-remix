@@ -20,7 +20,7 @@ export function startOAuthTokenRefreshCron() {
   cron.schedule('0 */5 * * *', async () => {
     try {
       logger.info('[Cron] [OAuth] Starting automatic token refresh...');
-      
+
       // Check current status before refreshing
       const status = await getAccessTokenStatus();
       logger.info('[Cron] [OAuth] Current token status:', {
@@ -31,14 +31,13 @@ export function startOAuthTokenRefreshCron() {
 
       // Refresh the token
       await refreshAccessToken();
-      
+
       // Verify the refresh worked
       const newStatus = await getAccessTokenStatus();
       logger.info('[Cron] [OAuth] Token refreshed successfully:', {
         valid: newStatus.valid,
         expiresAt: newStatus.expiresAt,
       });
-      
     } catch (error) {
       logger.error('[Cron] [OAuth] Error refreshing token:', error);
       // Don't throw - let the cron continue trying

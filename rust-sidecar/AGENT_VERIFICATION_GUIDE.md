@@ -13,6 +13,7 @@ cd rust-sidecar
 ```
 
 **Señales de vida**:
+
 - ✓ "Starting ByeBut Sidecar v0.1.0"
 - ✓ "Autonomous agent initialized with file watching"
 - ✓ "Compile watcher started - monitoring for errors"
@@ -26,6 +27,7 @@ curl http://127.0.0.1:8080/api/agent/learning/status
 ```
 
 **Respuesta esperada**:
+
 ```json
 {
   "observations_count": > 0,
@@ -37,6 +39,7 @@ curl http://127.0.0.1:8080/api/agent/learning/status
 ```
 
 **Verificar archivo de memoria**:
+
 ```powershell
 cat rust-sidecar\data\agent_memory.json
 ```
@@ -44,19 +47,23 @@ cat rust-sidecar\data\agent_memory.json
 ### 3. Prueba de Influencia - ¿Está detectando cambios?
 
 **Modifica un archivo**:
+
 ```powershell
 # Modifica cualquier archivo .rs, .tsx, .ts en src/ o server/
 echo "// test change" >> src\main.rs
 ```
 
 **Verificar que el agente detectó el cambio**:
+
 ```powershell
 cat rust-sidecar\agent_suggestions.md
 ```
 
 **Deberías ver**:
+
 ```markdown
 ## [timestamp] File Change Detected
+
 - **Path**: path/to/file
 - **Type**: modified
 - **Action**: Agent has logged this change for learning
@@ -65,6 +72,7 @@ cat rust-sidecar\agent_suggestions.md
 ### 4. Prueba de API - ¿Puede recibir comandos?
 
 **Enviar una sugerencia manual**:
+
 ```powershell
 curl -X POST http://127.0.0.1:8080/api/agent/learning/suggestions `
   -H "Content-Type: application/json" `
@@ -77,6 +85,7 @@ curl -X POST http://127.0.0.1:8080/api/agent/learning/suggestions `
 ```
 
 **Respuesta esperada**:
+
 ```json
 {
   "success": true,
@@ -88,6 +97,7 @@ curl -X POST http://127.0.0.1:8080/api/agent/learning/suggestions `
 ### 5. Prueba de Detección de Errores - ¿Detecta problemas de compilación?
 
 **Introduce un error intencional**:
+
 ```powershell
 # Agrega un error de sintaxis en algún archivo .rs
 echo "fn broken() { invalid syntax }" >> src\test_error.rs
@@ -96,13 +106,16 @@ echo "fn broken() { invalid syntax }" >> src\test_error.rs
 **Espera 60 segundos** (el compile watcher chequea cada minuto)
 
 **Verifica que el agente detectó el error**:
+
 ```powershell
 cat rust-sidecar\agent_suggestions.md
 ```
 
 **Deberías ver**:
+
 ```markdown
 ## [timestamp] Compilation Errors Detected
+
 - **Count**: X
 - **Errors**:
   - error details...
@@ -112,33 +125,39 @@ cat rust-sidecar\agent_suggestions.md
 ## Canales de Salida Observables
 
 ### 1. Archivo de Memoria
+
 - **Ruta**: `rust-sidecar/data/agent_memory.json`
 - **Contenido**: Observaciones, decisiones, lecciones aprendidas
 - **Actualización**: En tiempo real
 
 ### 2. Archivo de Sugerencias
+
 - **Ruta**: `rust-sidecar/agent_suggestions.md`
 - **Contenido**: Cambios de archivos, sugerencias, errores de compilación
 - **Actualización**: En tiempo real
 
 ### 3. API Endpoints
+
 - **GET** `/api/agent/learning/status` - Estado del aprendizaje
 - **POST** `/api/agent/learning/suggestions` - Enviar sugerencias
 - **POST** `/api/agent/learning/log-decision` - Registrar decisiones
 
 ### 4. Logs del Servidor
+
 - **Consola**: Logs en tiempo real del servidor
 - **Nivel**: INFO por defecto (configurable con RUST_LOG)
 
 ## Métricas de Aprendizaje
 
 ### Métricas Cuantitativas
+
 - **Observaciones**: Número de eventos detectados
 - **Decisiones**: Número de decisiones registradas
 - **Lecciones**: Número de lecciones aprendidas
 - **Sugerencias**: Número de sugerencias generadas
 
 ### Métricas Cualitativas
+
 - **Relevancia**: ¿Las sugerencias son útiles?
 - **Precisión**: ¿Los errores detectados son reales?
 - **Anticipación**: ¿Predice problemas antes de que ocurran?
@@ -146,6 +165,7 @@ cat rust-sidecar\agent_suggestions.md
 ## Troubleshooting
 
 ### El servidor no inicia
+
 ```powershell
 # Verificar que Rust está instalado
 rustc --version
@@ -158,6 +178,7 @@ netstat -an | findstr "8080"
 ```
 
 ### El file watcher no detecta cambios
+
 ```powershell
 # Verificar que las rutas son correctas
 # El watcher monitorea: src/ y server/ desde el directorio padre
@@ -167,6 +188,7 @@ icacls src/
 ```
 
 ### No se actualiza agent_memory.json
+
 ```powershell
 # Verificar que el directorio data/ existe
 mkdir rust-sidecar\data -ErrorAction SilentlyContinue
@@ -176,6 +198,7 @@ icacls rust-sidecar\data\
 ```
 
 ### El compile watcher no detecta errores
+
 ```powershell
 # Verificar que cargo está disponible
 cargo --version

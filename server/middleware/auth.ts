@@ -59,9 +59,7 @@ export function extractJWT() {
     const cookieValue = sessionCookieMatch?.[1];
     const tokenFromCookie = cookieValue ? decodeURIComponent(cookieValue) : null;
 
-    const token = authHeader?.startsWith('Bearer ')
-      ? authHeader.substring(7)
-      : tokenFromCookie;
+    const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : tokenFromCookie;
 
     if (!token) {
       logger.debug('Missing or malformed Authorization header or byebut_session cookie');
@@ -83,12 +81,12 @@ export function extractJWT() {
 
 /**
  * Authenticate user from JWT
- * 
+ *
  * Validates JWT against Supabase and extracts user info.
  * Sets req.user with authenticated user data.
- * 
+ *
  * Requires extractJWT() to be called first
- * 
+ *
  * @example
  * app.get('/api/dashboard', extractJWT(), authenticateUser(), (req, res) => {
  *   const userId = req.user.id;
@@ -150,25 +148,23 @@ export function authenticateUser() {
 
 /**
  * Verify user has access to account
- * 
+ *
  * Checks RLS policies by querying account_members table.
  * Sets req.accountId for route use.
- * 
+ *
  * Requires authenticateUser() to be called first
- * 
+ *
  * @param getRoleRequired - Optional function to get required role from request
- * 
+ *
  * @example
- * app.get('/api/accounts/:id', 
- *   extractJWT(), 
- *   authenticateUser(), 
+ * app.get('/api/accounts/:id',
+ *   extractJWT(),
+ *   authenticateUser(),
  *   requireAccountAccess(),
  *   (req, res) => { ... }
  * );
  */
-export function requireAccountAccess(
-  getRoleRequired?: (req: AuthenticatedRequest) => string[]
-) {
+export function requireAccountAccess(getRoleRequired?: (req: AuthenticatedRequest) => string[]) {
   return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
       logger.warn('No user found in request (authenticateUser not called?)');
@@ -198,9 +194,7 @@ export function requireAccountAccess(
         .single();
 
       if (error || !membership) {
-        logger.warn(
-          `User ${req.user.id} does not have access to account ${accountId}`
-        );
+        logger.warn(`User ${req.user.id} does not have access to account ${accountId}`);
         return res.status(403).json({
           error: 'Forbidden',
           message: 'You do not have access to this account',
@@ -240,14 +234,14 @@ export function requireAccountAccess(
 
 /**
  * Compose multiple auth middleware
- * 
+ *
  * @example
  * const middleware = composeAuthMiddleware({
  *   extractJWT: true,
  *   authenticate: true,
  *   requireAccountAccess: { getRoleRequired: () => ['owner', 'admin'] }
  * });
- * 
+ *
  * app.post('/api/accounts/:id', ...middleware, (req, res) => { ... });
  */
 export function composeAuthMiddleware(options: {
@@ -266,7 +260,7 @@ export function composeAuthMiddleware(options: {
   }
 
   if (options.requireAccountAccess) {
-    const getRoleRequired = 
+    const getRoleRequired =
       typeof options.requireAccountAccess === 'object'
         ? options.requireAccountAccess.getRoleRequired
         : undefined;
@@ -282,10 +276,10 @@ export function composeAuthMiddleware(options: {
 
 /**
  * Check if user is account owner
- * 
+ *
  * @param userId - User ID to check
  * @param accountId - Account ID
- * 
+ *
  * @returns true if user is owner
  */
 export async function isAccountOwner(userId: string, accountId: string): Promise<boolean> {
@@ -309,11 +303,11 @@ export async function isAccountOwner(userId: string, accountId: string): Promise
 
 /**
  * Check if user has specific role in account
- * 
+ *
  * @param userId - User ID
  * @param accountId - Account ID
  * @param role - Role to check
- * 
+ *
  * @returns true if user has the role
  */
 export async function hasAccountRole(
@@ -343,11 +337,11 @@ export async function hasAccountRole(
 
 /**
  * Check if user has any of multiple roles
- * 
+ *
  * @param userId - User ID
  * @param accountId - Account ID
  * @param roles - Array of roles to check
- * 
+ *
  * @returns true if user has any of the roles
  */
 export async function hasAnyAccountRole(
@@ -383,7 +377,7 @@ export async function hasAnyAccountRole(
 export const requireAuth = async (
   req: AuthenticatedRequest,
   res: Response,
-  next: NextFunction,
+  next: NextFunction
 ): Promise<void> => {
   let authenticated = false;
 
@@ -399,7 +393,7 @@ export const requireAuth = async (
 export const requireAdmin = async (
   req: AuthenticatedRequest,
   res: Response,
-  next: NextFunction,
+  next: NextFunction
 ): Promise<void> => {
   if (req.user) {
     const role = req.user.app_metadata?.role || req.user.role || req.user.metadata?.role;
@@ -437,16 +431,18 @@ export const requireAdmin = async (
 };
 
 // Optional auth (doesn't fail if no JWT)
-export const optionalAuth = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+export const optionalAuth = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
   const authHeader = req.headers.authorization;
   const cookieHeader = req.headers.cookie || '';
   const sessionCookieMatch = cookieHeader.match(/(?:^|;\s*)byebut_session=([^;]+)/);
   const cookieValue = sessionCookieMatch?.[1];
   const tokenFromCookie = cookieValue ? decodeURIComponent(cookieValue) : null;
 
-  const token = authHeader?.startsWith('Bearer ')
-    ? authHeader.substring(7)
-    : tokenFromCookie;
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : tokenFromCookie;
 
   if (!token) {
     // No auth header or cookie, continue without user
@@ -485,11 +481,10 @@ export function requireRole(...roles: string[]) {
       return;
     }
 
-    const role = [
-      req.user.app_metadata?.role,
-      req.user.role,
-      req.user.metadata?.role,
-    ].find((candidate): candidate is string => typeof candidate === 'string') || 'user';
+    const role =
+      [req.user.app_metadata?.role, req.user.role, req.user.metadata?.role].find(
+        (candidate): candidate is string => typeof candidate === 'string'
+      ) || 'user';
     if (!roles.includes(role)) {
       res.status(403).json({
         error: 'FORBIDDEN',

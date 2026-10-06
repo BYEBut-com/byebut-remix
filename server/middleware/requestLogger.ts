@@ -34,7 +34,12 @@ export function requestLogger(req: Request, res: Response, next: NextFunction) {
 
   res.on('finish', () => {
     const duration = Date.now() - startTime;
-    const logLevel = res.statusCode >= SERVER_ERROR_THRESHOLD ? 'error' : res.statusCode >= CLIENT_ERROR_THRESHOLD ? 'warn' : 'info';
+    const logLevel =
+      res.statusCode >= SERVER_ERROR_THRESHOLD
+        ? 'error'
+        : res.statusCode >= CLIENT_ERROR_THRESHOLD
+          ? 'warn'
+          : 'info';
 
     logger[logLevel]('Request completed', {
       correlationId,

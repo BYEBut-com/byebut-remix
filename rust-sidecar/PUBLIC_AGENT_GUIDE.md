@@ -1,4 +1,5 @@
 # Public Autonomous Agent - Internet Access Without Authentication
+
 ## 🌐 Agente Autónomo - Solo Requiere Internet (Sin Cuentas, Sin API Keys)
 
 ---
@@ -6,6 +7,7 @@
 ## 🎯 CONCEPTO
 
 El agente usa **APIs públicas y web scraping** que NO requieren autenticación:
+
 - Solo necesita conexión a internet
 - Sin cuentas de Google, OpenAI, etc.
 - Sin API keys
@@ -13,6 +15,7 @@ El agente usa **APIs públicas y web scraping** que NO requieren autenticación:
 - **Totalmente gratuito y anónimo**
 
 **Esta es la ÚNICA opción de agente autónomo disponible.**
+
 - ❌ Eliminado: Google OAuth Agent (requiere cuenta de Google)
 - ❌ Eliminado: Google API Key Agent (requiere API key de Google)
 - ✅ ÚNICA OPCIÓN: Public Agent (solo requiere internet)
@@ -22,24 +25,28 @@ El agente usa **APIs públicas y web scraping** que NO requieren autenticación:
 ## 📚 FUENTES PÚBLICAS DISPONIBLES
 
 ### 1. **DuckDuckGo API** (✅ Sin API Key)
+
 - Búsqueda web completa
 - Sin límites de rate
 - Resultados de Google + Bing + otras fuentes
 - Totalmente gratuito
 
 ### 2. **Wikipedia API** (✅ Sin API Key)
+
 - Enciclopedia completa
 - Artículos en múltiples idiomas
 - Sin límites de rate
 - Totalmente gratuito
 
 ### 3. **GitHub API** (✅ Sin API Key para lectura)
+
 - Repositorios de código
 - Documentación y READMEs
 - Issues y discussions
 - 5000 requests/hora sin autenticación
 
 ### 4. **Stack Overflow API** (✅ Sin API Key para lectura)
+
 - Preguntas y respuestas técnicas
 - Soluciones a problemas de programación
 - 300 requests/hora sin autenticación
@@ -112,6 +119,7 @@ let decision = agent.solve_problem("Rust async performance issues".to_string()).
 ## 📊 EJEMPLO DE SOLUCIÓN
 
 ### Input:
+
 ```
 Problema: "Cómo optimizar rendimiento de Rust para microservicios"
 ```
@@ -152,29 +160,34 @@ Solution for: Cómo optimizar rendimiento de Rust para microservicios
 ## 🎯 VENTAJAS
 
 ### ✅ Completamente Anónimo:
+
 - Sin cuentas
 - Sin autenticación
 - Sin tracking
 - Sin límites por usuario
 
 ### ✅ Completamente Gratuito:
+
 - $0 - Todos los APIs son gratuitos
 - Sin pagos
 - Sin límites de pago
 
 ### ✅ Solo Requiere Internet:
+
 - Solo conexión a internet
 - Sin configuración compleja
 - Sin API keys
 - Sin OAuth
 
 ### ✅ Múltiples Fuentes:
+
 - DuckDuckGo (web search)
 - Wikipedia (enciclopedia)
 - GitHub (código)
 - Stack Overflow (técnicas)
 
 ### ✅ Alta Disponibilidad:
+
 - APIs públicos muy estables
 - Alto uptime
 - Sin bloqueos por usuarios
@@ -184,6 +197,7 @@ Solution for: Cómo optimizar rendimiento de Rust para microservicios
 ## 🔧 CONFIGURACIÓN
 
 ### Variables de Entorno (Opcionales):
+
 ```bash
 # NO SE REQUIEREN - El agente funciona sin configuración
 # Solo si querés personalizar límites:
@@ -195,6 +209,7 @@ PUBLIC_USE_STACKOVERFLOW=true
 ```
 
 ### Configuración en Código:
+
 ```rust
 let config = PublicSearchConfig {
     max_results: 15,           // Máximo de resultados totales
@@ -210,26 +225,31 @@ let config = PublicSearchConfig {
 ## 📊 LIMITES DE LAS APIs PÚBLICAS
 
 ### DuckDuckGo:
+
 - ✅ Sin límites documentados
 - ✅ Sin rate limiting conocido
 - ✅ Totalmente gratuito
 
 ### Wikipedia:
+
 - ✅ Sin límites documentados
 - ✅ Sin rate limiting conocido
 - ✅ Totalmente gratuito
 
 ### GitHub:
+
 - ✅ 5000 requests/hora sin autenticación
 - ✅ 60 requests/minute
 - ✅ Totalmente gratuito para lectura
 
 ### Stack Overflow:
+
 - ✅ 300 requests/hora sin autenticación
 - ✅ 30 requests/second
 - ✅ Totalmente gratuito para lectura
 
 ### Total:
+
 - **Más de 5000 requests/hora** sin problemas
 - **Aproximadamente 83 requests/minute**
 - **Más que suficiente para uso normal**
@@ -294,36 +314,40 @@ pub async fn solve_problem_public(
 
 ## 🎯 COMPARACIÓN DE OPCIONES
 
-| Opción | Requiere Cuenta | Requiere API Key | Costo | Configuración |
-|--------|----------------|------------------|-------|---------------|
-| **Public Agent** | ❌ No | ❌ No | $0 | ❌ No |
-| **Google OAuth** | ✅ Sí | ❌ No | $0 | ✅ Sí |
-| **Google API Key** | ❌ No | ✅ Sí | $5/1000 | ✅ Sí |
-| **OpenAI** | ✅ Sí | ✅ Sí | $$$ | ✅ Sí |
+| Opción             | Requiere Cuenta | Requiere API Key | Costo   | Configuración |
+| ------------------ | --------------- | ---------------- | ------- | ------------- |
+| **Public Agent**   | ❌ No           | ❌ No            | $0      | ❌ No         |
+| **Google OAuth**   | ✅ Sí           | ❌ No            | $0      | ✅ Sí         |
+| **Google API Key** | ❌ No           | ✅ Sí            | $5/1000 | ✅ Sí         |
+| **OpenAI**         | ✅ Sí           | ✅ Sí            | $$$     | ✅ Sí         |
 
 ---
 
 ## 💡 CASOS DE USO
 
 ### 1. **Desarrollo de Software**
+
 ```rust
 // Buscar mejores prácticas, documentación, ejemplos de código
 let decision = agent.solve_problem("Rust async best practices".to_string()).await?;
 ```
 
 ### 2. **Investigación General**
+
 ```rust
 // Buscar información enciclopédica y web
 let decision = agent.solve_problem("Historia de la programación".to_string()).await?;
 ```
 
 ### 3. **Solución de Problemas Técnicos**
+
 ```rust
 // Buscar soluciones en Stack Overflow y GitHub
 let decision = agent.solve_problem("Fix memory leak in Rust".to_string()).await?;
 ```
 
 ### 4. **Aprendizaje Continuo**
+
 ```rust
 // Aprender sobre nuevos temas
 let decision = agent.solve_problem("Introduction to machine learning".to_string()).await?;
@@ -344,6 +368,7 @@ let decision = agent.solve_problem("Introduction to machine learning".to_string(
 ## 🎯 VENTAJA FINAL
 
 **Con este agente público, cualquier persona con internet puede:**
+
 - ✅ Buscar información en múltiples fuentes
 - ✅ Resolver problemas técnicos
 - ✅ Aprender sobre cualquier tema

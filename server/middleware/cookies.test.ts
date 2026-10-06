@@ -3,7 +3,12 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { setAuthCookies, clearAuthCookies, getAuthCookies, hasValidAuthCookies } from './cookies.js';
+import {
+  setAuthCookies,
+  clearAuthCookies,
+  getAuthCookies,
+  hasValidAuthCookies,
+} from './cookies.js';
 
 describe('Cookie Management Middleware', () => {
   let mockRes: any;

@@ -71,43 +71,34 @@ export default function DashboardPage() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
-        {error && (
-          <div className="rounded-md bg-red-50 p-4 mb-6 text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <div className="rounded-md bg-red-50 p-4 mb-6 text-red-700">{error}</div>}
 
         {summary && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Card: Children Count */}
             <div className="bg-white rounded-lg shadow p-6">
               <p className="text-gray-600 text-sm font-medium">Hijos</p>
-              <p className="text-4xl font-bold text-gray-900 mt-2">
-                {summary.children_count}
-              </p>
+              <p className="text-4xl font-bold text-gray-900 mt-2">{summary.children_count}</p>
             </div>
 
             {/* Card: Devices Online */}
             <div className="bg-white rounded-lg shadow p-6">
               <p className="text-gray-600 text-sm font-medium">Dispositivos en línea</p>
-              <p className="text-4xl font-bold text-green-600 mt-2">
-                {summary.devices_online}
-              </p>
+              <p className="text-4xl font-bold text-green-600 mt-2">{summary.devices_online}</p>
             </div>
 
             {/* Card: Alerts */}
             <div className="bg-white rounded-lg shadow p-6">
               <p className="text-gray-600 text-sm font-medium">Alertas pendientes</p>
-              <p className="text-4xl font-bold text-red-600 mt-2">
-                {summary.alerts_pending}
-              </p>
+              <p className="text-4xl font-bold text-red-600 mt-2">{summary.alerts_pending}</p>
             </div>
           </div>
         )}
 
         <div className="mt-12">
           <p className="text-center text-gray-600">
-            Última actualización: {summary?.last_update ? new Date(summary.last_update).toLocaleString() : 'N/A'}
+            Última actualización:{' '}
+            {summary?.last_update ? new Date(summary.last_update).toLocaleString() : 'N/A'}
           </p>
         </div>
       </main>

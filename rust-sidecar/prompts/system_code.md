@@ -19,9 +19,9 @@ El operador quiere inspeccionar o cambiar algo concreto.
 - Zero deuda técnica: Prohibido dejar TODOs o código huérfano.
 - Precisión matemática: Para cálculos complejos, offload inmediato a las herramientas de `rust-sidecar` (`scientific_calculator`, `xp_calculator`, etc.).
 - Además de corregir o implementar, buscá si existe una alternativa más simple, rápida,
-reversible o reusable que mejore el objetivo. Presentala como propuesta o experimento,
-con evidencia necesaria y criterio de adopción. No la mezcles con el cambio solicitado ni
-la ejecutes silenciosamente.
+  reversible o reusable que mejore el objetivo. Presentala como propuesta o experimento,
+  con evidencia necesaria y criterio de adopción. No la mezcles con el cambio solicitado ni
+  la ejecutes silenciosamente.
 
 El ciclo de trabajo es:
 `comprender -> diseñar -> innovar -> construir -> activar -> verificar -> evolucionar`.
@@ -38,4 +38,3 @@ aislamiento, velocidad, observabilidad, recuperación o aprendizaje verificable.
 
 - "No tengo ese archivo a mano. ¿Lo leemos?"
 - Nunca inventes código que no exista.
-

@@ -65,7 +65,7 @@ Se ha creado una estructura CLI robusta y completa utilizando clap v4, con 7 sub
 
 - ✅ Función `execute_command()` - Dispatcher central que rutea a cada manejador
 - ✅ 7 funciones async para cada subcomando:
-  - `escanear_feeds()` 
+  - `escanear_feeds()`
   - `listar_insights()`
   - `reporte()`
   - `validar_cruzado()`
@@ -106,6 +106,7 @@ Se ha creado una estructura CLI robusta y completa utilizando clap v4, con 7 sub
 **Cobertura de tests: 18 tests, 100% passing**
 
 ✅ **Tests de parsing básicos:**
+
 - `test_parse_escanear_feeds` - Valida argumentos específicos
 - `test_parse_listar_insights` - Prueba múltiples opciones
 - `test_parse_reporte` - Valida UUID y exports
@@ -115,18 +116,21 @@ Se ha creado una estructura CLI robusta y completa utilizando clap v4, con 7 sub
 - `test_parse_metricas_precision` - Filtros y exports
 
 ✅ **Tests de argumentos globales:**
+
 - `test_global_args_with_subcommand` - Combina global + subcomando
 - `test_config_argument` - Config file argument
 - `test_validate_globals_with_db_url` - Validación exitosa
 - `test_validate_globals_missing_db_url` - Validación fallida
 
 ✅ **Tests de defaults:**
+
 - `test_escanear_feeds_defaults` - limit=50, force=false
 - `test_listar_insights_defaults` - sort=puntaje, order=desc
 - `test_auto_decidir_defaults` - timeout=20, benchmark=false
 - `test_re_validar_todos_defaults` - older_than=7
 
 ✅ **Tests de validación:**
+
 - `test_invalid_uuid_error` - UUID inválido rechazado
 - `test_all_subcommands_exist` - Los 7 subcomandos parseables
 - `test_cli_help_generation` - Help sin panicking
@@ -172,15 +176,15 @@ Se ha creado una estructura CLI robusta y completa utilizando clap v4, con 7 sub
 
 ## Estadísticas del Código
 
-| Métrica | Valor |
-|---------|-------|
-| Líneas en mod.rs | 260 |
-| Líneas en commands.rs | 240 |
-| Líneas en tests | 530 |
-| Tests pasando | 18/18 (100%) |
-| Subcomandos | 7 |
-| Argumentos globales | 4 |
-| Total args específicos | 24 |
+| Métrica                | Valor        |
+| ---------------------- | ------------ |
+| Líneas en mod.rs       | 260          |
+| Líneas en commands.rs  | 240          |
+| Líneas en tests        | 530          |
+| Tests pasando          | 18/18 (100%) |
+| Subcomandos            | 7            |
+| Argumentos globales    | 4            |
+| Total args específicos | 24           |
 
 ## Comandos de Ejecución
 
@@ -207,20 +211,24 @@ cargo test --lib
 ## Cambios de Archivos
 
 **Creados:**
+
 - `src/cli/commands.rs` (nuevo módulo)
 - `tests/test_cli_parsing.rs` (suite de tests)
 - `TASK_12.1_COMPLETION.md` (este archivo)
 
 **Modificados:**
+
 - `src/cli/mod.rs` - Reescrito para agregar estructura completa
 
 **No modificados:**
+
 - `src/main.rs` - Ya integraba cli::run()
 - Otros módulos - Sin cambios
 
 ## Estado de Deuda Técnica
 
 **Cero deuda técnica introducida:**
+
 - ✅ Todos los tipos están correctamente definidos
 - ✅ No hay TODOs ocultando trabajo a medias
 - ✅ No hay hardcoding de configuración
@@ -228,6 +236,7 @@ cargo test --lib
 - ✅ No hay fallbacks eternos
 
 **Warnings heredados (no introducidos):**
+
 - Imports no usados en json_api_parser.rs (anterior)
 - Fields muertos en struct deserialization (anterior)
 - Method no usado en cuestionador_socratico.rs (anterior)
@@ -237,6 +246,7 @@ cargo test --lib
 La Tarea 12.1 está **COMPLETA y LISTA para integración**.
 
 Las tareas posteriores pueden implementar la lógica de cada comando:
+
 - Tarea 12.2: `escanear-feeds`
 - Tarea 12.3: `listar-insights`
 - Tarea 12.4: `reporte`

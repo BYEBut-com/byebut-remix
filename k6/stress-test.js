@@ -7,13 +7,13 @@ const errorRate = new Rate('errors');
 // Stress test configuration - high load
 export const options = {
   stages: [
-    { duration: '1m', target: 100 },  // Ramp up to 100 users
-    { duration: '3m', target: 200 },  // Ramp up to 200 users
-    { duration: '3m', target: 500 },  // Ramp up to 500 users
-    { duration: '5m', target: 500 },  // Stay at 500 users (stress)
+    { duration: '1m', target: 100 }, // Ramp up to 100 users
+    { duration: '3m', target: 200 }, // Ramp up to 200 users
+    { duration: '3m', target: 500 }, // Ramp up to 500 users
+    { duration: '5m', target: 500 }, // Stay at 500 users (stress)
     { duration: '3m', target: 1000 }, // Ramp up to 1000 users (extreme stress)
     { duration: '5m', target: 1000 }, // Stay at 1000 users
-    { duration: '3m', target: 0 },    // Ramp down
+    { duration: '3m', target: 0 }, // Ramp down
   ],
   thresholds: {
     http_req_duration: ['p(95)<2000', 'p(99)<5000'], // More lenient thresholds for stress test
@@ -55,7 +55,7 @@ export default function () {
 
 export function handleSummary(data) {
   return {
-    'stdout': textSummary(data, { indent: ' ', enableColors: true }),
+    stdout: textSummary(data, { indent: ' ', enableColors: true }),
     'stress-summary.json': JSON.stringify(data),
   };
 }

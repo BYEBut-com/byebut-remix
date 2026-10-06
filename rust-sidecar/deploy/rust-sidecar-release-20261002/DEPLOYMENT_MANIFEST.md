@@ -2,7 +2,7 @@
 
 **Timestamp**: 2026-10-02T$(Get-Date -Format 'HHmmss'Z)  
 **Project**: ByeBut Digital Wellness Platform - Rust Sidecar  
-**Environment**: Production Ready  
+**Environment**: Production Ready
 
 ---
 
@@ -20,13 +20,13 @@
 
 ## 2. BINARY ARTIFACTS
 
-| Binary | Size | Checksum (SHA-256) | Status |
-|--------|------|-------------------|--------|
-| byebut-sidecar.exe | 19.80 MB | TBD | ✅ Ready |
-| agent-cli.exe | 0.11 MB | TBD | ✅ Ready |
-| ws-server.exe | 2.03 MB | TBD | ✅ Ready |
-| profiling_harness.exe | TBD | TBD | ⏳ Compiling |
-| load_test.exe | TBD | TBD | ⏳ Compiling |
+| Binary                | Size     | Checksum (SHA-256) | Status       |
+| --------------------- | -------- | ------------------ | ------------ |
+| byebut-sidecar.exe    | 19.80 MB | TBD                | ✅ Ready     |
+| agent-cli.exe         | 0.11 MB  | TBD                | ✅ Ready     |
+| ws-server.exe         | 2.03 MB  | TBD                | ✅ Ready     |
+| profiling_harness.exe | TBD      | TBD                | ⏳ Compiling |
+| load_test.exe         | TBD      | TBD                | ⏳ Compiling |
 
 ---
 
@@ -46,18 +46,21 @@
 ## 4. DEPLOYMENT STRATEGY
 
 ### Phase 1: Pre-Deployment (Canary)
+
 1. Deploy to staging environment (1 replica)
 2. Run health checks on staging
 3. Verify metrics (latency, throughput, memory)
 4. Monitor for 30 minutes
 
 ### Phase 2: Progressive Rollout
+
 1. Deploy to 20% of production (1-2 replicas)
 2. Monitor error rate, latency, CPU
 3. Wait 15 minutes, then 50% (5 replicas)
 4. Wait 15 minutes, then 100% (all replicas)
 
 ### Phase 3: Post-Deployment
+
 1. Verify all health endpoints responding
 2. Check metrics vs baseline (no >5% regression)
 3. Document any issues in deployment log
@@ -68,12 +71,14 @@
 ## 5. ROLLBACK PLAN
 
 **Trigger**: Automatic rollback if:
+
 - Error rate > 5% for >5 minutes
 - P99 latency > 500ms for >5 minutes
 - Memory usage > 2GB for any replica
 - CPU utilization > 80% for >10 minutes
 
 **Rollback Procedure**:
+
 1. Stop new deployment
 2. Revert to previous binary version
 3. Restart services
@@ -194,4 +199,3 @@ Post-deployment monitoring (24 hours):
 ---
 
 **NEXT STEP**: Run `./deploy_production.sh` to proceed with deployment
-

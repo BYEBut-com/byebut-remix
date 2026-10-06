@@ -71,6 +71,7 @@ bash scripts/build.sh
 ```
 
 This will create binaries in the `downloads/` directory for:
+
 - Linux x86_64
 - Linux ARM64
 - macOS x86_64 (Intel)
@@ -240,6 +241,7 @@ rm -rf ~/.agent
 After installation, restart your terminal or run:
 
 **Linux/Mac:**
+
 ```bash
 source ~/.bashrc  # or ~/.zshrc
 ```

@@ -33,17 +33,19 @@ export declare function filtrarRutas(rutas: string[], patrones: string[]): strin
  * Obtener patrones de exclusión por tipo
  */
 export declare const PATRONES_POR_TIPO: {
-    dependencias: string[];
-    controlDeVersion: string[];
-    compilación: string[];
-    ambiente: string[];
-    testing: string[];
-    ci: string[];
-    deprecated: string[];
-    documentation: string[];
-    logs: string[];
+  dependencias: string[];
+  controlDeVersion: string[];
+  compilación: string[];
+  ambiente: string[];
+  testing: string[];
+  ci: string[];
+  deprecated: string[];
+  documentation: string[];
+  logs: string[];
 };
 /**
  * Crear patrones personalizados por categoría
  */
-export declare function patronesDelCategoria(categorías: (keyof typeof PATRONES_POR_TIPO)[]): string[];
+export declare function patronesDelCategoria(
+  categorías: (keyof typeof PATRONES_POR_TIPO)[]
+): string[];

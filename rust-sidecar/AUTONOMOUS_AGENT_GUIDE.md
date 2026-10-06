@@ -1,4 +1,5 @@
 # Autonomous Agent - Google Search + Own Reasoning
+
 ## 🧠 Agentes Completamente Autónomos (SIN LLMs)
 
 ---
@@ -6,6 +7,7 @@
 ## 🎯 CONCEPTO
 
 El agente usa **solo Google Search API** + **su propia lógica de razonamiento** para:
+
 1. Buscar información en Google
 2. Procesar información con reglas propias
 3. Guardar en su knowledge base
@@ -103,7 +105,7 @@ agent.add_reasoning_rule(ReasoningRule {
 
 ```rust
 1. Security Pattern: "security vulnerability|bug|exploit|injection" → HIGH_PRIORITY_FIX
-2. Performance Pattern: "slow|performance|optimization|latency" → OPTIMIZATION_STRATEGY  
+2. Performance Pattern: "slow|performance|optimization|latency" → OPTIMIZATION_STRATEGY
 3. Best Practice Pattern: "best practice|guideline|standard" → ADOPT_STANDARD
 4. Solution Pattern: "how to|fix|resolve|solution" → EXTRACT_SOLUTION
 ```
@@ -122,6 +124,7 @@ agent.add_reasoning_rule(ReasoningRule {
 ## 📊 EJEMPLO DE SOLUCIÓN
 
 ### Input:
+
 ```
 Problema: "Cómo optimizar rendimiento de Rust para microservicios"
 ```
@@ -130,9 +133,9 @@ Problema: "Cómo optimizar rendimiento de Rust para microservicios"
 
 1. **Google Search**: Busca "Rust microservices performance optimization best practices"
 2. **Resultados**: 10 resultados de Google
-3. **Categorización**: 
+3. **Categorización**:
    - 3 "performance"
-   - 2 "best_practice"  
+   - 2 "best_practice"
    - 2 "security"
    - 3 "general"
 4. **Extracción**: Extrae key points de cada resultado
@@ -208,6 +211,7 @@ Solution for: Cómo optimizar rendimiento de Rust para microservicios
 ## 💰 COSTOS
 
 ### Google Search API:
+
 - **Gratis**: 100 requests/día
 - **Hasta 100 requests/día**: $0
 - **Más de 100 requests/día**: $5 por 1000 requests
@@ -230,20 +234,20 @@ pub struct CodeImprovementAgent {
 impl CodeImprovementAgent {
     pub fn new(search_config: GoogleSearchConfig, project_root: String) -> Self {
         let autonomous_agent = Arc::new(AutonomousAgent::new(search_config));
-        
+
         Self {
             autonomous_agent,
             // ... inicialización
         }
     }
-    
+
     async fn analyze_and_propose(&self, task: &ImprovementTask, ...) -> Result<CodeChangeProposal> {
         // Usar AutonomousAgent en lugar de LLM
         let decision = self.autonomous_agent.solve_problem(task_description).await?;
-        
+
         // Procesar decisión del agente autónomo
         let improved_code = self.extract_code_from_decision(&decision)?;
-        
+
         Ok(CodeChangeProposal {
             // ... return proposal
         })
@@ -273,11 +277,13 @@ println!("Confianza: {:.0%}", decision.confidence);
 ### Resultado esperado:
 
 El agente buscará en Google:
+
 - "Rust auto-evolution performance"
 - "Self-healing software security"
 - "Code improvement best practices"
 
 Procesará con sus reglas:
+
 - Categorizará como "performance" y "security"
 - Extraerá key points de cada resultado
 - Generará solución estructurada
@@ -328,21 +334,25 @@ let decision = agent.solve_problem("Problema específico".to_string()).await?;
 ## 🎯 VENTAJAS
 
 ### ✅ Completamente Autónomo:
+
 - No depende de LLMs externos
 - No depende de sus costos
 - No depende de sus disponibilidad
 
 ### ✅ Razonamiento Propio:
+
 - Reglas personalizables
 - Lógica transparente
 - Mejora continua
 
 ### ✅ Google Integration:
+
 - Velocidad de Google Search
 - Calidad de información
 - Acceso a conocimiento actualizado
 
 ### ✅ Costo Bajo:
+
 - $0 bajo límite gratuito
 - $5 por 1000 requests (si se excede)
 - Muy económico comparado con LLMs

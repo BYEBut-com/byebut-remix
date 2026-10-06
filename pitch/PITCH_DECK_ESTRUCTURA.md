@@ -3,7 +3,7 @@
 **Control Parental que Respeta la Privacidad**\
 **Estructura para 10-15 slides** (PowerPoint/Google Slides)
 
-***
+---
 
 ## SLIDE 1: PORTADA
 
@@ -21,7 +21,7 @@ Preparado para: [ANII / Inversores / Plan Ceibal]
 Fecha: [Date]
 ```
 
-***
+---
 
 ## SLIDE 2: EL PROBLEMA
 
@@ -33,7 +33,7 @@ Fecha: [Date]
 QUSTODIO / BARK / NORTON FAMILY
 (Market leaders - $2.1B global)
 
-[Dispositivo Menor] 
+[Dispositivo Menor]
        ↓ TODO sale
 [☁️ Servidores Empresa] ← Procesan TODO
        ↓
@@ -48,15 +48,15 @@ QUSTODIO / BARK / NORTON FAMILY
 
 **Texto**:
 
-* Mercado: \$2.1B global, creciendo 15% anual
+- Mercado: \$2.1B global, creciendo 15% anual
 
-* Todos usan misma arquitectura: cloud-first
+- Todos usan misma arquitectura: cloud-first
 
-* Familias no tienen alternativa real
+- Familias no tienen alternativa real
 
-* Gobiernos preocupados por soberanía de datos
+- Gobiernos preocupados por soberanía de datos
 
-***
+---
 
 ## SLIDE 3: LA SOLUCIÓN
 
@@ -80,15 +80,15 @@ BYEBUT - LOCALFIRST
 
 **Texto**:
 
-* Primera plataforma LocalFirst en control parental
+- Primera plataforma LocalFirst en control parental
 
-* Datos viven en dispositivos de la familia
+- Datos viven en dispositivos de la familia
 
-* ByeBut NO puede ver actividad del menor
+- ByeBut NO puede ver actividad del menor
 
-* Arquitectura imposible de copiar sin reescribir todo
+- Arquitectura imposible de copiar sin reescribir todo
 
-***
+---
 
 ## SLIDE 4: VENTAJA COMPETITIVA
 
@@ -109,13 +109,13 @@ BYEBUT - LOCALFIRST
 
 **Texto**:
 
-* No es feature diferenciación, es arquitectura
+- No es feature diferenciación, es arquitectura
 
-* Competencia no puede copiar sin empezar de cero
+- Competencia no puede copiar sin empezar de cero
 
-* Ventaja defendible técnica y legalmente
+- Ventaja defendible técnica y legalmente
 
-***
+---
 
 ## SLIDE 5: MERCADO
 
@@ -146,13 +146,13 @@ SOM (Year 1): $2M (1% de LATAM)
 
 **Drivers**:
 
-* Leyes de protección de menores (España, Uruguay, Brasil)
+- Leyes de protección de menores (España, Uruguay, Brasil)
 
-* Post-pandemia: Preocupación por screen time
+- Post-pandemia: Preocupación por screen time
 
-* GDPR/LGPD enforcement activo
+- GDPR/LGPD enforcement activo
 
-***
+---
 
 ## SLIDE 6: PRODUCTO
 
@@ -174,13 +174,13 @@ $4.99/mes               $2/empleado/año        On-premise license
 
 **Texto**:
 
-* Mismo core, diferentes capas
+- Mismo core, diferentes capas
 
-* LocalFirst en todos los modelos
+- LocalFirst en todos los modelos
 
-* Monetización multi-canal
+- Monetización multi-canal
 
-***
+---
 
 ## SLIDE 7: TRACCIÓN
 
@@ -208,7 +208,7 @@ $4.99/mes               $2/empleado/año        On-premise license
 • [Z] aplicación ANII en proceso
 ```
 
-***
+---
 
 ## SLIDE 8: MODELO DE NEGOCIO
 
@@ -239,7 +239,7 @@ LTV/CAC: 10x
 Churn: <15% anual
 ```
 
-***
+---
 
 ## SLIDE 9: GO-TO-MARKET
 
@@ -266,13 +266,13 @@ FASE 3: GLOBAL (2028)
 
 **Canales**:
 
-* B2C: Meta Ads, Google Ads, content marketing
+- B2C: Meta Ads, Google Ads, content marketing
 
-* B2B: LinkedIn, sales directos
+- B2B: LinkedIn, sales directos
 
-* B2G: Licitaciones públicas, partnerships institucionales
+- B2G: Licitaciones públicas, partnerships institucionales
 
-***
+---
 
 ## SLIDE 10: EQUIPO
 
@@ -292,13 +292,13 @@ CEO / FOUNDER       CTO                 COO
 
 **Advisors** (si hay):
 
-* \[Advisor 1]: Experto en privacidad/GDPR
+- \[Advisor 1]: Experto en privacidad/GDPR
 
-* \[Advisor 2]: Ex-ejecutivo de tech edu
+- \[Advisor 2]: Ex-ejecutivo de tech edu
 
-* \[Advisor 3]: Experto en go-to-market LATAM
+- \[Advisor 3]: Experto en go-to-market LATAM
 
-***
+---
 
 ## SLIDE 11: FINANCIAMIENTO
 
@@ -327,13 +327,13 @@ USO DE FONDOS:
 
 **Exit Strategy**:
 
-* Acquisition por big tech (Apple, Google, Microsoft)
+- Acquisition por big tech (Apple, Google, Microsoft)
 
-* IPO (largo plazo, si alcanzamos escala global)
+- IPO (largo plazo, si alcanzamos escala global)
 
-* Sustainable indie (profitable, no exit necesario)
+- Sustainable indie (profitable, no exit necesario)
 
-***
+---
 
 ## SLIDE 12: RIESGOS Y MITIGACIÓN
 
@@ -352,7 +352,7 @@ USO DE FONDOS:
 
 **Ventaja**: LocalFirst reduce costos de infra → más resilientes a competencia en precio
 
-***
+---
 
 ## SLIDE 13: VISIÓN LARGO PLAZO
 
@@ -383,7 +383,7 @@ USO DE FONDOS:
 
 > "Construir tecnología que protege sin vigilar, que cuida sin controlar, y que respeta la privacidad de cada miembro de la familia."
 
-***
+---
 
 ## SLIDE 14: LLAMADO A LA ACCIÓN
 
@@ -406,7 +406,7 @@ CONTACTO:
 [Website]
 ```
 
-***
+---
 
 ## SLIDE 15: ANEXO (Si hay preguntas)
 
@@ -414,93 +414,93 @@ CONTACTO:
 
 **Disponible para profundizar**:
 
-* Arquitectura técnica detallada
+- Arquitectura técnica detallada
 
-* Análisis de competencia completo
+- Análisis de competencia completo
 
-* Proyecciones financieras 5 años
+- Proyecciones financieras 5 años
 
-* Documentación legal (T\&C, Política Privacidad)
+- Documentación legal (T\&C, Política Privacidad)
 
-* Referencias de potenciales clientes
+- Referencias de potenciales clientes
 
-* Cartas de intención (LOI) de partners
+- Cartas de intención (LOI) de partners
 
-***
+---
 
 ## 📊 VERSIONES DEL DECK
 
 ### Versión ANII (Foco: Innovación + Impacto Uruguay)
 
-* Enfatizar: LocalFirst como innovación tecnológica
+- Enfatizar: LocalFirst como innovación tecnológica
 
-* Destacar: Plan Ceibal partnership potencial
+- Destacar: Plan Ceibal partnership potencial
 
-* Mostrar: Impacto en soberanía de datos
+- Mostrar: Impacto en soberanía de datos
 
-* Tiempo: 10-12 slides, 10 minutos
+- Tiempo: 10-12 slides, 10 minutos
 
 ### Versión Inversores (Foco: Market + ROI)
 
-* Enfatizar: Mercado \$2.1B + crecimiento
+- Enfatizar: Mercado \$2.1B + crecimiento
 
-* Destacar: Unit economics y escalabilidad
+- Destacar: Unit economics y escalabilidad
 
-* Mostrar: Ventaja competitiva defendible
+- Mostrar: Ventaja competitiva defendible
 
-* Tiempo: 12-15 slides, 15 minutos
+- Tiempo: 12-15 slides, 15 minutos
 
 ### Versión Plan Ceibal (Foco: Soberanía + Cumplimiento)
 
-* Enfatizar: Datos quedan en Uruguay
+- Enfatizar: Datos quedan en Uruguay
 
-* Destacar: On-premise deployment
+- Destacar: On-premise deployment
 
-* Mostrar: Cumplimiento legal superior
+- Mostrar: Cumplimiento legal superior
 
-* Tiempo: 8-10 slides, 20 minutos (más Q\&A)
+- Tiempo: 8-10 slides, 20 minutos (más Q\&A)
 
-***
+---
 
 ## 🎨 DISEÑO Y ESTILO
 
 **Colores**:
 
-* Primary: Naranja (#FF6B35)
+- Primary: Naranja (#FF6B35)
 
-* Secondary: Amber (#FFA500)
+- Secondary: Amber (#FFA500)
 
-* Accent: Emerald (para ESG/sustentabilidad)
+- Accent: Emerald (para ESG/sustentabilidad)
 
-* Backgrounds: Blanco, Gris claro
+- Backgrounds: Blanco, Gris claro
 
 **Tipografía**:
 
-* Títulos: Inter Bold / Poppins Bold
+- Títulos: Inter Bold / Poppins Bold
 
-* Cuerpo: Inter Regular
+- Cuerpo: Inter Regular
 
-* Código/Tech: JetBrains Mono
+- Código/Tech: JetBrains Mono
 
 **Iconografía**:
 
-* Lucide React icons (consistente con app)
+- Lucide React icons (consistente con app)
 
-* Ilustraciones: Estilo minimalista, familias diversas
+- Ilustraciones: Estilo minimalista, familias diversas
 
-* Diagramas: Mermaid/PlantUML exportados
+- Diagramas: Mermaid/PlantUML exportados
 
 **Principios**:
 
-* 1 idea por slide
+- 1 idea por slide
 
-* Max 3 bullets por slide
+- Max 3 bullets por slide
 
-* Más visual, menos texto
+- Más visual, menos texto
 
-* Números grandes y destacados
+- Números grandes y destacados
 
-***
+---
 
 ## 📝 SCRIPT DE PRESENTACIÓN
 
@@ -528,7 +528,7 @@ CONTACTO:
 
 > "No es solo un producto. Es un cambio de paradigma en cómo pensamos sobre tecnología de protección familiar. Construyamos juntos la alternativa ética. Gracias."
 
-***
+---
 
 **Documento preparado para**: Crear slides en PowerPoint/Google Slides/Canva\
 **Próximo paso**: Diseño visual + practicar pitch\

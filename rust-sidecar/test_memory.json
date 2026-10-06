@@ -9,9 +9,7 @@
       "last_accessed": "2026-07-29T10:01:59.279259400+00:00",
       "created_at": "2026-07-29T10:01:59.279259400+00:00",
       "associations": [],
-      "context_tags": [
-        "test"
-      ]
+      "context_tags": ["test"]
     },
     "mem-618bdb75-dcce-4c30-9479-1e4aed256ef9": {
       "id": "mem-618bdb75-dcce-4c30-9479-1e4aed256ef9",
@@ -22,9 +20,7 @@
       "last_accessed": "2026-07-29T10:02:42.824917600+00:00",
       "created_at": "2026-07-29T10:02:42.824917600+00:00",
       "associations": [],
-      "context_tags": [
-        "test"
-      ]
+      "context_tags": ["test"]
     }
   },
   []

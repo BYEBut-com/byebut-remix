@@ -51,12 +51,14 @@ volumes:
 ### Opción 2: Redis Cloud (Recomendado para Producción)
 
 **Proveedores recomendados:**
+
 - **Redis Cloud** (Redis.com)
 - **Upstash** (Serverless Redis)
 - **AWS ElastiCache**
 - **Google Cloud Memorystore**
 
 **Ejemplo con Upstash:**
+
 ```bash
 REDIS_URL=redis://default:password@host.upstash.io:6379
 ```
@@ -131,10 +133,12 @@ ACL SETUSER default off
 ### Problema: Redis no conecta en producción
 
 **Síntomas:**
+
 - Logs: `REDIS_URL requerido en producción pero no está configurado`
 - Performance degradada
 
 **Solución:**
+
 1. Verificar que `REDIS_URL` esté en `.env.production`
 2. Verificar conectividad de red
 3. Validar credenciales de Redis
@@ -142,10 +146,12 @@ ACL SETUSER default off
 ### Problema: Caché no funciona
 
 **Síntomas:**
+
 - Queries lentas a DB
 - Logs: `[RedisCache] Error de conexión Redis`
 
 **Solución:**
+
 1. Verificar salud con `redisCache.isHealthy()`
 2. Revisar logs de Redis
 3. Validar que Redis tenga memoria suficiente
@@ -153,10 +159,12 @@ ACL SETUSER default off
 ### Problema: Out of Memory en Redis
 
 **Síntomas:**
+
 - Redis rechaza escrituras
 - Logs: `OOM command not allowed`
 
 **Solución:**
+
 ```bash
 # Configurar maxmemory policy
 redis-cli CONFIG SET maxmemory 256mb
@@ -218,12 +226,12 @@ async function testRedisConnection() {
   if (!redis) {
     throw new Error('Redis no está conectado');
   }
-  
+
   // Test de escritura/lectura
   await redisCache.set('test_key', { data: 'test' }, 60);
   const result = await redisCache.get('test_key');
   console.log('Test de caché:', result);
-  
+
   // Limpiar
   await redisCache.invalidate('test_key');
 }

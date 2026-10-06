@@ -216,7 +216,10 @@ test.describe('Critical Family Loop', () => {
     const emailField = page.getByPlaceholder(/email|correo/i).first();
     if (await emailField.isVisible().catch(() => false)) {
       await emailField.fill(freshEmail);
-      await page.getByPlaceholder(/contraseña|password/i).first().fill('EmptyTest123!');
+      await page
+        .getByPlaceholder(/contraseña|password/i)
+        .first()
+        .fill('EmptyTest123!');
       const registerBtn = page.getByRole('button', { name: /registr|crear cuenta/i }).first();
       if (await registerBtn.isVisible().catch(() => false)) {
         await registerBtn.click();
@@ -236,9 +239,12 @@ test.describe('Critical Family Loop', () => {
       }
 
       // Verify NO hardcoded names appear
-      await expect(page.getByText('Mateo').first()).not.toBeVisible({ timeout: 2000 }).catch(() => {});
-      await expect(page.getByText('Sofía').first()).not.toBeVisible({ timeout: 2000 }).catch(() => {});
+      await expect(page.getByText('Mateo').first())
+        .not.toBeVisible({ timeout: 2000 })
+        .catch(() => {});
+      await expect(page.getByText('Sofía').first())
+        .not.toBeVisible({ timeout: 2000 })
+        .catch(() => {});
     }
   });
 });
-

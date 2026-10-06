@@ -1,6 +1,6 @@
 /**
  * ByeBut Backend - Device Validation Schemas (Zod)
- * 
+ *
  * Validation schemas for device registration and management endpoints.
  * Aligned with devices_unified table schema.
  */
@@ -30,50 +30,60 @@ export type DeviceStatus = z.infer<typeof DeviceStatusEnum>;
  * POST /api/v1/devices/register
  */
 export const DeviceRegistrationSchema = z.object({
-  device_id: z.string()
+  device_id: z
+    .string()
     .min(1, 'device_id is required')
     .max(255, 'device_id too long')
-    .regex(/^[a-zA-Z0-9_-]+$/, 'device_id must contain only alphanumeric characters, hyphens, and underscores'),
-  
+    .regex(
+      /^[a-zA-Z0-9_-]+$/,
+      'device_id must contain only alphanumeric characters, hyphens, and underscores'
+    ),
+
   device_type: DeviceTypeEnum,
-  
-  device_name: z.string()
-    .min(1)
-    .max(255)
+
+  device_name: z.string().min(1).max(255).optional(),
+
+  owner_user_id: z
+    .string()
+    .refine(
+      (val) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val),
+      'owner_user_id must be a valid UUID'
+    )
     .optional(),
-  
-  owner_user_id: z.string()
-    .refine((val) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val), 'owner_user_id must be a valid UUID')
+
+  child_profile_id: z
+    .union([
+      z
+        .string()
+        .refine(
+          (val) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val),
+          'child_profile_id must be a valid UUID'
+        ),
+      z.null(),
+    ])
     .optional(),
-  
-  child_profile_id: z.union([
-    z.string().refine((val) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val), 'child_profile_id must be a valid UUID'),
-    z.null(),
-  ]).optional(),
-  
-  organization_id: z.union([
-    z.string().refine((val) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val), 'organization_id must be a valid UUID'),
-    z.null(),
-  ]).optional(),
-  
+
+  organization_id: z
+    .union([
+      z
+        .string()
+        .refine(
+          (val) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val),
+          'organization_id must be a valid UUID'
+        ),
+      z.null(),
+    ])
+    .optional(),
+
   storage_mode: StorageModeEnum.optional(),
-  
+
   metadata: z.record(z.string(), z.any()).optional(),
-  
-  agent_version: z.union([
-    z.string().max(50),
-    z.null(),
-  ]).optional(),
-  
-  os_info: z.union([
-    z.string().max(255),
-    z.null(),
-  ]).optional(),
-  
-  hardware_info: z.union([
-    z.record(z.string(), z.any()),
-    z.null(),
-  ]).optional(),
+
+  agent_version: z.union([z.string().max(50), z.null()]).optional(),
+
+  os_info: z.union([z.string().max(255), z.null()]).optional(),
+
+  hardware_info: z.union([z.record(z.string(), z.any()), z.null()]).optional(),
 });
 
 export type DeviceRegistrationInput = z.infer<typeof DeviceRegistrationSchema>;

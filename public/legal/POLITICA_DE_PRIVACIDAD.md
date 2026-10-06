@@ -38,18 +38,21 @@ Estos datos **NUNCA salen** hacia servidores de ByeBut (salvo que actives opcion
 Solo procesamos lo mínimo para proveer el servicio:
 
 ### Datos de Cuenta
+
 - Email (para login y recuperación)
 - Password (hasheado con bcrypt, nunca en texto plano)
 - País/región (para cumplimiento legal)
 - Fecha de registro
 
 ### Datos de Dispositivos
+
 - Device ID (hash anónimo)
 - Tipo de dispositivo (Android/iOS/Windows)
 - Versión de app instalada
 - Última vez que se conectó
 
 ### Datos de Facturación (si pagas)
+
 - Plan contratado
 - Método de pago (procesado por Mercado Pago, nosotros NO vemos tu tarjeta)
 - Historial de facturas
@@ -63,16 +66,19 @@ Solo procesamos lo mínimo para proveer el servicio:
 ## 🔐 Cómo Protegemos tus Datos
 
 ### En Dispositivos
+
 - Cifrado en reposo (AES-256)
 - Biometric unlock (si disponible)
 - Auto-wipe después de intentos fallidos
 
 ### En Sincronización
+
 - End-to-end encryption (E2E)
 - Tus dispositivos tienen las llaves, nosotros NO
 - Relay ciego: solo forward blobs cifrados
 
 ### En Servidores
+
 - Cifrado en reposo y en tránsito (TLS 1.3)
 - Firewall + WAF
 - Penetration testing anual
@@ -85,12 +91,14 @@ Solo procesamos lo mínimo para proveer el servicio:
 Si activás esta opción, podemos recolectar métricas agregadas como:
 
 **Qué SÍ enviamos**:
+
 - Categorías de apps (ej: "redes sociales", no "Instagram")
 - Tiempo total por categoría (no individual)
 - Rango de edad ("10-12 años", no fecha de nacimiento exacta)
 - Región ("LATAM", no ciudad específica)
 
 **Qué NO enviamos**:
+
 - ❌ Nombres o IDs
 - ❌ URLs específicas
 - ❌ Contenido de mensajes
@@ -106,11 +114,13 @@ Si activás esta opción, podemos recolectar métricas agregadas como:
 ## 👨‍👩‍👧 Derechos del Menor
 
 ### Durante la Minoría de Edad
+
 - Derecho a ser informado sobre uso de ByeBut
 - Privacidad apropiada para su edad
 - Participar en decisiones sobre reglas (según madurez)
 
 ### Al Cumplir 18 Años
+
 - **Exportar** todos sus datos históricos
 - **Eliminar** datos que considere inapropiados
 - **Transferir** control de cuenta a su nombre
@@ -123,10 +133,12 @@ Si activás esta opción, podemos recolectar métricas agregadas como:
 ## 🌎 Cumplimiento Legal
 
 ### Uruguay (Jurisdicción Principal)
+
 - Ley 18.331 - Protección de Datos Personales
 - Ley 17.823 - Código de la Niñez y la Adolescencia
 
 ### Internacional
+
 - **GDPR** (Europa): Minimización real, no solo declarada
 - **LGPD** (Brasil): Datos quedan en Brasil si usuario está en Brasil
 - **COPPA** (USA): Protección superior a requisitos mínimos
@@ -149,6 +161,7 @@ Si activás esta opción, podemos recolectar métricas agregadas como:
 **Cambios Sustanciales**: Email destacado + 30 días + opción de exportar y cerrar cuenta
 
 **Nunca haremos sin tu consentimiento**:
+
 - Cambiar arquitectura LocalFirst
 - Recolectar datos que antes no recolectábamos
 - Compartir con nuevos terceros
@@ -168,26 +181,33 @@ Si activás esta opción, podemos recolectar métricas agregadas como:
 ## ❓ Preguntas Frecuentes
 
 ### ¿Por qué es diferente a Qustodio o Bark?
+
 Ellos envían todos los datos a sus servidores para procesarlos. Nosotros NO - los datos quedan en tus dispositivos.
 
 ### ¿Qué pasa si hackean ByeBut?
+
 Los hackers NO tendrían acceso a los datos de actividad de tu hijo/a (están en tus dispositivos, no en nuestros servidores). Solo podrían ver emails de cuentas.
 
 ### ¿Puedo exportar mis datos?
+
 Sí, en cualquier momento. Formato JSON/CSV abierto.
 
 ### ¿Puedo migrar a otra app?
+
 Sí, exportás tus datos y los llevás donde quieras.
 
 ### ¿ByeBut puede recuperar mi contraseña?
+
 No. Si la olvidás, podemos resetear (con verificación de email), pero NO podemos ver tu contraseña actual.
 
 ### ¿Funciona offline?
+
 Sí. Como los datos están en tus dispositivos, funciona sin internet. La sincronización ocurre cuando volvés a conectarte.
 
 ---
 
 **Ver también**:
+
 - [Términos y Condiciones Completos](./TERMINOS_Y_CONDICIONES_MENORES.md)
 - [Arquitectura Técnica LocalFirst](../docs/ARQUITECTURA_LOCALFIRST_TECNICA.md)
 - [Comparación con Competencia](../docs/POSICIONAMIENTO_VS_COMPETENCIA.md)

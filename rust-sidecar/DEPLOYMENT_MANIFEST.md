@@ -11,13 +11,13 @@
 
 ### Compiler & Environment
 
-| Item | Value |
-|------|-------|
-| **Rust Version** | 1.75.0 (stable) |
-| **Build Profile** | `--release` |
+| Item              | Value                      |
+| ----------------- | -------------------------- |
+| **Rust Version**  | 1.75.0 (stable)            |
+| **Build Profile** | `--release`                |
 | **Optimizations** | LTO enabled, strip enabled |
-| **Panic Mode** | abort |
-| **Target** | x86_64-pc-windows-msvc |
+| **Panic Mode**    | abort                      |
+| **Target**        | x86_64-pc-windows-msvc     |
 
 ### Compilation Status
 
@@ -34,13 +34,13 @@
 
 ### Binary Package
 
-| Binary | Size | Hash (SHA-256) | Status |
-|--------|------|---|--------|
-| **byebut-sidecar.exe** | 19.80 MB | `<computed>` | ✅ Core |
-| **agent-cli.exe** | 0.11 MB | `<computed>` | ✅ CLI Tool |
-| **ws-server.exe** | 2.72 MB | `<computed>` | ✅ WebSocket |
-| **profiling_harness.exe** | 0.19 MB | `<computed>` | ✅ Profiling |
-| **load_test.exe** | 0.60 MB | `<computed>` | ✅ Testing |
+| Binary                    | Size     | Hash (SHA-256) | Status       |
+| ------------------------- | -------- | -------------- | ------------ |
+| **byebut-sidecar.exe**    | 19.80 MB | `<computed>`   | ✅ Core      |
+| **agent-cli.exe**         | 0.11 MB  | `<computed>`   | ✅ CLI Tool  |
+| **ws-server.exe**         | 2.72 MB  | `<computed>`   | ✅ WebSocket |
+| **profiling_harness.exe** | 0.19 MB  | `<computed>`   | ✅ Profiling |
+| **load_test.exe**         | 0.60 MB  | `<computed>`   | ✅ Testing   |
 
 **Total Size**: 23.42 MB (compressed: ~8.5 MB)
 
@@ -75,6 +75,7 @@
 **Monitoring**: Continuous
 
 **Pre-deployment checks**:
+
 ```bash
 ✅ GET /health → {status: "ok"}
 ✅ GET /api/v1/status → {ready: true}
@@ -82,6 +83,7 @@
 ```
 
 **Success criteria**:
+
 - Error rate < 2%
 - p99 latency < 500ms
 - No out-of-memory events
@@ -94,6 +96,7 @@
 **Rollback threshold**: Error rate > 3%
 
 **Metrics to monitor**:
+
 - Throughput: Should remain stable
 - Latency: Should improve by 0-15% (Phase 4+5)
 - Memory: Should remain stable
@@ -118,14 +121,14 @@
 
 ### With Phase 4+5 Optimizations
 
-| Metric | Baseline | Expected | Improvement |
-|--------|----------|----------|------------|
-| **Throughput** | 2,186-10,821 req/s | 2,350-12,400 req/s | +7.5-14.6% |
-| **p50 Latency** | 33-35ms | 29-31ms | -12-15% |
-| **p95 Latency** | 84ms | 71-81ms | -4-15% |
-| **p99 Latency** | 86-87ms | 73-81ms | -5-15% |
-| **Memory** | 250.5MB | 225-240MB | -5-10% |
-| **CPU** | 45% mean | 40-42% mean | -5-10% |
+| Metric          | Baseline           | Expected           | Improvement |
+| --------------- | ------------------ | ------------------ | ----------- |
+| **Throughput**  | 2,186-10,821 req/s | 2,350-12,400 req/s | +7.5-14.6%  |
+| **p50 Latency** | 33-35ms            | 29-31ms            | -12-15%     |
+| **p95 Latency** | 84ms               | 71-81ms            | -4-15%      |
+| **p99 Latency** | 86-87ms            | 73-81ms            | -5-15%      |
+| **Memory**      | 250.5MB            | 225-240MB          | -5-10%      |
+| **CPU**         | 45% mean           | 40-42% mean        | -5-10%      |
 
 **Overall Gain**: **3-7% sustained improvement** (conservative estimate)
 
@@ -137,7 +140,8 @@
 
 **Status**: ⚠️ High in testing  
 **Cause**: Fault injection at 2% rate  
-**Mitigation**: 
+**Mitigation**:
+
 - Verify circuit breaker configuration in production
 - Tune timeout thresholds
 - Expected in production: <1% error rate
@@ -149,6 +153,7 @@
 **Status**: ⚠️ Above target  
 **Cause**: Simulated operations + outliers  
 **Mitigation**:
+
 - Real I/O latency should be lower
 - Phase 4+5 optimizations should improve
 - Phase 6+7 available if needed
@@ -160,6 +165,7 @@
 **Status**: ⚠️ Detected in CPU profiling  
 **Cause**: Excessive tokio::spawn()  
 **Mitigation**:
+
 - Phase 5 addresses this (batch spawning)
 - Expected improvement: 20-30% reduction
 
@@ -248,6 +254,7 @@ GET /metrics
 ### Real-time Metrics to Track
 
 **Every 1 minute**:
+
 - Latency (p50, p95, p99)
 - Error rate
 - Memory usage
@@ -255,12 +262,14 @@ GET /metrics
 - Request throughput
 
 **Every 5 minutes**:
+
 - Circuit breaker trip count
 - Cache hit rate
 - Database query latency
 - External API response time
 
 **Every 30 minutes**:
+
 - Memory leak detection (trend)
 - GC pause times
 - Disk I/O
@@ -268,13 +277,13 @@ GET /metrics
 
 ### Alert Thresholds
 
-| Metric | Warning | Critical | Action |
-|--------|---------|----------|--------|
-| **Error Rate** | >1% | >5% | Rollback if >5% |
-| **p99 Latency** | >200ms | >500ms | Investigate at >200ms |
-| **Memory** | >400MB | >600MB | Rollback if >600MB |
-| **CPU** | >75% | >90% | Scale out if >75% |
-| **Throughput** | <8k req/s | <5k req/s | Rollback if <5k |
+| Metric          | Warning   | Critical  | Action                |
+| --------------- | --------- | --------- | --------------------- |
+| **Error Rate**  | >1%       | >5%       | Rollback if >5%       |
+| **p99 Latency** | >200ms    | >500ms    | Investigate at >200ms |
+| **Memory**      | >400MB    | >600MB    | Rollback if >600MB    |
+| **CPU**         | >75%      | >90%      | Scale out if >75%     |
+| **Throughput**  | <8k req/s | <5k req/s | Rollback if <5k       |
 
 ---
 
@@ -341,14 +350,17 @@ GET /metrics
 ### If Deployment Fails
 
 **Level 1** (Alert): Error rate > 2%
+
 - Action: Monitor for 5 minutes
 - Decision: Continue or rollback
 
 **Level 2** (Warning): Error rate > 5%
+
 - Action: Immediate rollback
 - Investigation: After stability restored
 
 **Level 3** (Critical): Error rate > 10% or memory > 600MB
+
 - Action: Immediate emergency rollback
 - Escalation: Notify on-call team
 
@@ -356,17 +368,17 @@ GET /metrics
 
 ## 📊 DEPLOYMENT TIMELINE
 
-| Time | Event | Duration |
-|------|-------|----------|
-| T+0 | Canary deploy (1-2 instances) | 15 min |
-| T+15 | Health check + metrics review | 5 min |
-| T+20 | Ramp to 25% (5-10 instances) | 30 min |
-| T+50 | Monitor + decision point | 10 min |
-| T+60 | Ramp to 50% (all odd instances) | 60 min |
-| T+120 | Monitor + performance check | 10 min |
-| T+130 | Full deployment (100%) | 5 min |
-| T+135 | Final health check | 5 min |
-| **Total** | **From start to 100%** | **~2-3 hours** |
+| Time      | Event                           | Duration       |
+| --------- | ------------------------------- | -------------- |
+| T+0       | Canary deploy (1-2 instances)   | 15 min         |
+| T+15      | Health check + metrics review   | 5 min          |
+| T+20      | Ramp to 25% (5-10 instances)    | 30 min         |
+| T+50      | Monitor + decision point        | 10 min         |
+| T+60      | Ramp to 50% (all odd instances) | 60 min         |
+| T+120     | Monitor + performance check     | 10 min         |
+| T+130     | Full deployment (100%)          | 5 min          |
+| T+135     | Final health check              | 5 min          |
+| **Total** | **From start to 100%**          | **~2-3 hours** |
 
 ---
 

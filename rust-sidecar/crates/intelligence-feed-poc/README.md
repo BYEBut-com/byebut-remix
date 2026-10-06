@@ -42,10 +42,12 @@ cp .env.example .env
 ```
 
 Variables requeridas:
+
 - `DATABASE_URL`: Postgres connection string
 - `SUPABASE_SERVICE_ROLE_KEY`: Service role key para RLS
 
 Variables opcionales:
+
 - `REDIS_URL`: Cache (sistema opera sin Redis)
 - `GITHUB_TOKEN`: Para auto-crear issues
 - `GITHUB_REPO`: Repositorio destino (e.g., "byebut/ByeBut-Remix")
@@ -108,15 +110,15 @@ intelligence-feed-poc/
 
 ## CLI Subcomandos
 
-| Comando | Descripción |
-|---------|-------------|
-| `escanear-feeds` | Fetch y parsea 5 fuentes configuradas |
-| `listar-insights` | Lista insights con puntajes |
-| `reporte <id>` | Muestra análisis detallado |
-| `validar-cruzado <id>` | Ejecuta validación cross-source |
-| `auto-decidir <id>` | Pipeline completo + decisión |
-| `re-validar-todos` | Detecta insights obsoletos |
-| `metricas-precision` | Calcula métricas del POC |
+| Comando                    | Descripción                                               |
+| -------------------------- | --------------------------------------------------------- |
+| `escanear-feeds`           | Fetch y parsea 5 fuentes configuradas                     |
+| `listar-insights`          | Lista insights con puntajes                               |
+| `reporte <id>`             | Muestra análisis detallado                                |
+| `validar-cruzado <id>`     | Ejecuta validación cross-source                           |
+| `auto-decidir <id>`        | Pipeline completo + decisión                              |
+| `re-validar-todos`         | Detecta insights obsoletos                                |
+| `metricas-precision`       | Calcula métricas del POC                                  |
 | `registrar-resultado <id>` | Guarda el resultado real y mide el error de la predicción |
 
 ## Cómo aprende de verdad
@@ -135,20 +137,21 @@ Este es un **cuaderno de resultados** con una regla para puntuarlos, no un organ
 
 ## Umbrales Configurables
 
-| Variable | Default | Descripción |
-|----------|---------|-------------|
-| `AUTO_EXEC_ROI_MINIMO` | 200.0 | ROI mínimo (%) |
-| `AUTO_EXEC_EXITO_MINIMO` | 0.70 | Probabilidad éxito |
-| `AUTO_EXEC_MONTECARLO_MIN` | 0.50 | Success rate MC |
-| `AUTO_EXEC_PUNTAJE_MIN` | 60.0 | Puntaje matriz |
-| `AUTO_EXEC_COSTO_MAX` | 5000.0 | Costo máximo USD |
-| `AUTO_EXEC_ETICO_MIN` | 6.0 | Puntaje ético (veto) |
-| `AUTO_EXEC_CONSENSO_MIN` | 70.0 | Consenso fuentes (%) |
-| `AUTO_EXEC_DECAY_MIN` | 0.50 | Factor decay temporal |
+| Variable                   | Default | Descripción           |
+| -------------------------- | ------- | --------------------- |
+| `AUTO_EXEC_ROI_MINIMO`     | 200.0   | ROI mínimo (%)        |
+| `AUTO_EXEC_EXITO_MINIMO`   | 0.70    | Probabilidad éxito    |
+| `AUTO_EXEC_MONTECARLO_MIN` | 0.50    | Success rate MC       |
+| `AUTO_EXEC_PUNTAJE_MIN`    | 60.0    | Puntaje matriz        |
+| `AUTO_EXEC_COSTO_MAX`      | 5000.0  | Costo máximo USD      |
+| `AUTO_EXEC_ETICO_MIN`      | 6.0     | Puntaje ético (veto)  |
+| `AUTO_EXEC_CONSENSO_MIN`   | 70.0    | Consenso fuentes (%)  |
+| `AUTO_EXEC_DECAY_MIN`      | 0.50    | Factor decay temporal |
 
 ## Estado Actual (8 sept 2026)
 
 **Verificado**:
+
 - ✅ `cargo check -p intelligence-feed-poc` compila desde `rust-sidecar/`
 - ✅ Módulo `aprendizaje/mod.rs` con clasificación (Éxito/Parcial/Fallo/SinDatos)
 - ✅ CLI `registrar-resultado` cableado con guardia de integridad (falla sin decisión previa)
@@ -156,11 +159,13 @@ Este es un **cuaderno de resultados** con una regla para puntuarlos, no un organ
 - ✅ Tests unitarios en `aprendizaje/mod.rs` y `metricas_precision.rs`
 
 **No verificado en este sandbox**:
+
 - ❌ Ejecución de `registrar-resultado` contra Postgres vivo (sin credenciales/DB del turno)
 - ❌ Tests de integración con DB real
 - ❌ Que Bayes/analogías/Monte Carlo consuman la lección nueva (fase 2)
 
 **Contrato de honestidad**:
+
 - Este es un **POC de evaluación**, no "IA autónoma"
 - Compilar + tests unitarios ≠ aprendizaje en producción
 - Sin fila en `intelligence.decisiones_historicas` generada por comando contra DB real, el circuito vertical no está cerrado
@@ -168,6 +173,7 @@ Este es un **cuaderno de resultados** con una regla para puntuarlos, no un organ
 ## Status Implementación
 
 **Tarea 1 completada**:
+
 - ✅ Estructura de proyecto Cargo workspace
 - ✅ Módulos definidos (9 módulos principales)
 - ✅ Schema SQL con 5 tablas + índices + RLS
@@ -178,6 +184,7 @@ Este es un **cuaderno de resultados** con una regla para puntuarlos, no un organ
 - ✅ `.env.example` completo
 
 **Próximos pasos** (fase 2 - aprendizaje real):
+
 - [ ] Registrar un resultado real contra Postgres de dev
 - [ ] Verificar fila en `decisiones_historicas` con SELECT
 - [ ] Demostrar que RMSE cambia con ≥N resultados reales

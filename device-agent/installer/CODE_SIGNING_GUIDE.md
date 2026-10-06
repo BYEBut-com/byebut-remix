@@ -3,6 +3,7 @@
 ## Problema
 
 Windows SmartScreen bloquea el instalador de ByeBut porque no tiene firma digital. Esto genera el error:
+
 ```
 El archivo o directorio está dañado o es ilegible.
 ```
@@ -49,6 +50,7 @@ Export-PfxCertificate -Cert $cert -FilePath "C:\ruta\certificado.pfx" -Password 
 ### Opción 3: Sin Firma (No Recomendado)
 
 Si no tienes certificado, los usuarios deben:
+
 1. Descargar el instalador
 2. Hacer clic derecho en el archivo
 3. Seleccionar "Propiedades"
@@ -80,6 +82,7 @@ build_installer.bat
 ```
 
 El script:
+
 1. Construirá el instalador MSI
 2. Lo firmará automáticamente si el certificado está disponible
 3. Mostrará el estado de la firma
@@ -102,6 +105,7 @@ Get-AuthenticodeSignature "C:\ruta\ByeButAgent.msi" | Format-List
 ```
 
 Salida esperada:
+
 ```
 Status          : Valid
 SignerCertificate : [System.Security.Cryptography.X509Certificates.X509Certificate2]

@@ -12,7 +12,7 @@ export async function graphqlHandler(req: Request, res: Response) {
   try {
     console.log('[GraphQL] Request received:', req.method, req.url);
     console.log('[GraphQL] Body:', req.body);
-    
+
     const { query, variables, operationName } = req.body;
 
     if (!query) {
@@ -45,19 +45,19 @@ async function executeGraphQL(
 ) {
   try {
     console.log('[GraphQL] Executing query:', query);
-    
+
     // Parse the query to extract operation type and field names
     const operationType = query.includes('mutation') ? 'mutation' : 'query';
-    
+
     // Extract the main field from the query
     const fieldMatch = query.match(/\{?\s*(\w+)/);
     if (!fieldMatch) {
       throw new Error('Could not parse GraphQL query');
     }
-    
+
     const fieldName = fieldMatch[1];
     console.log('[GraphQL] Field name:', fieldName, 'Operation:', operationType);
-    
+
     // Find the resolver
     let resolver: any;
     if (operationType === 'query') {
@@ -65,15 +65,15 @@ async function executeGraphQL(
     } else if (operationType === 'mutation') {
       resolver = resolvers.Mutation?.[fieldName as keyof typeof resolvers.Mutation];
     }
-    
+
     if (!resolver || typeof resolver !== 'function') {
       throw new Error(`No resolver found for ${operationType}.${fieldName}`);
     }
-    
+
     // Extract user from auth header if present
     const token = req.headers.authorization?.replace('Bearer ', '');
     let user = null;
-    
+
     if (token) {
       try {
         const { supabaseAdmin } = await import('../services/supabaseClient.js');
@@ -83,13 +83,13 @@ async function executeGraphQL(
         console.warn('[GraphQL] Failed to authenticate user:', error);
       }
     }
-    
+
     // Execute the resolver
     if (!fieldName) {
       throw new Error('GraphQL field name is required');
     }
     const result = await resolver(null, variables || {}, { user, req });
-    
+
     return {
       data: {
         [fieldName]: result,
@@ -99,9 +99,11 @@ async function executeGraphQL(
     console.error('[GraphQL] Execution error:', error);
     return {
       data: null,
-      errors: [{
-        message: error instanceof Error ? error.message : 'Unknown error',
-      }],
+      errors: [
+        {
+          message: error instanceof Error ? error.message : 'Unknown error',
+        },
+      ],
     };
   }
 }

@@ -10,19 +10,24 @@ export declare function medirComplejidadCiclomática(contenido: string, lenguaje
 /**
  * Analizar un archivo y retornar métricas
  */
-export declare function analizarArchivo(rutaArchivo: string, lenguaje: Lenguaje): Promise<{
-    sloc: number;
-    complejidadCiclomática: number;
-    esAltaComplejidad: boolean;
+export declare function analizarArchivo(
+  rutaArchivo: string,
+  lenguaje: Lenguaje
+): Promise<{
+  sloc: number;
+  complejidadCiclomática: number;
+  esAltaComplejidad: boolean;
 }>;
 /**
  * Calcular estadísticas de complejidad para un conjunto de archivos
  */
-export declare function calcularEstadísticasDeComplejidad(archivoConComplejidad: Array<{
+export declare function calcularEstadísticasDeComplejidad(
+  archivoConComplejidad: Array<{
     sloc: number;
     complejidad: number;
-}>): {
-    complejidadPromedio: number;
-    complejidadMáxima: number;
-    archivosConAltaComplejidad: number;
+  }>
+): {
+  complejidadPromedio: number;
+  complejidadMáxima: number;
+  archivosConAltaComplejidad: number;
 };

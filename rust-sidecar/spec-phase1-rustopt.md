@@ -9,67 +9,82 @@
 ### 1. Disjoint Capture - 5 módulos
 
 #### 1.1 modules/prediction_engine.rs
+
 ANTES:
-\\\ust
+\\\
+ust
 let predictor = || {
-    self.process(x)  // Captura self completo
+self.process(x) // Captura self completo
 };
 \\\
 
 DESPUÉS:
-\\\ust
+\\\
+ust
 let predictor = || {
-    let config = &self.config;  // Captura config solamente
-    config.process(x)
+let config = &self.config; // Captura config solamente
+config.process(x)
 };
 \\\
 
 #### 1.2 autonomous/subagents.rs
+
 Aplicar patrón anterior en 5-7 closures
 
 #### 1.3 modules/market_research_engine.rs
+
 Aplicar patrón anterior en 4-6 closures
 
 #### 1.4 autonomous/bybotbot.rs
+
 Aplicar patrón anterior en 3-5 closures
 
 #### 1.5 modules/orchestrator.rs
+
 Aplicar patrón anterior en 2-3 closures
 
 ### 2. IntoIterator para Box<[T]> - 3 módulos
 
 #### 2.1 modules/co2_tracker.rs
+
 ANTES:
-\\\ust
+\\\
+ust
 fn process_batch(items: Box<[ScreenTimeEvent]>) {
-    for item in items.iter() {
-        process(item);
-    }
+for item in items.iter() {
+process(item);
+}
 }
 \\\
 
 DESPUÉS:
-\\\ust
+\\\
+ust
 fn process_batch(items: Box<[ScreenTimeEvent]>) {
-    for item in items {  // ✅ Rust 2021 IntoIterator
-        process(&item);
-    }
+for item in items { // ✅ Rust 2021 IntoIterator
+process(&item);
+}
 }
 \\\
 
 #### 2.2 modules/wellness_engine.rs
+
 Aplicar IntoIterator en analytics arrays
 
 #### 2.3 api/v1/apps_5.rs
+
 Aplicar IntoIterator en generated_apps iteration
 
 ### 3. Compilación Optimizada
 
 #### .cargo/config.toml
-\\\	oml
+
+\\\ oml
 [build]
-rustflags = ["-C", "link-arg=-fuse-ld=lld"]  # Linux
+rustflags = ["-C", "link-arg=-fuse-ld=lld"] # Linux
+
 # macOS: omitir (usa ld64)
+
 # Windows: omitir (lld ya integrado)
 
 [profile.release]

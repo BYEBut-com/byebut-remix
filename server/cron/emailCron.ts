@@ -212,12 +212,16 @@ export async function runEmailCron(): Promise<void> {
  */
 export function startEmailCron() {
   // Schedule to run daily at midnight UTC
-  cron.schedule('0 0 * * *', async () => {
-    logger.info('[EmailCron] Starting scheduled email campaign');
-    await runEmailCron();
-  }, {
-    timezone: 'UTC',
-  });
+  cron.schedule(
+    '0 0 * * *',
+    async () => {
+      logger.info('[EmailCron] Starting scheduled email campaign');
+      await runEmailCron();
+    },
+    {
+      timezone: 'UTC',
+    }
+  );
 
   logger.info('[EmailCron] Email cron job scheduled to run daily at midnight UTC');
 }

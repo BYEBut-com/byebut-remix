@@ -11,16 +11,19 @@ El SDK/Widget White-Label de ByeBut permite a terceros (ISPs, telcos, escuelas, 
 ### 1.1 Revenue Share (Compartir Ingresos)
 
 **Cómo funciona:**
+
 - El partner integra ByeBut bajo su marca
 - ByeBut cobra una comisión del 20-40% sobre los ingresos generados
 - El partner retiene el 60-80% de los ingresos
 
 **Con quién sirve:**
+
 - **ISPs/Telcos**: Ya tienen base de clientes facturada, pueden upsell
 - **Escuelas**: Pueden cobrar a padres por control parental
 - **Empresas**: Pueden ofrecer como benefit a empleados
 
 **Ejemplo práctico:**
+
 ```
 ISP con 100,000 clientes
 - Upsell ByeBut a 5% de clientes = 5,000 usuarios
@@ -32,11 +35,13 @@ ISP con 100,000 clientes
 ```
 
 **Ventajas:**
+
 - Bajo riesgo para el partner (paga solo si vende)
 - Incentivos alineados
 - Escalable sin costo fijo
 
 **Desventajas:**
+
 - Dependencia de la capacidad de venta del partner
 - Menor control sobre pricing
 
@@ -45,16 +50,19 @@ ISP con 100,000 clientes
 ### 1.2 SaaS Fee (Tarifa Mensual por Seat)
 
 **Cómo funciona:**
+
 - El partner paga una tarifa fija por "seat" (usuario activo)
 - ByeBut cobra $2-5 por usuario/mes
 - El partner puede cobrar lo que quiera (markup)
 
 **Con quién sirve:**
+
 - **ISPs grandes**: Volumen alto, margen bajo
 - **Escuelas**: Presupuesto fijo por estudiante
 - **Empresas**: Budget per employee
 
 **Ejemplo práctico:**
+
 ```
 Escuela con 500 estudiantes
 - ByeBut: $3/estudiante/mes = $1,500/mes
@@ -65,11 +73,13 @@ Escuela con 500 estudiantes
 ```
 
 **Ventajas:**
+
 - Predecible para ByeBut
 - Partner controla pricing
 - Escalable con volumen
 
 **Desventajas:**
+
 - Partner asume riesgo de venta
 - Puede ser caro para pequeños volúmenes
 
@@ -78,16 +88,19 @@ Escuela con 500 estudiantes
 ### 1.3 Enterprise License (Licencia Corporativa)
 
 **Cómo funciona:**
+
 - Tarifa anual fija por organización
 - Incluye seats ilimitados o tiered
 - Soporte premium incluido
 
 **Con quién sirve:**
+
 - **Grandes corporaciones**: 1,000+ empleados
 - **Cadenas de escuelas**: Múltiples campus
 - **Gobiernos**: Programas de bienestar digital
 
 **Ejemplo práctico:**
+
 ```
 Corporación con 5,000 empleados
 - Tier Enterprise: $50,000/año
@@ -97,11 +110,13 @@ Corporación con 5,000 empleados
 ```
 
 **Ventajas:**
+
 - Ingresos grandes y predecibles
 - Relación a largo plazo
 - Upsell opportunities
 
 **Desventajas:**
+
 - Ciclo de venta largo
 - Requiere sales team dedicado
 
@@ -110,16 +125,19 @@ Corporación con 5,000 empleados
 ### 1.4 Freemium + Premium
 
 **Cómo funciona:**
+
 - Versión gratis limitada (2 devices, features básicas)
 - Premium con features avanzados (unlimited devices, analytics, custom branding)
 - Partner decide qué features incluir en cada tier
 
 **Con quién sirve:**
+
 - **Startups**: Adopción rápida sin barrera
 - **ISPs**: Trial para convertir a premium
 - **Escuelas**: Versión básica para todos, premium para familias que quieren más
 
 **Ejemplo práctico:**
+
 ```
 Conversión típica freemium: 5-10%
 - 10,000 usuarios gratis
@@ -129,11 +147,13 @@ Conversión típica freemium: 5-10%
 ```
 
 **Ventajas:**
+
 - Adopción masiva
 - Red viral
 - Datos de uso para mejorar producto
 
 **Desventajas:**
+
 - Costo de infraestructura para usuarios gratis
 - Conversión puede ser baja
 
@@ -142,16 +162,19 @@ Conversión típica freemium: 5-10%
 ### 1.5 Transactional (Pay-per-Use)
 
 **Cómo funciona:**
+
 - Cobro por transacción específica
 - Ej: $0.10 por reporte de CO₂, $0.05 por schedule creado
 - Ideal para usuarios esporádicos
 
 **Con quién sirve:**
+
 - **Pequeñas empresas**: Uso ocasional
 - **Desarrolladores**: Testing antes de commit
 - **Casos de uso único**: Ej: solo quieren un reporte
 
 **Ejemplo práctico:**
+
 ```
 Desarrollador testing
 - 100 reportes de CO₂ @ $0.10 = $10
@@ -161,11 +184,13 @@ Desarrollador testing
 ```
 
 **Ventajas:**
+
 - Baja barrera de entrada
 - Justo para usuarios esporádicos
 - Escalable con uso
 
 **Desventajas:**
+
 - Ingresos variables
 - Difícil de predecir
 
@@ -176,12 +201,14 @@ Desarrollador testing
 ### 2.1 ISPs y Proveedores de Internet
 
 **Por qué les sirve:**
+
 - Ya tienen relación de facturación con los clientes
 - Pueden bundle ByeBut con internet
 - Diferenciación competitiva
 - Upsell fácil
 
 **Ejemplo de integración:**
+
 ```
 ISP Uruguay (ej: Antel)
 - Portal de clientes: "Protege a tu familia con ByeBut"
@@ -193,6 +220,7 @@ ISP Uruguay (ej: Antel)
 ```
 
 **Monetización sugerida:**
+
 - Revenue share 30/70
 - Setup fee: $5,000 (integración técnica)
 - Soporte premium: $1,000/mes
@@ -202,11 +230,13 @@ ISP Uruguay (ej: Antel)
 ### 2.2 Escuelas e Instituciones Educativas
 
 **Por qué les sirve:**
+
 - Responsabilidad de bienestar digital de estudiantes
 - Pueden cobrar a padres como servicio adicional
 - Cumplimiento de regulaciones de protección infantil
 
 **Ejemplo de integración:**
+
 ```
 Colegio privado con 800 estudiantes
 - Ofrece ByeBut como servicio opcional a padres
@@ -219,6 +249,7 @@ Colegio privado con 800 estudiantes
 ```
 
 **Monetización sugerida:**
+
 - Revenue share 40/60 (escuela lleva más peso en ventas)
 - Setup fee: $2,000
 - Training para profesores: $500
@@ -228,12 +259,14 @@ Colegio privado con 800 estudiantes
 ### 2.3 Empresas (Employee Wellness)
 
 **Por qué les sirve:**
+
 - Bienestar digital de empleados
 - Reducción de burnout
 - Productividad
 - ESG y responsabilidad social
 
 **Ejemplo de integración:**
+
 ```
 Empresa tech con 2,000 empleados
 - ByeBut como benefit de bienestar
@@ -244,6 +277,7 @@ Empresa tech con 2,000 empleados
 ```
 
 **Monetización sugerida:**
+
 - Enterprise license: $50-100k/año (dependiendo tamaño)
 - Incluye analytics de bienestar corporativo
 - Reports ESG incluidos
@@ -253,11 +287,13 @@ Empresa tech con 2,000 empleados
 ### 2.4 Telcos Móviles
 
 **Por qué les sirve:**
+
 - Control parental en dispositivos móviles
 - Bundle con planes de datos
 - Reducción de churn
 
 **Ejemplo de integración:**
+
 ```
 Telco móvil (ej: Claro, Movistar)
 - Plan familiar: $40/mes + ByeBut $5/mes
@@ -268,6 +304,7 @@ Telco móvil (ej: Claro, Movistar)
 ```
 
 **Monetización sugerida:**
+
 - Revenue share 25/75 (telco tiene volumen masivo)
 - Integración con app del operador
 - Co-marketing
@@ -277,11 +314,13 @@ Telco móvil (ej: Claro, Movistar)
 ### 2.5 Gobiernos y Programas Públicos
 
 **Por qué les sirve:**
+
 - Programas de bienestar digital juvenil
 - Reducción de adicción a pantallas
 - Salud pública
 
 **Ejemplo de integración:**
+
 ```
 Gobierno (programa nacional)
 - Licencia para 100,000 estudiantes
@@ -291,6 +330,7 @@ Gobierno (programa nacional)
 ```
 
 **Monetización sugerida:**
+
 - License fee anual por volumen
 - Custom features para regulaciones locales
 - Soporte dedicado
@@ -302,18 +342,21 @@ Gobierno (programa nacional)
 ### 3.1 Tiered Pricing por Partner
 
 **Tier Starter:**
+
 - Hasta 1,000 usuarios
 - Revenue share: 40% ByeBut / 60% partner
 - Setup fee: $2,000
 - Soporte: Email
 
 **Tier Growth:**
+
 - 1,000 - 10,000 usuarios
 - Revenue share: 30% ByeBut / 70% partner
 - Setup fee: $5,000
 - Soporte: Email + Slack
 
 **Tier Enterprise:**
+
 - 10,000+ usuarios
 - Revenue share: 20% ByeBut / 80% partner
 - Setup fee: $10,000
@@ -325,16 +368,19 @@ Gobierno (programa nacional)
 ### 3.2 Sales Cycle
 
 **ISPs/Telcos:**
+
 - 3-6 meses
 - Requiere: Demo técnica, integración con billing, legal
 - Stakeholders: CTO, Product, Legal, Sales
 
 **Escuelas:**
+
 - 1-3 meses
 - Requiere: Demo para padres, aprobación directiva
 - Stakeholders: Director, IT, Padres
 
 **Empresas:**
+
 - 2-4 meses
 - Requiere: ROI analysis, compliance check
 - Stakeholders: HR, IT, C-level
@@ -344,17 +390,20 @@ Gobierno (programa nacional)
 ### 3.3 Onboarding
 
 **Fase 1: Setup (1-2 semanas)**
+
 - Crear organización en partner portal
 - Generar API keys
 - Configurar branding (logo, colores, dominio)
 
 **Fase 2: Integración técnicas (2-4 semanas)**
+
 - Instalar SDK
 - Integrar widget
 - Configurar webhooks
 - Testing
 
 **Fase 3: Launch (1 semana)**
+
 - Soft launch con grupo piloto
 - Revisión de analytics
 - Ajustes
@@ -367,6 +416,7 @@ Gobierno (programa nacional)
 ### 4.1 Para ByeBut
 
 **Métricas clave:**
+
 - **MRR (Monthly Recurring Revenue)**: Ingresos recurrentes mensuales
 - **ARPU (Average Revenue Per User)**: Ingreso promedio por usuario
 - **Churn Rate**: Tasa de cancelación de partners
@@ -374,6 +424,7 @@ Gobierno (programa nacional)
 - **CAC (Customer Acquisition Cost)**: Costo de adquisición de un partner
 
 **Targets:**
+
 - MRR: $50,000 en 12 meses
 - ARPU: $3-5/usuario/mes
 - Churn: <5% mensual
@@ -384,6 +435,7 @@ Gobierno (programa nacional)
 ### 4.2 Para Partners
 
 **Métricas clave:**
+
 - **Adopción**: % de usuarios que activan ByeBut
 - **Engagement**: Uso activo (DAU/MAU)
 - **Upsell Rate**: Conversión de free a premium
@@ -391,6 +443,7 @@ Gobierno (programa nacional)
 - **NPS**: Satisfacción del cliente
 
 **Targets:**
+
 - Adopción: >10% de base de clientes
 - Engagement: >30% DAU/MAU
 - Upsell: >5% free → premium
@@ -413,24 +466,28 @@ Gobierno (programa nacional)
 ### 5.2 Features Premium (Upsell)
 
 **Analytics Avanzados:**
+
 - Detailed usage reports
 - App category breakdown
 - Time-of-day analysis
 - Comparative analytics
 
 **Enterprise Features:**
+
 - SSO integration (SAML, OAuth)
 - Advanced permissions (RBAC)
 - Audit logs
 - Compliance reports (GDPR, COPPA)
 
 **Custom Integrations:**
+
 - Custom webhooks
 - API rate limiting custom
 - Dedicated infrastructure
 - Custom SLA
 
 **AI Features:**
+
 - Predictive analytics
 - Anomaly detection
 - Smart recommendations
@@ -443,16 +500,19 @@ Gobierno (programa nacional)
 ### Caso 1: ISP Regional
 
 **Situación:**
+
 - ISP con 50,000 clientes en Uruguay
 - Buscando diferenciarse de competencia
 - Churn rate del 5% mensual
 
 **Solución:**
+
 - Bundle ByeBut con internet
 - Marketing: "Protege a tu familia"
 - Upsell en portal de clientes
 
 **Resultados esperados:**
+
 - 10% adopción = 5,000 usuarios
 - Reducción de churn al 3% (valor agregado)
 - Ingresos adicionales: $25,000/mes
@@ -463,16 +523,19 @@ Gobierno (programa nacional)
 ### Caso 2: Cadena de Escuelas
 
 **Situación:**
+
 - 20 escuelas privadas
 - 15,000 estudiantes totales
 - Preocupados por bienestar digital
 
 **Solución:**
+
 - Licencia enterprise: $100,000/año
 - Integración con portal de padres
 - Training para profesores
 
 **Resultados esperados:**
+
 - 50% adopción = 7,500 estudiantes
 - Mejora en satisfacción de padres
 - Diferenciación competitiva
@@ -483,16 +546,19 @@ Gobierno (programa nacional)
 ### Caso 3: Empresa Tech
 
 **Situación:**
+
 - 500 empleados
 - Burnout alto
 - Buscando bienestar digital
 
 **Solución:**
+
 - ByeBut como benefit
 - $5/employee/mes
 - Analytics de bienestar corporativo
 
 **Resultados esperados:**
+
 - 80% adopción = 400 empleados
 - Reducción de burnout (medible)
 - Ingresos: $2,000/mes = $24,000/año
@@ -505,16 +571,19 @@ Gobierno (programa nacional)
 ### 7.1 Competidores
 
 **Qustodio:**
+
 - Similar features
 - No tiene white-label
 - Precio: $5-10/mes
 
 **Bark:**
+
 - Focus en monitoreo de contenido
 - No tiene CO₂ tracking
 - Precio: $5-15/mes
 
 **Screen Time:**
+
 - Apple/Google native
 - Limitado a ecosistema
 - Gratis pero básico
@@ -522,6 +591,7 @@ Gobierno (programa nacional)
 ### 7.2 Diferenciadores ByeBut
 
 **Únicos:**
+
 - CO₂ tracking (sostenibilidad)
 - White-label SDK completo
 - API pública para integración
@@ -530,6 +600,7 @@ Gobierno (programa nacional)
 - ESG reporting para empresas
 
 **Ventaja competitiva:**
+
 - Modelo B2B (otros son B2C)
 - Canal de distribución vía partners
 - Revenue share alineado
@@ -593,18 +664,21 @@ Gobierno (programa nacional)
 ## 10. Próximos Pasos
 
 ### Inmediatos (1-3 meses)
+
 1. Beta con 3 partners piloto
 2. Refinar SDK basado en feedback
 3. Crear sales deck y materials
 4. Implementar analytics de partners
 
 ### Corto plazo (3-6 meses)
+
 1. Lanzamiento oficial
 2. Sales team dedicado
 3. Marketing B2B
 4. Features premium (analytics avanzados)
 
 ### Mediano plazo (6-12 meses)
+
 1. Expansión a LatAm
 2. Enterprise features
 3. AI features

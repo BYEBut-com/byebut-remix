@@ -1,6 +1,6 @@
 /**
  * E2E Test Fixtures for Enforcement Tests
- * 
+ *
  * Provides setup helpers for child device enforcement tests:
  * - Authentication setup
  * - Child device registration
@@ -28,9 +28,13 @@ export class EnforcementFixtures {
   /**
    * Setup authentication for tests
    */
-  static async setupAuth(request: APIRequestContext, email: string, password: string): Promise<AuthTokens> {
+  static async setupAuth(
+    request: APIRequestContext,
+    email: string,
+    password: string
+  ): Promise<AuthTokens> {
     const response = await request.post(`${API_BASE_URL}/api/auth/login`, {
-      data: { email, password }
+      data: { email, password },
     });
 
     if (!response.ok()) {
@@ -40,7 +44,7 @@ export class EnforcementFixtures {
     const data = await response.json();
     return {
       accessToken: data.session.access_token,
-      refreshToken: data.session.refresh_token
+      refreshToken: data.session.refresh_token,
     };
   }
 
@@ -55,8 +59,8 @@ export class EnforcementFixtures {
     const response = await request.post(`${API_BASE_URL}/api/child-devices/register`, {
       data: {
         device_name: deviceName,
-        platform: platform
-      }
+        platform: platform,
+      },
     });
 
     if (!response.ok()) {
@@ -76,9 +80,9 @@ export class EnforcementFixtures {
   ): Promise<{ success: boolean; device_id: string }> {
     const response = await request.post(`${API_BASE_URL}/api/child-devices/link`, {
       headers: {
-        'Authorization': `Bearer ${accessToken}`
+        Authorization: `Bearer ${accessToken}`,
       },
-      data: { registration_code: registrationCode }
+      data: { registration_code: registrationCode },
     });
 
     if (!response.ok()) {
@@ -102,13 +106,13 @@ export class EnforcementFixtures {
   }> {
     // Setup authentication
     const auth = await this.setupAuth(request, email, password);
-    
+
     // Register child device
     const device = await this.registerChildDevice(request, deviceName);
-    
+
     // Link device to parent account
     await this.linkChildDevice(request, auth.accessToken, device.registration_code);
-    
+
     return { auth, device };
   }
 
@@ -122,8 +126,8 @@ export class EnforcementFixtures {
   ): Promise<void> {
     await request.delete(`${API_BASE_URL}/api/child-devices/${deviceId}`, {
       headers: {
-        'Authorization': `Bearer ${accessToken}`
-      }
+        Authorization: `Bearer ${accessToken}`,
+      },
     });
   }
 
@@ -137,9 +141,9 @@ export class EnforcementFixtures {
   ): Promise<void> {
     try {
       const response = await request.post(`${API_BASE_URL}/api/auth/register`, {
-        data: { email, password }
+        data: { email, password },
       });
-      
+
       if (response.ok()) {
         console.log('Test user created successfully');
       } else if (response.status() === 409) {

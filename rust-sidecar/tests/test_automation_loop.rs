@@ -4,7 +4,7 @@
 
 use byebut_sidecar::autonomous::subagents::{
     AutomationDocumentationAgent, CodeQualityAgent, SecurityAgent, CICDPredictionAgent,
-    SubagentOrchestrator, Task,
+    Subagent, Task,
 };
 use byebut_sidecar::modules::console_alert_system::ConsoleAlertSystem;
 use byebut_sidecar::modules::automation_config::AutomationConfig;
@@ -21,36 +21,29 @@ async fn test_zero_touch_loop() {
     println!("✅ Console Alert System inicializado");
     println!("✅ Automation Config cargado");
     
-    // Crear orquestador con 4 concurrent workers
-    let orchestrator = Arc::new(SubagentOrchestrator::new(4));
-    
-    // Registrar agentes de automatización
+    // Crear agentes de automatización (no registrados en orquestador para ejecución directa)
     let doc_agent = AutomationDocumentationAgent::new(
         ".".to_string(),
         "docs".to_string(),
     ).with_console_alert_system(console_alert_system.clone());
-    orchestrator.register_subagent(Box::new(doc_agent)).await;
-    println!("✅ DocumentationAgent registrado");
+    println!("✅ DocumentationAgent creado");
     
     let quality_agent = CodeQualityAgent::new(
         automation_config.quality_min_score,
         automation_config.quality_block_commit,
     ).with_console_alert_system(console_alert_system.clone());
-    orchestrator.register_subagent(Box::new(quality_agent)).await;
-    println!("✅ CodeQualityAgent registrado");
+    println!("✅ CodeQualityAgent creado");
     
     let security_agent = SecurityAgent::new(
         automation_config.security_block_on_critical,
         automation_config.security_block_on_high,
     ).with_console_alert_system(console_alert_system.clone());
-    orchestrator.register_subagent(Box::new(security_agent)).await;
-    println!("✅ SecurityAgent registrado");
+    println!("✅ SecurityAgent creado");
     
     let cicd_agent = CICDPredictionAgent::new(
         automation_config.cicd_failure_threshold,
     ).with_console_alert_system(console_alert_system.clone());
-    orchestrator.register_subagent(Box::new(cicd_agent)).await;
-    println!("✅ CICDPredictionAgent registrado");
+    println!("✅ CICDPredictionAgent creado");
     
     // Ejecutar agentes directamente para demostrar el loop
     println!("\n🔍 Ejecutando agentes de automatización directamente en ByeBut...");
@@ -61,7 +54,7 @@ async fn test_zero_touch_loop() {
         1,
     );
     let doc_result = doc_agent.execute(&task1).await;
-    println!("📚 DocumentationAgent: {:?}", doc_result.status);
+    println!("📚 DocumentationAgent: success={}", doc_result.success);
     
     let task2 = Task::new(
         "Quality Validation",
@@ -69,7 +62,7 @@ async fn test_zero_touch_loop() {
         2,
     );
     let quality_result = quality_agent.execute(&task2).await;
-    println!("✅ CodeQualityAgent: {:?}", quality_result.status);
+    println!("✅ CodeQualityAgent: success={}", quality_result.success);
     
     let task3 = Task::new(
         "Security Scan",
@@ -77,7 +70,7 @@ async fn test_zero_touch_loop() {
         3,
     );
     let security_result = security_agent.execute(&task3).await;
-    println!("🔒 SecurityAgent: {:?}", security_result.status);
+    println!("🔒 SecurityAgent: success={}", security_result.success);
     
     let task4 = Task::new(
         "CI/CD Prediction",
@@ -85,7 +78,7 @@ async fn test_zero_touch_loop() {
         4,
     );
     let cicd_result = cicd_agent.execute(&task4).await;
-    println!("� CICDPredictionAgent: {:?}", cicd_result.status);
+    println!("🚀 CICDPredictionAgent: success={}", cicd_result.success);
     
     // Mostrar estadísticas de alertas
     let stats = console_alert_system.get_statistics();

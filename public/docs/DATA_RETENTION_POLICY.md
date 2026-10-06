@@ -1,4 +1,5 @@
 # POLÍTICA DE RETENCIÓN DE DATOS – ByeBut
+
 **Versión:** 1.0  
 **Fecha:** 2026-07-24  
 **Fase:** 1 – Estabilidad  
@@ -16,18 +17,18 @@ Esta política aplica únicamente a los datos que sí se almacenan en Supabase.
 
 ## 2. Tablas y períodos de retención
 
-| Tabla | Tipo de dato | Retención | Justificación |
-|-------|-------------|-----------|---------------|
-| `audit_log` | Eventos de seguridad y autenticación | **7 años** | Obligación legal de audit trail. GDPR considera los logs de seguridad necesarios para cumplimiento. Uruguay Ley 18.331 Art.18. |
-| `activity_logs` | Metadata de actividad (solo logs de conexión) | **90 días** | Datos operativos. No contienen contenido de menores. Eliminación automática. |
-| `relay_sessions` | Metadata de sesiones de relay (no contenido) | **30 días** activas; **7 días** cerradas | Solo metadatos de conexión. Los payloads son E2E y nunca se almacenan. |
-| `users` | Cuentas de padres/tutores | Hasta cierre de cuenta + **30 días** de gracia | GDPR Art.17 (derecho al olvido). |
-| `devices` | Dispositivos registrados | Hasta eliminación del dispositivo + **30 días** | Necesario para historial de auditoría de acceso. |
-| `subscriptions` | Datos de facturación y plan | **7 años** | Obligación fiscal y de facturación. |
-| `curfew_configs` | Configuración de horarios | Hasta eliminación + **30 días** | Datos de configuración, no sensibles. |
-| `family_challenges` | Pactos familiares gamificados | **1 año** desde completado o cancelado | Datos de bienestar digital. |
-| `family_state` | Estado de gamificación | Hasta cierre de cuenta + **30 días** | Datos de configuración. |
-| `xp_transactions` | Ledger de XP y monedas | **1 año** | Audit trail gamificación. Inmutable (no DELETE). |
+| Tabla               | Tipo de dato                                  | Retención                                       | Justificación                                                                                                                  |
+| ------------------- | --------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `audit_log`         | Eventos de seguridad y autenticación          | **7 años**                                      | Obligación legal de audit trail. GDPR considera los logs de seguridad necesarios para cumplimiento. Uruguay Ley 18.331 Art.18. |
+| `activity_logs`     | Metadata de actividad (solo logs de conexión) | **90 días**                                     | Datos operativos. No contienen contenido de menores. Eliminación automática.                                                   |
+| `relay_sessions`    | Metadata de sesiones de relay (no contenido)  | **30 días** activas; **7 días** cerradas        | Solo metadatos de conexión. Los payloads son E2E y nunca se almacenan.                                                         |
+| `users`             | Cuentas de padres/tutores                     | Hasta cierre de cuenta + **30 días** de gracia  | GDPR Art.17 (derecho al olvido).                                                                                               |
+| `devices`           | Dispositivos registrados                      | Hasta eliminación del dispositivo + **30 días** | Necesario para historial de auditoría de acceso.                                                                               |
+| `subscriptions`     | Datos de facturación y plan                   | **7 años**                                      | Obligación fiscal y de facturación.                                                                                            |
+| `curfew_configs`    | Configuración de horarios                     | Hasta eliminación + **30 días**                 | Datos de configuración, no sensibles.                                                                                          |
+| `family_challenges` | Pactos familiares gamificados                 | **1 año** desde completado o cancelado          | Datos de bienestar digital.                                                                                                    |
+| `family_state`      | Estado de gamificación                        | Hasta cierre de cuenta + **30 días**            | Datos de configuración.                                                                                                        |
+| `xp_transactions`   | Ledger de XP y monedas                        | **1 año**                                       | Audit trail gamificación. Inmutable (no DELETE).                                                                               |
 
 ---
 
@@ -87,12 +88,12 @@ Cuando un usuario solicita eliminación de cuenta:
 
 **Responsable:** ByeBut  
 **DPO de contacto:** privacidad@byebut.app  
-**Registro ante AGESIC (Uruguay):** *Pendiente de registro formal*
+**Registro ante AGESIC (Uruguay):** _Pendiente de registro formal_
 
 ---
 
 ## 7. Historial de cambios
 
-| Versión | Fecha | Cambio |
-|---------|-------|--------|
-| 1.0 | 2026-07-24 | Creación inicial – Fase 1 Estabilidad |
+| Versión | Fecha      | Cambio                                |
+| ------- | ---------- | ------------------------------------- |
+| 1.0     | 2026-07-24 | Creación inicial – Fase 1 Estabilidad |

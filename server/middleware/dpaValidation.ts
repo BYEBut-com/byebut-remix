@@ -183,10 +183,7 @@ export async function updateDPAStatus(
       if (options.documentUrl) updates.dpa_document_url = options.documentUrl;
     }
 
-    const { error } = await supabase
-      .from('dpa_providers')
-      .update(updates)
-      .eq('name', providerName);
+    const { error } = await supabase.from('dpa_providers').update(updates).eq('name', providerName);
 
     if (error) {
       console.error(`[DPA] ❌ Failed to update DPA status for ${providerName}:`, error);

@@ -30,6 +30,7 @@ import { createClient } from 'redis';
 import RedisStore from 'rate-limit-redis';
 import { Request } from 'express';
 import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
+import { registerRedisCloser } from '../services/redisLifecycle.js';
 
 // Constants
 const REDIS_ENV_VAR = 'REDIS_URL';
@@ -93,22 +94,36 @@ if (redisUrl) {
 
     // Connect to Redis in the background (non-blocking)
     redisClient.connect().catch((err: any) => {
-      console.warn('[RateLimit] Redis background connection failed, falling back to in-memory store:', err.message);
+      console.warn(
+        '[RateLimit] Redis background connection failed, falling back to in-memory store:',
+        err.message
+      );
     });
 
     // Create a shared base RedisStore for compatibility, but each limiter must
     // receive its own instance to avoid express-rate-limit reuse validation.
     store = createRedisStore('shared');
 
-    console.log('[RateLimit] ✅ RedisStore initialized successfully (distributed rate limiting enabled)');
+    console.log(
+      '[RateLimit] ✅ RedisStore initialized successfully (distributed rate limiting enabled)'
+    );
   } catch (err) {
-    console.error('[RateLimit] Failed to initialize Redis:', err instanceof Error ? err.message : err);
-    console.warn('[RateLimit] Falling back to in-memory store. This is NOT suitable for production clusters.');
+    console.error(
+      '[RateLimit] Failed to initialize Redis:',
+      err instanceof Error ? err.message : err
+    );
+    console.warn(
+      '[RateLimit] Falling back to in-memory store. This is NOT suitable for production clusters.'
+    );
     redisClient = null;
     store = undefined;
   }
 } else {
-  emitServiceWarning('RateLimit', 'REDIS_URL not configured. Using in-memory store for rate limiting.', { required: false });
+  emitServiceWarning(
+    'RateLimit',
+    'REDIS_URL not configured. Using in-memory store for rate limiting.',
+    { required: false }
+  );
 }
 
 /**
@@ -150,8 +165,8 @@ export const authRateLimiter = rateLimit({
 /**
  * General Rate Limiter for API endpoints (/api/*)
  * 100 requests per minute per IP.
- * 
- * Rate limiting is ALWAYS enabled in production. Set DISABLE_RATE_LIMITING=true to 
+ *
+ * Rate limiting is ALWAYS enabled in production. Set DISABLE_RATE_LIMITING=true to
  * disable only in development (not recommended for any non-local environment).
  */
 export const generalRateLimiter = rateLimit({
@@ -222,15 +237,17 @@ export const webhookRateLimiter = rateLimit({
  * API Key Rate Limiter for Public API endpoints
  * 1000 requests per hour per API key.
  * Graceful degradation: if Redis is unavailable, logs warning and allows requests.
- * 
+ *
  * @param redisClient Optional Redis client for distributed rate limiting
  * @returns Express middleware function
  */
 export function createApiKeyRateLimiter(redisClient?: any) {
-  const apiKeyStore = redisClient ? new RedisStore({
-    sendCommand: (...args: string[]) => redisClient.sendCommand(args),
-    prefix: 'rl:api:',
-  }) : undefined;
+  const apiKeyStore = redisClient
+    ? new RedisStore({
+        sendCommand: (...args: string[]) => redisClient.sendCommand(args),
+        prefix: 'rl:api:',
+      })
+    : undefined;
 
   return rateLimit({
     windowMs: 3600 * 1000, // 1 hour
@@ -282,6 +299,8 @@ export async function closeRedisConnection(): Promise<void> {
   }
 }
 
+registerRedisCloser('rate-limiter', closeRedisConnection);
+
 // ─── Advanced Rate Limiters ─────────────────────────────────────────────────────
 
 /**
@@ -327,7 +346,9 @@ export const organizationRateLimiter = rateLimit({
   store: createRedisStore('organization') || undefined,
   keyGenerator: (req) => {
     // Use organization ID from JWT token if available, otherwise fall back to user ID or IP
-    return (req as any).user?.organization_id || (req as any).user?.id || ipKeyGenerator(req as any);
+    return (
+      (req as any).user?.organization_id || (req as any).user?.id || ipKeyGenerator(req as any)
+    );
   },
   message: {
     error: 'TOO_MANY_REQUESTS',

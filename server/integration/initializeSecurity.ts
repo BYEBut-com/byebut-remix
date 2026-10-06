@@ -1,6 +1,6 @@
 /**
  * Security Components Initialization Script
- * 
+ *
  * Este script inicializa todos los componentes de seguridad
  * al arrancar el servidor.
  */
@@ -31,9 +31,9 @@ export async function initializeSecurityComponents(): Promise<InitializationStat
       .select('version')
       .order('applied_at', { ascending: false })
       .limit(5);
-    
+
     if (error) throw error;
-    
+
     results.push({
       component: 'Database Migrations',
       status: 'success',
@@ -52,7 +52,7 @@ export async function initializeSecurityComponents(): Promise<InitializationStat
   // 2. Redis Cache (LRU fallback available)
   try {
     const health = await getCacheHealthStatus();
-    
+
     if (health.status === 'healthy') {
       results.push({
         component: 'Redis Cache',
@@ -75,7 +75,7 @@ export async function initializeSecurityComponents(): Promise<InitializationStat
   // 3. R2 Storage
   try {
     const r2Health = await checkR2Health();
-    
+
     if (r2Health.status === 'healthy') {
       results.push({
         component: 'R2 Storage',
@@ -105,7 +105,7 @@ export async function initializeSecurityComponents(): Promise<InitializationStat
     const { isValidPublicKey } = await import('../utils/ed25519.js');
     const testKey = '0'.repeat(64);
     const valid = isValidPublicKey(testKey);
-    
+
     results.push({
       component: 'Ed25519 Crypto',
       status: 'success',
@@ -123,9 +123,14 @@ export async function initializeSecurityComponents(): Promise<InitializationStat
 
   // 5. Database Tables (GDPR)
   try {
-    const expectedTables = ['verification_codes', 'deletion_requests', 'dpa_providers', 'malware_scan_logs'];
+    const expectedTables = [
+      'verification_codes',
+      'deletion_requests',
+      'dpa_providers',
+      'malware_scan_logs',
+    ];
     const foundTables: string[] = [];
-    
+
     // Check each table existence
     for (const tableName of expectedTables) {
       try {
@@ -140,9 +145,9 @@ export async function initializeSecurityComponents(): Promise<InitializationStat
         // Table doesn't exist or error
       }
     }
-    
-    const missingTables = expectedTables.filter(t => !foundTables.includes(t));
-    
+
+    const missingTables = expectedTables.filter((t) => !foundTables.includes(t));
+
     if (missingTables.length === 0) {
       results.push({
         component: 'GDPR Tables',
@@ -194,9 +199,9 @@ export async function initializeSecurityComponents(): Promise<InitializationStat
   }
 
   // Summary
-  const successCount = results.filter(r => r.status === 'success').length;
-  const warningCount = results.filter(r => r.status === 'warning').length;
-  const errorCount = results.filter(r => r.status === 'error').length;
+  const successCount = results.filter((r) => r.status === 'success').length;
+  const warningCount = results.filter((r) => r.status === 'warning').length;
+  const errorCount = results.filter((r) => r.status === 'error').length;
 
   console.log(`\n📊 Security Initialization Summary:`);
   console.log(`   ✅ Success: ${successCount}`);
@@ -226,10 +231,7 @@ export async function verifyGDPRCompliance(): Promise<{
 
   // Check Art. 8 - Parental Verification
   try {
-    const { error } = await supabaseAdmin
-      .from('verification_codes')
-      .select('id')
-      .limit(1);
+    const { error } = await supabaseAdmin.from('verification_codes').select('id').limit(1);
     if (error) {
       missingRequirements.push('GDPR Art. 8: verification_codes table missing');
     }
@@ -239,10 +241,7 @@ export async function verifyGDPRCompliance(): Promise<{
 
   // Check Art. 17 - Data Deletion
   try {
-    const { error } = await supabaseAdmin
-      .from('deletion_requests')
-      .select('id')
-      .limit(1);
+    const { error } = await supabaseAdmin.from('deletion_requests').select('id').limit(1);
     if (error) {
       missingRequirements.push('GDPR Art. 17: deletion_requests table missing');
     }
@@ -252,10 +251,7 @@ export async function verifyGDPRCompliance(): Promise<{
 
   // Check Art. 28 - DPA Providers
   try {
-    const { error } = await supabaseAdmin
-      .from('dpa_providers')
-      .select('id')
-      .limit(1);
+    const { error } = await supabaseAdmin.from('dpa_providers').select('id').limit(1);
     if (error) {
       missingRequirements.push('GDPR Art. 28: dpa_providers table missing');
     }

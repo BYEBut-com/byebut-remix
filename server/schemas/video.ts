@@ -11,7 +11,10 @@ import { z } from 'zod';
 export const VideoMetadataSchema = z.object({
   duration_seconds: z.number().int().positive().optional(),
   bitrate_kbps: z.number().int().positive().optional(),
-  resolution: z.string().regex(/^\d+x\d+$/).optional(),
+  resolution: z
+    .string()
+    .regex(/^\d+x\d+$/)
+    .optional(),
   file_size_bytes: z.number().int().positive().optional(),
 });
 

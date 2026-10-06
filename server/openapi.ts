@@ -11,11 +11,22 @@
  * To regenerate after changes: npm run generate:docs
  */
 
+import { readFileSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+// Read version dynamically from package.json
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const packageJsonPath = join(__dirname, '../package.json');
+const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf-8'));
+const version = packageJson.version || '0.0.0';
+
 export const openApiSpec = {
   openapi: '3.1.0',
   info: {
     title: 'ByeBut API',
-    version: '1.0.0',
+    version,
     description: `
 ## ByeBut Public API
 
@@ -158,10 +169,16 @@ X-Tenant-ID: org_xxxxxxxxxxxx
           seats: { type: 'integer', minimum: 1, example: 150 },
           amountPerSeat: { type: 'number', example: 4.5 },
           totalAmount: { type: 'number', example: 675 },
-          currency: { type: 'string', enum: ['ARS', 'BRL', 'MXN', 'USD', 'COP', 'CLP', 'PEN', 'UYU'] },
+          currency: {
+            type: 'string',
+            enum: ['ARS', 'BRL', 'MXN', 'USD', 'COP', 'CLP', 'PEN', 'UYU'],
+          },
           billingCycle: { type: 'string', enum: ['monthly', 'annual'], default: 'monthly' },
           clientName: { type: 'string', example: 'Acme Corp' },
-          segment: { type: 'string', enum: ['enterprise', 'hospital', 'government', 'office', 'family'] },
+          segment: {
+            type: 'string',
+            enum: ['enterprise', 'hospital', 'government', 'office', 'family'],
+          },
           taxId: { type: 'string', example: '30-12345678-9' },
         },
       },
@@ -181,7 +198,10 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         type: 'object',
         properties: {
           id: { type: 'string' },
-          registry: { type: 'string', enum: ['verra', 'gold_standard', 'climatetrade', 'puro_earth'] },
+          registry: {
+            type: 'string',
+            enum: ['verra', 'gold_standard', 'climatetrade', 'puro_earth'],
+          },
           projectId: { type: 'string' },
           projectName: { type: 'string' },
           vintage: { type: 'integer', example: 2024 },
@@ -233,7 +253,16 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         tags: ['Health'],
         summary: 'Liveness ping',
         security: [],
-        responses: { '200': { description: 'OK', content: { 'application/json': { schema: { type: 'object', properties: { ok: { type: 'boolean' } } } } } } },
+        responses: {
+          '200': {
+            description: 'OK',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { ok: { type: 'boolean' } } },
+              },
+            },
+          },
+        },
       },
     },
     // ── Auth ────────────────────────────────────────────────────────────
@@ -242,10 +271,23 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         tags: ['Authentication'],
         summary: 'Login with email & password',
         security: [],
-        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/LoginRequest' } } } },
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/LoginRequest' } },
+          },
+        },
         responses: {
-          '200': { description: 'Authentication successful', content: { 'application/json': { schema: { $ref: '#/components/schemas/AuthResponse' } } } },
-          '401': { description: 'Invalid credentials', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+          '200': {
+            description: 'Authentication successful',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AuthResponse' } },
+            },
+          },
+          '401': {
+            description: 'Invalid credentials',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          },
         },
       },
     },
@@ -254,10 +296,18 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         tags: ['Authentication'],
         summary: 'Register a new account',
         security: [],
-        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/LoginRequest' } } } },
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/LoginRequest' } },
+          },
+        },
         responses: {
           '201': { description: 'Account created' },
-          '400': { description: 'Validation error', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+          '400': {
+            description: 'Validation error',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          },
         },
       },
     },
@@ -267,33 +317,77 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         tags: ['Organizations'],
         summary: 'List organizations for authenticated user',
         responses: {
-          '200': { description: 'Organizations list', content: { 'application/json': { schema: { type: 'object', properties: { organizations: { type: 'array', items: { $ref: '#/components/schemas/Organization' } } } } } } },
+          '200': {
+            description: 'Organizations list',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    organizations: {
+                      type: 'array',
+                      items: { $ref: '#/components/schemas/Organization' },
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
       },
       post: {
         tags: ['Organizations'],
         summary: 'Create a new organization',
-        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/CreateOrganizationRequest' } } } },
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/CreateOrganizationRequest' },
+            },
+          },
+        },
         responses: {
-          '201': { description: 'Organization created', content: { 'application/json': { schema: { $ref: '#/components/schemas/Organization' } } } },
-          '400': { description: 'Validation error', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+          '201': {
+            description: 'Organization created',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/Organization' } },
+            },
+          },
+          '400': {
+            description: 'Validation error',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          },
         },
       },
     },
     '/api/organizations/{id}': {
-      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
       get: {
         tags: ['Organizations'],
         summary: 'Get organization by ID',
         responses: {
-          '200': { description: 'Organization details', content: { 'application/json': { schema: { $ref: '#/components/schemas/Organization' } } } },
+          '200': {
+            description: 'Organization details',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/Organization' } },
+            },
+          },
           '404': { description: 'Not found' },
         },
       },
       put: {
         tags: ['Organizations'],
         summary: 'Update organization',
-        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/CreateOrganizationRequest' } } } },
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/CreateOrganizationRequest' },
+            },
+          },
+        },
         responses: { '200': { description: 'Updated' }, '404': { description: 'Not found' } },
       },
       delete: {
@@ -307,7 +401,21 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       get: {
         tags: ['Devices'],
         summary: 'List managed devices',
-        responses: { '200': { description: 'Device list', content: { 'application/json': { schema: { type: 'object', properties: { devices: { type: 'array', items: { $ref: '#/components/schemas/Device' } } } } } } } },
+        responses: {
+          '200': {
+            description: 'Device list',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    devices: { type: 'array', items: { $ref: '#/components/schemas/Device' } },
+                  },
+                },
+              },
+            },
+          },
+        },
       },
     },
     '/api/devices/{id}/pause': {
@@ -315,7 +423,10 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       post: {
         tags: ['Devices'],
         summary: 'Pause device (enforce screen-time lock)',
-        responses: { '200': { description: 'Device paused' }, '404': { description: 'Device not found' } },
+        responses: {
+          '200': { description: 'Device paused' },
+          '404': { description: 'Device not found' },
+        },
       },
     },
     '/api/devices/{id}/resume': {
@@ -339,7 +450,14 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       post: {
         tags: ['Payments — MercadoPago (LATAM)'],
         summary: 'Create a recurring MercadoPago subscription plan',
-        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/SubscriptionPlanRequest' } } } },
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/SubscriptionPlanRequest' },
+            },
+          },
+        },
         responses: {
           '201': { description: 'Subscription plan created with checkout URL' },
           '400': { description: 'Validation error' },
@@ -351,7 +469,8 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         tags: ['Payments — MercadoPago (LATAM)'],
         summary: 'MercadoPago webhook receiver',
         security: [],
-        description: 'MercadoPago signs requests with X-Signature header. Do not call this directly.',
+        description:
+          'MercadoPago signs requests with X-Signature header. Do not call this directly.',
         responses: { '200': { description: 'Webhook acknowledged' } },
       },
     },
@@ -368,7 +487,12 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       post: {
         tags: ['Payments — Stripe (International / USD)'],
         summary: 'Create a Stripe Checkout Session (USD subscription)',
-        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/StripeCheckoutRequest' } } } },
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/StripeCheckoutRequest' } },
+          },
+        },
         responses: {
           '201': { description: 'Checkout session created with redirect URL' },
           '400': { description: 'Validation error' },
@@ -379,7 +503,17 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       post: {
         tags: ['Payments — Stripe (International / USD)'],
         summary: 'Open Stripe Customer Portal (self-serve billing)',
-        requestBody: { required: false, content: { 'application/json': { schema: { type: 'object', properties: { customerEmail: { type: 'string', format: 'email' } } } } } },
+        requestBody: {
+          required: false,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: { customerEmail: { type: 'string', format: 'email' } },
+              },
+            },
+          },
+        },
         responses: { '200': { description: 'Portal session URL returned' } },
       },
     },
@@ -388,7 +522,8 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         tags: ['Payments — Stripe (International / USD)'],
         summary: 'Stripe webhook receiver',
         security: [],
-        description: 'Stripe signs requests with Stripe-Signature header. Do not call this directly.',
+        description:
+          'Stripe signs requests with Stripe-Signature header. Do not call this directly.',
         responses: { '200': { description: 'Webhook acknowledged' } },
       },
     },
@@ -398,13 +533,36 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         tags: ['Carbon Credits'],
         summary: 'Search available carbon credits (Verra, Gold Standard, ClimateTrade)',
         parameters: [
-          { name: 'registries', in: 'query', schema: { type: 'string', example: 'verra,gold_standard' } },
-          { name: 'projectType', in: 'query', schema: { type: 'string', example: 'renewable_energy' } },
+          {
+            name: 'registries',
+            in: 'query',
+            schema: { type: 'string', example: 'verra,gold_standard' },
+          },
+          {
+            name: 'projectType',
+            in: 'query',
+            schema: { type: 'string', example: 'renewable_energy' },
+          },
           { name: 'vintage', in: 'query', schema: { type: 'integer', example: 2024 } },
           { name: 'maxPrice', in: 'query', schema: { type: 'number', example: 20 } },
         ],
         responses: {
-          '200': { description: 'Credits list', content: { 'application/json': { schema: { type: 'object', properties: { credits: { type: 'array', items: { $ref: '#/components/schemas/CarbonCredit' } } } } } } },
+          '200': {
+            description: 'Credits list',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    credits: {
+                      type: 'array',
+                      items: { $ref: '#/components/schemas/CarbonCredit' },
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
       },
     },
@@ -427,7 +585,10 @@ X-Tenant-ID: org_xxxxxxxxxxxx
             },
           },
         },
-        responses: { '201': { description: 'Purchase completed' }, '400': { description: 'Validation error' } },
+        responses: {
+          '201': { description: 'Purchase completed' },
+          '400': { description: 'Validation error' },
+        },
       },
     },
     '/api/carbon/savings/calculate': {
@@ -448,14 +609,31 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       get: {
         tags: ['White Label'],
         summary: 'Get white-label brand config for the current tenant',
-        parameters: [{ name: 'X-Tenant-ID', in: 'header', required: true, schema: { type: 'string' } }],
-        responses: { '200': { description: 'Brand config', content: { 'application/json': { schema: { $ref: '#/components/schemas/WhiteLabelConfig' } } } } },
+        parameters: [
+          { name: 'X-Tenant-ID', in: 'header', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': {
+            description: 'Brand config',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/WhiteLabelConfig' } },
+            },
+          },
+        },
       },
       put: {
         tags: ['White Label'],
         summary: 'Update white-label brand config (admin only)',
-        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/WhiteLabelConfig' } } } },
-        responses: { '200': { description: 'Config updated' }, '403': { description: 'Forbidden' } },
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/WhiteLabelConfig' } },
+          },
+        },
+        responses: {
+          '200': { description: 'Config updated' },
+          '403': { description: 'Forbidden' },
+        },
       },
     },
     // ── Analytics ──────────────────────────────────────────────────────────
@@ -496,9 +674,18 @@ X-Tenant-ID: org_xxxxxxxxxxxx
     { name: 'Authentication', description: 'Login, registration, and token management' },
     { name: 'Organizations', description: 'Multi-tenant organization management' },
     { name: 'Devices', description: 'Managed device enrollment and control' },
-    { name: 'Payments — MercadoPago (LATAM)', description: 'Subscriptions in ARS/BRL/MXN/UYU via MercadoPago' },
-    { name: 'Payments — Stripe (International / USD)', description: 'Subscriptions in USD via Stripe — for US, EU, and international clients' },
-    { name: 'Carbon Credits', description: 'Real carbon credit marketplace — Verra, Gold Standard, ClimateTrade' },
+    {
+      name: 'Payments — MercadoPago (LATAM)',
+      description: 'Subscriptions in ARS/BRL/MXN/UYU via MercadoPago',
+    },
+    {
+      name: 'Payments — Stripe (International / USD)',
+      description: 'Subscriptions in USD via Stripe — for US, EU, and international clients',
+    },
+    {
+      name: 'Carbon Credits',
+      description: 'Real carbon credit marketplace — Verra, Gold Standard, ClimateTrade',
+    },
     { name: 'White Label', description: 'Brand configuration and theming for ISP/telco resellers' },
     { name: 'Analytics', description: 'Freemium conversion funnel tracking via PostHog' },
   ],

@@ -13,11 +13,13 @@ Según `docs/PRODUCT_VISION.md` y `AGENTS.md` (2026-10-04):
 **Propósito**: Plataforma integral de bienestar digital y control de uso
 
 **Segmentos** (en orden de prioridad):
+
 1. **Empresas** — Principal motor de monetización
 2. **Familias** — B2C secundario (GTM actual para demo 31/08)
 3. **Escuelas** — B2B terciario
 
 **Carbon/ESG**:
+
 - NO es producto principal
 - Módulo add-on opcional de medición de impacto ambiental
 - Roadmap: post-31/08 (Q4 2026)
@@ -30,13 +32,13 @@ Según `docs/PRODUCT_VISION.md` y `AGENTS.md` (2026-10-04):
 
 ## Resumen Ejecutivo
 
-| Categoría | Cantidad | Severidad |
-|-----------|----------|-----------|
-| **CRITICAL** | 5 | Headline, SEO, landing principal, README raíz |
-| **HIGH** | 4 | Meta tags, PWA, documentos operativos |
-| **MEDIUM** | 7 | Categorización de features, scope de ESG, contexto |
-| **LOW** | 4 | Segmentación de recursos, rutas subsecundarias |
-| **TOTAL** | **50** | **Acciones necesarias** |
+| Categoría    | Cantidad | Severidad                                          |
+| ------------ | -------- | -------------------------------------------------- |
+| **CRITICAL** | 5        | Headline, SEO, landing principal, README raíz      |
+| **HIGH**     | 4        | Meta tags, PWA, documentos operativos              |
+| **MEDIUM**   | 7        | Categorización de features, scope de ESG, contexto |
+| **LOW**      | 4        | Segmentación de recursos, rutas subsecundarias     |
+| **TOTAL**    | **50**   | **Acciones necesarias**                            |
 
 ---
 
@@ -47,12 +49,15 @@ Según `docs/PRODUCT_VISION.md` y `AGENTS.md` (2026-10-04):
 **Ubicación**: Línea 1-5
 
 **Problema**:
+
 ```markdown
 # ByeBut — Control Parental con Impacto ESG
+
 **Plataforma de control parental que convierte tiempo de pantalla en impacto ambiental medible.**
 ```
 
 **Qué falta**:
+
 - Solo menciona "control parental" (segmento familias)
 - No menciona empresas, escuelas, o productividad
 - Posiciona ESG como propósito central ("que convierte...en impacto")
@@ -61,8 +66,10 @@ Según `docs/PRODUCT_VISION.md` y `AGENTS.md` (2026-10-04):
 **Impacto**: Usuarios y inversores que leen README creen que ByeBut es primariamente una solución de parental control con carbon tracking, no una plataforma multi-segmento de bienestar digital.
 
 **Recomendación**:
+
 ```markdown
 # ByeBut — Plataforma de Bienestar Digital y Control de Uso
+
 **Control inteligente para familias, empresas y escuelas. Mide impacto ambiental como módulo opcional.**
 ```
 
@@ -73,12 +80,14 @@ Según `docs/PRODUCT_VISION.md` y `AGENTS.md` (2026-10-04):
 **Ubicación**: Línea 22-24
 
 **Problema**:
+
 ```typescript
 title: 'ByeBut - Bienestar Digital Inteligente con Huella de Carbono Medible',
 description: 'Control parental inteligente que reduce tiempo de pantalla, mejora bienestar familiar y mide impacto ambiental en tiempo real. Prueba gratis 7 días.',
 ```
 
 **Qué falta**:
+
 - Title enfatiza "Huella de Carbono" a nivel headline (raramente mencionado para SMBs/enterprise)
 - Description dice "control parental" y "bienestar familiar" (targeting familias)
 - Keywords sí incluyen "productividad empresarial, escuelas digitales" pero title/description no
@@ -87,6 +96,7 @@ description: 'Control parental inteligente que reduce tiempo de pantalla, mejora
 **Impacto**: Google y otros search engines presentan ByeBut basado en este title/description. Usuarios enterprise que buscan "productividad digital" no ven ByeBut. SEO es incorrecto para segmento principal (empresas).
 
 **Recomendación**:
+
 ```typescript
 title: 'ByeBut - Control de Uso y Bienestar Digital',
 description: 'Reduce tiempo de pantalla y mejora bienestar en familias, empresas y escuelas. Mide impacto ambiental. Prueba gratis 7 días.',
@@ -99,6 +109,7 @@ description: 'Reduce tiempo de pantalla y mejora bienestar en familias, empresas
 **Ubicación**: Línea 1-45
 
 **Problema**:
+
 ```typescript
 export default function LandingPage() {
   return (
@@ -118,17 +129,20 @@ export default function LandingPage() {
 ```
 
 **Qué falta**:
+
 - Todos los componentes tienen `segment="families"` hardcodeado
 - ESG Calculator aparece como sección #3 del flujo narrativo principal
 - No hay branch o selector que permita usuarios elegir segmento en landing principal
 - Usuario enterprise que llega a `/` ve un quiz para familias, no una propuesta enterprise
 
-**Impacto**: 
+**Impacto**:
+
 - Usuarios enterprise ven landing optimizada para familias
 - ESG se posiciona como feature MVP (sección 3), no como diferenciador opcional
 - No hay clear path para enterprise → landing empresas
 
 **Recomendación**:
+
 1. Hacer landing principal segment-agnostic (sin hardcodear `segment="families"`)
 2. Después de HeroPremium, insertar segmento-selector o bifurcación en SmartQuiz
 3. Mover ESG a sección "Diferenciador" (después de beneficios core) o esconderlo detrás de toggle
@@ -141,21 +155,25 @@ export default function LandingPage() {
 **Ubicación**: Línea 73-76
 
 **Problema**:
+
 ```typescript
 description: 'Transforma tus hábitos digitales - Control parental inteligente para familias.',
 ```
 
 **Qué falta**:
+
 - Schema.org Organization schema describe ByeBut ÚNICAMENTE como "control parental para familias"
 - No menciona empresas, escuelas, o bienestar digital en general
 - Google Rich Results y voice assistants usan este schema para summarizar empresa
 
-**Impacto**: 
+**Impacto**:
+
 - Google Knowledge Graph muestra ByeBut como "parental control app for families"
 - Usuarios que buscan "empresa bienestar digital" no ven ByeBut
 - Voice assistants responden "ByeBut es control parental"
 
 **Recomendación**:
+
 ```typescript
 description: 'Plataforma de bienestar digital y control de uso para familias, empresas y escuelas. Opcional: medición de impacto ambiental.',
 ```
@@ -167,6 +185,7 @@ description: 'Plataforma de bienestar digital y control de uso para familias, em
 **Ubicación**: Línea 15-66
 
 **Problema**:
+
 ```typescript
 "ByeBut nació de una necesidad real: ayudar a las familias argentinas a crear relaciones más saludables con la tecnología."
 
@@ -176,6 +195,7 @@ description: 'Plataforma de bienestar digital y control de uso para familias, em
 ```
 
 **Qué falta**:
+
 - Historia de fundación: SOLO familias argentinas
 - Misión: "Empoderar A LAS FAMILIAS" (no organizaciones, equipos, escuelas)
 - Valores: "El control parental efectivo debe estar al alcance de todas las familias"
@@ -183,22 +203,27 @@ description: 'Plataforma de bienestar digital y control de uso para familias, em
 - No hay acknowledgement de que empresas son segmento principal
 
 **Impacto**:
+
 - Inversores/partners que leen About ven ByeBut como startup familiar, no plataforma multi-segmento
 - Corporate buyers ven el sitio como no-diseñado para ellos
 - Brand narrative es inconsistente con realidad de producto
 
 **Recomendación**:
+
 ```markdown
 ## Nuestra Historia
-Fundado en 2026 en Buenos Aires, ByeBut comenzó como solución familiar 
+
+Fundado en 2026 en Buenos Aires, ByeBut comenzó como solución familiar
 y evolucionó a plataforma integral. Hoy servimos a familias, empresas y escuelas.
 
 ## Nuestra Misión
-Empoderar a familias, organizaciones y escuelas a crear relaciones digitales 
-saludables mediante herramientas de control de uso que respeten la privacidad 
+
+Empoderar a familias, organizaciones y escuelas a crear relaciones digitales
+saludables mediante herramientas de control de uso que respeten la privacidad
 y promuevan bienestar en todos los contextos.
 
 ## Nuestro Enfoque: Híbrido y Flexible
+
 - **Para Empresas (Principal)**: Cloud-first con control en nube para BYOD y endpoints
 - **Para Familias**: Cloud-first con control local opcional
 - **Para Escuelas**: On-prem o cloud según requisitos de datos
@@ -212,7 +237,8 @@ y promuevan bienestar en todos los contextos.
 
 **Archivo**: `byebut-pwa/app/layout.tsx` (línea 6-7)
 
-**Problema**: 
+**Problema**:
+
 ```typescript
 title: 'ByeBut - Parent Dashboard',
 description: 'Control parental para familias',
@@ -229,8 +255,9 @@ Este es PWA que potencialmente es usado por múltiples segmentos (admin, analyti
 **Ubicación**: AGENTS.md línea 89
 
 **Problema**:
+
 ```
-Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python) 
+Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python)
 que construye un sistema de control parental y bienestar digital.
 ```
 
@@ -255,8 +282,10 @@ Esto sugiere que ESG/Sostenibilidad es categoría en pié de igualdad con Bienes
 ### 9. scope de ESG confuso (MEDIUM)
 
 README dice:
+
 ```markdown
 ### ❌ Fuera de scope (post-31/08)
+
 - CarbonNFT + yield farming
 - Verra API integration
 ```
@@ -302,9 +331,11 @@ Estos archivos reflejan correctamente la verdad de referencia:
 ### Interno vs Externo
 
 **Documentos internos** (PRODUCT_VISION.md, product-truth.md, AGENTS.md):
+
 - ✅ Correctos, multi-segmento, honesto sobre scope
 
 **Documentación externa** (README, meta tags, landing pages, about):
+
 - ❌ Enfatizan familias + ESG
 - ❌ No mencionar empresas como segmento principal
 - ❌ Confusión sobre scope de ESG
@@ -316,11 +347,13 @@ Estos archivos reflejan correctamente la verdad de referencia:
 ### Código vs Copy
 
 **Código**:
+
 - ✅ Segmentación implementada correctamente (register.tsx, context-theme.tsx)
 - ✅ ContextThemeProvider permite contextualización por segmento
 - ✅ Rutas `/companies`, `/schools` existen
 
 **Copy**:
+
 - ❌ Landing principal hardcoded para `segment="families"`
 - ❌ Meta tags y headlines no reflejan multi-segmento
 - ❌ About page historicamente enfocada en familias
@@ -388,11 +421,12 @@ Permitir usuarios self-select: Familia → Empresa → Escuela.
 
 ## Conclusión
 
-ByeBut es correctamente definida **internamente** como plataforma multi-segmento (empresas→familias→escuelas) con ESG como módulo add-on. 
+ByeBut es correctamente definida **internamente** como plataforma multi-segmento (empresas→familias→escuelas) con ESG como módulo add-on.
 
 Pero documentación **pública, meta tags, y landing pages** presentan ByeBut primariamente como **"control parental para familias" con énfasis en carbon/ESG**.
 
 Esto crea:
+
 - **Brand confusion**: Inversores/partners ven startup familiar, no plataforma enterprise
 - **SEO mismatch**: Empresas que buscan "productividad digital" no encuentran ByeBut
 - **Scope confusion**: Usuarios no saben si ESG es MVP o roadmap

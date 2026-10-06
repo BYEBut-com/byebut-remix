@@ -3,6 +3,7 @@
 ## Overview
 
 The ByeBut Device Agent uses Windows Data Protection API (DPAPI) to encrypt the `agent_state.json` file, which contains sensitive device credentials:
+
 - Device ID
 - Device Token (authentication credential)
 - Registration Code
@@ -12,6 +13,7 @@ The ByeBut Device Agent uses Windows Data Protection API (DPAPI) to encrypt the 
 ## Why DPAPI?
 
 **Security Benefits:**
+
 - **Machine-Bound**: Encryption keys are tied to the specific Windows machine
 - **User-Bound**: Can optionally tie encryption to the specific Windows user account
 - **Transparent**: No key management needed - uses Windows credential store
@@ -19,6 +21,7 @@ The ByeBut Device Agent uses Windows Data Protection API (DPAPI) to encrypt the 
 - **Standard**: Built-in to Windows, no external dependencies
 
 **Threat Model:**
+
 - ✅ Protects against file system theft (e.g., stolen hard drive)
 - ✅ Protects against attackers without machine access
 - ✅ Protects against extraction via file copy
@@ -84,7 +87,7 @@ CryptUnprotectData(
 └──────────────────────────────────┘
          │
          └─> Decrypt with DPAPI
-         
+
 ┌──────────────────────────────────┐
 │ Plaintext with Integrity Hash    │
 │ ┌────────────────────────────┐   │
@@ -123,6 +126,7 @@ encrypted_state.save(state)
 ### Non-Windows Platforms (Fallback)
 
 On macOS, Linux, or when DPAPI is unavailable:
+
 - Falls back to **unencrypted JSON** storage
 - Logs a warning: `DPAPI encryption not available`
 - Ensures agent_state.json has restrictive permissions (0o600)
@@ -134,12 +138,14 @@ On macOS, Linux, or when DPAPI is unavailable:
 ### Scope Options
 
 **CURRENT_USER** (Recommended)
+
 - Encryption tied to current Windows user
 - Only that user can decrypt
 - Best for multi-user systems
 - Default in ByeBut
 
 **LOCAL_MACHINE**
+
 - Encryption tied to machine only
 - Any user on machine can decrypt
 - Simpler but less secure
@@ -153,6 +159,7 @@ encryption = DPAPIEncryption(scope='LOCAL_MACHINE')
 ### File Permissions
 
 After encryption, the file has standard permissions:
+
 - **Windows**: Inherited from parent directory
 - **Unix**: 0o600 (read/write only for owner)
 
@@ -168,12 +175,14 @@ After encryption, the file has standard permissions:
 ### "DPAPI not available"
 
 **Symptoms:**
+
 ```
-[DPAPI] DPAPI encryption not available on linux. 
+[DPAPI] DPAPI encryption not available on linux.
 Agent state file will NOT be encrypted.
 ```
 
 **Solution:**
+
 - Agent is running on non-Windows platform
 - Encrypt locally on Windows before deployment
 - Or use alternative encryption solution
@@ -181,32 +190,38 @@ Agent state file will NOT be encrypted.
 ### "Decryption failed: Integrity check failed"
 
 **Symptoms:**
+
 ```
 [DPAPI] Integrity check failed - data may be corrupted
 ```
 
 **Causes:**
+
 - State file was corrupted
 - File was manually edited after encryption
 - Encryption key changed (shouldn't happen with DPAPI)
 
 **Solution:**
+
 - Restore from backup: `EncryptedStateFile.restore_backup()`
 - Or delete agent_state.json and re-register device
 
 ### "CryptProtectData failed"
 
 **Symptoms:**
+
 ```
 [DPAPI] CryptProtectData call failed: ...
 ```
 
 **Causes:**
+
 - DPAPI service not running (should auto-start on Windows)
 - Permission issues
 - Corrupted Windows registry
 
 **Solution:**
+
 - Restart Windows
 - Run agent with elevated privileges
 - Check Windows Event Viewer for DPAPI errors
@@ -221,6 +236,7 @@ python dpapi_encryption.py
 ```
 
 Expected output:
+
 ```
 [TEST] Testing DPAPI encryption...
 [TEST] Original data: {"device_id": "test-device-123", ...}

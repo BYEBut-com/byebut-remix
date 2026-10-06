@@ -56,14 +56,14 @@ export interface DeviceJWTVerifyOptions {
 
 /**
  * Generate device JWT token
- * 
+ *
  * @param payload - Device JWT payload
  * @param expiresIn - Token expiry in seconds (default: 30 days)
- * 
+ *
  * @returns Signed JWT token
- * 
+ *
  * @throws Error if JWT generation fails
- * 
+ *
  * @example
  * const token = generateDeviceJWT({
  *   device_id: 'dev-123',
@@ -95,20 +95,17 @@ export function generateDeviceJWT(
 
 /**
  * Verify device JWT token
- * 
+ *
  * @param token - JWT token to verify
  * @param options - Optional verification options
- * 
+ *
  * @returns Decoded JWT payload if valid
  * @throws Error if token is invalid or expired
- * 
+ *
  * @example
  * const payload = verifyDeviceJWT(token, { device_id: 'dev-123' });
  */
-export function verifyDeviceJWT(
-  token: string,
-  options?: DeviceJWTVerifyOptions
-): DeviceJWTPayload {
+export function verifyDeviceJWT(token: string, options?: DeviceJWTVerifyOptions): DeviceJWTPayload {
   try {
     const payload = jwt.verify(token, JWT_SECRET!, {
       algorithms: [JWT_ALGORITHM],
@@ -116,8 +113,13 @@ export function verifyDeviceJWT(
       audience: DEVICE_JWT_AUDIENCE,
     }) as DeviceJWTPayload;
 
-    if (!payload.device_id || !payload.user_id || !payload.device_uuid ||
-        typeof payload.iat !== 'number' || typeof payload.exp !== 'number') {
+    if (
+      !payload.device_id ||
+      !payload.user_id ||
+      !payload.device_uuid ||
+      typeof payload.iat !== 'number' ||
+      typeof payload.exp !== 'number'
+    ) {
       throw new Error('Device JWT payload is missing required claims');
     }
 
@@ -148,11 +150,11 @@ export function verifyDeviceJWT(
 
 /**
  * Decode JWT without verification (for debugging only)
- * 
+ *
  * WARNING: Do not use this for actual authorization!
- * 
+ *
  * @param token - JWT token to decode
- * 
+ *
  * @returns Decoded payload or null if invalid
  */
 export function decodeDeviceJWT(token: string): DeviceJWTPayload | null {
@@ -171,11 +173,11 @@ export function decodeDeviceJWT(token: string): DeviceJWTPayload | null {
 
 /**
  * Express middleware to verify device JWT from Authorization header
- * 
+ *
  * Expected header format: "Bearer <token>"
- * 
+ *
  * Adds payload to req.deviceAuth
- * 
+ *
  * @example
  * app.post('/devices/heartbeat', verifyDeviceJWTMiddleware(), (req, res) => {
  *   const { device_id } = req.deviceAuth;
@@ -216,15 +218,15 @@ export function verifyDeviceJWTMiddleware(options?: DeviceJWTVerifyOptions) {
 
 /**
  * Refresh device JWT token
- * 
+ *
  * Issues a new token for an existing device
- * 
+ *
  * @param oldToken - Current device JWT token
  * @param newExpiresIn - New expiry time in seconds
- * 
+ *
  * @returns New JWT token
  * @throws Error if old token is invalid
- * 
+ *
  * @example
  * const newToken = refreshDeviceJWT(oldToken);
  */
@@ -260,18 +262,15 @@ export function refreshDeviceJWT(
 
 /**
  * Check if device JWT is expiring soon
- * 
+ *
  * Useful for client-side refresh logic
- * 
+ *
  * @param token - Device JWT token
  * @param thresholdSeconds - Seconds before expiry (default: 3600 = 1 hour)
- * 
+ *
  * @returns true if token expires within threshold
  */
-export function isDeviceJWTExpiringSoon(
-  token: string,
-  thresholdSeconds: number = 3600
-): boolean {
+export function isDeviceJWTExpiringSoon(token: string, thresholdSeconds: number = 3600): boolean {
   const payload = decodeDeviceJWT(token);
   if (!payload) return true; // Invalid token is "expiring"
 
@@ -283,9 +282,9 @@ export function isDeviceJWTExpiringSoon(
 
 /**
  * Get remaining lifetime of device JWT
- * 
+ *
  * @param token - Device JWT token
- * 
+ *
  * @returns Seconds remaining, or 0 if expired/invalid
  */
 export function getDeviceJWTRemainingTime(token: string): number {

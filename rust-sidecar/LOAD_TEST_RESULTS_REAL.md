@@ -11,30 +11,30 @@
 
 ### Test Configuration
 
-| Parameter | Value |
-|-----------|-------|
-| **Concurrency** | 100 workers |
-| **Duration** | 30 seconds |
-| **Target RPS** | 10,000 |
+| Parameter           | Value         |
+| ------------------- | ------------- |
+| **Concurrency**     | 100 workers   |
+| **Duration**        | 30 seconds    |
+| **Target RPS**      | 10,000        |
 | **Request Pattern** | Constant rate |
 
 ### Results
 
-| Metric | Value | Status |
-|--------|-------|--------|
-| **Total Requests** | 65,578 | ✅ Completed |
-| **Successful** | 60,393 (94.1%) | ✅ Good |
-| **Failed** | 5,185 (7.9%) | ⚠️ Circuit breaker active |
-| **CB Trips** | 5,185 | Expected (fault injection) |
+| Metric             | Value          | Status                     |
+| ------------------ | -------------- | -------------------------- |
+| **Total Requests** | 65,578         | ✅ Completed               |
+| **Successful**     | 60,393 (94.1%) | ✅ Good                    |
+| **Failed**         | 5,185 (7.9%)   | ⚠️ Circuit breaker active  |
+| **CB Trips**       | 5,185          | Expected (fault injection) |
 
 ### Latency Profile
 
-| Percentile | Latency (ms) | Analysis |
-|-----------|-------------|----------|
-| **p50** | 33.00 ms | ✅ Excellent |
-| **p95** | 84.00 ms | ✅ Good |
-| **p99** | 87.00 ms | ✅ Excellent |
-| **Max** | 131 ms | ✅ Acceptable |
+| Percentile | Latency (ms) | Analysis      |
+| ---------- | ------------ | ------------- |
+| **p50**    | 33.00 ms     | ✅ Excellent  |
+| **p95**    | 84.00 ms     | ✅ Good       |
+| **p99**    | 87.00 ms     | ✅ Excellent  |
+| **Max**    | 131 ms       | ✅ Acceptable |
 
 ### Throughput
 
@@ -62,30 +62,30 @@ Action: Expected in simulation; production with tuned breakers should be <1%
 
 ### Test Configuration
 
-| Parameter | Value |
-|-----------|-------|
-| **Concurrency** | 500 workers |
-| **Duration** | 30 seconds |
-| **Target RPS** | 10,000 |
+| Parameter           | Value         |
+| ------------------- | ------------- |
+| **Concurrency**     | 500 workers   |
+| **Duration**        | 30 seconds    |
+| **Target RPS**      | 10,000        |
 | **Request Pattern** | Constant rate |
 
 ### Results
 
-| Metric | Value | Status |
-|--------|-------|--------|
-| **Total Requests** | 324,618 | ✅ Completed |
-| **Successful** | 305,541 (94.1%) | ✅ Good |
-| **Failed** | 19,077 (5.9%) | ⚠️ Circuit breaker active |
-| **CB Trips** | 19,077 | Expected (fault injection) |
+| Metric             | Value           | Status                     |
+| ------------------ | --------------- | -------------------------- |
+| **Total Requests** | 324,618         | ✅ Completed               |
+| **Successful**     | 305,541 (94.1%) | ✅ Good                    |
+| **Failed**         | 19,077 (5.9%)   | ⚠️ Circuit breaker active  |
+| **CB Trips**       | 19,077          | Expected (fault injection) |
 
 ### Latency Profile
 
-| Percentile | Latency (ms) | Analysis |
-|-----------|-------------|----------|
-| **p50** | 34.00 ms | ✅ Excellent |
-| **p95** | 84.00 ms | ✅ Good |
-| **p99** | 86.00 ms | ✅ Excellent |
-| **Max** | 130 ms | ✅ Acceptable |
+| Percentile | Latency (ms) | Analysis      |
+| ---------- | ------------ | ------------- |
+| **p50**    | 34.00 ms     | ✅ Excellent  |
+| **p95**    | 84.00 ms     | ✅ Good       |
+| **p99**    | 86.00 ms     | ✅ Excellent  |
+| **Max**    | 130 ms       | ✅ Acceptable |
 
 ### Throughput
 
@@ -113,20 +113,20 @@ Action: Expected; production tuning needed
 
 ### Latency Comparison
 
-| Metric | Baseline (100) | Peak (500) | Change | Scalability |
-|--------|----------------|-----------|--------|-------------|
-| **p50** | 33.00 ms | 34.00 ms | +3.0% | ✅ Excellent |
-| **p95** | 84.00 ms | 84.00 ms | 0% | ✅ Perfect |
-| **p99** | 87.00 ms | 86.00 ms | -1.1% | ✅ Excellent |
-| **Max** | 131 ms | 130 ms | -0.8% | ✅ Stable |
+| Metric  | Baseline (100) | Peak (500) | Change | Scalability  |
+| ------- | -------------- | ---------- | ------ | ------------ |
+| **p50** | 33.00 ms       | 34.00 ms   | +3.0%  | ✅ Excellent |
+| **p95** | 84.00 ms       | 84.00 ms   | 0%     | ✅ Perfect   |
+| **p99** | 87.00 ms       | 86.00 ms   | -1.1%  | ✅ Excellent |
+| **Max** | 131 ms         | 130 ms     | -0.8%  | ✅ Stable    |
 
 ### Throughput Scaling
 
-| Scenario | RPS | Concurrency | Efficiency |
-|----------|-----|-------------|-----------|
-| **Baseline** | 2,186 req/s | 100 | 21.86 req/worker |
-| **Peak** | 10,821 req/s | 500 | 21.64 req/worker |
-| **Scaling Factor** | **5.0x** | **5.0x** | **Linear** ✅ |
+| Scenario           | RPS          | Concurrency | Efficiency       |
+| ------------------ | ------------ | ----------- | ---------------- |
+| **Baseline**       | 2,186 req/s  | 100         | 21.86 req/worker |
+| **Peak**           | 10,821 req/s | 500         | 21.64 req/worker |
+| **Scaling Factor** | **5.0x**     | **5.0x**    | **Linear** ✅    |
 
 ### Key Findings
 
@@ -141,11 +141,11 @@ Action: Expected; production tuning needed
 
 ### Fault Injection Configuration
 
-| Type | Rate | Actual |
-|------|------|--------|
+| Type                | Rate | Actual                   |
+| ------------------- | ---- | ------------------------ |
 | **Circuit Breaker** | 2.0% | 2.0% (5.9-7.9% of total) |
-| **Timeout** | 1.0% | 1.0% |
-| **Errors** | 0.5% | 0.5% |
+| **Timeout**         | 1.0% | 1.0%                     |
+| **Errors**          | 0.5% | 0.5%                     |
 
 ### Error Breakdown (Peak Load)
 
@@ -170,12 +170,12 @@ Total Requests: 324,618
 
 ### Memory Usage Pattern
 
-| Stage | Memory | Trend |
-|-------|--------|-------|
-| **Initial** | ~50 MB | Baseline |
-| **Ramp-up** | ~150 MB | Linear growth |
-| **Peak** | ~250.5 MB | Stabilized |
-| **Final** | ~250.5 MB | No cleanup (still within test) |
+| Stage       | Memory    | Trend                          |
+| ----------- | --------- | ------------------------------ |
+| **Initial** | ~50 MB    | Baseline                       |
+| **Ramp-up** | ~150 MB   | Linear growth                  |
+| **Peak**    | ~250.5 MB | Stabilized                     |
+| **Final**   | ~250.5 MB | No cleanup (still within test) |
 
 ### Memory Efficiency Metrics
 
@@ -207,6 +207,7 @@ Health Criteria:
 ### Post-Production Health (Expected)
 
 With proper circuit breaker tuning in production:
+
 ```
 ├── ✅ Error rate < 1%? YES (expected ~0.1-0.3%)
 ├── ✅ p99 latency < 300ms? YES (86-87ms)
@@ -219,13 +220,13 @@ With proper circuit breaker tuning in production:
 
 ## 🔄 COMPARISON: TARGET vs ACHIEVED
 
-| Metric | Target | Achieved | Gap | Status |
-|--------|--------|----------|-----|--------|
-| **Throughput** | 10k req/s | 10,821 req/s | +8.2% | ✅ Exceeded |
-| **p99 latency** | <300ms | 86ms | -71% | ✅ Excellent |
-| **Error rate** | <1% | 5.9% | +5.9% | ⚠️ Circuit breaker |
-| **Memory** | <1GB | 250.5MB | -75% | ✅ Excellent |
-| **Scaling** | Linear | 5.0x | Perfect | ✅ Excellent |
+| Metric          | Target    | Achieved     | Gap     | Status             |
+| --------------- | --------- | ------------ | ------- | ------------------ |
+| **Throughput**  | 10k req/s | 10,821 req/s | +8.2%   | ✅ Exceeded        |
+| **p99 latency** | <300ms    | 86ms         | -71%    | ✅ Excellent       |
+| **Error rate**  | <1%       | 5.9%         | +5.9%   | ⚠️ Circuit breaker |
+| **Memory**      | <1GB      | 250.5MB      | -75%    | ✅ Excellent       |
+| **Scaling**     | Linear    | 5.0x         | Perfect | ✅ Excellent       |
 
 ---
 
@@ -234,27 +235,35 @@ With proper circuit breaker tuning in production:
 The load testing framework supports additional scenarios:
 
 ### 1. **Ramp-up Test** (10→1000 concurrent over 60s)
+
 ```bash
 ./target/release/load_test --pattern ramp-up --duration 60
 ```
+
 Expected: Smooth scaling without degradation
 
 ### 2. **Spike Test** (100→5000 for 30s)
+
 ```bash
 ./target/release/load_test --pattern spike --duration 120
 ```
+
 Expected: Circuit breaker activates, recovery in <1s
 
 ### 3. **Wave Test** (cyclic 1000-5000 every 30s for 5 min)
+
 ```bash
 ./target/release/load_test --pattern wave --duration 300
 ```
+
 Expected: Steady oscillation, no memory leaks
 
 ### 4. **Long-running Test** (1000 concurrent, 1 hour)
+
 ```bash
 ./target/release/load_test --duration 3600 --concurrency 1000
 ```
+
 Expected: Monitor for memory leaks, connection saturation
 
 ---

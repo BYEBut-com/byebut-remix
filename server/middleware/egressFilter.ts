@@ -19,19 +19,9 @@ import { logger } from '../services/logger.js';
 // Constants
 const EGRESS_ALLOWLIST_ENV = 'EGRESS_ALLOWLIST';
 const HTTPS_PORT = 443;
-const PAYMENT_GATEWAYS = [
-  'api.mercadopago.com',
-  'api.stripe.com',
-  'paypal.com',
-] as const;
-const SUPABASE_DOMAINS = [
-  'supabase.co',
-  'supabase.io',
-] as const;
-const EMAIL_SERVICES = [
-  'api.sendgrid.net',
-  'smtp.sendgrid.net',
-] as const;
+const PAYMENT_GATEWAYS = ['api.mercadopago.com', 'api.stripe.com', 'paypal.com'] as const;
+const SUPABASE_DOMAINS = ['supabase.co', 'supabase.io'] as const;
+const EMAIL_SERVICES = ['api.sendgrid.net', 'smtp.sendgrid.net'] as const;
 const ALLOWED_SERVICES = ['payments', 'database', 'storage', 'email'] as const;
 
 // ============================================================================
@@ -46,11 +36,7 @@ interface EgressAllowlist {
 
 const DEFAULT_ALLOWLIST: EgressAllowlist = {
   ports: [HTTPS_PORT],
-  domains: [
-    ...PAYMENT_GATEWAYS,
-    ...SUPABASE_DOMAINS,
-    ...EMAIL_SERVICES,
-  ],
+  domains: [...PAYMENT_GATEWAYS, ...SUPABASE_DOMAINS, ...EMAIL_SERVICES],
   services: ALLOWED_SERVICES,
 };
 
@@ -79,8 +65,8 @@ export function isEgressAllowed(destination: string, port?: number): boolean {
   }
 
   // Check domain allowlist
-  const isDomainAllowed = allowlist.domains.some(allowed =>
-    destination.includes(allowed) || allowed.includes(destination)
+  const isDomainAllowed = allowlist.domains.some(
+    (allowed) => destination.includes(allowed) || allowed.includes(destination)
   );
 
   if (!isDomainAllowed) {
@@ -139,11 +125,7 @@ export function logEgressAttempt(params: {
  * Usage:
  *   router.post('/api/payments/checkout', egressFilterMiddleware, paymentHandler);
  */
-export function egressFilterMiddleware(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): void {
+export function egressFilterMiddleware(req: Request, res: Response, next: NextFunction): void {
   try {
     // Extract destination from request
     const destination = req.headers['x-destination'] as string;
@@ -193,16 +175,15 @@ export function egressFilterMiddleware(
 /**
  * Validate S3 export request using egress filter
  */
-export function validateS3Export(params: {
-  bucket: string;
-  userId?: string;
-  deviceId?: string;
-}): { allowed: boolean; reason?: string } {
+export function validateS3Export(params: { bucket: string; userId?: string; deviceId?: string }): {
+  allowed: boolean;
+  reason?: string;
+} {
   const destination = `${params.bucket}.s3.amazonaws.com`;
 
   // Check if S3 is in allowlist
-  const isS3Allowed = allowlist.domains.some(domain =>
-    destination.includes(domain) || domain.includes('s3.amazonaws.com')
+  const isS3Allowed = allowlist.domains.some(
+    (domain) => destination.includes(domain) || domain.includes('s3.amazonaws.com')
   );
 
   if (!isS3Allowed) {

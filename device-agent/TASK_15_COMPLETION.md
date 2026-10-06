@@ -11,12 +11,14 @@ Successfully created Windows build automation script (`build-windows.ps1`) and v
 ## Files Created
 
 ### 1. `version.txt`
+
 - **Purpose**: Version tracking for installer releases
 - **Initial Version**: 1.0.0
 - **Format**: Semantic versioning (MAJOR.MINOR.PATCH)
 - **Usage**: Read by build script to version output files
 
 ### 2. `build-windows.ps1`
+
 - **Purpose**: Automate Windows installer build and deployment pipeline
 - **Lines of Code**: ~350 lines
 - **Language**: PowerShell 5.1+
@@ -24,17 +26,20 @@ Successfully created Windows build automation script (`build-windows.ps1`) and v
 ## Script Features Implemented
 
 ### ✅ Step 1: Virtual Environment Check
+
 - Checks for `.venv`, `venv`, or `../venv` directories
 - **Prevents system Python pollution** by requiring venv activation
 - Provides clear error message with setup instructions if venv not found
 - Exits early if venv missing (fail-fast approach)
 
 ### ✅ Step 2: PyInstaller Installation Check
+
 - Verifies PyInstaller is installed in virtual environment
 - Auto-installs if missing using `pip install pyinstaller --quiet`
 - Validates installation success before proceeding
 
 ### ✅ Step 3: PyInstaller Build Execution
+
 - Uses existing `ByeButAgent.spec` file (from Task 14)
 - Runs with `--clean` flag to ensure fresh build
 - Runs with `--noconfirm` flag for non-interactive execution
@@ -43,18 +48,21 @@ Successfully created Windows build automation script (`build-windows.ps1`) and v
 - Reports file size in megabytes
 
 ### ✅ Step 4: Version Reading
+
 - Reads version from `version.txt`
 - Creates default `version.txt` with "1.0.0" if missing
 - Validates version is not empty
 - Warns if version doesn't match semver format (x.y.z)
 
 ### ✅ Step 5: File Versioning
+
 - Renames `ByeButAgent.exe` to `ByeButAgent-v{version}.exe`
 - Example: `ByeButAgent-v1.0.0.exe`
 - Enables rollback capability by keeping multiple versions
 - Validates versioned file creation
 
 ### ✅ Step 6: Code Signing (Optional)
+
 - **Documented with clear TODO comments**
 - Checks for `signtool.exe` availability (Windows SDK)
 - Supports certificate path via parameter or environment variable
@@ -64,17 +72,20 @@ Successfully created Windows build automation script (`build-windows.ps1`) and v
 - Continues build if signing fails (with warning)
 
 **Code Signing Usage**:
+
 ```powershell
 .\build-windows.ps1 -CertPath "path\to\cert.pfx" -CertPassword "password"
 ```
 
 **Environment Variables**:
+
 ```powershell
 $env:CODE_SIGN_CERT_PATH = "path\to\cert.pfx"
 $env:CODE_SIGN_CERT_PASSWORD = "password"
 ```
 
 ### ✅ Step 7: Cloudflare R2 Upload (Optional)
+
 - Checks for `wrangler` CLI availability
 - Uses environment variables for R2 configuration:
   - `R2_BUCKET`: Target bucket name
@@ -84,6 +95,7 @@ $env:CODE_SIGN_CERT_PASSWORD = "password"
 - Gracefully skips if wrangler not installed or R2_BUCKET not configured
 
 **R2 Upload Usage**:
+
 ```powershell
 # Install wrangler globally
 npm install -g wrangler
@@ -100,6 +112,7 @@ $env:R2_PUBLIC_BASE_URL = "https://cdn.byebut.com"
 ```
 
 ### ✅ Step 8: Build Summary
+
 - Displays comprehensive build information:
   - Version number
   - Output file path
@@ -112,16 +125,17 @@ $env:R2_PUBLIC_BASE_URL = "https://cdn.byebut.com"
 
 ## Script Parameters
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `-SkipUpload` | Switch | false | Skip R2 upload (for local testing) |
-| `-SkipSigning` | Switch | false | Skip code signing (default if no cert) |
-| `-CertPath` | String | null | Path to code signing certificate (.pfx) |
-| `-CertPassword` | String | null | Certificate password |
+| Parameter       | Type   | Default | Description                             |
+| --------------- | ------ | ------- | --------------------------------------- |
+| `-SkipUpload`   | Switch | false   | Skip R2 upload (for local testing)      |
+| `-SkipSigning`  | Switch | false   | Skip code signing (default if no cert)  |
+| `-CertPath`     | String | null    | Path to code signing certificate (.pfx) |
+| `-CertPassword` | String | null    | Certificate password                    |
 
 ## Error Handling
 
 ### Implemented Safety Checks
+
 1. ✅ **Virtual environment required** - Prevents system Python pollution
 2. ✅ **PyInstaller installation validated** - Auto-installs if missing
 3. ✅ **Spec file existence check** - Fails early if missing
@@ -131,26 +145,28 @@ $env:R2_PUBLIC_BASE_URL = "https://cdn.byebut.com"
 7. ✅ **Exit codes** - Returns 0 on success, 1 on critical failure
 
 ### Error Messages
+
 - Clear, actionable error messages with solution steps
 - Color-coded output (Red for errors, Yellow for warnings, Green for success)
 - Detailed logging for debugging
 
 ## Acceptance Criteria Validation
 
-| Criterion | Status | Evidence |
-|-----------|--------|----------|
-| Script builds installer | ✅ PASS | Runs `pyinstaller ByeButAgent.spec --clean --noconfirm` |
-| Versions filename | ✅ PASS | Renames to `ByeButAgent-v{version}.exe` |
-| Uploads to R2 | ✅ PASS | Uses `wrangler r2 object put` with R2_BUCKET |
-| Logs CDN URL | ✅ PASS | Constructs and displays `$R2_PUBLIC_BASE_URL/installers/...` |
-| Checks virtual environment | ✅ PASS | Exits with error if venv not found |
-| Uses `--clean` flag | ✅ PASS | `pyinstaller ... --clean --noconfirm` |
-| Version tagging | ✅ PASS | Reads from `version.txt`, creates if missing |
-| Code signing documented | ✅ PASS | TODO comments + implementation with `-CertPath` parameter |
+| Criterion                  | Status  | Evidence                                                     |
+| -------------------------- | ------- | ------------------------------------------------------------ |
+| Script builds installer    | ✅ PASS | Runs `pyinstaller ByeButAgent.spec --clean --noconfirm`      |
+| Versions filename          | ✅ PASS | Renames to `ByeButAgent-v{version}.exe`                      |
+| Uploads to R2              | ✅ PASS | Uses `wrangler r2 object put` with R2_BUCKET                 |
+| Logs CDN URL               | ✅ PASS | Constructs and displays `$R2_PUBLIC_BASE_URL/installers/...` |
+| Checks virtual environment | ✅ PASS | Exits with error if venv not found                           |
+| Uses `--clean` flag        | ✅ PASS | `pyinstaller ... --clean --noconfirm`                        |
+| Version tagging            | ✅ PASS | Reads from `version.txt`, creates if missing                 |
+| Code signing documented    | ✅ PASS | TODO comments + implementation with `-CertPath` parameter    |
 
 ## Testing
 
 ### Test 1: Script Syntax Validation
+
 ```powershell
 cd device-agent
 .\build-windows.ps1 -SkipUpload -SkipSigning
@@ -159,6 +175,7 @@ cd device-agent
 **Result**: ✅ Script executes correctly, detects missing venv, provides clear error message
 
 **Output**:
+
 ```
 🔨 ByeBut Agent - Windows Build Script
 ======================================
@@ -173,6 +190,7 @@ cd device-agent
 ```
 
 ### Test 2: Version File Creation
+
 ```powershell
 cat device-agent\version.txt
 ```
@@ -180,6 +198,7 @@ cat device-agent\version.txt
 **Result**: ✅ File created with content "1.0.0"
 
 ### Test 3: Script Parameters
+
 ```powershell
 Get-Help .\build-windows.ps1 -Parameter *
 ```
@@ -189,12 +208,14 @@ Get-Help .\build-windows.ps1 -Parameter *
 ## Integration with Existing Infrastructure
 
 ### Works With
+
 - ✅ **Task 14**: Uses existing `ByeButAgent.spec` file
 - ✅ **Root `.env.example`**: Documents required R2 environment variables
 - ✅ **Cloudflare R2**: Configured in root environment variables
 - ✅ **Windows SDK**: Uses `signtool.exe` for code signing
 
 ### Dependencies
+
 - PowerShell 5.1+ (included in Windows 10/11)
 - Python 3.8+ with venv module
 - PyInstaller 6.0+ (auto-installed by script)
@@ -204,18 +225,21 @@ Get-Help .\build-windows.ps1 -Parameter *
 ## Production Deployment Checklist
 
 ### Before First Build
+
 - [ ] Create Python virtual environment: `python -m venv .venv`
 - [ ] Activate venv: `.venv\Scripts\Activate.ps1`
 - [ ] Install dependencies: `pip install -r requirements.txt`
 - [ ] Verify `ByeButAgent.spec` exists (Task 14)
 
 ### For Code Signing (Recommended)
+
 - [ ] Obtain EV code signing certificate (.pfx file)
 - [ ] Store certificate securely (NOT in repository)
 - [ ] Set environment variables or use parameters
 - [ ] Test signing on local build first
 
 ### For R2 Upload (Required for Production)
+
 - [ ] Install wrangler: `npm install -g wrangler`
 - [ ] Login to Cloudflare: `wrangler login`
 - [ ] Configure R2 bucket in `.env`:
@@ -226,6 +250,7 @@ Get-Help .\build-windows.ps1 -Parameter *
 - [ ] Test upload with staging bucket first
 
 ### Build & Deploy
+
 ```powershell
 # Full production build with signing and upload
 .\build-windows.ps1 -CertPath "C:\Secure\byebut-cert.pfx" -CertPassword "secure_password"
@@ -252,22 +277,26 @@ device-agent/
 ## Next Steps
 
 ### Immediate (Before Task 16)
+
 1. ✅ **Script created and validated**
 2. ⏭️ **Test with actual build** - Requires virtual environment setup
 3. ⏭️ **Verify R2 upload** - Requires wrangler configuration
 
 ### Short-term (Production Preparation)
+
 4. ⏭️ **Obtain code signing certificate** - Eliminates Windows SmartScreen warnings
 5. ⏭️ **Configure CI/CD** - Automate builds on git push (Task 18 - optional)
 6. ⏭️ **Setup staging R2 bucket** - Test upload before production
 
 ### Integration (Task 16 - Next)
+
 7. ⏭️ **Create download API route** - Serve installer to authenticated users
 8. ⏭️ **Add download button** - Dashboard UI integration
 
 ## Script Maintenance
 
 ### Version Bumping
+
 1. Edit `version.txt` with new version (e.g., `1.0.1`)
 2. Run build script
 3. New versioned file created automatically: `ByeButAgent-v1.0.1.exe`
@@ -275,33 +304,40 @@ device-agent/
 ### Troubleshooting
 
 **Issue**: "Virtual environment not found"
+
 - **Solution**: Run `python -m venv .venv` then `.venv\Scripts\Activate.ps1`
 
 **Issue**: "PyInstaller build failed"
+
 - **Solution**: Check `requirements.txt` dependencies are installed
 - **Solution**: Verify `ByeButAgent.spec` exists and is valid
 
 **Issue**: "wrangler not found"
+
 - **Solution**: Install globally: `npm install -g wrangler`
 - **Solution**: Or use `-SkipUpload` flag for local testing
 
 **Issue**: "signtool not found"
+
 - **Solution**: Install Windows SDK from Microsoft
 - **Solution**: Or use `-SkipSigning` flag
 
 **Issue**: "R2_BUCKET not set"
+
 - **Solution**: Add to `.env` file (see `.env.example`)
 - **Solution**: Or use `-SkipUpload` flag
 
 ## Security Considerations
 
 ### ✅ Implemented
+
 - Virtual environment isolation (prevents system Python pollution)
 - Certificate password not hardcoded (accepts via parameter)
 - Graceful failure on missing credentials
 - SHA256 hash generation for file integrity
 
 ### 🔒 Recommended
+
 - Store code signing certificate in secure location (NOT in repo)
 - Use environment variables for sensitive data
 - Restrict R2 bucket access with IAM policies

@@ -42,7 +42,11 @@ test.describe('Authentication Flow', () => {
     await page.goto('/auth');
 
     // Wait for auth modal to appear
-    await expect(page.getByRole('dialog').or(page.locator('.fixed').filter({ hasText: /Iniciar Sesión|Crear Cuenta/i }))).toBeVisible({ timeout: 10_000 });
+    await expect(
+      page
+        .getByRole('dialog')
+        .or(page.locator('.fixed').filter({ hasText: /Iniciar Sesión|Crear Cuenta/i }))
+    ).toBeVisible({ timeout: 10_000 });
 
     // Switch to registration tab if needed
     const registerTab = page.getByText(/Crear Cuenta|Registrarse/i).first();
@@ -52,21 +56,32 @@ test.describe('Authentication Flow', () => {
     }
 
     // Fill registration form using current structure (id="email", id="password")
-    const emailInput = page.locator('input[id="email"]').or(page.locator('input[type="email"]')).first();
-    const passwordInput = page.locator('input[id="password"]').or(page.locator('input[type="password"]')).first();
-    const nameInput = page.locator('input[id="fullName"]').or(page.locator('input[placeholder*="Juan"]')).first();
+    const emailInput = page
+      .locator('input[id="email"]')
+      .or(page.locator('input[type="email"]'))
+      .first();
+    const passwordInput = page
+      .locator('input[id="password"]')
+      .or(page.locator('input[type="password"]'))
+      .first();
+    const nameInput = page
+      .locator('input[id="fullName"]')
+      .or(page.locator('input[placeholder*="Juan"]'))
+      .first();
 
     if (await emailInput.isVisible({ timeout: 5000 }).catch(() => false)) {
       // Fill name if visible (for registration)
       if (await nameInput.isVisible().catch(() => false)) {
         await nameInput.fill('E2E Test User');
       }
-      
+
       await emailInput.fill(testEmail);
       await passwordInput.fill(testPassword);
 
       // Submit the form
-      const submitButton = page.getByRole('button', { name: /Registrarse|Crear Cuenta/i }).or(page.getByRole('button', { name: /Procesando/i }));
+      const submitButton = page
+        .getByRole('button', { name: /Registrarse|Crear Cuenta/i })
+        .or(page.getByRole('button', { name: /Procesando/i }));
       await submitButton.first().click();
 
       // Wait for either success (dashboard/onboarding) or error
@@ -97,7 +112,11 @@ test.describe('Authentication Flow', () => {
     await page.goto('/auth');
 
     // Wait for auth modal to appear
-    await expect(page.getByRole('dialog').or(page.locator('.fixed').filter({ hasText: /Iniciar Sesión|Crear Cuenta/i }))).toBeVisible({ timeout: 10_000 });
+    await expect(
+      page
+        .getByRole('dialog')
+        .or(page.locator('.fixed').filter({ hasText: /Iniciar Sesión|Crear Cuenta/i }))
+    ).toBeVisible({ timeout: 10_000 });
 
     // Ensure we're on login tab
     const loginTab = page.getByText(/Iniciar Sesión|Iniciar sesión/i).first();
@@ -107,8 +126,14 @@ test.describe('Authentication Flow', () => {
     }
 
     // Fill login form using current structure (id="email", id="password")
-    const emailInput = page.locator('input[id="email"]').or(page.locator('input[type="email"]')).first();
-    const passwordInput = page.locator('input[id="password"]').or(page.locator('input[type="password"]')).first();
+    const emailInput = page
+      .locator('input[id="email"]')
+      .or(page.locator('input[type="email"]'))
+      .first();
+    const passwordInput = page
+      .locator('input[id="password"]')
+      .or(page.locator('input[type="password"]'))
+      .first();
 
     if (await emailInput.isVisible({ timeout: 5000 }).catch(() => false)) {
       await emailInput.fill(E2E_TEST_EMAIL);
@@ -122,7 +147,11 @@ test.describe('Authentication Flow', () => {
       await page.waitForTimeout(5000);
 
       // After login, should see protected elements (navbar or dashboard)
-      const isLoggedIn = await page.getByText(/panel de control|Hola|dashboard/i).first().isVisible({ timeout: 10_000 }).catch(() => false);
+      const isLoggedIn = await page
+        .getByText(/panel de control|Hola|dashboard/i)
+        .first()
+        .isVisible({ timeout: 10_000 })
+        .catch(() => false);
 
       if (isLoggedIn) {
         console.log('[Auth] Login succeeded - protected UI visible');
@@ -150,7 +179,11 @@ test.describe('Authentication Flow', () => {
       await page.waitForTimeout(5000);
     }
 
-    const wasLoggedIn = await page.getByText(/panel de control|Hola/i).first().isVisible({ timeout: 5000 }).catch(() => false);
+    const wasLoggedIn = await page
+      .getByText(/panel de control|Hola/i)
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false);
 
     if (wasLoggedIn) {
       // Refresh the page
@@ -158,11 +191,14 @@ test.describe('Authentication Flow', () => {
       await page.waitForTimeout(5000);
 
       // Session should persist via Supabase cookies
-      const stillLoggedIn = await page.getByText(/panel de control|Hola/i).first().isVisible({ timeout: 10_000 }).catch(() => false);
+      const stillLoggedIn = await page
+        .getByText(/panel de control|Hola/i)
+        .first()
+        .isVisible({ timeout: 10_000 })
+        .catch(() => false);
       console.log(`[Auth] Session persisted on refresh: ${stillLoggedIn}`);
     } else {
       console.log('[Auth] Could not verify session persistence (login may not have succeeded)');
     }
   });
 });
-

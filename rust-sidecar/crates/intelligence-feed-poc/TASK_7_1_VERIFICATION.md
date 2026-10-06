@@ -19,6 +19,7 @@ Implementación completada del Motor de Analogías que busca insights histórico
 ## Requisitos Implementados
 
 ### Requisito 3.1: Búsqueda de Analogías
+
 - **Implementado:** Función `buscar_analogias()` que busca en tabla `intelligence.insights`
 - **Lógica:** Calcula similitud coseno entre keywords normalizadas
 - **Filtro:** Solo incluye resultados con similitud >= 0.30
@@ -28,6 +29,7 @@ Implementación completada del Motor de Analogías que busca insights histórico
   - `test_requisito_3_1_similitud_umbral`: Test específico
 
 ### Requisito 3.2: Ranking por Similitud + Recency
+
 - **Implementado:** Cálculo de score ponderado
 - **Fórmula:** `score = 0.7 * similitud + 0.3 * recency`
 - **Recency:** Usa decaimiento exponencial: `exp(-days/365)`
@@ -38,6 +40,7 @@ Implementación completada del Motor de Analogías que busca insights histórico
   - `test_requisito_3_2_recency_scoring`: Test de scoring
 
 ### Requisito 3.3: Extracción de Lecciones
+
 - **Implementado:** `fetch_decision_historica()` por insight
 - **Datos Extraídos:**
   - `roi_estimado`: ROI estimado en decisión histórica
@@ -48,6 +51,7 @@ Implementación completada del Motor de Analogías que busca insights histórico
   - Línea 202-224: Método `fetch_decision_historica()`
 
 ### Requisito 3.4: Penalty Factor
+
 - **Implementado:** Factor de ajuste basado en desviación ROI
 - **Lógica:**
   - Si `roi_real < 0.50 * roi_estimado`: `factor = 0.80` (penalty)
@@ -59,35 +63,43 @@ Implementación completada del Motor de Analogías que busca insights histórico
 ## Componentes Implementados
 
 ### 1. Vectorización TF-IDF (Línea 138-166)
+
 ```rust
 fn vectorizar_keywords(&self, keywords: &[String]) -> HashMap<String, f64>
 ```
+
 - Cuenta ocurrencias de cada keyword
 - Calcula TF: `freq / total_keywords`
 - Normaliza vector a magnitud unitaria (para similitud coseno)
 - **Propiedad:** Vector normalizado tiene magnitud = 1.0
 
 ### 2. Similitud Coseno (Línea 168-190)
+
 ```rust
 fn similitud_coseno(&self, vec_a, vec_b) -> f64
 ```
+
 - Calcula producto punto de vectores normalizados
 - Rango: [0, 1]
 - Clamped a [0, 1] para casos edge
 - **Propiedad:** Simétrica: `sim(A, B) == sim(B, A)`
 
 ### 3. Búsqueda de Insight Históricos (Línea 192-212)
+
 ```rust
 async fn fetch_insights_historicos(&self, exclude_id) -> Result<Vec<Insight>>
 ```
+
 - Query SQL que excluye insight actual
 - Limita a 100 resultados para performance
 - Ordenado por `detectado_en DESC`
 
 ### 4. Fetch de Decisiones Históricas (Línea 214-235)
+
 ```rust
 async fn fetch_decision_historica(&self, insight_id) -> Result<Option<DecisionHistorica>>
 ```
+
 - Busca decisión más reciente asociada
 - Retorna `Option` para manejar casos sin decisión histórica
 
@@ -96,12 +108,14 @@ async fn fetch_decision_historica(&self, insight_id) -> Result<Option<DecisionHi
 ### Unit Tests (15 tests - ✅ TODOS PASADOS)
 
 **Vectorización:**
+
 - ✅ `test_vectorizar_keywords_basico` - Maneja múltiples ocurrencias
 - ✅ `test_vectorizar_keywords_vacio` - Caso edge: vector vacío
 - ✅ `test_vectorizar_keywords_unico` - Caso edge: keyword único
 - ✅ `test_vectorizar_keywords_frecuencia` - Frecuencia se refleja en TF
 
 **Similitud Coseno:**
+
 - ✅ `test_similitud_coseno_identicidad` - Vectores idénticos → 1.0
 - ✅ `test_similitud_coseno_ortogonal` - Vectores ortogonales → 0.0
 - ✅ `test_similitud_coseno_parcialmente_solapadas` - Semi-overlap → [0.3-0.7]
@@ -110,6 +124,7 @@ async fn fetch_decision_historica(&self, insight_id) -> Result<Option<DecisionHi
 - ✅ `test_similitud_coseno_rango_clamped` - Clamping a [0,1]
 
 **Requisitos:**
+
 - ✅ `test_requisito_3_1_similitud_umbral` - Filtro >= 0.30
 - ✅ `test_requisito_3_2_recency_scoring` - Score = 0.7*sim + 0.3*rec
 - ✅ `test_requisito_3_3_factor_ajuste` - Penalty 0.80 si roi_real < 50%
@@ -117,6 +132,7 @@ async fn fetch_decision_historica(&self, insight_id) -> Result<Option<DecisionHi
 - ✅ `test_top_3_ranking` - Selecciona top 3 correctamente
 
 **Resultado:**
+
 ```
 running 15 tests
 test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured
@@ -125,11 +141,13 @@ test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured
 ## Matemática de Similitud Coseno
 
 ### Fórmula Base
+
 ```
 similitud_coseno(A, B) = A · B / (||A|| ||B||)
 ```
 
 ### Propiedades Implementadas
+
 1. **Normalización:** Vectores normalizados tienen ||V|| = 1.0
    - Producto punto = similitud directamente
    - Sin necesidad de división extra
@@ -145,19 +163,23 @@ similitud_coseno(A, B) = A · B / (||A|| ||B||)
 ## Scoring y Ranking
 
 ### Score de Candidato
+
 ```
 score = 0.7 * similitud_coseno + 0.3 * recency_factor
 ```
 
 **Donde:**
+
 - `similitud_coseno`: [0, 1] - similitud de keywords
 - `recency_factor`: [0, 1] - decaimiento exponencial: `exp(-edad_dias/365)`
 
 **Ejemplos:**
+
 - Alta similitud (0.9) + nueva (0.8 recency) = 0.87 score
 - Baja similitud (0.35) + nueva (0.95 recency) = 0.527 score
 
 ### Ranking Final
+
 1. Ordena por score descendente
 2. Filtra score >= 0.30
 3. Toma top 3
@@ -167,31 +189,37 @@ score = 0.7 * similitud_coseno + 0.3 * recency_factor
 ## Criterios de Aceptación Verificados
 
 ### ✅ Criterion 1: Búsqueda en tabla insights
+
 - Implementado en `fetch_insights_historicos()`
 - Query SQL contra `intelligence.insights`
 - Excluye insight actual por ID
 
 ### ✅ Criterion 2: Similitud coseno entre vectores normalizados
+
 - Vectores creados por TF-IDF normalizado
 - Similitud coseno calcula producto punto
 - Resultado en [0, 1]
 
 ### ✅ Criterion 3: Top N resultados ordenados DESC
+
 - N = 3 (línea 102)
 - Ordenado por score descendente (línea 101)
 - Sorted con comparador custom
 
 ### ✅ Criterion 4: Manejo de casos edge
+
 - Sin analogías: retorna `Vec::new()` (línea 88)
 - Un insight solo: también funciona (vectores ortogonales)
 - Sin decisión histórica: factor_ajuste = 1.0 (línea 112)
 
 ### ✅ Criterion 5: Tests de precisión
+
 - 15 tests de precisión de similitud
 - Todos pasados
 - Cubre casos nomales, edge y requisitos
 
 ### ✅ Criterion 6: Compila sin errores
+
 ```
 Compiling intelligence-feed-poc v0.1.0
 warning: (solo advertencias menores, no errores)
@@ -201,10 +229,12 @@ Finished `test` profile
 ## Integración con Sistema
 
 ### Exportaciones
+
 - `MotorAnalogias` exportado en `src/analisis/razonamiento/mod.rs`
 - Accesible como `use intelligence_feed_poc::analisis::razonamiento::MotorAnalogias`
 
 ### Uso en Futuro Pipeline
+
 ```rust
 let motor = MotorAnalogias::new(pool);
 let analogias = motor.buscar_analogias(&insight).await?;

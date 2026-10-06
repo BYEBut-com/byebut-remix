@@ -5,6 +5,7 @@ Flutter app nativa para iOS + Android. App Store + Play Store.
 ## Setup
 
 ### Prerequisitos
+
 - Flutter 3.13+
 - Xcode 14+ (para iOS)
 - Android Studio + SDK 34+ (para Android)
@@ -17,6 +18,7 @@ flutter run
 ```
 
 Para plataforma específica:
+
 ```bash
 flutter run -d android   # Android emulator
 flutter run -d ios       # iOS simulator
@@ -116,6 +118,7 @@ fastlane beta
 ### Play Store
 
 1. Generar keystore:
+
    ```bash
    keytool -genkey -v -keystore ~/byebut-key.jks \
      -keyalg RSA -keysize 2048 -validity 10000 \
@@ -169,6 +172,7 @@ flutter run
 ### API connection error
 
 Verificar que:
+
 - Backend corre en 3002
 - Para Android emulator: usar `10.0.2.2` (no localhost)
 - Para iOS simulator: usar `localhost:3002`

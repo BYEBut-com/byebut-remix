@@ -126,9 +126,7 @@ export async function verifyDeviceSignature(
     }
 
     // Construct message to verify (command + timestamp if provided)
-    const message = timestamp
-      ? `${command}:${timestamp}`
-      : command;
+    const message = timestamp ? `${command}:${timestamp}` : command;
 
     // Verify signature with 500ms timeout
     const verificationResult = await verifyEd25519SignatureWithTimeout(
@@ -140,7 +138,7 @@ export async function verifyDeviceSignature(
 
     if (verificationResult.timedOut) {
       console.warn(`[Ed25519] ⏱️  Verification timeout for device ${deviceId}`);
-      
+
       // Log security event
       await supabase.from('audit_log').insert({
         event_type: 'ed25519_verification_timeout',
@@ -165,7 +163,7 @@ export async function verifyDeviceSignature(
     if (!verificationResult.valid) {
       // ❌ Invalid signature - track failure
       const currentFailures = deviceFailures.get(deviceId) || { count: 0, lastFailure: 0 };
-      
+
       // Reset count if outside failure window
       if (Date.now() - currentFailures.lastFailure > FAILURE_WINDOW_MS) {
         currentFailures.count = 0;
@@ -175,7 +173,9 @@ export async function verifyDeviceSignature(
       currentFailures.lastFailure = Date.now();
       deviceFailures.set(deviceId, currentFailures);
 
-      console.warn(`[Ed25519] ⚠️  Invalid signature for device ${deviceId} (failures: ${currentFailures.count}/${FAILURE_THRESHOLD})`);
+      console.warn(
+        `[Ed25519] ⚠️  Invalid signature for device ${deviceId} (failures: ${currentFailures.count}/${FAILURE_THRESHOLD})`
+      );
 
       // Log security event
       await supabase.from('audit_log').insert({
@@ -204,7 +204,9 @@ export async function verifyDeviceSignature(
     deviceFailures.delete(deviceId);
 
     // Log successful verification
-    console.log(`[Ed25519] ✅ Valid signature for device ${deviceId} (${verificationResult.durationMs.toFixed(2)}ms)`);
+    console.log(
+      `[Ed25519] ✅ Valid signature for device ${deviceId} (${verificationResult.durationMs.toFixed(2)}ms)`
+    );
 
     // Attach device info to request
     req.device = {

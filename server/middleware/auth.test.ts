@@ -5,12 +5,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Request, Response, NextFunction } from 'express';
-import {
-  requireAuth,
-  optionalAuth,
-  requireRole,
-  requireAdmin,
-} from './auth.js';
+import { requireAuth, optionalAuth, requireRole, requireAdmin } from './auth.js';
 
 // Mock dependencies
 vi.mock('../services/supabaseClient.js', () => ({

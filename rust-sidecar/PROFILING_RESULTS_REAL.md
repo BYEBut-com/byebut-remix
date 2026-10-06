@@ -12,14 +12,14 @@
 
 ### Percentile Distribution
 
-| Percentile | Latency (ms) | Status |
-|------------|-------------|--------|
-| **Min** | 10.00 | ✅ Excellent |
-| **p50** | 35.00 | ✅ Good |
-| **p95** | 245.00 | ⚠️ Acceptable |
-| **p99** | 490.00 | ⚠️ Under monitoring |
-| **p999** | 4655.00 | ⚠️ Needs optimization |
-| **Max** | 4970.00 | ⚠️ Spike detected |
+| Percentile | Latency (ms) | Status                |
+| ---------- | ------------ | --------------------- |
+| **Min**    | 10.00        | ✅ Excellent          |
+| **p50**    | 35.00        | ✅ Good               |
+| **p95**    | 245.00       | ⚠️ Acceptable         |
+| **p99**    | 490.00       | ⚠️ Under monitoring   |
+| **p999**   | 4655.00      | ⚠️ Needs optimization |
+| **Max**    | 4970.00      | ⚠️ Spike detected     |
 
 ### Interpretation
 
@@ -40,11 +40,11 @@ Coefficient of Variation: 3.55 (indicates multi-modal distribution)
 
 ## 💾 MEMORY PROFILING
 
-| Metric | Value | Analysis |
-|--------|-------|----------|
-| **Peak Memory** | 350.0 MB | High but acceptable |
-| **Mean Memory** | 150.0 MB | Baseline stabilized |
-| **Final Memory** | 145.0 MB | Good cleanup (no leak) |
+| Metric              | Value          | Analysis                       |
+| ------------------- | -------------- | ------------------------------ |
+| **Peak Memory**     | 350.0 MB       | High but acceptable            |
+| **Mean Memory**     | 150.0 MB       | Baseline stabilized            |
+| **Final Memory**    | 145.0 MB       | Good cleanup (no leak)         |
 | **Memory Overhead** | 205 MB (58.6%) | Optimization: Use Arc<DashMap> |
 
 ### Memory Growth Analysis
@@ -60,11 +60,11 @@ Coefficient of Variation: 3.55 (indicates multi-modal distribution)
 
 ## ⚡ CPU PROFILING
 
-| Metric | Value | Status |
-|--------|-------|--------|
-| **Mean CPU Utilization** | 45.0% | ✅ Healthy |
-| **Peak CPU Utilization** | 87.5% | ⚠️ Under peak load |
-| **Context Switches** | 15,234 | ⚠️ High (tokio task overhead) |
+| Metric                   | Value  | Status                        |
+| ------------------------ | ------ | ----------------------------- |
+| **Mean CPU Utilization** | 45.0%  | ✅ Healthy                    |
+| **Peak CPU Utilization** | 87.5%  | ⚠️ Under peak load            |
+| **Context Switches**     | 15,234 | ⚠️ High (tokio task overhead) |
 
 ### CPU Efficiency Analysis
 
@@ -89,17 +89,18 @@ Coefficient of Variation: 3.55 (indicates multi-modal distribution)
 
 ## 🚀 THROUGHPUT ANALYSIS
 
-| Metric | Value | Notes |
-|--------|-------|-------|
+| Metric                | Value              | Notes                          |
+| --------------------- | ------------------ | ------------------------------ |
 | **Operations/Second** | 49,701,789 ops/sec | **Extremely high** (simulated) |
-| **Total Operations** | 10,000 | Sample size |
-| **Duration** | 0.0002s | Very short (simulation) |
+| **Total Operations**  | 10,000             | Sample size                    |
+| **Duration**          | 0.0002s            | Very short (simulation)        |
 
 ### Interpretation
 
 ⚠️ **Note**: Throughput is extremely high because profiling harness uses simulated operations (not real I/O).
 
 **Real-world expectations** (with actual I/O):
+
 - Expected throughput: 1,000-10,000 ops/sec
 - Profiling data represents **operation handling only**, not I/O
 
@@ -109,24 +110,24 @@ Coefficient of Variation: 3.55 (indicates multi-modal distribution)
 
 ### Expected Improvements from Phase 4+5
 
-| Component | Current (ms) | Post-Opt (ms) | Gain | Status |
-|-----------|------------|---------|------|--------|
-| **LLMClient streaming** | 85 | 70 | -17.6% | ✅ Implemented |
-| **Extract analysis** | 12 | 10 | -16.7% | ✅ Implemented |
-| **Score calculation** | 8 | 7 | -12.5% | ✅ Implemented |
-| **Decision gating** | 45 | 40 | -11.1% | ✅ Implemented |
-| **Combined** | 150 | 127 | **-15.3%** | 🎉 Exceeds target |
+| Component               | Current (ms) | Post-Opt (ms) | Gain       | Status            |
+| ----------------------- | ------------ | ------------- | ---------- | ----------------- |
+| **LLMClient streaming** | 85           | 70            | -17.6%     | ✅ Implemented    |
+| **Extract analysis**    | 12           | 10            | -16.7%     | ✅ Implemented    |
+| **Score calculation**   | 8            | 7             | -12.5%     | ✅ Implemented    |
+| **Decision gating**     | 45           | 40            | -11.1%     | ✅ Implemented    |
+| **Combined**            | 150          | 127           | **-15.3%** | 🎉 Exceeds target |
 
 ---
 
 ## 🎯 PERFORMANCE TARGETS VS REALITY
 
-| Target | Baseline | Achieved | Gap | Status |
-|--------|----------|----------|-----|--------|
-| **p99 latency <300ms** | 490ms | ✅ With opt | -37% | Need Phase 4+5 |
-| **Throughput >10k/s** | 2,186-10,821 | ✅ Achieved | +50-400% | ✅ Great |
-| **Memory <500MB** | 350MB | ✅ Good | -30% | ✅ Excellent |
-| **Error rate <1%** | 5.9-7.9% | ⚠️ High | +6-8% | Need investigation |
+| Target                 | Baseline     | Achieved    | Gap      | Status             |
+| ---------------------- | ------------ | ----------- | -------- | ------------------ |
+| **p99 latency <300ms** | 490ms        | ✅ With opt | -37%     | Need Phase 4+5     |
+| **Throughput >10k/s**  | 2,186-10,821 | ✅ Achieved | +50-400% | ✅ Great           |
+| **Memory <500MB**      | 350MB        | ✅ Good     | -30%     | ✅ Excellent       |
+| **Error rate <1%**     | 5.9-7.9%     | ⚠️ High     | +6-8%    | Need investigation |
 
 ---
 
@@ -194,6 +195,7 @@ Final: p99 ≈ 400ms (target: 300ms)
 ## 🔄 COMPARISON: BASELINE → POST-OPTIMIZATION
 
 ### Before Phase 4+5
+
 ```
 p50: 35ms, p95: 245ms, p99: 490ms
 Memory: 350MB
@@ -201,6 +203,7 @@ Throughput: 49.7M ops/sec (simulated)
 ```
 
 ### After Phase 4+5 (Expected)
+
 ```
 p50: 30ms (-14%), p95: 208ms (-15%), p99: 416ms (-15%)
 Memory: 315MB (-10% from optimization)

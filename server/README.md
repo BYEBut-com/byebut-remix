@@ -8,11 +8,11 @@
 
 ### Segmentos Atendidos
 
-| Segmento | Prioridad | Casos de Uso |
-|----------|-----------|---------------|
-| **Familia** | PRIMARY | Control parental, bienestar infantil, límites de uso |
+| Segmento    | Prioridad | Casos de Uso                                              |
+| ----------- | --------- | --------------------------------------------------------- |
+| **Familia** | PRIMARY   | Control parental, bienestar infantil, límites de uso      |
 | **Empresa** | SECONDARY | Productividad, wellbeing laboral, gestión de dispositivos |
-| **Escuela** | TERTIARY | Entornos educativos seguros, monitoreo pedagógico |
+| **Escuela** | TERTIARY  | Entornos educativos seguros, monitoreo pedagógico         |
 
 > **Nota**: El módulo ESG (carbon tracking, reportes GRI/SASB/TCFD) es un diferenciador opcional. No forma parte del MVP. Roadmap: Q4 2026.
 
@@ -30,6 +30,7 @@ This is a production-ready Node.js/Express backend that:
 10. **Organization management** (multi-tenant support)
 
 **Architecture:**
+
 ```
 Frontend (React, port 3000)
     ↓
@@ -46,7 +47,7 @@ PostgreSQL (port 5432) ← Data storage
 
 ### Prerequisites
 
-- Node.js 18+ 
+- Node.js 18+
 - Rust sidecar running on port 8080
 - PostgreSQL (optional, for auth)
 
@@ -61,7 +62,8 @@ cp server/.env.example server/.env
 ```
 
 # Edit server/.env with your configuration
-```
+
+````
 
 ### Run Development Server
 
@@ -71,7 +73,7 @@ npm run dev:server
 
 # Backend + Frontend + Rust (all 3)
 npm run dev:all  # (requires concurrently)
-```
+````
 
 Server starts on `http://localhost:3002`
 
@@ -157,14 +159,14 @@ Response:
 **Servicio:** `server/services/storageR2.ts`
 **Variables de entorno:**
 
-| Variable | Descripción |
-|---|---|
-| `R2_ACCOUNT_ID` | ID de cuenta Cloudflare |
-| `R2_ACCESS_KEY_ID` | Access Key ID (S3 API) |
-| `R2_SECRET_ACCESS_KEY` | Secret Access Key (S3 API) |
-| `R2_BUCKET` | Nombre del bucket (ej: `byebut`) |
-| `R2_ENDPOINT` | Endpoint S3 (ej: `https://<account>.r2.cloudflarestorage.com`) |
-| `R2_PUBLIC_BASE_URL` | (opcional) URL pública del bucket |
+| Variable               | Descripción                                                    |
+| ---------------------- | -------------------------------------------------------------- |
+| `R2_ACCOUNT_ID`        | ID de cuenta Cloudflare                                        |
+| `R2_ACCESS_KEY_ID`     | Access Key ID (S3 API)                                         |
+| `R2_SECRET_ACCESS_KEY` | Secret Access Key (S3 API)                                     |
+| `R2_BUCKET`            | Nombre del bucket (ej: `byebut`)                               |
+| `R2_ENDPOINT`          | Endpoint S3 (ej: `https://<account>.r2.cloudflarestorage.com`) |
+| `R2_PUBLIC_BASE_URL`   | (opcional) URL pública del bucket                              |
 
 ### Blind Relay
 
@@ -231,6 +233,7 @@ POST /api/auth/device-token  # NEW: Device JWT generation
 ```
 
 ✅ **Implemented** with Supabase Auth SDK:
+
 - User registration with email confirmation
 - Login with JWT tokens
 - Session management (refresh tokens)
@@ -354,6 +357,7 @@ Response (200 OK):
 ```
 
 **Key Features:**
+
 - ✅ **Idempotent registration** - Retry-safe upsert behavior (same device_id + owner_id)
 - ✅ **Ownership validation** - Prevents conflicts between users
 - ✅ **RLS enforcement** - Users only see their own devices
@@ -362,6 +366,7 @@ Response (200 OK):
 - ✅ **Redis-backed heartbeats** - Fast writes with 5-minute TTL, async sync to Postgres
 
 **Architecture:**
+
 - **Service:** `server/services/deviceRegistration.ts`
 - **Routes:** `server/routes/devices-unified.ts`
 - **Schemas:** `server/schemas/device.ts` (Zod validation)
@@ -369,6 +374,7 @@ Response (200 OK):
 - **Database:** `devices_unified` table with RLS policy `users_select_own_devices`
 
 **Migration from Legacy:**
+
 - ❌ **Deprecated:** `POST /api/v1/child-devices/register` → Use `/api/v1/devices/register`
 - ❌ **Deprecated:** `GET /api/v1/child-devices/list` → Use `/api/v1/devices/list`
 - ❌ **Deprecated:** `POST /api/v1/smart-tv/pair` → Use `/api/v1/devices/register`
@@ -376,15 +382,15 @@ Response (200 OK):
 
 **Error Codes Reference:**
 
-| Error Code | HTTP Status | Description | Recovery |
-|-----------|-------------|-------------|----------|
-| `VALIDATION_ERROR` | 400 | Invalid request body or query params | Fix input and retry |
-| `UNAUTHORIZED` | 401 | Missing or invalid JWT token | Re-authenticate |
-| `FORBIDDEN` | 403 | Attempting to register device for another user | Use correct user credentials |
-| `DEVICE_NOT_FOUND` | 404 | Device not found or not owned by user | Check device_id |
-| `DEVICE_OWNERSHIP_CONFLICT` | 409 | Device already registered to another user | Use different device_id |
-| `DATABASE_ERROR` | 500 | Supabase/Postgres error | Retry with exponential backoff |
-| `INTERNAL_ERROR` | 500 | Unexpected server error | Contact support |
+| Error Code                  | HTTP Status | Description                                    | Recovery                       |
+| --------------------------- | ----------- | ---------------------------------------------- | ------------------------------ |
+| `VALIDATION_ERROR`          | 400         | Invalid request body or query params           | Fix input and retry            |
+| `UNAUTHORIZED`              | 401         | Missing or invalid JWT token                   | Re-authenticate                |
+| `FORBIDDEN`                 | 403         | Attempting to register device for another user | Use correct user credentials   |
+| `DEVICE_NOT_FOUND`          | 404         | Device not found or not owned by user          | Check device_id                |
+| `DEVICE_OWNERSHIP_CONFLICT` | 409         | Device already registered to another user      | Use different device_id        |
+| `DATABASE_ERROR`            | 500         | Supabase/Postgres error                        | Retry with exponential backoff |
+| `INTERNAL_ERROR`            | 500         | Unexpected server error                        | Contact support                |
 
 ---
 
@@ -398,6 +404,7 @@ ByeBut uses **two types of JWT tokens**:
 ### Why Device JWT?
 
 Device agents (Python client on laptops, TVs, tablets) need long-lived tokens that:
+
 - Don't expire as frequently as user tokens (30 days vs 1 hour)
 - Are tied to a specific device, not just a user
 - Can be revoked independently from user sessions
@@ -522,6 +529,7 @@ Response:
 ```
 
 **Device JWT Payload:**
+
 ```json
 {
   "device_id": "laptop-abc123",
@@ -537,6 +545,7 @@ Response:
 #### 3. Device Agent Stores Token Securely
 
 Device agent stores the Device JWT in:
+
 - **Windows**: Encrypted with DPAPI (Windows Data Protection API)
 - **Linux/Mac**: Plaintext with file permissions (600) + warning logged
 
@@ -571,15 +580,15 @@ Response:
 
 ### Device JWT vs User JWT Comparison
 
-| Feature | User JWT | Device JWT |
-|---------|----------|------------|
-| **Issuer** | Supabase Auth | ByeBut Backend |
-| **Secret** | Supabase JWT secret | `DEVICE_JWT_SECRET` (env var) |
-| **Expiration** | 1 hour (short-lived) | 30 days (long-lived) |
-| **Refresh** | Via refresh token | Re-register to get new token |
-| **Payload** | `user_id`, `email`, `role` | `device_id`, `user_id`, `device_uuid` |
-| **Use case** | Web/mobile app auth | Device-agent heartbeat & telemetry |
-| **Middleware** | `requireAuth` | `requireDeviceAuth` |
+| Feature        | User JWT                   | Device JWT                            |
+| -------------- | -------------------------- | ------------------------------------- |
+| **Issuer**     | Supabase Auth              | ByeBut Backend                        |
+| **Secret**     | Supabase JWT secret        | `DEVICE_JWT_SECRET` (env var)         |
+| **Expiration** | 1 hour (short-lived)       | 30 days (long-lived)                  |
+| **Refresh**    | Via refresh token          | Re-register to get new token          |
+| **Payload**    | `user_id`, `email`, `role` | `device_id`, `user_id`, `device_uuid` |
+| **Use case**   | Web/mobile app auth        | Device-agent heartbeat & telemetry    |
+| **Middleware** | `requireAuth`              | `requireDeviceAuth`                   |
 
 ### Generate DEVICE_JWT_SECRET
 
@@ -591,6 +600,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 Add to `.env`:
+
 ```bash
 DEVICE_JWT_SECRET=a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6...
 ```
@@ -656,6 +666,7 @@ server/
 See `server/.env.example` for all available options.
 
 Key variables:
+
 - `PORT` - Server port (default: 3002)
 - `RUST_SIDECAR_URL` - Rust sidecar address (default: http://localhost:8080)
 - `DATABASE_URL` - PostgreSQL connection string
@@ -703,6 +714,7 @@ CMD ["node", "server/index.js"]
 ### ✅ Completed (60%+ Complete)
 
 **Core Infrastructure:**
+
 - [x] Basic Express server with TypeScript
 - [x] Rust sidecar integration with health checks
 - [x] PostgreSQL connection pooling (Supabase)
@@ -713,6 +725,7 @@ CMD ["node", "server/index.js"]
 - [x] Security headers (Helmet)
 
 **Authentication & Authorization:**
+
 - [x] Supabase Auth integration
 - [x] User registration & login
 - [x] JWT token management
@@ -722,6 +735,7 @@ CMD ["node", "server/index.js"]
 - [x] Organization-based access control
 
 **Payment System:**
+
 - [x] Mercado Pago SDK integration
 - [x] Subscription plan creation
 - [x] Checkout preference generation
@@ -731,6 +745,7 @@ CMD ["node", "server/index.js"]
 - [x] Webhook signature validation
 
 **Device Management:**
+
 - [x] Device CRUD operations
 - [x] Command queue system
 - [x] Device authentication (nonces)
@@ -739,6 +754,7 @@ CMD ["node", "server/index.js"]
 - [x] Enforcement rules
 
 **Data & Analytics:**
+
 - [x] CO₂ calculation proxy
 - [x] Carbon credits tracking
 - [x] Health data synchronization
@@ -746,6 +762,7 @@ CMD ["node", "server/index.js"]
 - [x] Analytics endpoints
 
 **Notifications:**
+
 - [x] Email service integration (SendGrid/AWS SES)
 - [x] Notification templates
 - [x] Audit logging
@@ -753,6 +770,7 @@ CMD ["node", "server/index.js"]
 ### 🚧 In Progress / Future Enhancements
 
 **Advanced Features:**
+
 - [ ] WebSocket support for real-time updates
 - [ ] Advanced metrics dashboard
 - [ ] Automated alerting system
@@ -760,12 +778,17 @@ CMD ["node", "server/index.js"]
 - [ ] Advanced RBAC (role-based access control)
 
 **Testing:**
-- [ ] Comprehensive unit test coverage
-- [ ] Integration test suite
-- [ ] E2E test automation
+
+- Backend unit suite configured with Vitest; the latest run on 2026-10-06 passed all 58 test files.
+- Integration suite configured with Vitest; requires its documented service prerequisites.
+- E2E suite uses the root Playwright workflow via `npm --prefix server run test:e2e`.
+- [ ] Comprehensive coverage target and CI enforcement
 
 **Performance:**
-- [ ] Redis caching layer
+
+- [x] Redis cache implementations available for backend caching.
+- [x] Graceful shutdown registered for initialized Redis clients.
+- [ ] Consolidate the remaining `redis` and `ioredis` client abstractions.
 - [ ] Database query optimization
 - [ ] CDN integration for static assets
 
@@ -797,6 +820,7 @@ curl http://localhost:3002/api/payments/config
 **Problem:** Backend can't connect to Rust sidecar
 
 **Solution:**
+
 1. Check Rust sidecar is running: `curl http://localhost:8080/api/health`
 2. Verify `RUST_SIDECAR_URL` in `.env`
 3. Check firewall rules
@@ -806,6 +830,7 @@ curl http://localhost:3002/api/payments/config
 **Problem:** Frontend (port 3000) can't call backend (port 3002)
 
 **Solution:**
+
 1. Verify `FRONTEND_URL` in `.env` matches your frontend URL
 2. Check CORS middleware in `server/index.ts`
 
@@ -814,6 +839,7 @@ curl http://localhost:3002/api/payments/config
 **Problem:** Can't connect to PostgreSQL
 
 **Solution:**
+
 1. Check PostgreSQL is running: `psql -h localhost -U postgres`
 2. Verify `DATABASE_URL` in `.env`
 3. Apply migrations: `psql < migrations/001_initial_schema.sql`

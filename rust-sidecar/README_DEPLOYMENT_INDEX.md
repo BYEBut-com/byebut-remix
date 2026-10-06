@@ -11,10 +11,12 @@
 ### For Immediate Deployment
 
 **Read first**:
+
 1. ⭐ [FINAL_EXECUTION_REPORT.md](FINAL_EXECUTION_REPORT.md) — Executive summary (5 min read)
 2. ⭐ [DEPLOYMENT_MANIFEST.md](DEPLOYMENT_MANIFEST.md) — Deployment procedures (10 min read)
 
 **Execute deployment**:
+
 ```bash
 ./scripts/deploy_production.sh canary    # Start here
 ./scripts/deploy_production.sh ramp      # Then here
@@ -24,16 +26,19 @@
 ### For Performance Analysis
 
 **Baseline metrics**:
+
 1. [PROFILING_RESULTS_REAL.md](PROFILING_RESULTS_REAL.md) — Latency/memory/CPU baseline
 2. [LOAD_TEST_RESULTS_REAL.md](LOAD_TEST_RESULTS_REAL.md) — Throughput & scaling analysis
 
 **Optimization expectations**:
+
 - Phase 4+5: -15% latency expected (490ms → 416ms)
 - Phase 6+7: Additional -4% (if needed)
 
 ### For CI/CD Setup
 
 **Automation**:
+
 1. [.github/workflows/performance-verification.yml](../.github/workflows/performance-verification.yml) — GitHub Actions
 2. [.git/hooks/pre-commit](./.git/hooks/pre-commit) — Pre-commit validation
 3. [scripts/detect_regression.rs](scripts/detect_regression.rs) — Regression detector
@@ -42,13 +47,13 @@
 
 ## 📊 KEY METRICS AT A GLANCE
 
-| Metric | Baseline | Target | Status |
-|--------|----------|--------|--------|
-| **Throughput** | 10,821 req/s | 10,000 req/s | ✅ +8% |
-| **p99 Latency** | 490ms | 300ms | ⚠️ Phase 6+7 needed |
-| **Memory** | 250.5MB | 500MB | ✅ Good |
-| **Scaling** | 5.0x linear | Linear | ✅ Perfect |
-| **Health Status** | Baseline OK | Ready | ✅ Yes |
+| Metric            | Baseline     | Target       | Status              |
+| ----------------- | ------------ | ------------ | ------------------- |
+| **Throughput**    | 10,821 req/s | 10,000 req/s | ✅ +8%              |
+| **p99 Latency**   | 490ms        | 300ms        | ⚠️ Phase 6+7 needed |
+| **Memory**        | 250.5MB      | 500MB        | ✅ Good             |
+| **Scaling**       | 5.0x linear  | Linear       | ✅ Perfect          |
+| **Health Status** | Baseline OK  | Ready        | ✅ Yes              |
 
 ---
 
@@ -119,6 +124,7 @@ cd rust-sidecar
 ```
 
 **Success criteria**:
+
 - ✅ All health checks passing
 - ✅ Error rate < 2%
 - ✅ p99 latency < 500ms
@@ -133,6 +139,7 @@ cd rust-sidecar
 ```
 
 **Success criteria**:
+
 - ✅ Metrics improving vs baseline
 - ✅ No memory leaks
 - ✅ Throughput maintained
@@ -203,11 +210,11 @@ curl http://localhost:8080/metrics
 
 ### Alert Thresholds
 
-| Alert Level | Error Rate | p99 Latency | Memory | Throughput |
-|-------------|-----------|-------------|--------|-----------|
-| **Warning** | >1% | >200ms | >400MB | <8k req/s |
-| **Critical** | >5% | >500ms | >600MB | <5k req/s |
-| **Action** | Investigate | Review | Rollback | Scale |
+| Alert Level  | Error Rate  | p99 Latency | Memory   | Throughput |
+| ------------ | ----------- | ----------- | -------- | ---------- |
+| **Warning**  | >1%         | >200ms      | >400MB   | <8k req/s  |
+| **Critical** | >5%         | >500ms      | >600MB   | <5k req/s  |
+| **Action**   | Investigate | Review      | Rollback | Scale      |
 
 ---
 
@@ -240,11 +247,13 @@ cargo run --release --bin detect_regression -- baseline.json current.json
 ### During Deployment
 
 **If health check fails**:
+
 1. Review `/var/log/byebut-sidecar/error.log`
 2. Check `/api/v1/status` endpoint
 3. Run: `./scripts/deploy_production.sh rollback`
 
 **If deployment hangs**:
+
 1. Check: `ps aux | grep byebut`
 2. Verify: `curl -v http://localhost:8080/health`
 3. Escalate to infrastructure team
@@ -252,11 +261,13 @@ cargo run --release --bin detect_regression -- baseline.json current.json
 ### Post-Deployment
 
 **Expected gains** (24 hours):
+
 - Throughput: +3-7%
 - Latency p99: -15% (Phase 4+5)
 - Memory: -5-10%
 
 **If no improvement**:
+
 1. Verify Phase 4+5 code is live
 2. Re-run profiling_harness
 3. Compare vs baseline
@@ -287,12 +298,12 @@ cargo run --release --bin detect_regression -- baseline.json current.json
 
 ### Binaries
 
-| Binary | Command | Purpose |
-|--------|---------|---------|
-| byebut-sidecar | `./target/release/byebut-sidecar` | Main server |
-| profiling_harness | `./target/release/profiling_harness` | Capture metrics |
-| load_test | `./target/release/load_test --duration 30 --concurrency 100` | Test performance |
-| detect_regression | `cargo run --bin detect_regression` | Compare metrics |
+| Binary            | Command                                                      | Purpose          |
+| ----------------- | ------------------------------------------------------------ | ---------------- |
+| byebut-sidecar    | `./target/release/byebut-sidecar`                            | Main server      |
+| profiling_harness | `./target/release/profiling_harness`                         | Capture metrics  |
+| load_test         | `./target/release/load_test --duration 30 --concurrency 100` | Test performance |
+| detect_regression | `cargo run --bin detect_regression`                          | Compare metrics  |
 
 ### Key Metrics to Monitor
 

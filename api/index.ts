@@ -8,8 +8,12 @@ import serverless from 'serverless-http';
 
 // Define allowed origins (same as backend Express)
 const allowedOrigins = (
-  process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || 'http://localhost:3000'
-).split(',').map(o => o.trim());
+  process.env.ALLOWED_ORIGINS ||
+  process.env.FRONTEND_URL ||
+  'http://localhost:3000'
+)
+  .split(',')
+  .map((o) => o.trim());
 
 // Add production domains to allowed origins
 if (process.env.NODE_ENV === 'production') {
@@ -33,7 +37,10 @@ export default async (req: any, res: any) => {
     let allowedOrigin = '';
     if (!origin) {
       allowedOrigin = '*';
-    } else if (isDevelopment && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))) {
+    } else if (
+      isDevelopment &&
+      (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))
+    ) {
       allowedOrigin = origin;
     } else if (allowedOrigins.includes(origin)) {
       allowedOrigin = origin;
@@ -42,7 +49,10 @@ export default async (req: any, res: any) => {
     if (allowedOrigin) {
       res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Tenant-ID, sentry-trace, baggage');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Tenant-ID, sentry-trace, baggage'
+      );
       res.setHeader('Access-Control-Allow-Credentials', allowedOrigin !== '*' ? 'true' : 'false');
       res.setHeader('Access-Control-Max-Age', '86400');
       res.status(204).end();

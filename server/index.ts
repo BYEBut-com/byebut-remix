@@ -38,13 +38,14 @@ import { graphqlHandler } from './graphql/handler.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck, readinessCheck } from './routes/health.js';
 import swaggerUi from 'swagger-ui-express';
-import { generalRateLimiter, closeRedisConnection } from './middleware/rateLimiter.js';
+import { generalRateLimiter } from './middleware/rateLimiter.js';
 import { initializeWebSocketServer } from './services/websocketServer.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { errorTracker } from './middleware/errorTracker.js';
 import { metricsCollector } from './middleware/metrics.js';
 import { checkR2Health, r2Config } from './services/storageR2.js';
 import { loadRoutes } from './routes/loader.js';
+import { shutdownRedisConnections } from './services/redisLifecycle.js';
 
 // Constants
 const DEFAULT_PORT = 3002;
@@ -73,32 +74,39 @@ const PORT = process.env.PORT || 3002;
 // the X-Forwarded-* headers for proper IP detection and rate limiting
 app.set('trust proxy', 1);
 
-const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 
+const RUST_SIDECAR_URL =
+  process.env.RUST_SIDECAR_URL ||
   (process.env.NODE_ENV === 'production' ? 'http://rust-sidecar:8080' : 'http://localhost:8080');
 
 // ─── Seguridad: Helmet (headers HTTP seguros) ─────────────────────────────
-app.use(helmet({
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      scriptSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", 'data:', 'https:'],
-      connectSrc: ["'self'", process.env.SUPABASE_URL || ''],
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'https:'],
+        connectSrc: ["'self'", process.env.SUPABASE_URL || ''],
+      },
     },
-  },
-  hsts: {
-    maxAge: 31536000,
-    includeSubDomains: true,
-    preload: true,
-  },
-  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
-}));
+    hsts: {
+      maxAge: 31536000,
+      includeSubDomains: true,
+      preload: true,
+    },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  })
+);
 
 // ─── CORS restrictivo por origen ──────────────────────────────────────────
 const allowedOrigins = (
-  process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || 'http://localhost:3000'
-).split(',').map(o => o.trim());
+  process.env.ALLOWED_ORIGINS ||
+  process.env.FRONTEND_URL ||
+  'http://localhost:3000'
+)
+  .split(',')
+  .map((o) => o.trim());
 
 if (process.env.NODE_ENV === 'production') {
   allowedOrigins.push('https://www.byebut.com');
@@ -107,31 +115,47 @@ if (process.env.NODE_ENV === 'production') {
 
 const isDevelopment = process.env.NODE_ENV !== 'production';
 
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin) return callback(null, true);
-    if (isDevelopment && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))) {
-      return callback(null, true);
-    }
-    if (allowedOrigins.includes(origin)) return callback(null, true);
-    console.warn('[CORS] Blocked origin:', origin);
-    return callback(new Error(`CORS: Origin '${origin}' not allowed`));
-  },
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization', 'X-Tenant-ID', 'sentry-trace', 'baggage'],
-  credentials: true,
-}));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (
+        isDevelopment &&
+        (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))
+      ) {
+        return callback(null, true);
+      }
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      console.warn('[CORS] Blocked origin:', origin);
+      return callback(new Error(`CORS: Origin '${origin}' not allowed`));
+    },
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+      'Origin',
+      'X-Requested-With',
+      'Content-Type',
+      'Accept',
+      'Authorization',
+      'X-Tenant-ID',
+      'sentry-trace',
+      'baggage',
+    ],
+    credentials: true,
+  })
+);
 
 // ─── Compression (gzip/deflate for responses) ─────────────────────────────
-app.use(compression({
-  filter: (req, res) => {
-    if (req.headers['x-no-compression']) {
-      return false;
-    }
-    return compression.filter(req, res);
-  },
-  level: 6, // Balance between speed and compression ratio
-}));
+app.use(
+  compression({
+    filter: (req, res) => {
+      if (req.headers['x-no-compression']) {
+        return false;
+      }
+      return compression.filter(req, res);
+    },
+    level: 6, // Balance between speed and compression ratio
+  })
+);
 
 // ─── Body parsers ──────────────────────────────────────────────────────────
 app.use(express.json());
@@ -168,11 +192,12 @@ app.get('/api/health', async (_req: Request, res: Response) => {
     rustBridge.healthCheck().catch(() => ({ status: 'down' })),
   ]);
   const rustStatus = rust.status === 'ok' || rust.status === 'healthy' ? 'up' : 'down';
-  const overallStatus = database.status === 'unhealthy'
-    ? 'unhealthy'
-    : database.status !== 'healthy' || rustStatus === 'down' || redis.status === 'degraded'
-      ? 'degraded'
-      : 'healthy';
+  const overallStatus =
+    database.status === 'unhealthy'
+      ? 'unhealthy'
+      : database.status !== 'healthy' || rustStatus === 'down' || redis.status === 'degraded'
+        ? 'degraded'
+        : 'healthy';
 
   res.status(database.status === 'unhealthy' ? 503 : 200).json({
     status: overallStatus,
@@ -192,7 +217,8 @@ app.get('/api/health', async (_req: Request, res: Response) => {
       },
       rust: {
         status: rustStatus,
-        message: 'Rust sidecar is optional for the core API. Local-first features may be unavailable.',
+        message:
+          'Rust sidecar is optional for the core API. Local-first features may be unavailable.',
       },
     },
   });
@@ -220,11 +246,17 @@ app.get('/api/health/admin', async (req: Request, res: Response) => {
     const poolStats = getPoolStats();
 
     return res.status(databaseCritical ? 503 : 200).json({
-      status: databaseCritical ? 'unhealthy' : (isDegraded ? 'degraded' : 'healthy'),
+      status: databaseCritical ? 'unhealthy' : isDegraded ? 'degraded' : 'healthy',
       timestamp: new Date().toISOString(),
       sidecar: sidecarUp ? 'up' : 'down',
       services: {
-        node: { status: 'up', version: process.version, uptime: process.uptime(), memory: process.memoryUsage(), cpuUsage: process.cpuUsage() },
+        node: {
+          status: 'up',
+          version: process.version,
+          uptime: process.uptime(),
+          memory: process.memoryUsage(),
+          cpuUsage: process.cpuUsage(),
+        },
         database: { ...dbHealth, pool: poolStats },
         redis: redisHealth,
         rust: rustHealth,
@@ -264,12 +296,14 @@ app.get('/api/health/redis', async (_req: Request, res: Response) => {
     res.status(200).json({ service: 'redis', ...result });
   } catch (error) {
     // If checkRedisHealth fails, return degraded status
-    logger.warn('[RedisHealth] Check failed, returning degraded status', { error: error instanceof Error ? error.message : String(error) });
-    res.status(200).json({ 
-      service: 'redis', 
-      status: 'degraded', 
+    logger.warn('[RedisHealth] Check failed, returning degraded status', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    res.status(200).json({
+      service: 'redis',
+      status: 'degraded',
       configured: true,
-      message: 'Redis health check failed. System will work without caching.' 
+      message: 'Redis health check failed. System will work without caching.',
     });
   }
 });
@@ -295,12 +329,14 @@ app.get('/api/metrics', (_req: Request, res: Response) => {
 app.get('/api/metrics/admin', (req: Request, res: Response) => {
   const token = req.headers.authorization?.replace('Bearer ', '');
   if (!token || token !== process.env.ADMIN_HEALTH_TOKEN) {
-    return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Admin token required for detailed metrics' });
+    return res
+      .status(401)
+      .json({ error: 'UNAUTHORIZED', message: 'Admin token required for detailed metrics' });
   }
 
   const metrics = rustBridge.getMetrics();
   const poolStats = getPoolStats();
-  
+
   res.json({
     timestamp: new Date().toISOString(),
     rust_sidecar: { ...metrics, sidecar_unreachable: metrics.sidecarUnreachableCount },
@@ -312,8 +348,8 @@ app.get('/api/metrics/admin', (req: Request, res: Response) => {
 
 // Bridge routes – proxy to Rust sidecar
 app.get('/api/bridge/swarm/status', async (req: Request, res: Response) => {
-  const tenantId = req.headers['x-tenant-id'] as string || 'default_family';
-  
+  const tenantId = (req.headers['x-tenant-id'] as string) || 'default_family';
+
   try {
     const result = await rustBridge.getSwarmStatus(tenantId);
     return res.json(result);
@@ -338,8 +374,14 @@ app.get('/', (_req: Request, res: Response) => {
     name: 'ByeBut API Server',
     version: '1.0.0',
     status: 'running',
-    endpoints: { docs: '/api/docs', health: '/health', api: '/api', graphql: '/graphql', openapi: '/api/openapi.json' },
-    environment: process.env.NODE_ENV || 'development'
+    endpoints: {
+      docs: '/api/docs',
+      health: '/health',
+      api: '/api',
+      graphql: '/graphql',
+      openapi: '/api/openapi.json',
+    },
+    environment: process.env.NODE_ENV || 'development',
   });
 });
 
@@ -355,7 +397,28 @@ app.use(
   swaggerUi.setup(openApiSpec, {
     customSiteTitle: 'ByeBut API Docs',
     customCss: '.swagger-ui .topbar { background-color: #0f172a; }',
-    swaggerOptions: { persistAuthorization: true, displayRequestDuration: true, filter: true, tryItOutEnabled: true },
+    swaggerOptions: {
+      persistAuthorization: true,
+      displayRequestDuration: true,
+      filter: true,
+      tryItOutEnabled: true,
+    },
+  })
+);
+
+// Versioned API documentation (v1)
+app.use(
+  '/api/v1/docs',
+  swaggerUi.serve,
+  swaggerUi.setup(openApiSpec, {
+    customSiteTitle: 'ByeBut API Docs v1',
+    customCss: '.swagger-ui .topbar { background-color: #0f172a; }',
+    swaggerOptions: {
+      persistAuthorization: true,
+      displayRequestDuration: true,
+      filter: true,
+      tryItOutEnabled: true,
+    },
   })
 );
 
@@ -383,17 +446,25 @@ async function gracefulShutdown(signal: string) {
   try {
     const { shutdownAnalytics } = await import('./services/analytics.js');
     await shutdownAnalytics();
-  } catch { /* analytics shutdown is best-effort */ }
+  } catch {
+    /* analytics shutdown is best-effort */
+  }
   try {
     const { stopChallengeProgressJob } = await import('./services/challengeProgressService.js');
     stopChallengeProgressJob();
-  } catch { /* job may not have started */ }
+  } catch {
+    /* job may not have started */
+  }
   try {
     await closePool();
-  } catch { /* pool already closed */ }
+  } catch {
+    /* pool already closed */
+  }
   try {
-    await closeRedisConnection();
-  } catch { /* redis already closed */ }
+    await shutdownRedisConnections();
+  } catch {
+    /* redis already closed */
+  }
   logger.info('Graceful shutdown complete.');
   process.exit(0);
 }
@@ -407,7 +478,7 @@ async function startServer() {
     // ─── Redis Health Check (FAIL-FAST) ──────────────────────────────────────
     // Per P0-5: Redis is REQUIRED for production. Fail fast if unavailable.
     const redisHealthAtStartup = await checkRedisHealth();
-    
+
     if (process.env.NODE_ENV === 'production' || process.env.REDIS_REQUIRED === 'true') {
       // Production or explicitly required: Redis MUST be available
       if (redisHealthAtStartup.status !== 'healthy') {
@@ -417,7 +488,9 @@ async function startServer() {
           configured: redisHealthAtStartup.configured,
           environment: process.env.NODE_ENV,
         });
-        logger.error('❌ Redis is REQUIRED for this environment. Cannot proceed without a healthy Redis connection.');
+        logger.error(
+          '❌ Redis is REQUIRED for this environment. Cannot proceed without a healthy Redis connection.'
+        );
         logger.error('   Environment: ' + process.env.NODE_ENV);
         logger.error('   REDIS_URL: ' + (process.env.REDIS_URL ? '✓ set' : '✗ not set'));
         process.exit(1);
@@ -447,7 +520,9 @@ async function startServer() {
     try {
       await initializePool();
     } catch (dbError) {
-      logger.warn('⚠️  Database pool initialization failed - continuing without direct PostgreSQL connection');
+      logger.warn(
+        '⚠️  Database pool initialization failed - continuing without direct PostgreSQL connection'
+      );
     }
 
     try {
@@ -455,15 +530,19 @@ async function startServer() {
       startOAuthTokenRefreshCron();
       logger.info('🔐 OAuth token refresh cron job initialized');
     } catch (oauthError) {
-      logger.warn('⚠️  OAuth token refresh initialization failed - continuing without automatic refresh');
+      logger.warn(
+        '⚠️  OAuth token refresh initialization failed - continuing without automatic refresh'
+      );
     }
-    
+
     // Initialize dunning cron job
     try {
       startDunningCron();
       logger.info('💳 Dunning cron job initialized');
     } catch (dunningError) {
-      logger.warn('⚠️  Dunning cron job initialization failed - continuing without automated payment retries');
+      logger.warn(
+        '⚠️  Dunning cron job initialization failed - continuing without automated payment retries'
+      );
     }
 
     // Initialize email cron job (trial-to-paid automation)
@@ -471,16 +550,21 @@ async function startServer() {
       startEmailCron();
       logger.info('📧 Email cron job initialized (trial-to-paid automation)');
     } catch (emailError) {
-      logger.warn('⚠️  Email cron job initialization failed - continuing without automated email notifications');
+      logger.warn(
+        '⚠️  Email cron job initialization failed - continuing without automated email notifications'
+      );
     }
-    
+
     if (process.env.ENABLE_AUXILIARY_JOBS === 'true') {
       try {
         const { startBackupCron } = await import('./scripts/backupCronJob.js');
         startBackupCron();
         logger.info('Backup cron job initialized');
       } catch (error) {
-        logger.error('Backup cron initialization failed', error, { event: 'job.init_failed', path: 'backup' });
+        logger.error('Backup cron initialization failed', error, {
+          event: 'job.init_failed',
+          path: 'backup',
+        });
       }
 
       try {
@@ -488,10 +572,13 @@ async function startServer() {
         startRetentionCron();
         logger.info('Retention cron job initialized');
       } catch (error) {
-        logger.error('Retention cron initialization failed', error, { event: 'job.init_failed', path: 'retention' });
+        logger.error('Retention cron initialization failed', error, {
+          event: 'job.init_failed',
+          path: 'retention',
+        });
       }
     }
-    
+
     const server = app.listen(Number(PORT), '0.0.0.0', () => {
       logger.info(`🚀 ByeBut Backend running on http://0.0.0.0:${PORT}`);
       logger.info(`📡 Rust sidecar expected at ${RUST_SIDECAR_URL}`);
@@ -505,7 +592,9 @@ async function startServer() {
 
     server.on('error', (error: any) => {
       if (error.code === 'EADDRINUSE') {
-        logger.error(`❌ Port ${PORT} is already in use. Please run 'npm run clean:ports' to clean up.`);
+        logger.error(
+          `❌ Port ${PORT} is already in use. Please run 'npm run clean:ports' to clean up.`
+        );
         process.exit(1);
       } else {
         logger.error('Failed to start server', error);
@@ -522,11 +611,15 @@ startServer();
 
 export default app;
 
-
 // ==============================================
 // TIMELINE HEALTH ENDPOINTS
 // ==============================================
-import { timelineHealthCheck, livenessProbe, readinessProbe, metricsEndpoint } from './routes/timeline-health.js';
+import {
+  timelineHealthCheck,
+  livenessProbe,
+  readinessProbe,
+  metricsEndpoint,
+} from './routes/timeline-health.js';
 
 // Public health endpoints (no authentication required)
 app.get('/health', healthCheck); // Existing simple health check

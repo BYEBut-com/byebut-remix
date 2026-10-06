@@ -7,6 +7,7 @@ Se ha implementado el pack de diálogo coherente para el agente ByeBut en Rust, 
 ## Componentes Implementados
 
 ### 1. Dialogue Gate (`src/modules/dialogue_gate.rs`)
+
 - **Router de intenciones**: Clasificación de mensajes en 6 categorías (SOCIAL, REPAIR, META, FACT, ACTION, CODE)
 - **Modos de conversación**: Chat, Operator, Code, SilenceData
 - **Gestión de memoria**: Historial de 12 turnos con VecDeque
@@ -14,6 +15,7 @@ Se ha implementado el pack de diálogo coherente para el agente ByeBut en Rust, 
 - **Patrones regex**: Detección de saludos, frustración, cambios de modo, preguntas de estado, acciones operativas, y código
 
 ### 2. System Prompts (`src/modules/system_prompts.rs`)
+
 - **system_chat**: Prompt para modo chat (rioplatense, corto, sin dumps de repo)
 - **system_code**: Prompt para modo código (módulo específico, no el monorepo entero)
 - **system_operator**: Prompt para modo operador (estado real o callarse)
@@ -21,6 +23,7 @@ Se ha implementado el pack de diálogo coherente para el agente ByeBut en Rust, 
 - **Anti-templates**: Frases prohibidas (playa + stack, conocimiento vivo, etc.)
 
 ### 3. Chat Interface Actualizada (`src/agent_interface/chat_interface.rs`)
+
 - **Integración con Dialogue Gate**: Clasificación antes de procesar mensajes
 - **Gestión de modos**: Seteo explícito desde chips o texto libre
 - **Estado real**: Solo reporta datos si existen en state, nunca inventa
@@ -29,12 +32,14 @@ Se ha implementado el pack de diálogo coherente para el agente ByeBut en Rust, 
 - **Soporte LLM**: Método `with_llm_client` para integración con AdvancedLLMClient
 
 ### 4. LLM Integration Mejorada (`src/llm_integration/llm_client.rs`)
+
 - **generate_with_dialogue**: Nuevo método para generar respuestas con prompts de diálogo
 - **System prompts dinámicos**: Formateo con estado, historial y grounding
 - **Few-shots integrados**: Ejemplos de conversación incluidos en el prompt
 - **Grounding on-demand**: Solo en modo CODE con snippets específicos
 
 ### 5. API Endpoints Nuevos (`src/api/agent.rs`)
+
 - **POST /api/agent/dialogue/mode**: Setear modo explícitamente (desde chips)
 - **POST /api/agent/dialogue/state**: Actualizar estado de conversación
 - **GET /api/agent/dialogue/state**: Obtener modo y estado actual
@@ -54,6 +59,7 @@ Se ha implementado el pack de diálogo coherente para el agente ByeBut en Rust, 
 ## Comportamiento Esperado
 
 ### Flujo de Conversación Correcto
+
 ```
 "Hola hola Cómo estamos" → "Acá andamos. ¿Y vos?"
 "Respóndeme cómo estás" → "Dale. Bien, quieto en la consola. ¿Y vos?"
@@ -62,6 +68,7 @@ Se ha implementado el pack de diálogo coherente para el agente ByeBut en Rust, 
 ```
 
 ### Reglas Clave Implementadas
+
 - **Duda → SOCIAL**: Nunca default a "conocimiento vivo del repo"
 - **Estado real o callarse**: Si devices/co2 van null, no hay alucinación
 - **History de 12 turnos**: Sin esto no hay diálogo, hay tickets sueltos
@@ -73,6 +80,7 @@ Se ha implementado el pack de diálogo coherente para el agente ByeBut en Rust, 
 Para usar el nuevo sistema, el frontend debe:
 
 1. **Chips setean modo explícito**:
+
 ```javascript
 // Chip de modo chat
 POST /api/agent/dialogue/mode
@@ -80,23 +88,25 @@ POST /api/agent/dialogue/mode
 
 // Chip de acción
 POST /api/agent/chat
-{ 
+{
   "message": "sync_devices_unified",
   "mode": "operator" // Modo explícito desde chip
 }
 ```
 
 2. **Texto libre no dispara tools automáticas**:
+
 ```javascript
 // Texto libre normal
 POST /api/agent/chat
-{ 
+{
   "message": "Hola hola Cómo estamos",
   // Sin mode → default chat, no sync automático
 }
 ```
 
 3. **Actualizar estado real**:
+
 ```javascript
 // Cuando tengas datos reales de tools
 POST /api/agent/dialogue/state
@@ -114,6 +124,7 @@ POST /api/agent/dialogue/state
 ## Testing
 
 ### Pruebas Unitarias (ya implementadas)
+
 - `test_social_classification` - Saludos clasificados como SOCIAL
 - `test_repair_classification` - Frustración clasificada como REPAIR
 - `test_meta_classification` - Meta conversación clasificada como META
@@ -124,6 +135,7 @@ POST /api/agent/dialogue/state
 - `test_mode_change` - Cambios de modo funcionan
 
 ### Pruebas de Aceptación (manual)
+
 1. "hola cómo estás" → Responder estado anímico en 1-2 frases, sin playa/puertos
 2. "no te pregunté el stack" → Acknowledge + volver al hilo, sin dump
 3. "contame un chiste corto" → Chiste + pregunta, sin CO2 ni devices

@@ -70,6 +70,7 @@ rust-sidecar/
 Archivo: `src/persistencia/schema.sql`
 
 **5 Tablas creadas**:
+
 1. `intelligence.insights` - Insights detectados
 2. `intelligence.fuentes_feeds` - Configuración de fuentes
 3. `intelligence.decisiones_historicas` - Historial con ROI real
@@ -77,16 +78,19 @@ Archivo: `src/persistencia/schema.sql`
 5. `intelligence.validaciones_cruzadas` - Validación cross-source
 
 **Índices optimizados**:
+
 - GIN index en `insights.keywords`
 - Btree indexes en campos de búsqueda frecuente
 - Indexes en foreign keys
 
 **RLS Policies**:
+
 - Todas las tablas con RLS habilitado
 - Policy `service_role_only` para cada tabla
 - Acceso restringido solo a service_role
 
 **Seed data**:
+
 - 5 fuentes configuradas (RSS: Supabase, Google AI; JSON API: NVD CVE; HTML: MercadoPago, GitHub)
 
 ### ✅ Migración Supabase
@@ -101,6 +105,7 @@ Archivo: `supabase/migrations/20260909000001_intelligence_feed_poc_schema.sql`
 Archivo: `src/persistencia/models.rs`
 
 **Structs definidas** (con SQLx derives):
+
 - `Insight`
 - `FuenteFeed`
 - `DecisionHistorica`
@@ -108,6 +113,7 @@ Archivo: `src/persistencia/models.rs`
 - `ValidacionCruzada`
 
 **Enums**:
+
 - `Decision` (EjecutarAhora | PedirAprobacion | Omitir)
 - `EstadoValidacion` (Confirmado | Controversial | NoValidado | Desactualizado | Obsoleto)
 - `TipoFeed` (RSS | JsonAPI | HtmlScraping)
@@ -127,12 +133,14 @@ Archivo: `src/persistencia/mod.rs`
 Archivo: `src/config/mod.rs`
 
 **Structs de configuración**:
+
 - `Configuracion`: Database, Redis, GitHub
 - `Umbrales`: 8 umbrales de decisión
 - `DecayHalflife`: Halflifes por categoría
 - `KeywordsPesos`: Pesos de keywords
 
 **Carga desde ENV** con defaults:
+
 - `from_env()` con error handling
 - `parse_env_f64()` helper con fallback a defaults
 
@@ -141,6 +149,7 @@ Archivo: `src/config/mod.rs`
 Archivo: `src/cli/mod.rs`
 
 **7 subcomandos definidos**:
+
 1. `escanear-feeds` - Agregación de fuentes
 2. `listar-insights` - Lista con scores
 3. `reporte <id>` - Análisis detallado
@@ -154,6 +163,7 @@ Archivo: `src/cli/mod.rs`
 Archivo: `.env.example`
 
 **Variables documentadas**:
+
 - Database (required): `DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
 - Redis (opcional): `REDIS_URL`
 - GitHub (opcional): `GITHUB_TOKEN`, `GITHUB_REPO`
@@ -165,6 +175,7 @@ Archivo: `.env.example`
 ### ✅ Módulos Placeholder
 
 Todos los módulos tienen `mod.rs` con estructura básica:
+
 - `agregacion/` y `agregacion/parsers/`
 - `analisis/matematicos/`, `analisis/razonamiento/`, `analisis/etico/`
 - `validacion/`
@@ -186,11 +197,13 @@ Archivo: `README.md`
 ## Próximos Pasos
 
 **Tarea 2**: Implementar data models y configuración
+
 - ✅ 2.1 Models completados en setup
 - ✅ 2.3 Configuración completada en setup
 - ⏳ 2.2 Property test pendiente
 
 **Tarea 3**: Implementar parsers de feeds
+
 - ⏳ RSS parser (feed-rs)
 - ⏳ JSON API parser (NVD CVE)
 - ⏳ HTML scraper (scraper crate)

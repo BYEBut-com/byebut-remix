@@ -32,7 +32,7 @@ import { ByeButSDK } from '@byebut/sdk';
 const sdk = new ByeButSDK({
   apiKey: 'your-api-key',
   organizationId: 'your-org-id',
-  environment: 'production'
+  environment: 'production',
 });
 
 // Get organization branding
@@ -56,7 +56,7 @@ console.log(devices.data);
     organizationId: 'your-org-id',
     apiKey: 'your-api-key',
     widgetType: 'device-list',
-    theme: 'light'
+    theme: 'light',
   });
 </script>
 ```
@@ -72,6 +72,7 @@ new ByeButSDK(config: SDKConfig)
 ```
 
 **Parameters:**
+
 - `apiKey` (string): Your API key from the partner portal
 - `organizationId` (string): Your organization ID
 - `environment` (optional): 'development' | 'staging' | 'production'
@@ -106,7 +107,7 @@ Create a new device.
 const result = await sdk.createDevice({
   name: 'Family iPad',
   platform: 'ios',
-  metadata: { location: 'Living Room' }
+  metadata: { location: 'Living Room' },
 });
 // Returns: SDKResponse<Device>
 ```
@@ -158,7 +159,7 @@ const result = await sdk.createSchedule({
   type: 'curfew',
   startTime: '21:00',
   endTime: '07:00',
-  days: [1, 2, 3, 4, 5, 6, 0]
+  days: [1, 2, 3, 4, 5, 6, 0],
 });
 // Returns: SDKResponse<Schedule>
 ```
@@ -190,6 +191,7 @@ new ByeButWidget(config: WidgetConfig)
 ```
 
 **Parameters:**
+
 - `containerId` (string): ID of the DOM element to mount the widget
 - `organizationId` (string): Your organization ID
 - `apiKey` (string): Your API key
@@ -276,6 +278,7 @@ if (result.success) {
 ## Rate Limiting
 
 The public API has rate limits per organization:
+
 - 1000 requests per minute
 - 10,000 requests per hour
 
@@ -284,6 +287,7 @@ If you exceed the limit, you'll receive a `429 Too Many Requests` response.
 ## Webhooks
 
 Configure webhooks in the partner portal to receive real-time updates:
+
 - Device status changes
 - Schedule activations
 - Usage report updates

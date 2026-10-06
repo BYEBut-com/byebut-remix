@@ -197,8 +197,13 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.2.3",
+    "@commitlint/config-conventional": "^21.2.3",
     "@jest/globals": "^30.5.2",
     "@playwright/test": "^1.62.0",
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/exec": "^7.1.0",
+    "@semantic-release/git": "^11.0.1",
     "@tailwindcss/vite": "^4.1.14",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.2.0",
@@ -224,7 +229,9 @@
     "@vitest/coverage-v8": "^4.1.11",
     "ajv": "^8.18.0",
     "autoprefixer": "^10.4.21",
+    "commitizen": "^4.3.2",
     "concurrently": "^8.2.2",
+    "cz-conventional-changelog": "^3.3.0",
     "esbuild": "^0.25.0",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
@@ -236,8 +243,10 @@
     "fast-check": "^4.9.0",
     "jsdom": "^25.0.1",
     "k6": "^0.0.0",
+    "lefthook": "^2.1.17",
     "node-fetch": "^3.3.2",
     "prettier": "^3.9.6",
+    "semantic-release": "^25.0.9",
     "sharp": "^0.35.4",
     "snyk": "^1.1306.3",
     "supertest": "^7.2.2",
@@ -266,6 +275,11 @@
     "qs": "^6.16.0",
     "@coinbase/cdp-sdk": {
       "axios": "^1.18.1"
+    }
+  },
+  "config": {
+    "commitizen": {
+      "path": "cz-conventional-changelog"
     }
   }
 }

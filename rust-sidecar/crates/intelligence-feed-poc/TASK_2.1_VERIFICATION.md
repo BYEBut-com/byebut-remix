@@ -1,6 +1,7 @@
 # Task 2.1 Verification: Rust Structs vs Schema.sql
 
 ## Date: 2024
+
 ## Task: Create Rust structs for all database models
 
 ---
@@ -8,6 +9,7 @@
 ## ✅ STRUCT: Insight
 
 ### Schema (intelligence.insights):
+
 - ✅ id UUID PRIMARY KEY
 - ✅ fuente TEXT NOT NULL
 - ✅ titulo TEXT NOT NULL
@@ -21,6 +23,7 @@
 - ✅ created_at TIMESTAMPTZ NOT NULL
 
 ### Rust Struct:
+
 ```rust
 pub struct Insight {
     pub id: Uuid,
@@ -44,6 +47,7 @@ pub struct Insight {
 ## ✅ STRUCT: FuenteFeed
 
 ### Schema (intelligence.fuentes_feeds):
+
 - ✅ id UUID PRIMARY KEY
 - ✅ nombre TEXT NOT NULL UNIQUE
 - ✅ url TEXT NOT NULL
@@ -54,6 +58,7 @@ pub struct Insight {
 - ✅ created_at TIMESTAMPTZ NOT NULL
 
 ### Rust Struct:
+
 ```rust
 pub struct FuenteFeed {
     pub id: Uuid,
@@ -74,6 +79,7 @@ pub struct FuenteFeed {
 ## ✅ STRUCT: DecisionHistorica
 
 ### Schema (intelligence.decisiones_historicas):
+
 - ✅ id UUID PRIMARY KEY
 - ✅ insight_original_id UUID FK (nullable)
 - ✅ decision_tomada TEXT NOT NULL
@@ -86,6 +92,7 @@ pub struct FuenteFeed {
 - ✅ creado_en TIMESTAMPTZ NOT NULL
 
 ### Rust Struct:
+
 ```rust
 pub struct DecisionHistorica {
     pub id: Uuid,
@@ -108,14 +115,17 @@ pub struct DecisionHistorica {
 ## ✅ STRUCT: ReporteDecision
 
 ### Schema (intelligence.reportes_decision):
+
 All 30+ fields verified including:
-- ✅ Mathematical analysis fields (roi_porcentaje, payback_period_meses, monte_carlo_*, bayesian_*, sensibilidad_*, matriz_*, intervalos_confianza)
+
+- ✅ Mathematical analysis fields (roi_porcentaje, payback_period_meses, monte_carlo__, bayesian__, sensibilidad__, matriz__, intervalos_confianza)
 - ✅ Reasoning analysis fields (analogias, preguntas_socraticas, sesgos_detectados, puntaje_multinicho, dimensiones_nicho, precision_temporal)
 - ✅ Ethical analysis fields (puntaje_etico with CHECK 0-10, principios_eticos, violaciones_eticas, advertencias_eticas)
 - ✅ Decision fields (decision, razon, puntaje_final, requiere_revision_humana)
 - ✅ Metadata fields
 
 ### Rust Struct:
+
 ```rust
 pub struct ReporteDecision {
     pub id: Uuid,
@@ -132,6 +142,7 @@ pub struct ReporteDecision {
 ## ✅ STRUCT: ValidacionCruzada
 
 ### Schema (intelligence.validaciones_cruzadas):
+
 - ✅ id UUID PRIMARY KEY
 - ✅ insight_id UUID FK NOT NULL
 - ✅ fuentes_confirmatorias JSONB (nullable)
@@ -147,6 +158,7 @@ pub struct ReporteDecision {
 - ✅ actualizado_en TIMESTAMPTZ NOT NULL
 
 ### Rust Struct:
+
 ```rust
 pub struct ValidacionCruzada {
     pub id: Uuid,
@@ -172,6 +184,7 @@ pub struct ValidacionCruzada {
 ## ✅ ENUMS
 
 ### 1. TipoFeed
+
 **Schema values**: 'rss', 'json_api', 'html_scraping'
 
 ```rust
@@ -195,6 +208,7 @@ impl TipoFeed {
 ---
 
 ### 2. EstadoValidacion
+
 **Schema values**: 'confirmado', 'controversial', 'no_validado', 'desactualizado', 'obsoleto'
 
 ```rust
@@ -222,6 +236,7 @@ impl EstadoValidacion {
 ---
 
 ### 3. Decision
+
 **Schema values**: 'ejecutar_ahora', 'pedir_aprobacion', 'omitir'
 
 ```rust
@@ -245,6 +260,7 @@ impl Decision {
 ---
 
 ### 4. NivelConfianza
+
 **Used in**: Analysis structs (not direct schema column, but referenced in requirements)
 **Values**: 'bajo', 'medio', 'alto'
 
@@ -269,6 +285,7 @@ impl NivelConfianza {
 ---
 
 ### 5. TipoSesgo
+
 **Used in**: Analysis structs (not direct schema column, but referenced in requirements)
 **Values**: 'recency', 'confirmation', 'sunk_cost'
 
@@ -295,25 +312,31 @@ impl TipoSesgo {
 ## 📋 REQUIREMENTS MAPPING
 
 ### Requirement 1.1-1.2 (Agregación):
+
 - ✅ Insight struct with all fields
 - ✅ FuenteFeed struct with tipo_feed
 - ✅ TipoFeed enum (rss, json_api, html_scraping)
 
 ### Requirement 11.1 (insights table):
+
 - ✅ All columns mapped: id, fuente, titulo, resumen, url, categoria, puntaje_relevancia, detectado_en, keywords, metadata, created_at
 
 ### Requirement 11.2 (fuentes_feeds table):
+
 - ✅ All columns mapped: id, nombre, url, tipo_feed, ultima_revision, intervalo_horas, activo, created_at
 
 ### Requirement 11.3 (decisiones_historicas table):
+
 - ✅ All columns mapped: id, insight_original_id, decision_tomada, resultado_real, roi_estimado, roi_real, tiempo_estimado_dias, tiempo_real_dias, leccion_aprendida, creado_en
 
 ### Requirement 11.4 (reportes_decision table):
+
 - ✅ All 30+ columns mapped including mathematical, reasoning, ethical, and decision fields
 - ✅ JSONB columns use serde_json::Value
 - ✅ TEXT[] columns use Vec<String>
 
 ### Requirement 11.5 (validaciones_cruzadas table):
+
 - ✅ All columns mapped: id, insight_id, fuentes_confirmatorias, fuentes_contradictorias, consenso_score, fecha_primera_mencion, fecha_ultima_actualizacion, edad_dias, factor_decay, estado_validacion, insight_reemplazo_id, creado_en, actualizado_en
 
 ---
@@ -321,11 +344,13 @@ impl TipoSesgo {
 ## ✅ SQLX DERIVES
 
 All structs have:
+
 - ✅ `#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]`
 - ✅ Proper use of SQLx `FromRow` for database mapping
 - ✅ Serde derives for JSON serialization/deserialization
 
 All enums have:
+
 - ✅ `#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]`
 - ✅ Proper `#[serde(rename = "...")]` attributes matching schema TEXT values
 - ✅ Helper `as_str()` methods for string conversion
@@ -334,18 +359,18 @@ All enums have:
 
 ## 🔍 TYPE MAPPINGS VERIFIED
 
-| SQL Type | Rust Type | ✅ |
-|----------|-----------|-----|
-| UUID | Uuid | ✅ |
-| TEXT | String | ✅ |
-| FLOAT | f64 | ✅ |
-| INT | i32 | ✅ |
-| BOOLEAN | bool | ✅ |
-| TIMESTAMPTZ | DateTime<Utc> | ✅ |
-| DATE | NaiveDate | ✅ |
-| TEXT[] | Vec<String> | ✅ |
-| JSONB | serde_json::Value | ✅ |
-| nullable columns | Option<T> | ✅ |
+| SQL Type         | Rust Type         | ✅  |
+| ---------------- | ----------------- | --- |
+| UUID             | Uuid              | ✅  |
+| TEXT             | String            | ✅  |
+| FLOAT            | f64               | ✅  |
+| INT              | i32               | ✅  |
+| BOOLEAN          | bool              | ✅  |
+| TIMESTAMPTZ      | DateTime<Utc>     | ✅  |
+| DATE             | NaiveDate         | ✅  |
+| TEXT[]           | Vec<String>       | ✅  |
+| JSONB            | serde_json::Value | ✅  |
+| nullable columns | Option<T>         | ✅  |
 
 ---
 
@@ -354,6 +379,7 @@ All enums have:
 **File location**: `rust-sidecar/crates/intelligence-feed-poc/src/persistencia/models.rs`
 
 **Dependencies present**:
+
 - ✅ chrono::{DateTime, NaiveDate, Utc}
 - ✅ serde::{Deserialize, Serialize}
 - ✅ sqlx::FromRow
@@ -388,6 +414,7 @@ All enums have:
 ✅ **COMPLETE**
 
 All database models have been created with:
+
 1. 5 core structs matching the 5 schema tables exactly
 2. 5 enums with proper serde serialization
 3. All SQLx and serde derives in place

@@ -57,6 +57,7 @@ vercel deploy --prod
 ```
 
 Env vars:
+
 - NEXT_PUBLIC_API_URL=https://api.byebut.com
 - NEXT_PUBLIC_SUPABASE_URL=xxx
 - NEXT_PUBLIC_SUPABASE_ANON_KEY=xxx
@@ -64,6 +65,7 @@ Env vars:
 ## API Endpoints
 
 Ver docs/API_CONTRACT.md para lista completa. Principales:
+
 - POST /api/v1/auth/login
 - POST /api/v1/auth/signup
 - GET /api/v1/dashboard/summary

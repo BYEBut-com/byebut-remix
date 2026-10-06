@@ -5,6 +5,7 @@ Esta guía explica cómo construir e instalar el instalador de Windows para el a
 ## 🎯 Novedades - Versión 2.0
 
 ### ✨ Nuevas Características:
+
 - **Instalador .exe Directo**: Wrapper NSIS para instalación con un solo click
 - **QR Code Invertido**: El agente ahora muestra QR code para vinculación
 - **Escáner QR en Dashboard**: Los padres pueden escanear QR desde el celular
@@ -13,6 +14,7 @@ Esta guía explica cómo construir e instalar el instalador de Windows para el a
 ## Requisitos Previos
 
 ### Para Construir el Installer
+
 - **WiX Toolset v3.11+**: Herramienta para crear instaladores MSI
   - Descargar desde: https://wixtoolset.org/releases/
   - Asegurar que `candle.exe` y `light.exe` estén en el PATH
@@ -21,6 +23,7 @@ Esta guía explica cómo construir e instalar el instalador de Windows para el a
   - Asegurar que `makensis.exe` esté en el PATH
 
 ### Para Ejecutar el Agente
+
 - **Windows 10/11**: 64-bit
 - **Privilegios de Administrador**: Para instalar el servicio de Windows
 - **No requiere Python**: Incluido en el instalador
@@ -40,6 +43,7 @@ build_exe_installer.bat
 ```
 
 **Salida del Build:**
+
 - `build/`: Directorio temporal con archivos compilados
 - `output/ByeButAgent_Setup.exe`: Instalador .exe final (Recomendado)
 - `output/ByeButAgent.msi`: Instalador MSI (Fallback)
@@ -57,6 +61,7 @@ build_installer.bat
 ```
 
 **Salida del Build:**
+
 - `build/`: Directorio temporal con archivos compilados
 - `output/ByeButAgent.msi`: Instalador MSI final
 
@@ -73,6 +78,7 @@ msiexec /i ByeButAgent.msi
 ### 2. Durante la Instalación
 
 El installer:
+
 - Copiará los archivos del agente a `C:\Program Files\ByeBut\agent\`
 - Creará accesos directos en el menú de inicio
 - Instalará el servicio de Windows "ByeButAgent"
@@ -81,6 +87,7 @@ El installer:
 ### 3. Post-Instalación
 
 El agente:
+
 - Se iniciará automáticamente como servicio
 - Mostrará un icono en la bandeja del sistema
 - Generará un código de registro para vincular el dispositivo
@@ -118,6 +125,7 @@ dir "C:\Program Files\ByeBut\agent"
 ```
 
 Archivos esperados:
+
 - `main.py` - Agente principal
 - `windows_enforcement.py` - Módulo de enforcement
 - `screen_time_tracker.py` - Tracking de tiempo de uso
@@ -135,16 +143,19 @@ Archivos esperados:
 ### Installer Falla
 
 **Error: "WiX Toolset not found"**
+
 - Instalar WiX Toolset desde https://wixtoolset.org/
 - Agregar WiX bin directory al PATH del sistema
 
 **Error: "Python not found"**
+
 - Asegurar que Python 3.8+ esté instalado
 - Agregar Python al PATH del sistema
 
 ### Servicio No Inicia
 
 **Error: "Service failed to start"**
+
 - Verificar logs en Event Viewer -> Windows Logs -> Application
 - Asegurar privilegios de administrador
 - Verificar que no haya firewall bloqueando
@@ -152,6 +163,7 @@ Archivos esperados:
 ### Agent No Se Registra
 
 **Error: "Registration failed"**
+
 - Verificar conectividad de red
 - Verificar que el backend esté accesible
 - Revisar logs en `C:\Program Files\ByeBut\agent\agent.log`
@@ -219,6 +231,7 @@ Para actualizar el installer:
 ## Soporte
 
 Para problemas con el installer:
+
 - Verificar logs en Event Viewer
 - Revisar archivos de log en el directorio de instalación
 - Contactar a support@byebut.com

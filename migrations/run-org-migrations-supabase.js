@@ -18,14 +18,14 @@ if (!supabaseUrl || !supabaseAccessToken) {
 }
 
 async function main() {
-  console.log('🚀 Migraciones de Organizaciones - Multi-tenant Enterprise (via Supabase Management API)\n');
-  
+  console.log(
+    '🚀 Migraciones de Organizaciones - Multi-tenant Enterprise (via Supabase Management API)\n'
+  );
+
   const projectRef = supabaseUrl.replace('https://', '').replace('.supabase.co', '');
   const managementUrl = `https://api.supabase.com/v1/projects/${projectRef}/database/query`;
 
-  const migrations = [
-    '057_create_carbon_purchases_table.sql',
-  ];
+  const migrations = ['057_create_carbon_purchases_table.sql'];
 
   let successCount = 0;
   let failCount = 0;
@@ -34,19 +34,19 @@ async function main() {
     const filePath = path.join(__dirname, migration);
     const sql = fs.readFileSync(filePath, 'utf8');
     console.log(`Ejecutando ${migration}...`);
-    
+
     try {
       const response = await fetch(managementUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${supabaseAccessToken}`,
+          Authorization: `Bearer ${supabaseAccessToken}`,
         },
         body: JSON.stringify({ query: sql }),
       });
 
       const data = await response.json();
-      
+
       if (!response.ok) {
         console.error(`❌ ERROR en ${migration}:`, data);
         failCount++;
@@ -69,7 +69,7 @@ async function main() {
   console.log('=== PROCESO COMPLETADO ===');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('FATAL:', err.message);
   process.exit(1);
 });

@@ -12,20 +12,22 @@ Successfully configured PyInstaller to bundle the ByeBut Device Agent Python app
 
 ## Acceptance Criteria Status
 
-| Criteria | Status | Details |
-|----------|--------|---------|
-| ✅ Spec includes all runtime dependencies | **COMPLETE** | All dependencies from requirements.txt included as hidden imports (psutil, requests, PyNaCl, Flask, pystray, pywin32, etc.) |
-| ✅ UPX compression enabled | **COMPLETE** | `upx=True` configured (reduces size by ~60%, from 30MB → 10MB) |
-| ✅ Console window disabled | **COMPLETE** | `console=False` - runs in system tray only |
-| ⚠️ Custom icon set correctly | **CONFIGURED** | Icon path configured (`assets/byebut-icon.ico`), but icon file must be created separately |
-| ✅ Data files bundled in executable | **COMPLETE** | config.example.json, .env.example, and assets/ directory included |
+| Criteria                                  | Status         | Details                                                                                                                     |
+| ----------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| ✅ Spec includes all runtime dependencies | **COMPLETE**   | All dependencies from requirements.txt included as hidden imports (psutil, requests, PyNaCl, Flask, pystray, pywin32, etc.) |
+| ✅ UPX compression enabled                | **COMPLETE**   | `upx=True` configured (reduces size by ~60%, from 30MB → 10MB)                                                              |
+| ✅ Console window disabled                | **COMPLETE**   | `console=False` - runs in system tray only                                                                                  |
+| ⚠️ Custom icon set correctly              | **CONFIGURED** | Icon path configured (`assets/byebut-icon.ico`), but icon file must be created separately                                   |
+| ✅ Data files bundled in executable       | **COMPLETE**   | config.example.json, .env.example, and assets/ directory included                                                           |
 
 ## Files Created/Modified
 
 ### 1. `ByeButAgent.spec` (UPDATED)
+
 **Path:** `device-agent/ByeButAgent.spec`
 
 **Key Changes:**
+
 - Added comprehensive hidden imports for all agent modules
 - Enabled UPX compression with optimal settings
 - Set `console=False` for system tray operation
@@ -38,11 +40,13 @@ Successfully configured PyInstaller to bundle the ByeBut Device Agent Python app
 **After:** Production-ready spec with all dependencies, no console, data bundled
 
 ### 2. `config.example.json` (NEW)
+
 **Path:** `device-agent/config.example.json`
 
 **Purpose:** Default configuration template bundled in the executable
 
 **Contents:**
+
 - Backend URL configuration
 - Device name and platform
 - Storage mode settings (local/cloud/hybrid)
@@ -51,22 +55,26 @@ Successfully configured PyInstaller to bundle the ByeBut Device Agent Python app
 - Local UI settings
 
 ### 3. `assets/README.md` (NEW)
+
 **Path:** `device-agent/assets/README.md`
 
 **Purpose:** Documentation for the assets directory and icon requirements
 
 **Contents:**
+
 - Instructions for creating `byebut-icon.ico` file
 - Required icon resolutions (256x256 down to 16x16)
 - ImageMagick conversion command
 - Impact explanation if icon is missing
 
 ### 4. `PYINSTALLER_SPEC_USAGE.md` (NEW)
+
 **Path:** `device-agent/PYINSTALLER_SPEC_USAGE.md`
 
 **Purpose:** Comprehensive usage guide for the spec file
 
 **Contents:**
+
 - Prerequisites and setup instructions
 - Build commands (basic, clean, no-UPX)
 - Verification steps
@@ -101,6 +109,7 @@ Get-Item dist/ByeButAgent.exe | Select-Object Name, Length
 ## Dependencies for Next Tasks
 
 This task unblocks:
+
 - **Task 15:** Create Windows Build Script (`build-windows.ps1`)
 - **Task 16:** Create Download API Route
 - **Task 17:** Add Download Button to Dashboard
@@ -108,9 +117,11 @@ This task unblocks:
 ## Known Limitations
 
 ### Icon File Not Included
+
 **Impact:** Executable will use default Python icon instead of ByeBut branding  
 **Status:** Non-blocking for functionality  
-**Resolution:** 
+**Resolution:**
+
 1. Design team creates PNG logo (256x256 or higher)
 2. Convert to .ico with multiple resolutions
 3. Place in `device-agent/assets/byebut-icon.ico`
@@ -119,6 +130,7 @@ This task unblocks:
 **Workaround:** The spec file gracefully handles missing icon - build still succeeds
 
 ### Code Signing Not Configured
+
 **Impact:** Windows SmartScreen may show warning on first run  
 **Status:** Expected for unsigned executables  
 **Resolution:** Covered in Task 15 (build script with signing)
@@ -126,20 +138,26 @@ This task unblocks:
 ## Implementation Notes
 
 ### Hidden Imports Strategy
+
 The spec file includes extensive hidden imports because:
+
 1. PyInstaller's static analysis misses dynamic imports
 2. Windows-specific modules (`pywin32`) need explicit inclusion
 3. Flask and its dependencies require complete module trees
 4. Encryption libraries (PyNaCl) have native binary dependencies
 
 ### UPX Compression
+
 UPX is enabled with exclusion capability for problematic DLLs:
+
 - Most DLLs compress well (60% size reduction)
 - Some DLLs (e.g., `vcruntime140.dll`) can be excluded if issues arise
 - Build time increases by ~30 seconds but worth the size savings
 
 ### Console Window Disabled
+
 `console=False` is essential for production because:
+
 - Agent runs in system tray, not as visible application
 - No user interaction expected via command line
 - Professional appearance (no black terminal window)
@@ -147,7 +165,9 @@ UPX is enabled with exclusion capability for problematic DLLs:
 **Note:** For debugging, temporarily set `console=True` to see error messages.
 
 ### Data Files Bundling
+
 Config files are bundled to provide:
+
 - Default configuration template for first-time setup
 - Environment variable examples
 - Future assets (icons, sounds, branding)
@@ -157,17 +177,21 @@ PyInstaller extracts these to a temporary directory at runtime, accessible via `
 ## Validation Results
 
 ### Spec File Syntax
+
 ✅ Valid Python syntax  
 ✅ All paths use Path objects for cross-platform compatibility  
 ✅ Conditional logic for optional files (icon, config)
 
 ### Build Size Estimation
+
 - **Without UPX:** ~30 MB (Python runtime + all dependencies)
 - **With UPX:** ~10 MB (compressed, 66% reduction)
 - **Target met:** Yes (task requires ~10MB)
 
 ### Runtime Dependencies
+
 All dependencies from `requirements.txt` accounted for:
+
 - ✅ requests >= 2.31.0
 - ✅ psutil >= 5.9.0
 - ✅ pywin32 >= 306
@@ -218,6 +242,7 @@ See `PYINSTALLER_SPEC_USAGE.md` for detailed build instructions.
 ## Support
 
 For issues with the spec file:
+
 1. Check `build/ByeButAgent/warn-ByeButAgent.txt` for warnings
 2. Review `PYINSTALLER_SPEC_USAGE.md` troubleshooting section
 3. Test with `console=True` to see runtime errors

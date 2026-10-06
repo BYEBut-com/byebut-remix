@@ -1,15 +1,12 @@
 /**
  * Service Worker para ByeBut - Agente del Menor (PWA)
- * 
+ *
  * Proporciona funcionalidad offline básica, caching y enforcement de curfew
  * para que el agente funcione incluso sin conexión temporal
  */
 
 const CACHE_NAME = 'byebut-child-agent-v3';
-const urlsToCache = [
-  '/',
-  '/manifest.json'
-];
+const urlsToCache = ['/', '/manifest.json'];
 
 // Heartbeat configuration
 const HEARTBEAT_INTERVAL = 15000; // 15 seconds (reduced from 30s for more aggressive monitoring)
@@ -21,10 +18,7 @@ let lastSuccessfulHeartbeat = null;
 
 // Instalación del service worker
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(urlsToCache))
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(urlsToCache)));
   // Iniciar heartbeat inmediatamente
   startHeartbeat();
 });
@@ -52,64 +46,64 @@ function startHeartbeat() {
   if (heartbeatIntervalId) {
     clearInterval(heartbeatIntervalId);
   }
-  
+
   // Heartbeat inmediato al iniciar
   sendHeartbeat();
-  
+
   // Heartbeat cada 30 segundos
   heartbeatIntervalId = setInterval(() => {
     sendHeartbeat();
   }, HEARTBEAT_INTERVAL);
-  
+
   console.log('[SW] Heartbeat iniciado - intervalo:', HEARTBEAT_INTERVAL, 'ms');
 }
 
 async function sendHeartbeat() {
-    try {
+  try {
     // Obtener datos del usuario del localStorage vía clients
     const clients = await self.clients.matchAll();
     if (clients.length === 0) {
       console.log('[SW] No hay clientes activos, heartbeat en pausa');
       return;
     }
-    
+
     const client = clients[0];
-    
+
     // Enviar mensaje al cliente para obtener datos de autenticación
     const authData = await sendMessageToClient(client, {
-      type: 'GET_AUTH_DATA'
+      type: 'GET_AUTH_DATA',
     });
-    
+
     if (!authData || !authData.token) {
       console.log('[SW] No hay autenticación, heartbeat omitido');
       return;
     }
-    
+
     // Determinar la URL del backend
     const backendUrl = await getBackendUrl();
-    
+
     // Enviar heartbeat al backend
     const response = await fetch(`${backendUrl}/api/heartbeat`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${authData.token}`
+        Authorization: `Bearer ${authData.token}`,
       },
       body: JSON.stringify({
         device_id: authData.deviceId || 'unknown',
         timestamp: Date.now(),
-        user_id: authData.userId
-      })
+        user_id: authData.userId,
+      }),
     });
-    
+
     if (response.ok) {
       const data = await response.json();
       console.log('[SW] Heartbeat exitoso:', data);
-      
+
       // Reset failure counter on success
       consecutiveHeartbeatFailures = 0;
       lastSuccessfulHeartbeat = new Date();
-      
+
       // Verificar si hay curfew activo
       if (data.curfew_active) {
         if (!isCurfewActive) {
@@ -137,32 +131,38 @@ async function sendHeartbeat() {
     } else {
       console.error('[SW] Heartbeat falló:', response.status);
       consecutiveHeartbeatFailures++;
-      
+
       // If multiple consecutive failures, notify parent
       if (consecutiveHeartbeatFailures >= 3) {
-        console.warn('[SW] Múltiples fallos de heartbeat consecutivos:', consecutiveHeartbeatFailures);
+        console.warn(
+          '[SW] Múltiples fallos de heartbeat consecutivos:',
+          consecutiveHeartbeatFailures
+        );
         await notifyParentAboutHeartbeatFailure(authData.deviceId, consecutiveHeartbeatFailures);
       }
     }
   } catch (error) {
     console.error('[SW] Error en heartbeat:', error);
     consecutiveHeartbeatFailures++;
-    
+
     // If multiple consecutive failures, notify parent
     if (consecutiveHeartbeatFailures >= 3) {
-      console.warn('[SW] Múltiples errores de heartbeat consecutivos:', consecutiveHeartbeatFailures);
+      console.warn(
+        '[SW] Múltiples errores de heartbeat consecutivos:',
+        consecutiveHeartbeatFailures
+      );
       // Try to notify parent even if we don't have auth data
       const clients = await self.clients.matchAll();
       if (clients.length > 0) {
         const authData = await sendMessageToClient(clients[0], {
-          type: 'GET_AUTH_DATA'
+          type: 'GET_AUTH_DATA',
         });
         if (authData?.deviceId) {
           await notifyParentAboutHeartbeatFailure(authData.deviceId, consecutiveHeartbeatFailures);
         }
       }
     }
-    
+
     // Si falla el heartbeat, mantener el estado actual de curfew
     // para evitar que el menor pueda saltarse el bloqueo por desconexión
   }
@@ -188,57 +188,57 @@ function sendMessageToClient(client, message) {
 
 async function activateCurfewOverlay(curfewData) {
   console.log('[SW] Activando overlay de curfew:', curfewData);
-  
+
   const clients = await self.clients.matchAll();
   for (const client of clients) {
     client.postMessage({
       type: 'CURFEW_ACTIVATED',
-      data: curfewData
+      data: curfewData,
     });
   }
 }
 
 async function deactivateCurfewOverlay() {
   console.log('[SW] Desactivando overlay de curfew');
-  
+
   const clients = await self.clients.matchAll();
   for (const client of clients) {
     client.postMessage({
-      type: 'CURFEW_DEACTIVATED'
+      type: 'CURFEW_DEACTIVATED',
     });
   }
 }
 
 async function notifyParentAboutHeartbeatFailure(deviceId, failureCount) {
   console.log('[SW] Notificando al padre sobre fallos de heartbeat:', deviceId, failureCount);
-  
+
   try {
     const backendUrl = await getBackendUrl();
     const clients = await self.clients.matchAll();
-    
+
     if (clients.length === 0) return;
-    
+
     const authData = await sendMessageToClient(clients[0], {
-      type: 'GET_AUTH_DATA'
+      type: 'GET_AUTH_DATA',
     });
-    
+
     if (!authData?.token) return;
-    
+
     // Send notification to backend about heartbeat failure
     await fetch(`${backendUrl}/api/heartbeat/failure`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${authData.token}`
+        Authorization: `Bearer ${authData.token}`,
       },
       body: JSON.stringify({
         device_id: deviceId || 'unknown',
         failure_count: failureCount,
         last_successful_heartbeat: lastSuccessfulHeartbeat,
-        timestamp: Date.now()
-      })
+        timestamp: Date.now(),
+      }),
     });
-    
+
     console.log('[SW] Notificación de fallo enviada al backend');
   } catch (error) {
     console.error('[SW] Error al notificar fallo de heartbeat:', error);
@@ -252,26 +252,28 @@ self.addEventListener('fetch', (event) => {
   if (event.request.url.includes('/api/') && !event.request.url.includes('/api/heartbeat')) {
     return;
   }
-  if (event.request.url.includes('ws://') || 
-      event.request.url.includes('wss://') ||
-      event.request.url.includes('supabase.co') ||
-      event.request.url.includes('auth/v1') ||
-      !event.request.url.startsWith('http://localhost')) {
+  if (
+    event.request.url.includes('ws://') ||
+    event.request.url.includes('wss://') ||
+    event.request.url.includes('supabase.co') ||
+    event.request.url.includes('auth/v1') ||
+    !event.request.url.startsWith('http://localhost')
+  ) {
     return;
   }
 
   event.respondWith(
-    caches.match(event.request)
-      .then((response) => {
-        // Cache hit - return response
-        if (response) {
-          return response;
-        }
+    caches.match(event.request).then((response) => {
+      // Cache hit - return response
+      if (response) {
+        return response;
+      }
 
-        // Clone the request
-        const fetchRequest = event.request.clone();
+      // Clone the request
+      const fetchRequest = event.request.clone();
 
-        return fetch(fetchRequest).then((response) => {
+      return fetch(fetchRequest)
+        .then((response) => {
           // Check if valid response
           if (!response || response.status !== 200 || response.type !== 'basic') {
             return response;
@@ -283,18 +285,18 @@ self.addEventListener('fetch', (event) => {
           // Solo cachear requests GET con protocolo http o https
           const url = new URL(event.request.url);
           if (event.request.method === 'GET' && url.protocol.startsWith('http')) {
-            caches.open(CACHE_NAME)
-              .then((cache) => {
-                cache.put(event.request, responseToCache);
-              });
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, responseToCache);
+            });
           }
 
           return response;
-        }).catch(() => {
+        })
+        .catch(() => {
           // Si falla el fetch, retornar error en lugar de caché
           return new Response('Network error', { status: 503 });
         });
-      })
+    })
   );
 });
 
@@ -317,14 +319,14 @@ self.addEventListener('message', (event) => {
     event.ports[0].postMessage({
       isActive: !!heartbeatIntervalId,
       isCurfewActive,
-      curfewData
+      curfewData,
     });
   }
-  
+
   if (event.data && event.data.type === 'FORCE_HEARTBEAT') {
     sendHeartbeat();
   }
-  
+
   if (event.data && event.data.type === 'SET_BACKEND_URL') {
     console.log('[SW] Backend URL configurada:', event.data.backendUrl);
   }

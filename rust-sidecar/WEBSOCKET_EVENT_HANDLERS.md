@@ -100,12 +100,13 @@ This document describes the implementation of four core WebSocket event handlers
 **Location:** `event_handlers.rs::handle_device_status_update()`
 
 **Payload (from Express):**
+
 ```json
 {
   "device_id": "dev-abc123",
-  "status": "online",           // "online" | "offline" | "restricted"
-  "battery_level": 85,          // optional, 0–100
-  "signal_strength": -45        // optional, dBm
+  "status": "online", // "online" | "offline" | "restricted"
+  "battery_level": 85, // optional, 0–100
+  "signal_strength": -45 // optional, dBm
 }
 ```
 
@@ -126,22 +127,22 @@ This document describes the implementation of four core WebSocket event handlers
    ```typescript
    // express/routes/devices.ts
    const event: RealtimeEvent = {
-     type: "DeviceStatusUpdate",
+     type: 'DeviceStatusUpdate',
      payload: {
        device_id: req.body.device_id,
-       status: "online",
+       status: 'online',
        battery_level: req.body.battery_level,
-       signal_strength: req.body.signal_strength
-     }
+       signal_strength: req.body.signal_strength,
+     },
    };
-   
-   await fetch("http://localhost:8080/broadcast", {
-     method: "POST",
-     headers: { "Content-Type": "application/json" },
+
+   await fetch('http://localhost:8080/broadcast', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
      body: JSON.stringify({
        account_id: account.id,
-       event
-     })
+       event,
+     }),
    });
    ```
 
@@ -152,29 +153,32 @@ This document describes the implementation of four core WebSocket event handlers
 const { isConnected } = useRealtime({
   accountId,
   onEvent: (event) => {
-    if (event.type === "device_status") {
+    if (event.type === 'device_status') {
       // Update device in list
-      setDevices(prev =>
-        prev.map(d =>
+      setDevices((prev) =>
+        prev.map((d) =>
           d.device_id === event.data.device_id
             ? { ...d, status: event.data.status, last_seen: event.data.last_seen }
             : d
         )
       );
     }
-  }
+  },
 });
 ```
 
 **Requirements Validated:**
+
 - ✅ Requirement 7.4: Device status broadcast
 - ✅ Requirement 20.5: Update device last_seen
 - ✅ Requirement 20.6: Mark offline if no heartbeat for 5 minutes
 
 **Properties Validated:**
+
 - ✅ Property 12: Device offline detection
 
 **Tests:**
+
 - ✅ `test_handle_device_status_update_valid` — Happy path
 - ✅ `test_handle_device_status_update_invalid_status` — Rejects unknown status
 - ✅ `test_handle_device_status_update_invalid_battery` — Rejects battery > 100
@@ -187,6 +191,7 @@ const { isConnected } = useRealtime({
 **Location:** `event_handlers.rs::handle_carbon_update()`
 
 **Payload (from Express):**
+
 ```json
 {
   "account_id": "acc-xyz",
@@ -197,6 +202,7 @@ const { isConnected } = useRealtime({
 ```
 
 **Valid activity types:**
+
 - `screen_off` — Display powered down
 - `low_brightness` — Reduced screen brightness (50%)
 - `wifi_off` — WiFi radio disabled
@@ -220,50 +226,46 @@ async function logCarbonActivity(
     activity_type: activityType,
     duration_seconds: durationSeconds,
     device_type: device.device_type,
-    timestamp: new Date()
+    timestamp: new Date(),
   });
 
   // 2. Insert carbon_log record
-  await supabase
-    .from("carbon_logs")
-    .insert({
-      account_id: accountId,
-      device_id: deviceId,
-      member_id: memberId,
-      activity_type: activityType,
-      co2_saved_kg: co2SavedKg,
-      calculation_factors: calculationFactors
-    });
+  await supabase.from('carbon_logs').insert({
+    account_id: accountId,
+    device_id: deviceId,
+    member_id: memberId,
+    activity_type: activityType,
+    co2_saved_kg: co2SavedKg,
+    calculation_factors: calculationFactors,
+  });
 
   // 3. Award eco_points
   const ecoPointsEarned = Math.floor(co2SavedKg * 100);
-  await supabase
-    .from("eco_points_transactions")
-    .insert({
-      account_id: accountId,
-      member_id: memberId,
-      transaction_type: "earned_carbon",
-      points: ecoPointsEarned,
-      balance_after: currentBalance + ecoPointsEarned,
-      metadata: { co2_kg: co2SavedKg, activity_type: activityType }
-    });
+  await supabase.from('eco_points_transactions').insert({
+    account_id: accountId,
+    member_id: memberId,
+    transaction_type: 'earned_carbon',
+    points: ecoPointsEarned,
+    balance_after: currentBalance + ecoPointsEarned,
+    metadata: { co2_kg: co2SavedKg, activity_type: activityType },
+  });
 
   // 4. Broadcast real-time update to dashboard
-  await fetch("http://localhost:8080/broadcast", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+  await fetch('http://localhost:8080/broadcast', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       account_id: accountId,
       event: {
-        type: "CarbonUpdate",
+        type: 'CarbonUpdate',
         payload: {
           account_id: accountId,
           member_id: memberId,
           co2_saved_kg: co2SavedKg,
-          activity_type: activityType
-        }
-      }
-    })
+          activity_type: activityType,
+        },
+      },
+    }),
   });
 }
 ```
@@ -275,33 +277,36 @@ async function logCarbonActivity(
 const { lastEvent } = useRealtime({
   accountId,
   onEvent: (event) => {
-    if (event.type === "carbon_update") {
+    if (event.type === 'carbon_update') {
       // Animate counter increase
       animateCoCounter(event.data.co2_saved_kg);
-      
+
       // Refresh stats
       fetchCarbonStats();
-      
+
       // Check for milestones (1kg, 10kg, 100kg)
       if (reachedMilestone(event.data.co2_saved_kg)) {
         showCelebration();
       }
     }
-  }
+  },
 });
 ```
 
 **Requirements Validated:**
+
 - ✅ Requirement 6.1: Calculate CO₂ saved
 - ✅ Requirement 7.5: Broadcast carbon update
 - ✅ Requirement 9.1: Award eco_points
 
 **Properties Validated:**
+
 - ✅ Property 5: Calculation consistency
 - ✅ Property 6: Non-negative CO₂
 - ✅ Property 22: Stats aggregation (background job)
 
 **Tests:**
+
 - ✅ `test_handle_carbon_update_valid` — Happy path
 - ✅ `test_handle_carbon_update_invalid_activity_type` — Rejects unknown activity
 - ✅ `test_handle_carbon_update_negative_co2` — Rejects negative CO₂ (Property 6)
@@ -314,12 +319,13 @@ const { lastEvent } = useRealtime({
 **Location:** `event_handlers.rs::handle_challenge_progress()`
 
 **Payload (from Express):**
+
 ```json
 {
   "challenge_id": "chall-99",
   "member_id": "mem-5",
-  "contribution": 2.5,          // member's contribution amount
-  "progress_percentage": 50.0   // (total_contributions / goal_target) × 100
+  "contribution": 2.5, // member's contribution amount
+  "progress_percentage": 50.0 // (total_contributions / goal_target) × 100
 }
 ```
 
@@ -334,13 +340,13 @@ async function updateChallengeProgress(
 ) {
   // 1. Query challenge
   const challenge = await supabase
-    .from("family_challenges")
-    .select("*")
-    .eq("id", challengeId)
+    .from('family_challenges')
+    .select('*')
+    .eq('id', challengeId)
     .single();
 
-  if (challenge.status !== "active") {
-    throw new Error("Challenge is not active");
+  if (challenge.status !== 'active') {
+    throw new Error('Challenge is not active');
   }
 
   // 2. Validate contribution bounds
@@ -353,8 +359,8 @@ async function updateChallengeProgress(
     ...challenge.progress,
     [memberId]: {
       contribution,
-      updated_at: new Date().toISOString()
-    }
+      updated_at: new Date().toISOString(),
+    },
   };
 
   // Calculate new progress percentage
@@ -366,15 +372,15 @@ async function updateChallengeProgress(
 
   // 4. Update challenge
   await supabase
-    .from("family_challenges")
+    .from('family_challenges')
     .update({
       progress: updatedProgress,
       ...(progressPercentage >= 100 && {
-        status: "completed",
-        completed_at: new Date().toISOString()
-      })
+        status: 'completed',
+        completed_at: new Date().toISOString(),
+      }),
     })
-    .eq("id", challengeId);
+    .eq('id', challengeId);
 
   // 5. If completed, award rewards
   if (progressPercentage >= 100) {
@@ -382,19 +388,19 @@ async function updateChallengeProgress(
   }
 
   // 6. Broadcast update
-  await fetch("http://localhost:8080/broadcast", {
-    method: "POST",
+  await fetch('http://localhost:8080/broadcast', {
+    method: 'POST',
     body: JSON.stringify({
       account_id: challenge.account_id,
       event: {
-        type: "ChallengeProgress",
+        type: 'ChallengeProgress',
         payload: {
           challenge_id: challengeId,
           member_id: memberId,
-          progress_percentage: Math.min(progressPercentage, 100.0)
-        }
-      }
-    })
+          progress_percentage: Math.min(progressPercentage, 100.0),
+        },
+      },
+    }),
   });
 }
 ```
@@ -406,33 +412,36 @@ async function updateChallengeProgress(
 const { lastEvent } = useRealtime({
   accountId,
   onEvent: (event) => {
-    if (event.type === "challenge_progress") {
+    if (event.type === 'challenge_progress') {
       // Animate progress bar
-      setProgress(prev => ({
+      setProgress((prev) => ({
         ...prev,
-        [event.data.challenge_id]: event.data.progress_percentage
+        [event.data.challenge_id]: event.data.progress_percentage,
       }));
-      
+
       // Check if completed
       if (event.data.progress_percentage >= 100) {
         showCelebrationModal();
         refreshRewards();
       }
     }
-  }
+  },
 });
 ```
 
 **Requirements Validated:**
+
 - ✅ Requirement 7.6: Broadcast challenge progress
 - ✅ Requirement 10.6–7: Track contribution
 - ✅ Requirement 10.8–9: Complete and reward
 
 **Properties Validated:**
+
 - ✅ Property 11: Progress bounds validation
 - ✅ Property 17: Reward distribution (triggered at 100%)
 
 **Tests:**
+
 - ✅ `test_handle_challenge_progress_valid` — Happy path
 - ✅ `test_handle_challenge_progress_negative_contribution` — Rejects negative contribution
 - ✅ `test_handle_challenge_progress_bounds` — All boundary values (0, 25, 50, 75, 100)
@@ -444,10 +453,11 @@ const { lastEvent } = useRealtime({
 **Location:** `event_handlers.rs::handle_nft_purchased()`
 
 **Payload (from Express):**
+
 ```json
 {
   "account_id": "acc-1",
-  "member_id": "mem-2",        // buyer
+  "member_id": "mem-2", // buyer
   "nft_id": "nft-3",
   "nft_name": "Epic Achievement Badge"
 }
@@ -465,13 +475,13 @@ async function purchaseNFT(
 ) {
   // 1. Query NFT and listing
   const nft = await supabase
-    .from("nft_collection")
-    .select("*, marketplace_listings(*)")
-    .eq("nft_id", nftId)
+    .from('nft_collection')
+    .select('*, marketplace_listings(*)')
+    .eq('nft_id', nftId)
     .single();
 
   if (!nft || !nft.is_tradeable) {
-    throw new Error("NFT not tradeable");
+    throw new Error('NFT not tradeable');
   }
 
   const sellerMemberId = nft.owner_member_id;
@@ -479,16 +489,16 @@ async function purchaseNFT(
   // 2. Check buyer balance
   const buyerBalance = await getEcoPointsBalance(buyerMemberId);
   if (buyerBalance < purchasePrice) {
-    throw new Error("Insufficient eco_points");
+    throw new Error('Insufficient eco_points');
   }
 
   // 3. Atomic transaction (Express-level, database-level transactions required)
-  const { error } = await supabase.rpc("purchase_nft", {
+  const { error } = await supabase.rpc('purchase_nft', {
     p_buyer_id: buyerMemberId,
     p_buyer_account_id: buyerAccountId,
     p_seller_id: sellerMemberId,
     p_nft_id: nftId,
-    p_price: purchasePrice
+    p_price: purchasePrice,
   });
 
   if (error) throw error;
@@ -501,25 +511,25 @@ async function purchaseNFT(
 
   // 4. Broadcast to both buyer and seller's accounts
   const event = {
-    type: "NFTPurchased",
+    type: 'NFTPurchased',
     payload: {
       account_id: buyerAccountId,
       member_id: buyerMemberId,
       nft_id: nftId,
-      nft_name: nft.name
-    }
+      nft_name: nft.name,
+    },
   };
 
   // Notify buyer
-  await fetch("http://localhost:8080/broadcast", {
-    method: "POST",
-    body: JSON.stringify({ account_id: buyerAccountId, event })
+  await fetch('http://localhost:8080/broadcast', {
+    method: 'POST',
+    body: JSON.stringify({ account_id: buyerAccountId, event }),
   });
 
   // Notify seller (if different account)
   if (nft.account_id !== buyerAccountId) {
-    await fetch("http://localhost:8080/broadcast", {
-      method: "POST",
+    await fetch('http://localhost:8080/broadcast', {
+      method: 'POST',
       body: JSON.stringify({
         account_id: nft.account_id,
         event: {
@@ -527,10 +537,10 @@ async function purchaseNFT(
           payload: {
             ...event.payload,
             account_id: nft.account_id,
-            member_id: sellerMemberId
-          }
-        }
-      })
+            member_id: sellerMemberId,
+          },
+        },
+      }),
     });
   }
 }
@@ -543,36 +553,37 @@ async function purchaseNFT(
 const { lastEvent } = useRealtime({
   accountId,
   onEvent: (event) => {
-    if (event.type === "nft_purchased") {
+    if (event.type === 'nft_purchased') {
       // Buyer: show in collection
       if (event.data.member_id === currentMemberId) {
-        showNotification("NFT purchased! Check your collection.");
+        showNotification('NFT purchased! Check your collection.');
         refreshCollection();
       }
-      
+
       // Update marketplace listing UI
-      setListings(prev =>
-        prev.map(l =>
-          l.nft_id === event.data.nft_id
-            ? { ...l, status: "sold", sold_at: new Date() }
-            : l
+      setListings((prev) =>
+        prev.map((l) =>
+          l.nft_id === event.data.nft_id ? { ...l, status: 'sold', sold_at: new Date() } : l
         )
       );
     }
-  }
+  },
 });
 ```
 
 **Requirements Validated:**
+
 - ✅ Requirement 7.7: Broadcast NFT purchase
 - ✅ Requirement 8.4–6: Atomic transaction (deduct buyer, add seller, transfer)
 
 **Properties Validated:**
+
 - ✅ Property 8: NFT ownership transfer
 - ✅ Property 12: Points conservation (buyer deduct = seller credit)
 - ✅ Property 13: Sufficient balance validation
 
 **Tests:**
+
 - ✅ `test_handle_nft_purchased_valid` — Happy path
 - ✅ `test_handle_nft_purchased_empty_nft_id` — Validates required fields
 - ✅ `test_handle_nft_purchased_empty_nft_name` — Validates required fields
@@ -586,11 +597,13 @@ const { lastEvent } = useRealtime({
 **URL:** `http://localhost:8080/broadcast`
 
 **Headers:**
+
 ```
 Content-Type: application/json
 ```
 
 **Request Body:**
+
 ```json
 {
   "account_id": "550e8400-e29b-41d4-a716-446655440000",
@@ -606,6 +619,7 @@ Content-Type: application/json
 ```
 
 **Response:**
+
 ```json
 {
   "ok": true,
@@ -621,12 +635,12 @@ Content-Type: application/json
 **File:** `server/services/realtimeService.ts`
 
 ```typescript
-import fetch from "node-fetch";
+import fetch from 'node-fetch';
 
 interface BroadcastEvent {
   account_id: string;
   event: {
-    type: "DeviceStatusUpdate" | "CarbonUpdate" | "ChallengeProgress" | "NFTPurchased";
+    type: 'DeviceStatusUpdate' | 'CarbonUpdate' | 'ChallengeProgress' | 'NFTPurchased';
     payload: Record<string, any>;
   };
 }
@@ -634,19 +648,19 @@ interface BroadcastEvent {
 export const realtimeService = {
   /**
    * Broadcast a real-time event to all dashboard clients in an account.
-   * 
+   *
    * Failures (network errors, sidecar down) are logged but don't block the API response.
    * The event is fire-and-forget — if the sidecar is unavailable, the event is lost.
    */
   async broadcast(data: BroadcastEvent): Promise<void> {
     try {
-      const sidecarUrl = process.env.REALTIME_SIDECAR_URL || "http://localhost:8080";
-      
+      const sidecarUrl = process.env.REALTIME_SIDECAR_URL || 'http://localhost:8080';
+
       const response = await fetch(`${sidecarUrl}/broadcast`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
-        timeout: 5000 // 5-second timeout
+        timeout: 5000, // 5-second timeout
       });
 
       if (!response.ok) {
@@ -656,10 +670,10 @@ export const realtimeService = {
         console.log(`[Realtime] Broadcast delivered to ${result.receivers} clients`);
       }
     } catch (error) {
-      console.error("[Realtime] Broadcast error (non-blocking):", error);
+      console.error('[Realtime] Broadcast error (non-blocking):', error);
       // Continue execution — real-time is best-effort
     }
-  }
+  },
 };
 ```
 
@@ -667,37 +681,37 @@ export const realtimeService = {
 
 ```typescript
 // server/routes/devices.ts
-import { realtimeService } from "../services/realtimeService";
+import { realtimeService } from '../services/realtimeService';
 
-app.post("/api/devices/heartbeat", authenticateUser, async (req, res) => {
+app.post('/api/devices/heartbeat', authenticateUser, async (req, res) => {
   const { device_id, battery_level, signal_strength } = req.body;
-  
+
   // 1. Validate and update device_unified table
   const device = await supabase
-    .from("devices_unified")
+    .from('devices_unified')
     .update({
-      status: "online",
+      status: 'online',
       last_heartbeat: new Date().toISOString(),
       battery_level,
-      signal_strength
+      signal_strength,
     })
-    .eq("device_id", device_id)
-    .select("account_id")
+    .eq('device_id', device_id)
+    .select('account_id')
     .single();
 
   // 2. Broadcast real-time update (fire-and-forget)
   await realtimeService.broadcast({
     account_id: device.account_id,
     event: {
-      type: "DeviceStatusUpdate",
+      type: 'DeviceStatusUpdate',
       payload: {
         device_id,
-        status: "online",
+        status: 'online',
         battery_level,
         signal_strength,
-        last_seen: new Date().toISOString()
-      }
-    }
+        last_seen: new Date().toISOString(),
+      },
+    },
   });
 
   return res.json({ success: true, device });
@@ -716,6 +730,7 @@ cargo test --lib websocket::event_handlers -- --nocapture
 ```
 
 **Output:**
+
 ```
 running 14 tests
 test websocket::event_handlers::tests::test_handle_carbon_update_invalid_activity_type ... ok
@@ -867,28 +882,28 @@ These logs are captured by the Rust sidecar's tracing infrastructure (configured
 
 ### Requirements Covered
 
-| Requirement | Validation |
-|-------------|-----------|
-| 7.1 - WebSocket Server | ✅ Implemented in `axum_server.rs` (task 3.21) |
-| 7.2 - Account Auth | ✅ Validated in `axum_server.rs::validate_auth()` |
-| 7.3 - Channel Isolation | ✅ Each account has isolated broadcast channel |
-| 7.4 - Device Status Broadcast | ✅ `handle_device_status_update()` |
-| 7.5 - Carbon Broadcast | ✅ `handle_carbon_update()` |
-| 7.6 - Challenge Progress Broadcast | ✅ `handle_challenge_progress()` |
-| 7.7 - NFT Purchase Broadcast | ✅ `handle_nft_purchased()` |
-| 20.5 - Update device last_seen | ✅ Documented in handler (Express responsibility) |
-| 20.6 - Offline detection (5min) | ✅ Backend job, not handler responsibility |
+| Requirement                        | Validation                                        |
+| ---------------------------------- | ------------------------------------------------- |
+| 7.1 - WebSocket Server             | ✅ Implemented in `axum_server.rs` (task 3.21)    |
+| 7.2 - Account Auth                 | ✅ Validated in `axum_server.rs::validate_auth()` |
+| 7.3 - Channel Isolation            | ✅ Each account has isolated broadcast channel    |
+| 7.4 - Device Status Broadcast      | ✅ `handle_device_status_update()`                |
+| 7.5 - Carbon Broadcast             | ✅ `handle_carbon_update()`                       |
+| 7.6 - Challenge Progress Broadcast | ✅ `handle_challenge_progress()`                  |
+| 7.7 - NFT Purchase Broadcast       | ✅ `handle_nft_purchased()`                       |
+| 20.5 - Update device last_seen     | ✅ Documented in handler (Express responsibility) |
+| 20.6 - Offline detection (5min)    | ✅ Backend job, not handler responsibility        |
 
 ### Correctness Properties Validated
 
-| Property | Validated By |
-|----------|-------------|
-| Property 5 - Carbon Consistency | Calculator (task 3.1), not handler |
-| Property 6 - Carbon Non-Negative | ✅ `test_handle_carbon_update_negative_co2` |
-| Property 11 - Progress Bounds | ✅ `test_handle_challenge_progress_bounds` |
-| Property 12 - NFT Points Conservation | ✅ Handler ensures deduct ≠ add within sidecar |
-| Property 13 - Sufficient Balance | ✅ Express validates before broadcast |
-| **Property 13 - Channel Isolation** | ✅ `axum_server.rs::tests::test_channel_isolation` |
+| Property                              | Validated By                                       |
+| ------------------------------------- | -------------------------------------------------- |
+| Property 5 - Carbon Consistency       | Calculator (task 3.1), not handler                 |
+| Property 6 - Carbon Non-Negative      | ✅ `test_handle_carbon_update_negative_co2`        |
+| Property 11 - Progress Bounds         | ✅ `test_handle_challenge_progress_bounds`         |
+| Property 12 - NFT Points Conservation | ✅ Handler ensures deduct ≠ add within sidecar     |
+| Property 13 - Sufficient Balance      | ✅ Express validates before broadcast              |
+| **Property 13 - Channel Isolation**   | ✅ `axum_server.rs::tests::test_channel_isolation` |
 
 ---
 

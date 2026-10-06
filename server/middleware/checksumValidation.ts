@@ -34,10 +34,7 @@ interface ChecksumRequest extends Request {
     checksum?: string;
     [key: string]: unknown;
   };
-  file?: {
-    stream: Readable;
-    path?: string;
-  };
+  file?: Express.Multer.File;
 }
 
 /**
@@ -65,7 +62,7 @@ export async function validateBinaryChecksum(
 
     if (cachedChecksum) {
       console.log(`[Checksum] ✅ Using cached checksum for ${platform}/${architecture}/${version}`);
-      
+
       // Attach checksum to response headers
       res.setHeader('X-SHA256-Checksum', cachedChecksum);
       next();
@@ -124,7 +121,9 @@ export async function verifyUploadedChecksum(
 
     if (!isValid) {
       // ❌ Invalid checksum - log security event
-      console.error(`[Checksum] ❌ Invalid checksum: expected ${providedChecksum}, got ${computedChecksum}`);
+      console.error(
+        `[Checksum] ❌ Invalid checksum: expected ${providedChecksum}, got ${computedChecksum}`
+      );
 
       const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.ip;
       const userAgent = req.headers['user-agent'];
@@ -187,10 +186,7 @@ export async function computeAndCacheChecksum(
 /**
  * Add checksum header to response
  */
-export function addChecksumHeader(
-  res: Response,
-  checksum: string
-): void {
+export function addChecksumHeader(res: Response, checksum: string): void {
   res.setHeader('X-SHA256-Checksum', checksum);
   res.setHeader('X-Checksum-Algorithm', 'SHA-256');
 }

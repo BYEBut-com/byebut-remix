@@ -5,8 +5,8 @@
  * ni respetar AutonomyLevel.
  */
 
-export type AutonomyLevel = "off" | "shadow" | "assisted" | "full";
-export type Gate = "observe" | "record_only" | "needs_approval" | "execute" | "block";
+export type AutonomyLevel = 'off' | 'shadow' | 'assisted' | 'full';
+export type Gate = 'observe' | 'record_only' | 'needs_approval' | 'execute' | 'block';
 
 export interface BridgeCommand {
   deviceId: string;
@@ -22,25 +22,25 @@ export interface BridgeDecision {
   why: string;
 }
 
-const ACTIONS = new Set(["pause", "resume", "set_curfew", "unlock", "clear_all"]);
+const ACTIONS = new Set(['pause', 'resume', 'set_curfew', 'unlock', 'clear_all']);
 
 export function beforeProxy(cmd: BridgeCommand): BridgeDecision {
   if (!cmd.correlationId) {
-    return { allowProxy: false, gate: "block", why: "missing correlationId" };
+    return { allowProxy: false, gate: 'block', why: 'missing correlationId' };
   }
   if (!ACTIONS.has(cmd.action)) {
-    return { allowProxy: false, gate: "block", why: `scope: ${cmd.action}` };
+    return { allowProxy: false, gate: 'block', why: `scope: ${cmd.action}` };
   }
   switch (cmd.autonomy) {
-    case "off":
-      return { allowProxy: true, gate: "observe", why: "autonomy=off" };
-    case "shadow":
-      return { allowProxy: true, gate: "record_only", why: "autonomy=shadow" };
-    case "assisted":
-      return { allowProxy: true, gate: "needs_approval", why: "autonomy=assisted" };
-    case "full":
-      return { allowProxy: true, gate: "execute", why: "autonomy=full" };
+    case 'off':
+      return { allowProxy: true, gate: 'observe', why: 'autonomy=off' };
+    case 'shadow':
+      return { allowProxy: true, gate: 'record_only', why: 'autonomy=shadow' };
+    case 'assisted':
+      return { allowProxy: true, gate: 'needs_approval', why: 'autonomy=assisted' };
+    case 'full':
+      return { allowProxy: true, gate: 'execute', why: 'autonomy=full' };
     default:
-      return { allowProxy: false, gate: "block", why: "unknown autonomy" };
+      return { allowProxy: false, gate: 'block', why: 'unknown autonomy' };
   }
 }

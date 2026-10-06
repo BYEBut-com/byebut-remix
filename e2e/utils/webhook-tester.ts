@@ -1,6 +1,6 @@
 /**
  * Webhook Testing Utilities
- * 
+ *
  * Helper functions for testing webhooks in E2E tests.
  * Includes signature generation, payload validation, and test utilities.
  */
@@ -26,23 +26,15 @@ export interface WebhookTestConfig {
 /**
  * Generate a MercadoPago-style webhook signature
  */
-export function generateWebhookSignature(
-  payload: WebhookPayload,
-  secretKey: string
-): string {
+export function generateWebhookSignature(payload: WebhookPayload, secretKey: string): string {
   const payloadString = JSON.stringify(payload);
-  return crypto
-    .createHmac('sha256', secretKey)
-    .update(payloadString)
-    .digest('hex');
+  return crypto.createHmac('sha256', secretKey).update(payloadString).digest('hex');
 }
 
 /**
  * Create a test payment payload
  */
-export function createTestPaymentPayload(
-  overrides: Partial<WebhookPayload> = {}
-): WebhookPayload {
+export function createTestPaymentPayload(overrides: Partial<WebhookPayload> = {}): WebhookPayload {
   return {
     id: String(Date.now()),
     type: 'payment',
@@ -53,9 +45,9 @@ export function createTestPaymentPayload(
     metadata: {
       user_id: 'test-user-123',
       plan_id: 'family-monthly',
-      environment: 'staging'
+      environment: 'staging',
     },
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -68,7 +60,7 @@ export function createPaymentWithStatus(
 ): WebhookPayload {
   return createTestPaymentPayload({
     status,
-    status_detail: statusDetail
+    status_detail: statusDetail,
   });
 }
 
@@ -92,7 +84,7 @@ export async function sendTestWebhook(
   payload: WebhookPayload
 ): Promise<{ success: boolean; status: number; response: any }> {
   const signature = generateWebhookSignature(payload, config.secretKey);
-  
+
   try {
     const response = await fetch(config.webhookUrl, {
       method: 'POST',
@@ -100,23 +92,23 @@ export async function sendTestWebhook(
         'Content-Type': 'application/json',
         'x-signature': signature,
         'x-request-id': `test-${Date.now()}`,
-        'x-e2e-test': 'true'
+        'x-e2e-test': 'true',
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
 
     const responseData = await response.json();
-    
+
     return {
       success: response.ok,
       status: response.status,
-      response: responseData
+      response: responseData,
     };
   } catch (error) {
     return {
       success: false,
       status: 0,
-      response: { error: String(error) }
+      response: { error: String(error) },
     };
   }
 }
@@ -130,24 +122,24 @@ export async function sendBulkWebhooks(
   delayMs: number = 100
 ): Promise<Array<{ success: boolean; status: number }>> {
   const results = [];
-  
+
   for (let i = 0; i < count; i++) {
     const payload = createTestPaymentPayload({
       id: `bulk_${Date.now()}_${i}`,
-      external_reference: `bulk_test_${i}`
+      external_reference: `bulk_test_${i}`,
     });
-    
+
     const result = await sendTestWebhook(config, payload);
     results.push({
       success: result.success,
-      status: result.status
+      status: result.status,
     });
-    
+
     if (delayMs > 0) {
-      await new Promise(resolve => setTimeout(resolve, delayMs));
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
-  
+
   return results;
 }
 
@@ -171,10 +163,10 @@ export async function waitForWebhookProcessing(
     } catch (error) {
       // Continue trying
     }
-    
-    await new Promise(resolve => setTimeout(resolve, delayMs));
+
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
   }
-  
+
   return false;
 }
 
@@ -185,21 +177,21 @@ export const MercadoPagoTestScenarios = {
   APPROVED_PAYMENT: {
     status: 'approved',
     status_detail: 'accredited',
-    description: 'Successfully completed payment'
+    description: 'Successfully completed payment',
   },
   PENDING_PAYMENT: {
     status: 'pending',
     status_detail: 'pending_contingency',
-    description: 'Payment pending contingency'
+    description: 'Payment pending contingency',
   },
   REJECTED_PAYMENT: {
     status: 'rejected',
     status_detail: 'rejected_insufficient_amount',
-    description: 'Payment rejected due to insufficient funds'
+    description: 'Payment rejected due to insufficient funds',
   },
   REJECTED_CC: {
     status: 'rejected',
     status_detail: 'rejected_cc_rejected',
-    description: 'Payment rejected by credit card issuer'
-  }
+    description: 'Payment rejected by credit card issuer',
+  },
 };

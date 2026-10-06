@@ -1,4 +1,5 @@
 # Phase 2 API Endpoints Documentation
+
 ## 🚀 Evolution, Visualization, and Collaboration APIs
 
 ---
@@ -8,7 +9,7 @@
 Three new API modules have been added to the ByeBut Sidecar as part of Phase 2:
 
 1. **Evolution API** (`/api/evolution/*`) - Auto-evolution engine endpoints
-2. **Visualization API** (`/api/visualization/*`) - Knowledge graph visualization endpoints  
+2. **Visualization API** (`/api/visualization/*`) - Knowledge graph visualization endpoints
 3. **Collaboration API** (`/api/collaboration/*`) - Multi-user collaboration endpoints
 
 All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
@@ -18,9 +19,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ## 🧬 EVOLUTION API
 
 ### POST `/api/evolution/scan`
+
 **Scan for evolution opportunities**
 
 **Request:**
+
 ```json
 {
   "force_refresh": false
@@ -28,6 +31,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -51,6 +55,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Opportunity Types:**
+
 - `PerformanceOptimization`
 - `BugFix`
 - `SecurityImprovement`
@@ -63,9 +68,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### POST `/api/evolution/execute`
+
 **Execute evolution opportunity**
 
 **Request:**
+
 ```json
 {
   "opportunity_id": "perf-uuid",
@@ -74,6 +81,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -91,7 +99,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
       }
     ],
     "validation_passed": true,
-    "confidence_after": 0.80,
+    "confidence_after": 0.8,
     "execution_time_ms": 456,
     "lessons_learned": ["Performance optimizations have high success rate"]
   },
@@ -102,9 +110,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### GET `/api/evolution/statistics`
+
 **Get evolution statistics**
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -117,7 +127,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
     "performance_improvements": 5,
     "security_improvements": 2,
     "average_confidence": 0.82,
-    "evolution_progress": 0.30
+    "evolution_progress": 0.3
   }
 }
 ```
@@ -125,9 +135,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### POST `/api/evolution/configure`
+
 **Configure auto-evolution settings**
 
 **Request:**
+
 ```json
 {
   "auto_evolution_enabled": true,
@@ -136,6 +148,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -148,9 +161,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### GET `/api/evolution/history`
+
 **Get evolution history**
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -173,9 +188,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### POST `/api/evolution/history/clear`
+
 **Clear evolution history**
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -188,9 +205,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ## 📊 VISUALIZATION API
 
 ### POST `/api/visualization/generate`
+
 **Generate knowledge graph**
 
 **Request:**
+
 ```json
 {
   "config": {
@@ -206,6 +225,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -228,7 +248,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
         "source": "code-uuid",
         "target": "doc-uuid",
         "relationship": "Documents",
-        "strength": 0.50,
+        "strength": 0.5,
         "evidence": ["Code references documentation"]
       }
     ],
@@ -255,6 +275,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Layout Algorithms:**
+
 - `ForceDirected`
 - `Hierarchical`
 - `Circular`
@@ -262,18 +283,21 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 - `Random`
 
 **Color Schemes:**
+
 - `ByType`
 - `ByImportance`
 - `ByCluster`
 - `ByAge`
 
 **Node Size Modes:**
+
 - `Uniform`
 - `ByImportance`
 - `ByConnections`
 - `ByCluster`
 
 **Edge Width Modes:**
+
 - `Uniform`
 - `ByStrength`
 - `ByType`
@@ -281,11 +305,13 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### POST `/api/visualization/export`
+
 **Export knowledge graph for visualization libraries**
 
 **Request:** Same as `/generate`
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -304,7 +330,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
       {
         "source": "code-uuid",
         "target": "doc-uuid",
-        "value": 0.50,
+        "value": 0.5,
         "relationship": "Documents"
       }
     ],
@@ -321,6 +347,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Supported Formats:**
+
 - `d3` - D3.js format
 - `cytoscape` - Cytoscape.js format
 - `graphviz` - Graphviz format
@@ -328,6 +355,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### GET `/api/visualization/cached/{graph_id}`
+
 **Get cached knowledge graph**
 
 **Response:** Same as `/generate` response
@@ -335,9 +363,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### POST `/api/visualization/cache/clear`
+
 **Clear visualization cache**
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -348,9 +378,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### GET `/api/visualization/metadata`
+
 **Get visualization metadata**
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -373,9 +405,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ## 👥 COLLABORATION API
 
 ### POST `/api/collaboration/session/create`
+
 **Create collaboration session**
 
 **Request:**
+
 ```json
 {
   "user_id": "user-123",
@@ -385,6 +419,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -396,9 +431,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### POST `/api/collaboration/session/{session_id}/join`
+
 **Join collaboration session**
 
 **Request:**
+
 ```json
 {
   "user_id": "user-456",
@@ -407,6 +444,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -417,9 +455,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### POST `/api/collaboration/session/{session_id}/message`
+
 **Send message to session**
 
 **Request:**
+
 ```json
 {
   "user_id": "user-123",
@@ -429,6 +469,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -454,6 +495,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Message Types:**
+
 - `Text`
 - `BrainResponse`
 - `TaskAssignment`
@@ -463,9 +505,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### POST `/api/collaboration/session/{session_id}/message/{message_id}/reaction`
+
 **Add reaction to message**
 
 **Request:**
+
 ```json
 {
   "user_id": "user-456",
@@ -474,6 +518,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -484,9 +529,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### POST `/api/collaboration/session/{session_id}/task`
+
 **Create shared task**
 
 **Request:**
+
 ```json
 {
   "user_id": "user-123",
@@ -498,6 +545,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -509,9 +557,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### POST `/api/collaboration/session/{session_id}/task/{task_id}/status`
+
 **Update task status**
 
 **Request:**
+
 ```json
 {
   "user_id": "user-456",
@@ -520,6 +570,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -528,6 +579,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Task Status:**
+
 - `Pending`
 - `InProgress`
 - `Completed`
@@ -537,9 +589,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### GET `/api/collaboration/session/{session_id}`
+
 **Get session details**
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -577,6 +631,7 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ```
 
 **Participant Roles:**
+
 - `Owner`
 - `Admin`
 - `Moderator`
@@ -586,9 +641,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### GET `/api/collaboration/user/{user_id}/sessions`
+
 **Get user's active sessions**
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -600,9 +657,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### POST `/api/collaboration/session/{session_id}/leave/{user_id}`
+
 **Leave collaboration session**
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -613,9 +672,11 @@ All endpoints require `ENABLE_ADVANCED_SYSTEMS=true` to be active.
 ---
 
 ### GET `/api/collaboration/statistics`
+
 **Get collaboration statistics**
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -751,6 +812,7 @@ All endpoints return standardized error responses:
 ```
 
 Common error messages:
+
 - `{feature} not available. Set ENABLE_ADVANCED_SYSTEMS=true`
 - `{feature} execution error: {details}`
 - `{operation} error: {details}`
@@ -761,17 +823,20 @@ Common error messages:
 ## 📊 INTEGRATION WITH EXISTING SYSTEMS
 
 ### Evolution System Integration
+
 - **Knowledge Base**: Analyzes code for evolution opportunities
 - **Biological Defense**: Validates all evolution operations
 - **Runtime Memory**: Learns from successful/failed evolutions
 - **Meta-Orchestrator**: Oversees evolution processes
 
 ### Visualization System Integration
+
 - **Knowledge Base**: Generates graphs from unified knowledge
 - **Dialogue Manager**: Enables natural graph queries
 - **API Endpoints**: Exports to D3.js, Cytoscape, Graphviz
 
 ### Collaboration System Integration
+
 - **Dialogue Manager**: Provides brain responses in chat
 - **Knowledge Base**: Shares context across participants
 - **Human Validator**: Enables collaborative decision making

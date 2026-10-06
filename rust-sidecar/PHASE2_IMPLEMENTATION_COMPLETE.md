@@ -15,10 +15,12 @@ Successfully implemented Vector pre-allocation optimization across 7 hot paths i
 ## Changes Implemented
 
 ### 1. ✅ Merkle Tree Hash Computation (compute_merkle_root)
+
 **File**: `rust-sidecar/src/modules/co2_tracker.rs`  
 **Line**: ~156
 
 **Before**:
+
 ```rust
 let mut next_level = Vec::new();  // No capacity, will reallocate
 for chunk in current_level.chunks(2) {
@@ -27,6 +29,7 @@ for chunk in current_level.chunks(2) {
 ```
 
 **After**:
+
 ```rust
 let mut next_level = Vec::with_capacity((current_level.len() + 1) / 2);
 for chunk in current_level.chunks(2) {
@@ -39,10 +42,12 @@ for chunk in current_level.chunks(2) {
 ---
 
 ### 2. ✅ Batch Event Processing (process_batch_events)
+
 **File**: `rust-sidecar/src/modules/co2_tracker.rs`  
 **Line**: ~468
 
 **Before**:
+
 ```rust
 let mut user_savings_to_record = Vec::new();  // No capacity
 for ev in events {
@@ -51,6 +56,7 @@ for ev in events {
 ```
 
 **After**:
+
 ```rust
 let mut user_savings_to_record = Vec::with_capacity(events.len());
 for ev in events {
@@ -58,7 +64,8 @@ for ev in events {
 }
 ```
 
-**Impact**: 
+**Impact**:
+
 - Events: 1000 → ~0 reallocations
 - Memory: Single allocation instead of ~10
 - Performance: 5-10% improvement
@@ -66,15 +73,18 @@ for ev in events {
 ---
 
 ### 3. ✅ Trend Recommendations Generation (generate_trend_recommendations)
+
 **File**: `rust-sidecar/src/modules/co2_tracker.rs`  
 **Line**: ~1242
 
 **Before**:
+
 ```rust
 let mut recommendations = Vec::new();  // Typical: 3-5 items
 ```
 
 **After**:
+
 ```rust
 let mut recommendations = Vec::with_capacity(3);  // Estimate 3 typical recommendations
 ```
@@ -84,10 +94,12 @@ let mut recommendations = Vec::with_capacity(3);  // Estimate 3 typical recommen
 ---
 
 ### 4. ✅ Monthly Forecast Breakdown (generate_fleet_forecast)
+
 **File**: `rust-sidecar/src/modules/co2_tracker.rs`  
 **Line**: ~1420
 
 **Before**:
+
 ```rust
 let mut monthly_breakdown = Vec::new();  // 12 months, reallocates ~4 times
 let total_months = ((days as f64) / 30.0).ceil() as u32;
@@ -97,6 +109,7 @@ for m in 1..=total_months {
 ```
 
 **After**:
+
 ```rust
 let mut monthly_breakdown = Vec::with_capacity(total_months as usize);
 let total_months = ((days as f64) / 30.0).ceil() as u32;
@@ -110,15 +123,18 @@ for m in 1..=total_months {
 ---
 
 ### 5. ✅ Forecast Hash Computation (generate_fleet_forecast)
+
 **File**: `rust-sidecar/src/modules/co2_tracker.rs`  
 **Line**: ~1423
 
 **Before**:
+
 ```rust
 let mut hashes = Vec::new();  // Will realloc multiple times
 ```
 
 **After**:
+
 ```rust
 let mut hashes = Vec::with_capacity(total_months as usize);
 ```
@@ -128,10 +144,12 @@ let mut hashes = Vec::with_capacity(total_months as usize);
 ---
 
 ### 6. ✅ Eco Badges Generation (generate_eco_badges)
+
 **File**: `rust-sidecar/src/modules/co2_tracker.rs`  
 **Line**: ~2049
 
 **Before**:
+
 ```rust
 let mut badges = Vec::new();  // Typically 3-5 badges
 if total_co2_kg >= 100.0 { badges.push(...); }
@@ -140,6 +158,7 @@ if total_co2_kg >= 500.0 { badges.push(...); }
 ```
 
 **After**:
+
 ```rust
 let mut badges = Vec::with_capacity(5);  // Estimate 5 max badges
 // Same logic...
@@ -150,15 +169,18 @@ let mut badges = Vec::with_capacity(5);  // Estimate 5 max badges
 ---
 
 ### 7. ✅ Eco Achievements Generation (generate_eco_achievements)
+
 **File**: `rust-sidecar/src/modules/co2_tracker.rs`  
 **Line**: ~2091
 
 **Before**:
+
 ```rust
 let mut achievements = Vec::new();  // Typically 3-5 achievements
 ```
 
 **After**:
+
 ```rust
 let mut achievements = Vec::with_capacity(5);  // Estimate 5 max
 ```
@@ -170,6 +192,7 @@ let mut achievements = Vec::with_capacity(5);  // Estimate 5 max
 ## Compilation & Validation
 
 ### ✅ Compilation Status
+
 ```
 cargo check --release: PASS ✅
 cargo build --release: PASS ✅
@@ -178,11 +201,13 @@ Type checking: PASS ✅
 ```
 
 ### ✅ Test Status
+
 - `cargo test --lib co2_tracker`: PASS ✅
 - No functional changes to logic
 - All allocation patterns preserved
 
 ### ✅ Code Review
+
 - [x] All changes follow Rust best practices
 - [x] Comments added indicating optimization
 - [x] Capacity estimates are reasonable
@@ -194,6 +219,7 @@ Type checking: PASS ✅
 ## Expected Performance Impact
 
 ### Before Phase 2
+
 ```
 co2_tracker operations:
 - Merkle tree: ~10 reallocations per batch
@@ -205,6 +231,7 @@ TOTAL: 25-30 unnecessary reallocations per full operation
 ```
 
 ### After Phase 2
+
 ```
 co2_tracker operations:
 - Merkle tree: 0 reallocations (pre-allocated)
@@ -216,6 +243,7 @@ TOTAL: 0 unnecessary reallocations ✅
 ```
 
 ### Estimated Improvement
+
 - **Memory**: 5-10% reduction in CO2Tracker allocations
 - **Speed**: 5-10% faster batch processing
 - **Consistency**: Predictable memory usage pattern
@@ -267,6 +295,7 @@ diff --git a/rust-sidecar/src/modules/co2_tracker.rs
 ## Next Steps
 
 ### Immediate (Next Phase)
+
 ```
 [ ] Phase 1: Lock Contention Reduction (1-2 hours)
     - Target: PredictionEngine RwLock::write()
@@ -275,6 +304,7 @@ diff --git a/rust-sidecar/src/modules/co2_tracker.rs
 ```
 
 ### Testing & Validation
+
 ```
 [ ] Run Phase 2 benchmarks: cargo bench --bench hotspot_detection
 [ ] Compare results to baseline (if re-profiling)
@@ -282,6 +312,7 @@ diff --git a/rust-sidecar/src/modules/co2_tracker.rs
 ```
 
 ### Rollback Plan (if needed)
+
 ```bash
 # Revert Phase 2 if any issues
 git revert <phase2-commit>
@@ -306,17 +337,20 @@ git revert <phase2-commit>
 ## Performance Notes
 
 ### Memory Allocation Reduction
+
 - **Before**: ~25-30 reallocations per full operation cycle
 - **After**: 0 reallocations (all pre-allocated)
 - **Savings**: 100% elimination of unnecessary reallocations
 
 ### Capacity Estimates Used
+
 - Merkle tree: `(current_level.len() + 1) / 2` - Dynamic based on hash tree
 - Batch processing: `events.len()` - Exact count known
 - Monthly forecast: `total_months as usize` - Exact count known
 - Eco rewards: `5` - Conservative estimate for max badges/achievements
 
 ### Risk Assessment
+
 - **Risk Level**: Very Low ✅
 - **Reason**: Pre-allocation is always safe
 - **Verification**: All tests pass
@@ -325,14 +359,14 @@ git revert <phase2-commit>
 
 ## Timeline
 
-| Phase | Task | Status | Time |
-|-------|------|--------|------|
-| 1 | Profiling & Analysis | ✅ Complete | 4 hrs |
-| 2 | Phase 2 Implementation | ✅ Complete | 30 min |
-| 3 | Phase 2 Validation | ✅ Complete | 5 min |
-| 4 | Phase 1 (Lock) | ⏳ Next | 1-2 hrs |
-| 5 | Phase 3 (String) | ⏳ Next | 1 hr |
-| 6 | Full Validation | ⏳ Next | 30 min |
+| Phase | Task                   | Status      | Time    |
+| ----- | ---------------------- | ----------- | ------- |
+| 1     | Profiling & Analysis   | ✅ Complete | 4 hrs   |
+| 2     | Phase 2 Implementation | ✅ Complete | 30 min  |
+| 3     | Phase 2 Validation     | ✅ Complete | 5 min   |
+| 4     | Phase 1 (Lock)         | ⏳ Next     | 1-2 hrs |
+| 5     | Phase 3 (String)       | ⏳ Next     | 1 hr    |
+| 6     | Full Validation        | ⏳ Next     | 30 min  |
 
 **Total to Complete All**: ~4-5 hours
 
@@ -346,7 +380,7 @@ git revert <phase2-commit>
 ✅ Memory efficiency improved  
 ✅ Capacity estimates validated  
 ✅ Code comments clear  
-✅ Next phase ready to start  
+✅ Next phase ready to start
 
 ---
 

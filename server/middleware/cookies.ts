@@ -53,7 +53,7 @@ export function setAuthCookies(
   const cookieOptions = {
     ...DEFAULT_COOKIE_OPTIONS,
     secure: getSecureFlag(),
-    ...options
+    ...options,
   };
 
   // Set access token cookie

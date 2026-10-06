@@ -45,12 +45,7 @@ export const TIER_LIMITS: Record<SubscriptionTier, TierConfig> = {
   basic: {
     devices: 20,
     members: 10,
-    features: [
-      'basic_dashboard',
-      'device_monitoring',
-      'carbon_tracking',
-      'challenges',
-    ],
+    features: ['basic_dashboard', 'device_monitoring', 'carbon_tracking', 'challenges'],
   },
   premium: {
     devices: 100,
@@ -82,7 +77,7 @@ export const TIER_LIMITS: Record<SubscriptionTier, TierConfig> = {
 function getUpgradeTier(tier: SubscriptionTier): string | null {
   const order: SubscriptionTier[] = ['free', 'basic', 'premium', 'enterprise'];
   const idx = order.indexOf(tier);
-  return idx < order.length - 1 ? order[idx + 1] ?? null : null;
+  return idx < order.length - 1 ? (order[idx + 1] ?? null) : null;
 }
 
 /**
@@ -98,7 +93,9 @@ async function fetchAccountTier(accountId: string): Promise<SubscriptionTier> {
       .single();
 
     if (error || !data) {
-      logger.warn(`[subscriptionTier] Could not fetch tier for account=${accountId}, defaulting to free`);
+      logger.warn(
+        `[subscriptionTier] Could not fetch tier for account=${accountId}, defaulting to free`
+      );
       return 'free';
     }
 
@@ -179,12 +176,15 @@ export function checkDeviceLimit() {
 
       if (current >= limit) {
         const upgradeTier = getUpgradeTier(tier);
-        const upgradeLimit = upgradeTier ? TIER_LIMITS[upgradeTier as SubscriptionTier].devices : null;
-        const upgradeHint = upgradeTier && upgradeLimit !== Infinity
-          ? ` Upgrade to ${upgradeTier} for ${upgradeLimit} devices.`
-          : upgradeTier
-          ? ` Upgrade to ${upgradeTier} for unlimited devices.`
-          : '';
+        const upgradeLimit = upgradeTier
+          ? TIER_LIMITS[upgradeTier as SubscriptionTier].devices
+          : null;
+        const upgradeHint =
+          upgradeTier && upgradeLimit !== Infinity
+            ? ` Upgrade to ${upgradeTier} for ${upgradeLimit} devices.`
+            : upgradeTier
+              ? ` Upgrade to ${upgradeTier} for unlimited devices.`
+              : '';
 
         logger.warn(
           `[subscriptionTier] Device limit reached for account=${accountId} tier=${tier} (${current}/${limit})`
@@ -199,7 +199,9 @@ export function checkDeviceLimit() {
         });
       }
 
-      logger.debug(`[subscriptionTier] Device limit OK for account=${accountId} tier=${tier} (${current}/${limit})`);
+      logger.debug(
+        `[subscriptionTier] Device limit OK for account=${accountId} tier=${tier} (${current}/${limit})`
+      );
       next();
     } catch (err) {
       logger.error('[subscriptionTier] checkDeviceLimit exception:', err);
@@ -268,12 +270,15 @@ export function checkMemberLimit() {
 
       if (current >= limit) {
         const upgradeTier = getUpgradeTier(tier);
-        const upgradeLimit = upgradeTier ? TIER_LIMITS[upgradeTier as SubscriptionTier].members : null;
-        const upgradeHint = upgradeTier && upgradeLimit !== Infinity
-          ? ` Upgrade to ${upgradeTier} for ${upgradeLimit} members.`
-          : upgradeTier
-          ? ` Upgrade to ${upgradeTier} for unlimited members.`
-          : '';
+        const upgradeLimit = upgradeTier
+          ? TIER_LIMITS[upgradeTier as SubscriptionTier].members
+          : null;
+        const upgradeHint =
+          upgradeTier && upgradeLimit !== Infinity
+            ? ` Upgrade to ${upgradeTier} for ${upgradeLimit} members.`
+            : upgradeTier
+              ? ` Upgrade to ${upgradeTier} for unlimited members.`
+              : '';
 
         logger.warn(
           `[subscriptionTier] Member limit reached for account=${accountId} tier=${tier} (${current}/${limit})`
@@ -288,7 +293,9 @@ export function checkMemberLimit() {
         });
       }
 
-      logger.debug(`[subscriptionTier] Member limit OK for account=${accountId} tier=${tier} (${current}/${limit})`);
+      logger.debug(
+        `[subscriptionTier] Member limit OK for account=${accountId} tier=${tier} (${current}/${limit})`
+      );
       next();
     } catch (err) {
       logger.error('[subscriptionTier] checkMemberLimit exception:', err);
@@ -337,16 +344,14 @@ export function requireFeature(featureName: string) {
 
       // Enterprise gets everything
       const hasFeature =
-        tierConfig.features.includes('*') ||
-        tierConfig.features.includes(featureName);
+        tierConfig.features.includes('*') || tierConfig.features.includes(featureName);
 
       if (!hasFeature) {
         // Find the lowest tier that includes this feature
         const allTiers: SubscriptionTier[] = ['free', 'basic', 'premium', 'enterprise'];
         const requiredTier = allTiers.find(
           (t) =>
-            TIER_LIMITS[t].features.includes('*') ||
-            TIER_LIMITS[t].features.includes(featureName)
+            TIER_LIMITS[t].features.includes('*') || TIER_LIMITS[t].features.includes(featureName)
         );
 
         logger.warn(

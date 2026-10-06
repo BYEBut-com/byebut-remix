@@ -19,19 +19,19 @@ export const typeDefs = gql`
   type ProductivityMetrics {
     organizationId: String!
     period: String!
-    totalScreenTime: Int!        # minutes
-    productiveTime: Int!         # minutes
-    distractedTime: Int!         # minutes
-    productivityScore: Int!      # 0-100
+    totalScreenTime: Int! # minutes
+    productiveTime: Int! # minutes
+    distractedTime: Int! # minutes
+    productivityScore: Int! # 0-100
     trend: Trend!
     topApps: [AppUsage!]!
     peakProductivityHours: [String!]!
-    averageSessionLength: Int!    # minutes
+    averageSessionLength: Int! # minutes
   }
 
   type AppUsage {
     appName: String!
-    time: Int!                   # minutes
+    time: Int! # minutes
     category: String!
   }
 
@@ -45,7 +45,7 @@ export const typeDefs = gql`
     organizationId: String!
     userId: String
     riskLevel: RiskLevel!
-    score: Int!                  # 0-100, higher = higher risk
+    score: Int! # 0-100, higher = higher risk
     factors: BurnoutFactors!
     recommendations: [String!]!
     alertedAt: Date
@@ -69,13 +69,13 @@ export const typeDefs = gql`
   type ESGMetrics {
     organizationId: String!
     period: String!
-    overallScore: Int!          # 0-100
-    environmentalScore: Int!    # 0-100
-    socialScore: Int!           # 0-100
-    governanceScore: Int!       # 0-100
-    carbonSavings: Float!        # kg CO2
-    energySavings: Float!        # kWh
-    digitalWellnessScore: Int!  # 0-100
+    overallScore: Int! # 0-100
+    environmentalScore: Int! # 0-100
+    socialScore: Int! # 0-100
+    governanceScore: Int! # 0-100
+    carbonSavings: Float! # kg CO2
+    energySavings: Float! # kWh
+    digitalWellnessScore: Int! # 0-100
     certificationLevel: CertificationLevel!
     trend: Trend!
   }
@@ -95,7 +95,7 @@ export const typeDefs = gql`
     averageProductivity: Int!
     totalBurnoutAlerts: Int!
     currentESGScore: Int!
-    carbonGeneratedToday: Float!  # kg CO2
+    carbonGeneratedToday: Float! # kg CO2
   }
 
   # ─── Organization Types ───────────────────────────────────────────────────

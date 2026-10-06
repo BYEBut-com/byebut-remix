@@ -24,6 +24,7 @@ node scripts/seed_parent_user.js
 ```
 
 **Output esperado**:
+
 ```
 ✅ Created parent user
    UUID : 12345678-1234-1234-1234-123456789abc
@@ -74,6 +75,7 @@ npm run dev
 ```
 
 **Verificar** que está corriendo en `http://localhost:3002`:
+
 ```bash
 curl http://localhost:3002/api/health
 ```
@@ -85,6 +87,7 @@ docker run -d -p 6379:6379 redis:alpine
 ```
 
 **Verificar** conexión:
+
 ```bash
 redis-cli ping
 # Expected: PONG
@@ -102,6 +105,7 @@ python register_and_heartbeat.py
 ```
 
 **Expected Output**:
+
 ```
 Backend : http://localhost:3002
 Device  : Test-Device-P1 (windows)
@@ -131,6 +135,7 @@ Heartbeat body   : {
 ```
 
 **Si falla**:
+
 - Revisar logs del backend (Terminal 1)
 - Verificar que Redis está corriendo: `redis-cli ping`
 - Verificar que Supabase está accesible (check `.env` en `server/`)
@@ -148,11 +153,13 @@ python main.py --platform windows --polling-interval 10 --heartbeat-interval 5
 ```
 
 **Parámetros**:
+
 - `--platform windows` — Plataforma (windows | mac | android | ios)
 - `--polling-interval 10` — Poll enforcement rules cada 10 segundos
 - `--heartbeat-interval 5` — Enviar heartbeat cada 5 segundos
 
 **Expected Output**:
+
 ```
 2026-08-28 22:34:56 - __main__ - INFO - Starting ByeBut Device Agent
 2026-08-28 22:34:57 - __main__ - INFO - Device registered: uuid-generated
@@ -162,6 +169,7 @@ python main.py --platform windows --polling-interval 10 --heartbeat-interval 5
 ```
 
 **Monitoring**:
+
 - **Backend logs** (Terminal 1): Ver requests entrantes
 - **Redis** (Terminal 3): Verificar heartbeats cacheados
 - **Supabase**: Ver dispositivo en `devices_unified` table
@@ -189,6 +197,7 @@ exit
 ```
 
 **Expected**:
+
 ```
 127.0.0.1:6379> KEYS heartbeat:*
 1) "heartbeat:12345678-1234-1234-1234-123456789abc"
@@ -207,7 +216,7 @@ exit
 Conectar a Supabase y verificar que el dispositivo existe:
 
 ```sql
-SELECT 
+SELECT
   device_id,
   device_type,
   device_name,
@@ -232,6 +241,7 @@ LIMIT 5;
 **Causa**: `.env` no tiene `BYEBUT_PARENT_USER_ID` configurado.
 
 **Fix**:
+
 1. Ejecutar `node scripts/seed_parent_user.js`
 2. Copiar UUID a `device-agent/.env`
 
@@ -242,6 +252,7 @@ LIMIT 5;
 **Causa**: Backend no está corriendo.
 
 **Fix**:
+
 ```bash
 cd server
 npm run dev
@@ -254,6 +265,7 @@ npm run dev
 **Causa**: Backend no está corriendo o cambió de puerto.
 
 **Fix**: Verificar que backend está en puerto 3002:
+
 ```bash
 curl http://localhost:3002/api/health
 ```
@@ -265,6 +277,7 @@ curl http://localhost:3002/api/health
 **Causa**: Signature Ed25519 inválida o public_key no registrado.
 
 **Fix**:
+
 1. Borrar `agent_state.json`
 2. Re-ejecutar smoke test
 3. Verificar que `public_key` se registró en metadata
@@ -276,6 +289,7 @@ curl http://localhost:3002/api/health
 **Causa**: Redis no está corriendo.
 
 **Fix**:
+
 ```bash
 docker run -d -p 6379:6379 redis:alpine
 ```

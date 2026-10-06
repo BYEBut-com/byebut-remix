@@ -7,6 +7,7 @@
 ## Visual Elements
 
 ### Width = Time Spent
+
 ```
 [                    Function A (30%)                    ]
  [      Function B (10%)      ] [Function C (20%)]
@@ -18,6 +19,7 @@
 - **Very small** = Negligible time
 
 ### Height = Call Stack Depth
+
 ```
 User-facing UI
     ↓
@@ -38,6 +40,7 @@ Database Query  ← Height = 4 levels
 ### 🔴 RED FLAGS - HIGH PRIORITY
 
 #### 1. Functions > 5% Width
+
 ```
 If you see a box taking up >5% of the flamegraph width,
 it's a hotspot. Example: RwLock::write() taking 12% → OPTIMIZE THIS
@@ -46,7 +49,9 @@ it's a hotspot. Example: RwLock::write() taking 12% → OPTIMIZE THIS
 **Action**: Click on it, note the function name + file + line number.
 
 #### 2. Lock Contention Patterns
+
 Look for these in the flamegraph:
+
 - `RwLock::write()`
 - `RwLock::read()`
 - `Mutex::lock()`
@@ -55,6 +60,7 @@ Look for these in the flamegraph:
 **If seen > 5%**: This is likely your biggest bottleneck.
 
 **Example**:
+
 ```
 prediction_engine [████████████████] 12% ← TOO HIGH
   → RwLock::write() [██] 8% ← MAIN CAUSE
@@ -63,7 +69,9 @@ prediction_engine [████████████████] 12% ← TOO
 ```
 
 #### 3. Allocation Patterns
+
 Look for:
+
 - `alloc::vec::Vec::push()`
 - `alloc::string::String::from()`
 - `alloc::collections::HashMap::insert()`
@@ -71,7 +79,9 @@ Look for:
 **If seen > 3%**: You're allocating too much.
 
 #### 4. Iteration Chains
+
 Look for repeated patterns:
+
 - `.filter()`
 - `.map()`
 - `.collect()`
@@ -83,6 +93,7 @@ Look for repeated patterns:
 ## How to Interact
 
 ### Click to Zoom
+
 ```
 [Entire Flamegraph]
     ↓ Click on a function
@@ -92,14 +103,17 @@ Look for repeated patterns:
 ```
 
 ### Search
+
 - **Ctrl+F** (browser search) to find specific function
 - Example: Search "RwLock" to find all lock operations
 
 ### Reset View
+
 - **Double-click** to zoom out
 - Or click "Reset zoom" button
 
 ### Copy Function Name
+
 - **Right-click** → Copy link
 - Gives you exact function signature
 
@@ -110,27 +124,35 @@ Look for repeated patterns:
 Based on our simulation workloads, expect to see:
 
 ### 1. PredictionEngine
+
 **Expected**: `RwLock::write()` high (8-15%)
+
 ```
 prediction_engine_1000_ops
   ├─ RwLock::write() [████████] 12%  ← HOTSPOT
   ├─ insert() [██] 3%
   └─ calculation() [████] 5%
 ```
+
 **Analysis**: Lock held during calculations = contention.
 
 ### 2. Co2Tracker
+
 **Expected**: `Vec::push()` moderate (3-8%)
+
 ```
 carbon_tracking_1000_events
   ├─ Vec::push() [█████] 5%  ← ALLOCATIONS
   ├─ calculate_carbon() [██████] 8%
   └─ loop iteration [██] 2%
 ```
+
 **Analysis**: Vec growing in loop = reallocation overhead.
 
 ### 3. MarketResearchEngine
+
 **Expected**: `String::from()` visible (2-6%)
+
 ```
 market_analysis_500
   ├─ filter() [████] 4%
@@ -138,26 +160,33 @@ market_analysis_500
   │   └─ String::from() [███] 3%
   └─ collect() [████] 4%
 ```
+
 **Analysis**: Chain creating too many strings.
 
 ### 4. SubagentOrchestrator
+
 **Expected**: `spawn()` overhead (2-5%)
+
 ```
 async_task_spawn_1000
   ├─ tokio::spawn() [███] 3%  ← SPAWN OVERHEAD
   ├─ context_switch [██] 2%
   └─ work() [██████] 6%
 ```
+
 **Analysis**: Task spawn itself is small, but counts.
 
 ### 5. LLMClient
+
 **Expected**: `Vec::from_iter()` for chunking (2-4%)
+
 ```
 llm_streaming_1000
   ├─ chars() [████] 4%  ← CHAR COLLECTION
   ├─ chunks() [██] 2%
   └─ collect() [███] 3%
 ```
+
 **Analysis**: Converting string to char Vec is expensive.
 
 ---
@@ -182,12 +211,14 @@ Does function take > 2% width AND is frequent?
 ## Common False Positives
 
 ### These are OK (Don't Optimize):
+
 - `libc::malloc()` - Memory allocator (outside your control)
 - `libc::memcpy()` - Memory copying (necessary)
 - `core::fmt::write()` - String formatting (usually necessary)
 - `pthread_mutex_lock()` - OS scheduler (outside your control)
 
 ### These ARE Optimizable:
+
 - `alloc::vec::Vec::push()` in YOUR code
 - `RwLock::write()` in YOUR code
 - `String::from()` in YOUR code
@@ -216,11 +247,11 @@ When you open the flamegraph:
 
 **Location**: rust-sidecar/src/modules/prediction_engine.rs:150
 **CPU Time**: 12% of total
-**Call Stack**: 
-  prediction_engine_1000_ops
-    → RwLock::write()
-    → insert()
-    → expensive_calculation()
+**Call Stack**:
+prediction_engine_1000_ops
+→ RwLock::write()
+→ insert()
+→ expensive_calculation()
 
 **Analysis**:
 Lock is held during expensive_calculation(), causing contention.
@@ -228,6 +259,7 @@ Only 20% of time is in insert(), 80% is in expensive_calculation().
 
 **Optimization Idea**:
 Move calculation OUTSIDE the lock:
+
 1. Calculate result without lock
 2. Lock only for insert()
 
@@ -252,6 +284,7 @@ Move calculation OUTSIDE the lock:
 ## Pro Tips
 
 ### Tip 1: Look for Patterns
+
 ```
 If you see:
 prediction_engine → RwLock → insert
@@ -262,12 +295,14 @@ This suggests: Lock contention from repeated operations.
 ```
 
 ### Tip 2: Call Graph Depth Matters
+
 ```
 Short path: prediction_engine → insert (2 levels) = Good
 Long path: prediction_engine → utility → helper → lock → insert (5+ levels) = Bad
 ```
 
 ### Tip 3: Function Names Are Clues
+
 ```
 "expensive_calculation" in a hotspot = Name suggests it's slow
 "acquire_lock" in a hotspot = Lock overhead is real
@@ -279,17 +314,20 @@ Long path: prediction_engine → utility → helper → lock → insert (5+ leve
 ## When Stuck
 
 **"I can't find any clear hotspot"**:
+
 - Total time might be distributed (no single culprit)
 - Look for functions > 2% that appear multiple times
 - Check if it's I/O bound (disk/network) not CPU bound
 
 **"Everything looks fine but it's slow"**:
+
 - Flamegraph might be showing a different bottleneck
 - Run `heaptrack` for memory analysis
 - Run `tokio-console` for async analysis
 - The true bottleneck might not be in the CPU
 
 **"Hotspot is in stdlib/third-party library"**:
+
 - Can't optimize it directly
 - Look for how YOU'RE using it
 - Example: If `Vec::push` is high, pre-allocate instead

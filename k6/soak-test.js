@@ -7,9 +7,9 @@ const errorRate = new Rate('errors');
 // Soak test configuration - long duration at moderate load
 export const options = {
   stages: [
-    { duration: '5m', target: 50 },   // Ramp up
-    { duration: '2h', target: 50 },   // Soak for 2 hours
-    { duration: '5m', target: 0 },    // Ramp down
+    { duration: '5m', target: 50 }, // Ramp up
+    { duration: '2h', target: 50 }, // Soak for 2 hours
+    { duration: '5m', target: 0 }, // Ramp down
   ],
   thresholds: {
     http_req_duration: ['p(95)<1000', 'p(99)<2000'],
@@ -35,7 +35,7 @@ export default function () {
 
 export function handleSummary(data) {
   return {
-    'stdout': textSummary(data, { indent: ' ', enableColors: true }),
+    stdout: textSummary(data, { indent: ' ', enableColors: true }),
     'soak-summary.json': JSON.stringify(data),
   };
 }

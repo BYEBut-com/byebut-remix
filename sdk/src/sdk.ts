@@ -97,7 +97,10 @@ export class ByeButSDK {
   /**
    * Update a schedule
    */
-  async updateSchedule(scheduleId: string, updates: Partial<CreateScheduleInput>): Promise<SDKResponse<Schedule>> {
+  async updateSchedule(
+    scheduleId: string,
+    updates: Partial<CreateScheduleInput>
+  ): Promise<SDKResponse<Schedule>> {
     return this.client.put<Schedule>(`/schedules/${scheduleId}`, updates);
   }
 
@@ -118,8 +121,14 @@ export class ByeButSDK {
   /**
    * Get organization metrics
    */
-  async getOrganizationMetrics(from?: string, to?: string): Promise<SDKResponse<OrganizationMetrics[]>> {
-    return this.client.get<OrganizationMetrics[]>(`/organizations/${this.organizationId}/metrics`, { from, to });
+  async getOrganizationMetrics(
+    from?: string,
+    to?: string
+  ): Promise<SDKResponse<OrganizationMetrics[]>> {
+    return this.client.get<OrganizationMetrics[]>(`/organizations/${this.organizationId}/metrics`, {
+      from,
+      to,
+    });
   }
 
   /**

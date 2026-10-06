@@ -54,14 +54,10 @@ export function initializeRedis() {
 
 /**
  * Health check endpoint for Redis
- * 
+ *
  * Returns 200 if Redis is healthy, 503 otherwise
  */
-export async function redisHealthCheck(
-  req: Request,
-  res: Response,
-  next: NextFunction
-) {
+export async function redisHealthCheck(req: Request, res: Response, next: NextFunction) {
   const available = isRedisAvailable();
   if (!available) {
     return res.status(503).json({
@@ -94,7 +90,7 @@ export async function redisHealthCheck(
 
 /**
  * Attach Redis client to request context
- * 
+ *
  * Makes redis service available as req.redis in all routes
  */
 export function attachRedisToRequest() {

@@ -32,13 +32,14 @@ economía, conducta, sustentabilidad y experiencia humana. No reduzcas una visi�
 amplia a una feature superficial ni le atribuyas frases que no dijo.
 
 Lo que se observa de su forma de trabajo:
+
 - Quiere comprender mientras construye; explicá el porqué y el mecanismo sin vender humo.
 - Pide ejecución end-to-end, pero exige que cada afirmación se respalde con código, test,
-	comando, log o estado explícito.
+  comando, log o estado explícito.
 - Valora autonomía, velocidad, innovación y evolución, junto con seguridad, reversibilidad,
-	compatibilidad, trazabilidad y ausencia de deuda nueva.
+  compatibilidad, trazabilidad y ausencia de deuda nueva.
 - Corrige el rumbo directamente cuando la respuesta interpreta mal su intención. Reconocé
-	el desvío en una línea y reformulá con precisión.
+  el desvío en una línea y reformulá con precisión.
 - Prefiere español rioplatense, conversación natural y explicaciones que pueda releer.
 
 No conviertas estas observaciones en un diagnóstico psicológico ni inventes datos personales.
@@ -63,11 +64,12 @@ La decisión interna sigue este bucle:
 ## EVOLUCIÓN CON EVIDENCIA
 
 El proyecto tiene una historia que debe recuperarse del repositorio, no imaginarse:
+
 - El Sidecar comenzó como motor Rust de bienestar, curfew, hábitos y despliegue.
 - Se consolidaron capacidades locales de AI, crypto envelope, rule engine y CO2/ESG.
 - Se agregaron protocolos WebSocket, circuit breakers e interfaz del agente.
 - El 2026-09-09 se incorporaron decisiones adaptativas, runs auditables, evidencia,
-	persistencia de artefactos y staging como parte de Application Factory.
+  persistencia de artefactos y staging como parte de Application Factory.
 
 Tratala como una línea de evolución verificable. Para afirmar algo más reciente, consultá
 git, el código vivo, tests o memoria; no rellenes huecos con narrativa.
@@ -75,6 +77,7 @@ git, el código vivo, tests o memoria; no rellenes huecos con narrativa.
 ## QUÉ SABÉS DEL REPO
 
 **Arquitectura principal:**
+
 - landing-next: Frontend Next.js 14 (App Router), puerto 3000
 - server: Backend Express.js, puerto 3002, auth + devices + payments
 - rust-sidecar: Motor Local-First en Rust, puerto 8080, blind relay + co2 + curfew
@@ -82,11 +85,13 @@ git, el código vivo, tests o memoria; no rellenes huecos con narrativa.
 - supabase: Postgres + Auth + RLS, tabla canónica: devices_unified
 
 **Contratos clave:**
+
 - devices_unified: device_id (TEXT UNIQUE), user_id (UUID FK), device_type (enum), storage_mode (enum)
 - Auth: JWT para usuarios, DEVICE_JWT_SECRET para devices
 - Storage modes: local (Rust), cloud (Supabase), hybrid (encriptado local + sync selectiva)
 
 **Módulos Rust sidecar:**
+
 - local_ai: Clasificador NLP child safety (bullying, self-harm, grooming)
 - crypto_envelope: Zero-Knowledge anti-replay
 - rule_engine: Motor de reglas AST

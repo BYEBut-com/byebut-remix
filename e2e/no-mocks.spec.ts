@@ -17,14 +17,27 @@ test.describe('Integrity Guards – No Fake Data', () => {
     await page.waitForLoadState('networkidle');
 
     // These brand names should NOT appear as "customers" or "clients"
-    const mockBrands = ['Coca-Cola', 'Nike', 'Visa', 'Mastercard', 'McDonald\'s', 'Google', 'Meta', 'Amazon'];
+    const mockBrands = [
+      'Coca-Cola',
+      'Nike',
+      'Visa',
+      'Mastercard',
+      "McDonald's",
+      'Google',
+      'Meta',
+      'Amazon',
+    ];
 
     for (const brand of mockBrands) {
-      const hasBrand = await page.getByText(brand, { exact: false }).isVisible({ timeout: 2000 }).catch(() => false);
+      const hasBrand = await page
+        .getByText(brand, { exact: false })
+        .isVisible({ timeout: 2000 })
+        .catch(() => false);
       if (hasBrand) {
         // If found, make sure it's in a Preview/DEMO context, not as a real client
         const context = await page.getByText(brand).first().textContent();
-        const isDemoContext = context?.includes('DEMO') || context?.includes('Preview') || context?.includes('ejemplo');
+        const isDemoContext =
+          context?.includes('DEMO') || context?.includes('Preview') || context?.includes('ejemplo');
         if (!isDemoContext) {
           console.warn(`[Integrity] Suspicious: "${brand}" found without DEMO context`);
         }
@@ -61,14 +74,16 @@ test.describe('Integrity Guards – No Fake Data', () => {
 
     // Check the full page content for hardcoded names
     // This is a negative test – we verify these DO NOT appear
-    const pageContent = await page.textContent('body') || '';
+    const pageContent = (await page.textContent('body')) || '';
 
     const hardcodedNames = ['Mateo', 'Sofía', 'Sofia'];
     for (const name of hardcodedNames) {
       // If we find these names, they should only be in context of real API data
       const matches = pageContent.match(new RegExp(name, 'gi'));
       if (matches && matches.length > 0) {
-        console.warn(`[Integrity] Hardcoded name "${name}" might be present in DOM (${matches.length} occurrences)`);
+        console.warn(
+          `[Integrity] Hardcoded name "${name}" might be present in DOM (${matches.length} occurrences)`
+        );
       }
     }
   });
@@ -129,7 +144,10 @@ test.describe('Integrity Guards – No Fake Data', () => {
     if (await emailInput.isVisible().catch(() => false)) {
       const testEmail = `e2e-sidecar-${Date.now()}@test.com`;
       await emailInput.fill(testEmail);
-      await page.getByPlaceholder(/contraseña|password/i).first().fill('SidecarTest123!');
+      await page
+        .getByPlaceholder(/contraseña|password/i)
+        .first()
+        .fill('SidecarTest123!');
       const registerBtn = page.getByRole('button', { name: /registr|crear cuenta/i }).first();
       if (await registerBtn.isVisible().catch(() => false)) {
         await registerBtn.click();
@@ -152,4 +170,3 @@ test.describe('Integrity Guards – No Fake Data', () => {
     console.log('[Integrity] App remains functional with sidecar down check');
   });
 });
-

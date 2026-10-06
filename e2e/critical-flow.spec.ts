@@ -1,6 +1,6 @@
 /**
  * E2E Test – Complete Critical Flow
- * 
+ *
  * Tests the complete critical user flow for ByeBut:
  * 1. Registration flow (email + password)
  * 2. Login with existing credentials
@@ -8,7 +8,7 @@
  * 4. Pause device functionality
  * 5. Swarm decision panel display
  * 6. Feedback submission (approve/reject + star rating)
- * 
+ *
  * This is the comprehensive test for the critical family loop.
  */
 
@@ -25,7 +25,7 @@ test.describe('Complete Critical Flow', () => {
   test('Complete flow: Registration → Dashboard → Pause → Swarm → Feedback', async ({ page }) => {
     // ── Step 1: Registration Flow ─────────────────────────────────────────
     console.log('[Critical Flow] Step 1: Registration');
-    
+
     const testEmail = `e2e-critical-${Date.now()}@byebut-test.com`;
     const testPassword = 'CriticalTest123!';
 
@@ -46,7 +46,9 @@ test.describe('Complete Critical Flow', () => {
 
     // Fill registration form
     const emailInput = page.locator('#auth-email').or(page.getByPlaceholder(/email|correo/i));
-    const passwordInput = page.locator('#auth-password').or(page.getByPlaceholder(/contraseña|password/i));
+    const passwordInput = page
+      .locator('#auth-password')
+      .or(page.getByPlaceholder(/contraseña|password/i));
 
     await expect(emailInput.first()).toBeVisible();
     await emailInput.first().fill(testEmail);
@@ -59,15 +61,21 @@ test.describe('Complete Critical Flow', () => {
     // Check registration result
     const currentUrl = page.url();
     console.log(`[Critical Flow] Registration result URL: ${currentUrl}`);
-    
+
     // Should be redirected to onboarding or dashboard
     const isAuthSuccess = currentUrl.includes('dashboard') || currentUrl.includes('onboarding');
     expect(isAuthSuccess).toBeTruthy();
 
     // ── Step 2: Complete Onboarding (if shown) ─────────────────────────────
     console.log('[Critical Flow] Step 2: Check for onboarding');
-    
-    if (currentUrl.includes('onboarding') || (await page.getByText(/Bienvenido|Configure/i).isVisible().catch(() => false))) {
+
+    if (
+      currentUrl.includes('onboarding') ||
+      (await page
+        .getByText(/Bienvenido|Configure/i)
+        .isVisible()
+        .catch(() => false))
+    ) {
       // Skip onboarding for E2E test speed
       const skipButton = page.getByRole('button', { name: /Saltar|Omitir|Skip/i }).first();
       if (await skipButton.isVisible({ timeout: 3000 }).catch(() => false)) {
@@ -78,7 +86,7 @@ test.describe('Complete Critical Flow', () => {
 
     // ── Step 3: Dashboard Navigation ──────────────────────────────────────
     console.log('[Critical Flow] Step 3: Dashboard navigation');
-    
+
     // Navigate to dashboard if not already there
     if (!page.url().includes('dashboard')) {
       await page.goto(`${E2E_FRONTEND_URL}/dashboard`);
@@ -87,7 +95,7 @@ test.describe('Complete Critical Flow', () => {
 
     // Wait for dashboard content
     await page.waitForTimeout(3000);
-    
+
     // Verify dashboard elements
     const dashboardContent = page.locator('#app-main-content').or(page.locator('main'));
     await expect(dashboardContent).toBeVisible({ timeout: 15_000 });
@@ -99,7 +107,9 @@ test.describe('Complete Critical Flow', () => {
     const hasDeviceSection = await deviceSection.isVisible().catch(() => false);
     const hasEmptyState = await emptyStateText.isVisible().catch(() => false);
 
-    console.log(`[Critical Flow] Dashboard shows devices: ${hasDeviceSection}, empty: ${hasEmptyState}`);
+    console.log(
+      `[Critical Flow] Dashboard shows devices: ${hasDeviceSection}, empty: ${hasEmptyState}`
+    );
 
     // ── Step 4: Device Management - Pause ───────────────────────────────────
     console.log('[Critical Flow] Step 4: Device pause functionality');
@@ -138,7 +148,9 @@ test.describe('Complete Critical Flow', () => {
     await page.waitForTimeout(5000); // Wait for polling/swarm processing
 
     // Look for swarm decision section
-    const swarmSection = page.getByText(/Decisión del Swarm/i).or(page.getByText(/Swarm Decision/i));
+    const swarmSection = page
+      .getByText(/Decisión del Swarm/i)
+      .or(page.getByText(/Swarm Decision/i));
     const swarmVisible = await swarmSection.isVisible({ timeout: 15_000 }).catch(() => false);
     console.log(`[Critical Flow] Swarm decision panel visible: ${swarmVisible}`);
 
@@ -164,7 +176,9 @@ test.describe('Complete Critical Flow', () => {
         console.log(`[Critical Flow] Autonomy level: ${await autonomyBadge.textContent()}`);
       }
     } else {
-      console.log('[Critical Flow] Swarm decision panel not visible, may need device interaction first');
+      console.log(
+        '[Critical Flow] Swarm decision panel not visible, may need device interaction first'
+      );
     }
 
     // ── Step 6: Feedback Submission ─────────────────────────────────────────
@@ -193,7 +207,9 @@ test.describe('Complete Critical Flow', () => {
 
       // Verify feedback confirmation
       const feedbackSent = page.getByText(/gracias|feedback|enviado/i).first();
-      const hasFeedbackConfirmation = await feedbackSent.isVisible({ timeout: 5000 }).catch(() => false);
+      const hasFeedbackConfirmation = await feedbackSent
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       console.log(`[Critical Flow] Feedback confirmation visible: ${hasFeedbackConfirmation}`);
     }
 
@@ -209,7 +225,9 @@ test.describe('Complete Critical Flow', () => {
 
     // Fill login form
     const emailInput = page.locator('#auth-email').or(page.getByPlaceholder(/email|correo/i));
-    const passwordInput = page.locator('#auth-password').or(page.getByPlaceholder(/contraseña|password/i));
+    const passwordInput = page
+      .locator('#auth-password')
+      .or(page.getByPlaceholder(/contraseña|password/i));
 
     await emailInput.first().fill(E2E_TEST_EMAIL);
     await passwordInput.first().fill(E2E_TEST_PASSWORD);
@@ -219,9 +237,13 @@ test.describe('Complete Critical Flow', () => {
     await page.waitForTimeout(5000);
 
     // Verify login success
-    const isLoggedIn = await page.getByText(/panel de control|Hola|dashboard/i).first().isVisible({ timeout: 10_000 }).catch(() => false);
+    const isLoggedIn = await page
+      .getByText(/panel de control|Hola|dashboard/i)
+      .first()
+      .isVisible({ timeout: 10_000 })
+      .catch(() => false);
     console.log(`[Critical Flow] Login successful: ${isLoggedIn}`);
-    
+
     if (isLoggedIn) {
       // Should be on dashboard or have dashboard access
       const currentUrl = page.url();
@@ -237,7 +259,9 @@ test.describe('Complete Critical Flow', () => {
     await page.waitForTimeout(2000);
 
     const emailInput = page.locator('#auth-email').or(page.getByPlaceholder(/email|correo/i));
-    const passwordInput = page.locator('#auth-password').or(page.getByPlaceholder(/contraseña|password/i));
+    const passwordInput = page
+      .locator('#auth-password')
+      .or(page.getByPlaceholder(/contraseña|password/i));
 
     await emailInput.first().fill(E2E_TEST_EMAIL);
     await passwordInput.first().fill(E2E_TEST_PASSWORD);
@@ -248,17 +272,26 @@ test.describe('Complete Critical Flow', () => {
     await page.reload();
     await page.waitForTimeout(5000);
 
-    const stillLoggedIn = await page.getByText(/panel de control|Hola/i).first().isVisible({ timeout: 10_000 }).catch(() => false);
+    const stillLoggedIn = await page
+      .getByText(/panel de control|Hola/i)
+      .first()
+      .isVisible({ timeout: 10_000 })
+      .catch(() => false);
     console.log(`[Critical Flow] Session persisted: ${stillLoggedIn}`);
 
     // Test logout
-    const logoutButton = page.getByRole('button', { name: /Cerrar sesión/i }).or(page.getByRole('button', { name: /Logout/i }));
+    const logoutButton = page
+      .getByRole('button', { name: /Cerrar sesión/i })
+      .or(page.getByRole('button', { name: /Logout/i }));
     if (await logoutButton.isVisible({ timeout: 5000 }).catch(() => false)) {
       await logoutButton.click();
       await page.waitForTimeout(3000);
 
       // Verify logged out state
-      const loggedOut = await page.getByRole('button', { name: /Iniciar sesión/i }).isVisible({ timeout: 5000 }).catch(() => false);
+      const loggedOut = await page
+        .getByRole('button', { name: /Iniciar sesión/i })
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
       console.log(`[Critical Flow] Logged out successfully: ${loggedOut}`);
     }
   });

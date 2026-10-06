@@ -56,15 +56,11 @@ interface DeviceJWTPayload {
  * - Token is invalid or expired
  * - DEVICE_JWT_SECRET is not configured
  */
-export function requireDeviceAuth(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): void {
+export function requireDeviceAuth(req: Request, res: Response, next: NextFunction): void {
   try {
     // Extract token from Authorization header
     const authHeader = req.headers.authorization;
-    
+
     if (!authHeader) {
       res.status(401).json({
         error: 'UNAUTHORIZED',
@@ -72,7 +68,7 @@ export function requireDeviceAuth(
       });
       return;
     }
-    
+
     if (!authHeader.startsWith('Bearer ')) {
       res.status(401).json({
         error: 'UNAUTHORIZED',
@@ -80,9 +76,9 @@ export function requireDeviceAuth(
       });
       return;
     }
-    
+
     const token = authHeader.slice(7); // Remove "Bearer " prefix
-    
+
     if (!token) {
       res.status(401).json({
         error: 'UNAUTHORIZED',
@@ -90,16 +86,16 @@ export function requireDeviceAuth(
       });
       return;
     }
-    
+
     const decoded = verifyDeviceJWT(token);
-    
+
     // Attach device info to request
     req.device = {
       device_id: decoded.device_id,
       user_id: decoded.user_id,
       device_uuid: decoded.device_uuid,
     };
-    
+
     next();
   } catch (error: unknown) {
     const errorName = error instanceof Error ? error.name : '';
@@ -113,16 +109,19 @@ export function requireDeviceAuth(
       });
       return;
     }
-    
-    if (errorName === 'JsonWebTokenError' || errorMessage === 'Invalid JWT token' ||
-      errorMessage === 'Device JWT payload is missing required claims') {
+
+    if (
+      errorName === 'JsonWebTokenError' ||
+      errorMessage === 'Invalid JWT token' ||
+      errorMessage === 'Device JWT payload is missing required claims'
+    ) {
       res.status(401).json({
         error: 'INVALID_TOKEN',
         message: 'Invalid device token',
       });
       return;
     }
-    
+
     if (errorName === 'NotBeforeError') {
       res.status(401).json({
         error: 'INVALID_TOKEN',
@@ -130,7 +129,7 @@ export function requireDeviceAuth(
       });
       return;
     }
-    
+
     console.error('[DeviceAuth] Unexpected error:', error);
     res.status(500).json({
       error: 'INTERNAL_ERROR',
@@ -150,7 +149,7 @@ export async function requireUserOrDeviceAuth(
 ): Promise<void> {
   // Try user auth first (checks for Supabase JWT)
   const authHeader = req.headers.authorization;
-  
+
   if (!authHeader) {
     res.status(401).json({
       error: 'UNAUTHORIZED',
@@ -158,11 +157,11 @@ export async function requireUserOrDeviceAuth(
     });
     return;
   }
-  
+
   // If it looks like a device token (contains device_id in payload), use device auth
   try {
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-    const decoded = token ? jwt.decode(token) as { device_id?: string } | null : null;
+    const decoded = token ? (jwt.decode(token) as { device_id?: string } | null) : null;
     if (decoded?.device_id) {
       requireDeviceAuth(req, res, next);
       return;
@@ -170,7 +169,7 @@ export async function requireUserOrDeviceAuth(
   } catch {
     // Decode failed, try user auth
   }
-  
+
   // Otherwise, use user auth
   await requireAuth(req as AuthenticatedRequest, res, next);
 }

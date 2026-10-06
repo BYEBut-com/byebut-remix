@@ -13,11 +13,8 @@ const apiClient: AxiosInstance = axios.create({
 // Interceptor: Agregar JWT a requests
 apiClient.interceptors.request.use(
   (config) => {
-    const token = 
-      typeof window !== 'undefined' 
-        ? localStorage.getItem('user_jwt')
-        : null;
-    
+    const token = typeof window !== 'undefined' ? localStorage.getItem('user_jwt') : null;
+
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }

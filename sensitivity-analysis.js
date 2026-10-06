@@ -6,87 +6,87 @@
  */
 
 class SensitivityAnalysis {
-    constructor(config = {}) {
-        this.config = {
-            containerSelector: config.containerSelector || '#sensitivity-container',
-            updateCallback: config.updateCallback || null,
-            ...config
-        };
+  constructor(config = {}) {
+    this.config = {
+      containerSelector: config.containerSelector || '#sensitivity-container',
+      updateCallback: config.updateCallback || null,
+      ...config,
+    };
 
-        // Parámetros por defecto (valores base del negocio)
-        this.baseParams = {
-            aiFactor: 3.0,           // Factor de aceleración IA
-            wacc: 45,                 // WACC en porcentaje
-            growthRate: 120,          // Tasa de crecimiento anual %
-            devRateLatam: 60,         // Tarifa desarrollador LatAm $/h
-            technicalDebt: 14,        // Depreciación / Deuda técnica %
-            exitMultiple: 8,          // Múltiplo de salida DCF
-            baseRevenue: 350000,      // Revenue base año 1 (USD)
-            operatingMargin: 25       // Margen operativo %
-        };
+    // Parámetros por defecto (valores base del negocio)
+    this.baseParams = {
+      aiFactor: 3.0, // Factor de aceleración IA
+      wacc: 45, // WACC en porcentaje
+      growthRate: 120, // Tasa de crecimiento anual %
+      devRateLatam: 60, // Tarifa desarrollador LatAm $/h
+      technicalDebt: 14, // Depreciación / Deuda técnica %
+      exitMultiple: 8, // Múltiplo de salida DCF
+      baseRevenue: 350000, // Revenue base año 1 (USD)
+      operatingMargin: 25, // Margen operativo %
+    };
 
-        // Parámetros actuales (copia de base)
-        this.currentParams = { ...this.baseParams };
+    // Parámetros actuales (copia de base)
+    this.currentParams = { ...this.baseParams };
 
-        // Escenarios predefinidos
-        this.scenarios = {
-            base: { ...this.baseParams },
-            best: {
-                aiFactor: 5.0,
-                wacc: 30,
-                growthRate: 200,
-                devRateLatam: 45,
-                technicalDebt: 5,
-                exitMultiple: 15,
-                baseRevenue: 500000,
-                operatingMargin: 35
-            },
-            worst: {
-                aiFactor: 1.5,
-                wacc: 65,
-                growthRate: 40,
-                devRateLatam: 90,
-                technicalDebt: 35,
-                exitMultiple: 4,
-                baseRevenue: 150000,
-                operatingMargin: 10
-            },
-            conservative: {
-                aiFactor: 2.0,
-                wacc: 55,
-                growthRate: 60,
-                devRateLatam: 70,
-                technicalDebt: 20,
-                exitMultiple: 6,
-                baseRevenue: 250000,
-                operatingMargin: 18
-            }
-        };
+    // Escenarios predefinidos
+    this.scenarios = {
+      base: { ...this.baseParams },
+      best: {
+        aiFactor: 5.0,
+        wacc: 30,
+        growthRate: 200,
+        devRateLatam: 45,
+        technicalDebt: 5,
+        exitMultiple: 15,
+        baseRevenue: 500000,
+        operatingMargin: 35,
+      },
+      worst: {
+        aiFactor: 1.5,
+        wacc: 65,
+        growthRate: 40,
+        devRateLatam: 90,
+        technicalDebt: 35,
+        exitMultiple: 4,
+        baseRevenue: 150000,
+        operatingMargin: 10,
+      },
+      conservative: {
+        aiFactor: 2.0,
+        wacc: 55,
+        growthRate: 60,
+        devRateLatam: 70,
+        technicalDebt: 20,
+        exitMultiple: 6,
+        baseRevenue: 250000,
+        operatingMargin: 18,
+      },
+    };
 
-        // Cache de resultados para optimización
-        this.resultsCache = new Map();
-        
-        // Inicializar
-        this.init();
+    // Cache de resultados para optimización
+    this.resultsCache = new Map();
+
+    // Inicializar
+    this.init();
+  }
+
+  init() {
+    this.container = document.querySelector(this.config.containerSelector);
+    if (!this.container) {
+      console.error(`Container ${this.config.containerSelector} no encontrado`);
+      return;
     }
 
-    init() {
-        this.container = document.querySelector(this.config.containerSelector);
-        if (!this.container) {
-            console.error(`Container ${this.config.containerSelector} no encontrado`);
-            return;
-        }
+    this.render();
+    this.attachEventListeners();
+    this.calculate();
+  }
 
-        this.render();
-        this.attachEventListeners();
-        this.calculate();
-    }
-
-    /**
-     * Renderiza la interfaz completa del análisis de sensibilidad
-     */
-    render() {
-        this.container.innerHTML = `
+  /**
+   * Renderiza la interfaz completa del análisis de sensibilidad
+   */
+  render() {
+    this.container.innerHTML = `
             <div class="sensitivity-panel">
                 <!-- Header -->
                 <div class="sensitivity-header">
@@ -203,17 +203,17 @@ class SensitivityAnalysis {
             </div>
         `;
 
-        this.injectStyles();
-    }
+    this.injectStyles();
+  }
 
-    /**
-     * Renderiza un slider individual con su label y valor
-     */
-    renderSlider(param, label, min, max, step, unit, icon) {
-        const value = this.currentParams[param];
-        const formattedValue = this.formatValue(value, unit);
-        
-        return `
+  /**
+   * Renderiza un slider individual con su label y valor
+   */
+  renderSlider(param, label, min, max, step, unit, icon) {
+    const value = this.currentParams[param];
+    const formattedValue = this.formatValue(value, unit);
+
+    return `
             <div class="parameter-group" data-param="${param}">
                 <div class="parameter-header">
                     <label class="parameter-label">
@@ -239,272 +239,277 @@ class SensitivityAnalysis {
                 </div>
             </div>
         `;
+  }
+
+  /**
+   * Formatea valores según la unidad
+   */
+  formatValue(value, unit) {
+    switch (unit) {
+      case '$':
+        return value >= 1000000
+          ? `$${(value / 1000000).toFixed(1)}M`
+          : value >= 1000
+            ? `$${(value / 1000).toFixed(0)}K`
+            : `$${value}`;
+      case '$/h':
+        return `$${value}/h`;
+      case '%':
+        return `${value}%`;
+      case 'x':
+        return `${value.toFixed(1)}x`;
+      default:
+        return value;
+    }
+  }
+
+  /**
+   * Calcula todas las métricas de valoración
+   */
+  calculate() {
+    const p = this.currentParams;
+
+    // Base SLOC (dato real del proyecto)
+    const baseSLOC = 47832;
+
+    // 1. RCN (Replacement Cost New) - Método COCOMO II
+    const effortMonths = this.calculateCOCOMOEffort(baseSLOC, p.aiFactor);
+    const rcn = effortMonths * p.devRateLatam * 160; // 160 horas/mes
+
+    // 2. RCNLD (RCN menos depreciación por deuda técnica)
+    const rcnld = rcn * (1 - p.technicalDebt / 100);
+
+    // 3. DCF (Discounted Cash Flow) - 5 años
+    const dcf = this.calculateDCF(p);
+
+    // 4. Valoración Promedio Ponderada
+    const weightedValuation = rcnld * 0.3 + dcf * 0.7;
+
+    // 5. Rango (basado en sensibilidad)
+    const lowRange = weightedValuation * 0.75;
+    const highRange = weightedValuation * 1.35;
+
+    // 6. Calcular cambios vs base
+    const baseResults = this.calculateForParams(this.baseParams);
+    const rcnChange = ((rcn - baseResults.rcn) / baseResults.rcn) * 100;
+    const dcfChange = ((dcf - baseResults.dcf) / baseResults.dcf) * 100;
+    const totalChange = ((weightedValuation - baseResults.weighted) / baseResults.weighted) * 100;
+
+    // 7. Calcular confianza (basado en volatilidad de parámetros)
+    const confidence = this.calculateConfidence();
+
+    const results = {
+      rcn,
+      rcnld,
+      dcf,
+      weighted: weightedValuation,
+      lowRange,
+      highRange,
+      rcnChange,
+      dcfChange,
+      totalChange,
+      confidence,
+      effortMonths,
+    };
+
+    this.currentResults = results;
+    this.updateUI(results);
+
+    // Callback externo si existe
+    if (this.config.updateCallback) {
+      this.config.updateCallback(results, this.currentParams);
     }
 
-    /**
-     * Formatea valores según la unidad
-     */
-    formatValue(value, unit) {
-        switch(unit) {
-            case '$':
-                return value >= 1000000 
-                    ? `$${(value / 1000000).toFixed(1)}M` 
-                    : value >= 1000
-                    ? `$${(value / 1000).toFixed(0)}K`
-                    : `$${value}`;
-            case '$/h':
-                return `$${value}/h`;
-            case '%':
-                return `${value}%`;
-            case 'x':
-                return `${value.toFixed(1)}x`;
-            default:
-                return value;
-        }
+    return results;
+  }
+
+  /**
+   * Calcula esfuerzo con COCOMO II ajustado por IA
+   */
+  calculateCOCOMOEffort(sloc, aiFactor) {
+    const ksloc = sloc / 1000;
+    // COCOMO II: Effort = A × (Size)^B × M
+    const A = 2.94; // Constante calibrada
+    const B = 1.09; // Exponente de escala
+    const effortBase = A * Math.pow(ksloc, B);
+
+    // Ajuste por aceleración IA (reduce esfuerzo)
+    return effortBase / aiFactor;
+  }
+
+  /**
+   * Calcula DCF (Discounted Cash Flow) a 5 años
+   */
+  calculateDCF(params) {
+    const years = 5;
+    let npv = 0;
+    let currentRevenue = params.baseRevenue;
+
+    for (let year = 1; year <= years; year++) {
+      // Crecimiento exponencial con decay
+      const growthFactor = params.growthRate / 100;
+      const decayFactor = Math.pow(0.85, year - 1); // Decay del crecimiento
+      const effectiveGrowth = 1 + growthFactor * decayFactor;
+
+      currentRevenue *= effectiveGrowth;
+
+      // Cash Flow = Revenue × Operating Margin
+      const cashFlow = currentRevenue * (params.operatingMargin / 100);
+
+      // Descuento con WACC
+      const discountFactor = Math.pow(1 + params.wacc / 100, year);
+      const pv = cashFlow / discountFactor;
+
+      npv += pv;
     }
 
-    /**
-     * Calcula todas las métricas de valoración
-     */
-    calculate() {
-        const p = this.currentParams;
-        
-        // Base SLOC (dato real del proyecto)
-        const baseSLOC = 47832;
-        
-        // 1. RCN (Replacement Cost New) - Método COCOMO II
-        const effortMonths = this.calculateCOCOMOEffort(baseSLOC, p.aiFactor);
-        const rcn = effortMonths * p.devRateLatam * 160; // 160 horas/mes
-        
-        // 2. RCNLD (RCN menos depreciación por deuda técnica)
-        const rcnld = rcn * (1 - p.technicalDebt / 100);
-        
-        // 3. DCF (Discounted Cash Flow) - 5 años
-        const dcf = this.calculateDCF(p);
-        
-        // 4. Valoración Promedio Ponderada
-        const weightedValuation = (rcnld * 0.3) + (dcf * 0.7);
-        
-        // 5. Rango (basado en sensibilidad)
-        const lowRange = weightedValuation * 0.75;
-        const highRange = weightedValuation * 1.35;
-        
-        // 6. Calcular cambios vs base
-        const baseResults = this.calculateForParams(this.baseParams);
-        const rcnChange = ((rcn - baseResults.rcn) / baseResults.rcn) * 100;
-        const dcfChange = ((dcf - baseResults.dcf) / baseResults.dcf) * 100;
-        const totalChange = ((weightedValuation - baseResults.weighted) / baseResults.weighted) * 100;
-        
-        // 7. Calcular confianza (basado en volatilidad de parámetros)
-        const confidence = this.calculateConfidence();
-        
-        const results = {
-            rcn,
-            rcnld,
-            dcf,
-            weighted: weightedValuation,
-            lowRange,
-            highRange,
-            rcnChange,
-            dcfChange,
-            totalChange,
-            confidence,
-            effortMonths
-        };
+    // Valor terminal con múltiplo de salida
+    const terminalValue = currentRevenue * params.exitMultiple;
+    const pvTerminal = terminalValue / Math.pow(1 + params.wacc / 100, years);
 
-        this.currentResults = results;
-        this.updateUI(results);
-        
-        // Callback externo si existe
-        if (this.config.updateCallback) {
-            this.config.updateCallback(results, this.currentParams);
-        }
+    npv += pvTerminal;
 
-        return results;
+    return Math.max(0, npv);
+  }
+
+  /**
+   * Calcula valoración para un set de parámetros dado
+   */
+  calculateForParams(params) {
+    const baseSLOC = 47832;
+    const effortMonths = this.calculateCOCOMOEffort(baseSLOC, params.aiFactor);
+    const rcn = effortMonths * params.devRateLatam * 160;
+    const rcnld = rcn * (1 - params.technicalDebt / 100);
+    const dcf = this.calculateDCF(params);
+    const weighted = rcnld * 0.3 + dcf * 0.7;
+
+    return { rcn, rcnld, dcf, weighted };
+  }
+
+  /**
+   * Calcula nivel de confianza basado en volatilidad de parámetros
+   */
+  calculateConfidence() {
+    let totalDeviation = 0;
+    let paramCount = 0;
+
+    for (const [key, value] of Object.entries(this.currentParams)) {
+      const baseValue = this.baseParams[key];
+      const deviation = Math.abs((value - baseValue) / baseValue);
+      totalDeviation += deviation;
+      paramCount++;
     }
 
-    /**
-     * Calcula esfuerzo con COCOMO II ajustado por IA
-     */
-    calculateCOCOMOEffort(sloc, aiFactor) {
-        const ksloc = sloc / 1000;
-        // COCOMO II: Effort = A × (Size)^B × M
-        const A = 2.94; // Constante calibrada
-        const B = 1.09; // Exponente de escala
-        const effortBase = A * Math.pow(ksloc, B);
-        
-        // Ajuste por aceleración IA (reduce esfuerzo)
-        return effortBase / aiFactor;
+    const avgDeviation = totalDeviation / paramCount;
+    // Confianza inversa a la desviación (max 95%, min 40%)
+    const confidence = Math.max(40, Math.min(95, 90 - avgDeviation * 100));
+
+    return Math.round(confidence);
+  }
+
+  /**
+   * Actualiza la UI con los resultados
+   */
+  updateUI(results) {
+    // Actualizar valores principales
+    this.updateElement('rcn-value', this.formatValue(results.rcn, '$'));
+    this.updateElement('dcf-value', this.formatValue(results.dcf, '$'));
+    this.updateElement('total-value', this.formatValue(results.weighted, '$'));
+    this.updateElement(
+      'range-value',
+      `${this.formatValue(results.lowRange, '$')} - ${this.formatValue(results.highRange, '$')}`
+    );
+
+    // Actualizar cambios
+    this.updateChange('rcn-change', results.rcnChange);
+    this.updateChange('dcf-change', results.dcfChange);
+    this.updateChange('total-change', results.totalChange);
+
+    // Actualizar spread
+    const spread = ((results.highRange - results.lowRange) / results.weighted) * 100;
+    this.updateElement('range-spread', `Spread: ${spread.toFixed(0)}%`);
+
+    // Actualizar confianza
+    this.updateElement('confidence-value', `${results.confidence}%`);
+    const confidenceFill = document.getElementById('confidence-fill');
+    if (confidenceFill) {
+      confidenceFill.style.width = `${results.confidence}%`;
+      confidenceFill.className = 'confidence-fill ' + this.getConfidenceClass(results.confidence);
     }
 
-    /**
-     * Calcula DCF (Discounted Cash Flow) a 5 años
-     */
-    calculateDCF(params) {
-        const years = 5;
-        let npv = 0;
-        let currentRevenue = params.baseRevenue;
-        
-        for (let year = 1; year <= years; year++) {
-            // Crecimiento exponencial con decay
-            const growthFactor = params.growthRate / 100;
-            const decayFactor = Math.pow(0.85, year - 1); // Decay del crecimiento
-            const effectiveGrowth = 1 + (growthFactor * decayFactor);
-            
-            currentRevenue *= effectiveGrowth;
-            
-            // Cash Flow = Revenue × Operating Margin
-            const cashFlow = currentRevenue * (params.operatingMargin / 100);
-            
-            // Descuento con WACC
-            const discountFactor = Math.pow(1 + params.wacc / 100, year);
-            const pv = cashFlow / discountFactor;
-            
-            npv += pv;
-        }
-        
-        // Valor terminal con múltiplo de salida
-        const terminalValue = currentRevenue * params.exitMultiple;
-        const pvTerminal = terminalValue / Math.pow(1 + params.wacc / 100, years);
-        
-        npv += pvTerminal;
-        
-        return Math.max(0, npv);
+    // Actualizar tabla de comparación
+    this.updateComparisonTable();
+
+    // Actualizar gráficos
+    this.updateTornadoChart();
+    this.updateImpactMatrix();
+  }
+
+  /**
+   * Actualiza elemento del DOM con animación
+   */
+  updateElement(id, value) {
+    const element = document.getElementById(id);
+    if (element) {
+      element.style.opacity = '0.5';
+      setTimeout(() => {
+        element.textContent = value;
+        element.style.opacity = '1';
+      }, 150);
     }
+  }
 
-    /**
-     * Calcula valoración para un set de parámetros dado
-     */
-    calculateForParams(params) {
-        const baseSLOC = 47832;
-        const effortMonths = this.calculateCOCOMOEffort(baseSLOC, params.aiFactor);
-        const rcn = effortMonths * params.devRateLatam * 160;
-        const rcnld = rcn * (1 - params.technicalDebt / 100);
-        const dcf = this.calculateDCF(params);
-        const weighted = (rcnld * 0.3) + (dcf * 0.7);
-        
-        return { rcn, rcnld, dcf, weighted };
-    }
+  /**
+   * Actualiza indicador de cambio
+   */
+  updateChange(id, change) {
+    const element = document.getElementById(id);
+    if (!element) return;
 
-    /**
-     * Calcula nivel de confianza basado en volatilidad de parámetros
-     */
-    calculateConfidence() {
-        let totalDeviation = 0;
-        let paramCount = 0;
-        
-        for (const [key, value] of Object.entries(this.currentParams)) {
-            const baseValue = this.baseParams[key];
-            const deviation = Math.abs((value - baseValue) / baseValue);
-            totalDeviation += deviation;
-            paramCount++;
-        }
-        
-        const avgDeviation = totalDeviation / paramCount;
-        // Confianza inversa a la desviación (max 95%, min 40%)
-        const confidence = Math.max(40, Math.min(95, 90 - (avgDeviation * 100)));
-        
-        return Math.round(confidence);
-    }
+    const absChange = Math.abs(change);
+    const arrow = change > 0 ? '↑' : change < 0 ? '↓' : '→';
+    const sign = change > 0 ? '+' : '';
 
-    /**
-     * Actualiza la UI con los resultados
-     */
-    updateUI(results) {
-        // Actualizar valores principales
-        this.updateElement('rcn-value', this.formatValue(results.rcn, '$'));
-        this.updateElement('dcf-value', this.formatValue(results.dcf, '$'));
-        this.updateElement('total-value', this.formatValue(results.weighted, '$'));
-        this.updateElement('range-value', 
-            `${this.formatValue(results.lowRange, '$')} - ${this.formatValue(results.highRange, '$')}`);
-        
-        // Actualizar cambios
-        this.updateChange('rcn-change', results.rcnChange);
-        this.updateChange('dcf-change', results.dcfChange);
-        this.updateChange('total-change', results.totalChange);
-        
-        // Actualizar spread
-        const spread = ((results.highRange - results.lowRange) / results.weighted) * 100;
-        this.updateElement('range-spread', `Spread: ${spread.toFixed(0)}%`);
-        
-        // Actualizar confianza
-        this.updateElement('confidence-value', `${results.confidence}%`);
-        const confidenceFill = document.getElementById('confidence-fill');
-        if (confidenceFill) {
-            confidenceFill.style.width = `${results.confidence}%`;
-            confidenceFill.className = 'confidence-fill ' + this.getConfidenceClass(results.confidence);
-        }
-        
-        // Actualizar tabla de comparación
-        this.updateComparisonTable();
-        
-        // Actualizar gráficos
-        this.updateTornadoChart();
-        this.updateImpactMatrix();
-    }
+    element.textContent = `${arrow} ${sign}${change.toFixed(1)}%`;
+    element.className =
+      'card-change ' + (change > 0 ? 'positive' : change < 0 ? 'negative' : 'neutral');
+  }
 
-    /**
-     * Actualiza elemento del DOM con animación
-     */
-    updateElement(id, value) {
-        const element = document.getElementById(id);
-        if (element) {
-            element.style.opacity = '0.5';
-            setTimeout(() => {
-                element.textContent = value;
-                element.style.opacity = '1';
-            }, 150);
-        }
-    }
+  /**
+   * Obtiene clase CSS según nivel de confianza
+   */
+  getConfidenceClass(confidence) {
+    if (confidence >= 80) return 'high';
+    if (confidence >= 60) return 'medium';
+    return 'low';
+  }
 
-    /**
-     * Actualiza indicador de cambio
-     */
-    updateChange(id, change) {
-        const element = document.getElementById(id);
-        if (!element) return;
-        
-        const absChange = Math.abs(change);
-        const arrow = change > 0 ? '↑' : change < 0 ? '↓' : '→';
-        const sign = change > 0 ? '+' : '';
-        
-        element.textContent = `${arrow} ${sign}${change.toFixed(1)}%`;
-        element.className = 'card-change ' + (change > 0 ? 'positive' : change < 0 ? 'negative' : 'neutral');
-    }
+  /**
+   * Actualiza tabla de comparación de escenarios
+   */
+  updateComparisonTable() {
+    const tbody = document.getElementById('comparison-tbody');
+    if (!tbody) return;
 
-    /**
-     * Obtiene clase CSS según nivel de confianza
-     */
-    getConfidenceClass(confidence) {
-        if (confidence >= 80) return 'high';
-        if (confidence >= 60) return 'medium';
-        return 'low';
-    }
+    const scenarios = ['worst', 'conservative', 'base', 'best'];
+    const results = {};
 
-    /**
-     * Actualiza tabla de comparación de escenarios
-     */
-    updateComparisonTable() {
-        const tbody = document.getElementById('comparison-tbody');
-        if (!tbody) return;
+    // Calcular todos los escenarios
+    scenarios.forEach((scenario) => {
+      results[scenario] = this.calculateForParams(this.scenarios[scenario]);
+    });
+    results.current = this.currentResults;
 
-        const scenarios = ['worst', 'conservative', 'base', 'best'];
-        const results = {};
-        
-        // Calcular todos los escenarios
-        scenarios.forEach(scenario => {
-            results[scenario] = this.calculateForParams(this.scenarios[scenario]);
-        });
-        results.current = this.currentResults;
+    // Métricas a mostrar
+    const metrics = [
+      { label: 'RCN', key: 'rcn' },
+      { label: 'DCF', key: 'dcf' },
+      { label: 'Valoración Total', key: 'weighted' },
+    ];
 
-        // Métricas a mostrar
-        const metrics = [
-            { label: 'RCN', key: 'rcn' },
-            { label: 'DCF', key: 'dcf' },
-            { label: 'Valoración Total', key: 'weighted' }
-        ];
-
-        tbody.innerHTML = metrics.map(metric => `
+    tbody.innerHTML = metrics
+      .map(
+        (metric) => `
             <tr>
                 <td><strong>${metric.label}</strong></td>
                 <td>${this.formatValue(results.worst[metric.key], '$')}</td>
@@ -513,148 +518,151 @@ class SensitivityAnalysis {
                 <td>${this.formatValue(results.best[metric.key], '$')}</td>
                 <td class="current-highlight">${this.formatValue(results.current[metric.key], '$')}</td>
             </tr>
-        `).join('');
+        `
+      )
+      .join('');
+  }
+
+  /**
+   * Crea/actualiza gráfico tornado de sensibilidad
+   */
+  updateTornadoChart() {
+    const canvas = document.getElementById('tornado-chart');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+
+    // Calcular sensibilidad de cada parámetro
+    const sensitivities = this.calculateSensitivities();
+
+    // Destruir gráfico anterior si existe
+    if (this.tornadoChart) {
+      this.tornadoChart.destroy();
     }
 
-    /**
-     * Crea/actualiza gráfico tornado de sensibilidad
-     */
-    updateTornadoChart() {
-        const canvas = document.getElementById('tornado-chart');
-        if (!canvas) return;
-
-        const ctx = canvas.getContext('2d');
-        
-        // Calcular sensibilidad de cada parámetro
-        const sensitivities = this.calculateSensitivities();
-        
-        // Destruir gráfico anterior si existe
-        if (this.tornadoChart) {
-            this.tornadoChart.destroy();
-        }
-
-        this.tornadoChart = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: sensitivities.map(s => s.label),
-                datasets: [
-                    {
-                        label: 'Impacto Negativo',
-                        data: sensitivities.map(s => -s.negative),
-                        backgroundColor: 'rgba(239, 68, 68, 0.8)',
-                        borderColor: 'rgba(239, 68, 68, 1)',
-                        borderWidth: 2
-                    },
-                    {
-                        label: 'Impacto Positivo',
-                        data: sensitivities.map(s => s.positive),
-                        backgroundColor: 'rgba(16, 185, 129, 0.8)',
-                        borderColor: 'rgba(16, 185, 129, 1)',
-                        borderWidth: 2
-                    }
-                ]
+    this.tornadoChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: sensitivities.map((s) => s.label),
+        datasets: [
+          {
+            label: 'Impacto Negativo',
+            data: sensitivities.map((s) => -s.negative),
+            backgroundColor: 'rgba(239, 68, 68, 0.8)',
+            borderColor: 'rgba(239, 68, 68, 1)',
+            borderWidth: 2,
+          },
+          {
+            label: 'Impacto Positivo',
+            data: sensitivities.map((s) => s.positive),
+            backgroundColor: 'rgba(16, 185, 129, 0.8)',
+            borderColor: 'rgba(16, 185, 129, 1)',
+            borderWidth: 2,
+          },
+        ],
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'top',
+          },
+          title: {
+            display: false,
+          },
+          tooltip: {
+            callbacks: {
+              label: function (context) {
+                const value = Math.abs(context.parsed.x);
+                return `${context.dataset.label}: ${value.toFixed(1)}% cambio en valoración`;
+              },
             },
-            options: {
-                indexAxis: 'y',
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'top',
-                    },
-                    title: {
-                        display: false
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                const value = Math.abs(context.parsed.x);
-                                return `${context.dataset.label}: ${value.toFixed(1)}% cambio en valoración`;
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    x: {
-                        stacked: false,
-                        title: {
-                            display: true,
-                            text: '% Cambio en Valoración Total'
-                        },
-                        ticks: {
-                            callback: function(value) {
-                                return Math.abs(value) + '%';
-                            }
-                        }
-                    },
-                    y: {
-                        stacked: false
-                    }
-                }
-            }
-        });
+          },
+        },
+        scales: {
+          x: {
+            stacked: false,
+            title: {
+              display: true,
+              text: '% Cambio en Valoración Total',
+            },
+            ticks: {
+              callback: function (value) {
+                return Math.abs(value) + '%';
+              },
+            },
+          },
+          y: {
+            stacked: false,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * Calcula sensibilidades de cada parámetro
+   */
+  calculateSensitivities() {
+    const baseResult = this.currentResults.weighted;
+    const sensitivities = [];
+    const sliderConfigs = {
+      aiFactor: { label: '🤖 Factor IA', min: 1.2, max: 6, variation: 0.5 },
+      wacc: { label: '💰 WACC', min: 20, max: 70, variation: 10 },
+      growthRate: { label: '📈 Crecimiento', min: 30, max: 250, variation: 30 },
+      devRateLatam: { label: '👨‍💻 Tarifa Dev', min: 30, max: 150, variation: 20 },
+      technicalDebt: { label: '⚠️ Deuda Técnica', min: 0, max: 40, variation: 10 },
+      exitMultiple: { label: '🎯 Múltiplo Salida', min: 4, max: 20, variation: 3 },
+      baseRevenue: { label: '💵 Revenue Base', min: 100000, max: 1000000, variation: 150000 },
+      operatingMargin: { label: '📊 Margen Operativo', min: 5, max: 50, variation: 10 },
+    };
+
+    for (const [param, config] of Object.entries(sliderConfigs)) {
+      const currentValue = this.currentParams[param];
+
+      // Calcular variación hacia arriba
+      const paramsUp = { ...this.currentParams };
+      paramsUp[param] = Math.min(config.max, currentValue + config.variation);
+      const resultUp = this.calculateForParams(paramsUp).weighted;
+      const positiveChange = ((resultUp - baseResult) / baseResult) * 100;
+
+      // Calcular variación hacia abajo
+      const paramsDown = { ...this.currentParams };
+      paramsDown[param] = Math.max(config.min, currentValue - config.variation);
+      const resultDown = this.calculateForParams(paramsDown).weighted;
+      const negativeChange = ((resultDown - baseResult) / baseResult) * 100;
+
+      sensitivities.push({
+        param,
+        label: config.label,
+        positive: Math.abs(positiveChange),
+        negative: Math.abs(negativeChange),
+        total: Math.abs(positiveChange) + Math.abs(negativeChange),
+      });
     }
 
-    /**
-     * Calcula sensibilidades de cada parámetro
-     */
-    calculateSensitivities() {
-        const baseResult = this.currentResults.weighted;
-        const sensitivities = [];
-        const sliderConfigs = {
-            aiFactor: { label: '🤖 Factor IA', min: 1.2, max: 6, variation: 0.5 },
-            wacc: { label: '💰 WACC', min: 20, max: 70, variation: 10 },
-            growthRate: { label: '📈 Crecimiento', min: 30, max: 250, variation: 30 },
-            devRateLatam: { label: '👨‍💻 Tarifa Dev', min: 30, max: 150, variation: 20 },
-            technicalDebt: { label: '⚠️ Deuda Técnica', min: 0, max: 40, variation: 10 },
-            exitMultiple: { label: '🎯 Múltiplo Salida', min: 4, max: 20, variation: 3 },
-            baseRevenue: { label: '💵 Revenue Base', min: 100000, max: 1000000, variation: 150000 },
-            operatingMargin: { label: '📊 Margen Operativo', min: 5, max: 50, variation: 10 }
-        };
+    // Ordenar por impacto total
+    return sensitivities.sort((a, b) => b.total - a.total);
+  }
 
-        for (const [param, config] of Object.entries(sliderConfigs)) {
-            const currentValue = this.currentParams[param];
-            
-            // Calcular variación hacia arriba
-            const paramsUp = { ...this.currentParams };
-            paramsUp[param] = Math.min(config.max, currentValue + config.variation);
-            const resultUp = this.calculateForParams(paramsUp).weighted;
-            const positiveChange = ((resultUp - baseResult) / baseResult) * 100;
-            
-            // Calcular variación hacia abajo
-            const paramsDown = { ...this.currentParams };
-            paramsDown[param] = Math.max(config.min, currentValue - config.variation);
-            const resultDown = this.calculateForParams(paramsDown).weighted;
-            const negativeChange = ((resultDown - baseResult) / baseResult) * 100;
-            
-            sensitivities.push({
-                param,
-                label: config.label,
-                positive: Math.abs(positiveChange),
-                negative: Math.abs(negativeChange),
-                total: Math.abs(positiveChange) + Math.abs(negativeChange)
-            });
-        }
+  /**
+   * Actualiza matriz de impacto visual
+   */
+  updateImpactMatrix() {
+    const container = document.getElementById('impact-matrix');
+    if (!container) return;
 
-        // Ordenar por impacto total
-        return sensitivities.sort((a, b) => b.total - a.total);
-    }
+    const sensitivities = this.calculateSensitivities();
+    const maxImpact = Math.max(...sensitivities.map((s) => s.total));
 
-    /**
-     * Actualiza matriz de impacto visual
-     */
-    updateImpactMatrix() {
-        const container = document.getElementById('impact-matrix');
-        if (!container) return;
+    container.innerHTML = sensitivities
+      .map((s) => {
+        const percentage = (s.total / maxImpact) * 100;
+        const intensity = Math.min(255, Math.round((percentage / 100) * 255));
 
-        const sensitivities = this.calculateSensitivities();
-        const maxImpact = Math.max(...sensitivities.map(s => s.total));
-
-        container.innerHTML = sensitivities.map(s => {
-            const percentage = (s.total / maxImpact) * 100;
-            const intensity = Math.min(255, Math.round((percentage / 100) * 255));
-            
-            return `
+        return `
                 <div class="impact-row">
                     <div class="impact-label">${s.label}</div>
                     <div class="impact-bar-container">
@@ -664,103 +672,104 @@ class SensitivityAnalysis {
                     </div>
                 </div>
             `;
-        }).join('');
+      })
+      .join('');
+  }
+
+  /**
+   * Adjunta event listeners
+   */
+  attachEventListeners() {
+    // Sliders
+    const sliders = this.container.querySelectorAll('.parameter-slider');
+    sliders.forEach((slider) => {
+      slider.addEventListener('input', (e) => this.handleSliderChange(e));
+    });
+
+    // Botones de escenario
+    const scenarioBtns = this.container.querySelectorAll('.scenario-btn');
+    scenarioBtns.forEach((btn) => {
+      btn.addEventListener('click', (e) => this.loadScenario(e.target.dataset.scenario));
+    });
+
+    // Botón reset
+    const resetBtn = this.container.querySelector('#reset-params');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => this.reset());
+    }
+  }
+
+  /**
+   * Maneja cambio en slider
+   */
+  handleSliderChange(event) {
+    const slider = event.target;
+    const param = slider.dataset.param;
+    const unit = slider.dataset.unit;
+    const value = parseFloat(slider.value);
+
+    // Actualizar parámetro
+    this.currentParams[param] = value;
+
+    // Actualizar display
+    const display = document.getElementById(`${param}-display`);
+    if (display) {
+      display.textContent = this.formatValue(value, unit);
+      display.classList.add('value-changed');
+      setTimeout(() => display.classList.remove('value-changed'), 300);
     }
 
-    /**
-     * Adjunta event listeners
-     */
-    attachEventListeners() {
-        // Sliders
-        const sliders = this.container.querySelectorAll('.parameter-slider');
-        sliders.forEach(slider => {
-            slider.addEventListener('input', (e) => this.handleSliderChange(e));
-        });
+    // Recalcular con debounce
+    clearTimeout(this.calculateTimeout);
+    this.calculateTimeout = setTimeout(() => this.calculate(), 100);
+  }
 
-        // Botones de escenario
-        const scenarioBtns = this.container.querySelectorAll('.scenario-btn');
-        scenarioBtns.forEach(btn => {
-            btn.addEventListener('click', (e) => this.loadScenario(e.target.dataset.scenario));
-        });
+  /**
+   * Carga un escenario predefinido
+   */
+  loadScenario(scenario) {
+    if (!this.scenarios[scenario]) return;
 
-        // Botón reset
-        const resetBtn = this.container.querySelector('#reset-params');
-        if (resetBtn) {
-            resetBtn.addEventListener('click', () => this.reset());
-        }
-    }
+    this.currentParams = { ...this.scenarios[scenario] };
 
-    /**
-     * Maneja cambio en slider
-     */
-    handleSliderChange(event) {
-        const slider = event.target;
-        const param = slider.dataset.param;
+    // Actualizar todos los sliders
+    for (const [param, value] of Object.entries(this.currentParams)) {
+      const slider = document.getElementById(`${param}-slider`);
+      if (slider) {
+        slider.value = value;
         const unit = slider.dataset.unit;
-        const value = parseFloat(slider.value);
-
-        // Actualizar parámetro
-        this.currentParams[param] = value;
-
-        // Actualizar display
         const display = document.getElementById(`${param}-display`);
         if (display) {
-            display.textContent = this.formatValue(value, unit);
-            display.classList.add('value-changed');
-            setTimeout(() => display.classList.remove('value-changed'), 300);
+          display.textContent = this.formatValue(value, unit);
         }
-
-        // Recalcular con debounce
-        clearTimeout(this.calculateTimeout);
-        this.calculateTimeout = setTimeout(() => this.calculate(), 100);
+      }
     }
 
-    /**
-     * Carga un escenario predefinido
-     */
-    loadScenario(scenario) {
-        if (!this.scenarios[scenario]) return;
+    // Actualizar botones activos
+    this.container.querySelectorAll('.scenario-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.scenario === scenario);
+    });
 
-        this.currentParams = { ...this.scenarios[scenario] };
-        
-        // Actualizar todos los sliders
-        for (const [param, value] of Object.entries(this.currentParams)) {
-            const slider = document.getElementById(`${param}-slider`);
-            if (slider) {
-                slider.value = value;
-                const unit = slider.dataset.unit;
-                const display = document.getElementById(`${param}-display`);
-                if (display) {
-                    display.textContent = this.formatValue(value, unit);
-                }
-            }
-        }
+    // Recalcular
+    this.calculate();
+  }
 
-        // Actualizar botones activos
-        this.container.querySelectorAll('.scenario-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.scenario === scenario);
-        });
+  /**
+   * Resetea a valores base
+   */
+  reset() {
+    this.loadScenario('base');
+  }
 
-        // Recalcular
-        this.calculate();
-    }
+  /**
+   * Inyecta estilos CSS
+   */
+  injectStyles() {
+    if (document.getElementById('sensitivity-styles')) return;
 
-    /**
-     * Resetea a valores base
-     */
-    reset() {
-        this.loadScenario('base');
-    }
-
-    /**
-     * Inyecta estilos CSS
-     */
-    injectStyles() {
-        if (document.getElementById('sensitivity-styles')) return;
-
-        const style = document.createElement('style');
-        style.id = 'sensitivity-styles';
-        style.textContent = `
+    const style = document.createElement('style');
+    style.id = 'sensitivity-styles';
+    style.textContent = `
             .sensitivity-panel {
                 background: var(--card-light, #fff);
                 border-radius: 16px;
@@ -1218,34 +1227,34 @@ class SensitivityAnalysis {
             }
         `;
 
-        document.head.appendChild(style);
-    }
+    document.head.appendChild(style);
+  }
 
-    /**
-     * Exporta resultados actuales
-     */
-    exportResults() {
-        return {
-            params: { ...this.currentParams },
-            results: { ...this.currentResults },
-            timestamp: new Date().toISOString()
-        };
-    }
+  /**
+   * Exporta resultados actuales
+   */
+  exportResults() {
+    return {
+      params: { ...this.currentParams },
+      results: { ...this.currentResults },
+      timestamp: new Date().toISOString(),
+    };
+  }
 
-    /**
-     * Destructor
-     */
-    destroy() {
-        if (this.tornadoChart) {
-            this.tornadoChart.destroy();
-        }
-        if (this.container) {
-            this.container.innerHTML = '';
-        }
+  /**
+   * Destructor
+   */
+  destroy() {
+    if (this.tornadoChart) {
+      this.tornadoChart.destroy();
     }
+    if (this.container) {
+      this.container.innerHTML = '';
+    }
+  }
 }
 
 // Export para uso en módulos
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = SensitivityAnalysis;
+  module.exports = SensitivityAnalysis;
 }

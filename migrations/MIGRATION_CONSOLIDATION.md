@@ -3,6 +3,7 @@
 ## Overview
 
 ByeBut Remix previously used **two parallel migration systems**:
+
 - `migrations/` - Legacy system with 69 manual-numbered SQL files
 - `supabase/migrations/` - Standard Supabase CLI format with 36 timestamped files
 
@@ -15,6 +16,7 @@ ByeBut Remix previously used **two parallel migration systems**:
 ## What Changed
 
 ### Before (DEPRECATED)
+
 ```
 migrations/
 ├── 001_initial_schema.sql
@@ -25,6 +27,7 @@ migrations/
 ```
 
 ### After (CURRENT)
+
 ```
 supabase/migrations/
 ├── 20260724000001_unify_schemas.sql
@@ -36,6 +39,7 @@ supabase/migrations/
 ## Migration Flow
 
 ### Development
+
 ```bash
 # Use Supabase CLI
 supabase migration new [migration_name]
@@ -43,6 +47,7 @@ supabase migration up
 ```
 
 ### Production
+
 ```bash
 # Migrations are automatically applied when deploying to Supabase
 # via GitHub Actions workflow (.github/workflows/ci.yml)
@@ -51,6 +56,7 @@ supabase migration up
 ## Legacy Migration Reference
 
 All legacy migrations are archived in `migrations/.DEPRECATED/` for:
+
 - **Historical reference**
 - **Schema audit trails**
 - **Troubleshooting**
@@ -64,6 +70,7 @@ Do NOT run these migrations directly - they are superseded by the consolidated s
 2. **Backward Compatibility**: All existing data structures are preserved. The migration consolidation is purely organizational.
 
 3. **Future Migrations**: All new migrations should be created using:
+
    ```bash
    supabase migration new [descriptive_name]
    ```
@@ -73,6 +80,7 @@ Do NOT run these migrations directly - they are superseded by the consolidated s
 ## Verification
 
 To verify migration status:
+
 ```bash
 supabase migration list
 supabase db pull  # Sync local schema with production
@@ -83,5 +91,6 @@ supabase db pull  # Sync local schema with production
 References to old `migrations/` system have been updated to point to `supabase/migrations/`.
 
 For migration questions, see:
+
 - `/docs/DEPLOYMENT_AND_OPERATIONS.md`
 - `/supabase/migrations/README.md` (when created)

@@ -62,7 +62,7 @@ export function getMetrics(): Record<string, MetricsResult> {
     const p50Index = Math.floor(sortedDurations.length * P50_PERCENTILE);
     const p95Index = Math.floor(sortedDurations.length * P95_PERCENTILE);
     const p99Index = Math.floor(sortedDurations.length * P99_PERCENTILE);
-    
+
     result[key] = {
       count: metrics.count,
       p50: sortedDurations[p50Index] || 0,
@@ -71,7 +71,7 @@ export function getMetrics(): Record<string, MetricsResult> {
       avg: Math.round(avg),
     };
   }
-  
+
   return result;
 }
 

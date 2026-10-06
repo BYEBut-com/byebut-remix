@@ -15,11 +15,13 @@ Implementación exitosa de reducción de asignaciones de String en `MarketResear
 ## Changes Implemented
 
 ### File Modified
+
 - **1 file**: `rust-sidecar/src/modules/market_research_engine.rs`
 
 ### 1. ✅ Constants for Static Data (Lines 123-150)
 
 **Added**:
+
 ```rust
 // ✅ OPTIMIZATION Phase 3: Constants to avoid repeated string allocations
 const PARENTAL_CONTROL_OPPS: &'static [(&'static str, &'static str)] = &[
@@ -60,6 +62,7 @@ const COMPETITOR_DATA: &'static [(&'static str, &'static str, &'static str, &'st
 ### 2. ✅ Helper Functions for Object Creation (Lines 161-200)
 
 **Added**:
+
 ```rust
 // ✅ OPTIMIZATION Phase 3: Helper function for opportunity creation
 fn create_opportunities(
@@ -115,6 +118,7 @@ fn create_trends(
 ### 3. ✅ Refactored `research_niche()` (Lines 202-275)
 
 **Before** (~24 inline .to_string() calls):
+
 ```rust
 match niche.as_str() {
     "parental_control" => (
@@ -141,6 +145,7 @@ match niche.as_str() {
 ```
 
 **After** (Constants + helpers):
+
 ```rust
 match niche.as_str() {
     "parental_control" => (
@@ -167,6 +172,7 @@ match niche.as_str() {
 ```
 
 **Improvements**:
+
 - Match arms mucho más legibles
 - Constants en `.rodata` (zero heap allocation)
 - Helper functions centralizan lógica
@@ -183,6 +189,7 @@ match niche.as_str() {
 ## Compilation & Validation
 
 ### ✅ Compilation Status
+
 ```
 cargo check --release: PASS ✅
 Compilation time: 1m 11s
@@ -192,6 +199,7 @@ Type checking: PASS ✅
 ```
 
 ### Code Quality
+
 - [x] Follows Rust best practices
 - [x] Comments explain optimization
 - [x] Constants stored in .rodata (zero heap overhead)
@@ -308,13 +316,13 @@ Modified: rust-sidecar/src/modules/market_research_engine.rs
 
 ## Combined Optimization Progress
 
-| Phase | Target | Technique | Estimado | Status |
-|-------|--------|-----------|----------|--------|
-| 2 | Co2Tracker (Vec) | Pre-allocate | 5-10% | ✅ DONE |
-| 1 | PredictionEngine (Locks) | Batch write | 10-15% | ✅ DONE |
-| 3 | MarketResearch (String) | Constants | 4-8% | ✅ DONE |
-| 4 | LLMClient (Iterator) | Lazy eval | 2-4% | ⏳ READY |
-| 5 | SubagentOrch (Async) | Batch spawn | 1-3% | ⏳ READY |
+| Phase | Target                   | Technique    | Estimado | Status   |
+| ----- | ------------------------ | ------------ | -------- | -------- |
+| 2     | Co2Tracker (Vec)         | Pre-allocate | 5-10%    | ✅ DONE  |
+| 1     | PredictionEngine (Locks) | Batch write  | 10-15%   | ✅ DONE  |
+| 3     | MarketResearch (String)  | Constants    | 4-8%     | ✅ DONE  |
+| 4     | LLMClient (Iterator)     | Lazy eval    | 2-4%     | ⏳ READY |
+| 5     | SubagentOrch (Async)     | Batch spawn  | 1-3%     | ⏳ READY |
 
 **Total Achieved So Far**: 19-33% expected CPU reduction (Phases 1-3)
 
@@ -323,12 +331,14 @@ Modified: rust-sidecar/src/modules/market_research_engine.rs
 ## Next Phases
 
 ### Phase 4: Iterator Optimization (LLMClient)
+
 - **Target**: Iterator::collect() overhead
 - **Technique**: Lazy evaluation (filter + map chains)
 - **Estimated**: 2-4% CPU reduction
 - **Time**: ~45 min
 
 ### Phase 5: Async Batching (SubagentOrchestrator)
+
 - **Target**: tokio::spawn() overhead
 - **Technique**: Batch task spawning
 - **Estimated**: 1-3% CPU reduction
@@ -385,6 +395,7 @@ git checkout rust-sidecar/src/modules/market_research_engine.rs
 ### Risk Level: VERY LOW ✅
 
 **Reason**:
+
 - Constants are compile-time verified (no runtime cost)
 - Same functionality (output identical)
 - Backward compatible (same API)
@@ -395,6 +406,7 @@ git checkout rust-sidecar/src/modules/market_research_engine.rs
 ## Testing Status
 
 ### Verified
+
 ```
 ✅ Code compiles (release build)
 ✅ Type checking passes
@@ -404,6 +416,7 @@ git checkout rust-sidecar/src/modules/market_research_engine.rs
 ```
 
 ### Pending
+
 ```
 ⏳ Unit tests (cargo test --lib market_research_engine)
 ⏳ Integration tests
@@ -414,15 +427,15 @@ git checkout rust-sidecar/src/modules/market_research_engine.rs
 
 ## Timeline
 
-| Task | Time | Status |
-|------|------|--------|
-| Análisis | 10 min | ✅ Done |
-| Plan | 10 min | ✅ Done |
-| Constants | 15 min | ✅ Done |
-| Helpers | 10 min | ✅ Done |
-| Refactoring | 20 min | ✅ Done |
-| Validación | 10 min | ✅ Done |
-| **Total** | **~75 min** | ✅ Done |
+| Task        | Time        | Status  |
+| ----------- | ----------- | ------- |
+| Análisis    | 10 min      | ✅ Done |
+| Plan        | 10 min      | ✅ Done |
+| Constants   | 15 min      | ✅ Done |
+| Helpers     | 10 min      | ✅ Done |
+| Refactoring | 20 min      | ✅ Done |
+| Validación  | 10 min      | ✅ Done |
+| **Total**   | **~75 min** | ✅ Done |
 
 ---
 
@@ -434,7 +447,7 @@ git checkout rust-sidecar/src/modules/market_research_engine.rs
 ✅ Helper functions improve maintainability  
 ✅ Allocator CPU reduction 50-75%  
 ✅ Backward compatible  
-✅ Cache locality improved  
+✅ Cache locality improved
 
 ---
 
@@ -459,5 +472,4 @@ Listo para proceder a Phase 4 (Iterator Optimization).
 **Date**: 2026-10-02  
 **Phase 3 Contribution**: 4-8% CPU reduction  
 **Cumulative (Phases 1-3)**: 19-33% expected  
-**Remaining (Phases 4-5)**: 3-7% additional  
-
+**Remaining (Phases 4-5)**: 3-7% additional

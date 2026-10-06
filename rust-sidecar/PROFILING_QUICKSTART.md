@@ -11,11 +11,13 @@
 ### One-command profiling (All phases):
 
 **Windows/PowerShell**:
+
 ```powershell
 .\scripts\profile.ps1 -Phase all
 ```
 
 **Linux/macOS/WSL**:
+
 ```bash
 bash scripts/profile.sh all
 ```
@@ -46,31 +48,40 @@ bash scripts/profile.sh all
 ## Individual Phases
 
 ### Phase 1: Setup (30 min)
+
 ```bash
 .\scripts\profile.ps1 -Phase setup
 ```
+
 Installs tools, builds release binary, creates output directory.
 
 ### Phase 2: CPU Profiling (5-10 min)
+
 ```bash
 .\scripts\profile.ps1 -Phase cpu
 ```
+
 Generates flamegraph SVG + criterion statistical reports.
 
-**Output**: 
+**Output**:
+
 - `profiling_results/flamegraph_cpu_*.svg` (open in browser)
 - `profiling_results/criterion_report_*.txt`
 
 ### Phase 3: Memory Profiling (5 min)
+
 ```bash
 .\scripts\profile.ps1 -Phase memory
 ```
+
 Requires WSL/Linux. Windows users can skip or use WSL.
 
 **Output**:
+
 - `profiling_results/heaptrack_*.gz` (view with `heaptrack_gui`)
 
 ### Phase 4: Async Profiling (Manual)
+
 ```bash
 $env:RUSTFLAGS="--cfg tokio_unstable"
 cargo build --release
@@ -81,9 +92,11 @@ tokio-console http://127.0.0.1:6669
 ```
 
 ### Phase 5: Report (Auto)
+
 ```bash
 .\scripts\profile.ps1 -Phase report
 ```
+
 Generates markdown template for analysis.
 
 ---
@@ -101,6 +114,7 @@ Generates markdown template for analysis.
 4. **Right-click** → "Open link in new tab" to drill down
 
 **Example Hotspots to Look For**:
+
 - `RwLock::write()` - lock contention
 - `Vec::push()` in loops - allocations
 - `String::from()` - string allocations
@@ -145,6 +159,7 @@ Generates markdown template for analysis.
 ## Typical Workflow
 
 ### Step 1: Establish Baseline
+
 ```bash
 .\scripts\profile.ps1 -Phase all
 # Analyze results
@@ -152,27 +167,32 @@ Generates markdown template for analysis.
 ```
 
 ### Step 2: Identify Top Hotspots
+
 1. Find functions consuming > 5% CPU
 2. Find allocations > 1MB
 3. Find lock contention patterns
 
 ### Step 3: Create Optimization Plan
+
 - Rank hotspots by impact × effort
 - Design refactor (don't code yet)
 - Get code review of plan
 
 ### Step 4: Implement Optimization
+
 - Make changes
 - Verify compilation
 - Run unit tests
 
 ### Step 5: Re-profile to Validate
+
 ```bash
 .\scripts\profile.ps1 -Phase cpu
 # Compare new flamegraph with baseline
 ```
 
 ### Step 6: Measure Improvement
+
 ```bash
 cargo criterion --bench hotspot_detection
 # Compare benchmark times (pre vs post)
@@ -183,14 +203,17 @@ cargo criterion --bench hotspot_detection
 ## Common Hotspots & Patterns
 
 ### 🔴 Pattern: Lock Contention
+
 **Symptom**: `RwLock::write()`, `Mutex::lock()` high in flamegraph
 
 **Root Causes**:
+
 - HashMap with many reads/writes
 - Shallow scopes holding locks too long
 - Spawning many tasks that all need same lock
 
 **Fix Strategy**:
+
 - Use `DashMap` for concurrent access
 - Shrink lock scope (release before await)
 - Use channels instead of shared locks
@@ -198,14 +221,17 @@ cargo criterion --bench hotspot_detection
 ---
 
 ### 🔴 Pattern: Allocations in Loops
+
 **Symptom**: `Vec::push()`, `String::from()` in loop frames
 
 **Root Causes**:
+
 - Pre-allocating with wrong capacity
 - Creating new Strings instead of reusing
 - Cloning large structures
 
 **Fix Strategy**:
+
 - `Vec::with_capacity(expected_size)`
 - String interning / borrowing
 - `clone_from()` for reuse
@@ -213,14 +239,17 @@ cargo criterion --bench hotspot_detection
 ---
 
 ### 🔴 Pattern: Task Explosion
+
 **Symptom**: Thousands of tasks in Tokio console, high latency
 
 **Root Causes**:
+
 - Spawning 1 task per item (should batch)
 - Not joining/waiting on tasks
 - Task pool too small
 
 **Fix Strategy**:
+
 - Batch operations (100-1000 items per task)
 - Use `tokio::task::JoinSet`
 - Increase worker thread pool
@@ -250,22 +279,27 @@ rust-sidecar/
 ## Troubleshooting
 
 ### ❌ "cargo flamegraph not found"
+
 ```bash
 cargo install flamegraph
 ```
 
 ### ❌ "heaptrack not found"
+
 **Windows**: Use WSL2, then:
+
 ```bash
 sudo apt install heaptrack
 ```
 
 ### ❌ "flamegraph.svg is empty/blank"
+
 - Benchmark might be too fast (< 1ms)
 - Flamegraph requires > 100ms to generate useful output
 - Try longer running benchmarks
 
 ### ❌ "Criterion says 'no changes'"
+
 - First run establishes baseline
 - Second run compares against baseline
 - Make changes between runs to see comparison

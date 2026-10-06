@@ -58,17 +58,45 @@ export const CORPORATE_PRICING = {
 } as const;
 
 export const CORPORATE_TIERS = [
-  { label: 'Starter', minSeats: 10,   maxSeats: 50,       monthlyPerSeatUSD: 10.00, annualPerSeatUSD: 8.00, discountPct: DEFAULT_DISCOUNT_PCT },
-  { label: 'Growth',  minSeats: 51,   maxSeats: 250,      monthlyPerSeatUSD: 8.00,  annualPerSeatUSD: 6.40, discountPct: DEFAULT_DISCOUNT_PCT },
-  { label: 'Scale',   minSeats: 251,  maxSeats: 1000,     monthlyPerSeatUSD: 6.00,  annualPerSeatUSD: 4.80, discountPct: DEFAULT_DISCOUNT_PCT },
-  { label: 'Custom',  minSeats: 1001, maxSeats: Infinity,  monthlyPerSeatUSD: 0,     annualPerSeatUSD: 0,     discountPct: 0  },
+  {
+    label: 'Starter',
+    minSeats: 10,
+    maxSeats: 50,
+    monthlyPerSeatUSD: 10.0,
+    annualPerSeatUSD: 8.0,
+    discountPct: DEFAULT_DISCOUNT_PCT,
+  },
+  {
+    label: 'Growth',
+    minSeats: 51,
+    maxSeats: 250,
+    monthlyPerSeatUSD: 8.0,
+    annualPerSeatUSD: 6.4,
+    discountPct: DEFAULT_DISCOUNT_PCT,
+  },
+  {
+    label: 'Scale',
+    minSeats: 251,
+    maxSeats: 1000,
+    monthlyPerSeatUSD: 6.0,
+    annualPerSeatUSD: 4.8,
+    discountPct: DEFAULT_DISCOUNT_PCT,
+  },
+  {
+    label: 'Custom',
+    minSeats: 1001,
+    maxSeats: Infinity,
+    monthlyPerSeatUSD: 0,
+    annualPerSeatUSD: 0,
+    discountPct: 0,
+  },
 ] as const;
 
 export const SCHOOL_PRICING = {
-  pilot:         { priceUSD: 1000, durationDays: 60, maxStudents: 100 },
-  basic:         { pricePerStudentYearUSD: 25.00, minStudents: 50  },
-  institutional: { pricePerStudentYearUSD: 35.00, minStudents: 100, checkoutEnabled: false },
-  onPremise:     { priceUSD: null, checkoutEnabled: false },
+  pilot: { priceUSD: 1000, durationDays: 60, maxStudents: 100 },
+  basic: { pricePerStudentYearUSD: 25.0, minStudents: 50 },
+  institutional: { pricePerStudentYearUSD: 35.0, minStudents: 100, checkoutEnabled: false },
+  onPremise: { priceUSD: null, checkoutEnabled: false },
 } as const;
 
 export function getCorporateTier(seats: number) {
@@ -89,9 +117,13 @@ export function calculateCorporateTotal(seats: number, cycle: 'monthly' | 'annua
 
 export function calculateMaxDevices(planType: 'free' | 'family' | 'enterprise' | 'school'): number {
   switch (planType) {
-    case 'enterprise': return 1000;
-    case 'family':     return FAMILY_PRICING.premium.maxDevices;
-    case 'school':     return 500;
-    case 'free':       return FAMILY_PRICING.free.maxDevices;
+    case 'enterprise':
+      return 1000;
+    case 'family':
+      return FAMILY_PRICING.premium.maxDevices;
+    case 'school':
+      return 500;
+    case 'free':
+      return FAMILY_PRICING.free.maxDevices;
   }
 }

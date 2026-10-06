@@ -60,7 +60,11 @@ export class ForbiddenError extends AppError {
 }
 
 export class NotFoundError extends AppError {
-  constructor(message: string = 'Resource not found', code: string = 'NOT_FOUND', details?: unknown) {
+  constructor(
+    message: string = 'Resource not found',
+    code: string = 'NOT_FOUND',
+    details?: unknown
+  ) {
     super(message, NOT_FOUND_STATUS, code, details);
     this.name = 'NotFoundError';
   }
@@ -81,14 +85,22 @@ export class ValidationError extends AppError {
 }
 
 export class RateLimitError extends AppError {
-  constructor(message: string = 'Rate limit exceeded', code: string = 'RATE_LIMIT_EXCEEDED', details?: any) {
+  constructor(
+    message: string = 'Rate limit exceeded',
+    code: string = 'RATE_LIMIT_EXCEEDED',
+    details?: any
+  ) {
     super(message, 429, code, details);
     this.name = 'RateLimitError';
   }
 }
 
 export class ServiceUnavailableError extends AppError {
-  constructor(message: string = 'Service unavailable', code: string = 'SERVICE_UNAVAILABLE', details?: any) {
+  constructor(
+    message: string = 'Service unavailable',
+    code: string = 'SERVICE_UNAVAILABLE',
+    details?: any
+  ) {
     super(message, 503, code, details);
     this.name = 'ServiceUnavailableError';
   }
@@ -131,16 +143,11 @@ function formatError(error: Error, req?: Request): ErrorResponse {
 /**
  * Main error handler middleware
  */
-export function errorHandler(
-  error: Error,
-  req: Request,
-  res: Response,
-  next: NextFunction
-): void {
+export function errorHandler(error: Error, req: Request, res: Response, next: NextFunction): void {
   // Log error
   const isAppError = error instanceof AppError;
   const statusCode = isAppError ? error.statusCode : 500;
-  
+
   // Log with appropriate level
   if (statusCode >= 500) {
     logger.error('Server error', error, {

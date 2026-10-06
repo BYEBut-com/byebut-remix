@@ -4,11 +4,11 @@ This directory contains PostgreSQL migrations for **local-first deployment** usi
 
 ## 📋 Migrations Overview
 
-| Migration | Description | Dependencies |
-|-----------|-------------|--------------|
-| `001_initial_schema.sql` | Base schema (users, devices, relay_sessions, audit_log, subscriptions, organizations) | None |
-| `002_indexes_and_constraints.sql` | Performance indexes and foreign key constraints | 001 |
-| `003_seed_data.sql` | Test data for development (users, organizations, devices) | 001, 002 |
+| Migration                         | Description                                                                           | Dependencies |
+| --------------------------------- | ------------------------------------------------------------------------------------- | ------------ |
+| `001_initial_schema.sql`          | Base schema (users, devices, relay_sessions, audit_log, subscriptions, organizations) | None         |
+| `002_indexes_and_constraints.sql` | Performance indexes and foreign key constraints                                       | 001          |
+| `003_seed_data.sql`               | Test data for development (users, organizations, devices)                             | 001, 002     |
 
 ## 🚀 Automatic Execution (Docker Compose)
 
@@ -25,6 +25,7 @@ PostgreSQL executes files in `/docker-entrypoint-initdb.d` in alphabetical order
 If you need to run migrations manually (e.g., for an existing database):
 
 ### Prerequisites
+
 - PostgreSQL 13+ installed locally
 - Database `byebut_staging` created
 - Environment variables loaded from `.env.staging`
@@ -108,10 +109,10 @@ docker exec -it byebut-postgres psql -U postgres -d byebut_staging
 
 The seed migration (`003_seed_data.sql`) creates test users:
 
-| Email | Password | Role |
-|-------|----------|------|
+| Email                 | Password           | Role        |
+| --------------------- | ------------------ | ----------- |
 | `parent@byebut.local` | `TestPassword123!` | Parent user |
-| `admin@byebut.local` | `TestPassword123!` | Admin user |
+| `admin@byebut.local`  | `TestPassword123!` | Admin user  |
 
 ⚠️ **IMPORTANT**: Remove seed data in production environments!
 
@@ -121,11 +122,13 @@ The seed migration (`003_seed_data.sql`) creates test users:
 - **Cloud migrations** (`supabase/migrations/`): For Supabase cloud deployment
 
 Local migrations:
+
 - No Supabase-specific features (no `auth.users`, no RLS policies)
 - Use native PostgreSQL features (`gen_random_uuid()`)
 - Optimized for local development
 
 Cloud migrations:
+
 - Include Supabase auth integration
 - Row Level Security (RLS) policies
 - Supabase-specific triggers and functions

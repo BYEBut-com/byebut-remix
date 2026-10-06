@@ -7,11 +7,13 @@ This guide explains the new build process that creates a standalone Windows exec
 ## Problem Solved
 
 **Previous Issue:** The installer required users to:
+
 - Install Python 3.8+ manually
-- Run `pip install -r requirements.txt` 
+- Run `pip install -r requirements.txt`
 - Install each dependency individually
 
 **Solution:** PyInstaller bundles everything into a single `.exe` file that includes:
+
 - Python runtime
 - All dependencies (requests, psutil, pywin32, etc.)
 - Application code
@@ -37,6 +39,7 @@ pyinstaller --clean ByeButAgent.spec
 ```
 
 This creates:
+
 - `dist/ByeButAgent.exe` - Standalone executable (~50-100MB)
 - `build/` - Temporary build files (can be deleted)
 
@@ -48,6 +51,7 @@ build_installer.bat
 ```
 
 The script automatically:
+
 - Installs PyInstaller if needed
 - Installs Python dependencies
 - Runs PyInstaller to create the `.exe`
@@ -72,6 +76,7 @@ Users can now install with a simple double-click:
 ### ByeButAgent.spec
 
 PyInstaller configuration file that specifies:
+
 - Entry point (`main.py`)
 - Hidden imports (Windows-specific modules)
 - Exclusions (unnecessary packages to reduce size)
@@ -80,6 +85,7 @@ PyInstaller configuration file that specifies:
 ### installer.wxs
 
 WiX installer configuration updated to:
+
 - Use `ByeButAgent.exe` instead of Python scripts
 - Remove Python runtime directory
 - Simplified directory structure
@@ -90,6 +96,7 @@ WiX installer configuration updated to:
 ### build_installer.bat
 
 Updated to include:
+
 1. **Python check**: Verifies Python is installed
 2. **PyInstaller check**: Installs PyInstaller if missing
 3. **Dependency installation**: Runs `pip install -r requirements.txt`
@@ -99,6 +106,7 @@ Updated to include:
 ## Advantages
 
 ### For Users
+
 - ✅ No Python installation required
 - ✅ No manual dependency installation
 - ✅ Single MSI download and install
@@ -106,6 +114,7 @@ Updated to include:
 - ✅ Faster installation process
 
 ### For Developers
+
 - ✅ Consistent runtime environment
 - ✅ No version conflicts with user's Python
 - ✅ Easier debugging (known dependencies)
@@ -118,6 +127,7 @@ Updated to include:
 **Issue:** Missing dependencies or import errors
 
 **Solution:**
+
 ```bash
 # Check for missing imports
 pyinstaller --debug=all ByeButAgent.spec
@@ -130,6 +140,7 @@ pyinstaller --debug=all ByeButAgent.spec
 **Issue:** File size is > 100MB
 
 **Solution:**
+
 - Add more exclusions to `.spec` file
 - Use UPX compression (already enabled)
 - Consider one-file mode instead of one-dir
@@ -139,6 +150,7 @@ pyinstaller --debug=all ByeButAgent.spec
 **Issue:** Service fails to start after installation
 
 **Solution:**
+
 - Verify executable has proper permissions
 - Check Event Viewer for error details
 - Test running executable manually first
@@ -184,6 +196,7 @@ exe = EXE(
 ### Code Signing
 
 The build script automatically signs the MSI if:
+
 - `BYEBUT_CERT_PATH` environment variable is set
 - `BYEBUT_CERT_PASSWORD` environment variable is set
 - `signtool.exe` is in PATH

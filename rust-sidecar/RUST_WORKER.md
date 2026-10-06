@@ -12,6 +12,7 @@
 El Rust Worker es un **sidecar de alto rendimiento** que maneja operaciones computacionalmente intensivas y críticas para latencia:
 
 ### Responsabilidades Core
+
 1. **Análisis de Sentimiento en Alta Frecuencia** (48,500+ req/s)
 2. **Cálculos de CO₂ Scope 2 & 3** (impacto ambiental en tiempo real)
 3. **Motor de Curfew** (validación timezone-aware con anti-tampering)
@@ -19,6 +20,7 @@ El Rust Worker es un **sidecar de alto rendimiento** que maneja operaciones comp
 5. **Validación de Políticas** (compliance legal en tiempo real)
 
 ### Por Qué Rust
+
 - **Performance**: <1ms latency para operaciones críticas
 - **Memory Safety**: Zero-cost abstractions sin GC pauses
 - **Concurrency**: Tokio async runtime + Rayon para SIMD
@@ -30,6 +32,7 @@ El Rust Worker es un **sidecar de alto rendimiento** que maneja operaciones comp
 ## 🏗️ ARQUITECTURA ACTUAL
 
 ### Stack Tecnológico
+
 ```toml
 [core]
 runtime = "Tokio 1.35 (async/await)"
@@ -51,6 +54,7 @@ wasm = "wasm-bindgen (future for browser fallback)"
 ```
 
 ### Estructura de Módulos
+
 ```
 rust-sidecar/
 ├── src/
@@ -100,11 +104,13 @@ rust-sidecar/
 ## 🔌 CONTRATO DE COMUNICACIÓN
 
 ### Protocolo 1: HTTP REST (Stateless)
+
 **Uso**: Operaciones CRUD y cálculos puntuales  
 **Puerto**: 8080 (configurable vía `PORT` env var)  
 **Formato**: JSON
 
 #### Endpoints Críticos
+
 ```bash
 # Health Check
 GET /api/health
@@ -142,36 +148,39 @@ POST /api/curfew/validate
 ```
 
 ### Protocolo 2: WebSocket (Stateful, Real-time)
+
 **Uso**: Telemetría en streaming, notificaciones push  
 **Endpoint**: `ws://localhost:8080/ws`  
 **Formato**: JSON con estructura `WebSocketMessage`
 
 #### Message Structure
+
 ```typescript
 interface WebSocketMessage {
-  id: string;                    // UUID
+  id: string; // UUID
   message_type: MessageType;
   payload: any;
-  timestamp: string;             // ISO 8601
+  timestamp: string; // ISO 8601
   client_id?: string;
 }
 ```
 
 #### Message Types Prioritarios
+
 ```rust
 enum MessageType {
     // Sentimiento (ALTA PRIORIDAD - futuro)
     SentimentAnalysisRequest { text: string },
     SentimentAnalysisResponse { score: f64, emotion: string },
-    
+
     // CO2 Real-time
     Co2SavingsRequest { screen_time_hours: f64, device_type: string },
     Co2SavingsResponse { avoided_kg: f64, equivalent_trees: u32 },
-    
+
     // Curfew
     CurfewStatusRequest { user_id: string },
     CurfewStatusUpdate { user_id: string, status: CurfewStatusData },
-    
+
     // System
     Heartbeat,
     HeartbeatAck,
@@ -181,6 +190,7 @@ enum MessageType {
 ```
 
 ### Protocolo 3: gRPC (Futuro - Fase 2)
+
 **Uso**: Comunicación backend-to-sidecar con baja latencia  
 **Proto**: `proto/byebut.proto` (a definir)  
 **Performance Target**: <0.5ms latency
@@ -192,6 +202,7 @@ enum MessageType {
 ### Desarrollo Local
 
 #### Prerequisitos
+
 ```bash
 # Rust toolchain
 rustup default stable
@@ -202,6 +213,7 @@ docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:15
 ```
 
 #### Setup
+
 ```bash
 cd rust-sidecar
 
@@ -223,6 +235,7 @@ cargo run --release
 ```
 
 ### Testing
+
 ```bash
 # Tests unitarios
 cargo test
@@ -238,6 +251,7 @@ curl http://localhost:8080/api/health
 ```
 
 ### Docker (Producción)
+
 ```bash
 # Build
 docker build -t byebut-sidecar:latest .
@@ -256,6 +270,7 @@ docker run -d \
 ## 🔗 INTEGRACIÓN CON BACKEND NODE.JS
 
 ### Opción 1: HTTP Proxy (MVP Recomendado)
+
 **Node.js backend** actúa como API Gateway y proxy requests pesados a Rust.
 
 ```typescript
@@ -267,11 +282,9 @@ const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080'
 export class RustBridge {
   async calculateCO2(params: Co2CalculationParams): Promise<Co2Savings> {
     try {
-      const response = await axios.post(
-        `${RUST_SIDECAR_URL}/api/co2/calculate-savings`,
-        params,
-        { timeout: 5000 }
-      );
+      const response = await axios.post(`${RUST_SIDECAR_URL}/api/co2/calculate-savings`, params, {
+        timeout: 5000,
+      });
       return response.data;
     } catch (error) {
       // Fallback a cálculo simple en Node.js
@@ -281,16 +294,17 @@ export class RustBridge {
   }
 
   async validateCurfew(userId: string, configId: string): Promise<CurfewStatus> {
-    const response = await axios.post(
-      `${RUST_SIDECAR_URL}/api/curfew/validate`,
-      { user_id: userId, config_id: configId }
-    );
+    const response = await axios.post(`${RUST_SIDECAR_URL}/api/curfew/validate`, {
+      user_id: userId,
+      config_id: configId,
+    });
     return response.data;
   }
 }
 ```
 
 ### Opción 2: WebSocket Bridge (Real-time)
+
 **Frontend React** se conecta directamente al WebSocket de Rust.
 
 ```typescript
@@ -303,7 +317,7 @@ class RustWebSocketClient {
 
   connect() {
     this.ws = new WebSocket(this.url);
-    
+
     this.ws.onopen = () => {
       console.log('🦀 Connected to Rust sidecar');
       this.authenticate();
@@ -320,12 +334,12 @@ class RustWebSocketClient {
       id: crypto.randomUUID(),
       message_type: {
         type: 'Co2SavingsRequest',
-        data: { screen_time_hours: screenTimeHours, device_type: deviceType }
+        data: { screen_time_hours: screenTimeHours, device_type: deviceType },
       },
       payload: {},
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
-    
+
     this.ws?.send(JSON.stringify(message));
   }
 }
@@ -334,6 +348,7 @@ export const rustWS = new RustWebSocketClient();
 ```
 
 ### Opción 3: gRPC (Fase 2 - High Performance)
+
 ```protobuf
 // proto/byebut.proto
 service WellnessWorker {
@@ -348,6 +363,7 @@ service WellnessWorker {
 ## 📊 QUÉ SE CALCULA EN RUST VS NODE.JS
 
 ### 🦀 RUST (High Performance, Stateless)
+
 - ✅ **Curfew Validation** - Timezone-aware, <1ms
 - ✅ **CO2 Calculations** - Fórmulas complejas, múltiples factores
 - 🔜 **Sentiment Analysis** - NLP con modelos ONNX/TensorFlow
@@ -356,6 +372,7 @@ service WellnessWorker {
 - 🔜 **Telemetry Aggregation** - Procesamiento batch de sensores
 
 ### 🟢 NODE.JS (Business Logic, Stateful)
+
 - ✅ **Auth & Sessions** - JWT, OAuth, SSO
 - ✅ **Database CRUD** - Organizations, Users, Subscriptions
 - ✅ **Payment Processing** - Mercado Pago webhooks
@@ -364,6 +381,7 @@ service WellnessWorker {
 - ✅ **Frontend Serving** - Static files
 
 ### Criterio de Decisión
+
 ```
 if (operation.latency_critical && operation.cpu_intensive) {
   → RUST
@@ -379,9 +397,11 @@ if (operation.latency_critical && operation.cpu_intensive) {
 ## 🎯 ROADMAP - PRÓXIMAS 3 ITERACIONES
 
 ### Iteración 1: MVP Funcional (Semana 1-2)
+
 **Objetivo**: Rust procesando requests reales en producción
 
 **Tareas Core**:
+
 - [x] ~~Setup Actix-web server~~
 - [x] ~~Health check endpoint~~
 - [x] ~~curfew_engine completo~~
@@ -402,15 +422,18 @@ if (operation.latency_critical && operation.cpu_intensive) {
   - Health checks configurados
   - Auto-scaling basado en CPU
 
-**Entregable**: 
+**Entregable**:
+
 - Rust sidecar deployado
 - Node.js consumiendo Rust para curfew + CO2
 - Latencia <50ms p99
 
 ### Iteración 2: Sentiment Analysis (Semana 3-4)
+
 **Objetivo**: Análisis de sentimiento en alta frecuencia
 
 **Tareas**:
+
 - [ ] **Integrar modelo NLP**
   - Evaluar: ONNX Runtime, tract, candle
   - Cargar modelo pre-entrenado (BERT-tiny o DistilBERT)
@@ -429,14 +452,17 @@ if (operation.latency_critical && operation.cpu_intensive) {
   - Confidence scores
 
 **Entregable**:
+
 - Sentiment API funcional
 - Benchmark report publicado
 - Frontend mostrando sentimiento real-time
 
 ### Iteración 3: Telemetry Aggregation (Semana 5-6)
+
 **Objetivo**: Procesamiento masivo de telemetría ergonómica
 
 **Tareas**:
+
 - [ ] **Stream processing**
   - Ingest desde Redis Streams o Kafka
   - Agregación en ventanas de tiempo
@@ -455,6 +481,7 @@ if (operation.latency_critical && operation.cpu_intensive) {
   - Real-time dashboard feed
 
 **Entregable**:
+
 - Pipeline de telemetría completo
 - Dashboard real-time funcional
 - Whitepaper técnico de arquitectura
@@ -464,22 +491,24 @@ if (operation.latency_critical && operation.cpu_intensive) {
 ## 📈 MÉTRICAS Y MONITORING
 
 ### KPIs Técnicos
+
 ```yaml
 performance:
   latency_p50: <1ms
   latency_p99: <5ms
   throughput: >10,000 req/s (single instance)
-  
+
 resources:
   memory: <100MB (idle), <500MB (peak)
   cpu: <50% (p99)
-  
+
 reliability:
   uptime: >99.9%
   error_rate: <0.1%
 ```
 
 ### Logging (tracing)
+
 ```rust
 // Structured logging
 tracing::info!(
@@ -491,6 +520,7 @@ tracing::info!(
 ```
 
 ### Métricas (futuro - Prometheus)
+
 ```rust
 // Counter
 co2_calculations_total.inc();
@@ -507,6 +537,7 @@ active_websocket_connections.set(connection_count);
 ## 🚨 TROUBLESHOOTING
 
 ### Sidecar no arranca
+
 ```bash
 # Verificar puerto libre
 netstat -an | grep 8080
@@ -519,6 +550,7 @@ psql $DATABASE_URL -c "SELECT 1"
 ```
 
 ### Performance degradado
+
 ```bash
 # Profiling
 cargo flamegraph --bin byebut-sidecar
@@ -531,6 +563,7 @@ cargo bench --bench curfew_engine
 ```
 
 ### WebSocket desconexiones
+
 ```rust
 // En handler.rs - aumentar heartbeat timeout
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
@@ -542,18 +575,21 @@ const CLIENT_TIMEOUT: Duration = Duration::from_secs(30);
 ## 👥 EQUIPO Y CONTRIBUCIÓN
 
 ### Ownership
+
 - **Rust Core Modules**: Rust Team
 - **WebSocket Protocol**: Rust + Frontend Team
 - **Integration**: Full-stack Team
 - **Deploy & Infra**: DevOps
 
 ### Convenciones
+
 - Código: `rustfmt` + `clippy`
 - Tests: Obligatorios para nuevos módulos
 - PR: Requiere 1 approval + CI pass
 - Benchmarks: Antes de optimizaciones
 
 ### Referencias Útiles
+
 - [Actix-web Docs](https://actix.rs/)
 - [Tokio Tutorial](https://tokio.rs/tokio/tutorial)
 - [SQLx Guide](https://github.com/launchbadge/sqlx)

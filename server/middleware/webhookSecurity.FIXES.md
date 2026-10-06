@@ -47,10 +47,7 @@ export function verifyWebhookHMAC(
       return { isValid: false, reason: 'MISSING_REQUIRED_PARAMETERS' };
     }
 
-    const computed = crypto
-      .createHmac('sha256', secret)
-      .update(manifest)
-      .digest('hex');
+    const computed = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
 
     // NUEVO: Usar timingSafeEqual
     let isValid = false;
@@ -66,12 +63,12 @@ export function verifyWebhookHMAC(
 
     return {
       isValid,
-      reason: isValid ? 'VALID' : 'SIGNATURE_MISMATCH'
+      reason: isValid ? 'VALID' : 'SIGNATURE_MISMATCH',
     };
   } catch (error) {
     return {
       isValid: false,
-      reason: `HMAC_VERIFICATION_ERROR: ${error instanceof Error ? error.message : 'Unknown'}`
+      reason: `HMAC_VERIFICATION_ERROR: ${error instanceof Error ? error.message : 'Unknown'}`,
     };
   }
 }
@@ -88,6 +85,7 @@ export function verifyWebhookHMAC(
 ### Problema
 
 Si hay muchos usuarios pendientes de eliminación (ej: 100k), procesar todos de una vez causa:
+
 - Lock prolongado en `deletion_requests` table
 - Memory spike en proceso PL/pgSQL
 - Timeouts si job tarda >5 minutos
@@ -118,8 +116,8 @@ BEGIN
 
         -- Obtener batch de solicitudes vencidas
         FOR req IN
-            SELECT 
-                id, 
+            SELECT
+                id,
                 user_id,
                 requested_at,
                 effective_deletion_at,
@@ -153,7 +151,7 @@ BEGIN
 
                 rows_deleted := rows_deleted + 1;
 
-                RAISE NOTICE '[Retention Job] ✅ Processed deletion request % (batch %)', 
+                RAISE NOTICE '[Retention Job] ✅ Processed deletion request % (batch %)',
                     req.id, batch_num;
 
             EXCEPTION WHEN OTHERS THEN
@@ -162,22 +160,22 @@ BEGIN
                     admin_notes = COALESCE(admin_notes, '') || ' | ERROR: ' || SQLERRM
                 WHERE id = req.id;
 
-                RAISE WARNING '[Retention Job] ❌ Error processing deletion request %: %', 
+                RAISE WARNING '[Retention Job] ❌ Error processing deletion request %: %',
                     req.id, SQLERRM;
             END;
         END LOOP;
 
         -- NUEVO: Salir si no hay más registros
         EXIT WHEN rows_deleted = 0;
-        
+
         -- NUEVO: Log de batch completado
-        RAISE NOTICE '[Retention Job] Completed batch % - processed % requests', 
+        RAISE NOTICE '[Retention Job] Completed batch % - processed % requests',
             batch_num, rows_deleted;
     END LOOP;
 
     -- Actualizar auditoría con resultado FINAL
     UPDATE retention_job_audit
-    SET 
+    SET
         execution_end = NOW(),
         rows_affected = total_requests,
         details = jsonb_build_object(
@@ -188,7 +186,7 @@ BEGIN
         )
     WHERE id = audit_id;
 
-    RAISE NOTICE '[Retention Job] Completed: processed % deletion requests in % batches', 
+    RAISE NOTICE '[Retention Job] Completed: processed % deletion requests in % batches',
         total_requests, batch_num;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
@@ -215,16 +213,16 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- MEJORA: Índices compuestos para queries comunes
 
 -- Para calcular balance por org
-CREATE INDEX idx_carbon_ledger_org_movement 
+CREATE INDEX idx_carbon_ledger_org_movement
 ON carbon_transaction_ledger(organization_id, movement_type)
 INCLUDE (amount_tons);  -- INCLUDE: PostgreSQL 11+
 
 -- Para auditoría por org con fecha
-CREATE INDEX idx_carbon_ledger_org_recorded 
+CREATE INDEX idx_carbon_ledger_org_recorded
 ON carbon_transaction_ledger(organization_id, recorded_at DESC);
 
 -- Para tracking de transacciones por referencia
-CREATE INDEX idx_carbon_ledger_org_reference 
+CREATE INDEX idx_carbon_ledger_org_reference
 ON carbon_transaction_ledger(organization_id, reference_id);
 ```
 
@@ -245,6 +243,7 @@ ON carbon_transaction_ledger(organization_id, reference_id);
 ### Problema
 
 Si header contiene: `"ts=100,ts=200,v1=xxx"`, el último valor gana:
+
 ```typescript
 // ACTUAL: Procesa ambos ts y el último (200) gana
 // PROBLEMA: Potencial confusión en validación
@@ -258,10 +257,10 @@ function parseXSignatureHeader(header: string): { ts?: string; v1?: string; erro
   const v1_values: string[] = [];
 
   const parts = header.split(',');
-  
+
   for (const part of parts) {
-    const [key, val] = part.split('=').map(s => s.trim());
-    
+    const [key, val] = part.split('=').map((s) => s.trim());
+
     if (key === 'ts') ts_values.push(val);
     if (key === 'v1') v1_values.push(val);
   }
@@ -276,7 +275,7 @@ function parseXSignatureHeader(header: string): { ts?: string; v1?: string; erro
 
   return {
     ts: ts_values[0],
-    v1: v1_values[0]
+    v1: v1_values[0],
   };
 }
 
@@ -285,7 +284,7 @@ const parsed = parseXSignatureHeader(xSignatureHeader);
 if (parsed.error) {
   return res.status(400).json({
     error: 'INVALID_SIGNATURE_HEADER_FORMAT',
-    message: parsed.error
+    message: parsed.error,
   });
 }
 
@@ -298,6 +297,7 @@ const v1 = parsed.v1 || '';
 ## Checklist de Implementación
 
 ### Fix #1 (CRÍTICA - Hacer ahora)
+
 - [ ] Leer `crypto.timingSafeEqual()` en Node.js docs
 - [ ] Implementar en `webhookSecurity.ts` línea 125
 - [ ] Test con webhook válido
@@ -305,17 +305,20 @@ const v1 = parsed.v1 || '';
 - [ ] Verificar performance no degrada
 
 ### Fix #2 (RECOMENDADA - Próximo sprint)
+
 - [ ] Implementar batch processing
 - [ ] Test con 10k registros
 - [ ] Verificar logs muestran batches
 - [ ] Monitorear performance
 
 ### Fix #3 (RECOMENDADA - Próximo sprint)
+
 - [ ] Agregar índices compuestos
 - [ ] Verificar query plan con EXPLAIN
 - [ ] Monitoreo de table size
 
 ### Fix #4 (RECOMENDADA - Próximo sprint)
+
 - [ ] Implementar validación de duplicate params
 - [ ] Agregar test cases
 - [ ] Documentar edge case

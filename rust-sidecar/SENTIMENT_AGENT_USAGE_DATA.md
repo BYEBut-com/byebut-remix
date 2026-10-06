@@ -70,8 +70,8 @@ El agente genera explicaciones en español con:
 ### Ejemplo de DecisionExplanation
 
 ```
-He recomendado una pausa obligatoria de 15 minutos para el usuario device-123 
-porque el índice de burnout calculado alcanzó 82/100, superando el umbral default 
+He recomendado una pausa obligatoria de 15 minutos para el usuario device-123
+porque el índice de burnout calculado alcanzó 82/100, superando el umbral default
 de 75/100 basado en datos reales de uso del dispositivo.
 
 Reasoning steps:
@@ -166,11 +166,13 @@ cargo test test_sentiment_agent
 ### Pasos para Simular Datos
 
 1. **Obtener device_id de test**:
+
    ```sql
    SELECT id, device_name FROM child_devices LIMIT 1;
    ```
 
 2. **Insertar datos de escenario**:
+
    ```sql
    -- Reemplaza el UUID con tu device_id real
    INSERT INTO screen_time_sessions (child_device_id, start_time, end_time, duration_minutes, active_window, app_name)
@@ -178,9 +180,10 @@ cargo test test_sentiment_agent
    ```
 
 3. **Verificar datos**:
+
    ```sql
-   SELECT COUNT(*), SUM(duration_minutes) 
-   FROM screen_time_sessions 
+   SELECT COUNT(*), SUM(duration_minutes)
+   FROM screen_time_sessions
    WHERE child_device_id = 'tu-device-id'::UUID;
    ```
 

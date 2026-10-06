@@ -31,7 +31,9 @@ type PlanTier = 'enterprise' | 'reseller' | 'gov';
  * Attaches req.apiOrganization for downstream use.
  */
 export function requireApiKey(req: Request, res: Response, next: NextFunction): void {
-  const apiKey = Array.isArray(req.headers[API_KEY_HEADER]) ? req.headers[API_KEY_HEADER][0] : req.headers[API_KEY_HEADER];
+  const apiKey = Array.isArray(req.headers[API_KEY_HEADER])
+    ? req.headers[API_KEY_HEADER][0]
+    : req.headers[API_KEY_HEADER];
 
   if (!apiKey) {
     res.status(401).json({
@@ -77,7 +79,7 @@ export function requireApiKey(req: Request, res: Response, next: NextFunction): 
 
 /**
  * Validates an API key and checks plan tier eligibility.
- * 
+ *
  * @param apiKey The API key to validate
  * @returns Object with valid, isEligible, and organization info
  */

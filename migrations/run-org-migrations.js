@@ -13,7 +13,7 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 // Parse DATABASE_URL or construct from individual components
 const parseDatabaseUrl = () => {
   const databaseUrl = process.env.DATABASE_URL;
-  
+
   if (databaseUrl) {
     // Reemplazar postgres:// por postgresql:// y forzar IPv4 si es posible
     const url = databaseUrl.replace('postgres://', 'postgresql://');
@@ -23,22 +23,25 @@ const parseDatabaseUrl = () => {
     }
     return url;
   }
-  
+
   // Construct from individual environment variables
   const host = process.env.DB_HOST || 'localhost';
   const port = process.env.DB_PORT || '5432';
   const database = process.env.DB_NAME || 'byebut_db';
   const user = process.env.DB_USER || 'postgres';
   const password = process.env.DB_PASSWORD || 'postgres';
-  
+
   return `postgresql://${user}:${password}@${host}:${port}/${database}`;
 };
 
 const pool = new Pool({
   connectionString: parseDatabaseUrl(),
-  ssl: process.env.DB_SSL === 'false' ? false : {
-    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
-  },
+  ssl:
+    process.env.DB_SSL === 'false'
+      ? false
+      : {
+          rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+        },
   // Forzar IPv4 para evitar timeout en IPv6
   connectionTimeoutMillis: 10000,
 });
@@ -60,7 +63,7 @@ async function runMigration(fileName) {
 
 async function main() {
   console.log('🚀 Migraciones de Organizaciones - Multi-tenant Enterprise\n');
-  
+
   const migrations = [
     '029_organizations.sql',
     '030_organization_members.sql',
@@ -83,14 +86,14 @@ async function main() {
   }
 
   await pool.end();
-  
+
   console.log('\n=== RESUMEN ===');
   console.log(`✅ Exitosas: ${successCount}`);
   console.log(`❌ Fallidas: ${failCount}`);
   console.log('=== PROCESO COMPLETADO ===');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('FATAL:', err.message);
   pool.end().then(() => process.exit(1));
 });

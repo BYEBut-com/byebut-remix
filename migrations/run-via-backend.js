@@ -15,7 +15,7 @@ async function runMigration(fileName) {
   const filePath = path.join(__dirname, fileName);
   const sql = fs.readFileSync(filePath, 'utf8');
   console.log(`Ejecutando ${fileName}...`);
-  
+
   try {
     const response = await fetch(`${BACKEND_URL}/api/migrations/execute`, {
       method: 'POST',
@@ -26,12 +26,12 @@ async function runMigration(fileName) {
     });
 
     const data = await response.json();
-    
+
     if (!response.ok) {
       console.error(`❌ ERROR en ${fileName}:`, data);
       return false;
     }
-    
+
     console.log(`✅ OK: ${fileName}`);
     return true;
   } catch (error) {
@@ -44,7 +44,7 @@ async function runMigration(fileName) {
 async function main() {
   console.log('🚀 Migraciones de Organizaciones - Multi-tenant Enterprise (via Backend API)\n');
   console.log(`Backend URL: ${BACKEND_URL}\n`);
-  
+
   const migrations = [
     '029_organizations.sql',
     '030_organization_members.sql',
@@ -72,7 +72,7 @@ async function main() {
   console.log('=== PROCESO COMPLETADO ===');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('FATAL:', err.message);
   process.exit(1);
 });

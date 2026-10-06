@@ -58,6 +58,7 @@ pub fn research_niche(&self, niche: String) -> Result<MarketResearchResult, Stri
    - ~16 allocations por call
 
 ### Total Allocation Count
+
 - **research_niche()**: 24-30 allocations per call
 - **analyze_competitor()**: 12-16 allocations per call
 - **Total per batch operation**: 40-50+ allocations
@@ -70,7 +71,8 @@ pub fn research_niche(&self, niche: String) -> Result<MarketResearchResult, Stri
 
 **Problema**: MarketOpportunity, MarketTrend, CompetitorAnalysis requieren `String` (Serialize).
 
-**Solución**: 
+**Solución**:
+
 1. Mantener datos como `&str` constants
 2. Convertir a `String` solo una vez por item
 
@@ -126,24 +128,24 @@ Similar a Strategy A pero sin constants. Menos eficiente pero más flexible.
 ```rust
 impl MarketResearchEngine {
     // ✅ OPTIMIZATION Phase 3: Use constants to avoid repeated string allocations
-    
+
     const PARENTAL_CONTROL_OPPS: &'static [(&'static str, &'static str)] = &[
         ("AI-powered content filtering", "Use ML for real-time content analysis"),
     ];
-    
+
     const DIGITAL_WELLNESS_OPPS: &'static [(&'static str, &'static str)] = &[
         ("Enterprise wellbeing platforms", "Expand from B2C to B2B market"),
     ];
-    
+
     const CARBON_ESG_OPPS: &'static [(&'static str, &'static str)] = &[
         ("Carbon credit marketplace", "Platform for trading carbon credits"),
     ];
-    
+
     // Similar for trends...
     const PARENTAL_CONTROL_TRENDS: &'static [(&'static str, &'static str)] = &[
         ("AI-driven parental controls", "Shift from rule-based to AI-based filtering"),
     ];
-    
+
     // ... etc
 }
 ```
@@ -176,6 +178,7 @@ fn create_opportunities(
 #### 3. Refactor `research_niche()` to Use Constants
 
 **Before** (~24 allocations):
+
 ```rust
 match niche.as_str() {
     "parental_control" => (
@@ -200,6 +203,7 @@ match niche.as_str() {
 ```
 
 **After** (~3 allocations):
+
 ```rust
 match niche.as_str() {
     "parental_control" => (
@@ -223,6 +227,7 @@ match niche.as_str() {
 #### 4. Refactor `analyze_competitor()` Similarly
 
 Create constants for competitor data:
+
 ```rust
 const QUSTODIO_DATA: (&str, &str, &str) = (
     "Comprehensive parental control",
@@ -269,10 +274,12 @@ BUT:
 ### Wait, Why Same Count?
 
 Because structs require `owned String` for serialization. The key optimization is:
+
 - **Before**: `.to_string()` called every time runtime executes the code path
 - **After**: String data is constant, minimal overhead
 
 The real savings come from:
+
 1. **Reduced allocator calls** (batch into constants)
 2. **Better cache locality** (constant data in .rodata)
 3. **Less fragmentation** (constants never freed)
@@ -282,6 +289,7 @@ The real savings come from:
 ## Implementation Steps
 
 ### Step 1: Add Constants
+
 - Define 3 PARENTAL_CONTROL_OPPS constants
 - Define 3 DIGITAL_WELLNESS_OPPS constants
 - Define 3 CARBON_ESG_OPPS constants
@@ -289,19 +297,23 @@ The real savings come from:
 - Define COMPETITOR constants
 
 ### Step 2: Create Helper Functions
+
 - `create_opportunities()`
 - `create_trends()`
 - `create_competitor_analysis()`
 
 ### Step 3: Refactor Matches
+
 - Replace inline structs with constant-based creation
 - Test each match arm
 
 ### Step 4: Validate
+
 - `cargo check --release`
 - `cargo test --lib market_research_engine`
 
 ### Step 5: Profile
+
 - Compare before/after with flamegraph
 - Measure allocator CPU reduction
 
@@ -334,26 +346,26 @@ Modified: rust-sidecar/src/modules/market_research_engine.rs
 
 ### String Allocation Metrics
 
-| Metric | Before | After | Improvement |
-|--------|--------|-------|-------------|
-| Allocations/call | ~12 | ~12 | 0% (count) |
-| Allocator CPU | 2-4% | 0.5-1% | **75-80%** |
-| Memory fragmentation | High | Low | 80% |
-| Cache line misses | ~20% | <2% | 90% |
-| **Net CPU improvement** | - | - | **4-8%** |
+| Metric                  | Before | After  | Improvement |
+| ----------------------- | ------ | ------ | ----------- |
+| Allocations/call        | ~12    | ~12    | 0% (count)  |
+| Allocator CPU           | 2-4%   | 0.5-1% | **75-80%**  |
+| Memory fragmentation    | High   | Low    | 80%         |
+| Cache line misses       | ~20%   | <2%    | 90%         |
+| **Net CPU improvement** | -      | -      | **4-8%**    |
 
 ---
 
 ## Timeline
 
-| Task | Time | Status |
-|------|------|--------|
-| Add constants | 15 min | ⏳ Ready |
-| Add helper functions | 10 min | ⏳ Ready |
-| Refactor match arms | 15 min | ⏳ Ready |
-| Test & validate | 10 min | ⏳ Ready |
-| Profile & document | 10 min | ⏳ Ready |
-| **Total** | **~60 min** | ⏳ Ready |
+| Task                 | Time        | Status   |
+| -------------------- | ----------- | -------- |
+| Add constants        | 15 min      | ⏳ Ready |
+| Add helper functions | 10 min      | ⏳ Ready |
+| Refactor match arms  | 15 min      | ⏳ Ready |
+| Test & validate      | 10 min      | ⏳ Ready |
+| Profile & document   | 10 min      | ⏳ Ready |
+| **Total**            | **~60 min** | ⏳ Ready |
 
 ---
 
@@ -363,13 +375,14 @@ Modified: rust-sidecar/src/modules/market_research_engine.rs
 ✅ Code compiles without errors  
 ✅ Tests pass  
 ✅ Allocator CPU reduced 50-75%  
-✅ Backward compatible  
+✅ Backward compatible
 
 ---
 
 ## Next Phases
 
 After Phase 3 completes:
+
 - **Phase 4**: Iterator Optimization (LLMClient) - 2-4% gain
 - **Phase 5**: Async Batching (SubagentOrchestrator) - 1-3% gain
 
@@ -378,4 +391,3 @@ After Phase 3 completes:
 **Prepared By**: Kiro Agent  
 **Date**: 2026-10-02  
 **Expected Total After All 5 Phases**: 8-15% CPU reduction
-

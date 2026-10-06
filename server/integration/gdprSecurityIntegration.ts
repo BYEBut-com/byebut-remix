@@ -1,6 +1,6 @@
 /**
  * GDPR & Security Integration
- * 
+ *
  * Este archivo conecta todos los componentes de seguridad y compliance:
  * - Verificación Parental (GDPR Art. 8)
  * - Data Export (GDPR Art. 20)
@@ -23,20 +23,14 @@ import { Router, Request, Response } from 'express';
 import { isValidPublicKey } from '../utils/ed25519.js';
 
 // Verification Code Service (GDPR Art. 8)
-import {
-  generateVerificationCode,
-  verifyCode,
-} from '../services/verificationCodeService.js';
+import { generateVerificationCode, verifyCode } from '../services/verificationCodeService.js';
 
 // Cache Services
 import cacheOps from '../utils/cacheOperations.js';
 import { getCacheService } from '../utils/cacheService.js';
 
 // R2 Storage
-import {
-  generateExportDownloadUrl,
-  checkR2Health
-} from '../utils/r2Storage.js';
+import { generateExportDownloadUrl, checkR2Health } from '../utils/r2Storage.js';
 
 // Middleware (export default, no named exports)
 import checksumValidationMiddleware from '../middleware/checksumValidation.js';
@@ -74,7 +68,7 @@ const verificationRouter = Router();
 verificationRouter.post('/send', async (req: Request, res: Response) => {
   try {
     const { email, deviceId, userId } = req.body;
-    
+
     if (!email) {
       return res.status(400).json({ error: 'Email is required' });
     }
@@ -112,7 +106,7 @@ verificationRouter.post('/send', async (req: Request, res: Response) => {
 verificationRouter.post('/verify', async (req: Request, res: Response) => {
   try {
     const { email, code } = req.body;
-    
+
     if (!email || !code) {
       return res.status(400).json({ error: 'Email and code are required' });
     }
@@ -123,10 +117,10 @@ verificationRouter.post('/verify', async (req: Request, res: Response) => {
       purpose: 'parental_verification',
     });
 
-    logger.info('verification_attempt', { 
-      email, 
+    logger.info('verification_attempt', {
+      email,
       success: result.success,
-      attemptsRemaining: result.attemptsRemaining 
+      attemptsRemaining: result.attemptsRemaining,
     });
 
     return res.json(result);
@@ -149,7 +143,7 @@ const gdprExportRouter = Router();
 gdprExportRouter.post('/request', async (req: Request, res: Response) => {
   try {
     const { userId, format = 'json' } = req.body;
-    
+
     if (!userId) {
       return res.status(400).json({ error: 'userId is required' });
     }
@@ -157,7 +151,7 @@ gdprExportRouter.post('/request', async (req: Request, res: Response) => {
     // TODO: Implement data extraction queries
     // For now, return placeholder
     const exportId = `export-${Date.now()}`;
-    
+
     logger.info('export_requested', { userId, format, exportId });
 
     return res.json({
@@ -178,7 +172,9 @@ gdprExportRouter.post('/request', async (req: Request, res: Response) => {
  */
 gdprExportRouter.get('/download/:exportId', async (req: Request, res: Response) => {
   try {
-    const exportId = Array.isArray(req.params.exportId) ? req.params.exportId[0] : req.params.exportId;
+    const exportId = Array.isArray(req.params.exportId)
+      ? req.params.exportId[0]
+      : req.params.exportId;
     const { userId, format = 'json' } = req.query;
     if (!exportId) {
       return res.status(400).json({ error: 'exportId is required' });
@@ -221,23 +217,22 @@ const gdprDeletionRouter = Router();
 gdprDeletionRouter.post('/request', async (req: Request, res: Response) => {
   try {
     const { userId } = req.body;
-    
+
     if (!userId) {
       return res.status(400).json({ error: 'userId is required' });
     }
 
     // Create deletion request in database
-    const result = await pool.query(
-      `SELECT * FROM create_deletion_request($1, 'user', 7)`,
-      [userId]
-    );
+    const result = await pool.query(`SELECT * FROM create_deletion_request($1, 'user', 7)`, [
+      userId,
+    ]);
 
     const deletionRequest = result.rows[0];
 
-    logger.info('deletion_requested', { 
-      userId, 
+    logger.info('deletion_requested', {
+      userId,
       requestId: deletionRequest.id,
-      gracePeriodEnds: deletionRequest.grace_period_ends_at 
+      gracePeriodEnds: deletionRequest.grace_period_ends_at,
     });
 
     return res.json({
@@ -261,10 +256,7 @@ gdprDeletionRouter.post('/cancel/:requestId', async (req: Request, res: Response
     const { requestId } = req.params;
     const { userId } = req.body;
 
-    await pool.query(
-      `SELECT * FROM cancel_deletion_request($1, $2)`,
-      [requestId, userId]
-    );
+    await pool.query(`SELECT * FROM cancel_deletion_request($1, $2)`, [requestId, userId]);
 
     logger.info('deletion_cancelled', { requestId, userId });
 
@@ -290,9 +282,7 @@ const dpaRouter = Router();
  */
 dpaRouter.get('/providers', async (_req: Request, res: Response) => {
   try {
-    const result = await pool.query(
-      'SELECT * FROM dpa_providers ORDER BY name ASC'
-    );
+    const result = await pool.query('SELECT * FROM dpa_providers ORDER BY name ASC');
 
     return res.json({
       success: true,
@@ -330,8 +320,8 @@ dpaRouter.put('/providers/:id', async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Provider not found' });
     }
 
-    logger.info('dpa_provider_updated', { 
-      providerId: id, 
+    logger.info('dpa_provider_updated', {
+      providerId: id,
       status,
       // updatedBy: req.user?.id // TODO: Add after auth middleware types are defined
     });
@@ -349,14 +339,9 @@ dpaRouter.put('/providers/:id', async (req: Request, res: Response) => {
 /**
  * Middleware: Check DPA status before sensitive operations
  */
-export async function checkDPACompliance(
-  providerName: string
-): Promise<boolean> {
+export async function checkDPACompliance(providerName: string): Promise<boolean> {
   try {
-    const result = await pool.query(
-      'SELECT * FROM check_dpa_compliance($1)',
-      [providerName]
-    );
+    const result = await pool.query('SELECT * FROM check_dpa_compliance($1)', [providerName]);
     return result.rows[0]?.check_dpa_compliance ?? false;
   } catch (error) {
     logger.error('dpa_check_error', { providerName, error });
@@ -421,10 +406,8 @@ const healthRouter = Router();
 
 healthRouter.get('/security', async (_req: Request, res: Response) => {
   const health = await checkSecurityHealth();
-  
-  const allHealthy = Object.values(health).every(
-    v => v === 'healthy' || v instanceof String
-  );
+
+  const allHealthy = Object.values(health).every((v) => v === 'healthy' || v instanceof String);
 
   return res.status(allHealthy ? 200 : 503).json(health);
 });
@@ -456,10 +439,7 @@ export function integrateGDPRSecurity(app: any): void {
       '/api/dpa',
       '/api/health/security',
     ],
-    middleware: [
-      'Ed25519 Verification',
-      'Checksum Validation',
-    ],
+    middleware: ['Ed25519 Verification', 'Checksum Validation'],
   });
 
   console.log('✅ GDPR & Security Integration Complete');

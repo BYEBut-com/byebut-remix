@@ -16,6 +16,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 ### 1️⃣ FAMILY SEGMENT TESTS (7 tests)
 
 #### ✅ Family: Load landing and verify hero section
+
 - **What it tests:** Hero content loads and displays correctly
 - **Coverage:**
   - Hero title visible ("Del conflicto diario a la armonía familiar")
@@ -25,6 +26,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Family: Segment switcher toggles between Family/Corporate
+
 - **What it tests:** Dynamic segment switching functionality
 - **Coverage:**
   - Family button shows active state by default (teal gradient)
@@ -35,6 +37,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Family: Trust badges render correctly
+
 - **What it tests:** Credibility elements display
 - **Coverage:**
   - Security badge ("Privacidad y Seguridad Garantizada")
@@ -45,6 +48,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Family: Download CTA opens InstallWizard with platform selection
+
 - **What it tests:** Download flow integration
 - **Coverage:**
   - DownloadBar section scrolls into view
@@ -55,6 +59,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Family: Scroll to pricing section and verify plans
+
 - **What it tests:** Pricing section rendering
 - **Coverage:**
   - Pricing title visible ("Elige el plan ideal para tu hogar")
@@ -65,6 +70,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Family: Subscribe button navigates correctly
+
 - **What it tests:** Conversion funnel - pricing CTA
 - **Coverage:**
   - "LO QUIERO - PRUEBA 14 DÍAS GRATIS" button visible
@@ -74,6 +80,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Family: Final CTA section visible with loss aversion messaging
+
 - **What it tests:** Bottom-of-page conversion optimization
 - **Coverage:**
   - Scroll to page bottom
@@ -87,6 +94,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 ### 2️⃣ CORPORATE SEGMENT TESTS (5 tests)
 
 #### ✅ Corporate: Switch to corporate and verify hero changes
+
 - **What it tests:** Corporate segment hero content
 - **Coverage:**
   - Different hero title ("Bienestar digital que impulsa resultados reales")
@@ -96,6 +104,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Corporate: Trust badges are different from Family
+
 - **What it tests:** B2B-specific trust elements
 - **Coverage:**
   - Data Protection badge ("Protección de Datos Internacional")
@@ -105,6 +114,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Corporate: Demo CTA present
+
 - **What it tests:** Corporate conversion path
 - **Coverage:**
   - "SOLICITAR DEMO CORPORATIVA" button visible
@@ -113,6 +123,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Corporate: Pricing shows growth/enterprise plans
+
 - **What it tests:** B2B pricing structure
 - **Coverage:**
   - "Planes Corporativos Escalables" title
@@ -122,6 +133,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Corporate: Parallax/mouse tracking effects work
+
 - **What it tests:** Performance and interactive effects
 - **Coverage:**
   - Mouse movement tracked
@@ -135,6 +147,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 ### 3️⃣ SCHOOL SEGMENT TESTS (3 tests)
 
 #### ✅ School: Load school landing page
+
 - **What it tests:** School-specific landing page
 - **Coverage:**
   - Navigate to `/escuelas` route (or fallback)
@@ -144,6 +157,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ School: Request demo button present
+
 - **What it tests:** School conversion path
 - **Coverage:**
   - Demo/solicitud button visible
@@ -152,6 +166,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ School: Contact form validates required fields
+
 - **What it tests:** Form validation
 - **Coverage:**
   - Contact form scrolls into view
@@ -165,6 +180,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 ### 4️⃣ PERFORMANCE & ACCESSIBILITY TESTS (5 tests)
 
 #### ✅ Landing: Scroll performance and rendering
+
 - **What it tests:** Page scroll responsiveness
 - **Coverage:**
   - Rapid scrolling (10 scrolls)
@@ -174,6 +190,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Landing: All images and assets load
+
 - **What it tests:** Resource loading reliability
 - **Coverage:**
   - Tracks failed HTTP requests
@@ -183,6 +200,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Landing: SEO schema is present
+
 - **What it tests:** SEO/structured data
 - **Coverage:**
   - Checks for JSON-LD schema tags
@@ -192,6 +210,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Landing: Accessibility - keyboard navigation
+
 - **What it tests:** Keyboard accessibility
 - **Coverage:**
   - Simulates Tab key navigation (10 tabs)
@@ -201,6 +220,7 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 - **Runtime:** ~3s
 
 #### ✅ Landing: Responsive layout on mobile
+
 - **What it tests:** Mobile responsiveness
 - **Coverage:**
   - Sets mobile viewport (375x812 - iPhone SE size)
@@ -215,17 +235,20 @@ Comprehensive end-to-end test suite for ByeBut Remix landing pages, covering the
 ## Running the Tests
 
 ### Prerequisites
+
 ```bash
 npm install
 npm run test:e2e:install  # Install Playwright browsers
 ```
 
 ### Run All Landing Tests
+
 ```bash
 npm run test:e2e -- e2e/landing-journey.spec.ts
 ```
 
 ### Run Specific Test Group
+
 ```bash
 # Family tests only
 npm run test:e2e -- e2e/landing-journey.spec.ts -g "Family:"
@@ -238,11 +261,13 @@ npm run test:e2e -- e2e/landing-journey.spec.ts -g "Landing:"
 ```
 
 ### Run in UI Mode (Interactive)
+
 ```bash
 npm run test:e2e:ui -- e2e/landing-journey.spec.ts
 ```
 
 ### View Test Report
+
 ```bash
 npx playwright show-report
 ```
@@ -252,11 +277,13 @@ npx playwright show-report
 ## Expected Results
 
 ### ✅ When Server is Running
+
 - All 20 tests should **PASS**
 - Average runtime: ~1 minute total
 - No errors or warnings
 
 ### ⚠️ When Server is NOT Running
+
 - Connection errors expected (net::ERR_CONNECTION_REFUSED)
 - Tests still run (validates test syntax and structure)
 - Useful for CI/CD validation before deployment
@@ -265,28 +292,28 @@ npx playwright show-report
 
 ## Coverage Matrix
 
-| Segment | Feature | Test | Status |
-|---------|---------|------|--------|
-| **Family** | Hero Load | Family: Load landing | ✅ |
-| **Family** | Segment Switch | Family: Segment switcher | ✅ |
-| **Family** | Trust Elements | Family: Trust badges | ✅ |
-| **Family** | Download Flow | Family: Download CTA | ✅ |
-| **Family** | Pricing | Family: Pricing section | ✅ |
-| **Family** | Conversion | Family: Subscribe button | ✅ |
-| **Family** | Loss Aversion | Family: Final CTA | ✅ |
-| **Corporate** | Hero Load | Corporate: Switch to corporate | ✅ |
-| **Corporate** | Trust Elements | Corporate: Trust badges | ✅ |
-| **Corporate** | Conversion | Corporate: Demo CTA | ✅ |
-| **Corporate** | Pricing | Corporate: Pricing | ✅ |
-| **Corporate** | Performance | Corporate: Parallax | ✅ |
-| **School** | Hero Load | School: Load | ✅ |
-| **School** | Conversion | School: Demo button | ✅ |
-| **School** | Forms | School: Form validation | ✅ |
-| **All** | Performance | Scroll performance | ✅ |
-| **All** | Assets | Image loading | ✅ |
-| **All** | SEO | Schema validation | ✅ |
-| **All** | A11y | Keyboard navigation | ✅ |
-| **All** | Responsive | Mobile layout | ✅ |
+| Segment       | Feature        | Test                           | Status |
+| ------------- | -------------- | ------------------------------ | ------ |
+| **Family**    | Hero Load      | Family: Load landing           | ✅     |
+| **Family**    | Segment Switch | Family: Segment switcher       | ✅     |
+| **Family**    | Trust Elements | Family: Trust badges           | ✅     |
+| **Family**    | Download Flow  | Family: Download CTA           | ✅     |
+| **Family**    | Pricing        | Family: Pricing section        | ✅     |
+| **Family**    | Conversion     | Family: Subscribe button       | ✅     |
+| **Family**    | Loss Aversion  | Family: Final CTA              | ✅     |
+| **Corporate** | Hero Load      | Corporate: Switch to corporate | ✅     |
+| **Corporate** | Trust Elements | Corporate: Trust badges        | ✅     |
+| **Corporate** | Conversion     | Corporate: Demo CTA            | ✅     |
+| **Corporate** | Pricing        | Corporate: Pricing             | ✅     |
+| **Corporate** | Performance    | Corporate: Parallax            | ✅     |
+| **School**    | Hero Load      | School: Load                   | ✅     |
+| **School**    | Conversion     | School: Demo button            | ✅     |
+| **School**    | Forms          | School: Form validation        | ✅     |
+| **All**       | Performance    | Scroll performance             | ✅     |
+| **All**       | Assets         | Image loading                  | ✅     |
+| **All**       | SEO            | Schema validation              | ✅     |
+| **All**       | A11y           | Keyboard navigation            | ✅     |
+| **All**       | Responsive     | Mobile layout                  | ✅     |
 
 **Total Coverage: 20 test scenarios**
 
@@ -301,7 +328,7 @@ npx playwright show-report
 ✅ **Performance:** Page scrolls smoothly without jank  
 ✅ **Accessibility:** Keyboard navigation works throughout  
 ✅ **Mobile:** Full functionality on mobile viewports  
-✅ **SEO:** Structured data present for search engines  
+✅ **SEO:** Structured data present for search engines
 
 ---
 
@@ -323,6 +350,7 @@ The tests validate implementation of conversion-focused design patterns:
 ## Notes for CI/CD Integration
 
 This test suite is designed to:
+
 - ✅ Run in GitHub Actions / CI pipelines
 - ✅ Validate deployment readiness
 - ✅ Generate HTML reports
@@ -330,6 +358,7 @@ This test suite is designed to:
 - ✅ Work with stubbed APIs
 
 Configure in your CI/CD pipeline:
+
 ```yaml
 - name: Run E2E Tests
   run: npm run test:e2e -- e2e/landing-journey.spec.ts
@@ -347,19 +376,25 @@ Configure in your CI/CD pipeline:
 ## Troubleshooting
 
 ### Tests fail with "ERR_CONNECTION_REFUSED"
+
 **Solution:** Start the dev server first
+
 ```bash
 npm run dev
 ```
 
 ### Timeout errors
+
 **Solution:** Increase timeout in `e2e/playwright.config.ts`
+
 ```typescript
-timeout: 180_000  // 3 minutes
+timeout: 180_000; // 3 minutes
 ```
 
 ### Element not found errors
+
 **Solution:** Check if text selectors match current i18n translations
+
 ```typescript
 // Update with actual translated text
 const heroTitle = page.getByText(/actual spanish text here/i);
@@ -377,4 +412,3 @@ const heroTitle = page.getByText(/actual spanish text here/i);
 - [ ] Performance metrics capture (Core Web Vitals)
 - [ ] Load testing for peak traffic
 - [ ] Conversion funnel analytics validation
-

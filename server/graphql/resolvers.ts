@@ -19,7 +19,13 @@ import { getAsyncIterator, Topics } from '../services/subscriptionEventEmitter.j
 export const resolvers = {
   Query: {
     // Dashboard Analytics
-    productivityMetrics: async (_: any, { organizationId, period = 'week' }: { organizationId: string; period?: 'day' | 'week' | 'month' }) => {
+    productivityMetrics: async (
+      _: any,
+      {
+        organizationId,
+        period = 'week',
+      }: { organizationId: string; period?: 'day' | 'week' | 'month' }
+    ) => {
       try {
         const metrics = await calculateProductivityMetrics(organizationId, period);
         return {
@@ -40,7 +46,14 @@ export const resolvers = {
       }
     },
 
-    burnoutMetrics: async (_: any, { organizationId, userId, period = 'week' }: { organizationId: string; userId?: string; period?: 'day' | 'week' | 'month' }) => {
+    burnoutMetrics: async (
+      _: any,
+      {
+        organizationId,
+        userId,
+        period = 'week',
+      }: { organizationId: string; userId?: string; period?: 'day' | 'week' | 'month' }
+    ) => {
       try {
         const metrics = await calculateBurnoutMetrics(organizationId, userId, period);
         return {
@@ -58,7 +71,13 @@ export const resolvers = {
       }
     },
 
-    esgMetrics: async (_: any, { organizationId, period = 'month' }: { organizationId: string; period?: 'day' | 'week' | 'month' }) => {
+    esgMetrics: async (
+      _: any,
+      {
+        organizationId,
+        period = 'month',
+      }: { organizationId: string; period?: 'day' | 'week' | 'month' }
+    ) => {
       try {
         const metrics = await calculateESGMetrics(organizationId, period);
         return {
@@ -133,9 +152,7 @@ export const resolvers = {
 
     organizations: async () => {
       try {
-        const { data, error } = await supabaseAdmin
-          .from('organizations')
-          .select('*');
+        const { data, error } = await supabaseAdmin.from('organizations').select('*');
 
         if (error) {
           throw new Error('Failed to fetch organizations');
@@ -266,7 +283,10 @@ export const resolvers = {
       }
     },
 
-    invalidateUserCache: async (_: any, { organizationId, userId }: { organizationId: string; userId: string }) => {
+    invalidateUserCache: async (
+      _: any,
+      { organizationId, userId }: { organizationId: string; userId: string }
+    ) => {
       try {
         await invalidateUserCacheService(organizationId, userId);
         return true;

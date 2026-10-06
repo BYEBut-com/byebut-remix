@@ -8,20 +8,24 @@
 ## Phases Executed
 
 ### ✅ Phase 1: Setup (COMPLETE)
+
 - Flamegraph installed/verified
 - Release binary compiled successfully
 - Profiling results directory created
 - **Status**: COMPLETE
 
 ### 🔄 Phase 2: CPU Profiling (IN PROGRESS)
+
 - Criterion benchmarks: RUNNING
 - Flamegraph generation: QUEUED
 - **Status**: Running
 
 ### ⏳ Phase 3: Memory Profiling (PENDING)
+
 - Heaptrack: Not yet started
 
 ### ⏳ Phase 4: Async Profiling (PENDING)
+
 - Tokio Console: Manual setup required
 
 ---
@@ -60,6 +64,7 @@
 ## Expected Outputs
 
 ### Criterion Reports
+
 ```
 profiling_results/
 ├── criterion/
@@ -74,12 +79,14 @@ profiling_results/
 ```
 
 ### Flamegraph
+
 ```
 profiling_results/
 └── flamegraph_cpu_20261001_HHMMSS.svg  ← Interactive SVG (open in browser)
 ```
 
 ### Analysis Expected
+
 - Top 5 functions consuming CPU (by % time)
 - Call stack depth analysis
 - Memory allocation patterns
@@ -89,13 +96,13 @@ profiling_results/
 
 ## Timeline Estimates
 
-| Phase | Task | Time | Status |
-|-------|------|------|--------|
-| 1 | Setup | 2 min | ✅ COMPLETE |
-| 2 | Criterion | 5-10 min | 🔄 RUNNING |
-| 2 | Flamegraph | 3-5 min | 🔄 QUEUED |
-| 3 | Heaptrack | 5 min | ⏳ PENDING |
-| 4 | Report | 10 min | ⏳ PENDING |
+| Phase     | Task           | Time          | Status             |
+| --------- | -------------- | ------------- | ------------------ |
+| 1         | Setup          | 2 min         | ✅ COMPLETE        |
+| 2         | Criterion      | 5-10 min      | 🔄 RUNNING         |
+| 2         | Flamegraph     | 3-5 min       | 🔄 QUEUED          |
+| 3         | Heaptrack      | 5 min         | ⏳ PENDING         |
+| 4         | Report         | 10 min        | ⏳ PENDING         |
 | **Total** | **All Phases** | **20-30 min** | **🔄 IN PROGRESS** |
 
 ---
@@ -126,6 +133,7 @@ profiling_results/
 ## Live Monitoring
 
 To see the benchmark progress:
+
 ```powershell
 # Terminal 1 (already running):
 cargo bench --bench hotspot_detection --release

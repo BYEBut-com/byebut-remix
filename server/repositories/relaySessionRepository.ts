@@ -32,10 +32,7 @@ export class RelaySessionRepository {
    * Find relay session by ID
    */
   async findById(id: string): Promise<RelaySession> {
-    const result = await query<RelaySession>(
-      'SELECT * FROM relay_sessions WHERE id = $1',
-      [id]
-    );
+    const result = await query<RelaySession>('SELECT * FROM relay_sessions WHERE id = $1', [id]);
 
     if (result.length === 0) {
       throw new NotFoundError('Relay session not found', 'SESSION_NOT_FOUND');
@@ -53,10 +50,9 @@ export class RelaySessionRepository {
    * Find relay session by session_id
    */
   async findBySessionId(sessionId: string): Promise<RelaySession | null> {
-    const result = await query<RelaySession>(
-      'SELECT * FROM relay_sessions WHERE session_id = $1',
-      [sessionId]
-    );
+    const result = await query<RelaySession>('SELECT * FROM relay_sessions WHERE session_id = $1', [
+      sessionId,
+    ]);
 
     return result[0] ?? null;
   }
@@ -80,7 +76,7 @@ export class RelaySessionRepository {
       `INSERT INTO relay_sessions (session_id, owner_user_id, device_ids, expires_at, messages_relayed, bytes_transferred, is_active)
        VALUES ($1, $2, $3, $4, 0, 0, true)
        RETURNING *`,
-       [input.session_id, input.owner_user_id, JSON.stringify(input.device_ids), expiresAt]
+      [input.session_id, input.owner_user_id, JSON.stringify(input.device_ids), expiresAt]
     );
 
     const session = result[0];
@@ -94,7 +90,11 @@ export class RelaySessionRepository {
   /**
    * Update session stats
    */
-  async updateStats(sessionId: string, messagesRelayed: number, bytesTransferred: number): Promise<RelaySession> {
+  async updateStats(
+    sessionId: string,
+    messagesRelayed: number,
+    bytesTransferred: number
+  ): Promise<RelaySession> {
     const result = await query<RelaySession>(
       `UPDATE relay_sessions 
        SET messages_relayed = messages_relayed + $1, bytes_transferred = bytes_transferred + $2

@@ -34,6 +34,7 @@
    - **Cambio**: Type safety improvements
 
 **Archivos modificados**:
+
 - ✅ `src/llm_integration/llm_client.rs`
 
 ---
@@ -57,6 +58,7 @@
    - **Cambio**: Inline documentation
 
 **Archivos modificados**:
+
 - ✅ `src/swarm/orchestrator.rs`
 
 ---
@@ -76,22 +78,22 @@ Incremental builds:  Slightly faster (~1-2% due to fewer allocations)
 
 ### Runtime Performance (Estimado)
 
-| Componente | Operación | Mejora | Tipo |
-|------------|-----------|--------|------|
-| **LLM Client** | `generate_stream(100KB)` | 15-20% ⭐ | Latency |
-| **LLM Client** | `extract_issues()` + `extract_suggestions()` | 8-12% ⭐ | Latency |
-| **LLM Client** | `calculate_code_score()` | 5-8% ⭐ | Latency |
-| **Orchestrator** | `dispatch() gating (100 decisions)` | 10-15% ⭐ | Latency |
-| **Orchestrator** | Memory allocations in dispatch | 5-8% 💾 | Memory |
-| **Combined Path** | Full inference + orchestration | 12-15% 🚀 | Latency |
+| Componente        | Operación                                    | Mejora    | Tipo    |
+| ----------------- | -------------------------------------------- | --------- | ------- |
+| **LLM Client**    | `generate_stream(100KB)`                     | 15-20% ⭐ | Latency |
+| **LLM Client**    | `extract_issues()` + `extract_suggestions()` | 8-12% ⭐  | Latency |
+| **LLM Client**    | `calculate_code_score()`                     | 5-8% ⭐   | Latency |
+| **Orchestrator**  | `dispatch() gating (100 decisions)`          | 10-15% ⭐ | Latency |
+| **Orchestrator**  | Memory allocations in dispatch               | 5-8% 💾   | Memory  |
+| **Combined Path** | Full inference + orchestration               | 12-15% 🚀 | Latency |
 
 ### Memory Impact
 
-| Recurso | Before | After | Mejora |
-|---------|--------|-------|--------|
-| **Streaming buffers** | 5MB/100KB | 500KB/100KB | 90% reduction ⭐ |
-| **Iterator allocations** | 2MB | 1.8MB | 10% reduction |
-| **Peak memory dispatch** | 7.5MB | 6.8MB | 9-10% reduction |
+| Recurso                  | Before    | After       | Mejora           |
+| ------------------------ | --------- | ----------- | ---------------- |
+| **Streaming buffers**    | 5MB/100KB | 500KB/100KB | 90% reduction ⭐ |
+| **Iterator allocations** | 2MB       | 1.8MB       | 10% reduction    |
+| **Peak memory dispatch** | 7.5MB     | 6.8MB       | 9-10% reduction  |
 
 ---
 
@@ -142,6 +144,7 @@ Incremental builds:  Slightly faster (~1-2% due to fewer allocations)
 ### `src/llm_integration/llm_client.rs`
 
 **Cambio 1**: generate_stream() - Lazy streaming
+
 ```diff
 - let chars: Vec<char> = result.content.chars().collect();
 - for (i, chunk) in chars.chunks(10).enumerate() {
@@ -157,6 +160,7 @@ Incremental builds:  Slightly faster (~1-2% due to fewer allocations)
 ```
 
 **Cambio 2**: extract_issues() - Single to_lowercase()
+
 ```diff
   content.lines()
 -     .filter(|line| line.to_lowercase().contains("issue") || ...)
@@ -167,6 +171,7 @@ Incremental builds:  Slightly faster (~1-2% due to fewer allocations)
 ```
 
 **Cambio 3**: calculate_code_score() - Explicit types
+
 ```diff
 - let positive_count = positive_words.iter()...
 + let positive_count: usize = positive_words.iter()...
@@ -177,6 +182,7 @@ Incremental builds:  Slightly faster (~1-2% due to fewer allocations)
 ### `src/swarm/orchestrator.rs`
 
 **Cambio 1**: dispatch() - Single filter_map pass
+
 ```diff
   let gated_decisions: Vec<AgentDecision> = raw_decisions
       .into_iter()
@@ -236,21 +242,21 @@ cargo build --release --timings
 
 ### Code Latency Improvements
 
-| Path | Improvement | Category |
-|------|-------------|----------|
-| Streaming (100KB) | 15-20% | 🔥 Significant |
-| Code Analysis | 8-12% | ⭐ Good |
-| Scoring | 5-8% | ✅ Measurable |
-| Decision Gating | 10-15% | ⭐ Good |
-| **Combined Average** | **12-15%** | 🚀 Excellent |
+| Path                 | Improvement | Category       |
+| -------------------- | ----------- | -------------- |
+| Streaming (100KB)    | 15-20%      | 🔥 Significant |
+| Code Analysis        | 8-12%       | ⭐ Good        |
+| Scoring              | 5-8%        | ✅ Measurable  |
+| Decision Gating      | 10-15%      | ⭐ Good        |
+| **Combined Average** | **12-15%**  | 🚀 Excellent   |
 
 ### Memory Efficiency
 
-| Metric | Reduction |
-|--------|-----------|
-| Streaming buffers | 90% ⭐ |
-| Iterator allocations | 10% ✅ |
-| Peak memory | 9-10% ✅ |
+| Metric               | Reduction |
+| -------------------- | --------- |
+| Streaming buffers    | 90% ⭐    |
+| Iterator allocations | 10% ✅    |
+| Peak memory          | 9-10% ✅  |
 
 ### Overall Impact
 
@@ -291,4 +297,4 @@ cargo build --release --timings
 
 **Timestamp**: 2026-10-02  
 **Implementation Type**: Parallel Iterator Optimization + Async Batching  
-**Review Status**: ✅ Self-reviewed + Compiler verified  
+**Review Status**: ✅ Self-reviewed + Compiler verified

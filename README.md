@@ -6,15 +6,49 @@
 
 ## 🎯 ¿Cuál es mi segmento?
 
-| Segmento | Caso de Uso | Comenzar |
-|----------|-----------|----------|
-| 👨‍👩‍👧‍👦 **Familia** | Gestionar tiempo de pantalla de hijos, bienestar digital familiar | [Ver planes familiares](/pricing?segment=families) |
-| 🏢 **Empresa** | Productividad digital de equipos, wellness corporativo, cumplimiento normativo | [Hablar con ventas](/contact?type=enterprise) |
-| 🏫 **Escuela** | Gestión de dispositivos en aula, seguridad digital estudiantil (En desarrollo) | [Solicitar demo](/contact?type=school) |
+| Segmento       | Caso de Uso                                                                    | Comenzar                                           |
+| -------------- | ------------------------------------------------------------------------------ | -------------------------------------------------- |
+| 👨‍👩‍👧‍👦 **Familia** | Gestionar tiempo de pantalla de hijos, bienestar digital familiar              | [Ver planes familiares](/pricing?segment=families) |
+| 🏢 **Empresa** | Productividad digital de equipos, wellness corporativo, cumplimiento normativo | [Hablar con ventas](/contact?type=enterprise)      |
+| 🏫 **Escuela** | Gestión de dispositivos en aula, seguridad digital estudiantil (En desarrollo) | [Solicitar demo](/contact?type=school)             |
 
 ---
 
-## 🚀 Quick Start
+## � Release Automation
+
+Este proyecto usa **Semantic Release** para automatizar releases basados en Conventional Commits:
+
+- **Automatic versioning**: Bump de versión según commits (feat → minor, fix → patch)
+- **Automated changelog**: CHANGELOG.md generado automáticamente
+- **GitHub Releases**: Release notes automáticas publicadas en GitHub
+- **Versioned API docs**: Documentación API sincronizada con versiones
+
+### Convención de Commits
+
+Usa el formato `[type]: description` para commits:
+
+```bash
+feat: add new feature
+fix: resolve bug
+docs: update documentation
+perf: improve performance
+```
+
+Usa `npx cz` para commits interactivos guiados.
+
+### Workflow de Release
+
+1. Developer hace commit con conventional commit
+2. Git hooks (Lefthook) validan formato
+3. CI/CD pasa (tests, lint, build)
+4. Push a main
+5. Semantic-release crea release automáticamente
+
+Ver [CONTRIBUTING.md](CONTRIBUTING.md) para más detalles.
+
+---
+
+## �🚀 Quick Start
 
 ### Prerrequisitos
 
@@ -112,6 +146,7 @@ scripts/            → Utilities (hygiene, bootstrap, deploy)
 ### Tabla Principal: `devices_unified`
 
 Reemplaza las tablas legacy:
+
 - ❌ `devices` (deprecated)
 - ❌ `child_devices` (deprecated)
 - ❌ `smart_tv_devices` (deprecated)
@@ -140,10 +175,12 @@ devices_unified (
 ## 🔐 Autenticación
 
 ### Usuario (padre/madre)
+
 - **Supabase Auth** (JWT estándar)
 - Flujo: signup → email verification → login
 
 ### Dispositivo (agente)
+
 - **JWT firmado** con `DEVICE_JWT_SECRET`
 - Payload: `{ device_id, owner_id, child_profile_id }`
 - Validado en Express y Rust WebSocket
@@ -154,11 +191,11 @@ devices_unified (
 
 ## 🌍 Storage Modes
 
-| Modo      | Telemetría    | Supabase       | Uso                        |
-|-----------|---------------|----------------|----------------------------|
-| `local`   | SQLite del dispositivo; no envía telemetría | Solo registro/estado mínimo necesario para operar | Máxima privacidad; el dashboard no recibe telemetría detallada |
-| `cloud`   | Envía telemetría al backend configurado | Sincronización completa | Solo con consentimiento y región/proveedor verificados |
-| `hybrid`  | SQLite local + cola de sincronización | Envía lotes cuando la política lo permite | Equilibrio configurable; no implica soberanía geográfica por sí solo |
+| Modo     | Telemetría                                  | Supabase                                          | Uso                                                                  |
+| -------- | ------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------- |
+| `local`  | SQLite del dispositivo; no envía telemetría | Solo registro/estado mínimo necesario para operar | Máxima privacidad; el dashboard no recibe telemetría detallada       |
+| `cloud`  | Envía telemetría al backend configurado     | Sincronización completa                           | Solo con consentimiento y región/proveedor verificados               |
+| `hybrid` | SQLite local + cola de sincronización       | Envía lotes cuando la política lo permite         | Equilibrio configurable; no implica soberanía geográfica por sí solo |
 
 **No son tres bases de datos separadas**. Es un flag de preferencia del usuario.
 
@@ -186,6 +223,7 @@ El arranque local no modifica el `storage_mode` de un dispositivo existente ni e
 ## 🎯 Features (MVP para 31/08/2026)
 
 ### ✅ Funcionales
+
 - [x] Registro de dispositivos → `devices_unified`
 - [x] Heartbeat del agente Python
 - [x] RLS funcionando (isolation por usuario)
@@ -194,11 +232,13 @@ El arranque local no modifica el `storage_mode` de un dispositivo existente ni e
 - [x] Dashboard de padres (ver dispositivos online)
 
 ### 🚧 En desarrollo
+
 - [ ] Cálculo de CO2 real (Rust sidecar)
 - [ ] ESG score basado en hábitos
 - [ ] Integración Mercado Pago (payments)
 
 ### ❌ Fuera de scope (post-31/08)
+
 - CarbonNFT + yield farming
 - Verra API integration
 - Quantum architecture
@@ -239,6 +279,14 @@ cd rust-sidecar && cargo test
 # Hygiene (limpiar docs)
 .\scripts\hygiene.ps1 -DryRun    # Preview
 .\scripts\hygiene.ps1            # Execute
+
+# Git hooks (lefthook)
+npx lefthook install             # Instalar hooks
+npx lefthook run                 # Ejecutar hooks manualmente
+
+# Commit messages (commitlint + commitizen)
+npx cz                           # Commits interactivos guiados
+npx commitlint --edit            # Validar commit message
 ```
 
 ### Variables de entorno
@@ -290,7 +338,55 @@ supabase db push
 
 ---
 
-## 📚 Documentación
+## � Code Quality & Automation
+
+El proyecto utiliza las siguientes herramientas para mantener la calidad del código:
+
+### Git Hooks (Lefthook)
+
+- **Propósito**: Ejecutar checks automáticamente antes de cada commit
+- **Qué hace**:
+  - ESLint: Lint de código TypeScript/JavaScript
+  - Prettier: Formateo automático
+  - TypeScript: Type checking
+  - Tests: Ejecución de tests unitarios
+- **Configuración**: `lefthook.yml`
+- **Comandos**:
+  ```bash
+  npx lefthook install  # Instalar hooks
+  npx lefthook run      # Ejecutar manualmente
+  ```
+
+### Commit Linting (Commitlint)
+
+- **Propósito**: Forzar mensajes de commit estandarizados (Conventional Commits)
+- **Formato**: `type(scope): description`
+- **Tipos permitidos**: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
+- **Configuración**: `commitlint.config.js`
+- **Comandos**:
+  ```bash
+  npx cz                    # Commit interactivo guiado
+  npx commitlint --edit     # Validar mensaje manualmente
+  ```
+
+### Dependabot
+
+- **Propósito**: Actualizaciones automáticas de dependencias
+- **Qué hace**: Crea PRs automáticas para actualizar paquetes npm, Cargo y GitHub Actions
+- **Frecuencia**: Semanal (lunes para npm, martes para Rust, miércoles para GitHub Actions)
+- **Configuración**: `.github/dependabot.yml`
+- **Requiere**: Habilitar Dependabot en configuración del repo de GitHub
+
+### EditorConfig
+
+- **Propósito**: Configuración unificada de estilos entre editores
+- **Qué hace**: Indentación, encoding, line endings consistentes
+- **Configuración**: `.editorconfig`
+- **Soportado**: VS Code, IntelliJ, WebStorm, Sublime Text, etc.
+
+---
+
+## �📚 Documentación
 
 - **Para agentes AI**: lee `AGENTS.md` antes de tocar código
 - **Stack y arquitectura**: `docs/SOURCE_OF_TRUTH.md`
@@ -298,11 +394,11 @@ supabase db push
 - **Archive**: `docs/_archive/2026-08/` (reportes históricos)
 
 ### 🏢 Embudo de Ventas Enterprise
+
 - **Landing B2B**: `/enterprise`
 - **Formulario con autocompletado**: `/contact?type=enterprise&plan=enterprise-scaleup`
 - **Métricas Prometheus**: `GET /api/metrics`
 - **Checkout Intents**: `POST /api/checkout/intents`
-
 
 ---
 

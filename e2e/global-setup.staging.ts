@@ -15,10 +15,13 @@ const E2E_TEST_PASSWORD = process.env.E2E_TEST_PASSWORD || 'StagingTest123!';
 
 async function globalSetup(config: FullConfig) {
   const supabaseUrl = process.env.STAGING_SUPABASE_URL || process.env.SUPABASE_URL;
-  const serviceRoleKey = process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceRoleKey =
+    process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !serviceRoleKey) {
-    console.log('[E2E Staging Setup] STAGING_SUPABASE_URL / STAGING_SUPABASE_SERVICE_ROLE_KEY not set.');
+    console.log(
+      '[E2E Staging Setup] STAGING_SUPABASE_URL / STAGING_SUPABASE_SERVICE_ROLE_KEY not set.'
+    );
     console.log('[E2E Staging Setup] Skipping user seeding. Tests will use registration flow.');
     return;
   }
@@ -32,11 +35,11 @@ async function globalSetup(config: FullConfig) {
   try {
     // Check if user already exists
     const { data: existingUsers } = await supabase.auth.admin.listUsers();
-    const existing = existingUsers?.users?.find(u => u.email === E2E_TEST_EMAIL);
+    const existing = existingUsers?.users?.find((u) => u.email === E2E_TEST_EMAIL);
 
     if (existing) {
       console.log(`[E2E Staging Setup] Test user already exists: ${existing.id}`);
-      
+
       // Ensure user is confirmed
       if (!existing.email_confirmed_at) {
         await supabase.auth.admin.updateUserById(existing.id, {
@@ -44,7 +47,7 @@ async function globalSetup(config: FullConfig) {
         });
         console.log('[E2E Staging Setup] Confirmed email for existing test user');
       }
-      
+
       // Update user metadata for staging identification
       await supabase.auth.admin.updateUserById(existing.id, {
         user_metadata: {
@@ -52,7 +55,7 @@ async function globalSetup(config: FullConfig) {
           environment: 'staging',
         },
       });
-      
+
       return;
     }
 

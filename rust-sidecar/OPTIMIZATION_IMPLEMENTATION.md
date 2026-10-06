@@ -24,6 +24,7 @@ Based on profiling analysis, we will implement 5 optimization phases targeting t
 **Issue**: Lock is held during/after data storage
 
 **Solution Pattern**:
+
 ```rust
 // ✅ Move expensive calculations OUTSIDE lock
 let scores = calculate_scores(&data);  // No lock needed
@@ -32,6 +33,7 @@ preds.insert(id, scores);
 ```
 
 **Implementation Checklist**:
+
 - [ ] Review `store_prediction()` for work inside lock
 - [ ] Move calculations outside lock scope
 - [ ] Test: `cargo test --lib prediction_engine`
@@ -51,6 +53,7 @@ preds.insert(id, scores);
 **Issue**: Vec grows without capacity, causing reallocations
 
 **Solution Pattern**:
+
 ```rust
 // ❌ Before
 let mut events = Vec::new();  // Capacity = 0
@@ -66,6 +69,7 @@ for i in 0..1000 {
 ```
 
 **Implementation Checklist**:
+
 - [ ] Find all `Vec::new()` followed by loops
 - [ ] Replace with `Vec::with_capacity(expected_size)`
 - [ ] Test: `cargo test --lib co2_tracker`
@@ -87,6 +91,7 @@ for i in 0..1000 {
 **Solution Options**:
 
 **Option A**: Collect references instead of strings
+
 ```rust
 // ❌ Before
 let filtered: Vec<String> = opportunities
@@ -104,6 +109,7 @@ let filtered: Vec<(&str, &str)> = opportunities
 ```
 
 **Option B**: Pre-allocate Vec with capacity
+
 ```rust
 // ✅ Also viable
 let mut filtered = Vec::with_capacity(250);
@@ -113,6 +119,7 @@ for opp in opportunities.iter().filter(...) {
 ```
 
 **Implementation Checklist**:
+
 - [ ] Identify format!() calls in hot loops
 - [ ] Decide: Use references or pre-allocate?
 - [ ] Implement change
@@ -133,6 +140,7 @@ for opp in opportunities.iter().filter(...) {
 **Issue**: Converting entire string to Vec<char> just to chunk
 
 **Solution Pattern**:
+
 ```rust
 // ❌ Before
 let chars: Vec<char> = text.chars().collect();
@@ -153,6 +161,7 @@ text.chars()
 ```
 
 **Implementation Checklist**:
+
 - [ ] Find Iterator::collect() in hot paths
 - [ ] Replace with lazy evaluation where possible
 - [ ] Use byte slices instead of char vecs
@@ -172,6 +181,7 @@ text.chars()
 **Issue**: Spawning 1000+ individual tasks
 
 **Solution Pattern**:
+
 ```rust
 // ❌ Before (1000 spawns)
 for agent in agents {
@@ -191,6 +201,7 @@ for batch in agents.chunks(batch_size) {
 ```
 
 **Implementation Checklist**:
+
 - [ ] Find tokio::spawn() loops
 - [ ] Group into batches (50-200 items per batch)
 - [ ] Test: `cargo test --lib autonomous`

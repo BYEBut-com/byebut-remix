@@ -4,11 +4,11 @@ End-to-end tests for the critical family loop using [Playwright](https://playwri
 
 ## Test Files
 
-| File | What it tests |
-|------|--------------|
-| `auth-flow.spec.ts` | Registration, login, session persistence, logout |
-| `family-loop.spec.ts` | **Critical flow**: Login → Dashboard → Pause → Swarm → Feedback |
-| `no-mocks.spec.ts` | Integrity guards: no hardcoded names, no fake enterprise data, honest sidecar status |
+| File                  | What it tests                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| `auth-flow.spec.ts`   | Registration, login, session persistence, logout                                     |
+| `family-loop.spec.ts` | **Critical flow**: Login → Dashboard → Pause → Swarm → Feedback                      |
+| `no-mocks.spec.ts`    | Integrity guards: no hardcoded names, no fake enterprise data, honest sidecar status |
 
 ## Prerequisites
 
@@ -45,23 +45,23 @@ The tests run automatically via GitHub Actions (`.github/workflows/e2e.yml`):
 
 ### Required Secrets for CI
 
-| Secret | Description |
-|--------|-------------|
-| `SUPABASE_URL` | Supabase project URL |
+| Secret                      | Description              |
+| --------------------------- | ------------------------ |
+| `SUPABASE_URL`              | Supabase project URL     |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role key (admin) |
-| `SUPABASE_ANON_KEY` | Anon/publishable key |
-| `JWT_SECRET` | JWT signing secret |
+| `SUPABASE_ANON_KEY`         | Anon/publishable key     |
+| `JWT_SECRET`                | JWT signing secret       |
 
 ## Environment Variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `E2E_FRONTEND_URL` | `http://localhost:3000` | Frontend base URL |
-| `E2E_BACKEND_URL` | `http://localhost:3001` | Backend API URL |
-| `E2E_TEST_EMAIL` | `e2e-test-user@byebut-test.com` | Pre-seeded test user email |
-| `E2E_TEST_PASSWORD` | `TestPassword123!` | Test user password |
-| `SUPABASE_URL` | - | Supabase URL for user seeding |
-| `SUPABASE_SERVICE_ROLE_KEY` | - | Service role key for user seeding |
+| Variable                    | Default                         | Description                       |
+| --------------------------- | ------------------------------- | --------------------------------- |
+| `E2E_FRONTEND_URL`          | `http://localhost:3000`         | Frontend base URL                 |
+| `E2E_BACKEND_URL`           | `http://localhost:3001`         | Backend API URL                   |
+| `E2E_TEST_EMAIL`            | `e2e-test-user@byebut-test.com` | Pre-seeded test user email        |
+| `E2E_TEST_PASSWORD`         | `TestPassword123!`              | Test user password                |
+| `SUPABASE_URL`              | -                               | Supabase URL for user seeding     |
+| `SUPABASE_SERVICE_ROLE_KEY` | -                               | Service role key for user seeding |
 
 ## Test Architecture
 
@@ -92,4 +92,3 @@ e2e/
 - Handle both success and error states gracefully
 - Take screenshots on failure for debugging
 - Don't assume the Rust sidecar is available — handle `degraded` state
-

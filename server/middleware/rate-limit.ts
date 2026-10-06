@@ -85,9 +85,7 @@ export function keyGeneratorApiKey(): RateLimitKeyGenerator {
 /**
  * Custom key generator combining multiple sources
  */
-export function keyGeneratorCustom(
-  fn: (req: Request) => string | null
-): RateLimitKeyGenerator {
+export function keyGeneratorCustom(fn: (req: Request) => string | null): RateLimitKeyGenerator {
   return fn;
 }
 
@@ -97,19 +95,19 @@ export function keyGeneratorCustom(
 
 /**
  * Create rate limit middleware
- * 
+ *
  * @param config - Rate limit configuration
  * @param keyGenerator - Function to generate rate limit key
- * 
+ *
  * @returns Express middleware
- * 
+ *
  * @example
  * // Limit by IP: 100 requests per minute
  * app.use(rateLimit(
  *   { windowSeconds: 60, maxRequests: 100 },
  *   keyGeneratorIP()
  * ));
- * 
+ *
  * @example
  * // Limit by user: 1000 requests per hour
  * app.use(rateLimit(
@@ -117,10 +115,7 @@ export function keyGeneratorCustom(
  *   keyGeneratorUser()
  * ));
  */
-export function rateLimit(
-  config: RateLimitConfig,
-  keyGenerator: RateLimitKeyGenerator
-) {
+export function rateLimit(config: RateLimitConfig, keyGenerator: RateLimitKeyGenerator) {
   return async (req: Request, res: Response, next: NextFunction) => {
     const key = keyGenerator(req);
 
@@ -136,16 +131,11 @@ export function rateLimit(
       // Add rate limit headers
       res.setHeader('X-RateLimit-Limit', config.maxRequests);
       res.setHeader('X-RateLimit-Remaining', Math.max(0, config.maxRequests - currentCount));
-      res.setHeader(
-        'X-RateLimit-Reset',
-        Math.floor(Date.now() / 1000) + config.windowSeconds
-      );
+      res.setHeader('X-RateLimit-Reset', Math.floor(Date.now() / 1000) + config.windowSeconds);
 
       // Check if limit exceeded
       if (currentCount > config.maxRequests) {
-        logger.warn(
-          `Rate limit exceeded for key: ${key} (${currentCount}/${config.maxRequests})`
-        );
+        logger.warn(`Rate limit exceeded for key: ${key} (${currentCount}/${config.maxRequests})`);
 
         res.setHeader('Retry-After', config.windowSeconds);
 
@@ -186,7 +176,7 @@ export function standardLimiter() {
 
 /**
  * Strict limiter: 10 requests per minute by IP
- * 
+ *
  * For sensitive endpoints (login, password reset, etc.)
  */
 export function strictLimiter() {
@@ -202,7 +192,7 @@ export function strictLimiter() {
 
 /**
  * Auth limiter: 5 attempts per 5 minutes
- * 
+ *
  * For login and registration endpoints
  */
 export function authLimiter() {
@@ -250,14 +240,14 @@ export function perEndpointLimiter() {
 
 /**
  * Create a custom rate limiter
- * 
+ *
  * @param maxRequests - Max requests allowed
  * @param windowMinutes - Time window in minutes
  * @param keyGenerator - Key generation function
  * @param message - Optional error message
- * 
+ *
  * @returns Express middleware
- * 
+ *
  * @example
  * const limiter = createLimiter(
  *   50,              // 50 requests
@@ -277,7 +267,8 @@ export function createLimiter(
     {
       windowSeconds: windowMinutes * 60,
       maxRequests,
-      message: message || `Rate limit exceeded (${maxRequests} requests per ${windowMinutes} minutes)`,
+      message:
+        message || `Rate limit exceeded (${maxRequests} requests per ${windowMinutes} minutes)`,
     },
     keyGenerator
   );

@@ -7,20 +7,24 @@ This guide provides a complete breakdown of how to make the Agent CLI functional
 ## Prerequisites
 
 ### Common Requirements
+
 - Rust toolchain (for building from source)
 - Internet connection (for downloading binaries)
 - Terminal access
 
 ### Windows Specific
+
 - PowerShell 5.1 or higher
 - Administrator access (for PATH modification)
 
 ### Linux Specific
+
 - curl or wget
 - bash or zsh
 - sudo access (optional, for system-wide installation)
 
 ### macOS Specific
+
 - curl or wget
 - bash or zsh (default on macOS)
 
@@ -44,6 +48,7 @@ powershell -ExecutionPolicy Bypass -File install-windows.ps1
 ```
 
 **What happens:**
+
 1. Creates directory: `%USERPROFILE%\.agent-cli`
 2. Downloads binary: `agent-cli.exe`
 3. Adds to PATH: User environment variable
@@ -66,6 +71,7 @@ bash install-linux.sh
 ```
 
 **What happens:**
+
 1. Creates directory: `~/.agent-cli`
 2. Downloads binary: `agent-cli`
 3. Makes binary executable: `chmod +x`
@@ -89,6 +95,7 @@ bash install-mac.sh
 ```
 
 **What happens:**
+
 1. Creates directory: `~/.agent-cli`
 2. Downloads binary: `agent-cli`
 3. Makes binary executable: `chmod +x`
@@ -131,6 +138,7 @@ bash scripts/build.sh
 #### Step 4: Install Binary
 
 **Windows:**
+
 ```powershell
 # Create directory
 New-Item -ItemType Directory -Force -Path $env:USERPROFILE\.agent-cli
@@ -143,6 +151,7 @@ Copy-Item target\release\agent-cli.exe $env:USERPROFILE\.agent-cli\
 ```
 
 **Linux:**
+
 ```bash
 # Create directory
 mkdir -p ~/.agent-cli
@@ -159,6 +168,7 @@ source ~/.bashrc
 ```
 
 **macOS:**
+
 ```bash
 # Create directory
 mkdir -p ~/.agent-cli
@@ -189,6 +199,7 @@ Download the appropriate binary from the `downloads/` directory:
 #### Step 2: Install Binary
 
 **Windows:**
+
 ```powershell
 # Create directory
 New-Item -ItemType Directory -Force -Path $env:USERPROFILE\.agent-cli
@@ -201,6 +212,7 @@ Move-Item agent-cli-windows-x86_64.exe $env:USERPROFILE\.agent-cli\agent-cli.exe
 ```
 
 **Linux:**
+
 ```bash
 # Create directory
 mkdir -p ~/.agent-cli
@@ -217,6 +229,7 @@ source ~/.bashrc
 ```
 
 **macOS:**
+
 ```bash
 # Create directory
 mkdir -p ~/.agent-cli
@@ -440,20 +453,20 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         target: [x86_64, aarch64]
-    
+
     runs-on: ${{ matrix.os }}
-    
+
     steps:
       - uses: actions/checkout@v3
-      
+
       - uses: actions-rs/toolchain@v1
         with:
           toolchain: stable
           target: ${{ matrix.target }}
-      
+
       - name: Build
         run: cargo build --release --bin agent-cli --target ${{ matrix.target }}
-      
+
       - name: Upload
         uses: actions/upload-artifact@v3
         with:

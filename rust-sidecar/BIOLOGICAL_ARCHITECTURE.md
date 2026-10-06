@@ -218,7 +218,7 @@ pub struct AdaptivePermeability {
 // src/modules/biological/immune_system/mod.rs
 pub async fn start_immune_system() -> Result<ImmuneSystem, Error> {
     let immune = ImmuneSystem::new();
-    
+
     // Escaneo continuo de vulnerabilidades
     tokio::spawn(async move {
         loop {
@@ -227,7 +227,7 @@ pub async fn start_immune_system() -> Result<ImmuneSystem, Error> {
             tokio::time::sleep(Duration::from_secs(3600)).await; // Cada hora
         }
     });
-    
+
     Ok(immune)
 }
 ```
@@ -260,13 +260,13 @@ pub async fn start_immune_system() -> Result<ImmuneSystem, Error> {
 
 ## 📊 Comparación: Antes vs Después
 
-| Característica | Actual | Con Arquitectura Biológica |
-|---------------|---------|---------------------------|
-| Adaptación | Manual | Automática (evolutiva) |
-| Reparación | Requiere humanos | Auto-reparación |
-| Escalabilidad | Fija | Homeostática |
-| Aprendizaje | Estático | Dinámico |
-| Resiliencia | Moderada | Alta (biológica) |
+| Característica | Actual           | Con Arquitectura Biológica |
+| -------------- | ---------------- | -------------------------- |
+| Adaptación     | Manual           | Automática (evolutiva)     |
+| Reparación     | Requiere humanos | Auto-reparación            |
+| Escalabilidad  | Fija             | Homeostática               |
+| Aprendizaje    | Estático         | Dinámico                   |
+| Resiliencia    | Moderada         | Alta (biológica)           |
 
 ---
 

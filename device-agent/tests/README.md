@@ -13,41 +13,49 @@ pip install -r requirements-dev.txt
 ## Running Tests
 
 ### Run all tests
+
 ```bash
 pytest
 ```
 
 ### Run with coverage report
+
 ```bash
 pytest --cov=. --cov-report=html
 ```
 
 ### Run specific test file
+
 ```bash
 pytest tests/test_registration.py
 ```
 
 ### Run specific test
+
 ```bash
 pytest tests/test_registration.py::test_register_device_success
 ```
 
 ### Run only unit tests (fast, no backend required)
+
 ```bash
 pytest -m unit
 ```
 
 ### Run only integration tests (requires backend)
+
 ```bash
 pytest -m integration
 ```
 
 ### Run with verbose output
+
 ```bash
 pytest -v
 ```
 
 ### Run in parallel (faster)
+
 ```bash
 pytest -n auto
 ```
@@ -71,6 +79,7 @@ Tests can be marked with decorators:
 - `@pytest.mark.network` - Test requires network access
 
 Example:
+
 ```python
 @pytest.mark.unit
 def test_something():
@@ -82,25 +91,30 @@ def test_something():
 Available fixtures (defined in `conftest.py`):
 
 ### Test Data
+
 - `sample_device_id` - Consistent device ID
 - `sample_parent_user_id` - Consistent parent UUID
 - `sample_device_token` - Sample JWT token
 - `mock_ed25519_keys` - Pre-generated keypair
 
 ### File System
+
 - `mock_state_file` - Temporary empty state file
 - `mock_state_file_with_data` - State file with test data
 
 ### HTTP Mocking
+
 - `mock_backend` - Responses mock for HTTP
 - `mock_backend_register_success` - Pre-configured registration mock
 - `mock_backend_heartbeat_success` - Pre-configured heartbeat mock
 
 ### System Mocking
+
 - `mock_windows_api` - Mock subprocess/Windows APIs
 - `mock_psutil` - Mock system resource monitoring
 
 ### Environment
+
 - `clean_environment` - Remove all BYEBUT_* env vars
 - `mock_env_vars` - Set common test env vars
 
@@ -137,6 +151,7 @@ Tests should run on every commit via GitHub Actions:
 5. Run and verify: `pytest tests/test_<module>.py`
 
 Example:
+
 ```python
 import pytest
 
@@ -149,19 +164,23 @@ def test_device_registration(mock_backend_register_success, sample_device_id):
 ## Troubleshooting
 
 ### "ModuleNotFoundError: No module named 'pytest'"
+
 ```bash
 pip install -r requirements-dev.txt
 ```
 
 ### "Permission denied" on Windows enforcement tests
+
 - These tests mock Windows APIs and don't require admin privileges
 - If you see this error, check that `mock_windows_api` fixture is being used
 
 ### Tests hang or timeout
+
 - Check `pytest.ini` timeout setting (default: 10 seconds)
 - Use `@pytest.mark.slow` for tests that legitimately take longer
 
 ### Coverage not including files
+
 - Check `.coveragerc` omit patterns
 - Ensure files are in the source directory (not excluded)
 

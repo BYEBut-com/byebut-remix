@@ -37,7 +37,7 @@ fn store_prediction(&self, prediction: OptimizationPrediction) -> Result<(), Str
 
 ### Issues
 
-1. **Multiple Lock Acquisitions**: 
+1. **Multiple Lock Acquisitions**:
    - For 1000 opportunities → 1000 `write()` calls
    - Each lock acquisition = context switch overhead
    - Total contention: ~50-100ms for typical batch
@@ -52,6 +52,7 @@ fn store_prediction(&self, prediction: OptimizationPrediction) -> Result<(), Str
    - No parallelism gains from multi-core
 
 ### Root Cause
+
 Lock is held during **I/O-bound calculation** phase, not just **storage** phase.
 
 ---
@@ -104,6 +105,7 @@ fn store_predictions_batch(&self, predictions: Vec<OptimizationPrediction>) -> R
 **Changes**:
 
 1. **Add new batch method** (after `store_prediction`):
+
 ```rust
 fn store_predictions_batch(&self, predictions: Vec<OptimizationPrediction>) -> Result<(), String> {
     let mut preds = self.predictions.write()
@@ -116,6 +118,7 @@ fn store_predictions_batch(&self, predictions: Vec<OptimizationPrediction>) -> R
 ```
 
 2. **Refactor `generate_predictions_from_opportunities`** (lines 115-126):
+
 ```rust
 pub fn generate_predictions_from_opportunities(
     &self,
@@ -150,23 +153,28 @@ pub fn generate_predictions_from_opportunities(
 ## Implementation Steps
 
 ### Step 1: Create Batch Method
+
 - Add `store_predictions_batch()` method
 - Validate it compiles
 
 ### Step 2: Refactor `generate_predictions_from_opportunities`
+
 - Move lock outside loop
 - Test compilation
 
 ### Step 3: Refactor `generate_predictions_from_market`
+
 - Apply same pattern
 - Test compilation
 
 ### Step 4: Run Tests
+
 ```bash
 cargo test --lib prediction_engine
 ```
 
 ### Step 5: Validate Performance
+
 - Re-profile with flamegraph
 - Compare CPU usage before/after
 
@@ -175,6 +183,7 @@ cargo test --lib prediction_engine
 ## Validation Checklist
 
 ### Before Implementation
+
 ```
 [ ] Understand current lock pattern
 [ ] Identify all write() calls in prediction_engine.rs
@@ -182,6 +191,7 @@ cargo test --lib prediction_engine
 ```
 
 ### After Implementation
+
 ```
 [ ] Code compiles: cargo check --release
 [ ] Tests pass: cargo test --lib prediction_engine
@@ -196,6 +206,7 @@ cargo test --lib prediction_engine
 ## Expected Results
 
 ### Before Phase 1
+
 ```
 PredictionEngine batch operation (1000 opportunities):
 - Total lock acquisitions: 1000
@@ -204,6 +215,7 @@ PredictionEngine batch operation (1000 opportunities):
 ```
 
 ### After Phase 1
+
 ```
 PredictionEngine batch operation (1000 opportunities):
 - Total lock acquisitions: 1
@@ -212,6 +224,7 @@ PredictionEngine batch operation (1000 opportunities):
 ```
 
 ### Overall Impact
+
 - **Phase 2 (Vector pre-allocation)**: 5-10% improvement
 - **Phase 1 (Lock contention)**: 10-15% improvement
 - **Combined**: 15-25% total improvement (potentially!)
@@ -221,16 +234,19 @@ PredictionEngine batch operation (1000 opportunities):
 ## Caveats & Considerations
 
 ### Thread Safety
+
 - ✅ Still safe: `predictions.clone()` is cheap (Arc clone)
 - ✅ Each prediction is `Serialize + Deserialize`
 - ✅ HashMap::insert is atomic per entry
 
 ### Backward Compatibility
+
 - ✅ Return value unchanged
 - ✅ Function signature unchanged
 - ✅ External callers see no difference
 
 ### Error Handling
+
 - ✅ Lock error handling preserved
 - ✅ Early return on calculation error (before batch)
 
@@ -238,14 +254,14 @@ PredictionEngine batch operation (1000 opportunities):
 
 ## Timeline
 
-| Task | Time | Status |
-|------|------|--------|
-| Create batch method | 5 min | ⏳ Ready |
-| Refactor `generate_*` methods | 10 min | ⏳ Ready |
-| Run tests | 5 min | ⏳ Ready |
-| Validate compilation | 2 min | ⏳ Ready |
-| Profile & compare | 15 min | ⏳ Ready |
-| **Total** | **~40 min** | ⏳ Ready |
+| Task                          | Time        | Status   |
+| ----------------------------- | ----------- | -------- |
+| Create batch method           | 5 min       | ⏳ Ready |
+| Refactor `generate_*` methods | 10 min      | ⏳ Ready |
+| Run tests                     | 5 min       | ⏳ Ready |
+| Validate compilation          | 2 min       | ⏳ Ready |
+| Profile & compare             | 15 min      | ⏳ Ready |
+| **Total**                     | **~40 min** | ⏳ Ready |
 
 ---
 
@@ -255,13 +271,14 @@ PredictionEngine batch operation (1000 opportunities):
 ✅ All tests pass  
 ✅ Lock acquisitions reduced from N to 1  
 ✅ No functional regressions  
-✅ CPU flamegraph shows improvement  
+✅ CPU flamegraph shows improvement
 
 ---
 
 ## Next Phase
 
 After Phase 1 completes:
+
 - **Phase 3**: String Allocation Optimization (MarketResearchEngine)
 - **Phase 4**: Iterator Optimization (LLMClient)
 - **Phase 5**: Async Batching (SubagentOrchestrator)
@@ -271,4 +288,3 @@ After Phase 1 completes:
 **Prepared By**: Kiro Agent  
 **Date**: 2026-10-02  
 **Estimated Total Optimization**: 8-15% CPU reduction across all phases
-

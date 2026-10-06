@@ -1,4 +1,5 @@
 # INVENTARIO DE SUBPROCESADORES Y DPAs
+
 ## ByeBut Remix – Bienestar Digital Familiar
 
 **Versión:** 1.0  
@@ -10,12 +11,12 @@
 
 ## 1. Subprocesadores Actuales
 
-| Subprocesador | Servicio | Datos tratados | Ubicación | DPA Firmado | SCCs |
-|--------------|----------|---------------|-----------|:-----------:|:----:|
-| **Supabase** | Base de datos PostgreSQL + Auth + Storage | Cuentas, dispositivos, consentimientos, logs, suscripciones | EE.UU. (multi-región) | ⚠️ Pendiente | ⚠️ Pendiente |
-| **Mercado Pago** | Procesamiento de pagos | Email, plan, monto (tokenizado) | Argentina / Brasil | ⚠️ Pendiente | ✅ Incluido en TOS |
-| **Vercel** (o similar) | Hosting frontend | No almacena datos, solo sirve app | Global (CDN) | ⚠️ Pendiente | ⚠️ Pendiente |
-| **Sentry** (opcional) | Monitoreo de errores | Logs de error anónimos (sin PII) | EE.UU. | ⚠️ Pendiente | ⚠️ Pendiente |
+| Subprocesador          | Servicio                                  | Datos tratados                                              | Ubicación             | DPA Firmado  |        SCCs        |
+| ---------------------- | ----------------------------------------- | ----------------------------------------------------------- | --------------------- | :----------: | :----------------: |
+| **Supabase**           | Base de datos PostgreSQL + Auth + Storage | Cuentas, dispositivos, consentimientos, logs, suscripciones | EE.UU. (multi-región) | ⚠️ Pendiente |    ⚠️ Pendiente    |
+| **Mercado Pago**       | Procesamiento de pagos                    | Email, plan, monto (tokenizado)                             | Argentina / Brasil    | ⚠️ Pendiente | ✅ Incluido en TOS |
+| **Vercel** (o similar) | Hosting frontend                          | No almacena datos, solo sirve app                           | Global (CDN)          | ⚠️ Pendiente |    ⚠️ Pendiente    |
+| **Sentry** (opcional)  | Monitoreo de errores                      | Logs de error anónimos (sin PII)                            | EE.UU.                | ⚠️ Pendiente |    ⚠️ Pendiente    |
 
 > **Nota:** Todos los DPAs están pendientes de firma. Los TOS de los proveedores ofrecen protecciones estándar, pero se requieren acuerdos formales bajo Art. 28 GDPR.
 
@@ -42,12 +43,12 @@
 
 ### 2.2 Prioridad de formalización
 
-| Prioridad | Subprocesador | Acción | Esfuerzo |
-|:---------:|--------------|--------|:--------:|
-| **P1** | Supabase | DPA + SCCs (datos más sensibles) | Bajo (plantilla estándar) |
-| **P1** | Mercado Pago | DPA (datos de pago) | Bajo (incluido en contrato) |
-| **P2** | Vercel | DPA (hosting, sin datos sensibles) | Bajo |
-| **P2** | Sentry | DPA (solo logs anónimos) | Bajo |
+| Prioridad | Subprocesador | Acción                             |          Esfuerzo           |
+| :-------: | ------------- | ---------------------------------- | :-------------------------: |
+|  **P1**   | Supabase      | DPA + SCCs (datos más sensibles)   |  Bajo (plantilla estándar)  |
+|  **P1**   | Mercado Pago  | DPA (datos de pago)                | Bajo (incluido en contrato) |
+|  **P2**   | Vercel        | DPA (hosting, sin datos sensibles) |            Bajo             |
+|  **P2**   | Sentry        | DPA (solo logs anónimos)           |            Bajo             |
 
 ---
 
@@ -80,29 +81,28 @@ privacidad@byebut.app
 
 ## 4. Matriz de Subprocesadores (para registro)
 
-| Proveedor | Naturaleza | Datos | Riesgo | DPA | SCCs | Última revisión |
-|-----------|-----------|-------|:-----:|:---:|:----:|:---------------:|
-| Supabase | BBDD/Auth | Cuenta, dispositivos, consentimientos, logs | Medio | ⚠️ | ⚠️ | — |
-| Mercado Pago | Pagos | Email, monto, plan | Bajo | ⚠️ | ⚠️ | — |
-| Vercel | Hosting | Ninguno (app estática) | Muy bajo | ⚠️ | N/A | — |
-| Sentry | Monitoreo | Logs anónimos | Muy bajo | ⚠️ | N/A | — |
+| Proveedor    | Naturaleza | Datos                                       |  Riesgo  | DPA | SCCs | Última revisión |
+| ------------ | ---------- | ------------------------------------------- | :------: | :-: | :--: | :-------------: |
+| Supabase     | BBDD/Auth  | Cuenta, dispositivos, consentimientos, logs |  Medio   | ⚠️  |  ⚠️  |        —        |
+| Mercado Pago | Pagos      | Email, monto, plan                          |   Bajo   | ⚠️  |  ⚠️  |        —        |
+| Vercel       | Hosting    | Ninguno (app estática)                      | Muy bajo | ⚠️  | N/A  |        —        |
+| Sentry       | Monitoreo  | Logs anónimos                               | Muy bajo | ⚠️  | N/A  |        —        |
 
 ---
 
 ## 5. Responsabilidades
 
-| Rol | Responsabilidad |
-|-----|----------------|
-| **ByeBut (Responsable)** | Elegir subprocesadores adecuados, firmar DPAs, notificar cambios a interesados |
-| **Supabase (Subprocesador)** | Implementar medidas de seguridad, notificar brechas, asistir en derechos ARCO |
-| **Mercado Pago (Subprocesador)** | Procesar pagos de forma segura, no usar datos para otros fines |
-| **DPO** | Mantener inventario actualizado, revisar DPAs anualmente |
+| Rol                              | Responsabilidad                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| **ByeBut (Responsable)**         | Elegir subprocesadores adecuados, firmar DPAs, notificar cambios a interesados |
+| **Supabase (Subprocesador)**     | Implementar medidas de seguridad, notificar brechas, asistir en derechos ARCO  |
+| **Mercado Pago (Subprocesador)** | Procesar pagos de forma segura, no usar datos para otros fines                 |
+| **DPO**                          | Mantener inventario actualizado, revisar DPAs anualmente                       |
 
 ---
 
 ## 6. Historial
 
-| Versión | Fecha | Cambio |
-|---------|-------|--------|
-| 1.0 | 2026-07-25 | Creación inicial |
-
+| Versión | Fecha      | Cambio           |
+| ------- | ---------- | ---------------- |
+| 1.0     | 2026-07-25 | Creación inicial |

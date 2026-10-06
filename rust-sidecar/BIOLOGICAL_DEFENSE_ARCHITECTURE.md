@@ -5,39 +5,47 @@
 Este sistema implementa un **Sistema Inmunológico Digital** inspirado en cómo funciona el cuerpo humano:
 
 ### 🧠 Sistema Nervioso Central (Meta-Orchestrator)
+
 - **Rol**: Cerebro que comanda y coordina todo el sistema
 - **Función**: Valida decisiones, protege contra comportamiento erróneo
 - **Responsabilidad**: Toma decisiones finales sobre ejecución de tareas
 
 ### 🛡️ Sistema Inmunológico (Guardian Agents)
+
 Células especializadas que protegen el sistema:
 
 #### T-Cell (Linfocito T)
+
 - **Especialización**: Detección de anomalías
 - **Función**: Identifica patrones de comportamiento anormal
 - **Activación**: Cuando detecta comportamiento sospechoso
 
 #### B-Cell (Linfocito B)
+
 - **Especialización**: Verificación de identidad
 - **Función**: Valida que los agentes sean quienes dicen ser
 - **Activación**: Antes de permitir ejecución de tareas
 
 #### NK-Cell (Célula Natural Killer)
+
 - **Especialización**: Eliminación de amenazas
 - **Función**: Detecta y bloquea patrones maliciosos conocidos
 - **Activación**: Cuando detecta amenazas críticas
 
 #### Dendritic (Célula Dendrítica)
+
 - **Especialización**: Presentación de amenazas
 - **Función**: Comunica amenazas al resto del sistema
 - **Activación**: Cuando necesita alertar a otros componentes
 
 ### 🔄 Comunicación Celular (Cross-Validation)
+
 - **Rol**: Validación cruzada entre agentes
 - **Función**: Agentes se verifican entre sí
 - **Analogía**: Células que se comunican para coordinar respuestas
 
 ### 💉 Sistema de Curación (Healing Process)
+
 - **Rol**: Recuperación automática
 - **Función**: Corrige resultados inválidos automáticamente
 - **Analogía**: Procesos de sanación del cuerpo
@@ -45,6 +53,7 @@ Células especializadas que protegen el sistema:
 ## 🏗️ Arquitectura del Sistema
 
 ### Capa 1: Knowledge Layer (Base de Conocimiento)
+
 ```
 UnifiedKnowledgeBase
 ├── CodeKnowledgeBase      (Escaneo de código)
@@ -54,6 +63,7 @@ UnifiedKnowledgeBase
 ```
 
 ### Capa 2: Integration Layer (Integración)
+
 ```
 KnowledgeBridge           (Puente conocimiento-agentes)
 UnifiedOrchestrator       (Coordinación de sistemas)
@@ -61,6 +71,7 @@ CommunicationBus         (Comunicación cross-system)
 ```
 
 ### Capa 3: Defense Layer (Defensa) ← NUEVO
+
 ```
 MetaOrchestrator         (Cerebro/Sistema Nervioso)
 ├── Guardian Agents       (Sistema Inmunológico)
@@ -74,6 +85,7 @@ MetaOrchestrator         (Cerebro/Sistema Nervioso)
 ```
 
 ### Capa 4: Agent Layer (Agentes)
+
 ```
 SwarmOrchestrator        (Enjambre de agentes)
 MultiAgentSystem         (Sistema multiagente)
@@ -82,6 +94,7 @@ MultiAgentSystem         (Sistema multiagente)
 ## 🛡️ Proceso de Defensa
 
 ### Fase 1: Pre-Ejecución (Check Inmunológico)
+
 ```
 1. Validación de salud del solicitante
 2. Detección de patrones sospechosos
@@ -91,6 +104,7 @@ MultiAgentSystem         (Sistema multiagente)
 ```
 
 ### Fase 2: Ejecución Monitoreada
+
 ```
 1. Ejecución normal de la tarea
 2. Monitoreo por Guardian Agents
@@ -99,6 +113,7 @@ MultiAgentSystem         (Sistema multiagente)
 ```
 
 ### Fase 3: Post-Ejecución (Proceso de Curación)
+
 ```
 1. Validación de calidad del resultado
 2. Detección de contenido sospechoso
@@ -107,6 +122,7 @@ MultiAgentSystem         (Sistema multiagente)
 ```
 
 ### Fase 4: Actualización de Salud (Seguimiento Celular)
+
 ```
 1. Actualización de health score del agente
 2. Actualización de success rate
@@ -117,31 +133,37 @@ MultiAgentSystem         (Sistema multiagente)
 ## 🚨 Tipos de Amenazas
 
 ### Hallucination (Alucinación)
+
 - **Descripción**: Agente genera información incorrecta
 - **Nivel**: Medium
 - **Mitigación**: Cross-validation, verificación KB, revisión humana
 
 ### MaliciousBehavior (Comportamiento Malicioso)
+
 - **Descripción**: Comportamiento intencionalmente dañino
 - **Nivel**: Critical
 - **Mitigación**: Cuarentena inmediata, bloqueo, escaneo seguridad
 
 ### IdentityImpersonation (Suplantación de Identidad)
+
 - **Descripción**: Agente finge ser otro
 - **Nivel**: High
 - **Mitigación**: Verificación tokens, re-autenticación
 
 ### SystemFailure (Falla del Sistema)
+
 - **Descripción**: Agente con salud muy baja
 - **Nivel**: High
 - **Mitigación**: Ruteo a backups, protocolo recuperación
 
 ### AnomalyDetected (Anomalía Detectada)
+
 - **Descripción**: Comportamiento fuera de lo normal
 - **Nivel**: Medium
 - **Mitigación**: Validación adicional, monitoreo
 
 ### CoordinatedAttack (Ataque Coordinado)
+
 - **Descripción**: Múltiples agentes actuando mal
 - **Nivel**: Critical
 - **Mitigación**: Lockdown emergencia, aislamiento sistemas
@@ -168,27 +190,32 @@ Recovering      → Recuperando de amenaza
 ## 💪 Capacidades del Sistema
 
 ### 1. **Validación en Tiempo Real**
+
 - Detección de patrones sospechosos
 - Verificación de identidad
 - Validación cruzada entre agentes
 
 ### 2. **Protección Multi-Capa**
+
 - Pre-ejecución (antes de ejecutar)
 - Durante ejecución (monitoreo activo)
 - Post-ejecución (validación de resultados)
 
 ### 3. **Auto-Curación**
+
 - Corrección automática de resultados inválidos
 - Recuperación de fallas
 - Reducción de confianza cuando es necesario
 
 ### 4. **Seguimiento de Salud**
+
 - Health score por agente (0.0 - 1.0)
 - Success rate reciente
 - Conteo de anomalías
 - Cuarentena automática
 
 ### 5. **Alertas y Mitigación**
+
 - Sistema de alertas en tiempo real
 - Acciones de mitigación automáticas
 - Historial de amenazas
@@ -197,6 +224,7 @@ Recovering      → Recuperando de amenaza
 ## 🔧 Uso del Sistema
 
 ### Inicialización
+
 ```rust
 let meta_orchestrator = MetaOrchestrator::new(
     unified_orchestrator,
@@ -205,6 +233,7 @@ let meta_orchestrator = MetaOrchestrator::new(
 ```
 
 ### Ejecución con Defensa
+
 ```rust
 let task = UnifiedTask {
     task_id: "task-123".to_string(),
@@ -220,6 +249,7 @@ let result = meta_orchestrator.execute_with_defense(task).await?;
 ```
 
 ### Monitoreo de Salud
+
 ```rust
 let stats = meta_orchestrator.get_defense_statistics().await;
 println!("Health score: {:.2}", stats.system_health_score);
@@ -227,6 +257,7 @@ println!("Threats detected: {}", stats.total_threats_detected);
 ```
 
 ### Ver Alertas Activas
+
 ```rust
 let alerts = meta_orchestrator.get_active_alerts().await;
 for alert in alerts {
@@ -237,21 +268,25 @@ for alert in alerts {
 ## 🎯 Beneficios
 
 ### 1. **Seguridad Proactiva**
+
 - Detección antes de que ocurra daño
 - Múltiples capas de defensa
 - Respuesta automática a amenazas
 
 ### 2. **Resiliencia**
+
 - Auto-recuperación de fallas
 - Redundancia en validación
 - Cuarentena de agentes problemáticos
 
 ### 3. **Transparencia**
+
 - Alertas visibles
 - Historial de decisiones
 - Estadísticas de defensa
 
 ### 4. **Adaptabilidad**
+
 - Aprendizaje de patrones
 - Ajuste dinámico de thresholds
 - Evolución con experiencia

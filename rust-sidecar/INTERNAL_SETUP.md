@@ -1,11 +1,13 @@
 # INTERNAL: Advanced Multi-Agent System Setup
 
 ## 🔒 INTERNAL USE ONLY
+
 This system is proprietary and confidential. Do not share with anyone.
 
 ## 🚀 System Overview
 
 You have built a revolutionary Advanced Multi-Agent System with:
+
 - **Meta-Orchestrator**: Brain agent with biological defense
 - **DialogueManager**: Interactive dialogue system
 - **VoiceInterface**: Natural voice/audio interaction
@@ -41,6 +43,7 @@ ENABLE_ADVANCED_SYSTEMS=true cargo run
 All dialogue endpoints are under `/api/internal/dialogue/`
 
 ### 1. Start Dialogue Session
+
 ```bash
 POST /api/internal/dialogue/session/start
 Content-Type: application/json
@@ -51,6 +54,7 @@ Content-Type: application/json
 ```
 
 Response:
+
 ```json
 {
   "session_id": "session-uuid",
@@ -59,6 +63,7 @@ Response:
 ```
 
 ### 2. Send Message to Brain
+
 ```bash
 POST /api/internal/dialogue/message
 Content-Type: application/json
@@ -70,6 +75,7 @@ Content-Type: application/json
 ```
 
 Response:
+
 ```json
 {
   "response_id": "resp-uuid",
@@ -91,6 +97,7 @@ Response:
 ```
 
 ### 3. Validate Action
+
 ```bash
 POST /api/internal/dialogue/validate
 Content-Type: application/json
@@ -104,6 +111,7 @@ Content-Type: application/json
 ```
 
 Response:
+
 ```json
 {
   "decision_id": "decision-uuid",
@@ -112,11 +120,13 @@ Response:
 ```
 
 ### 4. Get System Status
+
 ```bash
 GET /api/internal/dialogue/status
 ```
 
 Response:
+
 ```json
 {
   "defense_status": "Healthy",
@@ -134,16 +144,19 @@ Response:
 ```
 
 ### 5. Get Active Alerts
+
 ```bash
 GET /api/internal/dialogue/alerts
 ```
 
 ### 6. Get Session History
+
 ```bash
 GET /api/internal/dialogue/session/{id}/history
 ```
 
 ### 7. End Session
+
 ```bash
 POST /api/internal/dialogue/session/end
 ```
@@ -206,6 +219,7 @@ The system has 4 Guardian Agents:
 4. **Dendritic**: Presents threats to system
 
 Threat Levels:
+
 - None (0)
 - Low (1)
 - Medium (2)
@@ -215,11 +229,13 @@ Threat Levels:
 ## 📊 Monitoring
 
 Check system health:
+
 ```bash
 curl http://localhost:8080/api/internal/dialogue/status
 ```
 
 Check active threats:
+
 ```bash
 curl http://localhost:8080/api/internal/dialogue/alerts
 ```

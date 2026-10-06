@@ -104,7 +104,7 @@ export class DeviceRepository {
    */
   async create(input: CreateDeviceInput): Promise<Device> {
     const existing = await this.findByDeviceId(input.device_id);
-    
+
     if (existing) {
       throw new ConflictError('Device with this device_id already exists', 'DEVICE_ALREADY_EXISTS');
     }
@@ -139,11 +139,12 @@ export class DeviceRepository {
    */
   async update(id: string, input: UpdateDeviceInput): Promise<Device> {
     const updates: Record<string, any> = {};
-    
+
     if (input.device_name !== undefined) updates.device_name = input.device_name;
     if (input.device_type !== undefined) updates.device_type = input.device_type;
     if (input.is_active !== undefined) updates.status = input.is_active ? 'online' : 'offline';
-    if (input.enforcement_status !== undefined) updates.metadata = { enforcement_status: input.enforcement_status };
+    if (input.enforcement_status !== undefined)
+      updates.metadata = { enforcement_status: input.enforcement_status };
     updates.last_heartbeat = new Date().toISOString();
 
     if (Object.keys(updates).length === 0) {
@@ -259,7 +260,10 @@ export class DeviceRepository {
   /**
    * Update enforcement status for a device
    */
-  async updateEnforcementStatus(deviceId: string, status: 'unlocked' | 'locked' | 'pending'): Promise<void> {
+  async updateEnforcementStatus(
+    deviceId: string,
+    status: 'unlocked' | 'locked' | 'pending'
+  ): Promise<void> {
     await supabaseAdmin
       .from('devices_unified')
       .update({ metadata: { enforcement_status: status } })
@@ -269,7 +273,9 @@ export class DeviceRepository {
   /**
    * Get enforcement status for a device by device_id
    */
-  async getEnforcementStatusByDeviceId(deviceId: string): Promise<'unlocked' | 'locked' | 'pending' | null> {
+  async getEnforcementStatusByDeviceId(
+    deviceId: string
+  ): Promise<'unlocked' | 'locked' | 'pending' | null> {
     const { data, error } = await supabaseAdmin
       .from('devices_unified')
       .select('metadata')
@@ -277,7 +283,7 @@ export class DeviceRepository {
       .single();
 
     if (error) return null;
-    return data?.metadata?.enforcement_status as 'unlocked' | 'locked' | 'pending' || null;
+    return (data?.metadata?.enforcement_status as 'unlocked' | 'locked' | 'pending') || null;
   }
 }
 

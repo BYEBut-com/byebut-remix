@@ -1,12 +1,12 @@
 /**
  * ByeBut - Supabase Production Tasks Cron Job
- * 
+ *
  * Ejecuta tareas de mantenimiento en Supabase:
  * - Limpieza de datos antiguos
  * - Verificación de integridad de BD
  * - Monitoreo de health checks
  * - Estadísticas de rendimiento
- * 
+ *
  * Uso:
  * - Automático: ejecutado por Railway scheduler
  * - Manual: npx ts-node server/cron/supabase-production-tasks.ts
@@ -39,7 +39,7 @@ function recordResult(
     duration,
     timestamp: new Date(),
   };
-  
+
   results.push(result);
   logger.info(`[Supabase Cron] ${name}: ${status}`, {
     message,
@@ -52,11 +52,10 @@ function recordResult(
  */
 async function cleanupOldData() {
   const startTime = Date.now();
-  
+
   try {
-    const { data, error } = await supabaseAdmin
-      .rpc('cleanup_old_data');
-    
+    const { data, error } = await supabaseAdmin.rpc('cleanup_old_data');
+
     if (error) {
       throw new Error(error.message);
     }
@@ -83,7 +82,7 @@ async function cleanupOldData() {
  */
 async function verifyForeignKeyIntegrity() {
   const startTime = Date.now();
-  
+
   try {
     // Simple check: count subscriptions with valid user_id
     const { count: orphanedCount, error: countError } = await supabaseAdmin
@@ -116,30 +115,23 @@ async function verifyForeignKeyIntegrity() {
  */
 async function recordHealthCheck() {
   const startTime = Date.now();
-  
+
   try {
-    const { error } = await supabaseAdmin
-      .from('service_health')
-      .insert({
-        service_name: 'supabase',
-        status: 'healthy',
-        last_check: new Date().toISOString(),
-        metadata: {
-          cron_job: 'production_tasks',
-          check_timestamp: new Date().toISOString(),
-        },
-      });
+    const { error } = await supabaseAdmin.from('service_health').insert({
+      service_name: 'supabase',
+      status: 'healthy',
+      last_check: new Date().toISOString(),
+      metadata: {
+        cron_job: 'production_tasks',
+        check_timestamp: new Date().toISOString(),
+      },
+    });
 
     if (error) {
       throw new Error(error.message);
     }
 
-    recordResult(
-      'record_health_check',
-      'success',
-      'Health check recorded',
-      Date.now() - startTime
-    );
+    recordResult('record_health_check', 'success', 'Health check recorded', Date.now() - startTime);
   } catch (error) {
     recordResult(
       'record_health_check',
@@ -155,7 +147,7 @@ async function recordHealthCheck() {
  */
 async function generateDatabaseStats() {
   const startTime = Date.now();
-  
+
   try {
     // Count records por tabla
     const [subscriptions, profiles, auditLog, securityEvents] = await Promise.all([
@@ -196,19 +188,16 @@ async function generateDatabaseStats() {
  */
 async function verifyRLSPolicies() {
   const startTime = Date.now();
-  
+
   try {
     // Ejecutar verificación simple: intentar leer subscriptions sin auth
     // Esto debería fallar si RLS está correctamente habilitado
-    
-    const { data, error } = await supabaseAdmin
-      .from('subscriptions')
-      .select('*')
-      .limit(1);
+
+    const { data, error } = await supabaseAdmin.from('subscriptions').select('*').limit(1);
 
     // supabaseAdmin usa service_role, así que debería permitir
     // Esto es solo para verificar que la tabla está accesible
-    
+
     recordResult(
       'verify_rls_policies',
       'success',
@@ -229,8 +218,8 @@ async function verifyRLSPolicies() {
  * Task 6: Generar reporte de ejecución
  */
 async function generateReport() {
-  const successCount = results.filter(r => r.status === 'success').length;
-  const errorCount = results.filter(r => r.status === 'error').length;
+  const successCount = results.filter((r) => r.status === 'success').length;
+  const errorCount = results.filter((r) => r.status === 'error').length;
   const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
 
   const report = {
@@ -247,14 +236,12 @@ async function generateReport() {
 
   // Opcionalmente: guardar reporte en BD
   try {
-    await supabaseAdmin
-      .from('cron_execution_logs')
-      .insert({
-        cron_job_name: 'supabase_production_tasks',
-        execution_date: new Date().toISOString(),
-        status: report.status,
-        details: report,
-      });
+    await supabaseAdmin.from('cron_execution_logs').insert({
+      cron_job_name: 'supabase_production_tasks',
+      execution_date: new Date().toISOString(),
+      status: report.status,
+      details: report,
+    });
   } catch (error) {
     logger.error('[Supabase Cron] Could not save report to DB', error);
   }
@@ -276,10 +263,10 @@ async function runAllTasks() {
     await recordHealthCheck();
     await generateDatabaseStats();
     await verifyRLSPolicies();
-    
+
     // Generar reporte final
     const report = await generateReport();
-    
+
     logger.info('[Supabase Cron] All tasks completed', {
       total_tasks: report.total_tasks,
       successful: report.successful_tasks,
@@ -308,7 +295,7 @@ export function scheduleSupabaseProductionTasks() {
   });
 
   logger.info('[Supabase Cron] Production tasks scheduled (daily at 2 AM UTC)');
-  
+
   return {
     start: () => job.start(),
     stop: () => job.stop(),

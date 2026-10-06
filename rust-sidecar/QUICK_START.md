@@ -8,12 +8,14 @@
 ## ⚡ Setup Rápido (Windows)
 
 ### 1. Verificar Rust
+
 ```powershell
 rustc --version
 # Si no está instalado: https://rustup.rs/
 ```
 
 ### 2. Clonar y Configurar
+
 ```powershell
 cd "c:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar"
 
@@ -25,6 +27,7 @@ cargo build --release
 ```
 
 ### 3. Ejecutar
+
 ```powershell
 cargo run --release
 
@@ -32,6 +35,7 @@ cargo run --release
 ```
 
 ### 4. Verificar
+
 ```powershell
 # Test 1: Health Check
 curl http://localhost:8080/api/health
@@ -47,12 +51,14 @@ curl -X POST http://localhost:8080/api/co2/calculate-savings `
 ## 🔧 Sin PostgreSQL (MVP Básico)
 
 El sidecar funciona SIN database para MVP inicial:
+
 - ✅ Curfew validation (en memoria)
 - ✅ CO2 calculations (stateless)
 - ✅ WebSocket server
 - ❌ Persistencia (se pierde al reiniciar)
 
 Para agregar PostgreSQL luego:
+
 ```powershell
 # Opción 1: Docker
 docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:15
@@ -66,6 +72,7 @@ docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:15
 ## 🐛 Troubleshooting
 
 ### Error: "could not compile"
+
 ```powershell
 # Actualizar Rust
 rustup update
@@ -76,12 +83,14 @@ cargo build --release
 ```
 
 ### Puerto 8080 ocupado
+
 ```powershell
 # Cambiar puerto en .env
 echo "PORT=8081" >> .env
 ```
 
 ### Performance lento en dev
+
 ```powershell
 # Siempre usar --release para performance real
 cargo run --release

@@ -6,56 +6,56 @@
  * Estimaciones de esfuerzo de desarrollo
  */
 export interface EstimacionesDeEsfuerzo {
-    /** Estimación en personas-mes */
-    personasMes: number;
-    /** Estimación en personas-horas */
-    personasHoras: number;
-    /** Rango de estimación (mínimo, máximo) */
-    rango: {
-        mínimo: number;
-        máximo: number;
-    };
+  /** Estimación en personas-mes */
+  personasMes: number;
+  /** Estimación en personas-horas */
+  personasHoras: number;
+  /** Rango de estimación (mínimo, máximo) */
+  rango: {
+    mínimo: number;
+    máximo: number;
+  };
 }
 /**
  * Estimaciones de costo de desarrollo
  */
 export interface EstimacionesDeCosto {
-    /** Estimación costo bajo */
-    bajo: number;
-    /** Estimación costo medio */
-    medio: number;
-    /** Estimación costo alto */
-    alto: number;
-    /** Moneda utilizada (ej: USD, EUR, ARS) */
-    moneda: string;
+  /** Estimación costo bajo */
+  bajo: number;
+  /** Estimación costo medio */
+  medio: number;
+  /** Estimación costo alto */
+  alto: number;
+  /** Moneda utilizada (ej: USD, EUR, ARS) */
+  moneda: string;
 }
 /**
  * Análisis de deuda técnica acumulada
  */
 export interface AnálisisDeDeudaTécnica {
-    /** Lista de problemas técnicos identificados */
-    problemas: {
-        descripción: string;
-        severidad: "crítica" | "alta" | "media" | "baja";
-        ubicación: string;
-    }[];
-    /** Costo estimado de resolución en moneda base */
-    costo: number;
-    /** Tiempo estimado de resolución en días */
-    días: number;
+  /** Lista de problemas técnicos identificados */
+  problemas: {
+    descripción: string;
+    severidad: 'crítica' | 'alta' | 'media' | 'baja';
+    ubicación: string;
+  }[];
+  /** Costo estimado de resolución en moneda base */
+  costo: number;
+  /** Tiempo estimado de resolución en días */
+  días: number;
 }
 /**
  * Costos de infraestructura y servicios
  */
 export interface CostosDeInfraestructura {
-    /** Costo mensual total */
+  /** Costo mensual total */
+  mensual: number;
+  /** Costo anual total */
+  anual: number;
+  /** Desglose por servicio */
+  porServicio: {
+    nombre: string;
     mensual: number;
-    /** Costo anual total */
     anual: number;
-    /** Desglose por servicio */
-    porServicio: {
-        nombre: string;
-        mensual: number;
-        anual: number;
-    }[];
+  }[];
 }

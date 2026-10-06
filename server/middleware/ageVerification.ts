@@ -138,7 +138,7 @@ export function requireAgeVerification() {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const userId = (req as any).user?.id;
-      
+
       if (!userId) {
         res.status(401).json({
           success: false,
@@ -150,8 +150,11 @@ export function requireAgeVerification() {
       const verificationResult = await getAgeVerificationStatus(userId);
 
       if (!verificationResult.isVerified) {
-        console.warn(`[Age Verification] User ${userId} failed age verification:`, verificationResult.reason);
-        
+        console.warn(
+          `[Age Verification] User ${userId} failed age verification:`,
+          verificationResult.reason
+        );
+
         res.status(403).json({
           success: false,
           error: 'AGE_VERIFICATION_REQUIRED',
@@ -164,7 +167,7 @@ export function requireAgeVerification() {
 
       // Attach verification result to request
       (req as any).ageVerification = verificationResult;
-      
+
       console.log(`[Age Verification] ✅ User ${userId} age verified successfully`);
       next();
     } catch (error: any) {
@@ -184,7 +187,7 @@ export function requireAdult() {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const userId = (req as any).user?.id;
-      
+
       if (!userId) {
         res.status(401).json({
           success: false,
@@ -208,7 +211,7 @@ export function requireAdult() {
       }
 
       const age = calculateAge(new Date(data.birth_date));
-      
+
       if (age < ADULT_AGE) {
         console.warn(`[Age Verification] User ${userId} is under 18: ${age} years old`);
         res.status(403).json({
@@ -240,12 +243,12 @@ export function optionalAgeVerification() {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const userId = (req as any).user?.id;
-      
+
       if (userId) {
         const verificationResult = await getAgeVerificationStatus(userId);
         (req as any).ageVerification = verificationResult;
       }
-      
+
       next();
     } catch (error) {
       // Silently continue without verification
@@ -302,7 +305,7 @@ export function requiresAgeVerification(feature: string): boolean {
     'location_sharing',
     'public_profile',
   ];
-  
+
   return ageRestrictedFeatures.includes(feature);
 }
 

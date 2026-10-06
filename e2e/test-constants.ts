@@ -9,4 +9,3 @@ export const E2E_TEST_EMAIL = process.env.E2E_TEST_EMAIL || 'e2e-test-user@byebu
 export const E2E_TEST_PASSWORD = process.env.E2E_TEST_PASSWORD || 'TestPassword123!';
 export const E2E_FRONTEND_URL = process.env.E2E_FRONTEND_URL || 'http://localhost:3000';
 export const E2E_BACKEND_URL = process.env.E2E_BACKEND_URL || 'http://localhost:3002';
-

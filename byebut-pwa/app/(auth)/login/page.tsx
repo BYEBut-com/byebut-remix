@@ -54,11 +54,7 @@ export default function LoginPage() {
           <p className="mt-2 text-sm text-gray-600">ByeBut Control Parental</p>
         </div>
 
-        {error && (
-          <div className="rounded-md bg-red-50 p-4 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <div className="rounded-md bg-red-50 p-4 text-sm text-red-700">{error}</div>}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>

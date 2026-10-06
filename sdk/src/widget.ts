@@ -99,7 +99,7 @@ export class ByeButWidget {
     if (event.data.source === 'byebut-widget') {
       // Handle widget events
       console.log('[ByeBut Widget] Received message:', event.data);
-      
+
       // Emit custom event for parent application
       const customEvent = new CustomEvent('byebut-widget-event', {
         detail: event.data,

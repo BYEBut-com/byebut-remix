@@ -78,16 +78,16 @@ Default de autonomía para familias: **Shadow**. Full solo opt-in. El harness ya
 
 ## Sensores que ya corren (no los reimplementes en cada agent)
 
-| Sensor | Block cuando |
-|---|---|
-| Autonomy | Off intenta proponer/ejecutar |
-| Scope | Sentiment quiere `pause`, Curfew quiere `adjust_threshold`, etc. |
-| ZeroKnowledge | meta trae `payload` / `ciphertext` / `plaintext` / `child_name` |
-| EnvelopeSize | bytes > max del agent (Relay max = 0 en meta de payload) |
-| RateLimit | ≥ 60 dispatches/min por tenant |
-| LearningBound | delta > ±5% |
-| PII | explanation menciona raw fields |
-| Claim | explanation dice “E2E completo” y similares |
+| Sensor        | Block cuando                                                     |
+| ------------- | ---------------------------------------------------------------- |
+| Autonomy      | Off intenta proponer/ejecutar                                    |
+| Scope         | Sentiment quiere `pause`, Curfew quiere `adjust_threshold`, etc. |
+| ZeroKnowledge | meta trae `payload` / `ciphertext` / `plaintext` / `child_name`  |
+| EnvelopeSize  | bytes > max del agent (Relay max = 0 en meta de payload)         |
+| RateLimit     | ≥ 60 dispatches/min por tenant                                   |
+| LearningBound | delta > ±5%                                                      |
+| PII           | explanation menciona raw fields                                  |
+| Claim         | explanation dice “E2E completo” y similares                      |
 
 Cada hit trae **cuándo** (unix ms), **dónde** (agent.action), **por qué** (string).
 

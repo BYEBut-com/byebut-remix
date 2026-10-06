@@ -88,10 +88,14 @@ class RulesBuilder {
 }
 
 export const rules = {
-  string: (name: string, req?: boolean, min?: number, max?: number) => new RulesBuilder().string(name, req, min, max).build(),
-  number: (name: string, req?: boolean, min?: number, max?: number) => new RulesBuilder().number(name, req, min, max).build(),
-  positiveNumber: (name: string, req?: boolean) => new RulesBuilder().positiveNumber(name, req).build(),
-  enum: (name: string, values: ReadonlyArray<string>, req?: boolean) => new RulesBuilder().enum(name, values, req).build(),
+  string: (name: string, req?: boolean, min?: number, max?: number) =>
+    new RulesBuilder().string(name, req, min, max).build(),
+  number: (name: string, req?: boolean, min?: number, max?: number) =>
+    new RulesBuilder().number(name, req, min, max).build(),
+  positiveNumber: (name: string, req?: boolean) =>
+    new RulesBuilder().positiveNumber(name, req).build(),
+  enum: (name: string, values: ReadonlyArray<string>, req?: boolean) =>
+    new RulesBuilder().enum(name, values, req).build(),
   uuid: (name: string, req?: boolean) => new RulesBuilder().uuid(name, req).build(),
   boolean: (name: string, req?: boolean) => new RulesBuilder().boolean(name, req).build(),
   object: (name: string, req?: boolean) => new RulesBuilder().object(name, req).build(),
@@ -104,14 +108,14 @@ export const rules = {
  */
 function rulesToZodSchema(rulesArray: ZodSchema[]): ZodSchema {
   const fields: Record<string, ZodSchema> = {};
-  
+
   for (const rule of rulesArray) {
     if (rule instanceof z.ZodObject) {
       const shape = (rule as any)._shape;
       Object.assign(fields, shape);
     }
   }
-  
+
   return z.object(fields);
 }
 
@@ -120,7 +124,7 @@ function rulesToZodSchema(rulesArray: ZodSchema[]): ZodSchema {
  */
 export function validateBody<T>(schema: ZodSchema<T> | ZodSchema[]) {
   const zodSchema = Array.isArray(schema) ? rulesToZodSchema(schema) : schema;
-  
+
   return (req: Request, res: Response, next: NextFunction) => {
     try {
       req.body = zodSchema.parse(req.body);
@@ -130,7 +134,7 @@ export function validateBody<T>(schema: ZodSchema<T> | ZodSchema[]) {
         return res.status(400).json({
           error: 'VALIDATION_ERROR',
           message: 'Request body validation failed',
-          details: error.issues.map(err => ({
+          details: error.issues.map((err) => ({
             path: err.path.join('.'),
             message: err.message,
             code: err.code,
@@ -147,7 +151,7 @@ export function validateBody<T>(schema: ZodSchema<T> | ZodSchema[]) {
  */
 export function validateQuery<T>(schema: ZodSchema<T> | ZodSchema[]) {
   const zodSchema = Array.isArray(schema) ? rulesToZodSchema(schema) : schema;
-  
+
   return (req: Request, res: Response, next: NextFunction) => {
     try {
       req.query = zodSchema.parse(req.query) as unknown as typeof req.query;
@@ -157,7 +161,7 @@ export function validateQuery<T>(schema: ZodSchema<T> | ZodSchema[]) {
         return res.status(400).json({
           error: 'VALIDATION_ERROR',
           message: 'Query parameter validation failed',
-          details: error.issues.map(err => ({
+          details: error.issues.map((err) => ({
             path: err.path.join('.'),
             message: err.message,
             code: err.code,
@@ -174,7 +178,7 @@ export function validateQuery<T>(schema: ZodSchema<T> | ZodSchema[]) {
  */
 export function validateParams<T>(schema: ZodSchema<T> | ZodSchema[]) {
   const zodSchema = Array.isArray(schema) ? rulesToZodSchema(schema) : schema;
-  
+
   return (req: Request, res: Response, next: NextFunction) => {
     try {
       req.params = zodSchema.parse(req.params) as unknown as typeof req.params;
@@ -184,7 +188,7 @@ export function validateParams<T>(schema: ZodSchema<T> | ZodSchema[]) {
         return res.status(400).json({
           error: 'VALIDATION_ERROR',
           message: 'Path parameter validation failed',
-          details: error.issues.map(err => ({
+          details: error.issues.map((err) => ({
             path: err.path.join('.'),
             message: err.message,
             code: err.code,
@@ -217,7 +221,9 @@ export const schemas = {
   // Authentication
   register: z.object({
     email: z.string().email('Invalid email format'),
-    password: z.string().min(8, 'Password must be at least 8 characters')
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters')
       .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
       .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
       .regex(/[0-9]/, 'Password must contain at least one number'),
@@ -234,16 +240,21 @@ export const schemas = {
     name: z.string().min(2, 'Organization name must be at least 2 characters').max(100),
     segment: z.enum(['enterprise', 'hospital', 'government', 'office', 'family']),
     taxId: z.string().optional(),
-    address: z.object({
-      street: z.string(),
-      city: z.string(),
-      country: z.string(),
-      postalCode: z.string(),
-    }).optional(),
+    address: z
+      .object({
+        street: z.string(),
+        city: z.string(),
+        country: z.string(),
+        postalCode: z.string(),
+      })
+      .optional(),
   }),
 
   bulkImport: z.object({
-    csvContent: z.string().min(1, 'CSV content is required').max(5 * 1024 * 1024, 'CSV content too large (max 5MB)'),
+    csvContent: z
+      .string()
+      .min(1, 'CSV content is required')
+      .max(5 * 1024 * 1024, 'CSV content too large (max 5MB)'),
     defaultRole: z.enum(['owner', 'admin', 'member', 'viewer']).optional(),
     sendInvitations: z.boolean().optional(),
     skipExisting: z.boolean().optional(),

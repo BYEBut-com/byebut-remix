@@ -7,6 +7,7 @@
 ## Arquitectura del Proyecto
 
 ### Estructura Modular
+
 ```
 rust-sidecar/
 ├── src/
@@ -23,6 +24,7 @@ rust-sidecar/
 ### Patrones de Código Establecidos
 
 #### 1. Error Handling
+
 ```rust
 // Usar thiserror para errores personalizados
 use thiserror::Error;
@@ -39,6 +41,7 @@ pub type Result<T> = std::result::Result<T, SidecarError>;
 ```
 
 #### 2. Estructura de Módulos
+
 ```rust
 // Cada módulo tiene:
 // - Struct principal (Engine/Tracker/Calculator)
@@ -58,6 +61,7 @@ impl CurfewEngine {
 ```
 
 #### 3. API Endpoints Pattern
+
 ```rust
 // Cada endpoint:
 // - Usa actix-web
@@ -78,6 +82,7 @@ pub async fn create_curfew(
 ```
 
 #### 4. Testing Strategy
+
 ```rust
 // Tests unitarios: lógica pura
 #[test]
@@ -101,6 +106,7 @@ criterion_group!(benches, bench_curfew_validation);
 ## Decisiones Arquitectónicas
 
 ### Dependencias Core
+
 - **Tokio**: Runtime asíncrono (performance y escalabilidad)
 - **Serde**: Serialización (interoperabilidad con React)
 - **Actix-web**: Framework web (performance y ecosistema)
@@ -109,6 +115,7 @@ criterion_group!(benches, bench_curfew_validation);
 - **Tracing**: Logging estructurado (observabilidad)
 
 ### Patrones de Diseño
+
 - **Engine Pattern**: Cada dominio tiene un "Engine" principal
 - **Configuration Objects**: Structs config con serialización
 - **Result Types**: Siempre usar Result<T, SidecarError>
@@ -118,18 +125,21 @@ criterion_group!(benches, bench_curfew_validation);
 ## Convenciones de Código
 
 ### Nomenclatura
+
 - Structs: `PascalCase` (CurfewEngine, HabitTracker)
 - Functions: `snake_case` (validate_curfew, calculate_xp)
 - Constants: `SCREAMING_SNAKE_CASE` (VERSION, MAX_RETRIES)
 - Modules: `snake_case` (curfew_engine, habit_tracker)
 
 ### Organización
+
 - Un módulo por dominio de negocio
 - Tests en el mismo archivo con `#[cfg(test)]`
 - API separada de lógica de dominio
 - Error handling centralizado
 
 ### Documentación
+
 - Cada módulo tiene doc comment con `//!`
 - Funciones públicas tienen doc comments con `///`
 - Ejemplos de uso en documentación
@@ -138,6 +148,7 @@ criterion_group!(benches, bench_curfew_validation);
 ## Estado Actual del Proyecto
 
 ### Módulos Implementados (Placeholder)
+
 - ✅ `curfew_engine`: Estructura básica, tests, benchmarks
 - ✅ `habit_tracker`: Estructura básica, tests básicos
 - ✅ `xp_calculator`: Estructura básica, tests funcionales
@@ -145,6 +156,7 @@ criterion_group!(benches, bench_curfew_validation);
 - ✅ `policy_validator`: Estructura básica, tests básicos
 
 ### Módulos Completamente Implementados
+
 - ✅ `curfew_engine`: Implementación real con timezone-aware, anti-tampering, cache
 - ✅ `autonomous/self_questioning`: Sistema de auto-cuestionamiento recursivo
 - ✅ `autonomous/decision_engine`: Motor de decisiones autónomo
@@ -153,12 +165,14 @@ criterion_group!(benches, bench_curfew_validation);
 - ✅ `autonomous/autonomous_executor`: Sistema de ejecución autónoma
 
 ### Módulos Requieren Implementación Real
+
 - ⏳ `habit_tracker`: Fraud detection, streak calculation
 - ⏳ `xp_calculator`: Complex rules, anti-cheat
 - ⏳ `co2_tracker`: Real carbon calculations, ESG reporting
 - ⏳ `policy_validator`: Legal compliance, audit trail
 
 ### Integraciones Pendientes
+
 - ⏳ Database (PostgreSQL + SQLx)
 - ⏳ Cache (Redis)
 - ⏳ WebSocket (React communication)
@@ -167,6 +181,7 @@ criterion_group!(benches, bench_curfew_validation);
 ## Patrones para el Agente
 
 ### Al Crear Nuevo Módulo
+
 1. Crear struct principal `XxxEngine`
 2. Definir structs de datos (Config, Result, Status)
 3. Implementar `new()` y métodos core
@@ -179,6 +194,7 @@ criterion_group!(benches, bench_curfew_validation);
 10. Documentar en este archivo
 
 ### Al Extender Módulo Existente
+
 1. Revisar patrones establecidos en el módulo
 2. Seguir convenciones de nomenclatura
 3. Agregar tests para nueva funcionalidad
@@ -187,6 +203,7 @@ criterion_group!(benches, bench_curfew_validation);
 6. Actualizar este contexto si introduce nuevos patrones
 
 ### Al Optimizar Código
+
 1. Ejecutar benchmarks primero
 2. Medir impacto real
 3. Considerar trade-offs (legibilidad vs performance)
@@ -197,6 +214,7 @@ criterion_group!(benches, bench_curfew_validation);
 ## Contexto de Negocio
 
 ### Dominios de ByeBut
+
 - **Control Parental**: Curfews, límites de pantalla, bloqueos
 - **Gamificación**: XP, medallas, recompensas, niveles
 - **Salud Digital**: Hábitos, streaks, bienestar
@@ -204,12 +222,14 @@ criterion_group!(benches, bench_curfew_validation);
 - **Compliance**: Políticas, auditoría, legal
 
 ### Usuarios Objetivo
+
 - **Familias**: Padres e hijos (B2C)
 - **Empresas**: Coca-Cola, Nike, HP (B2B)
 - **Gobiernos**: Sector público (B2G)
 - **Hospitales**: Personal médico (B2H)
 
 ### Requisitos Críticos
+
 - **Anti-tampering**: No se puede manipular el tiempo del sistema
 - **Timezone-aware**: Funciona globalmente con diferentes zonas horarias
 - **Performance**: <1ms para operaciones críticas
@@ -219,6 +239,7 @@ criterion_group!(benches, bench_curfew_validation);
 ## Próximos Pasos de Aprendizaje
 
 ### Contexto a Capturar
+
 1. Patrones de código que surjan durante desarrollo
 2. Decisiones arquitectónicas importantes
 3. Optimizaciones de performance
@@ -226,6 +247,7 @@ criterion_group!(benches, bench_curfew_validation);
 5. Lecciones aprendidas de bugs y fixes
 
 ### Métricas de Progreso
+
 - Coverage de tests
 - Performance de benchmarks
 - Complejidad ciclomática

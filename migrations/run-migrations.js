@@ -13,26 +13,29 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 // Parse DATABASE_URL or construct from individual components
 const parseDatabaseUrl = () => {
   const databaseUrl = process.env.DATABASE_URL;
-  
+
   if (databaseUrl) {
     return databaseUrl.replace('postgres://', 'postgresql://');
   }
-  
+
   // Construct from individual environment variables
   const host = process.env.DB_HOST || 'localhost';
   const port = process.env.DB_PORT || '5432';
   const database = process.env.DB_NAME || 'byebut_db';
   const user = process.env.DB_USER || 'postgres';
   const password = process.env.DB_PASSWORD || 'postgres';
-  
+
   return `postgresql://${user}:${password}@${host}:${port}/${database}`;
 };
 
 const pool = new Pool({
   connectionString: parseDatabaseUrl(),
-  ssl: process.env.DB_SSL === 'false' ? false : {
-    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
-  },
+  ssl:
+    process.env.DB_SSL === 'false'
+      ? false
+      : {
+          rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+        },
 });
 
 // DIAGNÓSTICO: Ver qué tablas existen y crear users si es necesario
@@ -46,7 +49,7 @@ async function diagnose() {
   if (tables.rows.length === 0) {
     console.log('  (ninguna)');
   } else {
-    tables.rows.forEach(r => console.log('  -', r.table_name));
+    tables.rows.forEach((r) => console.log('  -', r.table_name));
   }
 
   const hasUsers = await pool.query(
@@ -84,7 +87,7 @@ async function diagnose() {
   if (funcs.rows.length === 0) {
     console.log('  (ninguna)');
   } else {
-    funcs.rows.forEach(r => console.log('  -', r.proname));
+    funcs.rows.forEach((r) => console.log('  -', r.proname));
   }
 
   // Check devices
@@ -112,7 +115,7 @@ async function runMigration(fileName) {
 
 async function applyCorrectTrigger() {
   console.log('\nAplicando trigger handle_new_user corregido...');
-  
+
   // Primero dropear triggers y funciones existentes
   await pool.query('DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users');
   await pool.query('DROP FUNCTION IF EXISTS public.handle_unified_new_user');
@@ -172,10 +175,10 @@ async function applyCorrectTrigger() {
 
 async function main() {
   console.log('🚀 Migraciones ByeBut - Fix Trigger SQL\n');
-  
+
   // Paso 1: Diagnosticar estado actual
   await diagnose();
-  
+
   // Paso 2: Ejecutar migración 026 - Force Robust Trigger (CRÍTICO para fixear error 500)
   console.log('\n=== EJECUTANDO MIGRACIÓN CRÍTICA 026 ===\n');
   const success026 = await runMigration('026_force_robust_trigger.sql');
@@ -189,7 +192,7 @@ async function main() {
   console.log('\n=== PROCESO COMPLETADO ===');
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('FATAL:', err.message);
   pool.end().then(() => process.exit(1));
 });

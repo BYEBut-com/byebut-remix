@@ -80,6 +80,7 @@
 ### 1. Knowledge Layer (Capa de Conocimiento)
 
 #### 1.1 ProjectKnowledgeBase (Expandir)
+
 - **Actual:** Solo documentación markdown
 - **Expandir a:**
   - Código fuente (análisis AST)
@@ -97,6 +98,7 @@ pub struct UnifiedKnowledgeBase {
 ```
 
 #### 1.2 CodeKnowledgeBase (NUEVO)
+
 ```rust
 pub struct CodeKnowledgeBase {
     // Indexar todo el código fuente
@@ -119,6 +121,7 @@ pub struct CodeModule {
 ```
 
 #### 1.3 HistoryKnowledgeBase (NUEVO)
+
 ```rust
 pub struct HistoryKnowledgeBase {
     pub commits: Vec<CommitInfo>,
@@ -138,6 +141,7 @@ pub struct CommitInfo {
 ```
 
 #### 1.4 RuntimeMemory (NUEVO)
+
 ```rust
 pub struct RuntimeMemory {
     pub agent_experiences: Vec<AgentExperience>,
@@ -150,6 +154,7 @@ pub struct RuntimeMemory {
 ### 2. Integration Layer (Capa de Integración)
 
 #### 2.1 KnowledgeBridge (NUEVO)
+
 ```rust
 pub struct KnowledgeBridge {
     knowledge_base: Arc<UnifiedKnowledgeBase>,
@@ -158,16 +163,16 @@ pub struct KnowledgeBridge {
 
 impl KnowledgeBridge {
     // Dar contexto a agentes desde el knowledge base
-    pub async fn get_context_for_agent(&self, 
-        agent_role: AgentRole, 
+    pub async fn get_context_for_agent(&self,
+        agent_role: AgentRole,
         task: &AgentTask
     ) -> DecisionContext {
         // Consultar todas las fuentes de conocimiento
         // y generar contexto enriquecido para el agente
     }
-    
+
     // Aprender de las decisiones de los agentes
-    pub async fn learn_from_decision(&self, 
+    pub async fn learn_from_decision(&self,
         decision: &AgentDecision
     ) {
         // Actualizar RuntimeMemory con experiencias
@@ -176,6 +181,7 @@ impl KnowledgeBridge {
 ```
 
 #### 2.2 UnifiedOrchestrator (NUEVO)
+
 ```rust
 pub struct UnifiedOrchestrator {
     swarm_orchestrator: SwarmOrchestrator,
@@ -189,10 +195,10 @@ impl UnifiedOrchestrator {
     pub async fn coordinate_task(&self, task: UnifiedTask) -> Vec<AgentDecision> {
         // 1. Obtener contexto del KnowledgeBridge
         let context = self.knowledge_bridge.get_context_for_task(&task).await;
-        
+
         // 2. Decidir qué sistema usar (Swarm vs MultiAgent)
         let system = self.select_agent_system(&task, &context);
-        
+
         // 3. Ejecutar con contexto enriquecido
         match system {
             AgentSystem::Swarm => self.swarm_orchestrator.dispatch(...).await,
@@ -203,6 +209,7 @@ impl UnifiedOrchestrator {
 ```
 
 #### 2.3 CommunicationBus (NUEVO)
+
 ```rust
 pub struct CommunicationBus {
     channels: HashMap<String, mpsc::UnboundedSender<AgentMessage>>,
@@ -211,9 +218,9 @@ pub struct CommunicationBus {
 
 impl CommunicationBus {
     // Comunicación entre agentes de diferentes sistemas
-    pub async fn send_cross_system_message(&self, 
-        from: AgentId, 
-        to: AgentId, 
+    pub async fn send_cross_system_message(&self,
+        from: AgentId,
+        to: AgentId,
         message: UnifiedMessage
     ) {
         // SwarmOrchestrator ↔ MultiAgentSystem communication
@@ -226,15 +233,16 @@ impl CommunicationBus {
 #### 3.1 Agentes Conectados al Knowledge Base
 
 **Architect Agent:**
+
 ```rust
 pub async fn process_architect_task(&self, task: &AgentTask) -> Result<String> {
     // ANTES: Solo usaba LLM genérico
     // AHORA: Tiene acceso a toda la arquitectura del proyecto
-    
+
     let context = self.knowledge_bridge
         .get_context_for_agent(AgentRole::Architect, task)
         .await;
-    
+
     // Conoce la arquitectura existente, patrones, restricciones
     let system_prompt = format!(
         "You are the architect of ByeBut. Here is the current architecture:\n{}\n
@@ -243,21 +251,22 @@ pub async fn process_architect_task(&self, task: &AgentTask) -> Result<String> {
         context.architectural_overview,
         context.historical_decisions
     );
-    
+
     self.llm_client.generate_with_context(system_prompt, &task.description).await
 }
 ```
 
 **Developer Agent:**
+
 ```rust
 pub async fn process_developer_task(&self, task: &AgentTask) -> Result<String> {
     let context = self.knowledge_bridge
         .get_context_for_agent(AgentRole::Developer, task)
         .await;
-    
+
     // Conoce el código existente, estilo, patrones
     let code_context = context.code_knowledge.get_relevant_code(&task.description);
-    
+
     // Genera código consistente con el existente
     self.llm_client.generate_code_with_context(
         &code_context.language,
@@ -269,20 +278,21 @@ pub async fn process_developer_task(&self, task: &AgentTask) -> Result<String> {
 ```
 
 **Security Agent:**
+
 ```rust
 pub async fn process_security_task(&self, task: &AgentTask) -> Result<String> {
     let context = self.knowledge_bridge
         .get_context_for_agent(AgentRole::Security, task)
         .await;
-    
+
     // Conoce historial de vulnerabilidades, patrones seguros
     let security_history = context.history.get_security_patterns();
-    
+
     let analysis = self.llm_client.analyze_code_with_security_context(
         &task.context.get("code").unwrap(),
         &security_history
     ).await;
-    
+
     Ok(format!("Security Analysis with project context:\n{}", analysis))
 }
 ```
@@ -290,43 +300,45 @@ pub async fn process_security_task(&self, task: &AgentTask) -> Result<String> {
 ### 4. Execution Layer (Capa de Ejecución)
 
 #### 4.1 CodeKnowledgeBase Scanner (NUEVO)
+
 ```rust
 pub struct CodeScanner {
     pub async fn scan_project(&mut self) -> Result<CodeKnowledgeBase> {
         // 1. Scan all source files
         let source_files = self.find_source_files().await?;
-        
+
         // 2. Parse and analyze each file
         for file in source_files {
             let ast = self.parse_file(&file).await?;
             let module = self.extract_module_info(&ast);
             self.code_base.modules.insert(file.path, module);
         }
-        
+
         // 3. Build relationship graph
         self.build_relationship_graph().await?;
-        
+
         Ok(self.code_base.clone())
     }
 }
 ```
 
 #### 4.2 GitIntegration (NUEVO)
+
 ```rust
 pub struct GitIntegration {
     pub async fn analyze_history(&self) -> Result<HistoryKnowledgeBase> {
         // 1. Get commit history
         let commits = self.get_commit_history().await?;
-        
+
         // 2. Extract decisions from commit messages
         for commit in commits {
             let decisions = self.extract_decisions(&commit.message);
             self.history_knowledge.decisions.extend(decisions);
         }
-        
+
         // 3. Build author profiles
         self.build_author_profiles().await?;
-        
+
         Ok(self.history_knowledge.clone())
     }
 }
@@ -335,24 +347,28 @@ pub struct GitIntegration {
 ## Pipeline de Implementación
 
 ### Fase 1: Knowledge Integration (Foundation)
+
 1. Expandir `ProjectKnowledgeBase` → `UnifiedKnowledgeBase`
 2. Implementar `CodeKnowledgeBase` con scanner de código
 3. Implementar `HistoryKnowledgeBase` con integración git
 4. Implementar `RuntimeMemory` para aprendizaje continuo
 
 ### Fase 2: Bridge Layer (Connection)
+
 5. Implementar `KnowledgeBridge` para conectar KB con agentes
 6. Expandir agentes para usar contexto del KnowledgeBridge
 7. Implementar `UnifiedOrchestrator` para coordinar sistemas
 8. Implementar `CommunicationBus` para comunicación cross-system
 
 ### Fase 3: Autonomous Execution (Intelligence)
+
 9. Implementar `CodeScanner` para análisis continuo de código
 10. Implementar `GitIntegration` para aprendizaje del historial
 11. Implementar sistema de auto-evolución de código
 12. Implementar sistema de aprendizaje de patrones
 
 ### Fase 4: Monitoring & Control (Safety)
+
 13. Implementar interfaz de monitoreo de agentes
 14. Implementar sistema de aprobación de cambios
 15. Implementar rollback automático
@@ -365,7 +381,7 @@ pub struct GitIntegration {
 
 2. UnifiedOrchestrator:
    - KnowledgeBridge.get_context_for_task("curfew performance")
-   - Contexto: 
+   - Contexto:
      * Código actual de curfew_engine.rs
      * Historial de optimizaciones previas
      * Documentación de arquitectura
@@ -398,6 +414,7 @@ pub struct GitIntegration {
 ## Archivos a Crear/Modificar
 
 ### Nuevos Archivos
+
 - `src/knowledge/unified_knowledge_base.rs`
 - `src/knowledge/code_knowledge_base.rs`
 - `src/knowledge/history_knowledge_base.rs`
@@ -409,6 +426,7 @@ pub struct GitIntegration {
 - `src/execution/git_integration.rs`
 
 ### Archivos a Modificar
+
 - `src/project_knowledge.rs` → Integrar con UnifiedKnowledgeBase
 - `src/swarm/multi_agent_system.rs` → Conectar a KnowledgeBridge
 - `src/swarm/orchestrator.rs` → Integrar con UnifiedOrchestrator
@@ -429,6 +447,6 @@ pub struct GitIntegration {
 1. ✅ Análisis completado
 2. 🔄 Diseñar arquitectura detallada (este documento)
 3. ⏭️ Implementar Phase 1: Knowledge Integration
-4. ⏭️ Implementar Phase 2: Bridge Layer  
+4. ⏭️ Implementar Phase 2: Bridge Layer
 5. ⏭️ Implementar Phase 3: Autonomous Execution
 6. ⏭️ Implementar Phase 4: Monitoring & Control

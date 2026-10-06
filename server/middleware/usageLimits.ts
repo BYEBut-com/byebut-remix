@@ -119,9 +119,8 @@ async function checkUsageLimits(userId: string): Promise<UsageCheckResult> {
     const devicePercentage = deviceCount / limits.maxDevices;
     const familyMemberPercentage = familyMemberCount / limits.maxFamilyMembers;
     const screenTimePercentage = screenTimeHours / limits.maxScreenTimeHours;
-    const premiumFeaturePercentage = limits.maxPremiumFeatures === Infinity 
-      ? 0 
-      : premiumFeatureCount / limits.maxPremiumFeatures;
+    const premiumFeaturePercentage =
+      limits.maxPremiumFeatures === Infinity ? 0 : premiumFeatureCount / limits.maxPremiumFeatures;
 
     const result: UsageCheckResult = {
       withinLimits: true,
@@ -129,9 +128,21 @@ async function checkUsageLimits(userId: string): Promise<UsageCheckResult> {
       exceededLimits: false,
       limits: {
         devices: { current: deviceCount, max: limits.maxDevices, percentage: devicePercentage },
-        familyMembers: { current: familyMemberCount, max: limits.maxFamilyMembers, percentage: familyMemberPercentage },
-        screenTime: { current: screenTimeHours, max: limits.maxScreenTimeHours, percentage: screenTimePercentage },
-        premiumFeatures: { current: premiumFeatureCount, max: limits.maxPremiumFeatures, percentage: premiumFeaturePercentage },
+        familyMembers: {
+          current: familyMemberCount,
+          max: limits.maxFamilyMembers,
+          percentage: familyMemberPercentage,
+        },
+        screenTime: {
+          current: screenTimeHours,
+          max: limits.maxScreenTimeHours,
+          percentage: screenTimePercentage,
+        },
+        premiumFeatures: {
+          current: premiumFeatureCount,
+          max: limits.maxPremiumFeatures,
+          percentage: premiumFeaturePercentage,
+        },
       },
       upsellTriggered: false,
     };
@@ -154,7 +165,12 @@ async function checkUsageLimits(userId: string): Promise<UsageCheckResult> {
     }
 
     // Trigger upsell if approaching limits
-    if (result.approachingLimits && planType !== 'enterprise' && planType !== 'government' && planType !== 'hospital') {
+    if (
+      result.approachingLimits &&
+      planType !== 'enterprise' &&
+      planType !== 'government' &&
+      planType !== 'hospital'
+    ) {
       const opportunities = await detectUpsellOpportunities(userId);
       if (opportunities.length > 0) {
         result.upsellTriggered = true;
@@ -219,7 +235,7 @@ async function getScreenTimeHours(userId: string): Promise<number> {
       .gte('date', new Date().toISOString().split('T')[0]);
 
     if (error) return 0;
-    
+
     const totalMinutes = data?.reduce((sum, log) => sum + (log.minutes || 0), 0) || 0;
     return totalMinutes / 60; // Convert to hours
   } catch (error) {
@@ -267,11 +283,7 @@ function createDefaultResult(): UsageCheckResult {
 /**
  * Middleware to check usage limits and add to request
  */
-export async function usageLimitCheck(
-  req: Request,
-  res: Response,
-  next: NextFunction
-) {
+export async function usageLimitCheck(req: Request, res: Response, next: NextFunction) {
   try {
     const userId = req.user?.id;
     if (!userId) {
@@ -279,10 +291,10 @@ export async function usageLimitCheck(
     }
 
     const usageResult = await checkUsageLimits(userId);
-    
+
     // Add usage info to request for use in routes
     (req as any).usage = usageResult;
-    
+
     // Add upsell opportunity headers if triggered
     if (usageResult.upsellTriggered && usageResult.upsellOpportunity) {
       res.setHeader('X-Upsell-Available', 'true');
@@ -305,7 +317,7 @@ export function canPerformAction(
   action: 'add_device' | 'add_family_member' | 'use_premium_feature'
 ): { allowed: boolean; reason?: string; upsellAvailable?: boolean } {
   const usage = (req as any).usage;
-  
+
   if (!usage) {
     return { allowed: true }; // Allow if no usage data
   }
@@ -320,7 +332,7 @@ export function canPerformAction(
         };
       }
       break;
-      
+
     case 'add_family_member':
       if (usage.limits.familyMembers.percentage >= 1) {
         return {
@@ -330,7 +342,7 @@ export function canPerformAction(
         };
       }
       break;
-      
+
     case 'use_premium_feature':
       if (usage.limits.premiumFeatures.percentage >= 1) {
         return {

@@ -7,6 +7,7 @@ Este módulo integra todos los componentes de seguridad y compliance GDPR en el 
 ## Componentes Integrados
 
 ### 1. Verificación Parental (GDPR Art. 8)
+
 - **Endpoint**: /api/verification/*
 - **Funcionalidad**:
   - Generación de códigos de 6 dígitos
@@ -15,6 +16,7 @@ Este módulo integra todos los componentes de seguridad y compliance GDPR en el 
   - Comparación timing-safe
 
 ### 2. Data Export (GDPR Art. 20)
+
 - **Endpoint**: /api/gdpr/export/*
 - **Funcionalidad**:
   - Exportación en JSON y CSV
@@ -23,6 +25,7 @@ Este módulo integra todos los componentes de seguridad y compliance GDPR en el 
   - Almacenamiento en R2
 
 ### 3. Data Deletion (GDPR Art. 17)
+
 - **Endpoint**: /api/gdpr/deletion/*
 - **Funcionalidad**:
   - Período de gracia de 7 días
@@ -31,6 +34,7 @@ Este módulo integra todos los componentes de seguridad y compliance GDPR en el 
   - Exponential backoff en reintentos
 
 ### 4. DPA Provider Validation (GDPR Art. 28)
+
 - **Endpoint**: /api/dpa/*
 - **Funcionalidad**:
   - Validación de DPA antes de operaciones sensibles
@@ -39,6 +43,7 @@ Este módulo integra todos los componentes de seguridad y compliance GDPR en el 
   - Middleware de validación
 
 ### 5. Ed25519 Verification (Device Security)
+
 - **Middleware**: d25519VerificationMiddleware
 - **Funcionalidad**:
   - Verificación de firmas en comandos de dispositivo
@@ -47,6 +52,7 @@ Este módulo integra todos los componentes de seguridad y compliance GDPR en el 
   - Cache de public keys
 
 ### 6. SHA-256 Checksum (Binary Integrity)
+
 - **Middleware**: checksumValidationMiddleware
 - **Funcionalidad**:
   - Validación de checksums en descargas
@@ -54,6 +60,7 @@ Este módulo integra todos los componentes de seguridad y compliance GDPR en el 
   - Logging de validaciones
 
 ### 7. Replay Attack Prevention
+
 - **Funcionalidad**:
   - Cache LRU para nonces (10,000 entradas)
   - TTL de 15 minutos
@@ -63,7 +70,7 @@ Este módulo integra todos los componentes de seguridad y compliance GDPR en el 
 
 ### Inicialización
 
-`	ypescript
+` ypescript
 import { integrateGDPRSecurity } from './integration/gdprSecurityIntegration.js';
 import { initializeSecurityComponents } from './integration/initializeSecurity.js';
 
@@ -92,44 +99,49 @@ Respuesta:
 
 ## Rutas Disponibles
 
-| Endpoint | Método | Descripción |
-|----------|--------|-------------|
-| /api/verification/send | POST | Enviar código de verificación |
-| /api/verification/verify | POST | Verificar código |
-| /api/gdpr/export/request | POST | Solicitar exportación de datos |
-| /api/gdpr/export/download/:id | GET | Descargar exportación |
-| /api/gdpr/deletion/request | POST | Solicitar eliminación de cuenta |
-| /api/gdpr/deletion/cancel/:id | POST | Cancelar solicitud de eliminación |
-| /api/dpa/providers | GET | Listar proveedores DPA |
-| /api/dpa/providers/:id | PUT | Actualizar estado DPA |
-| /api/health/security | GET | Estado de componentes de seguridad |
+| Endpoint                      | Método | Descripción                        |
+| ----------------------------- | ------ | ---------------------------------- |
+| /api/verification/send        | POST   | Enviar código de verificación      |
+| /api/verification/verify      | POST   | Verificar código                   |
+| /api/gdpr/export/request      | POST   | Solicitar exportación de datos     |
+| /api/gdpr/export/download/:id | GET    | Descargar exportación              |
+| /api/gdpr/deletion/request    | POST   | Solicitar eliminación de cuenta    |
+| /api/gdpr/deletion/cancel/:id | POST   | Cancelar solicitud de eliminación  |
+| /api/dpa/providers            | GET    | Listar proveedores DPA             |
+| /api/dpa/providers/:id        | PUT    | Actualizar estado DPA              |
+| /api/health/security          | GET    | Estado de componentes de seguridad |
 
 ## Variables de Entorno Requeridas
 
 `ash
+
 # Database
+
 DATABASE_URL=postgresql://...
 
 # Redis (opcional, fallback a LRU cache)
+
 REDIS_URL=redis://...
 
 # R2 Storage
+
 R2_ACCOUNT_ID=your_account_id
 R2_ACCESS_KEY_ID=your_access_key
 R2_SECRET_ACCESS_KEY=your_secret_key
 R2_BUCKET=byebut-storage
 
 # SendGrid (Email)
+
 SENDGRID_API_KEY=SG.xxx
 
 # Ed25519
+
 DEVICE_JWT_SECRET=your_secret_here
 `
 
 ## Arquitectura
 
-`
-server/
+`server/
 ├── integration/
 │   ├── gdprSecurityIntegration.ts  # Registro de rutas y middleware
 │   └── initializeSecurity.ts       # Inicialización de componentes
@@ -145,31 +157,34 @@ server/
 │   └── cacheOperations.ts          # Operaciones de cache
 └── routes/
     ├── verification.ts             # Rutas de verificación
-    └── ...
-`
+    └── ...`
 
 ## Testing
 
 `ash
+
 # Tests de integración
+
 npm run test server/integration/
 
 # Tests de seguridad
+
 npm run test tests/security/
 
 # Coverage
+
 npm run test:coverage
 `
 
 ## Compliance
 
-| GDPR Article | Status | Component |
-|--------------|--------|-----------|
-| Art. 8 - Parental Consent | ✅ | verificationCodeService |
-| Art. 17 - Right to Erasure | ✅ | deletion_requests table |
-| Art. 20 - Data Portability | ✅ | R2 Storage + export endpoints |
-| Art. 28 - Processor Obligations | ✅ | DPA validation middleware |
-| Art. 32 - Security | ✅ | Ed25519 + Checksum + Replay Prevention |
+| GDPR Article                    | Status | Component                              |
+| ------------------------------- | ------ | -------------------------------------- |
+| Art. 8 - Parental Consent       | ✅     | verificationCodeService                |
+| Art. 17 - Right to Erasure      | ✅     | deletion_requests table                |
+| Art. 20 - Data Portability      | ✅     | R2 Storage + export endpoints          |
+| Art. 28 - Processor Obligations | ✅     | DPA validation middleware              |
+| Art. 32 - Security              | ✅     | Ed25519 + Checksum + Replay Prevention |
 
 ## Mantenimiento
 

@@ -7,6 +7,7 @@ This directory contains legacy Node.js scripts for running migrations directly a
 ## Why These Scripts Are No Longer Used
 
 ByeBut Remix now uses the **Supabase CLI** for migration management, which provides:
+
 - ✅ Proper version control and timestamping
 - ✅ Automatic rollback detection
 - ✅ Consistent deployment across environments
@@ -22,6 +23,7 @@ ByeBut Remix now uses the **Supabase CLI** for migration management, which provi
 ## Current Migration Method
 
 ### Development
+
 ```bash
 cd supabase
 supabase migration new [migration_name]
@@ -30,6 +32,7 @@ supabase migration up
 ```
 
 ### Production
+
 ```bash
 # Migrations are automatically deployed via:
 # .github/workflows/ci.yml → Supabase Deploy action

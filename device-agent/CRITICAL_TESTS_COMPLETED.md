@@ -16,16 +16,19 @@ Three CRITICAL tests were implemented to validate Ed25519 signing, state file se
 #### 1. ✅ `test_ed25519_sign_verify_roundtrip()` — CRITICAL
 
 **What it validates**:
+
 - Generated Ed25519 keys can actually sign and verify messages
 - Hex encoding/decoding preserves cryptographic validity
 - Signatures correctly reject tampered messages
 
 **Why it matters**:
-- Previous tests only checked key *length* (64 chars), not cryptographic validity
+
+- Previous tests only checked key _length_ (64 chars), not cryptographic validity
 - If PyNaCl is misconfigured, heartbeats will fail in production with cryptic errors
-- This test uses *real* signing operations (no mocks)
+- This test uses _real_ signing operations (no mocks)
 
 **Test Code**:
+
 ```python
 signing_key = SigningKey(bytes.fromhex(agent.private_key_hex))
 message = b"device-123|1693286400|nonce-abc|telemetry-hash-123"
@@ -40,16 +43,19 @@ verify_key.verify(b"wrong-message", signature)  # Must raise BadSignatureError
 #### 2. ✅ `test_state_file_plaintext_warning_logged()` — CRITICAL
 
 **What it validates**:
+
 - When DPAPI encryption is unavailable, `logger.warning()` is called with "INSECURE: Saving state in plaintext"
 - Warning appears only in plaintext mode (not when encryption is available)
 - State file is still created (warning doesn't block writes)
 
 **Why it matters**:
+
 - Private keys are saved to disk in plaintext on Linux or when encryption disabled
 - Without this warning, ops teams won't know keys are exposed
 - Compliance violation risk (private keys in plaintext without alert)
 
 **Code Change**:
+
 ```python
 # In main.py save_state() method:
 else:
@@ -64,6 +70,7 @@ else:
 #### 3. ✅ `test_already_registered_missing_keys_recovery()` — CRITICAL
 
 **What it validates**:
+
 - When `device_id` exists but `private_key_hex` is None (corrupted state):
   - `generate_ed25519_keypair()` is called
   - Old registration is cleared
@@ -71,11 +78,13 @@ else:
   - New keys work cryptographically (not just valid format)
 
 **Why it matters**:
+
 - Silent key regeneration without test could cause device_id mismatch
 - Backend might reject heartbeats signed with new key if old key was expected
 - Recovery path is critical for production resilience
 
 **Test Flow**:
+
 ```python
 agent.device_id = "existing-device"
 agent.device_token = "token123"
@@ -152,11 +161,13 @@ Coverage: 97% on test_cryptographic_invariants.py
 ## 🚀 Ready for Demo (31/08)
 
 Device-agent now has cryptographic guarantees:
+
 1. Keys are validated in real sign/verify operations
 2. Plaintext storage triggers security alerts
 3. Recovery from corrupted state is tested
 
 **To run the tests**:
+
 ```bash
 cd device-agent
 pytest tests/test_cryptographic_invariants.py -v

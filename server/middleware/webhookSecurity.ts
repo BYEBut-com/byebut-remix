@@ -61,7 +61,12 @@ export function verifyWebhookSignature(provider: string) {
       if (provider === 'mercadopago') {
         const xSignatureHeader = (req.headers['x-signature'] as string) || '';
         const xRequestIdHeader = (req.headers['x-request-id'] as string) || '';
-        const dataId = (req.query?.['data.id'] as string) || (req.body?.data?.id as string) || (req.body?.id as string) || (typeof req.body?.resource === 'string' ? req.body.resource.split('/').pop() : '') || '';
+        const dataId =
+          (req.query?.['data.id'] as string) ||
+          (req.body?.data?.id as string) ||
+          (req.body?.id as string) ||
+          (typeof req.body?.resource === 'string' ? req.body.resource.split('/').pop() : '') ||
+          '';
 
         const verification = verifyMpSignature({
           xSignatureHeader,
@@ -285,10 +290,10 @@ function getSignatureFromHeaders(req: Request, provider: string): string {
   switch (provider) {
     case 'mercadopago':
       return (req.headers['x-signature'] as string) || '';
-    
+
     case 'stripe':
       return (req.headers['stripe-signature'] as string) || '';
-    
+
     default:
       return (req.headers['x-webhook-signature'] as string) || '';
   }
@@ -313,7 +318,9 @@ function extractTimestamp(req: Request, provider: string): number | null {
       if (match?.[1]) return parseInt(match[1], 10);
       const timestamp = req.headers['x-timestamp'] as string;
       if (timestamp) return parseInt(timestamp, 10);
-      const bodyTs = req.body?.timestamp || (req.body?.receivedAt ? new Date(req.body.receivedAt).getTime() : null);
+      const bodyTs =
+        req.body?.timestamp ||
+        (req.body?.receivedAt ? new Date(req.body.receivedAt).getTime() : null);
       if (typeof bodyTs === 'number') return bodyTs;
       if (typeof bodyTs === 'string') return parseInt(bodyTs, 10) || null;
       return Date.now();
@@ -354,12 +361,14 @@ export default {
  * Composite middleware for complete webhook validation
  * Combines signature, timestamp, and replay attack prevention
  */
-export function validateWebhookSecurity(options: {
-  maxTimestampAgeSeconds?: number;
-  secret?: string;
-  clockSkewToleranceSeconds?: number;
-  redis?: any;
-} = {}) {
+export function validateWebhookSecurity(
+  options: {
+    maxTimestampAgeSeconds?: number;
+    secret?: string;
+    clockSkewToleranceSeconds?: number;
+    redis?: any;
+  } = {}
+) {
   return (req: Request, res: Response, next: NextFunction) => {
     const middlewares: Array<(req: Request, res: Response, next: NextFunction) => void> = [
       verifyWebhookSignature('mercadopago'),

@@ -21,7 +21,7 @@ export class ByeButClient {
       timeout: config.timeout || 30000,
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${this.apiKey}`,
+        Authorization: `Bearer ${this.apiKey}`,
         'X-Tenant-ID': this.organizationId,
         'X-SDK-Version': '1.0.0',
       },

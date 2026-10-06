@@ -2,7 +2,7 @@
 
 ## 📋 OVERVIEW
 
-El **IntelligenceCore** ahora usa **OpenAI GPT-3.5-turbo REAL** para generar insights de bienestar digital. 
+El **IntelligenceCore** ahora usa **OpenAI GPT-3.5-turbo REAL** para generar insights de bienestar digital.
 
 **Costo:** $0 (usando free tier de OpenAI)  
 **Modelo:** GPT-3.5-turbo (más económico que GPT-4)  
@@ -59,6 +59,7 @@ cargo run
 ### **GET /api/agent/insights**
 
 **Request:**
+
 ```json
 {
   "insight_type": "wellness",
@@ -72,6 +73,7 @@ cargo run
 ```
 
 **Response (con OpenAI):**
+
 ```json
 [
   {
@@ -96,6 +98,7 @@ cargo run
 ```
 
 **Response (sin OpenAI - fallback):**
+
 ```json
 [
   {
@@ -123,6 +126,7 @@ El prompt está optimizado para:
 5. **Idioma español** (para mercado LATAM)
 
 **Prompt actual:**
+
 ```
 Como experto en bienestar digital y hábitos saludables, genera 3 insights específicas para: {context}
 
@@ -188,12 +192,14 @@ curl -X POST http://localhost:8080/api/agent/insights \
 ## 💰 COSTOS
 
 ### **OpenAI GPT-3.5-turbo:**
+
 - **Input:** $0.0015 por 1K tokens
 - **Output:** $0.002 por 1K tokens
 - **Estimado por request:** ~$0.001-0.005 (1-5 centavos USD)
 - **Free tier:** $5 USD (≈1,000-5,000 requests)
 
 ### **Uso estimado:**
+
 - 100 requests/mes: $0.10-0.50 USD
 - 1,000 requests/mes: $1-5 USD
 - 10,000 requests/mes: $10-50 USD
@@ -238,12 +244,14 @@ curl -X POST http://localhost:8080/api/agent/insights \
 ## 🏆 BENEFICIOS
 
 ### **Vs Sistema anterior (solo heurísticas):**
+
 - ✅ **Insights más personalizados** (IA real vs reglas fijas)
 - ✅ **Mejor comprensión de contexto** (NLP vs keyword matching)
 - ✅ **Actionable items más específicos** (razonamiento vs templates)
 - ✅ **Scalability de knowledge** (no requiere hardcode de reglas)
 
 ### **Costo/beneficio:**
+
 - **Inversión:** $0 (free tier)
 - **Valor agregado:** $50k-$100k (valoración de tecnología IA)
 - **ROI:** Infinito 🚀

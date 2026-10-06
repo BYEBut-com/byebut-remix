@@ -19,6 +19,7 @@ The ByeBut Rust Sidecar is a high-performance backend service that handles:
 6. **Sentiment Analyzer**: Local sentiment analysis (future: ONNX models)
 
 **Why Rust?**
+
 - Memory safety (no segfaults, no data races)
 - High performance (async with Tokio)
 - Small binary size (~5MB compressed)
@@ -81,6 +82,7 @@ Device A (child) ─────E2E────→ Blind Relay ─────E2
 ```
 
 The relay server:
+
 - ✅ Connects devices in the same family
 - ✅ Forwards encrypted messages
 - ❌ **CANNOT** read message content
@@ -186,17 +188,14 @@ import { RustSidecarBridge } from './services/rustBridge';
 const rustBridge = new RustSidecarBridge('http://localhost:8080');
 
 // Create relay session
-const { session_id } = await rustBridge.createRelaySession([
-  'device_parent',
-  'device_child'
-]);
+const { session_id } = await rustBridge.createRelaySession(['device_parent', 'device_child']);
 
 // Calculate CO₂
 const co2 = await rustBridge.calculateCO2({
   screen_time_hours: 3.0,
   device_type: 'smartphone',
   energy_efficiency: 0.065,
-  carbon_intensity: 0.5
+  carbon_intensity: 0.5,
 });
 ```
 
@@ -280,6 +279,7 @@ railway up
 ### Data Minimization
 
 This sidecar **does NOT store**:
+
 - Child activity logs (apps, websites, searches)
 - Browsing history
 - Sentiment analysis results
@@ -337,6 +337,7 @@ For licensing inquiries: licensing@byebut.com
 ## Roadmap
 
 ### ✅ Completed
+
 - [x] Curfew engine with timezone support
 - [x] CO₂ tracker (Scope 2 & 3)
 - [x] Blind relay WebSocket server
@@ -344,12 +345,14 @@ For licensing inquiries: licensing@byebut.com
 - [x] Integration examples
 
 ### 🚧 In Progress
+
 - [ ] E2E encryption with libsodium (Q3 2026)
 - [ ] ONNX runtime for sentiment analysis
 - [ ] PostgreSQL persistence layer
 - [ ] Metrics and observability (Prometheus)
 
 ### 📋 Planned
+
 - [ ] Multi-language sentiment models
 - [ ] Redis caching layer
 - [ ] gRPC API (alternative to HTTP)

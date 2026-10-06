@@ -49,13 +49,16 @@ lib/
 ## 🔧 Configuración del Entorno
 
 ### Prerequisitos
+
 1. Flutter SDK 3.16.0+
 2. Android Studio / Xcode
 3. CocoaPods (iOS)
 4. Java JDK 11+ (Android)
 
 ### Variables de Entorno
+
 Crear archivo `.env` en la raíz:
+
 ```
 SUPABASE_URL=your_supabase_url
 SUPABASE_ANON_KEY=your_supabase_anon_key
@@ -63,6 +66,7 @@ API_BASE_URL=your_backend_api_url
 ```
 
 ### Firebase Setup
+
 1. Crear proyecto en Firebase Console
 2. Agregar apps iOS y Android
 3. Descargar `GoogleService-Info.plist` y `google-services.json`
@@ -71,16 +75,19 @@ API_BASE_URL=your_backend_api_url
 ## 🚀 Build y Deploy
 
 ### Desarrollo
+
 ```bash
 flutter run -d <device_id>
 ```
 
 ### Build iOS
+
 ```bash
 flutter build ios --release
 ```
 
 ### Build Android
+
 ```bash
 flutter build apk --release
 # o para app bundle:
@@ -88,6 +95,7 @@ flutter build appbundle --release
 ```
 
 ### Tests
+
 ```bash
 # Unit tests
 flutter test
@@ -102,11 +110,13 @@ flutter test --coverage
 ## 📱 App Stores
 
 ### iOS (App Store)
+
 - Certificados de desarrollo y distribución
 - App Store Connect configurado
 - TestFlight para beta testing
 
 ### Android (Play Store)
+
 - Keystore release configurado
 - Google Play Console setup
 - Internal testing track

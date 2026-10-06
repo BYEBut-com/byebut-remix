@@ -1,7 +1,11 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { timingSafeStringCompare, timingSafeHashCompare, timingSafeDelay } from './timingSafeUtils.js';
+import {
+  timingSafeStringCompare,
+  timingSafeHashCompare,
+  timingSafeDelay,
+} from './timingSafeUtils.js';
 
 export interface RegisterUserInput {
   email: string;
@@ -35,7 +39,9 @@ const SESSION_TTL_MS = 1000 * 60 * 60 * 8;
 // SECURITY: Use process.env, never hardcode secrets
 const DEFAULT_JWT_SECRET = process.env.JWT_SECRET;
 if (!DEFAULT_JWT_SECRET || DEFAULT_JWT_SECRET.length < 32) {
-  throw new Error('JWT_SECRET environment variable is required and must be at least 32 characters (set in Railway secrets)');
+  throw new Error(
+    'JWT_SECRET environment variable is required and must be at least 32 characters (set in Railway secrets)'
+  );
 }
 
 function ensureStoreFile() {
@@ -187,7 +193,11 @@ export async function registerUser(input: RegisterUserInput) {
   store.users.push(userRecord);
   writeStore(store);
 
-  const token = createToken({ id: userRecord.id, email: userRecord.email, displayName: userRecord.displayName });
+  const token = createToken({
+    id: userRecord.id,
+    email: userRecord.email,
+    displayName: userRecord.displayName,
+  });
 
   return {
     token,
@@ -210,7 +220,7 @@ export async function loginUser(input: LoginUserInput) {
   }
 
   const passwordHash = hashPassword(input.password.trim(), user.passwordSalt);
-  
+
   // Use timing-safe hash comparison instead of crypto.timingSafeEqual directly
   if (!timingSafeHashCompare(passwordHash, user.passwordHash)) {
     // Apply timing-safe delay for failed authentication

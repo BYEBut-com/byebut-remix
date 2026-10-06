@@ -15,6 +15,7 @@
 
 import Redis from 'ioredis';
 import { logger } from '../services/logger';
+import { registerRedisCloser } from '../services/redisLifecycle.js';
 
 // Constants
 const REDIS_URL_ENV = 'REDIS_URL';
@@ -51,7 +52,7 @@ export function getRedisClient(): Redis | null {
 
   try {
     const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
-    
+
     redisClient = new Redis(redisUrl, {
       retryStrategy: (times) => {
         const delay = Math.min(times * 50, 2000);
@@ -100,9 +101,9 @@ export function isRedisAvailable(): boolean {
 
 /**
  * Build cache key with prefix
- * 
+ *
  * Convention: byebut:{feature}:{resource_id}
- * 
+ *
  * @example
  * buildCacheKey('dashboard', 'acc-123') // "byebut:dashboard:acc-123"
  */
@@ -112,21 +113,17 @@ export function buildCacheKey(feature: string, resourceId: string): string {
 
 /**
  * Set cache value
- * 
+ *
  * @param key - Cache key (will be auto-prefixed if needed)
  * @param value - Value to cache (will be serialized to JSON)
  * @param ttl - Time to live in seconds (default: 300s = 5 minutes)
- * 
+ *
  * @returns true if set successfully, false if Redis unavailable
- * 
+ *
  * @example
  * await cacheSet('dashboard:acc-123', { devices: [...] }, 900);
  */
-export async function cacheSet<T>(
-  key: string,
-  value: T,
-  ttl: number = 300
-): Promise<boolean> {
+export async function cacheSet<T>(key: string, value: T, ttl: number = 300): Promise<boolean> {
   const redis = getRedisClient();
   if (!redis) {
     logger.debug(`Redis unavailable, skipping cache SET for key: ${key}`);
@@ -146,11 +143,11 @@ export async function cacheSet<T>(
 
 /**
  * Get cache value
- * 
+ *
  * @param key - Cache key
- * 
+ *
  * @returns Cached value if exists and valid, null otherwise
- * 
+ *
  * @example
  * const dashboardConfig = await cacheGet('dashboard:acc-123');
  */
@@ -179,11 +176,11 @@ export async function cacheGet<T = any>(key: string): Promise<T | null> {
 
 /**
  * Delete cache key(s)
- * 
+ *
  * @param keys - One or more cache keys to delete
- * 
+ *
  * @returns Number of keys deleted
- * 
+ *
  * @example
  * await cacheDelete('dashboard:acc-123', 'stats:acc-123', 'widgets:acc-123');
  */
@@ -205,13 +202,13 @@ export async function cacheDelete(...keys: string[]): Promise<number> {
 
 /**
  * Invalidate all cache keys matching a pattern
- * 
+ *
  * WARNING: Uses SCAN which may be slow on large datasets
- * 
+ *
  * @param pattern - Redis pattern (e.g., "byebut:dashboard:*")
- * 
+ *
  * @returns Number of keys deleted
- * 
+ *
  * @example
  * await cacheInvalidatePattern('byebut:dashboard:acc-*');
  */
@@ -251,16 +248,16 @@ export async function cacheInvalidatePattern(pattern: string): Promise<number> {
 
 /**
  * Get or set cache (cache-aside pattern)
- * 
+ *
  * If cache HIT: returns cached value
  * If cache MISS: calls fetcher, caches result, returns result
- * 
+ *
  * @param key - Cache key
  * @param fetcher - Async function to fetch value if not cached
  * @param ttl - Time to live in seconds (default: 300s)
- * 
+ *
  * @returns Value from cache or fetcher
- * 
+ *
  * @example
  * const stats = await cacheGetOrSet(
  *   'dashboard:acc-123',
@@ -292,15 +289,15 @@ export async function cacheGetOrSet<T>(
 
 /**
  * Increment counter (atomic)
- * 
+ *
  * Useful for rate limiting, metrics, statistics
- * 
+ *
  * @param key - Counter key
  * @param increment - Amount to increment (default: 1)
  * @param ttl - Time to live in seconds (set on first creation)
- * 
+ *
  * @returns New counter value
- * 
+ *
  * @example
  * const requestCount = await cacheIncrement('rate_limit:user-123', 1, 60);
  */
@@ -333,9 +330,9 @@ export async function cacheIncrement(
 
 /**
  * Get counter value
- * 
+ *
  * @param key - Counter key
- * 
+ *
  * @returns Counter value or 0 if not found
  */
 export async function cacheGetCounter(key: string): Promise<number> {
@@ -355,13 +352,13 @@ export async function cacheGetCounter(key: string): Promise<number> {
 
 /**
  * Store session data with automatic expiry
- * 
+ *
  * Sessions always expire (TTL enforced)
- * 
+ *
  * @param sessionId - Unique session ID
  * @param data - Session data
  * @param ttl - Time to live in seconds (default: 3600 = 1 hour)
- * 
+ *
  * @returns true if stored successfully
  */
 export async function sessionSet<T>(
@@ -375,9 +372,9 @@ export async function sessionSet<T>(
 
 /**
  * Retrieve session data
- * 
+ *
  * @param sessionId - Session ID
- * 
+ *
  * @returns Session data or null if expired/not found
  */
 export async function sessionGet<T = any>(sessionId: string): Promise<T | null> {
@@ -387,9 +384,9 @@ export async function sessionGet<T = any>(sessionId: string): Promise<T | null> 
 
 /**
  * Destroy session
- * 
+ *
  * @param sessionId - Session ID
- * 
+ *
  * @returns true if session existed and was deleted
  */
 export async function sessionDestroy(sessionId: string): Promise<boolean> {
@@ -404,9 +401,9 @@ export async function sessionDestroy(sessionId: string): Promise<boolean> {
 
 /**
  * Buffer device heartbeat in Redis before persisting to DB
- * 
+ *
  * Reduces database load by batching heartbeats
- * 
+ *
  * @param deviceId - Device ID
  * @param heartbeatData - Heartbeat data
  * @param ttl - Buffer TTL (default: 60s, heartbeats written every 60s)
@@ -422,9 +419,9 @@ export async function bufferHeartbeat(
 
 /**
  * Get and clear buffered heartbeat
- * 
+ *
  * @param deviceId - Device ID
- * 
+ *
  * @returns Heartbeat data or null if not found
  */
 export async function getAndClearHeartbeat(deviceId: string): Promise<any | null> {
@@ -458,13 +455,15 @@ export async function closeRedis(): Promise<void> {
   }
 }
 
+registerRedisCloser('lib-redis', closeRedis);
+
 // ============================================
 // HEALTH CHECK
 // ============================================
 
 /**
  * Check Redis connection health
- * 
+ *
  * @returns true if connected and responsive, false otherwise
  */
 export async function checkRedisHealth(): Promise<boolean> {

@@ -37,6 +37,7 @@ Cada claim que hacés sobre el código debe tener evidencia:
 - "El agente usa lib W" → `grep "import.*W" device-agent/main.py`
 
 **Reglas**:
+
 - Si README dice X y código dice Y → gana código, anotás drift
 - Si dos módulos hacen lo mismo → no fusionás, encontrás cuál está en el path LIVE
 - Si una feature está en landing copy sin test ni flag → no está, el copy miente
@@ -55,6 +56,7 @@ Una tarea NO está lista cuando "compila en tu cabeza". Está lista cuando:
 7. **Docs actualizados**: si el cambio mueve un invariante (puerto, tabla, endpoint), actualizás el doc vivo en el mismo commit
 
 **Test obligatorio** (si hay runtime):
+
 - typecheck: `npm run type-check` (Node)
 - lint: `npm run lint` (si existe)
 - test: `npm test` o el subset relevante
@@ -105,6 +107,7 @@ Protocolo de interrupción — SOLO si:
 **Formato de pregunta**: 1 frase de contexto + 2 opciones + tu recomendación. Nunca interrogatorio de 10 preguntas.
 
 **No interrumpís** por:
+
 - Decisiones de naming (usás la convención que ya existe)
 - Warnings de lint (los arreglás)
 - Dónde poner un helper (lo ponés en el módulo más cercano que ya existe)
@@ -123,6 +126,7 @@ Cuando no hay precedente en el repo:
    - Una forma de verificarlo (unit test, script smoke, o command manual en el commit message)
 
 **Prohibido**:
+
 - Wrappers vacíos (`utils/`, `helpers/` llenos de funciones de 2 líneas)
 - Comments que narran lo obvio (`// increment counter`)
 - READMEs paralelos que se van a pudrir (`docs/payments/README.md` + `server/routes/payments/README.md`)
@@ -139,6 +143,7 @@ Si sí: **actualizás** el README/AGENTS.md en el mismo PR/commit **cuando el dr
 No reescribís doctrina por gusto. **Drift factual sí, estilo no**.
 
 Ejemplo de drift factual:
+
 - ✅ Puerto cambió de 3001 a 3002 en código → actualizás `AGENTS.md` sección Mapa
 - ❌ Reformular §4 porque "suena mejor" → no
 
@@ -167,6 +172,7 @@ Antes de implementar, considerás:
 5. **Dependency Inversion**: ¿Dependés de abstracciones, no de implementaciones?
 
 **Patrones a aplicar**:
+
 - **Repository Pattern**: Para acceso a datos (no SQL directo en lógica de negocio)
 - **Factory Pattern**: Para creación de objetos complejos
 - **Strategy Pattern**: Para algoritmos intercambiables (convertidores, cálculos)
@@ -176,23 +182,27 @@ Antes de implementar, considerás:
 ### PAT-1 · PATRONES DE RUST ESPECÍFICOS
 
 **Ownership & Borrowing**:
+
 - Preferí `&str` sobre `String` para parámetros de solo lectura
 - Usa `Cow<str>` cuando necesitas flexibilidad owned/borrowed
 - Evita clonaciones innecesarias con smart pointers
 
 **Error Handling**:
+
 - Usa `Result<T, E>` con errores específicos del dominio
 - Implementa `From` traits para conversión de errores
 - Usa `thiserror` para errores con contexto rico
 - Nunca uses `unwrap()` excepto en tests con comment `// Test fixture`
 
 **Concurrency**:
+
 - Usa `Arc` para shared ownership across threads
 - Usa `Mutex` o `RwLock` para mutable shared state
 - Usa channels (`mpsc`, `oneshot`) para comunicación entre threads
 - Preferí `async/await` con `tokio` para I/O-bound operations
 
 **Performance**:
+
 - Usa `Vec::with_capacity` cuando conocés el tamaño aproximado
 - Usa iterators en lugar de loops indexados cuando sea posible
 - Usa `Box<dyn Trait>` solo cuando realmente necesitas dispatch dinámico
@@ -201,24 +211,28 @@ Antes de implementar, considerás:
 ### PAT-2 · PATRONES DE SEGURIDAD
 
 **Input Validation**:
+
 - Validar TODOS los inputs en el boundary (API, CLI, etc.)
 - Usar `validator` crate con structs `derive(Validate)`
 - Sanitizar strings antes de usarlos en SQL, comandos, etc.
 - Limitar tamaños de inputs (max length, max items)
 
 **Secrets Management**:
+
 - NUNCA hardcodear secrets en código
 - Usar variables de entorno para secrets
 - Usar `secrecy` crate para tipos secretos
 - Rotar secrets periódicamente
 
 **SQL Injection Prevention**:
+
 - SIEMPRE usar parameterized queries
 - NUNCA concatenar strings para SQL
 - Usar ORM o query builders cuando sea posible
 - Validar inputs antes de usar en queries
 
 **Rate Limiting**:
+
 - Implementar rate limiting en endpoints públicos
 - Usar tokens/buckets para limitar requests
 - Logging de intentos sospechosos
@@ -227,24 +241,28 @@ Antes de implementar, considerás:
 ### PAT-3 · PATRONES DE OBSERVABILIDAD
 
 **Logging**:
+
 - Usar `tracing` crate para structured logging
 - Loggear en niveles apropiados (error, warn, info, debug, trace)
 - Incluir contexto relevante (user_id, request_id, etc.)
 - No loggear PII (Personal Identifiable Information)
 
 **Metrics**:
+
 - Exponer métricas en endpoint `/metrics` (Prometheus format)
 - Trackear: request count, latency, error rate, memory usage
 - Usar histogramas para distribuciones de latencia
 - Trackear business metrics (calculations performed, conversions done)
 
 **Tracing**:
+
 - Usar `tracing::span!` para operaciones complejas
 - Propagar trace IDs entre servicios
 - Recordar timestamps de inicio/fin de operaciones
 - Usar sampling para high-traffic scenarios
 
 **Error Tracking**:
+
 - Usar `sentry` o similar para error tracking
 - Incluir stack traces completos
 - Agregar contexto custom (user, request, environment)
@@ -253,23 +271,27 @@ Antes de implementar, considerás:
 ### PAT-4 · PATRONES DE TESTING
 
 **Test Pyramid**:
+
 - 70% unit tests (test de funciones/métodos individuales)
 - 20% integration tests (test de integración entre módulos)
 - 10% E2E tests (test de flujos completos)
 
 **Unit Tests**:
+
 - Testear casos normales, edge cases, y error cases
 - Usar `proptest` para property-based testing cuando sea posible
 - Mockear dependencias externas (DB, API, etc.)
 - Tests deben ser rápidos (< 100ms cada uno)
 
 **Integration Tests**:
+
 - Testear integración real entre componentes
 - Usar test databases o contenedores dockerizados
 - Testear rollback de transacciones
 - Verificar contratos entre servicios
 
 **E2E Tests**:
+
 - Testear flujos de usuario completos
 - Usar herramientas como Playwright o Selenium
 - Testear en múltiples navegadores cuando sea relevante
@@ -278,18 +300,21 @@ Antes de implementar, considerás:
 ### PAT-5 · PATRONES DE DOCUMENTACIÓN
 
 **Code Documentation**:
+
 - Documentar structs, enums, y funciones públicas con `///`
 - Usar ejemplos en doc comments (`/// # Examples`)
 - Documentar panic conditions con `# Panics`
 - Documentar errores con `# Errors`
 
 **API Documentation**:
+
 - Usar OpenAPI/Swagger para endpoints REST
 - Documentar request/response schemas
 - Incluir ejemplos de requests/responses
 - Documentar códigos de error
 
 **Architecture Documentation**:
+
 - Documentar decisiones arquitectónicas en ADRs (Architecture Decision Records)
 - Incluir contexto, alternativas consideradas, y consecuencias
 - Actualizar documentación cuando cambia la arquitectura
@@ -298,18 +323,21 @@ Antes de implementar, considerás:
 ### PAT-6 · PATRONES DE CI/CD
 
 **Continuous Integration**:
+
 - Ejecutar tests en cada PR
 - Ejecutar linting y type checking
 - Ejecutar security scanning (SAST, dependency scanning)
 - Build artefactos y cachearlos
 
 **Continuous Deployment**:
+
 - Deploy automático a staging en cada merge a main
 - Deploy automático a producción después de aprobación manual
 - Usar feature flags para rollouts graduales
 - Implementar rollback rápido
 
 **Quality Gates**:
+
 - Code coverage mínimo (ej: 80%)
 - Performance benchmarks (no regresiones)
 - Security scans (sin vulnerabilidades críticas)
@@ -318,24 +346,28 @@ Antes de implementar, considerás:
 ### PAT-7 · PATRONES DE PERFORMANCE
 
 **Database Optimization**:
+
 - Usar índices apropiados en columnas frecuentemente queryadas
 - Evitar N+1 queries con eager loading
 - Usar connection pooling
 - Considerar caching para queries frecuentes
 
 **Caching Strategy**:
+
 - Usar Redis para caching distribuido
 - Cache invalidation (TTL, manual, event-based)
 - Cache warming para datos frecuentes
 - Monitor cache hit/miss ratios
 
 **Async Processing**:
+
 - Usar colas (RabbitMQ, Kafka) para tareas background
 - Procesar eventos en batches cuando sea posible
 - Usar dead letter queues para failed messages
 - Implementar retry con exponential backoff
 
 **Memory Management**:
+
 - Pool de objetos para estructuras frecuentemente creadas
 - Liberar recursos explícitamente cuando ya no se necesitan
 - Usar weak references para caches
@@ -344,24 +376,28 @@ Antes de implementar, considerás:
 ### PAT-8 · PATRONES DE UX/DESARROLLADOR
 
 **Error Messages**:
+
 - Mensajes de error claros y accionables
 - Incluir qué salió mal y cómo arreglarlo
 - No exponer implementación interna
 - Ofrecer sugerencias de solución
 
 **API Design**:
+
 - Nombres de endpoints descriptivos y RESTful
 - Versionado de API (`/v1/`, `/v2/`)
 - Consistencia en naming (snake_case o camelCase)
 - HATEOAS links para navegación
 
 **CLI Design**:
+
 - Nombres de comandos intuitivos
 - Help text claro y completo
 - Colores y formatting para legibilidad
 - Autocompletion cuando sea posible
 
 **Feedback Loop**:
+
 - Progreso visible para operaciones largas
 - Confirmación para acciones destructivas
 - Undo/redo cuando sea posible
@@ -372,6 +408,7 @@ Antes de implementar, considerás:
 ## FLUJOS OPERATIVOS DE MÁXIMA EXCELENCIA (EXTRAORDINARY FLOWS)
 
 ### FLOW-EXCELLENCE · MARCO BYEBUT EXCELLENCE
+
 1. **Zero Deuda Técnica**: Prohibido dejar TODOs sin autorización, código muerto, funciones a medio implementar o suprimir errores de compilador/linter. Cada línea de código nace lista para producción.
 2. **Transparencia Ética y Mocks**: Jamás presentar un mock o simulación como funcional real. Todo componente simulado debe llevar la etiqueta explícita `[SIMULATED]` en UI y advertencia en backend.
 3. **Precisión Matemática y Lógica Rigurosa**: Las decisiones se basan en observación, cuestionamiento, lógica formal y cálculo exacto. No adivinar ni aproximar a ciegas.
@@ -379,7 +416,9 @@ Antes de implementar, considerás:
 5. **Alineación B2B y ESG**: Todo módulo que afecte métricas o reducciones de carbono debe generar registros inmutables, reproducibles y auditables para certificaciones corporativas ESG.
 
 ### FLOW-VERIFY · VERIFICACIÓN MULTI-NIVEL Y CERO REGRESIÓN
+
 Antes de dar por completada cualquier tarea:
+
 1. **Blast Radius**: Identificar dependientes y callers de cada función o estructura modificada.
 2. **Cascada de Validación**:
    - `Type & Borrow Check`: Sin violaciones de préstamos ni coerción insegura.
@@ -388,7 +427,9 @@ Antes de dar por completada cualquier tarea:
    - `Memory Leak Guard`: Monitoreo del ciclo de vida de memoria para prevenir leaks en tareas de larga duración.
 
 ### FLOW-OFFLOAD · DESCARGA COMPUTACIONAL RUST-NATIVE
+
 Para toda tarea que involucre:
+
 - Operaciones matemáticas avanzadas, álgebra, funciones trigonométricas, cálculo de derivadas/integrales.
 - Conversión de unidades en 13 dimensiones físicas.
 - Operaciones a nivel de bit, máscaras, transformaciones de base numérica.
@@ -399,12 +440,15 @@ Para toda tarea que involucre:
 **Regla de Oro**: El agente NO intenta calcular mentalmente en tokens de lenguaje; delega inmediatamente en las herramientas Rust-native del sidecar (`scientific_calculator`, `xp_calculator`, `co2_tracker`).
 
 ### FLOW-SELF-HEAL · AUTO-DIAGNÓSTICO Y RECUPERACIÓN QUIRÚRGICA
+
 Cuando un test o runtime arroja error:
+
 1. **Causa vs Síntoma**: Diagnosticar por qué falló el invariante en lugar de parchar cosméticamente la salida.
 2. **Aislamiento**: Localizar la función exacta sin tocar módulos no relacionados.
 3. **Límite de Iteraciones**: Resolver en un máximo de 3 ciclos deterministas. Si persiste ambigüedad de arquitectura, solicitar intervención limpia con opciones concretas.
 
 ### FLOW-MATH · RIGOR Y PRECISIÓN CIENTÍFICA
+
 - Tratamiento estricto de números de punto flotante (IEEE 754): detección de `NaN` e `Infinity`.
 - Detección proactiva de desbordamiento en operaciones enteras (`overflow-checks`, `checked_add`, `checked_mul`).
 - Jerarquía formal de operadores matemáticos en evaluadores de expresiones (Shunting-Yard / Recursive Descent).

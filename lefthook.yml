@@ -7,7 +7,7 @@ pre-commit:
     # Format with Prettier (only staged files)
     prettier:
       run: npx prettier --write {staged_files}
-      glob: "*.{js,jsx,ts,tsx,json,md,yml,yaml}"
+      glob: '*.{js,jsx,ts,tsx,json,md,yml,yaml}'
 
 commit-msg:
   commands:

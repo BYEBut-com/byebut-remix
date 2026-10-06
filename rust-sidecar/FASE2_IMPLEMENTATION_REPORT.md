@@ -14,6 +14,7 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 **Estado**: COMPLETADO
 
 **Implementación**:
+
 - Servidor HTTP con actix-web en `src/main.rs`
 - API endpoints organizados en `src/api/`:
   - `auth.rs` - Autenticación JWT
@@ -29,6 +30,7 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 - WebSocket endpoint para blind relay
 
 **Rutas disponibles**:
+
 ```
 /api/health
 /api/relay/create-session
@@ -55,6 +57,7 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 **Implementación**: `src/modules/co2_tracker.rs`
 
 **Funcionalidades**:
+
 - Cálculo de ahorro de CO2 desde tiempo de pantalla reducido
 - Validación de créditos de carbono (placeholder)
 - Cálculo de métricas ESG (placeholder)
@@ -62,6 +65,7 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 - Equivalentes visuales (árboles plantados, km en auto)
 
 **API Endpoints**: `src/api/co2.rs`
+
 - `POST /api/co2/calculate-savings`
 - `POST /api/co2/validate-credit`
 - `GET /api/co2/{organization_id}/esg-metrics`
@@ -76,6 +80,7 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 **Implementación**: `src/swarm/orchestrator.rs`
 
 **Características Avanzadas**:
+
 - Multi-tenant con aislamiento por `tenant_id`
 - Rate limiting por tenant (60 dispatches/minuto)
 - Persistencia encriptada LocalFirst
@@ -96,6 +101,7 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 - Message bus para comunicación entre agentes
 
 **API Endpoints**: `src/api/swarm.rs`
+
 - Gestión de autonomía
 - Aprobación de decisiones
 - Consulta de decisiones recientes
@@ -111,6 +117,7 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 **20+ Tipos de Comandos**:
 
 **Code Evolution**:
+
 - `analyze` - Análisis de código
 - `improve` - Mejoras automáticas
 - `fix` - Detección de bugs
@@ -120,29 +127,34 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 - `security` - Escaneo de seguridad
 
 **Decision Making**:
+
 - `decide` - Toma de decisiones
 - `question` - Cuestionamiento de lógica
 - `behavior` - Análisis de comportamiento
 
 **Information**:
+
 - `status` - Estado del agente
 - `capabilities` - Capacidades disponibles
 - `history` - Historial de comandos
 - `insights` - Insights de aprendizaje
 
 **Configuration**:
+
 - `threshold` - Configurar umbrales
 - `mode` - Configurar modo
 - `enable` - Habilitar features
 - `disable` - Deshabilitar features
 
 **System**:
+
 - `start` - Iniciar evolución
 - `stop` - Detener evolución
 - `pause` - Pausar evolución
 - `rollback` - Rollback de ejecución
 
 **Motores Integrados**:
+
 - SelfQuestioningSystem
 - DecisionEngine
 - NeuromarketingEngine
@@ -155,6 +167,7 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 **Estado**: COMPLETADO
 
 **Tests Unitarios**: 76/76 pasando
+
 - modules::auth - 4 tests
 - modules::blind_relay - 3 tests
 - modules::co2_tracker - 2 tests
@@ -168,6 +181,7 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 - swarm - 9 tests
 
 **Build Release**: ✅ Exitoso
+
 - Tiempo de compilación: ~4 minutos
 - Binarios optimizados generados
 - Warnings de código muerto (no críticos)
@@ -177,27 +191,33 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 ### 🔴 Críticos (Requieren Atención Inmediata)
 
 #### 1. Implementaciones Placeholder en CO2 Tracker
+
 **Ubicación**: `src/modules/co2_tracker.rs`
 
 **Gaps**:
+
 - `validate_credit()` - Retorna siempre `true`
 - `calculate_esg_metrics()` - Retorna ceros
 - `generate_report()` - Retorna string placeholder
 
 **Acción Requerida**:
+
 - Implementar validación real de créditos de carbono
 - Conectar con base de datos para métricas ESG
 - Generar reportes ESG reales con datos históricos
 
 #### 2. Integración con Base de Datos
+
 **Ubicación**: Múltiples módulos
 
 **Gaps**:
+
 - CO2 tracker no persiste datos
 - Swarm persistence usa archivos locales (no PostgreSQL)
 - Agent command processor no guarda historial
 
 **Acción Requerida**:
+
 - Implementar migraciones SQLx para CO2 data
 - Migrar SwarmPersistenceStore a PostgreSQL
 - Agregar tablas para historial de comandos
@@ -205,31 +225,37 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 ### 🟡 Importantes (Mejoras de Funcionalidad)
 
 #### 3. Modelos de ML Real para Sentiment Analysis
+
 **Ubicación**: `src/modules/sentiment_analyzer.rs`
 
 **Gap**: Usa análisis basado en reglas simple
 
 **Acción Requerida**:
+
 - Integrar ONNX Runtime
 - Implementar modelo BERT pre-entrenado
 - Agregar soporte multilingual real
 
 #### 4. Rate Limiting Persistente
+
 **Ubicación**: `src/swarm/orchestrator.rs`
 
 **Gap**: Rate limiting solo en memoria
 
 **Acción Requerida**:
+
 - Persistir rate limits en Redis
 - Implementar distributed rate limiting
 - Agregar backpressure mechanisms
 
 #### 5. Autenticación y Autorización
+
 **Ubicación**: `src/api/`
 
 **Gap**: Endpoints no validan JWT correctamente
 
 **Acción Requerida**:
+
 - Implementar middleware de autenticación JWT
 - Agregar RBAC (Role-Based Access Control)
 - Validar tenant_id en todos los endpoints
@@ -237,31 +263,37 @@ La Fase 2 del Rust Sidecar ha sido implementada exitosamente. Todos los componen
 ### 🟢 Opcionales (Mejoras de Calidad)
 
 #### 6. Limpieza de Warnings
+
 **Ubicación**: Todo el códigobase
 
 **Gap**: 162 warnings de código muerto
 
 **Acción Requerida**:
+
 - Ejecutar `cargo fix --lib -p byebut-sidecar --tests`
 - Remover structs no usados
 - Agregar atributos `#[allow(dead_code)]` donde apropiado
 
 #### 7. Documentación de API
+
 **Ubicación**: `src/api/`
 
 **Gap**: Falta documentación OpenAPI/Swagger
 
 **Acción Requerida**:
+
 - Agregar actix-web-openapi
 - Documentar todos los endpoints
 - Generar spec OpenAPI 3.0
 
 #### 8. Monitoring y Observabilidad
+
 **Ubicación**: `src/main.rs`
 
 **Gap**: Logging básico con tracing
 
 **Acción Requerida**:
+
 - Integrar Prometheus metrics
 - Agregar distributed tracing (Jaeger/Zipkin)
 - Implementar health checks detallados
@@ -282,6 +314,7 @@ FRONTEND_URL=http://localhost:3000
 ### Endpoints para Integración
 
 **CO2 Tracker**:
+
 ```typescript
 // Calcular ahorro de CO2
 POST /api/co2/calculate-savings
@@ -297,6 +330,7 @@ GET /api/co2/{organization_id}/esg-metrics
 ```
 
 **Swarm**:
+
 ```typescript
 // Obtener decisiones recientes
 GET /api/swarm/decisions?limit=10
@@ -312,6 +346,7 @@ POST /api/swarm/autonomy-level
 ```
 
 **Agent Commands**:
+
 ```typescript
 // Ejecutar comando
 POST /api/agent/command
@@ -326,16 +361,19 @@ POST /api/agent/command
 ## Próximos Pasos Recomendados
 
 ### Prioridad Alta (Semana 1-2)
+
 1. Implementar persistencia real de CO2 tracker
 2. Conectar Swarm con PostgreSQL
 3. Agregar autenticación JWT a endpoints
 
 ### Prioridad Media (Semana 3-4)
+
 4. Integrar modelo BERT para sentiment analysis
 5. Implementar rate limiting distribuido
 6. Agregar RBAC
 
 ### Prioridad Baja (Semana 5-6)
+
 7. Limpiar warnings
 8. Documentar API con OpenAPI
 9. Agregar Prometheus metrics

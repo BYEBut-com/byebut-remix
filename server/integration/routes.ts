@@ -1,11 +1,11 @@
 /**
  * Centralized Route Registry
- * 
+ *
  * Purpose:
  * - Single source of truth for all GDPR and security routes
  * - Route metadata for documentation and monitoring
  * - Middleware configuration for each route group
- * 
+ *
  * Requirements: P0 - GDPR compliance, Device Agent Security
  */
 
@@ -96,7 +96,11 @@ export const SECURITY_ROUTES: RouteGroup[] = [
         requirements: ['GDPR Art. 20 - Data portability'],
         rateLimit: { windowMs: 3600000, max: 3 },
         authentication: true,
-        middleware: ['requireAuth', 'requireDPACompliance:Supabase', 'requireDPACompliance:Cloudflare R2'],
+        middleware: [
+          'requireAuth',
+          'requireDPACompliance:Supabase',
+          'requireDPACompliance:Cloudflare R2',
+        ],
       },
       {
         path: '/:exportId/progress',
@@ -334,8 +338,8 @@ export class RouteRegistry {
    * Get routes by requirement
    */
   getRoutesByRequirement(requirement: string): RouteMetadata[] {
-    return this.getAllRoutes().filter(
-      (route) => route.requirements?.some((r) => r.includes(requirement))
+    return this.getAllRoutes().filter((route) =>
+      route.requirements?.some((r) => r.includes(requirement))
     );
   }
 
@@ -450,7 +454,9 @@ export class RouteRegistry {
         // Check rate limit
         if (route.rateLimit) {
           if (route.rateLimit.max < 1) {
-            errors.push(`Invalid rate limit max: ${route.rateLimit.max} for ${group.prefix}${route.path}`);
+            errors.push(
+              `Invalid rate limit max: ${route.rateLimit.max} for ${group.prefix}${route.path}`
+            );
           }
         }
       }

@@ -82,6 +82,7 @@ Get-Item dist/ByeButAgent.exe | Select-Object Name, Length
 The spec file includes all Python modules used by the agent:
 
 **Core Dependencies:**
+
 - `psutil` - System monitoring (CPU, memory, processes)
 - `requests` - HTTP client for backend communication
 - `PyNaCl` - Ed25519 cryptographic signing
@@ -90,6 +91,7 @@ The spec file includes all Python modules used by the agent:
 - `flask` - Local web UI server
 
 **Agent Modules:**
+
 - `storage_manager` - Local/cloud/hybrid storage modes
 - `windows_enforcement` - Firewall rules and blocking
 - `screen_time_tracker` - Active window monitoring
@@ -126,7 +128,8 @@ To reduce file size, the following modules are excluded:
 
 **Symptom:** Executable crashes immediately on startup.
 
-**Solution:** 
+**Solution:**
+
 1. Build with `console=True` temporarily to see error messages
 2. Check for missing hidden imports
 3. Verify all required DLLs are bundled
@@ -135,7 +138,8 @@ To reduce file size, the following modules are excluded:
 
 **Symptom:** Executable uses default Python icon.
 
-**Solution:** 
+**Solution:**
+
 1. Create `assets/byebut-icon.ico` file (see `assets/README.md`)
 2. Rebuild with PyInstaller
 
@@ -144,6 +148,7 @@ To reduce file size, the following modules are excluded:
 **Symptom:** Windows Defender or other AV quarantines the .exe.
 
 **Solution:**
+
 1. Code signing certificate required for production
 2. For testing: Add exception to antivirus
 3. See Task 15 for build script with signing
@@ -188,6 +193,7 @@ pyinstaller-archive-viewer dist/ByeButAgent.exe
 ## Support
 
 If the build fails:
+
 1. Check Python version (must be 3.8+)
 2. Verify all dependencies installed: `pip install -r requirements.txt`
 3. Check `build/ByeButAgent/warn-ByeButAgent.txt` for warnings

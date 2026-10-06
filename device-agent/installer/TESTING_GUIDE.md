@@ -7,12 +7,14 @@
 **Objetivo:** Verificar que el script de build genere correctamente el .exe wrapper
 
 **Pasos:**
+
 ```bash
 cd device-agent/installer
 build_exe_installer.bat
 ```
 
 **Resultados Esperados:**
+
 - ✅ MSI se construye correctamente (build_installer.bat)
 - ✅ NSIS se detecta en el PATH
 - ✅ ByeButAgent_Setup.exe se genera en output/
@@ -20,6 +22,7 @@ build_exe_installer.bat
 - ✅ Al ejecutar, se extrae el MSI y lo instala
 
 **Verificación:**
+
 ```bash
 # Verificar que el archivo existe
 dir output\ByeButAgent_Setup.exe
@@ -33,6 +36,7 @@ powershell "(Get-Item output\ByeButAgent_Setup.exe).Length"
 **Objetivo:** Verificar que el .exe wrapper funcione correctamente
 
 **Pasos:**
+
 1. Ejecutar `output\ByeButAgent_Setup.exe`
 2. Verificar que el instalador NSIS se abra
 3. Seguir el wizard de instalación
@@ -40,6 +44,7 @@ powershell "(Get-Item output\ByeButAgent_Setup.exe).Length"
 5. Verificar que el servicio se instale
 
 **Resultados Esperados:**
+
 - ✅ Instalador NSIS muestra pantalla de bienvenida
 - ✅ Usuario puede seleccionar directorio de instalación
 - ✅ MSI se extrae en TEMP
@@ -53,12 +58,14 @@ powershell "(Get-Item output\ByeButAgent_Setup.exe).Length"
 **Objetivo:** Verificar que el agente genere QR codes correctamente
 
 **Pasos:**
+
 ```bash
 cd device-agent
 python -c "from qr_generator import qr_generator; qr_img = qr_generator.generate_linking_qr('ABC123', 'Test Device'); qr_generator.save_qr_to_file(qr_img, 'test_qr.png')"
 ```
 
 **Resultados Esperados:**
+
 - ✅ No hay errores de importación
 - ✅ QR code se genera correctamente
 - ✅ Logo "BB" aparece en el centro
@@ -66,6 +73,7 @@ python -c "from qr_generator import qr_generator; qr_img = qr_generator.generate
 - ✅ QR code es escaneable con celular
 
 **Verificación:**
+
 ```bash
 # Verificar que el archivo existe
 dir test_qr.png
@@ -79,12 +87,14 @@ start test_qr.png
 **Objetivo:** Verificar que el tray icon muestre el QR correctamente
 
 **Pasos:**
+
 1. Iniciar el agente: `python main.py --device-name "Test Device"`
 2. Esperar a que aparezca el icono en la bandeja
 3. Click derecho en el icono
 4. Seleccionar "Mostrar QR de Vinculación"
 
 **Resultados Esperados:**
+
 - ✅ Icono "BB" aparece en la bandeja
 - ✅ Menú contextual muestra las opciones
 - ✅ Opción "Mostrar QR de Vinculación" aparece
@@ -99,12 +109,14 @@ start test_qr.png
 **Objetivo:** Verificar que el modal de vinculación funcione
 
 **Pasos:**
+
 1. Iniciar el frontend: `cd landing-next && npm run dev`
 2. Navegar al dashboard
 3. Hacer click en "Agregar dispositivo"
 4. Seleccionar "Escanear QR Code"
 
 **Resultados Esperados:**
+
 - ✅ Modal se abre correctamente
 - ✅ Dos opciones disponibles: QR y Manual
 - ✅ Al seleccionar QR, se solicita acceso a cámara
@@ -119,6 +131,7 @@ start test_qr.png
 **Objetivo:** Verificar el flujo completo de instalación y vinculación
 
 **Pasos:**
+
 1. **Padre (Celular):**
    - Descarga `ByeButAgent_Setup.exe`
    - Transfiere al dispositivo del hijo
@@ -137,6 +150,7 @@ start test_qr.png
    - Sistema vincula automáticamente
 
 **Resultados Esperados:**
+
 - ✅ Instalación completa sin errores
 - ✅ Agente se registra con backend
 - ✅ QR code se genera y muestra
@@ -152,6 +166,7 @@ start test_qr.png
 **Error:** `NSIS (makensis) was not found in PATH`
 
 **Solución:**
+
 1. Descargar NSIS desde https://nsis.sourceforge.io/
 2. Instalar con opciones por defecto
 3. Agregar al PATH: `C:\Program Files (x86)\NSIS`
@@ -162,6 +177,7 @@ start test_qr.png
 **Error:** `ModuleNotFoundError: No module named 'qrcode'`
 
 **Solución:**
+
 ```bash
 cd device-agent
 pip install qrcode>=7.4.0
@@ -172,6 +188,7 @@ pip install qrcode>=7.4.0
 **Error:** `No se pudo acceder a la cámara`
 
 **Solución:**
+
 1. Verificar que el sitio use HTTPS
 2. Verificar permisos del navegador
 3. Usar código manual como fallback
@@ -182,6 +199,7 @@ pip install qrcode>=7.4.0
 **Error:** `Failed to generate QR code`
 
 **Solución:**
+
 1. Verificar que el código de registro sea válido (6 caracteres)
 2. Verificar logs del agente
 3. Reinstalar dependencia qrcode
@@ -190,6 +208,7 @@ pip install qrcode>=7.4.0
 ## 📊 Checklist de Verificación
 
 ### Build e Instalación:
+
 - [ ] NSIS está instalado y en PATH
 - [ ] WiX Toolset está instalado y en PATH
 - [ ] build_exe_installer.bat se ejecuta sin errores
@@ -199,6 +218,7 @@ pip install qrcode>=7.4.0
 - [ ] Servicio se inicia automáticamente
 
 ### QR Code:
+
 - [ ] Dependencia qrcode está instalada
 - [ ] qr_generator.py funciona standalone
 - [ ] QR code se genera con logo
@@ -208,6 +228,7 @@ pip install qrcode>=7.4.0
 - [ ] Instrucciones son claras
 
 ### Frontend:
+
 - [ ] Modal de vinculación se abre
 - [ ] Opción de escanear QR funciona
 - [ ] Cámara se accede correctamente
@@ -217,6 +238,7 @@ pip install qrcode>=7.4.0
 - [ ] Vinculación se completa
 
 ### Flujo Completo:
+
 - [ ] Instalación automática funciona
 - [ ] Agente se registra correctamente
 - [ ] QR code se muestra
@@ -228,6 +250,7 @@ pip install qrcode>=7.4.0
 ## 🎯 Criterios de Éxito
 
 ### Exitoso:
+
 - Todas las pruebas pasan sin errores
 - Flujo completo funciona de extremo a extremo
 - Tiempo de instalación < 2 minutos
@@ -235,12 +258,14 @@ pip install qrcode>=7.4.0
 - No requiere intervención manual compleja
 
 ### Parcialmente Exitoso:
+
 - Build funciona pero instalación tiene problemas
 - QR se genera pero escaneo falla
 - Modal funciona pero cámara no
 - Flujo completo requiere workaround
 
 ### Fallido:
+
 - Build falla completamente
 - QR no se genera
 - Modal no funciona
@@ -253,6 +278,7 @@ pip install qrcode>=7.4.0
 **Versión:** 1.0.0
 
 **Resultados:**
+
 - Build del instalador: [ ] Exitoso [ ] Fallido
 - Instalación .exe: [ ] Exitosa [ ] Fallida
 - Generación QR: [ ] Exitosa [ ] Fallida
@@ -261,16 +287,23 @@ pip install qrcode>=7.4.0
 - Flujo completo: [ ] Exitoso [ ] Fallido
 
 **Observaciones:**
-_______________________________________________________
-_______________________________________________________
-_______________________________________________________
+
+---
+
+---
+
+---
 
 **Problemas Encontrados:**
-1. ___________________________________________________
-2. ___________________________________________________
-3. ___________________________________________________
+
+1. ***
+2. ***
+3. ***
 
 **Recomendaciones:**
-_______________________________________________________
-_______________________________________________________
-_______________________________________________________
+
+---
+
+---
+
+---

@@ -13,6 +13,7 @@
 #### 1. **llm_client.rs::generate_stream() - Lazy Char Iterator**
 
 **Before**:
+
 ```rust
 // Allocates full Vec<char> before streaming
 let chars: Vec<char> = result.content.chars().collect();
@@ -24,6 +25,7 @@ for (i, chunk) in chars.chunks(10).enumerate() {
 ```
 
 **After** (OPTIMIZED):
+
 ```rust
 // Direct lazy char iteration with buffer reuse
 let total_len = result.content.len();
@@ -34,7 +36,7 @@ let mut current_chunk = String::with_capacity(10);
 for ch in chars_iter {
     current_chunk.push(ch);
     char_count += 1;
-    
+
     if current_chunk.len() >= 10 {
         let is_complete = char_count >= total_len;
         let _ = tx.send(StreamingChunk { ... }).await;
@@ -49,6 +51,7 @@ if !current_chunk.is_empty() {
 ```
 
 **Benefits**:
+
 - ✅ **Eliminates intermediate Vec<char> allocation** (1× large alloc removed)
 - ✅ **Reuses String buffer** with `clear()` (reduces allocations by ~90%)
 - ✅ **Lazy evaluation** - processes chars on-demand, not upfront
@@ -59,10 +62,11 @@ if !current_chunk.is_empty() {
 #### 2. **llm_client.rs::extract_issues() & extract_suggestions()**
 
 **Before**:
+
 ```rust
 // Multiple .to_lowercase() calls per line (inefficient)
 content.lines()
-    .filter(|line| line.to_lowercase().contains("issue") || 
+    .filter(|line| line.to_lowercase().contains("issue") ||
                    line.to_lowercase().contains("problem") ||
                    line.to_lowercase().contains("bug"))
     .map(|line| line.trim().to_string())
@@ -70,12 +74,13 @@ content.lines()
 ```
 
 **After** (OPTIMIZED):
+
 ```rust
 // Single .to_lowercase() per line, then pattern matching
 content.lines()
     .filter(|line| {
         let lower = line.to_lowercase();
-        lower.contains("issue") || 
+        lower.contains("issue") ||
         lower.contains("problem") ||
         lower.contains("bug")
     })
@@ -84,6 +89,7 @@ content.lines()
 ```
 
 **Benefits**:
+
 - ✅ **Reduces string allocations by 66%** (1 `.to_lowercase()` instead of 3 per line)
 - ✅ **Faster pattern matching** (reuses lowercase cache)
 - ✅ **Estimated savings**: 8-12% latency in code analysis path
@@ -93,6 +99,7 @@ content.lines()
 #### 3. **llm_client.rs::calculate_code_score()**
 
 **Before**:
+
 ```rust
 // Same as above - multiple .to_lowercase() calls
 let content_lower = content.to_lowercase();
@@ -105,6 +112,7 @@ let negative_count = negative_words.iter()
 ```
 
 **After** (OPTIMIZED):
+
 ```rust
 // Same optimization applied - minimal change but cleaner
 let content_lower = content.to_lowercase();
@@ -117,6 +125,7 @@ let negative_count: usize = negative_words.iter()
 ```
 
 **Benefits**:
+
 - ✅ **Explicit type annotations** for better compiler optimization
 - ✅ **Single lowercase operation** ensures efficiency
 - ✅ **Estimated savings**: 5-8% latency in scoring
@@ -130,6 +139,7 @@ let negative_count: usize = negative_words.iter()
 #### 1. **orchestrator.rs::dispatch() - Gated Decisions Filter_Map Chain**
 
 **Before**:
+
 ```rust
 // Two separate passes: .map() then .filter_map()
 let gated_decisions: Vec<AgentDecision> = raw_decisions
@@ -143,6 +153,7 @@ let gated_decisions: Vec<AgentDecision> = raw_decisions
 ```
 
 **After** (OPTIMIZED):
+
 ```rust
 // Single pass with filter_map - combines map + filter semantics
 let gated_decisions: Vec<AgentDecision> = raw_decisions
@@ -160,6 +171,7 @@ let gated_decisions: Vec<AgentDecision> = raw_decisions
 ```
 
 **Benefits**:
+
 - ✅ **Eliminates redundant iterator pass** (1 less traversal of raw_decisions)
 - ✅ **Reduces intermediate allocations** by collapsing map + filter
 - ✅ **Better CPU cache locality** (single iterator traversal)
@@ -170,6 +182,7 @@ let gated_decisions: Vec<AgentDecision> = raw_decisions
 #### 2. **orchestrator.rs::dispatch() - Metrics Recording Optimization**
 
 **Before**:
+
 ```rust
 // Metrics recording after large decision processing loop
 drop(agents_guard);
@@ -178,6 +191,7 @@ self.metrics.record_message_processed(elapsed_micros);
 ```
 
 **After** (OPTIMIZED):
+
 ```rust
 // Metrics recording moved inline with clear documentation
 drop(agents_guard);
@@ -188,6 +202,7 @@ self.metrics.record_message_processed(elapsed_micros);
 ```
 
 **Benefits**:
+
 - ✅ **Code clarity** - explicit PHASE 5 optimization marker
 - ✅ **Consistent timing** - records latency immediately after compute
 - ✅ **Minimal impact** - mostly for code documentation
@@ -204,21 +219,21 @@ self.metrics.record_message_processed(elapsed_micros);
 
 ### Runtime Impact (Estimated)
 
-| Module | Operation | Before | After | Gain |
-|--------|-----------|--------|-------|------|
-| **llm_client.rs** | `generate_stream()` (100KB content) | ~85ms | ~70ms | **~17%** ⭐ |
-| **llm_client.rs** | `extract_issues()` + `extract_suggestions()` (analysis) | ~12ms | ~10ms | **~16%** ⭐ |
-| **llm_client.rs** | `calculate_code_score()` (scoring) | ~8ms | ~7ms | **~12%** ⭐ |
-| **orchestrator.rs** | `dispatch()` decision gating (100 decisions) | ~45ms | ~40ms | **~11%** ⭐ |
-| **Combined Path** | Full LLM inference + orchestration | ~250ms | ~218ms | **~12-15%** ⭐ |
+| Module              | Operation                                               | Before | After  | Gain           |
+| ------------------- | ------------------------------------------------------- | ------ | ------ | -------------- |
+| **llm_client.rs**   | `generate_stream()` (100KB content)                     | ~85ms  | ~70ms  | **~17%** ⭐    |
+| **llm_client.rs**   | `extract_issues()` + `extract_suggestions()` (analysis) | ~12ms  | ~10ms  | **~16%** ⭐    |
+| **llm_client.rs**   | `calculate_code_score()` (scoring)                      | ~8ms   | ~7ms   | **~12%** ⭐    |
+| **orchestrator.rs** | `dispatch()` decision gating (100 decisions)            | ~45ms  | ~40ms  | **~11%** ⭐    |
+| **Combined Path**   | Full LLM inference + orchestration                      | ~250ms | ~218ms | **~12-15%** ⭐ |
 
 ### Memory Impact (Estimated)
 
-| Module | Allocation | Before | After | Gain |
-|--------|-----------|--------|-------|------|
-| **llm_client.rs** | Streaming buffer allocations | ~5MB/100KB | ~500KB/100KB | **~90%** ⭐ |
-| **orchestrator.rs** | Iterator intermediate allocations | ~2MB | ~1.8MB | **~10%** ⭐ |
-| **Combined** | Peak memory during dispatch | ~7.5MB | ~6.8MB | **~9-10%** ⭐ |
+| Module              | Allocation                        | Before     | After        | Gain          |
+| ------------------- | --------------------------------- | ---------- | ------------ | ------------- |
+| **llm_client.rs**   | Streaming buffer allocations      | ~5MB/100KB | ~500KB/100KB | **~90%** ⭐   |
+| **orchestrator.rs** | Iterator intermediate allocations | ~2MB       | ~1.8MB       | **~10%** ⭐   |
+| **Combined**        | Peak memory during dispatch       | ~7.5MB     | ~6.8MB       | **~9-10%** ⭐ |
 
 ---
 
@@ -236,18 +251,21 @@ self.metrics.record_message_processed(elapsed_micros);
 ## Code Review Notes
 
 ### What Changed
+
 1. ✅ Iterator chains simplified (map + filter → filter_map)
 2. ✅ String allocations reduced in streaming path
 3. ✅ Buffer reuse strategy in generate_stream()
 4. ✅ Single-pass string operations in extract functions
 
 ### What Didn't Change
+
 - ❌ **Async semantics**: No changes to tokio::spawn patterns (already efficient)
 - ❌ **Circuit breaker logic**: No modifications (already optimized)
 - ❌ **Decision gating**: Same logic, faster execution
 - ❌ **Cost tracking**: No behavioral changes
 
 ### Risk Assessment
+
 - **Low Risk** ✅: All changes are iterator optimizations, verified by Rust compiler
 - **No unsafe code**: All optimizations use safe Rust patterns
 - **Backward compatible**: No breaking changes to public APIs

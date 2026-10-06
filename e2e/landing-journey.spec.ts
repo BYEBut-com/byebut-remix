@@ -2,7 +2,7 @@
  * E2E Test – Complete Landing Journey (End-to-End)
  *
  * Tests both the Dual Segment Landing (Family + Corporate) and School Landing:
- * 
+ *
  * FAMILY SEGMENT:
  * 1. Load landing → Verify hero section visible
  * 2. Check segment switcher → Toggle between Family/Corporate
@@ -202,7 +202,7 @@ test.describe('Landing Page Complete Journey', () => {
     // Click on Premium CTA "LO QUIERO - PRUEBA 14 DÍAS GRATIS"
     const premiumCta = page.getByRole('button', { name: /LO QUIERO|PRUEBA 14 DÍAS/i });
     await expect(premiumCta).toBeVisible();
-    
+
     // Track navigation
     const navigationPromise = page.waitForNavigation().catch(() => null);
     await premiumCta.click();
@@ -232,7 +232,6 @@ test.describe('Landing Page Complete Journey', () => {
       console.log('[E2E] ℹ Final CTA section may have different text');
     }
   });
-
 
   // ──────────────────────────────────────────────────────────────────
   // CORPORATE SEGMENT TESTS
@@ -346,9 +345,11 @@ test.describe('Landing Page Complete Journey', () => {
     await page.waitForTimeout(500);
 
     // Just verify no errors occurred
-    const errors = await page.evaluate(() => {
-      return (window as any).__errors || [];
-    }).catch(() => []);
+    const errors = await page
+      .evaluate(() => {
+        return (window as any).__errors || [];
+      })
+      .catch(() => []);
 
     console.log(`[E2E] ✓ Parallax mouse tracking active (${errors.length} errors)`);
   });
@@ -402,7 +403,7 @@ test.describe('Landing Page Complete Journey', () => {
   test('School: Contact form validates required fields', async ({ page }) => {
     // Try to navigate to school landing or find contact form
     let found = false;
-    
+
     try {
       await page.goto(`${E2E_FRONTEND_URL}/escuelas`, { timeout: 5000 });
       await page.waitForLoadState('networkidle');

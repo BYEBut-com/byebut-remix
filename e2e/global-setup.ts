@@ -19,7 +19,9 @@ async function globalSetup(config: FullConfig) {
 
   if (!supabaseUrl || !serviceRoleKey) {
     const usedBy = process.env.CI ? 'CI' : 'local';
-    console.log(`[E2E Setup] SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set. Skipping user seeding (${usedBy}).`);
+    console.log(
+      `[E2E Setup] SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set. Skipping user seeding (${usedBy}).`
+    );
     console.log('[E2E Setup] Tests will use a clean registration flow instead.');
     return;
   }
@@ -33,7 +35,7 @@ async function globalSetup(config: FullConfig) {
   try {
     // Check if user already exists
     const { data: existingUsers } = await supabase.auth.admin.listUsers();
-    const existing = existingUsers?.users?.find(u => u.email === E2E_TEST_EMAIL);
+    const existing = existingUsers?.users?.find((u) => u.email === E2E_TEST_EMAIL);
 
     if (existing) {
       console.log(`[E2E Setup] Test user already exists: ${existing.id}`);
@@ -90,4 +92,3 @@ async function globalSetup(config: FullConfig) {
 }
 
 export default globalSetup;
-

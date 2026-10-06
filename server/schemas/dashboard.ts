@@ -1,8 +1,8 @@
 /**
  * Dashboard API Validation Schemas
- * 
+ *
  * Zod schemas for request payload validation.
- * 
+ *
  * Task: 1.14 Implement input validation with Zod
  * Spec: .kiro/specs/unified-platform-dashboard/design.md §12.2 Security Implementation
  */
@@ -51,18 +51,20 @@ export const InviteMemberSchema = z.object({
 });
 
 export const UpdateMemberSchema = z.object({
-  member_role: z.enum([
-    'owner',
-    'admin',
-    'parent',
-    'child',
-    'employee',
-    'manager',
-    'teacher',
-    'student',
-    'staff',
-    'public_user',
-  ]).optional(),
+  member_role: z
+    .enum([
+      'owner',
+      'admin',
+      'parent',
+      'child',
+      'employee',
+      'manager',
+      'teacher',
+      'student',
+      'staff',
+      'public_user',
+    ])
+    .optional(),
   status: z.enum(['active', 'suspended', 'pending']).optional(),
   metadata: z.record(z.string(), z.any()).optional(),
 });
@@ -82,14 +84,18 @@ export const GeneratePINSchema = z.object({
   account_id: z.string().uuid(),
 });
 
-export const VerifyOnboardingSchema = z.object({
-  account_id: z.string().uuid(),
-  session_token: z.string().optional(),
-  pin_code: z.string().regex(/^\d{6}$/).optional(),
-}).refine(
-  (data) => !!data.session_token || !!data.pin_code,
-  { message: 'Either session_token or pin_code is required' }
-);
+export const VerifyOnboardingSchema = z
+  .object({
+    account_id: z.string().uuid(),
+    session_token: z.string().optional(),
+    pin_code: z
+      .string()
+      .regex(/^\d{6}$/)
+      .optional(),
+  })
+  .refine((data) => !!data.session_token || !!data.pin_code, {
+    message: 'Either session_token or pin_code is required',
+  });
 
 export const RegisterDeviceSchema = z.object({
   session_token: z.string(),
@@ -113,10 +119,12 @@ export const DeviceHeartbeatSchema = z.object({
   battery_percent: z.number().int().min(0).max(100),
   active_apps: z.array(z.string()).optional(),
   activity: z.string().optional(),
-  carbon_activity: z.object({
-    type: z.string(),
-    duration_minutes: z.number().int().min(0),
-  }).optional(),
+  carbon_activity: z
+    .object({
+      type: z.string(),
+      duration_minutes: z.number().int().min(0),
+    })
+    .optional(),
 });
 
 export const UpdateDeviceSchema = z.object({
@@ -160,19 +168,21 @@ export type GetNFTCollectionRequest = z.infer<typeof GetNFTCollectionSchema>;
 // ── Trade offer schemas (Task 3.15, Requirements 23.1-23.11) ─────────────────
 
 /** POST /api/marketplace/trade/offer */
-export const CreateTradeOfferSchema = z.object({
-  /** UUID of the NFT being offered (must be owned by offered_by_member_id) */
-  nft_id: z.string().uuid('nft_id must be a valid UUID'),
-  /** Member creating the offer (must own the NFT) */
-  offered_by_member_id: z.string().uuid('offered_by_member_id must be a valid UUID'),
-  /** Member who is the intended recipient of this offer */
-  target_member_id: z.string().uuid('target_member_id must be a valid UUID'),
-  /** Eco-points requested in exchange (0 = NFT-only swap, requires requested_nft_id) */
-  offer_eco_points: z.number().int().min(0).default(0),
-}).refine(
-  (data) => data.offered_by_member_id !== data.target_member_id,
-  { message: 'offered_by_member_id and target_member_id must be different', path: ['target_member_id'] }
-);
+export const CreateTradeOfferSchema = z
+  .object({
+    /** UUID of the NFT being offered (must be owned by offered_by_member_id) */
+    nft_id: z.string().uuid('nft_id must be a valid UUID'),
+    /** Member creating the offer (must own the NFT) */
+    offered_by_member_id: z.string().uuid('offered_by_member_id must be a valid UUID'),
+    /** Member who is the intended recipient of this offer */
+    target_member_id: z.string().uuid('target_member_id must be a valid UUID'),
+    /** Eco-points requested in exchange (0 = NFT-only swap, requires requested_nft_id) */
+    offer_eco_points: z.number().int().min(0).default(0),
+  })
+  .refine((data) => data.offered_by_member_id !== data.target_member_id, {
+    message: 'offered_by_member_id and target_member_id must be different',
+    path: ['target_member_id'],
+  });
 
 export type CreateTradeOfferRequest = z.infer<typeof CreateTradeOfferSchema>;
 
@@ -200,24 +210,23 @@ export type CancelTradeOfferRequest = z.infer<typeof CancelTradeOfferSchema>;
 // CHALLENGE SCHEMAS
 // ============================================
 
-export const CreateChallengeSchema = z.object({
-  account_id: z.string().uuid(),
-  challenge_type: z.enum(['daily', 'weekly', 'monthly', 'special_event']),
-  challenge_name: z.string().min(1).max(255),
-  challenge_description: z.string().max(1000).optional(),
-  goal_type: z.enum(['screen_time_reduction', 'co2_saved', 'device_usage', 'app_blocking']),
-  goal_target: z.record(z.string(), z.any()),
-  reward_eco_points: z.number().int().min(0).default(0),
-  start_date: z.string().datetime(),
-  end_date: z.string().datetime(),
-  participant_member_ids: z.array(z.string().uuid()).optional(),
-}).refine(
-  (data) => new Date(data.end_date) > new Date(data.start_date),
-  {
+export const CreateChallengeSchema = z
+  .object({
+    account_id: z.string().uuid(),
+    challenge_type: z.enum(['daily', 'weekly', 'monthly', 'special_event']),
+    challenge_name: z.string().min(1).max(255),
+    challenge_description: z.string().max(1000).optional(),
+    goal_type: z.enum(['screen_time_reduction', 'co2_saved', 'device_usage', 'app_blocking']),
+    goal_target: z.record(z.string(), z.any()),
+    reward_eco_points: z.number().int().min(0).default(0),
+    start_date: z.string().datetime(),
+    end_date: z.string().datetime(),
+    participant_member_ids: z.array(z.string().uuid()).optional(),
+  })
+  .refine((data) => new Date(data.end_date) > new Date(data.start_date), {
     message: 'end_date must be after start_date',
     path: ['end_date'],
-  }
-);
+  });
 
 export const JoinChallengeSchema = z.object({
   member_id: z.string().uuid(),
@@ -230,17 +239,20 @@ export type JoinChallengeRequest = z.infer<typeof JoinChallengeSchema>;
 // CARBON SCHEMAS
 // ============================================
 
-export const CarbonStatsQuerySchema = z.object({
-  account_id: z.string().uuid('account_id must be a valid UUID'),
-  period: z.enum(['daily', 'weekly', 'monthly', 'yearly']).default('daily'),
-  member_id: z.string().uuid().optional(),
-  device_id: z.string().optional(),
-  start_date: z.string().datetime().optional(),
-  end_date: z.string().datetime().optional(),
-}).refine(
-  (data) => !data.start_date || !data.end_date || new Date(data.end_date) >= new Date(data.start_date),
-  { message: 'end_date must be after or equal to start_date' }
-);
+export const CarbonStatsQuerySchema = z
+  .object({
+    account_id: z.string().uuid('account_id must be a valid UUID'),
+    period: z.enum(['daily', 'weekly', 'monthly', 'yearly']).default('daily'),
+    member_id: z.string().uuid().optional(),
+    device_id: z.string().optional(),
+    start_date: z.string().datetime().optional(),
+    end_date: z.string().datetime().optional(),
+  })
+  .refine(
+    (data) =>
+      !data.start_date || !data.end_date || new Date(data.end_date) >= new Date(data.start_date),
+    { message: 'end_date must be after or equal to start_date' }
+  );
 
 export const CarbonLogSchema = z.object({
   device_id: z.string().min(1),
@@ -321,19 +333,16 @@ import { logger } from '../services/logger';
 
 /**
  * Create validation middleware for a Zod schema
- * 
+ *
  * @param schema - Zod schema to validate against
  * @param source - Request source: 'body', 'query', 'params' (default: 'body')
- * 
+ *
  * @returns Express middleware
- * 
+ *
  * @example
  * app.post('/api/accounts', validate(CreateAccountSchema), (req, res) => { ... });
  */
-export function validate(
-  schema: z.ZodSchema,
-  source: 'body' | 'query' | 'params' = 'body'
-) {
+export function validate(schema: z.ZodSchema, source: 'body' | 'query' | 'params' = 'body') {
   return (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = req[source];

@@ -4,68 +4,68 @@
  * @version 1.0.0
  */
 
-(function() {
-    'use strict';
+(function () {
+  'use strict';
 
-    /**
-     * Inicializa el módulo de sensibilidad en el dashboard
-     */
-    function initSensitivityModule() {
-        // Crear contenedor si no existe
-        if (!document.getElementById('sensitivity-container')) {
-            createSensitivityContainer();
-        }
-
-        // Crear botón de activación en el dashboard
-        addSensitivityButton();
-
-        // Inicializar módulo (lazy load)
-        let sensitivityInstance = null;
-
-        // Event listener para abrir el panel
-        window.openSensitivityPanel = function() {
-            const panel = document.getElementById('sensitivity-modal');
-            if (panel) {
-                panel.classList.add('active');
-                document.body.style.overflow = 'hidden';
-
-                // Inicializar módulo si no existe
-                if (!sensitivityInstance) {
-                    sensitivityInstance = new SensitivityAnalysis({
-                        containerSelector: '#sensitivity-container',
-                        updateCallback: handleSensitivityUpdate
-                    });
-                }
-            }
-        };
-
-        // Event listener para cerrar el panel
-        window.closeSensitivityPanel = function() {
-            const panel = document.getElementById('sensitivity-modal');
-            if (panel) {
-                panel.classList.remove('active');
-                document.body.style.overflow = 'auto';
-            }
-        };
-
-        // Callback cuando se actualiza la sensibilidad
-        function handleSensitivityUpdate(results, params) {
-            // Actualizar métricas del dashboard principal
-            updateDashboardMetrics(results);
-
-            // Dispatch custom event para otros listeners
-            const event = new CustomEvent('sensitivity-update', {
-                detail: { results, params }
-            });
-            document.dispatchEvent(event);
-        }
+  /**
+   * Inicializa el módulo de sensibilidad en el dashboard
+   */
+  function initSensitivityModule() {
+    // Crear contenedor si no existe
+    if (!document.getElementById('sensitivity-container')) {
+      createSensitivityContainer();
     }
 
-    /**
-     * Crea el contenedor modal para el análisis de sensibilidad
-     */
-    function createSensitivityContainer() {
-        const modalHTML = `
+    // Crear botón de activación en el dashboard
+    addSensitivityButton();
+
+    // Inicializar módulo (lazy load)
+    let sensitivityInstance = null;
+
+    // Event listener para abrir el panel
+    window.openSensitivityPanel = function () {
+      const panel = document.getElementById('sensitivity-modal');
+      if (panel) {
+        panel.classList.add('active');
+        document.body.style.overflow = 'hidden';
+
+        // Inicializar módulo si no existe
+        if (!sensitivityInstance) {
+          sensitivityInstance = new SensitivityAnalysis({
+            containerSelector: '#sensitivity-container',
+            updateCallback: handleSensitivityUpdate,
+          });
+        }
+      }
+    };
+
+    // Event listener para cerrar el panel
+    window.closeSensitivityPanel = function () {
+      const panel = document.getElementById('sensitivity-modal');
+      if (panel) {
+        panel.classList.remove('active');
+        document.body.style.overflow = 'auto';
+      }
+    };
+
+    // Callback cuando se actualiza la sensibilidad
+    function handleSensitivityUpdate(results, params) {
+      // Actualizar métricas del dashboard principal
+      updateDashboardMetrics(results);
+
+      // Dispatch custom event para otros listeners
+      const event = new CustomEvent('sensitivity-update', {
+        detail: { results, params },
+      });
+      document.dispatchEvent(event);
+    }
+  }
+
+  /**
+   * Crea el contenedor modal para el análisis de sensibilidad
+   */
+  function createSensitivityContainer() {
+    const modalHTML = `
             <div class="sensitivity-modal" id="sensitivity-modal">
                 <div class="sensitivity-modal-overlay" onclick="closeSensitivityPanel()"></div>
                 <div class="sensitivity-modal-content">
@@ -82,100 +82,100 @@
             </div>
         `;
 
-        document.body.insertAdjacentHTML('beforeend', modalHTML);
-        injectModalStyles();
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+    injectModalStyles();
+  }
+
+  /**
+   * Añade botón para abrir el análisis de sensibilidad
+   */
+  function addSensitivityButton() {
+    // Buscar el header del dashboard
+    const headerActions = document.querySelector('.header-actions');
+
+    if (headerActions) {
+      const btn = document.createElement('button');
+      btn.className = 'btn-primary sensitivity-trigger-btn';
+      btn.innerHTML = '🎛️ Análisis de Sensibilidad';
+      btn.onclick = () => window.openSensitivityPanel();
+
+      // Insertar antes del último botón
+      headerActions.insertBefore(btn, headerActions.lastElementChild);
+    }
+  }
+
+  /**
+   * Actualiza métricas del dashboard con resultados de sensibilidad
+   */
+  function updateDashboardMetrics(results) {
+    // Actualizar RCN
+    const rcnElement = document.getElementById('metric-rcn');
+    if (rcnElement) {
+      rcnElement.textContent = formatValue(results.rcn, '$');
+      animateValueChange(rcnElement);
     }
 
-    /**
-     * Añade botón para abrir el análisis de sensibilidad
-     */
-    function addSensitivityButton() {
-        // Buscar el header del dashboard
-        const headerActions = document.querySelector('.header-actions');
-        
-        if (headerActions) {
-            const btn = document.createElement('button');
-            btn.className = 'btn-primary sensitivity-trigger-btn';
-            btn.innerHTML = '🎛️ Análisis de Sensibilidad';
-            btn.onclick = () => window.openSensitivityPanel();
-            
-            // Insertar antes del último botón
-            headerActions.insertBefore(btn, headerActions.lastElementChild);
-        }
+    // Actualizar DCF
+    const dcfElement = document.getElementById('metric-dcf');
+    if (dcfElement) {
+      dcfElement.textContent = formatValue(results.dcf, '$');
+      animateValueChange(dcfElement);
     }
 
-    /**
-     * Actualiza métricas del dashboard con resultados de sensibilidad
-     */
-    function updateDashboardMetrics(results) {
-        // Actualizar RCN
-        const rcnElement = document.getElementById('metric-rcn');
-        if (rcnElement) {
-            rcnElement.textContent = formatValue(results.rcn, '$');
-            animateValueChange(rcnElement);
-        }
+    // Actualizar gráficos si existen
+    updateDashboardCharts(results);
+  }
 
-        // Actualizar DCF
-        const dcfElement = document.getElementById('metric-dcf');
-        if (dcfElement) {
-            dcfElement.textContent = formatValue(results.dcf, '$');
-            animateValueChange(dcfElement);
-        }
+  /**
+   * Actualiza gráficos del dashboard
+   */
+  function updateDashboardCharts(results) {
+    // Disparar evento para que los gráficos se actualicen
+    const event = new CustomEvent('update-charts', {
+      detail: { results },
+    });
+    document.dispatchEvent(event);
+  }
 
-        // Actualizar gráficos si existen
-        updateDashboardCharts(results);
+  /**
+   * Anima cambio de valor
+   */
+  function animateValueChange(element) {
+    element.style.transition = 'all 0.3s ease';
+    element.style.transform = 'scale(1.05)';
+    element.style.color = 'var(--secondary)';
+
+    setTimeout(() => {
+      element.style.transform = 'scale(1)';
+      element.style.color = '';
+    }, 300);
+  }
+
+  /**
+   * Formatea valores según unidad
+   */
+  function formatValue(value, unit) {
+    switch (unit) {
+      case '$':
+        return value >= 1000000
+          ? `$${(value / 1000000).toFixed(1)}M`
+          : value >= 1000
+            ? `$${(value / 1000).toFixed(0)}K`
+            : `$${value}`;
+      default:
+        return value;
     }
+  }
 
-    /**
-     * Actualiza gráficos del dashboard
-     */
-    function updateDashboardCharts(results) {
-        // Disparar evento para que los gráficos se actualicen
-        const event = new CustomEvent('update-charts', {
-            detail: { results }
-        });
-        document.dispatchEvent(event);
-    }
+  /**
+   * Inyecta estilos CSS para el modal
+   */
+  function injectModalStyles() {
+    if (document.getElementById('sensitivity-modal-styles')) return;
 
-    /**
-     * Anima cambio de valor
-     */
-    function animateValueChange(element) {
-        element.style.transition = 'all 0.3s ease';
-        element.style.transform = 'scale(1.05)';
-        element.style.color = 'var(--secondary)';
-        
-        setTimeout(() => {
-            element.style.transform = 'scale(1)';
-            element.style.color = '';
-        }, 300);
-    }
-
-    /**
-     * Formatea valores según unidad
-     */
-    function formatValue(value, unit) {
-        switch(unit) {
-            case '$':
-                return value >= 1000000 
-                    ? `$${(value / 1000000).toFixed(1)}M` 
-                    : value >= 1000
-                    ? `$${(value / 1000).toFixed(0)}K`
-                    : `$${value}`;
-            default:
-                return value;
-        }
-    }
-
-    /**
-     * Inyecta estilos CSS para el modal
-     */
-    function injectModalStyles() {
-        if (document.getElementById('sensitivity-modal-styles')) return;
-
-        const style = document.createElement('style');
-        style.id = 'sensitivity-modal-styles';
-        style.textContent = `
+    const style = document.createElement('style');
+    style.id = 'sensitivity-modal-styles';
+    style.textContent = `
             .sensitivity-modal {
                 position: fixed;
                 top: 0;
@@ -341,23 +341,22 @@
             }
         `;
 
-        document.head.appendChild(style);
-    }
+    document.head.appendChild(style);
+  }
 
-    /**
-     * Exporta funciones públicas
-     */
-    window.SensitivityIntegration = {
-        init: initSensitivityModule,
-        open: () => window.openSensitivityPanel(),
-        close: () => window.closeSensitivityPanel()
-    };
+  /**
+   * Exporta funciones públicas
+   */
+  window.SensitivityIntegration = {
+    init: initSensitivityModule,
+    open: () => window.openSensitivityPanel(),
+    close: () => window.closeSensitivityPanel(),
+  };
 
-    // Auto-inicializar si el dashboard está cargado
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initSensitivityModule);
-    } else {
-        initSensitivityModule();
-    }
-
+  // Auto-inicializar si el dashboard está cargado
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSensitivityModule);
+  } else {
+    initSensitivityModule();
+  }
 })();

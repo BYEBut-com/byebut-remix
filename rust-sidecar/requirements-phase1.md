@@ -15,6 +15,7 @@ El Rust Sidecar (Actix-Web + Axum, 50+ módulos) está en **Rust 2021 edition** 
 ## 2. Objetivo
 
 Aplicar features disponibles en Rust 2021 sin cambios arquitectónicos para lograr:
+
 - **5-15% reducción memory footprint** (especialmente en closures del PredictionEngine)
 - **10-15% reducción en time-to-link** (linker optimizado)
 - **Código más limpio** (IntoIterator)
@@ -22,6 +23,7 @@ Aplicar features disponibles en Rust 2021 sin cambios arquitectónicos para logr
 ## 3. Scope de Trabajo
 
 ### 3.1 Disjoint Capture en Closures (5 módulos)
+
 - modules/prediction_engine.rs: PredictionEngine (8-12 closures)
 - utonomous/subagents.rs: SubagentOrchestrator (5-7 closures)
 - utonomous/bybotbot.rs: ByBotBotRuntime (3-5 closures)
@@ -31,6 +33,7 @@ Aplicar features disponibles en Rust 2021 sin cambios arquitectónicos para logr
 **Tarea**: Auditar closures existentes, refactorizar para aprovechar disjoint capture (no capturar self, capturar campos específicos).
 
 ### 3.2 IntoIterator para Box<[T]> (3 módulos)
+
 - modules/co2_tracker.rs: BatchScreenTimeEvent iteration
 - modules/wellness_engine.rs: Analytics batch processing
 - pi/v1/apps_5.rs: GeneratedApp array iteration
@@ -38,9 +41,14 @@ Aplicar features disponibles en Rust 2021 sin cambios arquitectónicos para logr
 **Tarea**: Reemplazar .iter() en Box<[T]> con or item in box_array (IntoIterator).
 
 ### 3.3 Compilación Optimizada (cargo config + scripts)
+
 - .cargo/config.toml: Habilitar lld/mold linker
-- ust-sidecar/scripts/setup-build-optimization.ps1: Script Windows
-- ust-sidecar/scripts/setup-build-optimization.sh: Script Linux/macOS
+-
+
+ust-sidecar/scripts/setup-build-optimization.ps1: Script Windows
+-
+
+ust-sidecar/scripts/setup-build-optimization.sh: Script Linux/macOS
 
 **Tarea**: Validar que .cargo/config.toml tenga optimizaciones correctas (opt-level=3, lto=fat, codegen-units=1).
 
@@ -87,11 +95,11 @@ Aplicar features disponibles en Rust 2021 sin cambios arquitectónicos para logr
 
 ## 6. Riesgos
 
-| Riesgo | Probabilidad | Mitigación |
-|--------|-------------|------------|
-| Regression en runtime | Baja | Todos los tests deben pasar |
-| Compilación más lenta | Muy baja | sccache activado, linker rápido |
-| Incompatibilidad | Ninguna | Rust 2021 es estable desde 2021 |
+| Riesgo                | Probabilidad | Mitigación                      |
+| --------------------- | ------------ | ------------------------------- |
+| Regression en runtime | Baja         | Todos los tests deben pasar     |
+| Compilación más lenta | Muy baja     | sccache activado, linker rápido |
+| Incompatibilidad      | Ninguna      | Rust 2021 es estable desde 2021 |
 
 ## 7. Timeline
 
