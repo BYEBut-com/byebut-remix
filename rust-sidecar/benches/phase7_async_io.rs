@@ -12,44 +12,48 @@ use std::time::Duration;
 fn benchmark_sequential_writes(c: &mut Criterion) {
     let mut group = c.benchmark_group("async_io_sequential_writes");
     group.measurement_time(Duration::from_secs(10));
-    
+    let rt = tokio::runtime::Runtime::new().unwrap();
+
     group.bench_function("sequential_small_writes_1kb", |b| {
-        b.to_async(tokio::runtime::Runtime::new().unwrap())
-            .iter(|| async {
+        b.iter(|| {
+            rt.block_on(async {
                 let data = black_box(vec![0u8; 1024]);
                 let mut total = 0;
                 for _ in 0..100 {
                     total += data.len();
                 }
                 total
-            });
+            })
+        });
     });
 
     group.bench_function("sequential_large_writes_1mb", |b| {
-        b.to_async(tokio::runtime::Runtime::new().unwrap())
-            .iter(|| async {
+        b.iter(|| {
+            rt.block_on(async {
                 let data = black_box(vec![0u8; 1024 * 1024]);
                 let mut total = 0;
                 for _ in 0..10 {
                     total += data.len();
                 }
                 total
-            });
+            })
+        });
     });
-    
+
     group.finish();
 }
 
 fn benchmark_concurrent_io_operations(c: &mut Criterion) {
     let mut group = c.benchmark_group("async_io_concurrent");
-    
+    let rt = tokio::runtime::Runtime::new().unwrap();
+
     for concurrency in [10, 50, 100, 500].iter() {
         group.bench_with_input(
             BenchmarkId::new("concurrent_io_ops", concurrency),
             concurrency,
             |b, &concurrency| {
-                b.to_async(tokio::runtime::Runtime::new().unwrap())
-                    .iter(|| async {
+                b.iter(|| {
+                    rt.block_on(async {
                         let mut handles = vec![];
                         for _ in 0..concurrency {
                             let handle = tokio::spawn(async {
@@ -65,20 +69,22 @@ fn benchmark_concurrent_io_operations(c: &mut Criterion) {
                             total += handle.await.unwrap();
                         }
                         total
-                    });
+                    })
+                });
             },
         );
     }
-    
+
     group.finish();
 }
 
 fn benchmark_timeout_handling(c: &mut Criterion) {
     let mut group = c.benchmark_group("async_io_timeouts");
-    
+    let rt = tokio::runtime::Runtime::new().unwrap();
+
     group.bench_function("timeout_success_fast", |b| {
-        b.to_async(tokio::runtime::Runtime::new().unwrap())
-            .iter(|| async {
+        b.iter(|| {
+            rt.block_on(async {
                 tokio::time::timeout(
                     Duration::from_secs(5),
                     async {
@@ -86,12 +92,13 @@ fn benchmark_timeout_handling(c: &mut Criterion) {
                         1
                     }
                 ).await
-            });
+            })
+        });
     });
 
     group.bench_function("timeout_slow_within_limit", |b| {
-        b.to_async(tokio::runtime::Runtime::new().unwrap())
-            .iter(|| async {
+        b.iter(|| {
+            rt.block_on(async {
                 tokio::time::timeout(
                     Duration::from_secs(5),
                     async {
@@ -99,32 +106,35 @@ fn benchmark_timeout_handling(c: &mut Criterion) {
                         1
                     }
                 ).await
-            });
+            })
+        });
     });
-    
+
     group.finish();
 }
 
 fn benchmark_buffered_writes(c: &mut Criterion) {
     let mut group = c.benchmark_group("async_io_buffered_writes");
-    
+    let rt = tokio::runtime::Runtime::new().unwrap();
+
     group.bench_function("unbuffered_small_writes", |b| {
-        b.to_async(tokio::runtime::Runtime::new().unwrap())
-            .iter(|| async {
+        b.iter(|| {
+            rt.block_on(async {
                 let mut total = 0;
                 for i in 0..1000 {
                     total += black_box(i);
                 }
                 total
-            });
+            })
+        });
     });
 
     group.bench_function("batched_writes_simulation", |b| {
-        b.to_async(tokio::runtime::Runtime::new().unwrap())
-            .iter(|| async {
+        b.iter(|| {
+            rt.block_on(async {
                 let mut buffer = Vec::with_capacity(65536);
                 let mut flush_count = 0;
-                
+
                 for i in 0..1000 {
                     let data = format!("{}\n", black_box(i));
                     if buffer.len() + data.len() > 65536 / 2 {
@@ -134,9 +144,10 @@ fn benchmark_buffered_writes(c: &mut Criterion) {
                     buffer.extend_from_slice(data.as_bytes());
                 }
                 flush_count
-            });
+            })
+        });
     });
-    
+
     group.finish();
 }
 

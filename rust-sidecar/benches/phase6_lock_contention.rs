@@ -19,14 +19,15 @@ struct TestData {
 
 fn benchmark_lock_read_intensive(c: &mut Criterion) {
     let mut group = c.benchmark_group("lock_contention_read_intensive");
-    
+    let rt = tokio::runtime::Runtime::new().unwrap();
+
     for concurrency in [10, 50, 100, 500].iter() {
         group.bench_with_input(
             BenchmarkId::new("tokio_rwlock_read", concurrency),
             concurrency,
             |b, &concurrency| {
-                b.to_async(tokio::runtime::Runtime::new().unwrap())
-                    .iter(|| async {
+                b.iter(|| {
+                    rt.block_on(async {
                         let data = Arc::new(TokioRwLock::new(TestData {
                             value: black_box(42),
                             name: "test".to_string(),
@@ -47,24 +48,26 @@ fn benchmark_lock_read_intensive(c: &mut Criterion) {
                         for handle in handles {
                             handle.await.unwrap();
                         }
-                    });
+                    })
+                });
             },
         );
     }
-    
+
     group.finish();
 }
 
 fn benchmark_lock_write_intensive(c: &mut Criterion) {
     let mut group = c.benchmark_group("lock_contention_write_intensive");
-    
+    let rt = tokio::runtime::Runtime::new().unwrap();
+
     for concurrency in [10, 50, 100].iter() {
         group.bench_with_input(
             BenchmarkId::new("tokio_rwlock_write", concurrency),
             concurrency,
             |b, &concurrency| {
-                b.to_async(tokio::runtime::Runtime::new().unwrap())
-                    .iter(|| async {
+                b.iter(|| {
+                    rt.block_on(async {
                         let data = Arc::new(TokioRwLock::new(TestData {
                             value: black_box(42),
                             name: "test".to_string(),
@@ -85,11 +88,12 @@ fn benchmark_lock_write_intensive(c: &mut Criterion) {
                         for handle in handles {
                             handle.await.unwrap();
                         }
-                    });
+                    })
+                });
             },
         );
     }
-    
+
     group.finish();
 }
 
