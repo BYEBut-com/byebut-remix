@@ -11,36 +11,43 @@ This directory contains all database migrations for ByeBut Remix using Supabase 
 ## Migration Stages
 
 ### Stage 1: Foundation (20260724-20260725)
+
 - Unify existing schemas
 - Fix RLS and security issues
 - Initialize auth trigger for profiles table
 
 ### Stage 2: Performance & Security (20260727)
+
 - Security Definer functions
 - Covering indices for FK optimization
 - RLS policy validation
 
 ### Stage 3: Organizations & Enterprise (20260728)
+
 - Organizations table and members
 - Organization metrics
 - ESG reporting
 
 ### Stage 4: Payments & Reconciliation (20260730)
+
 - Payment events tracking
 - Subscriptions reconciliation
 - Auth users schema fixes
 
 ### Stage 5: Device Commands (20260801)
+
 - Device command queue
 - Device enforcement system
 
 ### Stage 6: Consolidated Schema (20260802)
+
 - Complete schema consolidation
 - All tables and relations
 - RLS policies (1000+ lines)
 - Utility functions
 
 ### Stage 7: GDPR & Compliance (20260804-20260805)
+
 - Retention jobs (GDPR Art. 17)
 - DPA providers (Art. 28)
 - Verification codes (parental consent)
@@ -50,6 +57,7 @@ This directory contains all database migrations for ByeBut Remix using Supabase 
 - Security linter fixes
 
 ### Stage 8: Family Management & Communication (20260807-20260808)
+
 - RLS child devices relationships
 - Family management phase 5
 - Calendar participants fix
@@ -57,11 +65,13 @@ This directory contains all database migrations for ByeBut Remix using Supabase 
 - Enterprise analytics phase 7
 
 ### Stage 9: Next.js Migration & API Keys (20260809-20260811)
+
 - Next.js migration schema updates
 - API keys management
 - Minor data compliance updates
 
 ### Stage 10: Carbon NFT & Smart TV (20260819-20260824)
+
 - Carbon NFT enterprise ESG
 - Carbon NFTs marketplace
 - Smart TV ecosystem (Samsung, LG, Android TV, Fire TV, tvOS, Roku)
@@ -89,6 +99,7 @@ supabase db pull
 ### Production
 
 Migrations are automatically deployed via GitHub Actions:
+
 - Triggered on: `push` to `main` branch
 - Workflow: `.github/workflows/ci.yml`
 - Action: Supabase Deploy
@@ -128,6 +139,7 @@ All legacy migrations (001-069) are archived in `migrations/.DEPRECATED/` for re
 ## Troubleshooting
 
 ### Migration Failed
+
 ```bash
 # Check migration status
 supabase migration list --linked
@@ -140,6 +152,7 @@ supabase logs
 ```
 
 ### Schema Out of Sync
+
 ```bash
 # Pull latest schema
 supabase db pull

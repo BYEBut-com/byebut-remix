@@ -56,20 +56,20 @@ migrations/
 
 ### Scripts de Ejecución Consolidados
 
-| Archivo | Descripción | Cuándo Usar |
-|---------|-------------|-------------|
-| `EXECUTE_CRITICAL_MIGRATIONS_2026-09-01.sql` | **Solo migraciones críticas pendientes** | **USAR ESTE AHORA** ✅ |
-| `MASTER_EXECUTION_SCRIPT_SUPABASE_EDITOR.sql` | Phases 2-8 completas | Setup nuevo completo |
-| `PRODUCTION_SUPABASE_SETUP.sql` | Setup de producción + RLS | Primera vez en producción |
-| `EXECUTE_ALL_PHASES.md` | Guía completa de ejecución | Documentación de referencia |
+| Archivo                                       | Descripción                              | Cuándo Usar                 |
+| --------------------------------------------- | ---------------------------------------- | --------------------------- |
+| `EXECUTE_CRITICAL_MIGRATIONS_2026-09-01.sql`  | **Solo migraciones críticas pendientes** | **USAR ESTE AHORA** ✅      |
+| `MASTER_EXECUTION_SCRIPT_SUPABASE_EDITOR.sql` | Phases 2-8 completas                     | Setup nuevo completo        |
+| `PRODUCTION_SUPABASE_SETUP.sql`               | Setup de producción + RLS                | Primera vez en producción   |
+| `EXECUTE_ALL_PHASES.md`                       | Guía completa de ejecución               | Documentación de referencia |
 
 ### Documentación
 
-| Archivo | Descripción |
-|---------|-------------|
+| Archivo                          | Descripción                            |
+| -------------------------------- | -------------------------------------- |
 | `MIGRATION_STATUS_2026-09-01.md` | Estado actual de todas las migraciones |
-| `README_AUDIT_EXECUTION.md` | Guía de auditoría y ejecución |
-| `EXECUTE_ALL_PHASES.md` | Guía completa de fases 2-9 |
+| `README_AUDIT_EXECUTION.md`      | Guía de auditoría y ejecución          |
+| `EXECUTE_ALL_PHASES.md`          | Guía completa de fases 2-9             |
 
 ---
 
@@ -95,25 +95,25 @@ Para saber qué migraciones ya están aplicadas, ejecuta esto en Supabase SQL Ed
 
 ```sql
 -- Ver tablas existentes
-SELECT tablename 
-FROM pg_tables 
-WHERE schemaname = 'public' 
+SELECT tablename
+FROM pg_tables
+WHERE schemaname = 'public'
 ORDER BY tablename;
 
 -- Ver si devices_unified existe (migración 20260827)
 SELECT EXISTS (
-    SELECT 1 FROM information_schema.tables 
+    SELECT 1 FROM information_schema.tables
     WHERE table_schema = 'public' AND table_name = 'devices_unified'
 );
 
 -- Ver si verification_codes FK apunta a devices_unified (migración 20260901)
-SELECT constraint_name, table_name 
+SELECT constraint_name, table_name
 FROM information_schema.table_constraints
 WHERE constraint_name = 'verification_codes_device_id_fkey';
 
 -- Ver si DPA audit trigger existe y está correcto (migración 20260901)
-SELECT tgname 
-FROM pg_trigger 
+SELECT tgname
+FROM pg_trigger
 WHERE tgname = 'audit_dpa_changes';
 ```
 

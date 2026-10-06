@@ -9,6 +9,7 @@
 ## 📋 QUICK START
 
 ### 1️⃣ BACKUP (CRITICAL!)
+
 ```bash
 # Local or SSH to server
 pg_dump -h your-db-host -U your-user your-database > backup_$(date +%Y%m%d_%H%M%S).sql
@@ -34,42 +35,44 @@ psql -h your-db-host -U your-user -d your-database -f PHASE8_encrypt_sensitive_j
 
 ## 📁 FILES SUMMARY
 
-| File | Purpose | Time | Risk |
-|------|---------|------|------|
-| `audit_phase1_analysis.sql` | Detectar issues | 15 min | ✅ None |
-| `PHASE2_users_consolidation.sql` | Consolidar usuarios | 30 min | 🟡 Medium |
-| `PHASE3_foreign_keys.sql` | 85+ FK constraints | 1 hour | 🔴 High |
-| `PHASE4_timestamps_standardization.sql` | Timestamps TZ-aware | 15 min | ✅ Low |
-| `PHASE5_critical_indexes.sql` | 27 índices críticos | 10 min | ✅ Low |
-| `PHASE6_RLS_audit_hardening.sql` | RLS security audit | 1 hour | 🟡 Medium |
-| `PHASE7_data_retention_policies.sql` | Auto data cleanup | 30 min | ✅ Low |
-| `PHASE8_encrypt_sensitive_jsonb.sql` | Encriptar JSONB | 1 hour | 🟡 Medium |
+| File                                    | Purpose             | Time   | Risk      |
+| --------------------------------------- | ------------------- | ------ | --------- |
+| `audit_phase1_analysis.sql`             | Detectar issues     | 15 min | ✅ None   |
+| `PHASE2_users_consolidation.sql`        | Consolidar usuarios | 30 min | 🟡 Medium |
+| `PHASE3_foreign_keys.sql`               | 85+ FK constraints  | 1 hour | 🔴 High   |
+| `PHASE4_timestamps_standardization.sql` | Timestamps TZ-aware | 15 min | ✅ Low    |
+| `PHASE5_critical_indexes.sql`           | 27 índices críticos | 10 min | ✅ Low    |
+| `PHASE6_RLS_audit_hardening.sql`        | RLS security audit  | 1 hour | 🟡 Medium |
+| `PHASE7_data_retention_policies.sql`    | Auto data cleanup   | 30 min | ✅ Low    |
+| `PHASE8_encrypt_sensitive_jsonb.sql`    | Encriptar JSONB     | 1 hour | 🟡 Medium |
 
 ---
 
 ## ⏱️ TIMELINE
 
 ### Option A: Quick (No downtime)
+
 ```
 Día 1:
   Fase 1: 15 min (Analysis)
   Fase 2: 30 min (Users consolidation)
   Fase 3: 1 hour (Foreign Keys) ← LONGEST
   Backup between phases
-  
+
 Día 2:
   Fase 4: 15 min (Timestamps)
   Fase 5: 10 min (Indexes)
   Fase 6: 1 hour (RLS audit)
-  
+
 Día 3:
   Fase 7: 30 min (Data retention)
   Fase 8: 1 hour (Encryption) + App updates
-  
+
 Total: 5-6 hours spread over 3 days
 ```
 
 ### Option B: All at once (Staging only)
+
 ```
 1 session: ~5-6 hours continuous
 Perfect for testing before production
@@ -90,8 +93,8 @@ SELECT COUNT(*) as users_backup_count FROM users_backup;
 SELECT COUNT(*) as profiles_count FROM profiles;
 
 -- FASE 3: Verify FKs created
-SELECT COUNT(*) as fk_count 
-FROM information_schema.key_column_usage 
+SELECT COUNT(*) as fk_count
+FROM information_schema.key_column_usage
 WHERE table_schema = 'public' AND foreign_table_name IS NOT NULL;
 
 -- FASE 4: Verify timestamps converted
@@ -102,12 +105,12 @@ GROUP BY atttypid::regtype;
 -- Should show: ONLY timestamptz, NO "timestamp without time zone"
 
 -- FASE 5: Verify indexes
-SELECT COUNT(*) as idx_count FROM pg_indexes 
+SELECT COUNT(*) as idx_count FROM pg_indexes
 WHERE schemaname = 'public' AND indexname LIKE 'idx_%';
 -- Should be ~27+
 
 -- FASE 6: RLS audit
-SELECT tablename, COUNT(*) FROM pg_policies 
+SELECT tablename, COUNT(*) FROM pg_policies
 GROUP BY tablename ORDER BY tablename;
 
 -- FASE 7: Data retention config
@@ -124,30 +127,33 @@ SELECT decrypt_jsonb(sso_config_encrypted) FROM organizations LIMIT 1;
 ## 🚨 COMMON ERRORS & FIXES
 
 ### Error: FK constraint fails
+
 ```sql
 -- Cause: Orphaned data
 -- Fix: Delete orphaned rows before FK creation
 
-DELETE FROM devices 
+DELETE FROM devices
 WHERE owner_id NOT IN (SELECT id FROM profiles);
 
-DELETE FROM children 
+DELETE FROM children
 WHERE parent_id NOT IN (SELECT id FROM profiles);
 ```
 
 ### Error: Column already exists
+
 ```sql
 -- Cause: Column was already added
 -- Fix: Check if column exists
 
-SELECT column_name 
-FROM information_schema.columns 
+SELECT column_name
+FROM information_schema.columns
 WHERE table_name = 'organizations' AND column_name LIKE '%encrypted%';
 
 -- If exists, skip that ALTER TABLE
 ```
 
 ### Error: Insufficient memory for index
+
 ```sql
 -- Cause: Large table + Limited memory
 -- Fix: Create with CONCURRENTLY
@@ -173,16 +179,19 @@ CREATE INDEX CONCURRENTLY idx_new ON big_table(column);
 ## 🎯 EXPECTED OUTCOMES
 
 ### Performance
+
 - ✅ Query time: -50% to -90% on large tables
 - ✅ Index hit ratio: +95%
 - ✅ Database size: +2-5% (indexes & FKs)
 
 ### Security
+
 - ✅ Data integrity: 0% orphaned records
 - ✅ Sensitive data: 100% encrypted
 - ✅ RLS coverage: 95%+ policies
 
 ### Compliance
+
 - ✅ Data retention: Automated
 - ✅ Audit trail: 7 years (audit_log)
 - ✅ GDPR/COPPA: Enforced
@@ -192,11 +201,13 @@ CREATE INDEX CONCURRENTLY idx_new ON big_table(column);
 ## 📞 SUPPORT
 
 ### Issues?
+
 1. Check error message in COMMON ERRORS section
 2. Review relevant PHASE script
 3. Restore backup and retry
 
 ### Questions?
+
 1. Read AUDIT_PHASE1_FINDINGS.md
 2. Read AUDIT_PHASE9_FINAL_REPORT.md
 3. Check PostgreSQL docs for specific errors
@@ -210,7 +221,7 @@ CREATE INDEX CONCURRENTLY idx_new ON big_table(column);
 ✅ All indexes created  
 ✅ All FKs created  
 ✅ Application works without changes (except Fase 8)  
-✅ Performance improved measurably  
+✅ Performance improved measurably
 
 ---
 

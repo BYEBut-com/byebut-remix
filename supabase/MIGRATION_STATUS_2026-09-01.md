@@ -10,10 +10,10 @@
 
 ### Migraciones Críticas Pendientes (EJECUTAR YA)
 
-| # | Archivo | Prioridad | Estado | Acción |
-|---|---------|-----------|--------|--------|
-| 1 | `20260901000001_fix_verification_codes_fk.sql` | **P1 - HIGH** | ⚠️ Pendiente | Ejecutar en SQL Editor |
-| 2 | `20260901000001_fix_dpa_audit_trigger.sql` | **P0 - CRITICAL** | ⚠️ Pendiente | Ejecutar en SQL Editor |
+| #   | Archivo                                        | Prioridad         | Estado       | Acción                 |
+| --- | ---------------------------------------------- | ----------------- | ------------ | ---------------------- |
+| 1   | `20260901000001_fix_verification_codes_fk.sql` | **P1 - HIGH**     | ⚠️ Pendiente | Ejecutar en SQL Editor |
+| 2   | `20260901000001_fix_dpa_audit_trigger.sql`     | **P0 - CRITICAL** | ⚠️ Pendiente | Ejecutar en SQL Editor |
 
 ### Script Consolidado para Ejecutar
 
@@ -71,39 +71,39 @@ Si todo salió bien, verás mensajes como:
 
 Estas migraciones ya deberían estar aplicadas. Si estás configurando una instancia nueva, ejecutar en orden:
 
-| Fecha | Archivo | Descripción | Estado |
-|-------|---------|-------------|--------|
-| 2026-07-24 | `20260724000001_unify_schemas.sql` | Schema unification inicial | ✅ Base |
-| 2026-08-02 | `20260802000001_consolidated_schema.sql` | Schema consolidado principal | ✅ Base |
-| 2026-08-02 | `20260802000002_consolidated_schema_part2.sql` | Schema consolidado parte 2 | ✅ Base |
-| 2026-08-27 | `20260827000001_devices_unified_master.sql` | Tabla canónica devices_unified | ✅ Base |
-| 2026-08-27 | `20260827000002_drop_legacy_tables.sql` | Convierte devices/child_devices en vistas | ✅ Base |
-| 2026-08-31 | `20260831000001_device_telemetry.sql` | Tabla de telemetría (storage modes) | ✅ Base |
+| Fecha      | Archivo                                        | Descripción                               | Estado  |
+| ---------- | ---------------------------------------------- | ----------------------------------------- | ------- |
+| 2026-07-24 | `20260724000001_unify_schemas.sql`             | Schema unification inicial                | ✅ Base |
+| 2026-08-02 | `20260802000001_consolidated_schema.sql`       | Schema consolidado principal              | ✅ Base |
+| 2026-08-02 | `20260802000002_consolidated_schema_part2.sql` | Schema consolidado parte 2                | ✅ Base |
+| 2026-08-27 | `20260827000001_devices_unified_master.sql`    | Tabla canónica devices_unified            | ✅ Base |
+| 2026-08-27 | `20260827000002_drop_legacy_tables.sql`        | Convierte devices/child_devices en vistas | ✅ Base |
+| 2026-08-31 | `20260831000001_device_telemetry.sql`          | Tabla de telemetría (storage modes)       | ✅ Base |
 
 ### Migraciones Opcionales (Phases 2-9)
 
 Estas son optimizaciones y auditorías que pueden ejecutarse después:
 
-| Fase | Archivo | Descripción | Prioridad | Estado |
-|------|---------|-------------|-----------|--------|
-| 2 | `PHASE2_users_consolidation.sql` | Consolidar users_backup | P2 - MEDIUM | ⏭️ Opcional |
-| 3 | `PHASE3_foreign_keys.sql` | Foreign keys completos | P2 - MEDIUM | ⏭️ Opcional |
-| 4 | `PHASE4_timestamps_standardization.sql` | Timestamps con timezone | P3 - LOW | ⏭️ Opcional |
-| 5 | `PHASE5_critical_indexes.sql` | Índices para performance | P2 - MEDIUM | ⏭️ Opcional |
-| 6 | `PHASE6_RLS_audit_hardening.sql` | Auditoría de RLS | P2 - MEDIUM | ⏭️ Opcional |
-| 7 | `PHASE7_data_retention_policies.sql` | Políticas de retención | P3 - LOW | ⏭️ Opcional |
-| 8 | `PHASE8_encrypt_sensitive_jsonb.sql` | Cifrado de JSONB | P3 - LOW | ⏭️ Opcional |
+| Fase | Archivo                                 | Descripción              | Prioridad   | Estado      |
+| ---- | --------------------------------------- | ------------------------ | ----------- | ----------- |
+| 2    | `PHASE2_users_consolidation.sql`        | Consolidar users_backup  | P2 - MEDIUM | ⏭️ Opcional |
+| 3    | `PHASE3_foreign_keys.sql`               | Foreign keys completos   | P2 - MEDIUM | ⏭️ Opcional |
+| 4    | `PHASE4_timestamps_standardization.sql` | Timestamps con timezone  | P3 - LOW    | ⏭️ Opcional |
+| 5    | `PHASE5_critical_indexes.sql`           | Índices para performance | P2 - MEDIUM | ⏭️ Opcional |
+| 6    | `PHASE6_RLS_audit_hardening.sql`        | Auditoría de RLS         | P2 - MEDIUM | ⏭️ Opcional |
+| 7    | `PHASE7_data_retention_policies.sql`    | Políticas de retención   | P3 - LOW    | ⏭️ Opcional |
+| 8    | `PHASE8_encrypt_sensitive_jsonb.sql`    | Cifrado de JSONB         | P3 - LOW    | ⏭️ Opcional |
 
 ### Scripts de Ejecución Maestra
 
 Estos scripts consolidan múltiples fases:
 
-| Archivo | Contenido | Cuándo Usar |
-|---------|-----------|-------------|
-| `MASTER_EXECUTION_SCRIPT.sql` | Phases 2-8 completas | Setup nuevo con tiempo |
-| `MASTER_EXECUTION_SCRIPT_SUPABASE_EDITOR.sql` | Phases 2-8 adaptado para Supabase | Setup nuevo en Supabase |
-| `PRODUCTION_SUPABASE_SETUP.sql` | Setup de producción + RLS + monitoring | Primera vez en producción |
-| `EXECUTE_CRITICAL_MIGRATIONS_2026-09-01.sql` | **Solo migraciones críticas pendientes** | **USAR ESTE AHORA** |
+| Archivo                                       | Contenido                                | Cuándo Usar               |
+| --------------------------------------------- | ---------------------------------------- | ------------------------- |
+| `MASTER_EXECUTION_SCRIPT.sql`                 | Phases 2-8 completas                     | Setup nuevo con tiempo    |
+| `MASTER_EXECUTION_SCRIPT_SUPABASE_EDITOR.sql` | Phases 2-8 adaptado para Supabase        | Setup nuevo en Supabase   |
+| `PRODUCTION_SUPABASE_SETUP.sql`               | Setup de producción + RLS + monitoring   | Primera vez en producción |
+| `EXECUTE_CRITICAL_MIGRATIONS_2026-09-01.sql`  | **Solo migraciones críticas pendientes** | **USAR ESTE AHORA**       |
 
 ---
 
@@ -118,11 +118,13 @@ Estos scripts consolidan múltiples fases:
 **Solución**: Actualizar el FK para apuntar a `devices_unified(id)` (tabla canónica).
 
 **Impacto si NO se ejecuta**:
+
 - ❌ No se pueden crear verification codes para dispositivos
 - ❌ Errores en el flujo de verificación parental (GDPR Art. 8)
 - ❌ Posible data corruption si se intenta insertar
 
 **Requisitos previos**:
+
 - ✅ Tabla `devices_unified` debe existir (migración 20260827000001)
 - ✅ Tabla `verification_codes` debe existir (migración 20260804000003)
 
@@ -135,14 +137,17 @@ Estos scripts consolidan múltiples fases:
 **Problema**: El trigger `audit_dpa_status_changes()` usa columnas que no existen en el schema consolidado de `audit_log` (específicamente: `actor_type`, `actor_id`, `resource_type`, `resource_id`, `action`).
 
 **Solución**: Reescribir el trigger para usar el schema correcto de `audit_log`:
+
 - `event_type`, `event_timestamp`, `user_id`, `device_id`, `additional_metadata`, `success`, `failure_reason`
 
 **Impacto si NO se ejecuta**:
+
 - ❌ Errores cada vez que se actualiza un DPA provider
 - ❌ No se registran cambios de DPA (compliance GDPR Art. 28 roto)
 - ❌ Posible crash en operaciones de DPA
 
 **Requisitos previos**:
+
 - ✅ Tabla `audit_log` con schema consolidado (migración 20260802000002)
 - ✅ Tabla `dpa_providers` debe existir (migración 20260804000002)
 
@@ -195,6 +200,7 @@ Setup completo de producción:
 Si algo sale mal, el script tiene `BEGIN;` y `COMMIT;`, así que hará rollback automático ante cualquier error.
 
 Alternativamente, puedes restaurar el backup manual:
+
 1. Ir a: **Settings → Backups**
 2. Seleccionar el backup más reciente
 3. Click: **"Restore"**
@@ -207,14 +213,14 @@ Después de ejecutar el script, verificar:
 
 ```sql
 -- 1. Verificar FK de verification_codes
-SELECT constraint_name, table_name, column_name 
+SELECT constraint_name, table_name, column_name
 FROM information_schema.key_column_usage
 WHERE constraint_name = 'verification_codes_device_id_fkey';
 -- Esperado: 1 fila (device_id → devices_unified.id)
 
 -- 2. Verificar trigger de DPA
-SELECT tgname, tgrelid::regclass 
-FROM pg_trigger 
+SELECT tgname, tgrelid::regclass
+FROM pg_trigger
 WHERE tgname = 'audit_dpa_changes';
 -- Esperado: 1 fila (trigger en dpa_providers)
 
