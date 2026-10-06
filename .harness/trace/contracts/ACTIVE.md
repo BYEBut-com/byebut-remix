@@ -1,3 +1,22 @@
+# CONTRACT: Diagnostico funcional del IDE - 2026-10-04
+
+**Status**: COMPLETE_WITH_BLOCKERS — 2026-10-05
+**Objetivo**: que los paneles del IDE llamen contratos reales y que capacidades no disponibles nunca devuelvan exito ficticio.
+
+**No objetivos**: implementar/incluir modelos ML de voz o vision; recargar creditos del proveedor LLM; ejecutar generación que escriba en la base; refactorizar el layout del IDE; alterar schema o credenciales.
+
+**Archivos en alcance**: `rust-sidecar/src/api/speech.rs`, `rust-sidecar/src/speech/speech_to_text.rs`, `rust-sidecar/src/api/analysis.rs`, `rust-sidecar/src/agent_interface/chat_interface.rs`, `rust-sidecar/src/autonomous/full_stack_orchestrator.rs`, `landing-next/src/components/agent/ByeButAgentConsole.tsx`, `landing-next/src/lib/rust-sidecar-api.ts`, `landing-next/src/components/ide/AppGeneratorPanel.tsx`, `landing-next/src/components/ide/FullStackPanel.tsx`, `landing-next/src/components/ide/PredictionsPanel.tsx`, `landing-next/src/components/ide/AutoDiscoveryPanel.tsx`, `landing-next/src/components/ide/TechnicalDebtPanel.tsx`.
+
+**Fuera de alcance**: `landing-next/next.config.ts`, `landing-next/src/components/ide/IDEDashboard.tsx`, `rust-sidecar/src/main.rs`, `rust-sidecar/src/api/autonomous.rs`, archivos `.env*`, `server/`, migraciones y procesos Express.
+
+**Aceptacion**: `cargo-serial.ps1 check --bin byebut-sidecar`; ESLint/TypeScript focalizado; llamadas HTTP deben distinguir endpoint ausente/no implementado/proveedor sin cuota, sin producir transcripcion, análisis ni generación ficticios. No ejecutar POST que persistan datos.
+
+**Rollback**: revertir solo las líneas de este contract y los hunks implementados en los archivos en alcance; preservar íntegros los cambios locales preexistentes.
+
+**Evidencia**: Cargo check PASS; ESLint focalizado PASS; `npm run type-check` PASS; rutas proxied verificadas (speech/analyze 501 JSON, DRP 503 JSON); Full Stack verificado desde UI como Failed sin generar archivos; resize sidebar 480px→440px y navegación entre paneles verificados; React key warnings no reaparecieron.
+
+**Bloqueos no resueltos**: Whisper no tiene inferencia/modelo; análisis de archivo e imagen no está implementado; screen vision no está implementada; OpenAI devolvió `insufficient_quota`; Generator requiere sesión admin y el pool Express falla con `self-signed certificate in certificate chain`. No se deshabilitó auth ni verificación TLS y no se generaron apps.
+
 # 🔧 CONTRACT: Completar Deuda Técnica del Audit 2026-08-31
 
 **Fecha de inicio**: 2026-08-31  

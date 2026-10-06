@@ -337,3 +337,28 @@ dashboard-audit-*.json
 dashboard-refactor-plan.json
 supabase/supabase/
 rust-sidecar/generated_code.rs
+
+# ============================================================================
+# TRADE SECRET PROTECTION - Never commit
+# ============================================================================
+
+# Backup files from copyright script
+*.backup
+
+# Trade secret documentation (internal only)
+docs/TRADE_SECRET_POLICY.md
+
+# Sensitive trade secret files
+*.trade-secret
+trade-secret/
+.trade-secret/
+
+# Private keys and tokens specific to trade secrets
+keys/private/
+secrets/trade-secret/
+*.private-key
+*.trade-secret-key
+
+# Temporary files from trade secret verification
+trade-secret-compliance-*.log
+trade-secret-verification-*.json

@@ -10,18 +10,20 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 
 ---
 
-## 🚨 ESTADO DEL SCHEMA Y MÓDULOS (2026-10-03)
+## 🚨 ESTADO DEL SCHEMA Y MÓDULOS (2026-10-04)
 
-**WAVE 6 - DRP + ESG COMPLETADA (LIVE)** + **RAILWAY INTEGRATION INICIADA** + **TECHNICAL DEBT RESUELTA**
+**WAVE 6 - DRP + ESG COMPLETADA (LIVE)** + **RAILWAY INTEGRATION INICIADA** + **TECHNICAL DEBT RESUELTA** + **IDE UX MEJORADA (LIVE)**
 
 - **Módulos Compilados**: `DrpOrchestrator` (700 líneas) + `EsgReportingEngine` (500 líneas)
 - **Endpoints Montados**:
   - DRP: `GET /api/v1/drp/status`, `POST /api/v1/drp/smoke-test`
   - ESG: `POST /api/v1/esg/report`, `POST /api/v1/esg/report/sasb`, `GET /api/v1/esg/demo`
+  - Autonomous: `POST /api/v1/autonomous/auto-discover`, `POST /api/v1/autonomous/technical-debt`, `POST /api/v1/autonomous/full-stack-create`
 - **Migraciones Activas**: `devices_unified`, `verification_codes`, `user_profiles`, `dpa_providers`, `carbon_logs`, `esg_certificates`
 - **Supabase Project activo**: `bcnlkieshcjseyyqnrwx`
 - **Puerto Rust Sidecar**: 8080 (Main) + 3099 (DRP Sandbox)
 - **Re-exports en lib.rs**: `DrpOrchestrator`, `SystemHealth`, `EsgReportingEngine`, `Gri305Report`, etc.
+- **IDE Dashboard**: `docs/IDE.md` - Documentación completa del IDE interno
 
 ### 🎯 PRIORIDAD 4: TECHNICAL DEBT - COMPLETADA (2026-10-03)
 
