@@ -25,6 +25,30 @@ describe('CacheService', () => {
   });
 
   describe('Basic Operations', () => {
+    it('should skip hot-path logs by default to keep the cache fast', async () => {
+      const infoSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const service = new CacheService({
+        maxLRUSize: 100,
+        defaultTTL: 5000,
+        enableRedis: false,
+        enableLogging: false,
+      });
+
+      await service.set('logless-key', { ok: true });
+      await service.get('logless-key');
+      await service.delete('logless-key');
+
+      expect(infoSpy).not.toHaveBeenCalled();
+      expect(warnSpy).not.toHaveBeenCalled();
+
+      await service.clear();
+      await service.shutdown();
+      infoSpy.mockRestore();
+      warnSpy.mockRestore();
+    });
+
     it('should set and get values', async () => {
       await cacheService.set('test-key', { data: 'test-value' });
       const result = await cacheService.get('test-key');

@@ -23,6 +23,44 @@ import { supabaseAdmin } from '../../services/supabaseClient.js';
 
 const router = express.Router();
 
+const CHURN_RECALCULATION_BATCH_SIZE = 10;
+
+export async function processUserRiskRecalculation(targetUserIds: string[]): Promise<{
+  processed: number;
+  errors: number;
+  total: number;
+}> {
+  let processed = 0;
+  let errors = 0;
+
+  for (let index = 0; index < targetUserIds.length; index += CHURN_RECALCULATION_BATCH_SIZE) {
+    const batch = targetUserIds.slice(index, index + CHURN_RECALCULATION_BATCH_SIZE);
+
+    const batchResults = await Promise.allSettled(
+      batch.map(async (userId) => {
+        await calculateChurnRisk(userId);
+        return userId;
+      })
+    );
+
+    for (const result of batchResults) {
+      if (result.status === 'fulfilled') {
+        processed += 1;
+        continue;
+      }
+
+      errors += 1;
+      console.error('[Retention] Error recalculating churn risk:', result.reason);
+    }
+  }
+
+  return {
+    processed,
+    errors,
+    total: targetUserIds.length,
+  };
+}
+
 // ─── Churn Risk Management ───────────────────────────────────────────────────
 
 /**
@@ -107,26 +145,15 @@ router.post(
         
         targetUserIds = users?.map(u => u.id) || [];
       }
-      
-      let processed = 0;
-      let errors = 0;
-      
-      for (const userId of targetUserIds) {
-        try {
-          await calculateChurnRisk(userId);
-          processed++;
-        } catch (error) {
-          console.error(`Error calculating churn risk for user ${userId}:`, error);
-          errors++;
-        }
-      }
+
+      const result = await processUserRiskRecalculation(targetUserIds);
       
       res.json({
         success: true,
         data: {
-          processed,
-          errors,
-          total: targetUserIds.length,
+          processed: result.processed,
+          errors: result.errors,
+          total: result.total,
         },
       });
     } catch (error: any) {

@@ -277,26 +277,49 @@ export async function getAllActiveHeartbeats(): Promise<Array<{
   if (!(await redisCache['ready']())) {
     return [];
   }
-  
+
   try {
     const client = redisCache['client'];
     if (!client) return [];
-    
-    const keys = await client.keys('byebut:cache:heartbeat:*');
-    const heartbeats = [];
-    
-    for (const key of keys) {
-      const raw = await client.get(key);
-      if (raw && typeof raw === 'string') {
-        try {
-          heartbeats.push(JSON.parse(raw));
-        } catch {
-          // Skip invalid JSON
-        }
-      }
+
+    const keys: string[] = [];
+    for await (const key of client.scanIterator({
+      MATCH: 'byebut:cache:heartbeat:*',
+      COUNT: 100,
+    })) {
+      keys.push(String(key));
     }
-    
-    return heartbeats;
+
+    if (keys.length === 0) {
+      return [];
+    }
+
+    const rawValues = await client.mGet(keys);
+
+    return rawValues
+      .filter((raw): raw is string => typeof raw === 'string' && raw.length > 0)
+      .map((raw): {
+        device_id: string;
+        user_id: string;
+        timestamp: string;
+        status: string;
+        battery_level?: number;
+        metadata?: Record<string, any>;
+      } | null => {
+        try {
+          return JSON.parse(raw) as {
+            device_id: string;
+            user_id: string;
+            timestamp: string;
+            status: string;
+            battery_level?: number;
+            metadata?: Record<string, any>;
+          };
+        } catch {
+          return null;
+        }
+      })
+      .filter((value): value is NonNullable<typeof value> => value !== null);
   } catch (err) {
     logger.warn('[RedisCache] Error al obtener heartbeats activos:', { error: err instanceof Error ? err.message : String(err) });
     return [];

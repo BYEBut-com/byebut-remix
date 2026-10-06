@@ -50,6 +50,7 @@ export interface CacheConfig {
   maxLRUSize?: number;
   defaultTTL?: number;
   enableRedis?: boolean;
+  enableLogging?: boolean;
   redisRetries?: number;
   redisRetryDelay?: number;
 }
@@ -78,6 +79,7 @@ export class CacheService {
       maxLRUSize: config?.maxLRUSize ?? DEFAULT_LRU_SIZE,
       defaultTTL: config?.defaultTTL ?? DEFAULT_TTL_MS,
       enableRedis: config?.enableRedis ?? true,
+      enableLogging: config?.enableLogging ?? false,
       redisRetries: config?.redisRetries ?? 3,
       redisRetryDelay: config?.redisRetryDelay ?? 1000,
     };
@@ -109,6 +111,15 @@ export class CacheService {
     }
   }
 
+  private log(level: 'info' | 'warn' | 'error', message: string, ...args: unknown[]): void {
+    if (!this.config.enableLogging) {
+      return;
+    }
+
+    const logger = level === 'warn' ? console.warn : level === 'error' ? console.error : console.log;
+    logger(message, ...args);
+  }
+
   /**
    * Initialize Redis connection with retry logic
    */
@@ -122,7 +133,7 @@ export class CacheService {
       
       while (retries < this.config.redisRetries) {
         try {
-          console.log(`[CacheService] Attempting Redis connection (attempt ${retries + 1}/${this.config.redisRetries})`);
+          this.log('info', `[CacheService] Attempting Redis connection (attempt ${retries + 1}/${this.config.redisRetries})`);
           
           this.redisClient = await getRedisClient();
           
@@ -132,7 +143,7 @@ export class CacheService {
           if (health.status === 'healthy') {
             this.redisAvailable = true;
             this.metrics.redis_available = true;
-            console.log(`[CacheService] ✅ Redis connected successfully (latency: ${health.latency_ms}ms)`);
+            this.log('info', `[CacheService] ✅ Redis connected successfully (latency: ${health.latency_ms}ms)`);
             return;
           }
           
@@ -141,12 +152,12 @@ export class CacheService {
           retries++;
           this.metrics.redis_errors++;
           
-          console.warn(
+          this.log('warn',
             `[CacheService] ⚠️  Redis connection failed (attempt ${retries}/${this.config.redisRetries}): ${error.message}`
           );
           
           if (retries >= this.config.redisRetries) {
-            console.error(
+            this.log('error',
               `[CacheService] ❌ Redis unavailable after ${this.config.redisRetries} retries. Falling back to LRU cache only.`
             );
             this.redisAvailable = false;
@@ -156,7 +167,7 @@ export class CacheService {
           
           // Exponential backoff
           const delay = this.config.redisRetryDelay * Math.pow(2, retries - 1);
-          console.log(`[CacheService] Retrying in ${delay}ms...`);
+          this.log('info', `[CacheService] Retrying in ${delay}ms...`);
           await new Promise(resolve => setTimeout(resolve, delay));
         }
       }
@@ -188,11 +199,11 @@ export class CacheService {
       try {
         const ttl = ttlSeconds ?? Math.floor(this.config.defaultTTL / 1000);
         await this.redisClient.setex(key, ttl, JSON.stringify(entry));
-        console.log(`[CacheService] ✅ Redis SET: ${key} (TTL: ${ttl}s)`);
+        this.log('info', `[CacheService] ✅ Redis SET: ${key} (TTL: ${ttl}s)`);
         return true;
       } catch (error: any) {
         this.metrics.redis_errors++;
-        console.warn(`[CacheService] ⚠️  Redis SET failed for ${key}: ${error.message}. Using LRU fallback.`);
+        this.log('warn', `[CacheService] ⚠️  Redis SET failed for ${key}: ${error.message}. Using LRU fallback.`);
         // Don't mark Redis as unavailable on single error, let it retry
       }
     }
@@ -201,7 +212,7 @@ export class CacheService {
     const ttlMs = ttlSeconds ? ttlSeconds * 1000 : this.config.defaultTTL;
     this.lruCache.set(key, entry, { ttl: ttlMs });
     this.metrics.lru_size = this.lruCache.size;
-    console.log(`[CacheService] ✅ LRU SET: ${key} (TTL: ${ttlMs}ms)`);
+    this.log('info', `[CacheService] ✅ LRU SET: ${key} (TTL: ${ttlMs}ms)`);
     
     return true;
   }
@@ -221,14 +232,14 @@ export class CacheService {
         if (typeof data === 'string' && data) {
           this.metrics.redis_hits++;
           const entry = JSON.parse(data) as CacheEntry<T>;
-          console.log(`[CacheService] ✅ Redis HIT: ${key}`);
+          this.log('info', `[CacheService] ✅ Redis HIT: ${key}`);
           return entry.value;
         }
         
         this.metrics.redis_misses++;
       } catch (error: any) {
         this.metrics.redis_errors++;
-        console.warn(`[CacheService] ⚠️  Redis GET failed for ${key}: ${error.message}. Using LRU fallback.`);
+        this.log('warn', `[CacheService] ⚠️  Redis GET failed for ${key}: ${error.message}. Using LRU fallback.`);
       }
     }
 
@@ -237,7 +248,7 @@ export class CacheService {
     
     if (lruEntry) {
       this.metrics.lru_hits++;
-      console.log(`[CacheService] ✅ LRU HIT: ${key}`);
+      this.log('info', `[CacheService] ✅ LRU HIT: ${key}`);
       return lruEntry.value as T;
     }
     
@@ -258,7 +269,7 @@ export class CacheService {
         return exists === 1;
       } catch (error: any) {
         this.metrics.redis_errors++;
-        console.warn(`[CacheService] ⚠️  Redis EXISTS failed for ${key}: ${error.message}`);
+        this.log('warn', `[CacheService] ⚠️  Redis EXISTS failed for ${key}: ${error.message}`);
       }
     }
 
@@ -281,7 +292,7 @@ export class CacheService {
         redisDeleted = result > 0;
       } catch (error: any) {
         this.metrics.redis_errors++;
-        console.warn(`[CacheService] ⚠️  Redis DEL failed for ${key}: ${error.message}`);
+        this.log('warn', `[CacheService] ⚠️  Redis DEL failed for ${key}: ${error.message}`);
       }
     }
 
@@ -312,15 +323,15 @@ export class CacheService {
 
         if (success) {
           await this.redisClient.expire(key, ttl);
-          console.log(`[CacheService] ✅ Redis SETNX: ${key} (TTL: ${ttl}s)`);
+          this.log('info', `[CacheService] ✅ Redis SETNX: ${key} (TTL: ${ttl}s)`);
           return true;
         }
         
-        console.log(`[CacheService] ⚠️  Redis SETNX failed: ${key} already exists`);
+        this.log('info', `[CacheService] ⚠️  Redis SETNX failed: ${key} already exists`);
         return false;
       } catch (error: any) {
         this.metrics.redis_errors++;
-        console.warn(`[CacheService] ⚠️  Redis SETNX failed for ${key}: ${error.message}. Using LRU fallback.`);
+        this.log('warn', `[CacheService] ⚠️  Redis SETNX failed for ${key}: ${error.message}. Using LRU fallback.`);
       }
     }
 
@@ -337,7 +348,7 @@ export class CacheService {
     
     this.lruCache.set(key, entry, { ttl: ttlMs });
     this.metrics.lru_size = this.lruCache.size;
-    console.log(`[CacheService] ✅ LRU SETNX: ${key} (TTL: ${ttlMs}ms)`);
+    this.log('info', `[CacheService] ✅ LRU SETNX: ${key} (TTL: ${ttlMs}ms)`);
     
     return true;
   }
@@ -350,17 +361,17 @@ export class CacheService {
     if (this.redisAvailable && this.redisClient) {
       try {
         await this.redisClient.flushdb();
-        console.log('[CacheService] ✅ Redis cache cleared');
+        this.log('info', '[CacheService] ✅ Redis cache cleared');
       } catch (error: any) {
         this.metrics.redis_errors++;
-        console.warn(`[CacheService] ⚠️  Redis FLUSHDB failed: ${error.message}`);
+        this.log('warn', `[CacheService] ⚠️  Redis FLUSHDB failed: ${error.message}`);
       }
     }
 
     // Clear LRU cache
     this.lruCache.clear();
     this.metrics.lru_size = 0;
-    console.log('[CacheService] ✅ LRU cache cleared');
+    this.log('info', '[CacheService] ✅ LRU cache cleared');
   }
 
   /**
@@ -453,7 +464,7 @@ export class CacheService {
    * Graceful shutdown
    */
   async shutdown(): Promise<void> {
-    console.log('[CacheService] 🛑 Shutting down...');
+    this.log('info', '[CacheService] 🛑 Shutting down...');
     
     if (this.redisClient) {
       await closeRedis();
@@ -461,7 +472,7 @@ export class CacheService {
     
     this.lruCache.clear();
     
-    console.log('[CacheService] ✅ Shutdown complete');
+    this.log('info', '[CacheService] ✅ Shutdown complete');
   }
 }
 
@@ -486,7 +497,8 @@ export function getCacheService(config?: CacheConfig): CacheService {
  */
 export async function initializeCacheService(config?: CacheConfig): Promise<CacheService> {
   if (cacheServiceInstance) {
-    console.warn('[CacheService] Service already initialized');
+    const logger = config?.enableLogging ? console.warn : (() => undefined);
+    logger('[CacheService] Service already initialized');
     return cacheServiceInstance;
   }
 
@@ -515,12 +527,16 @@ export async function shutdownCacheService(): Promise<void> {
 // ============================================
 
 process.on('SIGINT', async () => {
-  console.log('[CacheService] 🛑 SIGINT received');
+  if (process.env.CACHE_SERVICE_DEBUG === 'true') {
+    console.log('[CacheService] 🛑 SIGINT received');
+  }
   await shutdownCacheService();
 });
 
 process.on('SIGTERM', async () => {
-  console.log('[CacheService] 🛑 SIGTERM received');
+  if (process.env.CACHE_SERVICE_DEBUG === 'true') {
+    console.log('[CacheService] 🛑 SIGTERM received');
+  }
   await shutdownCacheService();
 });
 
