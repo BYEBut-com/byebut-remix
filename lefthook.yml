@@ -1,0 +1,16 @@
+# Lefthook configuration for ByeBut Remix
+# See: https://github.com/evilmartians/lefthook
+
+pre-commit:
+  parallel: false
+  commands:
+    # Format with Prettier (only staged files)
+    prettier:
+      run: npx prettier --write {staged_files}
+      glob: "*.{js,jsx,ts,tsx,json,md,yml,yaml}"
+
+commit-msg:
+  commands:
+    # Validate commit message with commitlint
+    commitlint:
+      run: npx commitlint --edit $1

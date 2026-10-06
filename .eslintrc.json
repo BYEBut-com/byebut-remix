@@ -4,19 +4,13 @@
     "es2021": true,
     "node": true
   },
-  "extends": [
-    "eslint:recommended",
-    "plugin:@typescript-eslint/recommended",
-    "prettier"
-  ],
+  "extends": ["eslint:recommended", "plugin:@typescript-eslint/recommended", "prettier"],
   "parser": "@typescript-eslint/parser",
   "parserOptions": {
     "ecmaVersion": "latest",
     "sourceType": "module"
   },
-  "plugins": [
-    "@typescript-eslint"
-  ],
+  "plugins": ["@typescript-eslint"],
   "rules": {
     "@typescript-eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
     "@typescript-eslint/no-explicit-any": "warn",
@@ -38,6 +32,14 @@
     "*.config.ts",
     "landing-next",
     "rust-sidecar",
-    "device-agent"
+    "device-agent",
+    "scripts/*.js",
+    "**/*.json",
+    "**/*.md",
+    "test*.js",
+    "test*.ts",
+    "SWARM_HARNESS",
+    "supabase/test_*.js",
+    "verify-*.js"
   ]
 }
