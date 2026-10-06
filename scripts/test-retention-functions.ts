@@ -30,31 +30,34 @@ const supabase = createClient(supabaseUrl, supabaseServiceRole, {
 async function testFunctions() {
   try {
     console.log('🧪 Probando funciones de retención de datos...');
-    
+
     // Probar generate_retention_compliance_report
     console.log('\n📋 Generando reporte de compliance...');
-    const { data: report, error: reportError } = await supabase.rpc('generate_retention_compliance_report');
-    
+    const { data: report, error: reportError } = await supabase.rpc(
+      'generate_retention_compliance_report'
+    );
+
     if (reportError) {
       console.error('❌ Error en reporte de compliance:', reportError);
     } else {
       console.log('✅ Reporte de compliance exitoso:');
       console.table(report);
     }
-    
+
     // Probar execute_all_retention_policies
     console.log('\n🔄 Ejecutando todas las políticas de retención...');
-    const { data: execution, error: executionError } = await supabase.rpc('execute_all_retention_policies');
-    
+    const { data: execution, error: executionError } = await supabase.rpc(
+      'execute_all_retention_policies'
+    );
+
     if (executionError) {
       console.error('❌ Error ejecutando políticas:', executionError);
     } else {
       console.log('✅ Ejecución de políticas exitosa:');
       console.table(execution);
     }
-    
+
     console.log('\n✅ Todas las pruebas completadas exitosamente');
-    
   } catch (error) {
     console.error('❌ Error en pruebas:', error);
     process.exit(1);

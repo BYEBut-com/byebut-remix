@@ -30,13 +30,13 @@ interface LocalStorageData {
  * Extract all ByeBut localStorage data
  */
 function extractLocalStorageData(): LocalStorageData {
-  const keys = Object.keys(localStorage).filter(key => key.startsWith('byebut_latam_'));
+  const keys = Object.keys(localStorage).filter((key) => key.startsWith('byebut_latam_'));
   const data: LocalStorageData = {};
-  
-  keys.forEach(key => {
+
+  keys.forEach((key) => {
     data[key as keyof LocalStorageData] = localStorage.getItem(key) || undefined;
   });
-  
+
   return data;
 }
 
@@ -66,22 +66,34 @@ function convertToBackendFormat(localStorageData: LocalStorageData) {
     backendData.family_state.curfew_active = localStorageData.byebut_latam_curfewActive === 'true';
   }
   if (localStorageData.byebut_latam_weightPactar) {
-    backendData.family_state.weight_pactar = parseInt(localStorageData.byebut_latam_weightPactar, 10);
+    backendData.family_state.weight_pactar = parseInt(
+      localStorageData.byebut_latam_weightPactar,
+      10
+    );
   }
   if (localStorageData.byebut_latam_weightHabits) {
-    backendData.family_state.weight_habits = parseInt(localStorageData.byebut_latam_weightHabits, 10);
+    backendData.family_state.weight_habits = parseInt(
+      localStorageData.byebut_latam_weightHabits,
+      10
+    );
   }
   if (localStorageData.byebut_latam_weightSchool) {
-    backendData.family_state.weight_school = parseInt(localStorageData.byebut_latam_weightSchool, 10);
+    backendData.family_state.weight_school = parseInt(
+      localStorageData.byebut_latam_weightSchool,
+      10
+    );
   }
   if (localStorageData.byebut_latam_weightSleep) {
     backendData.family_state.weight_sleep = parseInt(localStorageData.byebut_latam_weightSleep, 10);
   }
   if (localStorageData.byebut_latam_synchronyHistory) {
-    backendData.family_state.synchrony_history = JSON.parse(localStorageData.byebut_latam_synchronyHistory);
+    backendData.family_state.synchrony_history = JSON.parse(
+      localStorageData.byebut_latam_synchronyHistory
+    );
   }
   if (localStorageData.byebut_latam_schoolTeacherCertified) {
-    backendData.family_state.school_teacher_certified = localStorageData.byebut_latam_schoolTeacherCertified === 'true';
+    backendData.family_state.school_teacher_certified =
+      localStorageData.byebut_latam_schoolTeacherCertified === 'true';
   }
 
   // Challenges
@@ -189,14 +201,15 @@ async function migrateToBackend(backendData: any): Promise<{ success: boolean; e
 
   try {
     // Get auth token
-    const token = localStorage.getItem('sb-access-token') || localStorage.getItem('supabase-auth-token');
+    const token =
+      localStorage.getItem('sb-access-token') || localStorage.getItem('supabase-auth-token');
     if (!token) {
       throw new Error('No auth token found. Please login first.');
     }
 
     const headers = {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${JSON.parse(token).access_token || token}`,
+      Authorization: `Bearer ${JSON.parse(token).access_token || token}`,
     };
 
     // Initialize simulator if not already done
@@ -205,7 +218,8 @@ async function migrateToBackend(backendData: any): Promise<{ success: boolean; e
       headers,
     });
 
-    if (!initResponse.ok && initResponse.status !== 409) { // 409 = already initialized
+    if (!initResponse.ok && initResponse.status !== 409) {
+      // 409 = already initialized
       errors.push(`Failed to initialize simulator: ${initResponse.statusText}`);
     }
 
@@ -333,7 +347,6 @@ async function migrateToBackend(backendData: any): Promise<{ success: boolean; e
         errors.push(`Error migrating reward "${reward.title}": ${e}`);
       }
     }
-
   } catch (e) {
     errors.push(`Migration failed: ${e}`);
   }
@@ -349,26 +362,26 @@ async function migrateToBackend(backendData: any): Promise<{ success: boolean; e
  */
 export async function runMigration() {
   console.log('🚀 Starting localStorage to Supabase migration...');
-  
+
   try {
     // Extract data
     const localStorageData = extractLocalStorageData();
     console.log('📦 Extracted localStorage data:', localStorageData);
-    
+
     // Convert to backend format
     const backendData = convertToBackendFormat(localStorageData);
     console.log('🔄 Converted to backend format:', backendData);
-    
+
     // Migrate to backend
     const result = await migrateToBackend(backendData);
-    
+
     if (result.success) {
       console.log('✅ Migration completed successfully!');
       console.log('💡 You can now clear localStorage if desired');
     } else {
       console.error('❌ Migration completed with errors:', result.errors);
     }
-    
+
     return result;
   } catch (e) {
     console.error('💥 Migration failed:', e);

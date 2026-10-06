@@ -32,16 +32,16 @@ const supabase = createClient(supabaseUrl, supabaseServiceRole, {
 async function executeMigration() {
   try {
     console.log('🚀 Ejecutando migración de retención de datos GDPR/LGPD...');
-    
+
     // Leer el archivo SQL
-    const sqlContent = readFileSync('./supabase/migrations/20260921000001_enhanced_data_retention_gdpr.sql', 'utf-8');
-    
+    const sqlContent = readFileSync(
+      './supabase/migrations/20260921000001_enhanced_data_retention_gdpr.sql',
+      'utf-8'
+    );
+
     // Ejecutar SQL usando el método directo de Supabase
-    const { data, error } = await supabase
-      .from('_temp_migration')
-      .select('*')
-      .limit(0); // This won't work, let me try a different approach
-    
+    const { data, error } = await supabase.from('_temp_migration').select('*').limit(0); // This won't work, let me try a different approach
+
     // No puedo ejecutar SQL directamente con el cliente JS de Supabase
     // Necesito usar el SQL Editor directamente o crear una función SQL
     console.log('⚠️  El cliente JS de Supabase no puede ejecutar SQL directamente');
@@ -52,7 +52,6 @@ async function executeMigration() {
     console.log('=====================================');
     console.log(sqlContent);
     console.log('=====================================');
-    
   } catch (error) {
     console.error('❌ Error en ejecución:', error);
     process.exit(1);

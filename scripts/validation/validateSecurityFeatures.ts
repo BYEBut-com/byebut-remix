@@ -93,10 +93,7 @@ async function validateEnvironmentVariables() {
 async function validateDatabaseMigrations() {
   log('\n🔍 Validating Database Migrations...', 'info');
 
-  const supabase = createClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_SECRET_KEY!
-  );
+  const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!);
 
   const requiredTables = [
     'verification_codes',
@@ -123,10 +120,7 @@ async function validateDatabaseMigrations() {
 async function validateDatabaseFunctions() {
   log('\n🔍 Validating Database Functions...', 'info');
 
-  const supabase = createClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_SECRET_KEY!
-  );
+  const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!);
 
   const requiredFunctions = [
     'generate_verification_code',
@@ -181,7 +175,11 @@ async function validateR2Connection() {
   log('\n🔍 Validating R2 Storage Connection...', 'info');
 
   // R2 is optional for development
-  if (!process.env.R2_ACCOUNT_ID || !process.env.R2_ACCESS_KEY_ID || !process.env.R2_SECRET_ACCESS_KEY) {
+  if (
+    !process.env.R2_ACCOUNT_ID ||
+    !process.env.R2_ACCESS_KEY_ID ||
+    !process.env.R2_SECRET_ACCESS_KEY
+  ) {
     log('⚠️  R2 credentials not configured - skipping R2 validation (optional)', 'warning');
     return;
   }
@@ -260,18 +258,9 @@ async function validateNonceCache() {
 async function validateDPAProviders() {
   log('\n🔍 Validating DPA Providers...', 'info');
 
-  const supabase = createClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
+  const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
-  const requiredProviders = [
-    'Supabase',
-    'Mercado Pago',
-    'Stripe',
-    'SendGrid',
-    'Cloudflare R2',
-  ];
+  const requiredProviders = ['Supabase', 'Mercado Pago', 'Stripe', 'SendGrid', 'Cloudflare R2'];
 
   for (const provider of requiredProviders) {
     try {

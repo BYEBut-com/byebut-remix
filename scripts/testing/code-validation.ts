@@ -1,15 +1,15 @@
 /**
  * Code Validation Test Suite
- * 
+ *
  * Valida que todo el código de los 6 P0s está implementado correctamente
  * SIN requeririr llamadas HTTP reales a la API
- * 
+ *
  * Este test verifica:
  * - Que los archivos existen
  * - Que el código contiene las secciones necesarias
  * - Que no hay hardcoding de secretos
  * - Que las migraciones están presentes
- * 
+ *
  * Usage:
  *   npm run test:validation
  */
@@ -126,8 +126,10 @@ test('P0-3.1: server/middleware/deviceAuth.ts exists', () => {
 test('P0-3.2: Uses process.env.DEVICE_JWT_SECRET', () => {
   const content = readFile('server/middleware/deviceAuth.ts');
   const jwtImplementation = readFile('server/lib/device-jwt.ts');
-  if ((!content.includes('DEVICE_JWT_SECRET') && !jwtImplementation.includes('DEVICE_JWT_SECRET')) ||
-      !jwtImplementation.includes('process.env.DEVICE_JWT_SECRET')) {
+  if (
+    (!content.includes('DEVICE_JWT_SECRET') && !jwtImplementation.includes('DEVICE_JWT_SECRET')) ||
+    !jwtImplementation.includes('process.env.DEVICE_JWT_SECRET')
+  ) {
     throw new Error('DEVICE_JWT_SECRET environment variable not used');
   }
 });
@@ -256,13 +258,13 @@ test('P0-6.3: .env.example documents DEVICE_JWT_SECRET', () => {
 test('P0-6.4: DEVICE_JWT_SECRET is different from JWT_SECRET', () => {
   const envContent = readFile('.env');
   const lines = envContent.split('\n');
-  const deviceSecret = lines.find(l => l.startsWith('DEVICE_JWT_SECRET='))?.split('=')[1];
-  const jwtSecret = lines.find(l => l.startsWith('JWT_SECRET='))?.split('=')[1];
-  
+  const deviceSecret = lines.find((l) => l.startsWith('DEVICE_JWT_SECRET='))?.split('=')[1];
+  const jwtSecret = lines.find((l) => l.startsWith('JWT_SECRET='))?.split('=')[1];
+
   if (!deviceSecret || !jwtSecret) {
     throw new Error('Secrets not properly configured');
   }
-  
+
   if (deviceSecret === jwtSecret) {
     throw new Error('DEVICE_JWT_SECRET and JWT_SECRET must be different');
   }
@@ -282,7 +284,7 @@ test('Additional.1: docker-compose.yml exists', () => {
 
 test('Additional.2: 56+ migrations exist', () => {
   const dir = path.join(process.cwd(), 'supabase/migrations');
-  const files = fs.readdirSync(dir).filter(f => f.endsWith('.sql'));
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql'));
   if (files.length < 56) {
     throw new Error(`Only ${files.length} migrations found, need at least 56`);
   }
@@ -304,8 +306,8 @@ console.log('');
 // Summary
 // ============================================================================
 
-const passed = results.filter(r => r.status === 'pass').length;
-const failed = results.filter(r => r.status === 'fail').length;
+const passed = results.filter((r) => r.status === 'pass').length;
+const failed = results.filter((r) => r.status === 'fail').length;
 
 console.log('╔════════════════════════════════════════════════════════════════════════╗');
 console.log('║                      VALIDATION SUMMARY                               ║');
@@ -318,8 +320,8 @@ console.log('');
 if (failed > 0) {
   console.log('❌ Failed Validations:');
   results
-    .filter(r => r.status === 'fail')
-    .forEach(r => {
+    .filter((r) => r.status === 'fail')
+    .forEach((r) => {
       console.log(`   - ${r.name}: ${r.error}`);
     });
   console.log('');

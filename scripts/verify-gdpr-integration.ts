@@ -4,7 +4,7 @@
 
 /**
  * Integration Test Script
- * 
+ *
  * Verifica que todos los componentes de seguridad GDPR
  * están correctamente integrados y funcionando.
  */
@@ -37,9 +37,9 @@ async function verifyIntegration() {
           'audit_log'
         )
     `);
-    
+
     console.log('   ✅ Found', tables.rows.length, '/ 5 required tables');
-    tables.rows.forEach(r => console.log('      -', r.table_name));
+    tables.rows.forEach((r) => console.log('      -', r.table_name));
 
     // 2. Verify Functions
     console.log('\n2. Checking Database Functions...');
@@ -55,9 +55,9 @@ async function verifyIntegration() {
           'check_dpa_compliance'
         )
     `);
-    
+
     console.log('   ✅ Found', functions.rows.length, '/ 5 required functions');
-    functions.rows.forEach(r => console.log('      -', r.routine_name));
+    functions.rows.forEach((r) => console.log('      -', r.routine_name));
 
     // 3. Test Verification Code Generation
     console.log('\n3. Testing Verification Code Generation...');
@@ -72,7 +72,7 @@ async function verifyIntegration() {
           NULL
         )`
       );
-      
+
       if (codeResult.rows[0]?.code) {
         console.log('   ✅ Code generated:', codeResult.rows[0].code);
         console.log('   ✅ Expires at:', codeResult.rows[0].expires_at);
@@ -85,7 +85,7 @@ async function verifyIntegration() {
     console.log('\n4. Testing DPA Provider Query...');
     const providers = await pool.query('SELECT * FROM dpa_providers LIMIT 3');
     console.log('   ✅ Found', providers.rows.length, 'providers');
-    providers.rows.forEach(p => {
+    providers.rows.forEach((p) => {
       console.log(`      - ${p.name}: ${p.status}`);
     });
 
@@ -93,7 +93,7 @@ async function verifyIntegration() {
     console.log('\n5. Testing Deletion Request Creation...');
     try {
       await pool.query('BEGIN');
-      
+
       // This will fail if no user exists, which is expected
       const deletionResult = await pool.query(`
         SELECT * FROM create_deletion_request(
@@ -102,7 +102,7 @@ async function verifyIntegration() {
           7
         )
       `);
-      
+
       await pool.query('ROLLBACK');
       console.log('   ✅ Deletion request function works');
     } catch (error: any) {
@@ -122,8 +122,8 @@ async function verifyIntegration() {
           'dpa_providers'
         )
     `);
-    
-    const rlsEnabled = rls.rows.filter(r => r.rowsecurity).length;
+
+    const rlsEnabled = rls.rows.filter((r) => r.rowsecurity).length;
     console.log('   ✅ RLS enabled on', rlsEnabled, '/', rls.rows.length, 'tables');
 
     // 7. Summary
@@ -136,7 +136,6 @@ async function verifyIntegration() {
     console.log('  ✅ DPA providers:', providers.rows.length, 'registered');
     console.log('='.repeat(50));
     console.log('\n✅ GDPR & Security Integration Verified!\n');
-
   } catch (error: any) {
     console.error('\n❌ Verification failed:', error.message);
     console.error(error);

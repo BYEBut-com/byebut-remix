@@ -4,13 +4,13 @@
 
 /**
  * ByeBut - Legacy Tables Drop & Compatibility Views Verification Script
- * 
+ *
  * Verifies that:
  * 1. Legacy base tables (devices, child_devices, smart_tv_devices) are dropped
  * 2. Compatibility views exist and query devices_unified correctly
  * 3. PostgreSQL function verify_legacy_tables_dropped() returns is_clean = true
  * 4. devices_unified table is healthy and operational
- * 
+ *
  * Usage:
  *   node --import tsx scripts/verify-legacy-drop.ts
  */
@@ -72,7 +72,9 @@ async function runVerification() {
     if (devicesViewError) {
       recordResult("Compatibility View: 'devices'", false, null, devicesViewError.message);
     } else {
-      recordResult("Compatibility View: 'devices'", true, { rowsFound: devicesViewData?.length ?? 0 });
+      recordResult("Compatibility View: 'devices'", true, {
+        rowsFound: devicesViewData?.length ?? 0,
+      });
     }
 
     // 2b. View 'child_devices'
@@ -84,7 +86,9 @@ async function runVerification() {
     if (childViewError) {
       recordResult("Compatibility View: 'child_devices'", false, null, childViewError.message);
     } else {
-      recordResult("Compatibility View: 'child_devices'", true, { rowsFound: childViewData?.length ?? 0 });
+      recordResult("Compatibility View: 'child_devices'", true, {
+        rowsFound: childViewData?.length ?? 0,
+      });
     }
 
     // 2c. View 'smart_tv_devices'
@@ -96,12 +100,16 @@ async function runVerification() {
     if (tvViewError) {
       recordResult("Compatibility View: 'smart_tv_devices'", false, null, tvViewError.message);
     } else {
-      recordResult("Compatibility View: 'smart_tv_devices'", true, { rowsFound: tvViewData?.length ?? 0 });
+      recordResult("Compatibility View: 'smart_tv_devices'", true, {
+        rowsFound: tvViewData?.length ?? 0,
+      });
     }
 
     // 3. Verify RPC function verify_legacy_tables_dropped if deployed
     console.log('\n📋 3. Checking verify_legacy_tables_dropped() RPC:');
-    const { data: rpcData, error: rpcError } = await supabaseAdmin.rpc('verify_legacy_tables_dropped');
+    const { data: rpcData, error: rpcError } = await supabaseAdmin.rpc(
+      'verify_legacy_tables_dropped'
+    );
 
     if (rpcError) {
       // If RPC is not deployed yet in this environment, report note
@@ -110,7 +118,6 @@ async function runVerification() {
       const isClean = Array.isArray(rpcData) ? rpcData[0]?.is_clean : (rpcData as any)?.is_clean;
       recordResult('RPC verify_legacy_tables_dropped()', isClean === true, rpcData);
     }
-
   } catch (err: any) {
     console.error('Unexpected error during verification:', err);
     recordResult('Verification runner', false, null, err.message);
@@ -121,7 +128,7 @@ async function runVerification() {
   console.log('║                          SUMMARY                                       ║');
   console.log('╚════════════════════════════════════════════════════════════════════════╝');
   const total = results.length;
-  const passed = results.filter(r => r.passed).length;
+  const passed = results.filter((r) => r.passed).length;
   const failed = total - passed;
   console.log(`   Total Checks: ${total} | Passed: ${passed} | Failed: ${failed}`);
   console.log('');

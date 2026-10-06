@@ -1,6 +1,6 @@
 /**
  * Device Registration - End-to-End Test Script
- * 
+ *
  * Simula el flujo completo de un device agent registrándose en el sistema:
  * 1. User login → obtiene JWT de usuario
  * 2. Device registration → registra dispositivo con user JWT
@@ -9,7 +9,7 @@
  * 5. Heartbeat → envía heartbeat con device JWT
  * 6. RLS verification → verifica aislamiento entre usuarios
  * 7. Cleanup → limpia datos de test
- * 
+ *
  * Run: npx tsx scripts/testing/device-registration-e2e.ts
  */
 
@@ -64,7 +64,7 @@ async function httpRequest(method: string, path: string, body?: any, token?: str
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  
+
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
@@ -77,7 +77,7 @@ async function httpRequest(method: string, path: string, body?: any, token?: str
 
   const text = await response.text();
   let data;
-  
+
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
@@ -91,12 +91,15 @@ async function httpRequest(method: string, path: string, body?: any, token?: str
   };
 }
 
-async function loginUser(email: string, password: string): Promise<{ token: string; userId: string }> {
+async function loginUser(
+  email: string,
+  password: string
+): Promise<{ token: string; userId: string }> {
   const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'apikey': SUPABASE_ANON_KEY,
+      apikey: SUPABASE_ANON_KEY,
     },
     body: JSON.stringify({
       email,
@@ -116,19 +119,27 @@ async function loginUser(email: string, password: string): Promise<{ token: stri
   };
 }
 
-async function verifyDeviceInDB(deviceId: string, expectedOwnerId: string, token: string): Promise<void> {
+async function verifyDeviceInDB(
+  deviceId: string,
+  expectedOwnerId: string,
+  token: string
+): Promise<void> {
   const response = await httpRequest('GET', `/api/v1/devices/${deviceId}`, undefined, token);
-  
+
   if (response.status !== 200) {
     throw new Error(`Device not found in DB: ${response.data.error || response.data.message}`);
   }
 
   if (response.data.device.device_id !== deviceId) {
-    throw new Error(`Device ID mismatch: expected ${deviceId}, got ${response.data.device.device_id}`);
+    throw new Error(
+      `Device ID mismatch: expected ${deviceId}, got ${response.data.device.device_id}`
+    );
   }
 
   if (response.data.device.owner_id !== expectedOwnerId) {
-    throw new Error(`Owner ID mismatch: expected ${expectedOwnerId}, got ${response.data.device.owner_id}`);
+    throw new Error(
+      `Owner ID mismatch: expected ${expectedOwnerId}, got ${response.data.device.owner_id}`
+    );
   }
 }
 
@@ -154,7 +165,7 @@ async function main() {
     const { token, userId } = await loginUser(TEST_USER_A.email, TEST_USER_A.password);
     userA_token = token;
     TEST_USER_A.id = userId;
-    
+
     if (!token || !userId) {
       throw new Error('Failed to get token or userId');
     }
@@ -164,7 +175,7 @@ async function main() {
     const { token, userId } = await loginUser(TEST_USER_B.email, TEST_USER_B.password);
     userB_token = token;
     TEST_USER_B.id = userId;
-    
+
     if (!token || !userId) {
       throw new Error('Failed to get token or userId');
     }
@@ -173,14 +184,19 @@ async function main() {
   // ─── Test 1: Device Registration (User A) ──────────────────────────────
   await runTest('User A registers device', async () => {
     deviceA_id = `e2e-laptop-${randomUUID()}`;
-    
-    const response = await httpRequest('POST', '/api/v1/devices/register', {
-      device_id: deviceA_id,
-      device_type: 'laptop',
-      device_name: 'E2E Test Laptop A',
-      storage_mode: 'cloud',
-      metadata: { test: 'e2e', user: 'A' },
-    }, userA_token);
+
+    const response = await httpRequest(
+      'POST',
+      '/api/v1/devices/register',
+      {
+        device_id: deviceA_id,
+        device_type: 'laptop',
+        device_name: 'E2E Test Laptop A',
+        storage_mode: 'cloud',
+        metadata: { test: 'e2e', user: 'A' },
+      },
+      userA_token
+    );
 
     if (response.status !== 200) {
       throw new Error(`Registration failed: ${JSON.stringify(response.data)}`);
@@ -202,12 +218,17 @@ async function main() {
 
   // ─── Test 3: Idempotent Registration ───────────────────────────────────
   await runTest('User A re-registers same device (upsert)', async () => {
-    const response = await httpRequest('POST', '/api/v1/devices/register', {
-      device_id: deviceA_id,
-      device_type: 'laptop',
-      device_name: 'Updated Name',
-      storage_mode: 'hybrid',
-    }, userA_token);
+    const response = await httpRequest(
+      'POST',
+      '/api/v1/devices/register',
+      {
+        device_id: deviceA_id,
+        device_type: 'laptop',
+        device_name: 'Updated Name',
+        storage_mode: 'hybrid',
+      },
+      userA_token
+    );
 
     if (response.status !== 200) {
       throw new Error(`Upsert failed: ${JSON.stringify(response.data)}`);
@@ -225,14 +246,19 @@ async function main() {
   // ─── Test 4: User B registers different device ─────────────────────────
   await runTest('User B registers device', async () => {
     deviceB_id = `e2e-phone-${randomUUID()}`;
-    
-    const response = await httpRequest('POST', '/api/v1/devices/register', {
-      device_id: deviceB_id,
-      device_type: 'phone',
-      device_name: 'E2E Test Phone B',
-      storage_mode: 'local',
-      metadata: { test: 'e2e', user: 'B' },
-    }, userB_token);
+
+    const response = await httpRequest(
+      'POST',
+      '/api/v1/devices/register',
+      {
+        device_id: deviceB_id,
+        device_type: 'phone',
+        device_name: 'E2E Test Phone B',
+        storage_mode: 'local',
+        metadata: { test: 'e2e', user: 'B' },
+      },
+      userB_token
+    );
 
     if (response.status !== 200) {
       throw new Error(`Registration failed: ${JSON.stringify(response.data)}`);
@@ -240,11 +266,16 @@ async function main() {
   });
 
   // ─── Test 5: Ownership Conflict ────────────────────────────────────────
-  await runTest('User B attempts to register User A\'s device (409 expected)', async () => {
-    const response = await httpRequest('POST', '/api/v1/devices/register', {
-      device_id: deviceA_id, // User A's device
-      device_type: 'laptop',
-    }, userB_token);
+  await runTest("User B attempts to register User A's device (409 expected)", async () => {
+    const response = await httpRequest(
+      'POST',
+      '/api/v1/devices/register',
+      {
+        device_id: deviceA_id, // User A's device
+        device_type: 'laptop',
+      },
+      userB_token
+    );
 
     if (response.status !== 409) {
       throw new Error(`Expected 409 Conflict, got ${response.status}`);
@@ -264,7 +295,7 @@ async function main() {
     }
 
     const devices = response.data.devices;
-    
+
     // User A should see at least their device
     const hasDeviceA = devices.some((d: any) => d.device_id === deviceA_id);
     if (!hasDeviceA) {
@@ -274,7 +305,7 @@ async function main() {
     // User A should NOT see User B's device
     const hasDeviceB = devices.some((d: any) => d.device_id === deviceB_id);
     if (hasDeviceB) {
-      throw new Error('RLS violation: User A can see User B\'s device!');
+      throw new Error("RLS violation: User A can see User B's device!");
     }
 
     // All devices should belong to User A
@@ -292,7 +323,7 @@ async function main() {
     }
 
     const devices = response.data.devices;
-    
+
     const hasDeviceB = devices.some((d: any) => d.device_id === deviceB_id);
     if (!hasDeviceB) {
       throw new Error('User B cannot see their own device');
@@ -300,7 +331,7 @@ async function main() {
 
     const hasDeviceA = devices.some((d: any) => d.device_id === deviceA_id);
     if (hasDeviceA) {
-      throw new Error('RLS violation: User B can see User A\'s device!');
+      throw new Error("RLS violation: User B can see User A's device!");
     }
 
     const allOwnedByB = devices.every((d: any) => d.owner_id === TEST_USER_B.id);
@@ -311,7 +342,12 @@ async function main() {
 
   // ─── Test 7: Get Device by ID (Ownership Check) ────────────────────────
   await runTest('User A gets device A (200 expected)', async () => {
-    const response = await httpRequest('GET', `/api/v1/devices/${deviceA_id}`, undefined, userA_token);
+    const response = await httpRequest(
+      'GET',
+      `/api/v1/devices/${deviceA_id}`,
+      undefined,
+      userA_token
+    );
 
     if (response.status !== 200) {
       throw new Error(`Get device failed: ${JSON.stringify(response.data)}`);
@@ -323,7 +359,12 @@ async function main() {
   });
 
   await runTest('User B attempts to get device A (404 expected)', async () => {
-    const response = await httpRequest('GET', `/api/v1/devices/${deviceA_id}`, undefined, userB_token);
+    const response = await httpRequest(
+      'GET',
+      `/api/v1/devices/${deviceA_id}`,
+      undefined,
+      userB_token
+    );
 
     if (response.status !== 404) {
       throw new Error(`Expected 404 Not Found, got ${response.status}`);
@@ -336,9 +377,14 @@ async function main() {
 
   // ─── Test 8: Update Storage Mode ───────────────────────────────────────
   await runTest('User A updates storage mode for device A', async () => {
-    const response = await httpRequest('PATCH', `/api/v1/devices/${deviceA_id}/storage-mode`, {
-      storage_mode: 'local',
-    }, userA_token);
+    const response = await httpRequest(
+      'PATCH',
+      `/api/v1/devices/${deviceA_id}/storage-mode`,
+      {
+        storage_mode: 'local',
+      },
+      userA_token
+    );
 
     if (response.status !== 200) {
       throw new Error(`Update storage mode failed: ${JSON.stringify(response.data)}`);
@@ -350,9 +396,14 @@ async function main() {
   });
 
   await runTest('User B attempts to update storage mode for device A (403 expected)', async () => {
-    const response = await httpRequest('PATCH', `/api/v1/devices/${deviceA_id}/storage-mode`, {
-      storage_mode: 'cloud',
-    }, userB_token);
+    const response = await httpRequest(
+      'PATCH',
+      `/api/v1/devices/${deviceA_id}/storage-mode`,
+      {
+        storage_mode: 'cloud',
+      },
+      userB_token
+    );
 
     if (response.status !== 403) {
       throw new Error(`Expected 403 Forbidden, got ${response.status}`);
@@ -376,10 +427,15 @@ async function main() {
   });
 
   await runTest('Registration with invalid device_type (400 expected)', async () => {
-    const response = await httpRequest('POST', '/api/v1/devices/register', {
-      device_id: 'test-device',
-      device_type: 'invalid_type',
-    }, userA_token);
+    const response = await httpRequest(
+      'POST',
+      '/api/v1/devices/register',
+      {
+        device_id: 'test-device',
+        device_type: 'invalid_type',
+      },
+      userA_token
+    );
 
     if (response.status !== 400) {
       throw new Error(`Expected 400 Bad Request, got ${response.status}`);
@@ -391,11 +447,16 @@ async function main() {
   });
 
   await runTest('Registration with invalid storage_mode (400 expected)', async () => {
-    const response = await httpRequest('POST', '/api/v1/devices/register', {
-      device_id: 'test-device',
-      device_type: 'laptop',
-      storage_mode: 'invalid_mode',
-    }, userA_token);
+    const response = await httpRequest(
+      'POST',
+      '/api/v1/devices/register',
+      {
+        device_id: 'test-device',
+        device_type: 'laptop',
+        storage_mode: 'invalid_mode',
+      },
+      userA_token
+    );
 
     if (response.status !== 400) {
       throw new Error(`Expected 400 Bad Request, got ${response.status}`);
@@ -403,10 +464,15 @@ async function main() {
   });
 
   await runTest('Registration with invalid device_id format (400 expected)', async () => {
-    const response = await httpRequest('POST', '/api/v1/devices/register', {
-      device_id: 'invalid!@#$%device',
-      device_type: 'laptop',
-    }, userA_token);
+    const response = await httpRequest(
+      'POST',
+      '/api/v1/devices/register',
+      {
+        device_id: 'invalid!@#$%device',
+        device_type: 'laptop',
+      },
+      userA_token
+    );
 
     if (response.status !== 400) {
       throw new Error(`Expected 400 Bad Request, got ${response.status}`);
@@ -415,9 +481,14 @@ async function main() {
 
   // ─── Test 10: Device Token Generation ──────────────────────────────────
   await runTest('Generate device token for device A', async () => {
-    const response = await httpRequest('POST', '/api/auth/device-token', {
-      device_id: deviceA_id,
-    }, userA_token);
+    const response = await httpRequest(
+      'POST',
+      '/api/auth/device-token',
+      {
+        device_id: deviceA_id,
+      },
+      userA_token
+    );
 
     if (response.status !== 200) {
       throw new Error(`Device token generation failed: ${JSON.stringify(response.data)}`);
@@ -441,9 +512,9 @@ async function main() {
   // ─── Summary ───────────────────────────────────────────────────────────
   console.log('\n' + '─'.repeat(80));
   console.log('📊 Test Summary\n');
-  
-  const passed = results.filter(r => r.passed).length;
-  const failed = results.filter(r => !r.passed).length;
+
+  const passed = results.filter((r) => r.passed).length;
+  const failed = results.filter((r) => !r.passed).length;
   const total = results.length;
   const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
 
@@ -454,9 +525,11 @@ async function main() {
 
   if (failed > 0) {
     console.log('\nFailed Tests:');
-    results.filter(r => !r.passed).forEach(r => {
-      console.log(`  • ${r.name}: ${r.error}`);
-    });
+    results
+      .filter((r) => !r.passed)
+      .forEach((r) => {
+        console.log(`  • ${r.name}: ${r.error}`);
+      });
   }
 
   console.log('\n' + '─'.repeat(80) + '\n');
@@ -469,7 +542,7 @@ async function main() {
 
 // ─── Run ───────────────────────────────────────────────────────────────────
 
-main().catch(error => {
+main().catch((error) => {
   console.error('\n❌ E2E test suite failed:', error.message);
   process.exit(1);
 });

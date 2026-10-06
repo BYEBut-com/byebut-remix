@@ -4,10 +4,10 @@
 
 /**
  * Verification Script: NFT & Gamification Tables ENUMs
- * 
+ *
  * This script verifies that all ENUMs created in migration 20260901000004
  * are properly defined and can be queried.
- * 
+ *
  * Task: 1.4 Create NFT and gamification tables
  * Verification: Check all enums with `SELECT enum_range(NULL::nft_type)`
  */
@@ -38,7 +38,7 @@ interface EnumTestResult {
 async function verifyEnum(enumName: string): Promise<EnumTestResult> {
   try {
     const { data, error } = await supabase.rpc('exec_sql', {
-      sql: `SELECT enum_range(NULL::${enumName})`
+      sql: `SELECT enum_range(NULL::${enumName})`,
     });
 
     if (error) {
@@ -49,7 +49,7 @@ async function verifyEnum(enumName: string): Promise<EnumTestResult> {
           FROM pg_enum
           WHERE enumtypid = '${enumName}'::regtype
           ORDER BY enumsortorder
-        `
+        `,
       });
 
       if (altError) {
@@ -57,14 +57,14 @@ async function verifyEnum(enumName: string): Promise<EnumTestResult> {
           enumName,
           values: [],
           success: false,
-          error: altError.message
+          error: altError.message,
         };
       }
 
       return {
         enumName,
         values: altData.map((row: any) => row.value),
-        success: true
+        success: true,
       };
     }
 
@@ -78,24 +78,21 @@ async function verifyEnum(enumName: string): Promise<EnumTestResult> {
     return {
       enumName,
       values,
-      success: true
+      success: true,
     };
   } catch (error: any) {
     return {
       enumName,
       values: [],
       success: false,
-      error: error.message
+      error: error.message,
     };
   }
 }
 
 async function verifyTable(tableName: string): Promise<boolean> {
   try {
-    const { data, error } = await supabase
-      .from(tableName)
-      .select('*')
-      .limit(0);
+    const { data, error } = await supabase.from(tableName).select('*').limit(0);
 
     if (error) {
       console.error(`❌ Table ${tableName} verification failed:`, error.message);
@@ -124,7 +121,7 @@ async function main() {
     'challenge_status',
     'onboarding_method',
     'onboarding_status',
-    'device_platform'
+    'device_platform',
   ];
 
   const expectedValues: Record<string, string[]> = {
@@ -139,14 +136,14 @@ async function main() {
       'spent_power_up',
       'spent_offset',
       'gifted',
-      'admin_adjustment'
+      'admin_adjustment',
     ],
     challenge_type: ['daily', 'weekly', 'monthly', 'special_event'],
     challenge_goal_type: ['screen_time_reduction', 'co2_saved', 'device_usage', 'app_blocking'],
     challenge_status: ['active', 'completed', 'expired', 'cancelled'],
     onboarding_method: ['qr_code', 'pin_code', 'deep_link', 'manual'],
     onboarding_status: ['pending', 'active', 'completed', 'expired', 'cancelled'],
-    device_platform: ['windows', 'macos', 'linux', 'ios', 'android', 'smart_tv']
+    device_platform: ['windows', 'macos', 'linux', 'ios', 'android', 'smart_tv'],
   };
 
   console.log('📋 Testing ENUMs:\n');
@@ -162,7 +159,7 @@ async function main() {
 
       // Verify expected values match
       const expected = expectedValues[enumName];
-      const matches = expected.every(v => result.values.includes(v));
+      const matches = expected.every((v) => result.values.includes(v));
 
       if (!matches) {
         console.log(`   ⚠️  Warning: Some expected values missing`);
@@ -184,7 +181,7 @@ async function main() {
     'nft_collection',
     'eco_points_transactions',
     'family_challenges',
-    'onboarding_sessions'
+    'onboarding_sessions',
   ];
 
   let allTablesValid = true;
@@ -216,7 +213,7 @@ async function main() {
   }
 }
 
-main().catch(error => {
+main().catch((error) => {
   console.error('Fatal error:', error);
   process.exit(1);
 });

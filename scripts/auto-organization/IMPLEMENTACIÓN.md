@@ -3,6 +3,7 @@
 ## Estado Actual
 
 ✅ **Completado**:
+
 1. Script `generate-barrels.ts` creado
 2. ESLint rules configurados (landing-next + server)
 3. NPM scripts agregados
@@ -71,11 +72,13 @@ cat scripts/auto-organization/GUÍA_ESLINT_CROSS_MODULE.md
 ## Archivos Creados/Modificados
 
 ### Creados:
+
 - ✅ `scripts/auto-organization/generate-barrels.ts`
 - ✅ `scripts/auto-organization/GUÍA_BARRELS.md`
 - ✅ `scripts/auto-organization/GUÍA_ESLINT_CROSS_MODULE.md`
 
 ### Modificados:
+
 - ✅ `landing-next/.eslintrc.json` - Added `no-restricted-imports`
 - ✅ `.eslintrc.json` - Added `no-restricted-imports`
 - ✅ `package.json` - Added `npm run auto:generate-barrels`
@@ -106,11 +109,13 @@ npm run type-check
 ## Próximas Mejoras
 
 ### Fase 2 (Después de estabilizar):
+
 - [ ] Auto-generate tsconfig paths (task #3 recomendaciones)
 - [ ] Dependency analyzer (task #4 recomendaciones)
 - [ ] Pre-commit hooks automático
 
 ### Fase 3 (Futuro):
+
 - [ ] Monorepo con Turborepo
 - [ ] Shared packages
 - [ ] Cross-module type sharing

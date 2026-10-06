@@ -19,22 +19,13 @@ export default defineConfig({
       'device-agent/**',
       '**/*.config.ts',
     ],
-    include: [
-      'src/test/**/*.test.ts',
-    ],
+    include: ['src/test/**/*.test.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
       reportsDirectory: './coverage/valuation',
-      include: [
-        'src/**/*.ts',
-      ],
-      exclude: [
-        'node_modules',
-        '**/*.d.ts',
-        '**/*.config.*',
-        '**/*.test.ts',
-      ],
+      include: ['src/**/*.ts'],
+      exclude: ['node_modules', '**/*.d.ts', '**/*.config.*', '**/*.test.ts'],
       thresholds: {
         lines: 60,
         functions: 55,

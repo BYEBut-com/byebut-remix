@@ -1,11 +1,11 @@
 /**
  * Documentation Generator
- * 
+ *
  * Automatically generates API documentation from code by scanning:
  * - server/routes/ - Express route handlers
  * - server/services/ - Business logic services
  * - src/components/ - React components
- * 
+ *
  * Usage:
  *   npm run generate:docs
  *   node --import tsx scripts/docs-generator.ts
@@ -72,10 +72,10 @@ class DocsGenerator {
 
     // Scan server routes
     await this.scanServerRoutes();
-    
+
     // Scan server services
     await this.scanServerServices();
-    
+
     // Scan frontend components
     await this.scanFrontendComponents();
 
@@ -93,18 +93,18 @@ class DocsGenerator {
   private async scanServerRoutes(): Promise<void> {
     console.log('📡 Scanning server routes...');
     const routesDir = path.join(CONFIG.serverDir, 'routes');
-    
+
     if (!fs.existsSync(routesDir)) {
       console.warn('⚠️  Routes directory not found');
       return;
     }
 
-    const files = fs.readdirSync(routesDir).filter(f => f.endsWith('.ts'));
-    
+    const files = fs.readdirSync(routesDir).filter((f) => f.endsWith('.ts'));
+
     for (const file of files) {
       const filePath = path.join(routesDir, file);
       const content = fs.readFileSync(filePath, 'utf-8');
-      
+
       // Extract route information from comments and code
       const routes = this.extractRoutesFromContent(content, file);
       this.routes.push(...routes);
@@ -116,18 +116,20 @@ class DocsGenerator {
   private async scanServerServices(): Promise<void> {
     console.log('🔧 Scanning server services...');
     const servicesDir = path.join(CONFIG.serverDir, 'services');
-    
+
     if (!fs.existsSync(servicesDir)) {
       console.warn('⚠️  Services directory not found');
       return;
     }
 
-    const files = fs.readdirSync(servicesDir).filter(f => f.endsWith('.ts') && !f.includes('.test.'));
-    
+    const files = fs
+      .readdirSync(servicesDir)
+      .filter((f) => f.endsWith('.ts') && !f.includes('.test.'));
+
     for (const file of files) {
       const filePath = path.join(servicesDir, file);
       const content = fs.readFileSync(filePath, 'utf-8');
-      
+
       const service = this.extractServiceFromContent(content, file);
       if (service) {
         this.services.push(service);
@@ -140,7 +142,7 @@ class DocsGenerator {
   private async scanFrontendComponents(): Promise<void> {
     console.log('🎨 Scanning frontend components...');
     const componentsDir = path.join(CONFIG.srcDir, 'components');
-    
+
     if (!fs.existsSync(componentsDir)) {
       console.warn('⚠️  Components directory not found');
       return;
@@ -148,11 +150,11 @@ class DocsGenerator {
 
     const scanDirectory = (dir: string, base: string = '') => {
       const items = fs.readdirSync(dir);
-      
+
       for (const item of items) {
         const itemPath = path.join(dir, item);
         const stat = fs.statSync(itemPath);
-        
+
         if (stat.isDirectory()) {
           scanDirectory(itemPath, path.join(base, item));
         } else if (item.endsWith('.tsx') || item.endsWith('.ts')) {
@@ -172,7 +174,7 @@ class DocsGenerator {
   private extractRoutesFromContent(content: string, file: string): RouteInfo[] {
     const routes: RouteInfo[] = [];
     const lines = content.split('\n');
-    
+
     // Common Express route patterns
     const patterns = [
       /router\.(get|post|put|delete|patch)\s*\(\s*['"`]([^'"`]+)['"`]/g,
@@ -206,7 +208,7 @@ class DocsGenerator {
     const methods: MethodInfo[] = [];
     const methodPattern = /(async\s+)?(\w+)\s*\([^)]*\)\s*:\s*\w+/g;
     let methodMatch;
-    
+
     while ((methodMatch = methodPattern.exec(content)) !== null) {
       methods.push({
         name: methodMatch[2],
@@ -233,12 +235,12 @@ class DocsGenerator {
     // Extract interface props
     const props: PropInfo[] = [];
     const interfaceMatch = content.match(/interface\s+(\w+)\s*Props\s*{([^}]+)}/);
-    
+
     if (interfaceMatch) {
       const propsContent = interfaceMatch[2];
       const propPattern = /(\w+)\s*:\s*([^;]+);?\s*\/\/?\s*(.*)/g;
       let propMatch;
-      
+
       while ((propMatch = propPattern.exec(propsContent)) !== null) {
         props.push({
           name: propMatch[1],
@@ -258,7 +260,7 @@ class DocsGenerator {
 
   private generateApiDocs(): void {
     console.log('📝 Generating API documentation...');
-    
+
     // Generate routes documentation
     const routesContent = this.generateRoutesDoc();
     fs.writeFileSync(path.join(CONFIG.apiDocsDir, 'ROUTES.md'), routesContent);
@@ -284,15 +286,18 @@ This document lists all API routes available in the backend server.
 `;
 
     // Group routes by file
-    const routesByFile = this.routes.reduce((acc, route) => {
-      if (!acc[route.file]) acc[route.file] = [];
-      acc[route.file].push(route);
-      return acc;
-    }, {} as Record<string, RouteInfo[]>);
+    const routesByFile = this.routes.reduce(
+      (acc, route) => {
+        if (!acc[route.file]) acc[route.file] = [];
+        acc[route.file].push(route);
+        return acc;
+      },
+      {} as Record<string, RouteInfo[]>
+    );
 
     for (const [file, routes] of Object.entries(routesByFile)) {
       content += `### ${file}\n\n`;
-      
+
       for (const route of routes) {
         content += `#### ${route.method} ${route.path}\n\n`;
         content += `- **File**: \`${file}\`\n`;
@@ -319,7 +324,7 @@ This document lists all backend services and their methods.
 
     for (const service of this.services) {
       content += `### ${service.name}\n\n`;
-      
+
       if (service.description) {
         content += `${service.description}\n\n`;
       }
@@ -340,7 +345,7 @@ This document lists all backend services and their methods.
 
   private generateArchitectureDocs(): void {
     console.log('🏗️  Generating architecture documentation...');
-    
+
     const content = `# Architecture Overview
 
 **Generated automatically from code** - Last updated: ${new Date().toISOString()}
@@ -384,7 +389,10 @@ PostgreSQL (Supabase)
 
 ## Key Services
 
-${this.services.slice(0, 5).map(s => `- **${s.name}**: ${s.description || 'Business logic service'}`).join('\n')}
+${this.services
+  .slice(0, 5)
+  .map((s) => `- **${s.name}**: ${s.description || 'Business logic service'}`)
+  .join('\n')}
 `;
 
     fs.writeFileSync(path.join(CONFIG.docsDir, 'architecture', 'OVERVIEW.md'), content);

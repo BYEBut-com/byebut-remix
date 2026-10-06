@@ -4,12 +4,12 @@
 
 /**
  * Script para generar reporte de compliance GDPR/LGPD
- * 
+ *
  * Propósito:
  * - Generar reporte detallado de compliance de retención de datos
  * - Guardar reporte en formato JSON para auditoría
  * - Subir como artifact en GitHub Actions
- * 
+ *
  * Uso:
  * - Manual: node --import tsx scripts/generate-compliance-report.ts
  * - Automático: GitHub Actions (after retention execution)
@@ -53,7 +53,7 @@ async function generateComplianceReport() {
     // Guardar reporte en archivo
     const fs = await import('fs');
     const reportPath = 'compliance-report.json';
-    
+
     const complianceReport = {
       timestamp: new Date().toISOString(),
       generated_by: 'GitHub Actions',
@@ -62,9 +62,11 @@ async function generateComplianceReport() {
       summary: {
         total_tables: report.length,
         compliant_tables: report.filter((r: any) => r.compliance_status === 'compliant').length,
-        action_required: report.filter((r: any) => r.compliance_status === 'action_required').length,
+        action_required: report.filter((r: any) => r.compliance_status === 'action_required')
+          .length,
         non_compliant: report.filter((r: any) => r.compliance_status === 'non_compliant').length,
-        tables_not_found: report.filter((r: any) => r.compliance_status === 'table_not_found').length,
+        tables_not_found: report.filter((r: any) => r.compliance_status === 'table_not_found')
+          .length,
       },
     };
 
@@ -72,7 +74,6 @@ async function generateComplianceReport() {
     console.log(`📄 Compliance report saved to ${reportPath}`);
 
     return complianceReport;
-
   } catch (error) {
     console.error('❌ Error generating compliance report:', error);
     throw error;

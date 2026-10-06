@@ -4,15 +4,15 @@
 
 /**
  * clean-ports.js
- * 
+ *
  * Intenta liberar los puertos utilizados por el entorno de desarrollo de ByeBut:
  *   - Puerto 3000: landing-next (Next.js dev server)
  *   - Puerto 3002: API backend (Express/Hono)
  *   - Puerto 8080: Rust sidecar
- * 
+ *
  * Funciona en Windows, macOS y Linux. En Windows utiliza netstat + taskkill.
  * En entornos UNIX utiliza lsof + kill.
- * 
+ *
  * Si un puerto no está en uso simplemente continúa sin error.
  */
 
@@ -25,10 +25,10 @@ const IS_WINDOWS = platform() === 'win32';
 function killPortWindows(port) {
   try {
     // Obtener los PIDs que escuchan en el puerto
-    const result = execSync(
-      `netstat -ano | findstr :${port}`,
-      { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }
-    );
+    const result = execSync(`netstat -ano | findstr :${port}`, {
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
 
     const lines = result.split('\n').filter(Boolean);
     const pids = new Set();
@@ -63,10 +63,10 @@ function killPortWindows(port) {
 
 function killPortUnix(port) {
   try {
-    const result = execSync(
-      `lsof -ti tcp:${port}`,
-      { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }
-    );
+    const result = execSync(`lsof -ti tcp:${port}`, {
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
 
     const pids = result.split('\n').filter(Boolean);
 

@@ -34,8 +34,11 @@ async function main() {
     if (authError) {
       console.error('Error en auth.users:', authError);
     } else {
-      const testUser = authUsers.users.find(u => u.email === 'test@byebut.com');
-      console.log('Auth user:', testUser ? { id: testUser.id, email: testUser.email } : 'No encontrado');
+      const testUser = authUsers.users.find((u) => u.email === 'test@byebut.com');
+      console.log(
+        'Auth user:',
+        testUser ? { id: testUser.id, email: testUser.email } : 'No encontrado'
+      );
     }
 
     console.log('\n3. Insertando manualmente en profiles si no existe...');
@@ -64,8 +67,8 @@ async function main() {
       console.log('Usuario no encontrado en profiles. Creando...');
       // Necesitamos el ID de auth.users primero
       const { data: authData } = await supabase.auth.admin.listUsers();
-      const authUser = authData.users.find(u => u.email === 'test@byebut.com');
-      
+      const authUser = authData.users.find((u) => u.email === 'test@byebut.com');
+
       if (authUser) {
         const { data: newProfile, error: insertError } = await supabase
           .from('profiles')
@@ -81,7 +84,7 @@ async function main() {
           console.error('Error creando profile:', insertError);
         } else {
           console.log('Profile creado:', newProfile);
-          
+
           // Ahora insertar dispositivo
           const { data: device, error: deviceError } = await supabase
             .from('devices')
@@ -102,7 +105,6 @@ async function main() {
         }
       }
     }
-
   } catch (error) {
     console.error('Error general:', error);
   }

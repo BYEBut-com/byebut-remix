@@ -1,11 +1,11 @@
 /**
  * RLS (Row Level Security) Verification Test
- * 
+ *
  * This test verifies that Row Level Security policies are working correctly
  * to ensure device isolation between users.
- * 
+ *
  * Scenario: User A should NOT see User B's devices
- * 
+ *
  * Usage:
  *   npm run test:rls
  */
@@ -202,9 +202,7 @@ async function main() {
 
     // Should be 404 (not found) or 403 (forbidden) - not 200
     if (response.status === 200) {
-      throw new Error(
-        `SECURITY VIOLATION: User A can access User B's device! Got status 200`
-      );
+      throw new Error(`SECURITY VIOLATION: User A can access User B's device! Got status 200`);
     }
 
     console.log(`   Access denied with status ${response.status} - RLS OK ✓`);
@@ -218,9 +216,7 @@ async function main() {
 
     // Should be 404 (not found) or 403 (forbidden) - not 200
     if (response.status === 200) {
-      throw new Error(
-        `SECURITY VIOLATION: User B can access User A's device! Got status 200`
-      );
+      throw new Error(`SECURITY VIOLATION: User B can access User A's device! Got status 200`);
     }
 
     console.log(`   Access denied with status ${response.status} - RLS OK ✓`);
@@ -239,9 +235,7 @@ async function main() {
 
     // Should be 403 (forbidden) or 404 (not found) - not 200
     if (response.status === 200) {
-      throw new Error(
-        `SECURITY VIOLATION: User A can update User B's device! Got status 200`
-      );
+      throw new Error(`SECURITY VIOLATION: User A can update User B's device! Got status 200`);
     }
 
     console.log(`   Update denied with status ${response.status} - RLS OK ✓`);
@@ -249,14 +243,9 @@ async function main() {
 
   // Test 8: User A tries to delete User B's device (should fail)
   await runTest('User A tries to delete User B device (should be denied)', async () => {
-    const response = await httpRequest(
-      'DELETE',
-      `/api/devices/${userB.deviceId}`,
-      undefined,
-      {
-        'X-User-ID': userA.userId,
-      }
-    );
+    const response = await httpRequest('DELETE', `/api/devices/${userB.deviceId}`, undefined, {
+      'X-User-ID': userA.userId,
+    });
 
     // Should be 403 (forbidden) or 404 (not found) - not 200/204
     if (response.status === 200 || response.status === 204) {
@@ -302,14 +291,9 @@ async function main() {
     });
 
     // Then try to delete it
-    const response = await httpRequest(
-      'DELETE',
-      `/api/devices/${deleteTestDeviceId}`,
-      undefined,
-      {
-        'X-User-ID': userA.userId,
-      }
-    );
+    const response = await httpRequest('DELETE', `/api/devices/${deleteTestDeviceId}`, undefined, {
+      'X-User-ID': userA.userId,
+    });
 
     if (response.status === 401 || response.status === 403) {
       console.log(`   Status: ${response.status} - May require full auth, skipping`);
@@ -327,8 +311,8 @@ async function main() {
   console.log('\n=====================================');
   console.log('📊 RLS Test Summary:\n');
 
-  const passed = results.filter(r => r.status === 'pass').length;
-  const failed = results.filter(r => r.status === 'fail').length;
+  const passed = results.filter((r) => r.status === 'pass').length;
+  const failed = results.filter((r) => r.status === 'fail').length;
 
   console.log(`   Passed: ${passed}`);
   console.log(`   Failed: ${failed}`);
@@ -336,8 +320,8 @@ async function main() {
   if (failed > 0) {
     console.log('\n❌ Failed Tests:');
     results
-      .filter(r => r.status === 'fail')
-      .forEach(r => {
+      .filter((r) => r.status === 'fail')
+      .forEach((r) => {
         console.log(`   - ${r.name}: ${r.error}`);
       });
   }
@@ -354,8 +338,7 @@ async function main() {
   }
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('\n❌ RLS test runner failed:', err);
   process.exit(1);
 });
-

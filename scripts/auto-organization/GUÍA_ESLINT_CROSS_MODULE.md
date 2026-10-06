@@ -43,11 +43,13 @@ import { MobileUI } from 'landing-next/src/components/mobile'; // SPA code en AP
 ```
 
 **Bloqueados**:
+
 - ❌ `import { authService } from 'server/services'`
 - ❌ `import { API } from '../../server/api'`
 - ❌ `import { rustModule } from 'rust-sidecar'`
 
 **Permitidos**:
+
 - ✅ `import { API } from '@/lib/api'` (HTTP calls)
 - ✅ `import { Button } from '@/components/ui'` (local imports)
 - ✅ `import axios from 'axios'` (external)
@@ -77,11 +79,13 @@ import { MobileUI } from 'landing-next/src/components/mobile'; // SPA code en AP
 ```
 
 **Bloqueados**:
+
 - ❌ `import { Button } from 'landing-next/src/components'`
 - ❌ `import { themes } from 'landing-next/src/lib/theme'`
 - ❌ `import { rustModule } from 'rust-sidecar'`
 
 **Permitidos**:
+
 - ✅ `import type { User } from 'landing-next/src/types'` (types only)
 - ✅ `import { auth } from '@/services'` (local services)
 - ✅ `import axios from 'axios'` (external)
@@ -179,11 +183,11 @@ const status: PaymentStatus = 'completed';
 ```typescript
 // landing-next/src/lib/api.ts
 export const apiClient = {
-  post: (endpoint: string, data: any) => 
-    fetch(`/api${endpoint}`, { 
-      method: 'POST', 
-      body: JSON.stringify(data) 
-    })
+  post: (endpoint: string, data: any) =>
+    fetch(`/api${endpoint}`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 };
 
 // landing-next/src/components/PaymentForm.tsx
@@ -292,6 +296,7 @@ Rust Sidecar (rust-sidecar/)
 ```
 
 **Cada módulo es independiente**:
+
 - Frontend: React, Next.js, client-side
 - Backend: Node.js, Express, server-side
 - Rust: Actix, high-performance
@@ -355,7 +360,7 @@ Rust Sidecar (rust-sidecar/)
 import { service } from 'server/services';
 
 // ✅ Solución:
-const data = await fetch('/api/service').then(r => r.json());
+const data = await fetch('/api/service').then((r) => r.json());
 ```
 
 ### Problema: Necesito una función del backend

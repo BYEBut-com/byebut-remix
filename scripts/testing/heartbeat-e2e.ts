@@ -1,19 +1,19 @@
 /**
  * ⚠️ DEPRECATED - LEGACY HEARTBEAT TESTS
- * 
+ *
  * This file is DEPRECATED. Use smoke-e2e.ts instead.
- * 
+ *
  * MIGRATION GUIDE:
  *   - OLD: npm run test:heartbeat (this file)
  *   - NEW: npm run smoke:e2e (smoke-e2e.ts)
- * 
+ *
  * Tests the complete heartbeat flow:
  * 1. Device registration
  * 2. JWT token generation
  * 3. Heartbeat submission
  * 4. RLS policy verification
  * 5. Storage mode switching
- * 
+ *
  * Usage:
  *   npm run test:heartbeat
  */
@@ -21,7 +21,9 @@
 import crypto from 'crypto';
 
 const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:3002';
-const DEVICE_JWT_SECRET = process.env.DEVICE_JWT_SECRET || 'test-device-jwt-secret-64-characters-minimum-length-required!!!';
+const DEVICE_JWT_SECRET =
+  process.env.DEVICE_JWT_SECRET ||
+  'test-device-jwt-secret-64-characters-minimum-length-required!!!';
 
 interface DeviceJWTPayload {
   device_id: string;
@@ -114,11 +116,7 @@ async function httpRequest(
   };
 }
 
-async function runTest(
-  ctx: TestContext,
-  name: string,
-  testFn: () => Promise<void>
-): Promise<void> {
+async function runTest(ctx: TestContext, name: string, testFn: () => Promise<void>): Promise<void> {
   const startTime = Date.now();
   try {
     await testFn();
@@ -157,7 +155,9 @@ async function main() {
     });
 
     if (response.status !== 200 && response.status !== 201) {
-      throw new Error(`Expected status 200/201, got ${response.status}: ${JSON.stringify(response.body)}`);
+      throw new Error(
+        `Expected status 200/201, got ${response.status}: ${JSON.stringify(response.body)}`
+      );
     }
 
     if (!response.body.device_id) {
@@ -256,16 +256,14 @@ async function main() {
 
   // Test 5: Storage Mode Switch
   await runTest(ctx, 'Storage Mode Switch to Local', async () => {
-    const response = await httpRequest(
-      'PATCH',
-      `/api/devices/${ctx.deviceId}/storage-mode`,
-      {
-        storage_mode: 'local',
-      }
-    );
+    const response = await httpRequest('PATCH', `/api/devices/${ctx.deviceId}/storage-mode`, {
+      storage_mode: 'local',
+    });
 
     if (response.status !== 200) {
-      throw new Error(`Expected status 200, got ${response.status}: ${JSON.stringify(response.body)}`);
+      throw new Error(
+        `Expected status 200, got ${response.status}: ${JSON.stringify(response.body)}`
+      );
     }
 
     if (response.body.storage_mode !== 'local') {
@@ -277,16 +275,14 @@ async function main() {
 
   // Test 6: Storage Mode Switch to Cloud
   await runTest(ctx, 'Storage Mode Switch to Cloud', async () => {
-    const response = await httpRequest(
-      'PATCH',
-      `/api/devices/${ctx.deviceId}/storage-mode`,
-      {
-        storage_mode: 'cloud',
-      }
-    );
+    const response = await httpRequest('PATCH', `/api/devices/${ctx.deviceId}/storage-mode`, {
+      storage_mode: 'cloud',
+    });
 
     if (response.status !== 200) {
-      throw new Error(`Expected status 200, got ${response.status}: ${JSON.stringify(response.body)}`);
+      throw new Error(
+        `Expected status 200, got ${response.status}: ${JSON.stringify(response.body)}`
+      );
     }
 
     if (response.body.storage_mode !== 'cloud') {
@@ -318,13 +314,9 @@ async function main() {
 
   // Test 8: Missing Authorization Should Fail
   await runTest(ctx, 'Missing Authorization Should Fail', async () => {
-    const response = await httpRequest(
-      'POST',
-      `/api/devices/${ctx.deviceId}/heartbeat`,
-      {
-        status: 'online',
-      }
-    );
+    const response = await httpRequest('POST', `/api/devices/${ctx.deviceId}/heartbeat`, {
+      status: 'online',
+    });
 
     if (response.status === 200) {
       throw new Error(`Expected status 401, got ${response.status}`);
@@ -372,7 +364,7 @@ async function main() {
     const timestamp1 = new Date(response1.body.last_heartbeat_at).getTime();
 
     // Wait 1 second
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
 
     const response2 = await httpRequest(
       'POST',
@@ -398,8 +390,8 @@ async function main() {
   console.log('\n=====================================');
   console.log('📊 Test Summary:\n');
 
-  const passed = ctx.tests.filter(r => r.status === 'pass').length;
-  const failed = ctx.tests.filter(r => r.status === 'fail').length;
+  const passed = ctx.tests.filter((r) => r.status === 'pass').length;
+  const failed = ctx.tests.filter((r) => r.status === 'fail').length;
 
   console.log(`   Passed: ${passed}`);
   console.log(`   Failed: ${failed}`);
@@ -407,8 +399,8 @@ async function main() {
   if (failed > 0) {
     console.log('\n❌ Failed Tests:');
     ctx.tests
-      .filter(r => r.status === 'fail')
-      .forEach(r => {
+      .filter((r) => r.status === 'fail')
+      .forEach((r) => {
         console.log(`   - ${r.name}: ${r.error}`);
       });
   }
@@ -425,8 +417,7 @@ async function main() {
   }
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('\n❌ Test runner failed:', err);
   process.exit(1);
 });
-

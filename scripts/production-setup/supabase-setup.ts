@@ -2,14 +2,14 @@
 
 /**
  * ByeBut - Supabase Production Setup Script
- * 
+ *
  * Automatiza la configuración de Supabase para producción:
  * - Valida credenciales
  * - Verifica RLS policies
  * - Configura SMTP
  * - Habilita backups
  * - Ejecuta migraciones
- * 
+ *
  * Uso:
  *   npx ts-node scripts/production-setup/supabase-setup.ts
  */
@@ -32,10 +32,7 @@ function prompt(question: string): Promise<string> {
   });
 }
 
-async function validateSupabaseCredentials(
-  url: string,
-  key: string
-): Promise<boolean> {
+async function validateSupabaseCredentials(url: string, key: string): Promise<boolean> {
   try {
     const response = await fetch(`${url}/rest/v1/`, {
       headers: {
@@ -53,7 +50,10 @@ async function validateSupabaseCredentials(
       return false;
     }
   } catch (error) {
-    console.log(chalk.red('❌ Error validando credenciales:'), error instanceof Error ? error.message : error);
+    console.log(
+      chalk.red('❌ Error validando credenciales:'),
+      error instanceof Error ? error.message : error
+    );
     return false;
   }
 }
@@ -92,20 +92,11 @@ async function main() {
     return;
   }
 
-  config.publishableKey = await prompt(
-    'Publishable Key (anon key): '
-  );
-  config.serviceRoleKey = await prompt(
-    'Service Role Key (role secret - ⚠️ keep private): '
-  );
-  config.databaseUrl = await prompt(
-    'Database URL (postgresql://...): '
-  );
+  config.publishableKey = await prompt('Publishable Key (anon key): ');
+  config.serviceRoleKey = await prompt('Service Role Key (role secret - ⚠️ keep private): ');
+  config.databaseUrl = await prompt('Database URL (postgresql://...): ');
 
-  const isValid = await validateSupabaseCredentials(
-    config.url,
-    config.publishableKey
-  );
+  const isValid = await validateSupabaseCredentials(config.url, config.publishableKey);
   if (!isValid) {
     const retry = await prompt('¿Reintentar? (s/n): ');
     if (retry.toLowerCase() !== 's') {
@@ -123,12 +114,9 @@ async function main() {
   const provider = await prompt('¿Cuál SMTP provider usarás? (sendgrid): ');
   config.smtpProvider = (provider || 'sendgrid') as SupabaseConfig['smtpProvider'];
 
-  config.smtpApiKey = await prompt(
-    `${config.smtpProvider.toUpperCase()} API Key: `
-  );
-  config.senderEmail = await prompt(
-    `Sender Email (${config.senderEmail}): `
-  ) || config.senderEmail;
+  config.smtpApiKey = await prompt(`${config.smtpProvider.toUpperCase()} API Key: `);
+  config.senderEmail =
+    (await prompt(`Sender Email (${config.senderEmail}): `)) || config.senderEmail;
 
   if (!config.smtpApiKey) {
     console.log(chalk.red('❌ SMTP API Key no puede estar vacío'));
@@ -139,11 +127,17 @@ async function main() {
   // Step 3: Summary
   console.log(chalk.bold.yellow('\n📋 Resumen de Configuración\n'));
   console.log(chalk.gray('Supabase URL:       ') + chalk.cyan(config.url));
-  console.log(chalk.gray('Publishable Key:    ') + chalk.cyan(config.publishableKey.substring(0, 20) + '...'));
-  console.log(chalk.gray('Service Role Key:   ') + chalk.cyan(config.serviceRoleKey.substring(0, 20) + '...'));
+  console.log(
+    chalk.gray('Publishable Key:    ') + chalk.cyan(config.publishableKey.substring(0, 20) + '...')
+  );
+  console.log(
+    chalk.gray('Service Role Key:   ') + chalk.cyan(config.serviceRoleKey.substring(0, 20) + '...')
+  );
   console.log(chalk.gray('Database URL:       ') + chalk.cyan('****** (HIDDEN)'));
   console.log(chalk.gray('SMTP Provider:      ') + chalk.cyan(config.smtpProvider));
-  console.log(chalk.gray('SMTP API Key:       ') + chalk.cyan(config.smtpApiKey.substring(0, 10) + '...'));
+  console.log(
+    chalk.gray('SMTP API Key:       ') + chalk.cyan(config.smtpApiKey.substring(0, 10) + '...')
+  );
   console.log(chalk.gray('Sender Email:       ') + chalk.cyan(config.senderEmail));
 
   const confirm = await prompt(chalk.bold('\n¿Guardar esta configuración? (s/n): '));

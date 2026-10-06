@@ -11,14 +11,14 @@ function killProcessOnPort(port) {
   try {
     // Windows: matar proceso en puerto específico
     const result = execSync(`netstat -ano | findstr :${port}`, { encoding: 'utf-8' });
-    
+
     if (result.trim()) {
-      const lines = result.split('\n').filter(line => line.includes('LISTENING'));
-      
-      lines.forEach(line => {
+      const lines = result.split('\n').filter((line) => line.includes('LISTENING'));
+
+      lines.forEach((line) => {
         const parts = line.trim().split(/\s+/);
         const pid = parts[parts.length - 1];
-        
+
         if (pid && !isNaN(pid)) {
           try {
             execSync(`taskkill /F /PID ${pid}`, { encoding: 'utf-8' });

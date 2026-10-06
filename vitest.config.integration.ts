@@ -24,12 +24,7 @@ export default defineConfig({
       'tests/e2e/**/*.test.{ts,tsx}',
       'tests/integration/**/*.test.{ts,tsx}',
     ],
-    exclude: [
-      'node_modules/**',
-      'rust-sidecar/**',
-      'device-agent/**',
-      '.next/**',
-    ],
+    exclude: ['node_modules/**', 'rust-sidecar/**', 'device-agent/**', '.next/**'],
   },
   resolve: {
     alias: {

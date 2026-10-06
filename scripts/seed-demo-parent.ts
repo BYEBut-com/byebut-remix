@@ -4,10 +4,10 @@
 
 /**
  * Seed script para crear parent demo y device smoke para el demo 31/08
- * 
+ *
  * Uso:
  *   npm run seed:demo-parent
- * 
+ *
  * Esto crea:
  * - Usuario: dev-parent-seed@byebut.test (password: ByeButDemo2026!)
  * - Device: smoke-fk (14503553-b86c-4a89-82cc-9d77fd88772a)
@@ -42,9 +42,10 @@ async function seedDemo() {
     const PARENT_ID = 'b7bdb392-1487-4d4a-86f3-f89a37fec8d6';
 
     console.log(`📝 Creando usuario: ${PARENT_EMAIL}`);
-    
-    const { data: existingUser, error: checkError } = await supabaseAdmin.auth.admin.getUserById(PARENT_ID);
-    
+
+    const { data: existingUser, error: checkError } =
+      await supabaseAdmin.auth.admin.getUserById(PARENT_ID);
+
     if (existingUser) {
       console.log(`✅ Usuario ya existe: ${PARENT_ID}`);
     } else if (checkError) {
@@ -65,7 +66,7 @@ async function seedDemo() {
         process.exit(1);
       }
 
-      console.log(`✅ Usuario creado: ${(newUser as any)?.id ?? (newUser as any)?.user?.id}`)
+      console.log(`✅ Usuario creado: ${(newUser as any)?.id ?? (newUser as any)?.user?.id}`);
     }
 
     // 2. Crear device smoke

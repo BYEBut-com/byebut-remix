@@ -1,9 +1,9 @@
 /**
  * Icon Generator Script for ByeBut
- * 
+ *
  * This script generates all required favicon and app icon sizes
  * from the base SVG icon (public/icon-base.svg)
- * 
+ *
  * Requirements: Node.js with sharp package
  * Install: npm install sharp
  * Run: node scripts/generate-icons.js
@@ -32,7 +32,7 @@ const OUTPUT_DIR = path.join(__dirname, '../public');
 
 async function generateIcons() {
   console.log('🎨 Generating ByeBut icons...');
-  
+
   try {
     // Check if input SVG exists
     if (!fs.existsSync(INPUT_SVG)) {
@@ -42,28 +42,29 @@ async function generateIcons() {
     // Generate each size
     for (const { name, size, format, maskable } of SIZES) {
       const outputPath = path.join(OUTPUT_DIR, `${name}.${format}`);
-      
+
       console.log(`Generating ${name} (${size}x${size})...`);
-      
-      let sharpInstance = sharp(INPUT_SVG)
-        .resize(size, size, {
-          fit: 'cover',
-          position: 'center',
-        });
+
+      let sharpInstance = sharp(INPUT_SVG).resize(size, size, {
+        fit: 'cover',
+        position: 'center',
+      });
 
       // For maskable icons, add padding to ensure safe zone
       if (maskable) {
         const padding = Math.floor(size * 0.1); // 10% padding
-        sharpInstance = sharpInstance.resize(size - padding * 2, size - padding * 2, {
-          fit: 'cover',
-          position: 'center',
-        }).extend({
-          top: padding,
-          bottom: padding,
-          left: padding,
-          right: padding,
-          background: { r: 13, g: 148, b: 136, alpha: 1 }, // #0D9488
-        });
+        sharpInstance = sharpInstance
+          .resize(size - padding * 2, size - padding * 2, {
+            fit: 'cover',
+            position: 'center',
+          })
+          .extend({
+            top: padding,
+            bottom: padding,
+            left: padding,
+            right: padding,
+            background: { r: 13, g: 148, b: 136, alpha: 1 }, // #0D9488
+          });
       }
 
       await sharpInstance.toFile(outputPath);
@@ -77,12 +78,10 @@ async function generateIcons() {
       await sharp(INPUT_SVG).resize(32, 32).toBuffer(),
       await sharp(INPUT_SVG).resize(48, 48).toBuffer(),
     ];
-    
+
     // For favicon.ico, we need a different approach
     // Using sharp's toFormat with ico
-    await sharp(INPUT_SVG)
-      .resize(32, 32)
-      .toFile(path.join(OUTPUT_DIR, 'favicon.ico'));
+    await sharp(INPUT_SVG).resize(32, 32).toFile(path.join(OUTPUT_DIR, 'favicon.ico'));
     console.log('✅ Created favicon.ico');
 
     console.log('🎉 All icons generated successfully!');
@@ -91,7 +90,6 @@ async function generateIcons() {
       console.log(`  - public/${name}.${format}`);
     });
     console.log('  - public/favicon.ico');
-    
   } catch (error) {
     console.error('❌ Error generating icons:', error.message);
     process.exit(1);

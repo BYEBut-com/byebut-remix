@@ -13,8 +13,8 @@ const clientConfig = {
   password: '5HmpA2HNxtVQb',
   database: 'postgres',
   ssl: {
-    rejectUnauthorized: false
-  }
+    rejectUnauthorized: false,
+  },
 };
 
 const sqlScript = `
@@ -373,12 +373,12 @@ async function run() {
   `);
 
   console.log('\n📊 TABLAS VERIFICADAS EN SUPABASE:');
-  res.rows.forEach(r => console.log(` - ✅ ${r.table_name}`));
+  res.rows.forEach((r) => console.log(` - ✅ ${r.table_name}`));
 
   await client.end();
 }
 
-run().catch(err => {
+run().catch((err) => {
   console.error('❌ Error aplicando migraciones:', err);
   process.exit(1);
 });

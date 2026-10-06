@@ -1,7 +1,7 @@
 /**
  * seedSchoolDemo.ts
  * Script de seed para crear datos de demostración del segmento escolar
- * 
+ *
  * Uso: npm run seed:school
  */
 
@@ -31,9 +31,9 @@ async function seedSchoolData() {
     password: 'Demo123456!',
     options: {
       data: {
-        role: 'school_admin'
-      }
-    }
+        role: 'school_admin',
+      },
+    },
   });
 
   if (authError) {
@@ -43,7 +43,9 @@ async function seedSchoolData() {
   }
 
   // Obtener el user ID
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) {
     console.error('   ❌ No se pudo obtener el usuario. Asegúrate de estar autenticado.');
     return;
@@ -60,7 +62,7 @@ async function seedSchoolData() {
       plan: 'pilot',
       admin_user_id: user.id,
       contact_email: adminEmail,
-      contact_phone: '+54 11 1234-5678'
+      contact_phone: '+54 11 1234-5678',
     })
     .select()
     .single();
@@ -76,7 +78,7 @@ async function seedSchoolData() {
   const teachers = [
     { name: 'Prof. María González', email: 'mgonzalez@demo.edu.ar' },
     { name: 'Prof. Juan Rodríguez', email: 'jrodriguez@demo.edu.ar' },
-    { name: 'Prof. Ana López', email: 'alopez@demo.edu.ar' }
+    { name: 'Prof. Ana López', email: 'alopez@demo.edu.ar' },
   ];
 
   const teacherIds: string[] = [];
@@ -88,7 +90,7 @@ async function seedSchoolData() {
         institution_id: institution.id,
         user_id: user.id, // En producción sería el ID de cada docente
         name: teacher.name,
-        email: teacher.email
+        email: teacher.email,
       })
       .select()
       .single();
@@ -106,7 +108,7 @@ async function seedSchoolData() {
   const classrooms = [
     { name: 'Aula 5to A', grade: '5to', subject: 'Matemática', teacherIdx: 0 },
     { name: 'Aula 6to B', grade: '6to', subject: 'Lengua', teacherIdx: 1 },
-    { name: 'Sala de Informática', grade: null, subject: 'Informática', teacherIdx: 2 }
+    { name: 'Sala de Informática', grade: null, subject: 'Informática', teacherIdx: 2 },
   ];
 
   const classroomIds: string[] = [];
@@ -119,7 +121,7 @@ async function seedSchoolData() {
         teacher_id: teacherIds[classroom.teacherIdx],
         name: classroom.name,
         grade: classroom.grade,
-        subject: classroom.subject
+        subject: classroom.subject,
       })
       .select()
       .single();
@@ -135,28 +137,34 @@ async function seedSchoolData() {
   // 5. Crear dispositivos de alumnos
   console.log('\n5️⃣  Creando dispositivos de alumnos...');
   const deviceNames = [
-    'Juan Pérez', 'María García', 'Pedro Rodríguez', 'Ana Martínez', 'Lucas Fernández',
-    'Sofía Torres', 'Mateo Sánchez', 'Valentina Díaz', 'Benjamín Romero', 'Catalina Morales'
+    'Juan Pérez',
+    'María García',
+    'Pedro Rodríguez',
+    'Ana Martínez',
+    'Lucas Fernández',
+    'Sofía Torres',
+    'Mateo Sánchez',
+    'Valentina Díaz',
+    'Benjamín Romero',
+    'Catalina Morales',
   ];
 
   let deviceCount = 0;
 
   for (const classroomId of classroomIds) {
     const devicesPerClassroom = 10;
-    
+
     for (let i = 0; i < devicesPerClassroom; i++) {
       const studentName = deviceNames[i % deviceNames.length];
       const deviceId = `device-${classroomId.slice(0, 8)}-${i + 1}`;
 
-      const { error } = await supabase
-        .from('classroom_devices')
-        .insert({
-          classroom_id: classroomId,
-          device_id: deviceId,
-          student_name: studentName,
-          status: i < 8 ? 'online' : 'offline', // 8 online, 2 offline
-          last_seen_at: i < 8 ? new Date().toISOString() : null
-        });
+      const { error } = await supabase.from('classroom_devices').insert({
+        classroom_id: classroomId,
+        device_id: deviceId,
+        student_name: studentName,
+        status: i < 8 ? 'online' : 'offline', // 8 online, 2 offline
+        last_seen_at: i < 8 ? new Date().toISOString() : null,
+      });
 
       if (error) {
         console.log(`   ⚠️  Error al crear dispositivo ${deviceId}: ${error.message}`);

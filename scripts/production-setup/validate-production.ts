@@ -2,13 +2,13 @@
 
 /**
  * ByeBut - Production Validation Script
- * 
+ *
  * Valida que toda la configuración de producción está correcta:
  * - Environment variables
  * - Conectividad con servicios externos
  * - Credenciales válidas
  * - Health checks
- * 
+ *
  * Uso:
  *   npx ts-node scripts/production-setup/validate-production.ts
  */
@@ -58,12 +58,7 @@ async function validateEnvironmentVariables() {
     'JWT_SECRET',
   ];
 
-  const optional = [
-    'REDIS_URL',
-    'SENTRY_DSN',
-    'SENDGRID_API_KEY',
-    'TWILIO_ACCOUNT_SID',
-  ];
+  const optional = ['REDIS_URL', 'SENTRY_DSN', 'SENDGRID_API_KEY', 'TWILIO_ACCOUNT_SID'];
 
   for (const varName of required) {
     const value = process.env[varName];
@@ -134,7 +129,11 @@ async function validateExternalServices() {
       }
     }
   } catch (error) {
-    logResult('Supabase Connectivity', 'fail', error instanceof Error ? error.message : String(error));
+    logResult(
+      'Supabase Connectivity',
+      'fail',
+      error instanceof Error ? error.message : String(error)
+    );
   }
 
   // Test Mercado Pago
@@ -155,7 +154,11 @@ async function validateExternalServices() {
       }
     }
   } catch (error) {
-    logResult('Mercado Pago Connectivity', 'fail', error instanceof Error ? error.message : String(error));
+    logResult(
+      'Mercado Pago Connectivity',
+      'fail',
+      error instanceof Error ? error.message : String(error)
+    );
   }
 
   // Test Redis (if configured)
@@ -177,11 +180,7 @@ async function validateFiles() {
   console.log(chalk.bold.cyan('\n📁 Validando Archivos\n'));
 
   // Check .env files
-  const envFiles = [
-    '.env',
-    '.env.production',
-    '.env.railway.production',
-  ];
+  const envFiles = ['.env', '.env.production', '.env.railway.production'];
 
   for (const file of envFiles) {
     if (fs.existsSync(file)) {
@@ -204,9 +203,9 @@ async function validateFiles() {
 async function generateReport() {
   console.log(chalk.bold.cyan('\n📊 REPORTE DE VALIDACIÓN\n'));
 
-  const passed = results.filter(r => r.status === 'pass').length;
-  const failed = results.filter(r => r.status === 'fail').length;
-  const warned = results.filter(r => r.status === 'warn').length;
+  const passed = results.filter((r) => r.status === 'pass').length;
+  const failed = results.filter((r) => r.status === 'fail').length;
+  const warned = results.filter((r) => r.status === 'warn').length;
   const total = results.length;
 
   console.log(chalk.green(`✅ Pasadas: ${passed}/${total}`));
@@ -216,8 +215,8 @@ async function generateReport() {
   if (failed > 0) {
     console.log(chalk.bold.red('\n🚨 PROBLEMAS CRÍTICOS:'));
     results
-      .filter(r => r.status === 'fail')
-      .forEach(r => {
+      .filter((r) => r.status === 'fail')
+      .forEach((r) => {
         console.log(chalk.red(`   ❌ ${r.name}: ${r.message}`));
       });
   }
@@ -225,8 +224,8 @@ async function generateReport() {
   if (warned > 0) {
     console.log(chalk.bold.yellow('\n⚠️  ADVERTENCIAS:'));
     results
-      .filter(r => r.status === 'warn')
-      .forEach(r => {
+      .filter((r) => r.status === 'warn')
+      .forEach((r) => {
         console.log(chalk.yellow(`   ⚠️  ${r.name}: ${r.message}`));
       });
   }
@@ -255,7 +254,7 @@ async function main() {
   await validateFiles();
   await generateReport();
 
-  const failedCount = results.filter(r => r.status === 'fail').length;
+  const failedCount = results.filter((r) => r.status === 'fail').length;
   process.exit(failedCount > 0 ? 1 : 0);
 }
 

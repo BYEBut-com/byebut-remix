@@ -1,12 +1,12 @@
 /**
  * Smoke Test Script for ByeBut MVP
- * 
+ *
  * This script validates that all critical services are running and accessible.
  * Run this after deployment to verify the system is operational.
- * 
+ *
  * Usage:
  *   node --import tsx scripts/smoke-test.ts
- * 
+ *
  * Environment variables required:
  *   - API_BASE_URL: Backend API URL (default: http://localhost:3002)
  *   - FRONTEND_URL: Frontend URL (default: http://localhost:3000)
@@ -31,10 +31,10 @@ const results: TestResult[] = [];
 async function httpGet(url: string, timeout = 5000): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
     const startTime = Date.now();
-    
+
     const req = http.get(url, (res) => {
       let data = '';
-      res.on('data', (chunk) => data += chunk);
+      res.on('data', (chunk) => (data += chunk));
       res.on('end', () => {
         resolve({ status: res.statusCode || 0, body: data });
       });
@@ -139,25 +139,27 @@ async function main() {
   // Print Summary
   console.log('\n=====================================');
   console.log('📊 Test Summary:\n');
-  
-  const passed = results.filter(r => r.status === 'pass').length;
-  const failed = results.filter(r => r.status === 'fail').length;
-  const skipped = results.filter(r => r.status === 'skip').length;
-  
+
+  const passed = results.filter((r) => r.status === 'pass').length;
+  const failed = results.filter((r) => r.status === 'fail').length;
+  const skipped = results.filter((r) => r.status === 'skip').length;
+
   console.log(`   Passed: ${passed}`);
   console.log(`   Failed: ${failed}`);
   console.log(`   Skipped: ${skipped}`);
-  
+
   if (failed > 0) {
     console.log('\n❌ Failed Tests:');
-    results.filter(r => r.status === 'fail').forEach(r => {
-      console.log(`   - ${r.name}: ${r.error}`);
-    });
+    results
+      .filter((r) => r.status === 'fail')
+      .forEach((r) => {
+        console.log(`   - ${r.name}: ${r.error}`);
+      });
   }
-  
+
   const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
   console.log(`\n⏱️  Total Duration: ${totalDuration}ms`);
-  
+
   if (failed === 0) {
     console.log('\n🎉 All smoke tests passed! System is operational.');
     process.exit(0);
@@ -167,7 +169,7 @@ async function main() {
   }
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('\n❌ Smoke test runner failed:', err);
   process.exit(1);
 });

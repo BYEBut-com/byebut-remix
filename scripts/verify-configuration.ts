@@ -4,10 +4,10 @@
 
 /**
  * Script de Verificación de Configuración
- * 
+ *
  * Este script verifica que todas las configuraciones necesarias
  * estén correctas para que el flujo frontend-backend funcione.
- * 
+ *
  * Uso: node --import tsx scripts/verify-configuration.ts
  */
 
@@ -33,7 +33,7 @@ const checks: ConfigCheck[] = [];
 function checkEnvVar(name: string, required = true): ConfigCheck {
   const value = process.env[name];
   const valid = required ? !!value : true;
-  
+
   return {
     name,
     required,
@@ -54,7 +54,7 @@ function checkUrl(name: string, required = true): ConfigCheck {
       error: required ? `Variable ${name} no está definida` : undefined,
     };
   }
-  
+
   try {
     new URL(value);
     return { name, required, value, valid: true };
@@ -80,10 +80,10 @@ function checkPort(name: string, required = true): ConfigCheck {
       error: required ? `Variable ${name} no está definida` : undefined,
     };
   }
-  
+
   const port = parseInt(value, 10);
   const valid = !isNaN(port) && port > 0 && port < 65536;
-  
+
   return {
     name,
     required,
@@ -104,9 +104,9 @@ function checkSecret(name: string, minLength = 32): ConfigCheck {
       error: `Variable ${name} no está definida`,
     };
   }
-  
+
   const valid = value.length >= minLength;
-  
+
   return {
     name,
     required: true,
@@ -171,7 +171,7 @@ console.log('\n🔗 Verificaciones de Consistencia');
 
 // Verificar que FRONTEND_URL está en ALLOWED_ORIGINS
 const frontendUrl = process.env.FRONTEND_URL;
-const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',').map(o => o.trim()) || [];
+const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',').map((o) => o.trim()) || [];
 
 if (frontendUrl && allowedOrigins.length > 0) {
   const frontendInAllowed = allowedOrigins.includes(frontendUrl);
@@ -180,7 +180,9 @@ if (frontendUrl && allowedOrigins.length > 0) {
     required: true,
     value: `${frontendUrl} in [${allowedOrigins.join(', ')}]`,
     valid: frontendInAllowed,
-    error: !frontendInAllowed ? `FRONTEND_URL (${frontendUrl}) no está en ALLOWED_ORIGINS` : undefined,
+    error: !frontendInAllowed
+      ? `FRONTEND_URL (${frontendUrl}) no está en ALLOWED_ORIGINS`
+      : undefined,
   });
 }
 
@@ -188,7 +190,7 @@ if (frontendUrl && allowedOrigins.length > 0) {
 if (process.env.NODE_ENV === 'development') {
   const backendUrl = process.env.BACKEND_URL;
   const frontendApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-  
+
   if (backendUrl && frontendApiUrl) {
     const urlsMatch = backendUrl === frontendApiUrl;
     checks.push({
@@ -196,7 +198,9 @@ if (process.env.NODE_ENV === 'development') {
       required: true,
       value: `${backendUrl} vs ${frontendApiUrl}`,
       valid: urlsMatch,
-      error: !urlsMatch ? `BACKEND_URL y NEXT_PUBLIC_API_URL no coinciden en desarrollo` : undefined,
+      error: !urlsMatch
+        ? `BACKEND_URL y NEXT_PUBLIC_API_URL no coinciden en desarrollo`
+        : undefined,
     });
   }
 }
@@ -225,19 +229,21 @@ console.log('\n' + '='.repeat(80));
 console.log('📊 RESULTADOS');
 console.log('='.repeat(80) + '\n');
 
-const passed = checks.filter(c => c.valid).length;
-const failed = checks.filter(c => !c.valid).length;
+const passed = checks.filter((c) => c.valid).length;
+const failed = checks.filter((c) => !c.valid).length;
 const total = checks.length;
 
 console.log(`Total: ${total} | ✅ Pasaron: ${passed} | ❌ Fallaron: ${failed}\n`);
 
 if (failed > 0) {
   console.log('❌ ERRORES ENCONTRADOS:\n');
-  checks.filter(c => !c.valid).forEach(check => {
-    console.log(`  ❌ ${check.name}`);
-    console.log(`     Valor: ${check.value}`);
-    console.log(`     Error: ${check.error}\n`);
-  });
+  checks
+    .filter((c) => !c.valid)
+    .forEach((check) => {
+      console.log(`  ❌ ${check.name}`);
+      console.log(`     Valor: ${check.value}`);
+      console.log(`     Error: ${check.error}\n`);
+    });
 } else {
   console.log('✅ Todas las verificaciones pasaron exitosamente!\n');
 }
@@ -247,8 +253,12 @@ if (failed > 0) {
 console.log('📋 RECOMENDACIONES:\n');
 
 if (!process.env.NEXT_PUBLIC_API_URL) {
-  console.log('  ⚠️  NEXT_PUBLIC_API_URL no está definida. El frontend usará http://localhost:3002 por defecto.');
-  console.log('      Recomendación: Agrega NEXT_PUBLIC_API_URL=http://localhost:3002 a .env.local\n');
+  console.log(
+    '  ⚠️  NEXT_PUBLIC_API_URL no está definida. El frontend usará http://localhost:3002 por defecto.'
+  );
+  console.log(
+    '      Recomendación: Agrega NEXT_PUBLIC_API_URL=http://localhost:3002 a .env.local\n'
+  );
 }
 
 if (!process.env.ALLOWED_ORIGINS) {
@@ -256,9 +266,14 @@ if (!process.env.ALLOWED_ORIGINS) {
   console.log('      Recomendación: Agrega ALLOWED_ORIGINS=http://localhost:3000 a .env\n');
 }
 
-if (process.env.NODE_ENV === 'production' && !process.env.ALLOWED_ORIGINS?.includes('https://byebut.com')) {
+if (
+  process.env.NODE_ENV === 'production' &&
+  !process.env.ALLOWED_ORIGINS?.includes('https://byebut.com')
+) {
   console.log('  ⚠️  En producción, ALLOWED_ORIGINS debería incluir https://byebut.com');
-  console.log('      Recomendación: Agrega https://byebut.com,https://www.byebut.com a ALLOWED_ORIGINS\n');
+  console.log(
+    '      Recomendación: Agrega https://byebut.com,https://www.byebut.com a ALLOWED_ORIGINS\n'
+  );
 }
 
 // ─── Exit Code ───────────────────────────────────────────────────────────────

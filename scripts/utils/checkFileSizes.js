@@ -2,7 +2,7 @@
 
 /**
  * File Size Checker
- * 
+ *
  * This script checks for files that exceed size limits
  * to prevent bloated components and maintain code quality.
  */
@@ -15,7 +15,7 @@ const MAX_LINES = 500;
 
 const checkFile = (filePath) => {
   const stats = fs.statSync(filePath);
-  
+
   if (stats.size > MAX_FILE_SIZE) {
     console.error(`❌ File too large: ${filePath} (${(stats.size / 1024).toFixed(2)}KB)`);
     return false;
@@ -24,7 +24,7 @@ const checkFile = (filePath) => {
   if (filePath.endsWith('.ts') || filePath.endsWith('.tsx')) {
     const content = fs.readFileSync(filePath, 'utf8');
     const lines = content.split('\n').length;
-    
+
     if (lines > MAX_LINES) {
       console.error(`❌ Too many lines: ${filePath} (${lines} lines)`);
       return false;
@@ -40,7 +40,7 @@ const checkDirectory = (dir) => {
 
   for (const file of files) {
     const fullPath = path.join(dir, file.name);
-    
+
     if (file.isDirectory()) {
       // Skip node_modules and other common directories
       if (!['node_modules', '.git', 'dist', 'build', 'target'].includes(file.name)) {

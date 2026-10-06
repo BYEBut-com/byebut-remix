@@ -1,6 +1,6 @@
 /**
  * Generate Secure Secrets Script - Enhanced for ByeBut
- * 
+ *
  * This script generates cryptographically secure secrets for development
  * and production environments. Never commit these secrets to version control.
  */
@@ -10,7 +10,10 @@ import { writeFileSync, existsSync } from 'fs';
 
 // Generate cryptographically secure random string
 function generateSecret(length: number): string {
-  return crypto.randomBytes(Math.ceil(length / 2)).toString('hex').slice(0, length);
+  return crypto
+    .randomBytes(Math.ceil(length / 2))
+    .toString('hex')
+    .slice(0, length);
 }
 
 // Generate JWT secret (base64url encoded, minimum 64 characters)
@@ -39,15 +42,15 @@ function main() {
     SESSION_SECRET: generateSecret(32),
     ENCRYPTION_KEY: generateEncryptionKey(),
     SWARM_ENCRYPTION_KEY: generateEncryptionKey(),
-    
+
     // Database
     DATABASE_PASSWORD: generateSecret(24),
     SUPABASE_JWT_SECRET: generateJwtSecret(),
-    
+
     // API Keys
     RUST_SIDECAR_API_KEY: generateUuid(),
     WEBHOOK_SECRET: generateSecret(32),
-    
+
     // Additional security
     CSRF_SECRET: generateSecret(32),
     COOKIE_SECRET: generateSecret(32),
@@ -76,7 +79,9 @@ function main() {
 # Generated on: ${new Date().toISOString()}
 # NEVER commit this file to version control
 
-${Object.entries(secrets).map(([key, value]) => `${key}=${value}`).join('\n')}
+${Object.entries(secrets)
+  .map(([key, value]) => `${key}=${value}`)
+  .join('\n')}
 
 # Copy these to your .env file and add your other configuration
 # Then delete this .env.local file for security
@@ -89,8 +94,14 @@ ${Object.entries(secrets).map(([key, value]) => `${key}=${value}`).join('\n')}
 
   console.log('🛡️  NOTAS CRÍTICAS DE SEGURIDAD:');
   console.log('================================');
-  console.log('✅ JWT_SECRET: ' + (secrets.JWT_SECRET.length >= 64 ? 'SEGURO (64+ chars)' : 'DÉBIL (<64 chars)'));
-  console.log('✅ ENCRYPTION_KEY: ' + (secrets.ENCRYPTION_KEY.length === 64 ? 'SEGURO (64 chars hex)' : 'VERIFICAR LONGITUD'));
+  console.log(
+    '✅ JWT_SECRET: ' +
+      (secrets.JWT_SECRET.length >= 64 ? 'SEGURO (64+ chars)' : 'DÉBIL (<64 chars)')
+  );
+  console.log(
+    '✅ ENCRYPTION_KEY: ' +
+      (secrets.ENCRYPTION_KEY.length === 64 ? 'SEGURO (64 chars hex)' : 'VERIFICAR LONGITUD')
+  );
   console.log('✅ Todos los secretos son criptográficamente seguros');
   console.log('');
   console.log('📋 PRÓXIMOS PASOS:');

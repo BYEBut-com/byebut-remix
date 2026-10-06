@@ -15,7 +15,7 @@ interface EnvContract {
 
 const root = process.cwd();
 const contract = JSON.parse(
-  fs.readFileSync(path.join(root, 'config/env-contract.json'), 'utf8'),
+  fs.readFileSync(path.join(root, 'config/env-contract.json'), 'utf8')
 ) as EnvContract;
 
 const assignmentPattern = /^([A-Za-z_][A-Za-z0-9_]*)=/;
@@ -23,10 +23,11 @@ const assignmentPattern = /^([A-Za-z_][A-Za-z0-9_]*)=/;
 function readKeys(filePath: string): Set<string> {
   if (!fs.existsSync(filePath)) return new Set();
   return new Set(
-    fs.readFileSync(filePath, 'utf8')
+    fs
+      .readFileSync(filePath, 'utf8')
       .split(/\r?\n/)
       .map((line) => line.match(assignmentPattern)?.[1])
-      .filter((key): key is string => Boolean(key)),
+      .filter((key): key is string => Boolean(key))
   );
 }
 
@@ -39,7 +40,10 @@ function syncTemplate(relativePath: string): boolean {
 
   const existing = readKeys(filePath);
   const missing = Object.entries(contract.variables)
-    .filter(([, variable]) => variable.scope === 'all' || variable.scope === 'backend' || variable.scope === 'frontend')
+    .filter(
+      ([, variable]) =>
+        variable.scope === 'all' || variable.scope === 'backend' || variable.scope === 'frontend'
+    )
     .filter(([name]) => !existing.has(name));
 
   if (missing.length === 0) {
@@ -47,10 +51,12 @@ function syncTemplate(relativePath: string): boolean {
     return true;
   }
 
-  const additions = missing
-    .map(([name, variable]) => `${name}=${variable.example}`)
-    .join('\n');
-  fs.appendFileSync(filePath, `\n# Added by config:sync; replace placeholders in the secret manager.\n${additions}\n`, 'utf8');
+  const additions = missing.map(([name, variable]) => `${name}=${variable.example}`).join('\n');
+  fs.appendFileSync(
+    filePath,
+    `\n# Added by config:sync; replace placeholders in the secret manager.\n${additions}\n`,
+    'utf8'
+  );
   console.log(`UPDATED ${relativePath}: added ${missing.length} contract variables`);
   return true;
 }

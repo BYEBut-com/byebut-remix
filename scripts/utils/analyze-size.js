@@ -31,16 +31,16 @@ function getDirectorySize(dirPath) {
 
   function scanDirectory(currentPath) {
     const items = fs.readdirSync(currentPath);
-    
+
     for (const item of items) {
       const itemPath = path.join(currentPath, item);
       const stat = fs.statSync(itemPath);
-      
+
       // Skip ignored directories
-      if (IGNORE_PATTERNS.some(pattern => itemPath.includes(pattern))) {
+      if (IGNORE_PATTERNS.some((pattern) => itemPath.includes(pattern))) {
         continue;
       }
-      
+
       if (stat.isDirectory()) {
         dirCount++;
         scanDirectory(itemPath);
@@ -48,7 +48,7 @@ function getDirectorySize(dirPath) {
         fileCount++;
         const fileSize = stat.size;
         size += fileSize;
-        
+
         // Track files larger than 10MB
         if (fileSize > 10 * 1024 * 1024) {
           largeFiles.push({
@@ -99,7 +99,7 @@ console.log('━━━━━━━━━━━━━━━━━━━━━━�
 if (stats.largeFiles.length === 0) {
   console.log('No large files found ✓');
 } else {
-  stats.largeFiles.forEach(file => {
+  stats.largeFiles.forEach((file) => {
     console.log(`${file.size.padEnd(10)} ${file.path}`);
   });
 }

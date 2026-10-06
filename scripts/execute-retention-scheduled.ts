@@ -4,13 +4,13 @@
 
 /**
  * Script de ejecución programada de políticas de retención de datos GDPR/LGPD
- * 
+ *
  * Propósito:
  * - Ejecutar periódicamente las políticas de retención de datos
  * - Generar reportes de compliance
  * - Notificar errores a administradores
  * - Soportar modo dry-run para testing
- * 
+ *
  * Uso:
  * - Automático: GitHub Actions (schedule)
  * - Manual: node --import tsx scripts/execute-retention-scheduled.ts
@@ -50,7 +50,7 @@ async function notifySlack(message: string, isError = false) {
   try {
     const color = isError ? '#FF0000' : '#00FF00';
     const status = isError ? '❌ FAILED' : '✅ SUCCESS';
-    
+
     await fetch(slackWebhook, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -96,14 +96,13 @@ async function executeRetentionPolicies() {
 
   try {
     // Ejecutar todas las políticas de retención
-    const { data: execution, error: executionError } = await supabase.rpc('execute_all_retention_policies');
+    const { data: execution, error: executionError } = await supabase.rpc(
+      'execute_all_retention_policies'
+    );
 
     if (executionError) {
       console.error('❌ Error executing retention policies:', executionError);
-      await notifySlack(
-        `Error executing retention policies: ${executionError.message}`,
-        true
-      );
+      await notifySlack(`Error executing retention policies: ${executionError.message}`, true);
       throw executionError;
     }
 
@@ -112,14 +111,13 @@ async function executeRetentionPolicies() {
 
     // Generar reporte de compliance
     console.log('\n📊 Generating compliance report...');
-    const { data: report, error: reportError } = await supabase.rpc('generate_retention_compliance_report');
+    const { data: report, error: reportError } = await supabase.rpc(
+      'generate_retention_compliance_report'
+    );
 
     if (reportError) {
       console.error('❌ Error generating compliance report:', reportError);
-      await notifySlack(
-        `Error generating compliance report: ${reportError.message}`,
-        true
-      );
+      await notifySlack(`Error generating compliance report: ${reportError.message}`, true);
       throw reportError;
     }
 
@@ -129,19 +127,29 @@ async function executeRetentionPolicies() {
     // Guardar reporte en archivo
     const reportPath = 'compliance-report.json';
     const fs = await import('fs');
-    fs.writeFileSync(reportPath, JSON.stringify({
-      timestamp: new Date().toISOString(),
-      dryRun,
-      execution,
-      report,
-    }, null, 2));
+    fs.writeFileSync(
+      reportPath,
+      JSON.stringify(
+        {
+          timestamp: new Date().toISOString(),
+          dryRun,
+          execution,
+          report,
+        },
+        null,
+        2
+      )
+    );
 
     console.log(`📄 Compliance report saved to ${reportPath}`);
 
     // Verificar si hay tablas con status 'table_not_found'
     const missingTables = report.filter((r: any) => r.compliance_status === 'table_not_found');
     if (missingTables.length > 0) {
-      console.warn('⚠️  Some tables are missing:', missingTables.map((t: any) => t.table_name).join(', '));
+      console.warn(
+        '⚠️  Some tables are missing:',
+        missingTables.map((t: any) => t.table_name).join(', ')
+      );
     }
 
     // Verificar si hay errores en la ejecución
@@ -161,7 +169,6 @@ async function executeRetentionPolicies() {
     );
 
     return { execution, report };
-
   } catch (error) {
     console.error('❌ Fatal error in retention automation:', error);
     await notifySlack(

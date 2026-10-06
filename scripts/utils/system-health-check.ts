@@ -1,6 +1,6 @@
 /**
  * System Health Check Script
- * 
+ *
  * Professional health check that verifies:
  * - Frontend server status
  * - Backend server status  
@@ -8,7 +8,7 @@
  * - Database connectivity
  * - Environment variables
  * - Build artifacts
- * 
+ *
  * Usage:
  *   npm run health-check
  *   node --import tsx scripts/system-health-check.ts
@@ -62,13 +62,8 @@ class SystemHealthCheck {
 
   private async checkEnvironmentVariables(): Promise<void> {
     console.log('🔍 Checking environment variables...');
-    
-    const requiredVars = [
-      'DATABASE_URL',
-      'SUPABASE_URL',
-      'SUPABASE_ANON_KEY',
-      'JWT_SECRET',
-    ];
+
+    const requiredVars = ['DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'JWT_SECRET'];
 
     const missingVars: string[] = [];
     const presentVars: string[] = [];
@@ -86,7 +81,7 @@ class SystemHealthCheck {
         service: 'Environment Variables',
         status: 'healthy',
         message: `All ${requiredVars.length} required variables set`,
-        details: { present: presentVars }
+        details: { present: presentVars },
       });
       console.log('   ✅ All required environment variables set\n');
     } else {
@@ -94,7 +89,7 @@ class SystemHealthCheck {
         service: 'Environment Variables',
         status: 'unhealthy',
         message: `${missingVars.length} required variables missing`,
-        details: { missing: missingVars, present: presentVars }
+        details: { missing: missingVars, present: presentVars },
       });
       console.log(`   ❌ Missing variables: ${missingVars.join(', ')}\n`);
     }
@@ -102,10 +97,13 @@ class SystemHealthCheck {
 
   private async checkBuildArtifacts(): Promise<void> {
     console.log('🔍 Checking build artifacts...');
-    
+
     const checks = [
       { name: 'Frontend build', path: path.join(__dirname, '..', 'dist') },
-      { name: 'Rust sidecar build', path: path.join(__dirname, '..', 'rust-sidecar', 'target', 'release') },
+      {
+        name: 'Rust sidecar build',
+        path: path.join(__dirname, '..', 'rust-sidecar', 'target', 'release'),
+      },
     ];
 
     const missing: string[] = [];
@@ -124,7 +122,7 @@ class SystemHealthCheck {
         service: 'Build Artifacts',
         status: 'healthy',
         message: 'All build artifacts present',
-        details: { present }
+        details: { present },
       });
       console.log('   ✅ All build artifacts present\n');
     } else {
@@ -132,7 +130,7 @@ class SystemHealthCheck {
         service: 'Build Artifacts',
         status: 'degraded',
         message: `${missing.length} build artifacts missing`,
-        details: { missing, present }
+        details: { missing, present },
       });
       console.log(`   ⚠️  Missing: ${missing.join(', ')}\n`);
     }
@@ -140,7 +138,7 @@ class SystemHealthCheck {
 
   private async checkDatabase(): Promise<void> {
     console.log('🔍 Checking database connectivity...');
-    
+
     try {
       const databaseUrl = process.env.DATABASE_URL;
       if (!databaseUrl) {
@@ -149,9 +147,12 @@ class SystemHealthCheck {
 
       const pool = new Pool({
         connectionString: databaseUrl.replace('postgres://', 'postgresql://'),
-        ssl: process.env.DB_SSL === 'false' ? false : {
-          rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
-        },
+        ssl:
+          process.env.DB_SSL === 'false'
+            ? false
+            : {
+                rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+              },
       });
 
       const result = await pool.query('SELECT NOW()');
@@ -161,14 +162,14 @@ class SystemHealthCheck {
         service: 'Database',
         status: 'healthy',
         message: 'Database connection successful',
-        details: { timestamp: result.rows[0].now }
+        details: { timestamp: result.rows[0].now },
       });
       console.log('   ✅ Database connection successful\n');
     } catch (error) {
       this.results.push({
         service: 'Database',
         status: 'unhealthy',
-        message: `Database connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        message: `Database connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
       });
       console.log(`   ❌ Database connection failed\n`);
     }
@@ -176,16 +177,16 @@ class SystemHealthCheck {
 
   private async checkFrontendServer(): Promise<void> {
     console.log('🔍 Checking frontend server (port 3000)...');
-    
+
     try {
       const response = await this.httpGet('http://localhost:3000');
-      
+
       if (response.statusCode === 200) {
         this.results.push({
           service: 'Frontend Server',
           status: 'healthy',
           message: 'Frontend server responding',
-          details: { port: 3000, statusCode: response.statusCode }
+          details: { port: 3000, statusCode: response.statusCode },
         });
         console.log('   ✅ Frontend server responding\n');
       } else {
@@ -193,7 +194,7 @@ class SystemHealthCheck {
           service: 'Frontend Server',
           status: 'degraded',
           message: `Frontend server returned status ${response.statusCode}`,
-          details: { port: 3000, statusCode: response.statusCode }
+          details: { port: 3000, statusCode: response.statusCode },
         });
         console.log(`   ⚠️  Frontend server returned status ${response.statusCode}\n`);
       }
@@ -201,7 +202,7 @@ class SystemHealthCheck {
       this.results.push({
         service: 'Frontend Server',
         status: 'unhealthy',
-        message: `Frontend server not responding: ${error instanceof Error ? error.message : 'Unknown error'}`
+        message: `Frontend server not responding: ${error instanceof Error ? error.message : 'Unknown error'}`,
       });
       console.log('   ❌ Frontend server not responding\n');
     }
@@ -209,16 +210,16 @@ class SystemHealthCheck {
 
   private async checkBackendServer(): Promise<void> {
     console.log('🔍 Checking backend server (port 3001)...');
-    
+
     try {
       const response = await this.httpGet('http://localhost:3001/api/health');
-      
+
       if (response.statusCode === 200) {
         this.results.push({
           service: 'Backend Server',
           status: 'healthy',
           message: 'Backend server responding',
-          details: { port: 3001, statusCode: response.statusCode }
+          details: { port: 3001, statusCode: response.statusCode },
         });
         console.log('   ✅ Backend server responding\n');
       } else {
@@ -226,7 +227,7 @@ class SystemHealthCheck {
           service: 'Backend Server',
           status: 'degraded',
           message: `Backend server returned status ${response.statusCode}`,
-          details: { port: 3001, statusCode: response.statusCode }
+          details: { port: 3001, statusCode: response.statusCode },
         });
         console.log(`   ⚠️  Backend server returned status ${response.statusCode}\n`);
       }
@@ -234,7 +235,7 @@ class SystemHealthCheck {
       this.results.push({
         service: 'Backend Server',
         status: 'unhealthy',
-        message: `Backend server not responding: ${error instanceof Error ? error.message : 'Unknown error'}`
+        message: `Backend server not responding: ${error instanceof Error ? error.message : 'Unknown error'}`,
       });
       console.log('   ❌ Backend server not responding\n');
     }
@@ -242,16 +243,16 @@ class SystemHealthCheck {
 
   private async checkRustSidecar(): Promise<void> {
     console.log('🔍 Checking Rust sidecar (port 8080)...');
-    
+
     try {
       const response = await this.httpGet('http://localhost:8080/api/health');
-      
+
       if (response.statusCode === 200) {
         this.results.push({
           service: 'Rust Sidecar',
           status: 'healthy',
           message: 'Rust sidecar responding',
-          details: { port: 8080, statusCode: response.statusCode }
+          details: { port: 8080, statusCode: response.statusCode },
         });
         console.log('   ✅ Rust sidecar responding\n');
       } else {
@@ -259,7 +260,7 @@ class SystemHealthCheck {
           service: 'Rust Sidecar',
           status: 'degraded',
           message: `Rust sidecar returned status ${response.statusCode}`,
-          details: { port: 8080, statusCode: response.statusCode }
+          details: { port: 8080, statusCode: response.statusCode },
         });
         console.log(`   ⚠️  Rust sidecar returned status ${response.statusCode}\n`);
       }
@@ -267,7 +268,7 @@ class SystemHealthCheck {
       this.results.push({
         service: 'Rust Sidecar',
         status: 'unhealthy',
-        message: `Rust sidecar not responding: ${error instanceof Error ? error.message : 'Unknown error'}`
+        message: `Rust sidecar not responding: ${error instanceof Error ? error.message : 'Unknown error'}`,
       });
       console.log('   ❌ Rust sidecar not responding\n');
     }
@@ -292,16 +293,16 @@ class SystemHealthCheck {
 
   private printSummary(): void {
     const duration = Date.now() - this.startTime;
-    
+
     console.log('\n' + '='.repeat(60));
     console.log('📊 HEALTH CHECK SUMMARY');
     console.log('='.repeat(60));
     console.log(`⏱️  Duration: ${duration}ms`);
     console.log(`📋 Total checks: ${this.results.length}`);
 
-    const healthy = this.results.filter(r => r.status === 'healthy').length;
-    const degraded = this.results.filter(r => r.status === 'degraded').length;
-    const unhealthy = this.results.filter(r => r.status === 'unhealthy').length;
+    const healthy = this.results.filter((r) => r.status === 'healthy').length;
+    const degraded = this.results.filter((r) => r.status === 'degraded').length;
+    const unhealthy = this.results.filter((r) => r.status === 'unhealthy').length;
 
     console.log(`✅ Healthy: ${healthy}`);
     console.log(`⚠️  Degraded: ${degraded}`);

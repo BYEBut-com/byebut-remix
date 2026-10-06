@@ -2,13 +2,13 @@
 
 /**
  * ByeBut - Mercado Pago Production Setup Script
- * 
+ *
  * Automatiza la configuración de Mercado Pago para producción:
  * - Valida credenciales
  * - Genera webhook secret
  * - Configura URLs de redirect
  * - Testa conexión con Mercado Pago
- * 
+ *
  * Uso:
  *   npx ts-node scripts/production-setup/mercado-pago-setup.ts
  */
@@ -51,7 +51,10 @@ async function validateAccessToken(token: string): Promise<boolean> {
       return false;
     }
   } catch (error) {
-    console.log(chalk.red('❌ Error validando token:'), error instanceof Error ? error.message : error);
+    console.log(
+      chalk.red('❌ Error validando token:'),
+      error instanceof Error ? error.message : error
+    );
     return false;
   }
 }
@@ -91,7 +94,10 @@ async function testWebhookEndpoint(webhookUrl: string): Promise<boolean> {
       return true;
     }
   } catch (error) {
-    console.log(chalk.red('❌ Webhook URL no accesible:'), error instanceof Error ? error.message : error);
+    console.log(
+      chalk.red('❌ Webhook URL no accesible:'),
+      error instanceof Error ? error.message : error
+    );
     console.log(chalk.yellow('   Nota: URL debe estar HTTPS y accesible desde internet'));
     return false;
   }
@@ -206,12 +212,20 @@ async function main() {
 
   // Summary and save
   console.log(chalk.bold.yellow('\n📋 Resumen de Configuración\n'));
-  console.log(chalk.gray('Access Token:    ') + chalk.cyan(config.accessToken.substring(0, 20) + '...'));
-  console.log(chalk.gray('Public Key:      ') + chalk.cyan(config.publicKey.substring(0, 20) + '...'));
+  console.log(
+    chalk.gray('Access Token:    ') + chalk.cyan(config.accessToken.substring(0, 20) + '...')
+  );
+  console.log(
+    chalk.gray('Public Key:      ') + chalk.cyan(config.publicKey.substring(0, 20) + '...')
+  );
   console.log(chalk.gray('App ID:          ') + chalk.cyan(config.appId));
-  console.log(chalk.gray('App Secret:      ') + chalk.cyan(config.appSecret.substring(0, 10) + '...'));
+  console.log(
+    chalk.gray('App Secret:      ') + chalk.cyan(config.appSecret.substring(0, 10) + '...')
+  );
   console.log(chalk.gray('Webhook URL:     ') + chalk.cyan(config.webhookUrl));
-  console.log(chalk.gray('Webhook Secret:  ') + chalk.cyan(config.webhookSecret.substring(0, 10) + '...'));
+  console.log(
+    chalk.gray('Webhook Secret:  ') + chalk.cyan(config.webhookSecret.substring(0, 10) + '...')
+  );
 
   const confirm = await prompt(chalk.bold('\n¿Guardar esta configuración? (s/n): '));
 
@@ -239,7 +253,9 @@ VITE_MERCADOPAGO_PUBLIC_KEY=${config.publicKey}
     fs.writeFileSync(outputPath, envContent, 'utf8');
 
     console.log(chalk.green(`\n✅ Configuración guardada en: ${outputPath}`));
-    console.log(chalk.yellow('\n⚠️  IMPORTANTE: Este archivo contiene credenciales. NO lo commitees a Git.'));
+    console.log(
+      chalk.yellow('\n⚠️  IMPORTANTE: Este archivo contiene credenciales. NO lo commitees a Git.')
+    );
     console.log(chalk.yellow('   Agrega a .gitignore: .env.mercadopago.*\n'));
 
     // Generate Railway/Vercel import instructions

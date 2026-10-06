@@ -4,12 +4,12 @@
 
 /**
  * Script interactivo de configuración de notificaciones
- * 
+ *
  * Propósito:
  * - Guía al usuario para configurar Slack y Email notifications
  * - Valida que las credenciales funcionen
  * - Agrega las variables de entorno a .env.local
- * 
+ *
  * Uso:
  * - node --import tsx scripts/setup-notifications.ts
  */
@@ -43,7 +43,9 @@ async function setupSlack() {
   if (slackWebhook.trim()) {
     // Validar formato básico
     if (!slackWebhook.startsWith('https://hooks.slack.com/')) {
-      console.warn('⚠️  La URL del webhook no parece válida. Debería empezar con https://hooks.slack.com/');
+      console.warn(
+        '⚠️  La URL del webhook no parece válida. Debería empezar con https://hooks.slack.com/'
+      );
       const continueAnyway = await question('¿Continuar de todas formas? (y/n): ');
       if (continueAnyway.toLowerCase() !== 'y') {
         return null;
@@ -85,7 +87,7 @@ async function setupEmail() {
 
 async function addToEnvLocal(key: string, value: string) {
   const envPath = path.join(process.cwd(), '.env.local');
-  
+
   let envContent = '';
   if (fs.existsSync(envPath)) {
     envContent = fs.readFileSync(envPath, 'utf-8');
@@ -125,7 +127,9 @@ async function main() {
     // Configurar modo dry-run para testing
     console.log('\n🧪 Configuración de modo de prueba');
     console.log('==================================');
-    const dryRun = await question('¿Habilitar modo dry-run (sin borrar datos)? (y/n, default: n): ');
+    const dryRun = await question(
+      '¿Habilitar modo dry-run (sin borrar datos)? (y/n, default: n): '
+    );
     if (dryRun.toLowerCase() === 'y') {
       await addToEnvLocal('DRY_RUN', 'true');
     } else {
@@ -135,10 +139,11 @@ async function main() {
     console.log('\n✅ Configuración completada!');
     console.log('\n📝 Próximos pasos:');
     console.log('1. Revisa .env.local para verificar las credenciales');
-    console.log('2. Ejecuta el script de prueba: node --import tsx scripts/execute-retention-scheduled.ts');
+    console.log(
+      '2. Ejecuta el script de prueba: node --import tsx scripts/execute-retention-scheduled.ts'
+    );
     console.log('3. Verifica que las notificaciones lleguen a Slack/Email');
     console.log('4. Deshabilita DRY_RUN=false cuando estés listo para producción\n');
-
   } catch (error) {
     console.error('❌ Error durante la configuración:', error);
   } finally {

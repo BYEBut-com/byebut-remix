@@ -18,8 +18,8 @@ supabase db push
 
 # Verificar tablas creadas
 # En Supabase Dashboard > SQL Editor:
-SELECT table_name FROM information_schema.tables 
-WHERE table_schema = 'public' 
+SELECT table_name FROM information_schema.tables
+WHERE table_schema = 'public'
 AND table_name IN ('devices_unified', 'device_telemetry');
 # Expected: 2 rows
 ```
@@ -27,6 +27,7 @@ AND table_name IN ('devices_unified', 'device_telemetry');
 ### 2. Environment Variables
 
 **Backend (Railway)**:
+
 ```bash
 # Required
 DATABASE_URL=postgresql://...
@@ -49,6 +50,7 @@ REDIS_URL=redis://...  # Only needed for local/hybrid storage modes
 ```
 
 **Frontend (Vercel)**:
+
 ```bash
 # Required
 NEXT_PUBLIC_SUPABASE_URL=https://...
@@ -220,27 +222,32 @@ python main.py --storage=hybrid --backend-url=https://... --parent-user-id=<UUID
 ### Logs
 
 **Backend (Railway)**:
+
 ```bash
 railway logs --follow
 ```
 
 **Frontend (Vercel)**:
+
 ```bash
 vercel logs --follow
 ```
 
 **Database (Supabase)**:
+
 - Dashboard > Logs Explorer
 - Filtrar por: `postgres`, `auth`, `api`
 
 ### Metrics
 
 **Railway Dashboard**:
+
 - CPU usage < 80%
 - Memory usage < 512MB
 - Response time < 300ms (p95)
 
 **Vercel Dashboard**:
+
 - Function duration < 10s
 - Bandwidth < 100GB/month (free tier)
 - Errors < 1%
@@ -248,6 +255,7 @@ vercel logs --follow
 ### Alerts (opcional)
 
 Configurar en Railway/Vercel:
+
 - CPU > 90% por 5 min
 - Errors > 10% por 5 min
 - Response time p95 > 1s
@@ -261,6 +269,7 @@ Configurar en Railway/Vercel:
 **Causa**: `DATABASE_URL` incorrecto o Supabase paused
 
 **Solución**:
+
 1. Verificar Supabase project activo (no paused)
 2. Verificar DATABASE_URL tiene `sslmode=require` o `sslmode=no-verify`
 3. Test connection:
@@ -273,6 +282,7 @@ Configurar en Railway/Vercel:
 **Causa**: `JWT_SECRET` diferente entre backend y frontend
 
 **Solución**:
+
 1. Verificar que Railway y Vercel tienen el MISMO `JWT_SECRET`
 2. NO confundir `JWT_SECRET` (user) con `DEVICE_JWT_SECRET` (device)
 
@@ -281,6 +291,7 @@ Configurar en Railway/Vercel:
 **Causa**: Backend no está corriendo o `parent_user_id` inválido
 
 **Solución**:
+
 1. Verificar backend: `curl https://byebut-backend.railway.app/health`
 2. Verificar user existe en Supabase: `SELECT id FROM auth.users WHERE id = '<UUID>';`
 3. Logs detallados: `python main.py --log-level=DEBUG`
@@ -290,6 +301,7 @@ Configurar en Railway/Vercel:
 **Causa**: Redis opcional, solo necesario para local/hybrid modes
 
 **Solución**:
+
 ```bash
 cd server
 npm install ioredis
@@ -304,6 +316,7 @@ O ignorar si solo usas modo cloud.
 Si algo falla en producción:
 
 ### Backend
+
 ```bash
 # Railway
 railway rollback
@@ -312,12 +325,14 @@ railway rollback
 ```
 
 ### Frontend
+
 ```bash
 # Vercel
 vercel rollback
 ```
 
 ### Database
+
 ```bash
 # Revertir migración manualmente en Supabase SQL Editor
 # NO hay rollback automático, ejecutar DROP TABLE device_telemetry si es necesario

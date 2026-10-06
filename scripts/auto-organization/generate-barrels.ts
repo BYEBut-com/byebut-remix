@@ -2,7 +2,7 @@
 /**
  * Generate Typed Barrels Script
  * Crea archivos index.ts con tipos exportados automáticamente
- * 
+ *
  * Uso: npx tsx scripts/auto-organization/generate-barrels.ts <directory>
  * Ejemplo: npx tsx scripts/auto-organization/generate-barrels.ts landing-next/src/components/ui
  */
@@ -106,7 +106,7 @@ function generateBarrelFile(dir: string, files: string[]): string {
     // Exportar con tipos
     const uniqueNames = Array.from(new Set(exportInfo.typeNames));
     const exportList = uniqueNames.join(', ');
-    
+
     if (exportList) {
       exports.push(`export { ${exportList} } from './${exportInfo.path}';`);
     }
@@ -159,10 +159,16 @@ function main() {
   const withRecursive = process.argv.includes('--recursive');
 
   if (!targetDir) {
-    console.log('Usage: npx tsx scripts/auto-organization/generate-barrels.ts <directory> [--recursive]');
+    console.log(
+      'Usage: npx tsx scripts/auto-organization/generate-barrels.ts <directory> [--recursive]'
+    );
     console.log('Examples:');
-    console.log('  npx tsx scripts/auto-organization/generate-barrels.ts landing-next/src/components/ui');
-    console.log('  npx tsx scripts/auto-organization/generate-barrels.ts server/services --recursive');
+    console.log(
+      '  npx tsx scripts/auto-organization/generate-barrels.ts landing-next/src/components/ui'
+    );
+    console.log(
+      '  npx tsx scripts/auto-organization/generate-barrels.ts server/services --recursive'
+    );
     process.exit(1);
   }
 

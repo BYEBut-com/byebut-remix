@@ -4,7 +4,7 @@
 
 /**
  * Servidor HTTP simple para servir reportes de bundle analyzer
- * 
+ *
  * Uso:
  * - node --import tsx scripts/serve-bundle-report.ts
  * - Luego abre http://localhost:8080 en tu navegador
@@ -63,16 +63,16 @@ server.listen(PORT, () => {
   console.log(`================================`);
   console.log(`✅ Server running at http://localhost:${PORT}`);
   console.log(`\n📁 Available reports:`);
-  
+
   if (fs.existsSync(REPORTS_DIR)) {
     const files = fs.readdirSync(REPORTS_DIR);
-    files.forEach(file => {
+    files.forEach((file) => {
       console.log(`   - http://localhost:${PORT}/${file}`);
     });
   } else {
     console.log(`   ⚠️  Reports directory not found: ${REPORTS_DIR}`);
     console.log(`   Run: npm run analyze first`);
   }
-  
+
   console.log(`\n📝 Press Ctrl+C to stop the server\n`);
 });

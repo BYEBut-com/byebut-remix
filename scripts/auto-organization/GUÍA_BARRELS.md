@@ -20,7 +20,7 @@ import { Button, Input, Dialog } from '@/components/ui';
 ✅ **Valores exportados**: `export { Button } from './button'`  
 ✅ **Auto-generado**: Script detecta exports automáticamente  
 ✅ **Tipado seguro**: TypeScript valida en build time  
-✅ **Versionable**: Cambios en git = cambios controlados  
+✅ **Versionable**: Cambios en git = cambios controlados
 
 ## Uso
 
@@ -31,6 +31,7 @@ npm run auto:generate-barrels landing-next/src/components/ui
 ```
 
 Resultado:
+
 ```typescript
 // landing-next/src/components/ui/index.ts
 export { Button, type ButtonProps } from './button';
@@ -45,6 +46,7 @@ npm run auto:generate-barrels server/services --recursive
 ```
 
 Genera:
+
 - `server/services/index.ts`
 - `server/services/auth/index.ts`
 - `server/services/payments/index.ts`
@@ -88,11 +90,13 @@ import { Input } from './input';
 ### 4. **Barrel = Carpeta pública**
 
 Si una carpeta tiene `index.ts`:
+
 - Es pública ✅
 - Otros pueden importar desde ella ✅
 - Cambios de nombres = cambios en la interfaz pública ⚠️
 
 Si una carpeta no tiene `index.ts`:
+
 - Es privada/interna
 - Solo importa desde dentro
 - Eres libre de reorganizar
@@ -106,6 +110,7 @@ npm run lint
 ```
 
 Detecta:
+
 - ❌ `import { Button } from '@/components/ui/button'` (usa barrel)
 - ❌ `import { NonExistentComponent } from '@/components/ui'` (no existe)
 - ❌ `import { Button } from 'server/services'` (en landing-next)
