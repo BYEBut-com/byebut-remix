@@ -1,7 +1,7 @@
 /**
  * B2B Data Marketplace Service
  * Gestiona validación de acceso, registro de auditoría y cálculo de precios para Data Packages B2B.
- * 
+ *
  * Requirement 7.2: Validación de contratos DPA activos
  * Requirement 7.3: Auditoría de accesos a Data Packages
  * Requirement 7.4: Cálculo de precios dinámicos basados en cohort y tier
@@ -24,9 +24,9 @@ const B2B_DATA_PACKAGE_BASE_PRICE_USD = parseFloat(
 
 /** Descuentos por tier */
 const TIER_DISCOUNTS: Record<'tier1' | 'tier2' | 'tier3', number> = {
-  tier1: 0.0,    // 0% descuento
-  tier2: 0.1,    // 10% descuento
-  tier3: 0.2,    // 20% descuento
+  tier1: 0.0, // 0% descuento
+  tier2: 0.1, // 10% descuento
+  tier3: 0.2, // 20% descuento
 };
 
 // ============================================================================
@@ -36,7 +36,7 @@ const TIER_DISCOUNTS: Record<'tier1' | 'tier2' | 'tier3', number> = {
 export const DataPackageTypeSchema = z.enum([
   'wellness_cohort',
   'carbon_impact',
-  'engagement_metrics'
+  'engagement_metrics',
 ]);
 
 export const PartnerTierLevelSchema = z.enum(['tier1', 'tier2', 'tier3']);
@@ -124,13 +124,13 @@ export const CalculatePackagePriceSchema = z.object({
 
 /**
  * Valida que un partner tiene acceso B2B activo a un Data Package.
- * 
+ *
  * Requirement 7.2: Verifica que:
  * - El contrato existe y su status es 'active'
  * - El DPA fue firmado (dpa_signed_at IS NOT NULL)
  * - Hay cuota disponible para el número de usuarios solicitado
  * - Si geoRestriction se proporciona, está dentro de allowed_regions
- * 
+ *
  * @param partnerId ID del partner en data_contracts
  * @param dataPackageType Tipo de Data Package (wellness_cohort, carbon_impact, engagement_metrics)
  * @param requestedUserCount Número de usuarios solicitados
@@ -254,17 +254,17 @@ export async function validateB2BAccess(
 
 /**
  * Registra un acceso a un Data Package en el audit log.
- * 
+ *
  * Requirement 7.3: Inserta registro en data_access_audit y decrementa cuota.
  * Requirement 10.1: Auditoría completa para cumplimiento DPA.
- * 
+ *
  * Flujo:
  * 1. Valida acceso con validateB2BAccess()
  * 2. Si no es válido, lanza error
  * 3. Inserta fila en data_access_audit
  * 4. Decrementa quota_available en data_contracts
  * 5. Retorna auditId y timestamp
- * 
+ *
  * @param partnerId ID del partner
  * @param userId ID del usuario que realiza la solicitud (nullable para agregados)
  * @param dataPackageType Tipo de Data Package
@@ -380,12 +380,12 @@ export async function recordDataAccess(
 
 /**
  * Calcula el precio de un Data Package.
- * 
+ *
  * Requirement 7.4: Calcula el precio basado en:
  * - Precio base: B2B_DATA_PACKAGE_BASE_PRICE_USD ($5000 default) × (userCount / 100)
  * - Descuento por tier: tier1 0%, tier2 10%, tier3 20%
  * - Precio final: basePrice × (1 - discountPercentage)
- * 
+ *
  * @param dataPackageType Tipo de Data Package
  * @param userCount Número de usuarios en la cohorte
  * @param partnerTierLevel Nivel de tier del partner (tier1, tier2, tier3)
@@ -460,5 +460,3 @@ export function calculatePackagePrice(
     throw new Error('Unexpected error during price calculation');
   }
 }
-
-

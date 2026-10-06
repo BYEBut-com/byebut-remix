@@ -124,10 +124,7 @@ export interface AuditLogEntry {
  * Escribe un evento de auditoría en la tabla audit_log.
  * Fire-and-forget seguro: nunca lanza ni corta el flujo principal.
  */
-export async function auditLog(
-  supabase: SupabaseClient,
-  entry: AuditLogEntry
-): Promise<void> {
+export async function auditLog(supabase: SupabaseClient, entry: AuditLogEntry): Promise<void> {
   const auditRow = {
     user_id: entry.userId ?? null,
     device_id: entry.deviceId ?? null,
@@ -144,11 +141,13 @@ export async function auditLog(
     const { error } = await supabase.from('audit_log').insert(auditRow);
 
     if (error) {
-      if (error.message.includes("additional_metadata") && error.message.includes('schema cache')) {
+      if (error.message.includes('additional_metadata') && error.message.includes('schema cache')) {
         const { additional_metadata: _metadata, ...legacyAuditRow } = auditRow;
         const legacyResult = await supabase.from('audit_log').insert(legacyAuditRow);
         if (!legacyResult.error) {
-          console.warn('[AuditLog] Stored event without additional_metadata because the remote schema is outdated.');
+          console.warn(
+            '[AuditLog] Stored event without additional_metadata because the remote schema is outdated.'
+          );
           return;
         }
       }

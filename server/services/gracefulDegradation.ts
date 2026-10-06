@@ -1,6 +1,6 @@
 /**
  * Graceful Degradation Service
- * 
+ *
  * Provides fallback mechanisms and caching for service failures:
  * - Response caching for failed service calls
  * - Fallback data for critical operations
@@ -109,32 +109,32 @@ export class GracefulDegradationManager {
     try {
       // Execute the operation
       const result = await operation();
-      
+
       // Cache successful result
       this.setCache(key, result, options?.customTTL);
-      
+
       // If we were in degraded mode, consider recovering
       if (this.degradedMode && Date.now() - this.degradationStartTime > 60000) {
         this.exitDegradedMode();
       }
-      
+
       return result;
     } catch (error) {
       logger.error(`Operation failed for key ${key}, attempting fallback`, error);
-      
+
       // Enter degraded mode if fallback is needed
       if (this.config.enableFallback) {
         this.enterDegradedMode();
       }
-      
+
       // Use fallback
       try {
         const fallbackResult = await fallback();
         logger.info(`Fallback succeeded for key: ${key}`);
-        
+
         // Cache fallback result with shorter TTL
         this.setCache(key, fallbackResult, Math.min(this.config.cacheTTL, 60000));
-        
+
         return fallbackResult;
       } catch (fallbackError) {
         logger.error(`Fallback failed for key: ${key}`, fallbackError);
@@ -203,7 +203,7 @@ export class GracefulDegradationManager {
   private evictOldestEntries(): void {
     const entries = Array.from(this.cache.entries());
     entries.sort((a, b) => a[1].timestamp - b[1].timestamp);
-    
+
     // Remove oldest 10% of entries
     const toRemove = Math.ceil(entries.length * 0.1);
     for (let i = 0; i < toRemove; i++) {
@@ -212,7 +212,7 @@ export class GracefulDegradationManager {
         this.cache.delete(entry[0]);
       }
     }
-    
+
     logger.debug(`Evicted ${toRemove} oldest cache entries`);
   }
 

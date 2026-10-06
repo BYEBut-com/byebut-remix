@@ -1,11 +1,11 @@
 /**
  * Storage Service - Abstracción para storage modes (local/cloud/hybrid)
- * 
+ *
  * Implementa la lógica de almacenamiento según el storage_mode del dispositivo:
  * - local: SQLite real (implementado 2026-09-04) + Redis opcional como cache
  * - cloud: Todo a Supabase (comportamiento actual)
  * - hybrid: Buffer en Redis + sync periódica a Supabase
- * 
+ *
  * Updated: 2026-09-04 - SQLite real implementation for local mode
  */
 
@@ -30,7 +30,7 @@ async function loadRedis() {
 }
 
 // Call loadRedis at module init
-loadRedis().catch(err => logger.error('Failed to load Redis', err));
+loadRedis().catch((err) => logger.error('Failed to load Redis', err));
 
 // SQLite database for local storage
 let localDb: Database.Database | null = null;
@@ -41,10 +41,10 @@ function getLocalDb(): Database.Database {
     if (!fs.existsSync(dbDir)) {
       fs.mkdirSync(dbDir, { recursive: true });
     }
-    
+
     const dbPath = path.join(dbDir, 'telemetry.db');
     localDb = new Database(dbPath);
-    
+
     // Create table if not exists
     localDb.exec(`
       CREATE TABLE IF NOT EXISTS telemetry (
@@ -62,10 +62,10 @@ function getLocalDb(): Database.Database {
       CREATE INDEX IF NOT EXISTS idx_device_id ON telemetry(device_id);
       CREATE INDEX IF NOT EXISTS idx_timestamp ON telemetry(timestamp);
     `);
-    
+
     logger.info('SQLite local storage initialized', { dbPath });
   }
-  
+
   return localDb;
 }
 
@@ -153,12 +153,12 @@ export class StorageService {
   private async saveToLocal(data: TelemetryData): Promise<void> {
     // Primary storage: SQLite
     const db = getLocalDb();
-    
+
     const stmt = db.prepare(`
       INSERT INTO telemetry (device_id, user_id, cpu_usage, memory_usage, network_status, metadata, timestamp)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
-    
+
     stmt.run(
       data.device_id,
       data.user_id,
@@ -168,24 +168,24 @@ export class StorageService {
       data.metadata ? JSON.stringify(data.metadata) : null,
       data.timestamp.toISOString()
     );
-    
+
     // Optional: Cache in Redis if available
     if (this.config.redisClient) {
       const key = `telemetry:local:${data.device_id}`;
       const payload = JSON.stringify(data);
-      
+
       await this.config.redisClient.lpush(key, payload);
       await this.config.redisClient.ltrim(key, 0, 99); // Keep last 100 in cache
       await this.config.redisClient.expire(key, 60 * 60); // 1 hour cache TTL
     }
-    
+
     logger.debug('Telemetry saved to local SQLite', { deviceId: data.device_id });
   }
 
   private async retrieveFromLocal(deviceId: string, limit: number): Promise<TelemetryData[]> {
     // Primary: SQLite
     const db = getLocalDb();
-    
+
     const stmt = db.prepare(`
       SELECT device_id, user_id, cpu_usage, memory_usage, network_status, metadata, timestamp
       FROM telemetry
@@ -193,9 +193,9 @@ export class StorageService {
       ORDER BY timestamp DESC
       LIMIT ?
     `);
-    
+
     const rows = stmt.all(deviceId, limit);
-    
+
     const results = rows.map((row: any) => ({
       device_id: row.device_id,
       user_id: row.user_id,
@@ -205,23 +205,23 @@ export class StorageService {
       timestamp: new Date(row.timestamp),
       metadata: row.metadata ? JSON.parse(row.metadata) : undefined,
     }));
-    
+
     // Optional: Enhance with Redis cache if available
     if (this.config.redisClient && results.length < limit) {
       const key = `telemetry:local:${deviceId}`;
       const rawData = await this.config.redisClient.lrange(key, 0, limit - results.length - 1);
-      
+
       const cachedData = rawData.map((item: string) => JSON.parse(item));
       const combined = [...results, ...cachedData];
-      
+
       // Dedup by timestamp
       const unique = Array.from(
         new Map(combined.map((item) => [item.timestamp.toISOString(), item])).values()
       );
-      
+
       return unique.slice(0, limit);
     }
-    
+
     return results;
   }
 
@@ -229,17 +229,15 @@ export class StorageService {
    * CLOUD MODE: Directo a Supabase
    */
   private async saveToCloud(data: TelemetryData): Promise<void> {
-    const { error } = await supabaseAdmin
-      .from('device_telemetry')
-      .insert({
-        device_id: data.device_id,
-        user_id: data.user_id,
-        cpu_usage: data.cpu_usage,
-        memory_usage: data.memory_usage,
-        network_status: data.network_status,
-        metadata: data.metadata,
-        created_at: data.timestamp.toISOString(),
-      });
+    const { error } = await supabaseAdmin.from('device_telemetry').insert({
+      device_id: data.device_id,
+      user_id: data.user_id,
+      cpu_usage: data.cpu_usage,
+      memory_usage: data.memory_usage,
+      network_status: data.network_status,
+      metadata: data.metadata,
+      created_at: data.timestamp.toISOString(),
+    });
 
     if (error) {
       throw new Error(`Cloud storage error: ${error.message}`);
@@ -365,7 +363,7 @@ export class StorageService {
       logger.info('Sync timer stopped', { deviceId });
     }
     this.syncTimers.clear();
-    
+
     // Close SQLite connection
     if (localDb) {
       localDb.close();
@@ -378,10 +376,7 @@ export class StorageService {
 /**
  * Factory: crea StorageService basado en device storage_mode
  */
-export function createStorageService(
-  mode: StorageMode,
-  redisClient?: any
-): StorageService {
+export function createStorageService(mode: StorageMode, redisClient?: any): StorageService {
   return new StorageService({
     mode,
     redisClient,

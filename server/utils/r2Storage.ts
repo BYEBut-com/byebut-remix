@@ -1,15 +1,20 @@
 /**
  * Cloudflare R2 Storage Configuration
- * 
+ *
  * Purpose:
  * - Binary distribution (device agent executables)
  * - Data export storage (GDPR Art. 20)
  * - Signed URLs for secure downloads
- * 
+ *
  * Requirements: P0 - GDPR compliance
  */
 
-import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createReadStream } from 'fs';
 import { Readable } from 'stream';
@@ -37,7 +42,9 @@ export function initializeR2(config?: R2Config): S3Client {
   const secretAccessKey = config?.secretAccessKey || process.env.R2_SECRET_ACCESS_KEY;
 
   if (!accountId || !accessKeyId || !secretAccessKey) {
-    throw new Error('R2 credentials not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY');
+    throw new Error(
+      'R2 credentials not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY'
+    );
   }
 
   r2Client = new S3Client({

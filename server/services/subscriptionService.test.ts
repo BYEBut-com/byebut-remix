@@ -135,7 +135,9 @@ describe('SubscriptionService', () => {
     });
 
     it('should throw when totalDaysInPeriod is negative', () => {
-      expect(() => calculateProrating(10, 49.99, 5.99, -365)).toThrow('totalDaysInPeriod must be > 0');
+      expect(() => calculateProrating(10, 49.99, 5.99, -365)).toThrow(
+        'totalDaysInPeriod must be > 0'
+      );
     });
 
     it('should normalize negative input values to 0', () => {
@@ -175,7 +177,7 @@ describe('SubscriptionService', () => {
        *
        * **Validates: Requirements 1.5 (prorrateo sin doble cobro)**
        */
-      
+
       // Example 1: Annual to monthly downgrade
       const result1 = calculateProrating(10, 49.99, 5.99, 365);
       expect(result1.credit).toBeGreaterThanOrEqual(0);
@@ -269,7 +271,7 @@ describe('SubscriptionService', () => {
 
       expect(result.allowed).toBe(true);
       expect(result.currentCount).toBe(5);
-      expect(result.maxAllowed).toBe(10); // family plan max (from pricing config)
+      expect(result.maxAllowed).toBe(20); // family premium max (from pricing config)
     });
 
     it('should handle enterprise plan with large limit', async () => {
@@ -290,7 +292,9 @@ describe('SubscriptionService', () => {
     });
 
     it('should throw when userId is empty', async () => {
-      await expect(checkDeviceLimit('', 'free')).rejects.toThrow('userId must be a non-empty string');
+      await expect(checkDeviceLimit('', 'free')).rejects.toThrow(
+        'userId must be a non-empty string'
+      );
     });
 
     it('should throw when DB query fails', async () => {
@@ -303,7 +307,9 @@ describe('SubscriptionService', () => {
         }),
       } as any);
 
-      await expect(checkDeviceLimit('user-123', 'free')).rejects.toThrow('Device count query failed');
+      await expect(checkDeviceLimit('user-123', 'free')).rejects.toThrow(
+        'Device count query failed'
+      );
     });
 
     it('should handle null count as 0', async () => {
@@ -390,8 +396,8 @@ describe('SubscriptionService', () => {
       expect(result.allowed).toBe(false);
     });
 
-    it('P2b: premium (family) tier enforces maxDevices=10', async () => {
-      // Test: 5 devices < 10 → allowed
+    it('P2b: premium (family) tier enforces maxDevices=20', async () => {
+      // Test: 5 devices < 20 → allowed
       vi.mocked(supabaseAdmin.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockResolvedValue({
@@ -402,9 +408,9 @@ describe('SubscriptionService', () => {
       } as any);
       let result = await checkDeviceLimit('user-123', 'family');
       expect(result.allowed).toBe(true);
-      expect(result.maxAllowed).toBe(10);
+      expect(result.maxAllowed).toBe(20);
 
-      // Test: 9 devices < 10 → allowed
+      // Test: 9 devices < 20 → allowed
       vi.mocked(supabaseAdmin.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockResolvedValue({
@@ -416,11 +422,23 @@ describe('SubscriptionService', () => {
       result = await checkDeviceLimit('user-123', 'family');
       expect(result.allowed).toBe(true);
 
-      // Test: 10 devices >= 10 → not allowed
+      // Test: 10 devices < 20 → allowed
       vi.mocked(supabaseAdmin.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockResolvedValue({
           count: 10,
+          error: null,
+          data: null,
+        }),
+      } as any);
+      result = await checkDeviceLimit('user-123', 'family');
+      expect(result.allowed).toBe(true);
+
+      // Test: 20 devices >= 20 → not allowed
+      vi.mocked(supabaseAdmin.from).mockReturnValue({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockResolvedValue({
+          count: 20,
           error: null,
           data: null,
         }),
@@ -481,7 +499,9 @@ describe('SubscriptionService', () => {
         event_type: 'created' as const,
       };
 
-      await expect(recordSubscriptionEvent(event)).rejects.toThrow('subscription_events insert failed');
+      await expect(recordSubscriptionEvent(event)).rejects.toThrow(
+        'subscription_events insert failed'
+      );
     });
 
     it('should trigger upsell when event_type is upgraded', async () => {
@@ -653,12 +673,7 @@ describe('SubscriptionService', () => {
 
   describe('Edge Cases', () => {
     it('should handle decimal precision in large prices', () => {
-      const result = calculateProrating(
-        180,
-        9999.99,
-        9999.99,
-        365
-      );
+      const result = calculateProrating(180, 9999.99, 9999.99, 365);
 
       expect(result.credit).toBeLessThanOrEqual(9999.99);
       expect(result.net).toBeGreaterThanOrEqual(0);

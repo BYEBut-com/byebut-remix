@@ -14,10 +14,7 @@ describe('Data Contracts & Audit Tables (15.2)', () => {
 
   describe('data_contracts table structure', () => {
     it('should have all required columns', async () => {
-      const { data, error } = await supabaseAdmin
-        .from('data_contracts')
-        .select('*')
-        .limit(1);
+      const { data, error } = await supabaseAdmin.from('data_contracts').select('*').limit(1);
 
       expect(error).toBeNull();
       // Table exists if query succeeds
@@ -25,60 +22,52 @@ describe('Data Contracts & Audit Tables (15.2)', () => {
 
     it('should enforce partner_type enum constraint', async () => {
       // Invalid partner_type should fail
-      const { error } = await supabaseAdmin
-        .from('data_contracts')
-        .insert({
-          org_id: testOrgId,
-          partner_type: 'invalid_type',
-          status: 'pending',
-          contract_start: new Date().toISOString(),
-          contract_end: new Date(Date.now() + 86400000).toISOString(),
-        });
+      const { error } = await supabaseAdmin.from('data_contracts').insert({
+        org_id: testOrgId,
+        partner_type: 'invalid_type',
+        status: 'pending',
+        contract_start: new Date().toISOString(),
+        contract_end: new Date(Date.now() + 86400000).toISOString(),
+      });
 
       expect(error).toBeDefined(); // Should fail constraint
     });
 
     it('should enforce status enum constraint', async () => {
-      const { error } = await supabaseAdmin
-        .from('data_contracts')
-        .insert({
-          org_id: testOrgId,
-          partner_type: 'b2b',
-          status: 'invalid_status',
-          contract_start: new Date().toISOString(),
-          contract_end: new Date(Date.now() + 86400000).toISOString(),
-        });
+      const { error } = await supabaseAdmin.from('data_contracts').insert({
+        org_id: testOrgId,
+        partner_type: 'b2b',
+        status: 'invalid_status',
+        contract_start: new Date().toISOString(),
+        contract_end: new Date(Date.now() + 86400000).toISOString(),
+      });
 
       expect(error).toBeDefined(); // Should fail constraint
     });
 
     it('should enforce contract dates order (contract_end > contract_start)', async () => {
       const now = new Date();
-      const { error } = await supabaseAdmin
-        .from('data_contracts')
-        .insert({
-          org_id: testOrgId,
-          partner_type: 'research',
-          status: 'pending',
-          contract_start: now.toISOString(),
-          contract_end: new Date(now.getTime() - 1000).toISOString(), // End before start
-        });
+      const { error } = await supabaseAdmin.from('data_contracts').insert({
+        org_id: testOrgId,
+        partner_type: 'research',
+        status: 'pending',
+        contract_start: now.toISOString(),
+        contract_end: new Date(now.getTime() - 1000).toISOString(), // End before start
+      });
 
       expect(error).toBeDefined(); // Should fail constraint
     });
 
     it('should enforce DPA completion check (status=active requires dpa_signed_at)', async () => {
       const now = new Date();
-      const { error } = await supabaseAdmin
-        .from('data_contracts')
-        .insert({
-          org_id: testOrgId,
-          partner_type: 'insurance',
-          status: 'active', // Active status
-          dpa_signed_at: null, // But no DPA signature
-          contract_start: now.toISOString(),
-          contract_end: new Date(now.getTime() + 86400000).toISOString(),
-        });
+      const { error } = await supabaseAdmin.from('data_contracts').insert({
+        org_id: testOrgId,
+        partner_type: 'insurance',
+        status: 'active', // Active status
+        dpa_signed_at: null, // But no DPA signature
+        contract_start: now.toISOString(),
+        contract_end: new Date(now.getTime() + 86400000).toISOString(),
+      });
 
       expect(error).toBeDefined(); // Should fail constraint
     });
@@ -86,10 +75,7 @@ describe('Data Contracts & Audit Tables (15.2)', () => {
 
   describe('data_access_audit table structure', () => {
     it('should have all required columns', async () => {
-      const { data, error } = await supabaseAdmin
-        .from('data_access_audit')
-        .select('*')
-        .limit(1);
+      const { data, error } = await supabaseAdmin.from('data_access_audit').select('*').limit(1);
 
       expect(error).toBeNull();
       // Table exists if query succeeds
@@ -99,15 +85,13 @@ describe('Data Contracts & Audit Tables (15.2)', () => {
       // Create a valid contract first
       const contractId = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'; // Mock UUID
 
-      const { error } = await supabaseAdmin
-        .from('data_access_audit')
-        .insert({
-          contract_id: contractId,
-          requester_org_id: testOrgId,
-          data_package_id: 'test-package',
-          accessed_at: new Date().toISOString(),
-          rows_returned: -1, // Invalid: negative
-        });
+      const { error } = await supabaseAdmin.from('data_access_audit').insert({
+        contract_id: contractId,
+        requester_org_id: testOrgId,
+        data_package_id: 'test-package',
+        accessed_at: new Date().toISOString(),
+        rows_returned: -1, // Invalid: negative
+      });
 
       expect(error).toBeDefined(); // Should fail constraint
     });
@@ -138,10 +122,7 @@ describe('Data Contracts & Audit Tables (15.2)', () => {
     it('should enforce org isolation on data_access_audit', async () => {
       // RLS policy: requester_org_id IN (SELECT org_id FROM organization_members ...)
       // Service role can query, but end-user queries should be isolated
-      const { error } = await supabaseAdmin
-        .from('data_access_audit')
-        .select('id')
-        .limit(1);
+      const { error } = await supabaseAdmin.from('data_access_audit').select('id').limit(1);
 
       // Service role should succeed
       expect(error).toBeNull();

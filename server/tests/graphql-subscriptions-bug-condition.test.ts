@@ -231,7 +231,8 @@ describe('GraphQL Subscriptions - Bug Condition Exploration (Phase 1)', () => {
 
     subscriptionTypes.forEach((subscriptionType) => {
       it(`Should test ${subscriptionType} subscription bug condition`, async () => {
-        const resolver = resolvers.Subscription[subscriptionType as keyof typeof resolvers.Subscription];
+        const resolver =
+          resolvers.Subscription[subscriptionType as keyof typeof resolvers.Subscription];
 
         // Handle both { subscribe: fn } and direct fn formats
         const subscribeFn = typeof resolver === 'function' ? resolver : resolver?.subscribe;
@@ -245,9 +246,7 @@ describe('GraphQL Subscriptions - Bug Condition Exploration (Phase 1)', () => {
 
         try {
           const args =
-            subscriptionType === 'realTimeMetricsUpdated'
-              ? { organizationId: 'test-org' }
-              : {};
+            subscriptionType === 'realTimeMetricsUpdated' ? { organizationId: 'test-org' } : {};
 
           const result = await subscribeFn(null, args, context);
 

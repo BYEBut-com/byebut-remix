@@ -1,6 +1,6 @@
 /**
  * Mercado Pago OAuth / Authentication Module
- * 
+ *
  * Handles:
  * - Client credentials token management
  * - Token refresh and validation
@@ -41,14 +41,16 @@ export async function getClientCredentialsToken(): Promise<{
   const appSecret = process.env.MERCADOPAGO_APP_SECRET;
 
   if (!appId || !appSecret) {
-    throw new Error('MERCADOPAGO_APP_ID and MERCADOPAGO_APP_SECRET are required for client credentials flow');
+    throw new Error(
+      'MERCADOPAGO_APP_ID and MERCADOPAGO_APP_SECRET are required for client credentials flow'
+    );
   }
 
   try {
     const response = await fetch('https://api.mercadopago.com/oauth/token', {
       method: 'POST',
       headers: {
-        'accept': 'application/json',
+        accept: 'application/json',
         'content-type': 'application/json',
       },
       body: JSON.stringify({
@@ -64,9 +66,9 @@ export async function getClientCredentialsToken(): Promise<{
     }
 
     const data: any = await response.json();
-    
+
     console.log('[OAuth] Client credentials token obtained successfully');
-    
+
     return {
       accessToken: data.access_token,
       expiresIn: data.expires_in, // Typically 6 hours (21600 seconds)
@@ -112,16 +114,16 @@ export async function ensureValidAccessToken(): Promise<string> {
 export async function refreshAccessToken(): Promise<void> {
   try {
     const tokenData = await getClientCredentialsToken();
-    
+
     // Update the in-memory token
     mpAccessToken = tokenData.accessToken;
-    
+
     // Set expiration time (5 hours from now to be safe)
     tokenExpirationTime = new Date(Date.now() + TOKEN_REFRESH_THRESHOLD_HOURS * 60 * 60 * 1000);
-    
+
     // Store in database for persistence across restarts
     await storeAccessTokenInDatabase(tokenData);
-    
+
     console.log('[OAuth] Access token refreshed successfully, expires at:', tokenExpirationTime);
   } catch (error) {
     console.error('[OAuth] Error refreshing access token:', error);
@@ -141,20 +143,21 @@ async function storeAccessTokenInDatabase(tokenData: {
 
   try {
     const { supabaseAdmin } = await import('../supabaseClient.js');
-    
+
     const expiresAt = new Date(Date.now() + tokenData.expiresIn * 1000);
-    
-    const { error } = await supabaseAdmin
-      .from('oauth_tokens')
-      .upsert({
+
+    const { error } = await supabaseAdmin.from('oauth_tokens').upsert(
+      {
         provider: 'mercadopago',
         access_token: tokenData.accessToken,
         expires_at: expiresAt.toISOString(),
         scope: tokenData.scope,
         updated_at: new Date().toISOString(),
-      }, {
-        onConflict: 'provider'
-      });
+      },
+      {
+        onConflict: 'provider',
+      }
+    );
 
     if (error) {
       console.error('[OAuth] Error storing token in database:', error);
@@ -172,7 +175,7 @@ export async function loadAccessTokenFromDatabase(): Promise<void> {
 
   try {
     const { supabaseAdmin } = await import('../supabaseClient.js');
-    
+
     const { data, error } = await supabaseAdmin
       .from('oauth_tokens')
       .select('access_token, expires_at')
@@ -187,7 +190,7 @@ export async function loadAccessTokenFromDatabase(): Promise<void> {
     if (data && data.access_token) {
       const expiresAt = new Date(data.expires_at);
       const now = new Date();
-      
+
       if (expiresAt > now) {
         mpAccessToken = data.access_token;
         tokenExpirationTime = expiresAt;
@@ -211,7 +214,7 @@ export async function getAccessTokenStatus(): Promise<{
 }> {
   const now = new Date();
   const valid = tokenExpirationTime ? now < tokenExpirationTime : false;
-  
+
   return {
     valid,
     expiresAt: tokenExpirationTime,

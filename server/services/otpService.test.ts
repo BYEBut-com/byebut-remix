@@ -1,16 +1,12 @@
 /**
  * OTP Service Tests
- * 
+ *
  * CRITICAL: Tests for One-Time Password generation and verification for phone-based authentication.
  * These tests cover authentication flows critical for user onboarding and security.
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import {
-  sendOtp,
-  verifyOtp,
-  resendOtp,
-} from './otpService.js';
+import { sendOtp, verifyOtp, resendOtp } from './otpService.js';
 
 // Mock dependencies
 vi.mock('./supabaseClient.js', () => ({
@@ -19,7 +15,10 @@ vi.mock('./supabaseClient.js', () => ({
       update: vi.fn(() => ({ eq: vi.fn(() => ({ error: null })) })),
       insert: vi.fn(() => ({
         select: vi.fn(() => ({
-          single: vi.fn(() => ({ data: { id: 'vc-123', expires_at: '2024-01-01T00:00:00Z' }, error: null })),
+          single: vi.fn(() => ({
+            data: { id: 'vc-123', expires_at: '2024-01-01T00:00:00Z' },
+            error: null,
+          })),
         })),
       })),
       select: vi.fn(() => ({
@@ -77,7 +76,7 @@ describe('OTP Service - Verify OTP', () => {
 
   it('should verify OTP successfully', async () => {
     const { supabaseAdmin } = await import('./supabaseClient.js');
-    
+
     (supabaseAdmin.from as any).mockReturnValue({
       select: vi.fn(() => ({
         single: vi.fn(() => ({
@@ -102,7 +101,7 @@ describe('OTP Service - Verify OTP', () => {
 
   it('should reject invalid or expired code', async () => {
     const { supabaseAdmin } = await import('./supabaseClient.js');
-    
+
     (supabaseAdmin.from as any).mockReturnValue({
       select: vi.fn(() => ({
         single: vi.fn(() => ({

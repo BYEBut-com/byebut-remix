@@ -1,6 +1,6 @@
 /**
  * Integration Test: LOCK_DEVICE - Unlock Token Flow
- * 
+ *
  * This test verifies that when a LOCK_DEVICE decision is executed/approved,
  * the unlock token is immediately invalidated and the device is locked.
  */
@@ -13,16 +13,16 @@ vi.mock('./supabaseClient.js', () => ({
   supabaseAdmin: createSupabaseMock(),
 }));
 
-import { 
-  appendDecisions, 
-  approveDecision, 
+import {
+  appendDecisions,
+  approveDecision,
   onLockDeviceDecisionExecuted,
   onResumeDeviceDecisionExecuted,
   hasActiveLockDeviceDecision,
 } from './swarmDecisionStore.js';
-import { 
-  issueUnlockToken, 
-  invalidateToken, 
+import {
+  issueUnlockToken,
+  invalidateToken,
   isDeviceAllowed,
   processHeartbeat,
 } from './unlockTokenService.js';
@@ -36,10 +36,7 @@ describe('LOCK_DEVICE - Unlock Token Integration', () => {
 
   beforeEach(async () => {
     // Clean up any existing test data
-    await supabaseAdmin
-      .from('device_unlock_tokens')
-      .delete()
-      .eq('device_id', testDeviceId);
+    await supabaseAdmin.from('device_unlock_tokens').delete().eq('device_id', testDeviceId);
 
     // Create a test device
     try {
@@ -59,10 +56,7 @@ describe('LOCK_DEVICE - Unlock Token Integration', () => {
 
   afterEach(async () => {
     // Clean up test data
-    await supabaseAdmin
-      .from('device_unlock_tokens')
-      .delete()
-      .eq('device_id', testDeviceId);
+    await supabaseAdmin.from('device_unlock_tokens').delete().eq('device_id', testDeviceId);
 
     // Reset enforcement status
     try {
@@ -106,7 +100,7 @@ describe('LOCK_DEVICE - Unlock Token Integration', () => {
       appendDecisions(testTenantId, [lockDecision]);
 
       // Wait a bit for the async token invalidation to complete
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Step 3: Verify token was invalidated
       const allowedAfter = await isDeviceAllowed(testDeviceId);
@@ -143,7 +137,7 @@ describe('LOCK_DEVICE - Unlock Token Integration', () => {
       };
 
       appendDecisions(testTenantId, [lockDecision]);
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Simulate device heartbeat
       const heartbeatResponse = await processHeartbeat(
@@ -193,7 +187,7 @@ describe('LOCK_DEVICE - Unlock Token Integration', () => {
       expect(approved?.approved).toBe(true);
 
       // Wait for async token invalidation
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Token should now be invalidated
       const allowedAfter = await isDeviceAllowed(testDeviceId);
@@ -232,7 +226,7 @@ describe('LOCK_DEVICE - Unlock Token Integration', () => {
       };
 
       appendDecisions(testTenantId, [resumeDecision]);
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Verify new token was issued
       const allowedAfter = await isDeviceAllowed(testDeviceId);
@@ -270,7 +264,7 @@ describe('LOCK_DEVICE - Unlock Token Integration', () => {
       const approved = approveDecision(testTenantId, 'dec-resume-002');
       expect(approved?.was_executed).toBe(true);
 
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Verify new token was issued
       const allowedAfter = await isDeviceAllowed(testDeviceId);
@@ -300,7 +294,7 @@ describe('LOCK_DEVICE - Unlock Token Integration', () => {
       };
 
       appendDecisions(testTenantId, [lock1]);
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Send second LOCK_DEVICE (should not cause error)
       const lock2 = {
@@ -319,7 +313,7 @@ describe('LOCK_DEVICE - Unlock Token Integration', () => {
       };
 
       appendDecisions(testTenantId, [lock2]);
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Device should still be locked (no error)
       const allowed = await isDeviceAllowed(testDeviceId);
@@ -347,7 +341,7 @@ describe('LOCK_DEVICE - Unlock Token Integration', () => {
       };
 
       appendDecisions(testTenantId, [resume]);
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Device should still be unlocked (new token issued)
       const allowed = await isDeviceAllowed(testDeviceId);
@@ -383,7 +377,7 @@ describe('LOCK_DEVICE - Unlock Token Integration', () => {
           appendDecisions(testTenantId, [decision]);
         }).not.toThrow();
 
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await new Promise((resolve) => setTimeout(resolve, 50));
       }
     });
   });

@@ -57,9 +57,9 @@ export class CircuitBreakerOpenError extends Error {
 // ============================================================================
 
 enum CircuitState {
-  CLOSED = 'CLOSED',   // Normal operation
-  OPEN = 'OPEN',       // Blocking calls due to failures
-  HALF_OPEN = 'HALF_OPEN' // Testing if service has recovered
+  CLOSED = 'CLOSED', // Normal operation
+  OPEN = 'OPEN', // Blocking calls due to failures
+  HALF_OPEN = 'HALF_OPEN', // Testing if service has recovered
 }
 
 interface CircuitBreakerConfig {
@@ -75,7 +75,7 @@ class CircuitBreaker {
   private successCount: number = 0;
   private lastFailureTime: number = 0;
   private halfOpenCallCount: number = 0;
-  
+
   constructor(private config: CircuitBreakerConfig) {}
 
   private reset(): void {
@@ -89,7 +89,7 @@ class CircuitBreaker {
   recordFailure(): void {
     this.failureCount++;
     this.lastFailureTime = Date.now();
-    
+
     if (this.failureCount >= this.config.failureThreshold) {
       this.state = CircuitState.OPEN;
       console.warn(`[CircuitBreaker] Circuit OPEN after ${this.failureCount} failures`);
@@ -98,7 +98,7 @@ class CircuitBreaker {
 
   recordSuccess(): void {
     this.successCount++;
-    
+
     if (this.state === CircuitState.HALF_OPEN) {
       if (this.successCount >= this.config.successThreshold) {
         this.reset();
@@ -111,11 +111,11 @@ class CircuitBreaker {
 
   allowRequest(): boolean {
     const now = Date.now();
-    
+
     switch (this.state) {
       case CircuitState.CLOSED:
         return true;
-        
+
       case CircuitState.OPEN:
         // Check if timeout has elapsed
         if (now - this.lastFailureTime > this.config.timeoutMs) {
@@ -125,7 +125,7 @@ class CircuitBreaker {
           return true;
         }
         return false;
-        
+
       case CircuitState.HALF_OPEN:
         if (this.halfOpenCallCount >= this.config.halfOpenMaxCalls) {
           this.state = CircuitState.OPEN;
@@ -135,7 +135,7 @@ class CircuitBreaker {
         }
         this.halfOpenCallCount++;
         return true;
-        
+
       default:
         return true;
     }
@@ -275,7 +275,13 @@ export interface AgentMonetizationLedger {
 // ----------------------------------------------------------------------------
 
 export interface LocalAiRiskIndicator {
-  category: 'BullyingOrHarassment' | 'SelfHarmOrDepression' | 'PredatoryOrGrooming' | 'SevereDistress' | 'InappropriateContent' | 'ExcessiveAddictionPattern';
+  category:
+    | 'BullyingOrHarassment'
+    | 'SelfHarmOrDepression'
+    | 'PredatoryOrGrooming'
+    | 'SevereDistress'
+    | 'InappropriateContent'
+    | 'ExcessiveAddictionPattern';
   severity: 'Safe' | 'Low' | 'Moderate' | 'High' | 'Critical';
   confidence: number;
   trigger_pattern: string;
@@ -289,7 +295,12 @@ export interface LocalAiEvaluation {
   sentiment_polarity: 'Positive' | 'Neutral' | 'Negative';
   highest_severity: 'Safe' | 'Low' | 'Moderate' | 'High' | 'Critical';
   detected_risks: LocalAiRiskIndicator[];
-  recommended_action: 'AllowQuietly' | 'LogInsight' | 'GentleNudgeChild' | 'AlertParentDiscreetly' | 'ImmediateInterventionRequired';
+  recommended_action:
+    | 'AllowQuietly'
+    | 'LogInsight'
+    | 'GentleNudgeChild'
+    | 'AlertParentDiscreetly'
+    | 'ImmediateInterventionRequired';
   processed_at: string;
   latency_micros: number;
 }
@@ -307,7 +318,14 @@ export interface ZeroKnowledgeEnvelope {
 }
 
 export interface EnvelopeValidationResult {
-  status: 'ValidAndVerified' | 'InvalidSignature' | 'PayloadChecksumMismatch' | 'ReplayAttackDetected' | 'ClockDriftExceeded' | 'UnsupportedProtocolVersion' | { MalformedEnvelope: string };
+  status:
+    | 'ValidAndVerified'
+    | 'InvalidSignature'
+    | 'PayloadChecksumMismatch'
+    | 'ReplayAttackDetected'
+    | 'ClockDriftExceeded'
+    | 'UnsupportedProtocolVersion'
+    | { MalformedEnvelope: string };
   envelope_id: string;
   sender_device_id: string;
   recipient_device_id: string;
@@ -463,7 +481,7 @@ export class RustSidecarBridge {
     } = {}
   ) {
     this.metricsEnabled = options.metricsEnabled ?? true;
-    
+
     this.client = axios.create({
       baseURL: rustUrl,
       timeout: options.timeout || 5000,
@@ -482,10 +500,10 @@ export class RustSidecarBridge {
 
     // Initialize Circuit Breaker with conservative defaults
     this.circuitBreaker = new CircuitBreaker({
-      failureThreshold: 5,          // Open after 5 consecutive failures
-      successThreshold: 3,          // Close after 3 consecutive successes
-      timeoutMs: 60000,            // Stay open for 1 minute
-      halfOpenMaxCalls: 3           // Allow 3 test calls in half-open
+      failureThreshold: 5, // Open after 5 consecutive failures
+      successThreshold: 3, // Close after 3 consecutive successes
+      timeoutMs: 60000, // Stay open for 1 minute
+      halfOpenMaxCalls: 3, // Allow 3 test calls in half-open
     });
   }
 
@@ -493,7 +511,11 @@ export class RustSidecarBridge {
     return `corr-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
   }
 
-  private logWithCorrelation(correlationId: string, message: string, data?: Record<string, unknown>) {
+  private logWithCorrelation(
+    correlationId: string,
+    message: string,
+    data?: Record<string, unknown>
+  ) {
     console.log(`[RustBridge:${correlationId}] ${message}`, data || '');
   }
 
@@ -503,24 +525,24 @@ export class RustSidecarBridge {
 
   async createRelaySession(deviceIds: string[]): Promise<RelaySessionResponse> {
     const startTime = Date.now();
-    
+
     // Check circuit breaker before making request
     if (!this.circuitBreaker.allowRequest()) {
-      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking relay session creation');
+      throw new CircuitBreakerOpenError(
+        'Circuit breaker is OPEN - blocking relay session creation'
+      );
     }
-    
+
     try {
       this.trackRequest();
-      
-      const response = await this.client.post<RelaySessionResponse>(
-        '/api/relay/create-session',
-        { device_ids: deviceIds }
-      );
-      
+
+      const response = await this.client.post<RelaySessionResponse>('/api/relay/create-session', {
+        device_ids: deviceIds,
+      });
+
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();
       return response.data;
-      
     } catch (error) {
       this.trackFailure();
       this.circuitBreaker.recordFailure();
@@ -545,35 +567,31 @@ export class RustSidecarBridge {
 
   async calculateCO2(params: Co2CalculationParams): Promise<Co2Savings> {
     const startTime = Date.now();
-    
+
     // Check circuit breaker before making request
     if (!this.circuitBreaker.allowRequest()) {
       throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking CO2 calculation');
     }
-    
+
     try {
       this.trackRequest();
-      
-      const response = await this.client.post<Co2Savings>(
-        '/api/co2/calculate-savings',
-        params
-      );
-      
+
+      const response = await this.client.post<Co2Savings>('/api/co2/calculate-savings', params);
+
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();
       return response.data;
-      
     } catch (error) {
       this.trackFailure();
       this.circuitBreaker.recordFailure();
       console.warn('[RustBridge] Sidecar no disponible — calculateCO2');
       const handledError = this.handleError(error, 'CO2 calculation failed');
-      
+
       // Explicitly log when sidecar is unavailable
       if (handledError instanceof SidecarUnavailableError) {
         console.error('[RustBridge] SIDECAR UNAVAILABLE: CO2 calculation service is down');
       }
-      
+
       throw handledError;
     }
   }
@@ -601,7 +619,7 @@ export class RustSidecarBridge {
     method: 'GET' | 'POST',
     endpoint: string,
     jwt: string,
-    payload?: unknown,
+    payload?: unknown
   ): Promise<T> {
     if (!jwt) {
       throw new Error('Agent proxy request requires an authenticated JWT');
@@ -646,7 +664,7 @@ export class RustSidecarBridge {
       await this.healthCheck();
       const metrics = this.getMetrics();
       const circuitBreakerMetrics = this.circuitBreaker.getMetrics();
-      
+
       return {
         status: metrics.successRate < 50 ? 'degraded' : 'up',
         lastCheck: new Date().toISOString(),
@@ -658,7 +676,7 @@ export class RustSidecarBridge {
     } catch (error) {
       const metrics = this.getMetrics();
       const circuitBreakerMetrics = this.circuitBreaker.getMetrics();
-      
+
       if (error instanceof SidecarUnavailableError) {
         return {
           status: 'down',
@@ -669,7 +687,7 @@ export class RustSidecarBridge {
           circuitBreakerState: circuitBreakerMetrics.state,
         };
       }
-      
+
       return {
         status: 'degraded',
         lastCheck: new Date().toISOString(),
@@ -710,16 +728,21 @@ export class RustSidecarBridge {
   // AGENT INTERACTION
   // ==========================================================================
 
-  async runAgentCommand(commandType: string, parameters: Record<string, unknown> = {}, context: Record<string, unknown> = {}): Promise<AgentCommandResponse> {
+  async runAgentCommand(
+    commandType: string,
+    parameters: Record<string, unknown> = {},
+    context: Record<string, unknown> = {}
+  ): Promise<AgentCommandResponse> {
     const startTime = Date.now();
 
     try {
       this.trackRequest();
 
-      const response = await this.client.post<AgentCommandResponse>(
-        '/api/agent/command',
-        { command_type: commandType, parameters, context } satisfies AgentCommandRequest
-      );
+      const response = await this.client.post<AgentCommandResponse>('/api/agent/command', {
+        command_type: commandType,
+        parameters,
+        context,
+      } satisfies AgentCommandRequest);
 
       this.trackSuccess(Date.now() - startTime);
       return response.data;
@@ -755,12 +778,12 @@ export class RustSidecarBridge {
       this.trackFailure();
       console.warn('[RustBridge] Sidecar no disponible — getAgentStatus');
       const handledError = this.handleError(error, 'Agent status failed');
-      
+
       // Explicitly log when sidecar is unavailable
       if (handledError instanceof SidecarUnavailableError) {
         console.error('[RustBridge] SIDECAR UNAVAILABLE: Agent status service is down');
       }
-      
+
       throw handledError;
     }
   }
@@ -772,22 +795,22 @@ export class RustSidecarBridge {
   async getOrgMetrics(orgId: string, range: '7d' | '30d' | '90d' = '30d') {
     const correlationId = this.generateCorrelationId();
     const startTime = Date.now();
-    
+
     this.logWithCorrelation(correlationId, `GET /api/org/${orgId}/metrics for range ${range}`);
-    
+
     try {
       this.trackRequest();
-      
+
       const response = await this.client.get(`/api/org/${orgId}/metrics`, {
         params: { range },
-        headers: { 
+        headers: {
           'X-Correlation-ID': correlationId,
         },
       });
-      
+
       this.trackSuccess(Date.now() - startTime);
       this.logWithCorrelation(correlationId, `Org metrics success (${Date.now() - startTime}ms)`);
-      
+
       return response.data;
     } catch (error) {
       this.trackFailure();
@@ -799,21 +822,27 @@ export class RustSidecarBridge {
   async requestEsgCalculation(orgId: string, period: string) {
     const correlationId = this.generateCorrelationId();
     const startTime = Date.now();
-    
-    this.logWithCorrelation(correlationId, `POST /api/org/${orgId}/esg-calculate for period ${period}`);
-    
+
+    this.logWithCorrelation(
+      correlationId,
+      `POST /api/org/${orgId}/esg-calculate for period ${period}`
+    );
+
     try {
       this.trackRequest();
-      
+
       const response = await this.client.post(
         `/api/org/${orgId}/esg-calculate`,
         { period },
         { headers: { 'X-Correlation-ID': correlationId } }
       );
-      
+
       this.trackSuccess(Date.now() - startTime);
-      this.logWithCorrelation(correlationId, `ESG calculation success (${Date.now() - startTime}ms)`);
-      
+      this.logWithCorrelation(
+        correlationId,
+        `ESG calculation success (${Date.now() - startTime}ms)`
+      );
+
       return response.data;
     } catch (error) {
       this.trackFailure();
@@ -829,22 +858,22 @@ export class RustSidecarBridge {
   async getSwarmStatus(tenantId: string = 'default_family') {
     const correlationId = this.generateCorrelationId();
     const startTime = Date.now();
-    
+
     this.logWithCorrelation(correlationId, `GET /api/swarm/status for tenant ${tenantId}`);
-    
+
     try {
       this.trackRequest();
-      
+
       const response = await this.client.get('/api/swarm/status', {
-        headers: { 
+        headers: {
           'X-Tenant-ID': tenantId,
           'X-Correlation-ID': correlationId,
         },
       });
-      
+
       this.trackSuccess(Date.now() - startTime);
       this.logWithCorrelation(correlationId, `Swarm status success (${Date.now() - startTime}ms)`);
-      
+
       return response.data;
     } catch (error) {
       this.trackFailure();
@@ -867,9 +896,13 @@ export class RustSidecarBridge {
 
   async setSwarmAutonomy(tenantId: string, level: string) {
     try {
-      const response = await this.client.post('/api/swarm/autonomy', { level }, {
-        headers: { 'X-Tenant-ID': tenantId },
-      });
+      const response = await this.client.post(
+        '/api/swarm/autonomy',
+        { level },
+        {
+          headers: { 'X-Tenant-ID': tenantId },
+        }
+      );
       return response.data;
     } catch (error) {
       console.warn('[RustBridge] Sidecar no disponible — setSwarmAutonomy');
@@ -931,31 +964,40 @@ export class RustSidecarBridge {
     } catch (error) {
       console.warn('[RustBridge] Sidecar no disponible — submitSwarmDecisionFeedback');
       const handledError = this.handleError(error, 'Swarm decision feedback submit failed');
-      
+
       // Explicitly log when sidecar is unavailable
       if (handledError instanceof SidecarUnavailableError) {
         console.error('[RustBridge] SIDECAR UNAVAILABLE: Swarm feedback service is down');
       }
-      
+
       throw handledError;
     }
   }
 
-  async submitSwarmFeedback(tenantId: string, decisionId: string, rating: number, feedbackText?: string) {
+  async submitSwarmFeedback(
+    tenantId: string,
+    decisionId: string,
+    rating: number,
+    feedbackText?: string
+  ) {
     try {
-      const response = await this.client.post('/api/swarm/feedback', { decision_id: decisionId, rating, feedback_text: feedbackText }, {
-        headers: { 'X-Tenant-ID': tenantId },
-      });
+      const response = await this.client.post(
+        '/api/swarm/feedback',
+        { decision_id: decisionId, rating, feedback_text: feedbackText },
+        {
+          headers: { 'X-Tenant-ID': tenantId },
+        }
+      );
       return response.data;
     } catch (error) {
       console.warn('[RustBridge] Sidecar no disponible — submitSwarmFeedback');
       const handledError = this.handleError(error, 'Swarm feedback submit failed');
-      
+
       // Explicitly log when sidecar is unavailable
       if (handledError instanceof SidecarUnavailableError) {
         console.error('[RustBridge] SIDECAR UNAVAILABLE: Swarm feedback service is down');
       }
-      
+
       throw handledError;
     }
   }
@@ -973,7 +1015,7 @@ export class RustSidecarBridge {
   private trackSuccess(latencyMs: number) {
     if (this.metricsEnabled) {
       this.metrics.successfulRequests++;
-      
+
       const total = this.metrics.successfulRequests;
       this.metrics.averageLatencyMs =
         (this.metrics.averageLatencyMs * (total - 1) + latencyMs) / total;
@@ -995,9 +1037,10 @@ export class RustSidecarBridge {
   getMetrics() {
     return {
       ...this.metrics,
-      successRate: this.metrics.totalRequests > 0
-        ? (this.metrics.successfulRequests / this.metrics.totalRequests) * 100
-        : 0,
+      successRate:
+        this.metrics.totalRequests > 0
+          ? (this.metrics.successfulRequests / this.metrics.totalRequests) * 100
+          : 0,
     };
   }
 
@@ -1044,14 +1087,19 @@ export class RustSidecarBridge {
   ): Promise<EnvelopeValidationResult> {
     const startTime = Date.now();
     if (!this.circuitBreaker.allowRequest()) {
-      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking crypto envelope request');
+      throw new CircuitBreakerOpenError(
+        'Circuit breaker is OPEN - blocking crypto envelope request'
+      );
     }
     try {
       this.trackRequest();
-      const response = await this.client.post<EnvelopeValidationResult>('/api/crypto/verify-envelope', {
-        envelope,
-        sender_public_key_hex: senderPublicKeyHex,
-      });
+      const response = await this.client.post<EnvelopeValidationResult>(
+        '/api/crypto/verify-envelope',
+        {
+          envelope,
+          sender_public_key_hex: senderPublicKeyHex,
+        }
+      );
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();
       return response.data;
@@ -1097,7 +1145,9 @@ export class RustSidecarBridge {
   async evaluateRuleEngine(context: EvaluationContext): Promise<RuleEvaluationSummary> {
     const startTime = Date.now();
     if (!this.circuitBreaker.allowRequest()) {
-      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking rule evaluation request');
+      throw new CircuitBreakerOpenError(
+        'Circuit breaker is OPEN - blocking rule evaluation request'
+      );
     }
     try {
       this.trackRequest();
@@ -1121,9 +1171,12 @@ export class RustSidecarBridge {
     }
     try {
       this.trackRequest();
-      const response = await this.client.post<{ status: string; rule_id: string }>('/api/rules/register', {
-        rule,
-      });
+      const response = await this.client.post<{ status: string; rule_id: string }>(
+        '/api/rules/register',
+        {
+          rule,
+        }
+      );
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();
       return response.data;
@@ -1172,7 +1225,10 @@ export class RustSidecarBridge {
     }
     try {
       this.trackRequest();
-      const response = await this.client.get<{ total_messages: number; messages: AgentChatMessage[] }>('/api/agent/chat/history');
+      const response = await this.client.get<{
+        total_messages: number;
+        messages: AgentChatMessage[];
+      }>('/api/agent/chat/history');
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();
       return response.data;
@@ -1186,7 +1242,9 @@ export class RustSidecarBridge {
   async getAgentMonetizationLedger(): Promise<AgentMonetizationLedger> {
     const startTime = Date.now();
     if (!this.circuitBreaker.allowRequest()) {
-      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking monetization ledger request');
+      throw new CircuitBreakerOpenError(
+        'Circuit breaker is OPEN - blocking monetization ledger request'
+      );
     }
     try {
       this.trackRequest();
@@ -1241,7 +1299,9 @@ export class RustSidecarBridge {
   }> {
     const startTime = Date.now();
     if (!this.circuitBreaker.allowRequest()) {
-      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking code inspection request');
+      throw new CircuitBreakerOpenError(
+        'Circuit breaker is OPEN - blocking code inspection request'
+      );
     }
     try {
       this.trackRequest();
@@ -1290,7 +1350,10 @@ export class RustSidecarBridge {
    * Toggles the Kill-Switch on the Rust Sidecar engine.
    * arm: true = safe normal mode, false = KILLED / FROZEN (all disk writes blocked)
    */
-  async toggleKillSwitch(arm: boolean, reason?: string): Promise<{
+  async toggleKillSwitch(
+    arm: boolean,
+    reason?: string
+  ): Promise<{
     success: boolean;
     action: string;
     status: any;
@@ -1447,7 +1510,9 @@ export class RustSidecarBridge {
   /**
    * Validates with Rust Security Sentry if a file path is permitted to be modified.
    */
-  async validateWritePath(filePath: string): Promise<{ allowed: boolean; file_path: string; reason?: string }> {
+  async validateWritePath(
+    filePath: string
+  ): Promise<{ allowed: boolean; file_path: string; reason?: string }> {
     try {
       const response = await this.client.post('/api/agent/sentry/validate-write', {
         file_path: filePath,
@@ -1481,7 +1546,7 @@ export class RustSidecarBridge {
    */
   async getSedAnalysisReport(): Promise<SedAnalysisReport> {
     const startTime = Date.now();
-    
+
     // Check circuit breaker before making request
     if (!this.circuitBreaker.allowRequest()) {
       throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking SED analysis request');
@@ -1507,24 +1572,24 @@ export class RustSidecarBridge {
   private handleError(error: any, context: string): Error {
     if (axios.isAxiosError(error)) {
       const axiosError = error as AxiosError;
-      
+
       if (axiosError.code === 'ECONNABORTED') {
         // Timeout should be classified before the generic "request" branch.
         this.trackSidecarUnreachable();
         console.error(`${context}: Rust sidecar timeout`);
         return new SidecarTimeoutError('Rust sidecar timeout');
       }
-      
+
       if (axiosError.response) {
         const status = axiosError.response.status;
         console.error(`${context}: ${status} - ${JSON.stringify(axiosError.response.data)}`);
-        
+
         // HTTP 5xx errors indicate sidecar issues
         if (status >= 500) {
           this.trackSidecarUnreachable();
           return new SidecarDegradedError(`Rust sidecar degraded: ${status}`);
         }
-        
+
         return new Error(`Rust sidecar error: ${status}`);
       } else if (axiosError.request) {
         // No response received → sidecar is unreachable
@@ -1533,7 +1598,7 @@ export class RustSidecarBridge {
         return new SidecarUnavailableError('Rust sidecar unavailable - no response');
       }
     }
-    
+
     console.error(`${context}:`, error);
     return error as Error;
   }

@@ -38,13 +38,16 @@ export class RelayService {
     // Verify all devices belong to the user
     for (const deviceId of input.device_ids) {
       const device = await deviceRepository.findByDeviceId(deviceId);
-      
+
       if (!device) {
         throw new NotFoundError(`Device ${deviceId} not found`, 'DEVICE_NOT_FOUND');
       }
-      
+
       if (device.owner_id !== userId) {
-        throw new ForbiddenError(`Device ${deviceId} does not belong to user`, 'DEVICE_ACCESS_DENIED');
+        throw new ForbiddenError(
+          `Device ${deviceId} does not belong to user`,
+          'DEVICE_ACCESS_DENIED'
+        );
       }
     }
 
@@ -105,7 +108,7 @@ export class RelayService {
     // Get stats from Rust sidecar
     try {
       const rustStats = await rustBridge.getRelaySessionStats(sessionId);
-      
+
       // Update database with latest stats
       await relaySessionRepository.updateStats(
         sessionId,
@@ -168,8 +171,8 @@ export class RelayService {
    */
   async listActiveSessions(userId: string) {
     const sessions = await relaySessionRepository.findActiveByUserId(userId);
-    
-    return sessions.map(session => ({
+
+    return sessions.map((session) => ({
       session_id: session.session_id,
       created_at: session.created_at,
       device_count: session.device_ids.length,

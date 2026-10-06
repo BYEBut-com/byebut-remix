@@ -28,17 +28,18 @@ const PUBLIC_SCHEMA = 'public';
 dotenv.config({ path: ENV_FILE });
 
 const supabaseUrl = process.env[SUPABASE_URL_ENV] || '';
-const serviceRoleKey = process.env[SUPABASE_SERVICE_ROLE_KEY_ENV] || process.env[SUPABASE_SECRET_KEY_ENV] || '';
+const serviceRoleKey =
+  process.env[SUPABASE_SERVICE_ROLE_KEY_ENV] || process.env[SUPABASE_SECRET_KEY_ENV] || '';
 
 if (!supabaseUrl || !serviceRoleKey) {
   console.error(
     '[Supabase Service] Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY/SUPABASE_SECRET_KEY. ' +
-    'Check your environment variables (Railway dashboard or .env file).'
+      'Check your environment variables (Railway dashboard or .env file).'
   );
   console.error('Current env vars:', {
     SUPABASE_URL: supabaseUrl ? '***' : 'MISSING',
     SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey ? '***' : 'MISSING',
-    NODE_ENV: process.env.NODE_ENV
+    NODE_ENV: process.env.NODE_ENV,
   });
 }
 
@@ -66,7 +67,7 @@ console.log('[Supabase Client] Environment variables status:', {
   supabaseUrl: supabaseUrl ? 'LOADED' : 'MISSING',
   serviceRoleKey: serviceRoleKey ? 'LOADED' : 'MISSING',
   anonKey: anonKey ? 'LOADED' : 'MISSING',
-  allEnvVars: Object.keys(process.env).filter(k => k.includes('SUPABASE'))
+  allEnvVars: Object.keys(process.env).filter((k) => k.includes('SUPABASE')),
 });
 
 export const supabaseAnon = createClient(supabaseUrl, anonKey);

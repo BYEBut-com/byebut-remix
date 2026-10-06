@@ -1,10 +1,10 @@
 /**
  * WebAuthn Bridge - TypeScript/Node.js integration with Rust Sidecar
- * 
+ *
  * Provides a clean interface to interact with the Rust WebAuthn engine.
  * All methods throw on failure — no fabricated fallback data.
  * Callers must handle errors and show appropriate UI states.
- * 
+ *
  * Enhanced with Circuit Breaker Pattern for resilience
  */
 
@@ -42,7 +42,7 @@ export class CircuitBreakerOpenError extends Error {
 enum CircuitState {
   CLOSED = 'CLOSED',
   OPEN = 'OPEN',
-  HALF_OPEN = 'HALF_OPEN'
+  HALF_OPEN = 'HALF_OPEN',
 }
 
 interface CircuitBreakerConfig {
@@ -58,7 +58,7 @@ class CircuitBreaker {
   private successCount: number = 0;
   private lastFailureTime: number = 0;
   private halfOpenCallCount: number = 0;
-  
+
   constructor(private config: CircuitBreakerConfig) {}
 
   private reset(): void {
@@ -72,7 +72,7 @@ class CircuitBreaker {
   recordFailure(): void {
     this.failureCount++;
     this.lastFailureTime = Date.now();
-    
+
     if (this.failureCount >= this.config.failureThreshold) {
       this.state = CircuitState.OPEN;
       console.warn(`[WebAuthnCircuitBreaker] Circuit OPEN after ${this.failureCount} failures`);
@@ -81,11 +81,13 @@ class CircuitBreaker {
 
   recordSuccess(): void {
     this.successCount++;
-    
+
     if (this.state === CircuitState.HALF_OPEN) {
       if (this.successCount >= this.config.successThreshold) {
         this.reset();
-        console.info(`[WebAuthnCircuitBreaker] Circuit CLOSED after ${this.successCount} successes`);
+        console.info(
+          `[WebAuthnCircuitBreaker] Circuit CLOSED after ${this.successCount} successes`
+        );
       }
     } else if (this.state === CircuitState.CLOSED) {
       this.failureCount = Math.max(0, this.failureCount - 1);
@@ -96,7 +98,7 @@ class CircuitBreaker {
     if (this.state === CircuitState.CLOSED) {
       return true;
     }
-    
+
     if (this.state === CircuitState.OPEN) {
       const now = Date.now();
       if (now - this.lastFailureTime > this.config.timeoutMs) {
@@ -107,7 +109,7 @@ class CircuitBreaker {
       }
       return false;
     }
-    
+
     if (this.state === CircuitState.HALF_OPEN) {
       if (this.halfOpenCallCount < this.config.halfOpenMaxCalls) {
         this.halfOpenCallCount++;
@@ -115,7 +117,7 @@ class CircuitBreaker {
       }
       return false;
     }
-    
+
     return false;
   }
 }
@@ -137,8 +139,8 @@ const DEFAULT_CONFIG: WebAuthnConfig = {
     failureThreshold: 5,
     successThreshold: 3,
     timeoutMs: 60000,
-    halfOpenMaxCalls: 3
-  }
+    halfOpenMaxCalls: 3,
+  },
 };
 
 export class WebAuthnBridge {
@@ -147,13 +149,13 @@ export class WebAuthnBridge {
 
   constructor(config: Partial<WebAuthnConfig> = {}) {
     const finalConfig = { ...DEFAULT_CONFIG, ...config };
-    
+
     this.axiosInstance = axios.create({
       baseURL: finalConfig.baseURL,
       timeout: finalConfig.timeout,
       headers: {
-        'Content-Type': 'application/json'
-      }
+        'Content-Type': 'application/json',
+      },
     });
 
     this.circuitBreaker = new CircuitBreaker(
@@ -161,9 +163,7 @@ export class WebAuthnBridge {
     );
   }
 
-  private async executeWithCircuitBreaker<T>(
-    operation: () => Promise<T>
-  ): Promise<T> {
+  private async executeWithCircuitBreaker<T>(operation: () => Promise<T>): Promise<T> {
     if (!this.circuitBreaker.canExecute()) {
       throw new CircuitBreakerOpenError();
     }
@@ -174,7 +174,7 @@ export class WebAuthnBridge {
       return result;
     } catch (error) {
       this.circuitBreaker.recordFailure();
-      
+
       if (axios.isAxiosError(error)) {
         const axiosError = error as AxiosError;
         if (axiosError.code === 'ECONNABORTED') {
@@ -184,7 +184,7 @@ export class WebAuthnBridge {
           throw new WebAuthnUnavailableError();
         }
       }
-      
+
       throw error;
     }
   }
@@ -196,12 +196,16 @@ export class WebAuthnBridge {
   /**
    * Start WebAuthn registration process
    */
-  async startRegistration(userId: string, userDisplayName: string, deviceName?: string): Promise<any> {
+  async startRegistration(
+    userId: string,
+    userDisplayName: string,
+    deviceName?: string
+  ): Promise<any> {
     return this.executeWithCircuitBreaker(async () => {
       const response = await this.axiosInstance.post('/webauthn/register/start', {
         user_id: userId,
         user_display_name: userDisplayName,
-        device_name: deviceName
+        device_name: deviceName,
       });
       return response.data;
     });
@@ -223,7 +227,7 @@ export class WebAuthnBridge {
         credential_id: credentialId,
         attestation_object: attestationObject,
         client_data_json: clientDataJson,
-        device_name: deviceName
+        device_name: deviceName,
       });
       return response.data;
     });
@@ -235,7 +239,7 @@ export class WebAuthnBridge {
   async startAuthentication(userId: string): Promise<any> {
     return this.executeWithCircuitBreaker(async () => {
       const response = await this.axiosInstance.post('/webauthn/authenticate/start', {
-        user_id: userId
+        user_id: userId,
       });
       return response.data;
     });
@@ -259,7 +263,7 @@ export class WebAuthnBridge {
         authenticator_data: authenticatorData,
         client_data_json: clientDataJson,
         signature: signature,
-        user_handle: userHandle
+        user_handle: userHandle,
       });
       return response.data;
     });
@@ -280,7 +284,9 @@ export class WebAuthnBridge {
    */
   async deleteCredential(userId: string, credentialId: string): Promise<any> {
     return this.executeWithCircuitBreaker(async () => {
-      const response = await this.axiosInstance.delete(`/webauthn/credentials/${userId}/${credentialId}`);
+      const response = await this.axiosInstance.delete(
+        `/webauthn/credentials/${userId}/${credentialId}`
+      );
       return response.data;
     });
   }

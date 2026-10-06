@@ -1,9 +1,9 @@
 /**
  * Revenue Service Tests
  * Property-based tests for MRR calculation and decline detection
- * 
+ *
  * Framework: vitest + fast-check (property-based testing)
- * 
+ *
  * Properties Tested:
  * - P25: MRR is exact sum of subscriptions, non-negative, and ARR = MRR * 12
  * - P26: MRR decline alert triggers only when current < previous * 0.9, false when prev <= 0
@@ -24,7 +24,7 @@ describe('RevenueService - Pure Functions', () => {
      * Property 25 (Requirements 11.2):
      * `calculateMRR([...subs])` == suma aritmética exacta de todos los `monthly_amount_usd`
      * ARR = MRR * 12
-     * 
+     *
      * Validates: Requirements 11.2
      */
     it('**Validates: Requirements 11.2** - MRR equals exact sum of all subscription amounts', () => {
@@ -32,10 +32,10 @@ describe('RevenueService - Pure Functions', () => {
         fc.property(
           fc.array(
             fc.record({
-              monthly_amount_usd: fc.float({ 
-                min: 0, 
-                max: 10000, 
-                noNaN: true
+              monthly_amount_usd: fc.float({
+                min: 0,
+                max: 10000,
+                noNaN: true,
               }),
             }),
             { minLength: 0, maxLength: 100 }
@@ -45,10 +45,7 @@ describe('RevenueService - Pure Functions', () => {
             const mrr = calculateMRR(subscriptions);
 
             // Calculate expected sum manually
-            const expectedSum = subscriptions.reduce(
-              (sum, sub) => sum + sub.monthly_amount_usd,
-              0
-            );
+            const expectedSum = subscriptions.reduce((sum, sub) => sum + sub.monthly_amount_usd, 0);
 
             // MRR should equal the exact sum (within floating point tolerance)
             // We allow for rounding to 2 decimal places
@@ -76,15 +73,12 @@ describe('RevenueService - Pure Functions', () => {
 
     it('MRR with single subscription returns that subscription amount', () => {
       fc.assert(
-        fc.property(
-          fc.float({ min: 0, max: 10000, noNaN: true }),
-          (amount: number) => {
-            const subscriptions = [{ monthly_amount_usd: amount }];
-            const mrr = calculateMRR(subscriptions);
-            const expectedMRR = Math.round(amount * 100) / 100;
-            expect(mrr).toBe(expectedMRR);
-          }
-        ),
+        fc.property(fc.float({ min: 0, max: 10000, noNaN: true }), (amount: number) => {
+          const subscriptions = [{ monthly_amount_usd: amount }];
+          const mrr = calculateMRR(subscriptions);
+          const expectedMRR = Math.round(amount * 100) / 100;
+          expect(mrr).toBe(expectedMRR);
+        }),
         { numRuns: 50 }
       );
     });
@@ -94,17 +88,17 @@ describe('RevenueService - Pure Functions', () => {
         fc.property(
           fc.array(
             fc.record({
-              monthly_amount_usd: fc.float({ 
-                min: 0, 
-                max: 10000, 
-                noNaN: true
+              monthly_amount_usd: fc.float({
+                min: 0,
+                max: 10000,
+                noNaN: true,
               }),
             }),
             { minLength: 2, maxLength: 10 }
           ),
           (subscriptions: ActiveSubscription[]) => {
             const mrrOriginal = calculateMRR(subscriptions);
-            
+
             // Reverse order
             const reversed = [...subscriptions].reverse();
             const mrrReversed = calculateMRR(reversed);
@@ -135,7 +129,7 @@ describe('RevenueService - Pure Functions', () => {
      * Property 26 (Requirements 11.3):
      * `checkMRRDeclineAlert(prev, curr)` retorna `true` si y solo si `curr < prev * 0.9`
      * `false` cuando `prev <= 0`
-     * 
+     *
      * Validates: Requirements 11.3
      */
     it('**Validates: Requirements 11.3** - Alert triggers only when current < previous * 0.9', () => {
@@ -147,7 +141,7 @@ describe('RevenueService - Pure Functions', () => {
           ),
           ([mrrPrev, mrrCurr]: [number, number]) => {
             const shouldAlert = checkMRRDeclineAlert(mrrPrev, mrrCurr);
-            
+
             // Calculate threshold
             const threshold = mrrPrev * 0.9;
 
@@ -165,13 +159,10 @@ describe('RevenueService - Pure Functions', () => {
 
     it('No alert when previous MRR is zero', () => {
       fc.assert(
-        fc.property(
-          fc.float({ min: 0, max: 100000, noNaN: true }),
-          (mrrCurr: number) => {
-            const shouldAlert = checkMRRDeclineAlert(0, mrrCurr);
-            expect(shouldAlert).toBe(false);
-          }
-        ),
+        fc.property(fc.float({ min: 0, max: 100000, noNaN: true }), (mrrCurr: number) => {
+          const shouldAlert = checkMRRDeclineAlert(0, mrrCurr);
+          expect(shouldAlert).toBe(false);
+        }),
         { numRuns: 50 }
       );
     });
@@ -198,7 +189,7 @@ describe('RevenueService - Pure Functions', () => {
       const prev = 1000;
       const curr = 899.99; // Just under 90% of previous (threshold is 900)
       expect(checkMRRDeclineAlert(prev, curr)).toBe(true);
-      
+
       const currExact = 900; // Exactly at threshold
       expect(checkMRRDeclineAlert(prev, currExact)).toBe(false);
 
@@ -216,7 +207,7 @@ describe('RevenueService - Pure Functions', () => {
           ),
           ([mrrPrev, mrrCurr, threshold]: [number, number, number]) => {
             const shouldAlert = checkMRRDeclineAlert(mrrPrev, mrrCurr, threshold);
-            
+
             // Calculate threshold
             const expectedThreshold = mrrPrev * (1 - threshold / 100);
 
@@ -244,13 +235,10 @@ describe('RevenueService - Pure Functions', () => {
 
     it('No alert for identical MRR (0% decline)', () => {
       fc.assert(
-        fc.property(
-          fc.float({ min: 1, max: 100000, noNaN: true }),
-          (mrr: number) => {
-            const shouldAlert = checkMRRDeclineAlert(mrr, mrr);
-            expect(shouldAlert).toBe(false);
-          }
-        ),
+        fc.property(fc.float({ min: 1, max: 100000, noNaN: true }), (mrr: number) => {
+          const shouldAlert = checkMRRDeclineAlert(mrr, mrr);
+          expect(shouldAlert).toBe(false);
+        }),
         { numRuns: 50 }
       );
     });

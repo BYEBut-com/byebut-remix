@@ -51,12 +51,7 @@ describe('CarbonService', () => {
     });
 
     it('should be deterministic: identical inputs produce identical output', () => {
-      const inputs = [
-        'device-abc',
-        150,
-        '2026-09-01T00:00:00Z',
-        '2026-09-02T00:00:00Z',
-      ] as const;
+      const inputs = ['device-abc', 150, '2026-09-01T00:00:00Z', '2026-09-02T00:00:00Z'] as const;
 
       const hash1 = generateVerificationHash(...inputs);
       const hash2 = generateVerificationHash(...inputs);
@@ -215,13 +210,7 @@ describe('CarbonService', () => {
       const periodStart = new Date('2026-09-01T00:00:00Z');
       const periodEnd = new Date('2026-09-02T00:00:00Z');
 
-      await recordVerifiedCarbonSavings(
-        'device-123',
-        150,
-        0.045,
-        periodStart,
-        periodEnd
-      );
+      await recordVerifiedCarbonSavings('device-123', 150, 0.045, periodStart, periodEnd);
 
       const insertedRecord = mockInsert.mock.calls[0][0];
 
@@ -291,10 +280,7 @@ describe('CarbonService', () => {
     it('Property 9: should return eligible=false when totalGrams < 1000g (threshold)', async () => {
       const mockSelect = vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({
-          data: [
-            { co2_grams_saved: 500 },
-            { co2_grams_saved: 400 },
-          ],
+          data: [{ co2_grams_saved: 500 }, { co2_grams_saved: 400 }],
           error: null,
         }),
       });
@@ -329,9 +315,7 @@ describe('CarbonService', () => {
     it('Property 9: should return eligible=true when totalGrams >= 1000g and device not retired', async () => {
       const mockSelect = vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({
-          data: [
-            { co2_grams_saved: 1000 },
-          ],
+          data: [{ co2_grams_saved: 1000 }],
           error: null,
         }),
       });
@@ -366,9 +350,7 @@ describe('CarbonService', () => {
     it('should return eligible=false if device is retired even with sufficient CO2', async () => {
       const mockSelect = vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({
-          data: [
-            { co2_grams_saved: 1500 },
-          ],
+          data: [{ co2_grams_saved: 1500 }],
           error: null,
         }),
       });
@@ -459,9 +441,7 @@ describe('CarbonService', () => {
     it('should handle edge case: exactly at threshold (1000g)', async () => {
       const mockSelect = vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({
-          data: [
-            { co2_grams_saved: 1000 },
-          ],
+          data: [{ co2_grams_saved: 1000 }],
           error: null,
         }),
       });
@@ -496,9 +476,7 @@ describe('CarbonService', () => {
     it('should handle edge case: just below threshold (999g)', async () => {
       const mockSelect = vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({
-          data: [
-            { co2_grams_saved: 999 },
-          ],
+          data: [{ co2_grams_saved: 999 }],
           error: null,
         }),
       });
@@ -533,11 +511,7 @@ describe('CarbonService', () => {
     it('should accumulate CO2 from multiple records', async () => {
       const mockSelect = vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({
-          data: [
-            { co2_grams_saved: 300 },
-            { co2_grams_saved: 400 },
-            { co2_grams_saved: 350 },
-          ],
+          data: [{ co2_grams_saved: 300 }, { co2_grams_saved: 400 }, { co2_grams_saved: 350 }],
           error: null,
         }),
       });

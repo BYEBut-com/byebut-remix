@@ -40,7 +40,7 @@ export function initializeDatadog() {
     // Dynamic import of datadog-js (not a core dependency)
     // This allows the app to run without datadog installed
     console.log('[Datadog] Initializing monitoring...');
-    
+
     // Configuration for Datadog Node.js tracing
     const tracerConfig = {
       service: DD_SERVICE,
@@ -73,11 +73,7 @@ export function initializeDatadog() {
 /**
  * Send custom metric to Datadog
  */
-export function sendMetric(
-  metricName: string,
-  value: number,
-  tags: Record<string, string> = {}
-) {
+export function sendMetric(metricName: string, value: number, tags: Record<string, string> = {}) {
   if (!isDatadogConfigured) return;
 
   try {
@@ -95,10 +91,7 @@ export function sendMetric(
 /**
  * Track custom event
  */
-export function trackEvent(
-  eventName: string,
-  properties: Record<string, any> = {}
-) {
+export function trackEvent(eventName: string, properties: Record<string, any> = {}) {
   if (!isDatadogConfigured) return;
 
   try {
@@ -114,10 +107,7 @@ export function trackEvent(
 /**
  * Track error
  */
-export function trackError(
-  error: Error,
-  context: Record<string, any> = {}
-) {
+export function trackError(error: Error, context: Record<string, any> = {}) {
   if (!isDatadogConfigured) return;
 
   try {
@@ -143,11 +133,11 @@ export function createSpan(operationName: string, callback: () => any) {
   try {
     const result = callback();
     const duration = Date.now() - startTime;
-    
+
     sendMetric(`span.${operationName}.duration`, duration, {
       operation: operationName,
     });
-    
+
     return result;
   } catch (error) {
     const duration = Date.now() - startTime;

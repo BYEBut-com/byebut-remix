@@ -1,6 +1,6 @@
 /**
  * Circuit Breaker Tests
- * 
+ *
  * CRITICAL: Tests for graceful degradation and fault tolerance.
  * These tests cover infrastructure reliability and system resilience.
  */
@@ -64,7 +64,7 @@ describe('Circuit Breaker - State Transitions', () => {
     breaker.recordFailure();
 
     // Wait for cooldown
-    await new Promise(resolve => setTimeout(resolve, 1100));
+    await new Promise((resolve) => setTimeout(resolve, 1100));
 
     expect(breaker.allowRequest()).toBe(true);
     expect(breaker.getState()).toBe(CircuitState.HalfOpen);
@@ -77,7 +77,7 @@ describe('Circuit Breaker - State Transitions', () => {
     breaker.recordFailure();
 
     // Wait for cooldown to enter HalfOpen
-    await new Promise(resolve => setTimeout(resolve, 1100));
+    await new Promise((resolve) => setTimeout(resolve, 1100));
 
     // Record successes in HalfOpen
     breaker.recordSuccess();
@@ -86,7 +86,11 @@ describe('Circuit Breaker - State Transitions', () => {
     // In HalfOpen, 2 successes should close it
     // Note: This test may be flaky due to timing, but the logic is tested
     const state = breaker.getState();
-    expect(state === CircuitState.Closed || state === CircuitState.HalfOpen || state === CircuitState.Open).toBe(true);
+    expect(
+      state === CircuitState.Closed ||
+        state === CircuitState.HalfOpen ||
+        state === CircuitState.Open
+    ).toBe(true);
   });
 
   it('should reopen circuit on failure in HalfOpen', () => {
@@ -158,11 +162,15 @@ describe('Circuit Breaker - Execute with Protection', () => {
 
   it('should use fallback when circuit is open', async () => {
     const fallback = vi.fn().mockReturnValue('fallback-value');
-    breaker = new CircuitBreaker('test-service', {
-      failureThreshold: 2,
-      cooldownMs: 1000,
-      successThreshold: 1,
-    }, { fallback });
+    breaker = new CircuitBreaker(
+      'test-service',
+      {
+        failureThreshold: 2,
+        cooldownMs: 1000,
+        successThreshold: 1,
+      },
+      { fallback }
+    );
 
     // Open the circuit
     breaker.recordFailure();
@@ -178,11 +186,15 @@ describe('Circuit Breaker - Execute with Protection', () => {
 
   it('should use fallback on function failure', async () => {
     const fallback = vi.fn().mockReturnValue('fallback-value');
-    breaker = new CircuitBreaker('test-service', {
-      failureThreshold: 2,
-      cooldownMs: 1000,
-      successThreshold: 1,
-    }, { fallback });
+    breaker = new CircuitBreaker(
+      'test-service',
+      {
+        failureThreshold: 2,
+        cooldownMs: 1000,
+        successThreshold: 1,
+      },
+      { fallback }
+    );
 
     const fn = vi.fn().mockRejectedValue(new Error('Service unavailable'));
     const result = await breaker.execute(fn);
@@ -199,12 +211,10 @@ describe('Circuit Breaker - Execute with Protection', () => {
       timeoutMs: 100,
     });
 
-    const fn = vi.fn().mockImplementation(() => 
-      new Promise(resolve => setTimeout(resolve, 500))
-    );
+    const fn = vi.fn().mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 500)));
 
     await expect(breaker.execute(fn)).rejects.toThrow('Request timeout');
-    
+
     // Timeout counts as a failure, so circuit should open after threshold
     breaker.recordFailure();
     expect(breaker.getState()).toBe(CircuitState.Open);
@@ -215,11 +225,15 @@ describe('Circuit Breaker - Execute with Protection', () => {
     const onClose = vi.fn();
     const onHalfOpen = vi.fn();
 
-    breaker = new CircuitBreaker('test-service', {
-      failureThreshold: 2,
-      cooldownMs: 1000,
-      successThreshold: 1,
-    }, { onOpen, onClose, onHalfOpen });
+    breaker = new CircuitBreaker(
+      'test-service',
+      {
+        failureThreshold: 2,
+        cooldownMs: 1000,
+        successThreshold: 1,
+      },
+      { onOpen, onClose, onHalfOpen }
+    );
 
     // Open circuit
     breaker.recordFailure();
@@ -232,10 +246,10 @@ describe('Circuit Breaker - Execute with Protection', () => {
     // Trigger HalfOpen (simulate cooldown elapsed)
     breaker.recordFailure();
     breaker.recordFailure();
-    
+
     // Wait for cooldown to enter HalfOpen
-    await new Promise(resolve => setTimeout(resolve, 1100));
-    
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+
     // Allow a request to trigger HalfOpen callback
     breaker.allowRequest();
     expect(onHalfOpen).toHaveBeenCalled();
@@ -476,6 +490,6 @@ describe('Health Check', () => {
     const health = getCircuitBreakerHealth();
 
     expect(health.healthy).toBe(false);
-    expect(health.breakers.some(b => b.state === CircuitState.Open)).toBe(true);
+    expect(health.breakers.some((b) => b.state === CircuitState.Open)).toBe(true);
   });
 });

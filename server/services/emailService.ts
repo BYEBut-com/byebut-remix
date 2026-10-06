@@ -1,6 +1,6 @@
 /**
  * Email Service - Supabase Auth Email + Custom Templates
- * 
+ *
  * Maneja:
  * - Welcome email (after signup)
  * - Trial expiring soon (día 25)
@@ -31,7 +31,7 @@ export async function sendEmail(data: EmailData): Promise<boolean> {
   try {
     // Supabase Auth maneja SMTP automáticamente si está configurado
     // Usamos edge function para custom emails o integramos directamente con provider
-    
+
     logger.info('[EmailService] Sending email', {
       to: data.to,
       subject: data.subject,
@@ -39,7 +39,7 @@ export async function sendEmail(data: EmailData): Promise<boolean> {
 
     // TODO: Integrar con Supabase Auth email o provider externo (SendGrid, etc)
     // Por ahora, log solamente
-    
+
     return true;
   } catch (error) {
     logger.error('[EmailService] Error sending email', {
@@ -186,7 +186,7 @@ Si no haces nada, tu cuenta pasará a Plan Gratis (1 dispositivo).
  */
 export function getTrialExpiredEmailTemplate(userName: string, checkoutLink?: string): EmailData {
   const ctaLink = checkoutLink || 'https://www.byebut.com/dashboard';
-  
+
   return {
     to: '', // Set by caller
     subject: 'Tu trial ByeBut ha expirado - Cambia a Premium ahora',
@@ -401,10 +401,7 @@ Solicitado por: ${requestedBy}
 /**
  * Template: Deletion cancellation
  */
-export function getDeletionCancellationEmailTemplate(
-  userName: string,
-  reason?: string
-): EmailData {
+export function getDeletionCancellationEmailTemplate(userName: string, reason?: string): EmailData {
   return {
     to: '', // Set by caller
     subject: '✅ Tu solicitud de eliminación ha sido cancelada',
@@ -428,11 +425,15 @@ export function getDeletionCancellationEmailTemplate(
           </p>
         </div>
 
-        ${reason ? `
+        ${
+          reason
+            ? `
         <p style="color: #666; font-size: 14px; margin-top: 20px;">
           Motivo de cancelación: ${reason}
         </p>
-        ` : ''}
+        `
+            : ''
+        }
 
         <p style="margin: 20px 0;">
           <a href="https://www.byebut.com/dashboard" style="background: #059669; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block;">
@@ -553,7 +554,6 @@ export default {
   sendDeletionCancellationEmail,
   sendAlertEmail,
 };
-
 
 /**
  * Send parental consent verification email

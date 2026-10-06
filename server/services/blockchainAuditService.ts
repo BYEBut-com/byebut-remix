@@ -76,7 +76,8 @@ class BlockchainAuditService {
       event.zk_proof = this.generateZKProof(dataHash, actorId);
 
       // Chain the hash (link to previous event)
-      const previousHash = this.eventChain.length > 0 ? this.eventChain[this.eventChain.length - 1] : '';
+      const previousHash =
+        this.eventChain.length > 0 ? this.eventChain[this.eventChain.length - 1] : '';
       event.chain_hash = this.sha256(previousHash + dataHash);
 
       // Add to chain

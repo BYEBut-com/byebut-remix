@@ -1,6 +1,6 @@
 /**
  * Mercado Pago Subscriptions Module
- * 
+ *
  * Handles all subscription creation and management functions.
  * This module focuses on creating and managing Mercado Pago subscriptions.
  */
@@ -10,7 +10,11 @@ import { supabaseAdmin } from '../supabaseClient.js';
 import { FAMILY_PRICING } from '../../config/pricing.js';
 import { calculateMaxDevices } from './mappers.js';
 import { getTierPricing, getCorporateTier } from './pricing.js';
-import type { SubscriptionPlanRequest, SubscriptionPlanResponse, ProratingCalculation } from './types.js';
+import type {
+  SubscriptionPlanRequest,
+  SubscriptionPlanResponse,
+  ProratingCalculation,
+} from './types.js';
 
 // ─── Client Instances (will be initialized from main module) ─────────────────────
 
@@ -102,9 +106,7 @@ export async function createSubscriptionPlan(
     };
   } catch (error) {
     console.error('[MercadoPago] Error creating subscription plan:', error);
-    throw new Error(
-      error instanceof Error ? error.message : 'Failed to create subscription plan'
-    );
+    throw new Error(error instanceof Error ? error.message : 'Failed to create subscription plan');
   }
 }
 
@@ -128,7 +130,7 @@ export async function createFamilySubscription(params: {
 
   const premium = FAMILY_PRICING.premium;
   const totalAmount = params.billingCycle === 'annual' ? premium.annualUSD : premium.monthlyUSD;
-  const frequency  = params.billingCycle === 'annual' ? 12 : 1;
+  const frequency = params.billingCycle === 'annual' ? 12 : 1;
 
   if (FORCE_SIMULATION) {
     console.log('[MercadoPago] Simulation mode - creating fake family subscription');
@@ -167,7 +169,9 @@ export async function createFamilySubscription(params: {
 
     const result = await preapprovalPlan.create({ body });
 
-    console.log(`[MercadoPago] ✅ Family subscription created: ${result.id} for ${params.payerEmail}`);
+    console.log(
+      `[MercadoPago] ✅ Family subscription created: ${result.id} for ${params.payerEmail}`
+    );
 
     return {
       id: result.id || `mp-fam-${Date.now()}`,
@@ -180,7 +184,9 @@ export async function createFamilySubscription(params: {
     };
   } catch (error) {
     console.error('[MercadoPago] Error creating family subscription:', error);
-    throw new Error(error instanceof Error ? error.message : 'Failed to create family subscription');
+    throw new Error(
+      error instanceof Error ? error.message : 'Failed to create family subscription'
+    );
   }
 }
 
@@ -202,17 +208,20 @@ export async function createFamilySubscriptionWithCardToken(params: {
   }
 
   if (!params.cardTokenId) {
-    const msg = '[MercadoPago] ❌ VALIDATION ERROR: cardTokenId is required for family subscriptions with associated plan.';
+    const msg =
+      '[MercadoPago] ❌ VALIDATION ERROR: cardTokenId is required for family subscriptions with associated plan.';
     console.error(msg);
     throw new Error(msg);
   }
 
   const premium = FAMILY_PRICING.premium;
   const totalAmount = params.billingCycle === 'annual' ? premium.annualUSD : premium.monthlyUSD;
-  const frequency  = params.billingCycle === 'annual' ? 12 : 1;
+  const frequency = params.billingCycle === 'annual' ? 12 : 1;
 
   if (FORCE_SIMULATION) {
-    console.log('[MercadoPago] Simulation mode - creating fake family subscription with card token');
+    console.log(
+      '[MercadoPago] Simulation mode - creating fake family subscription with card token'
+    );
     return {
       id: `sim-fam-${Date.now()}`,
       preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,
@@ -249,7 +258,9 @@ export async function createFamilySubscriptionWithCardToken(params: {
 
     const result = await preapprovalPlan.create({ body });
 
-    console.log(`[MercadoPago] ✅ Family subscription with card token created: ${result.id} for ${params.payerEmail}`);
+    console.log(
+      `[MercadoPago] ✅ Family subscription with card token created: ${result.id} for ${params.payerEmail}`
+    );
 
     // Log de card token usage
     await logCardTokenUsage(params.externalReference, params.cardTokenId, 'family_subscription');
@@ -265,7 +276,11 @@ export async function createFamilySubscriptionWithCardToken(params: {
     };
   } catch (error) {
     console.error('[MercadoPago] Error creating family subscription with card token:', error);
-    throw new Error(error instanceof Error ? error.message : 'Failed to create family subscription with card token');
+    throw new Error(
+      error instanceof Error
+        ? error.message
+        : 'Failed to create family subscription with card token'
+    );
   }
 }
 
@@ -286,7 +301,8 @@ export async function createSubscriptionWithCardToken(params: {
   }
 
   if (!params.cardTokenId) {
-    const msg = '[MercadoPago] ❌ VALIDATION ERROR: cardTokenId is required for subscriptions with card token.';
+    const msg =
+      '[MercadoPago] ❌ VALIDATION ERROR: cardTokenId is required for subscriptions with card token.';
     console.error(msg);
     throw new Error(msg);
   }
@@ -324,10 +340,16 @@ export async function createSubscriptionWithCardToken(params: {
 
     const result = await preapprovalPlan.create({ body });
 
-    console.log(`[MercadoPago] ✅ Subscription with card token created: ${result.id} for ${params.payerEmail}`);
+    console.log(
+      `[MercadoPago] ✅ Subscription with card token created: ${result.id} for ${params.payerEmail}`
+    );
 
     // Log de card token usage
-    await logCardTokenUsage(params.externalReference, params.cardTokenId, 'enterprise_subscription');
+    await logCardTokenUsage(
+      params.externalReference,
+      params.cardTokenId,
+      'enterprise_subscription'
+    );
 
     return {
       id: result.id || `mp-${Date.now()}`,
@@ -340,14 +362,18 @@ export async function createSubscriptionWithCardToken(params: {
     };
   } catch (error) {
     console.error('[MercadoPago] Error creating subscription with card token:', error);
-    throw new Error(error instanceof Error ? error.message : 'Failed to create subscription with card token');
+    throw new Error(
+      error instanceof Error ? error.message : 'Failed to create subscription with card token'
+    );
   }
 }
 
 /**
  * Valida un card token antes de usarlo
  */
-export async function validateCardToken(cardTokenId: string): Promise<{ valid: boolean; error?: string }> {
+export async function validateCardToken(
+  cardTokenId: string
+): Promise<{ valid: boolean; error?: string }> {
   if (FORCE_SIMULATION) {
     return { valid: true };
   }

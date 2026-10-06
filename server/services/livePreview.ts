@@ -1,6 +1,6 @@
 /**
  * Live Preview Service - Next.js iframe preview with hot-reload
- * 
+ *
  * Provides temporary preview servers for generated apps with:
  * - Dynamic Next.js server instantiation
  * - Hot-reload on code regeneration
@@ -65,7 +65,8 @@ export class LivePreviewManager {
     }
 
     const { generated_files, app_name } = result.rows[0];
-    const files = typeof generated_files === 'string' ? JSON.parse(generated_files) : generated_files;
+    const files =
+      typeof generated_files === 'string' ? JSON.parse(generated_files) : generated_files;
 
     // Allocate port
     const previewPort = port || this.getNextPort();
@@ -129,9 +130,12 @@ export class LivePreviewManager {
     });
 
     // Set timeout for auto-cleanup
-    setTimeout(() => {
-      this.stopPreview(app_id);
-    }, timeout_minutes * 60 * 1000);
+    setTimeout(
+      () => {
+        this.stopPreview(app_id);
+      },
+      timeout_minutes * 60 * 1000
+    );
 
     logger.info(`[LivePreview] Started preview for app ${app_id} on port ${previewPort}`);
     return previewServer;
@@ -213,7 +217,7 @@ export class LivePreviewManager {
    * Check if port is in use
    */
   private isPortInUse(port: number): boolean {
-    return Array.from(this.activePreviews.values()).some(p => p.port === port);
+    return Array.from(this.activePreviews.values()).some((p) => p.port === port);
   }
 
   /**
@@ -270,7 +274,7 @@ export class LivePreviewManager {
    */
   async stopAllPreviews(): Promise<void> {
     const appIds = Array.from(this.activePreviews.keys());
-    await Promise.all(appIds.map(id => this.stopPreview(id)));
+    await Promise.all(appIds.map((id) => this.stopPreview(id)));
   }
 }
 

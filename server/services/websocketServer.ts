@@ -1,6 +1,6 @@
 /**
  * WebSocket Server for Family Chat
- * 
+ *
  * Real-time messaging for family chat (FASE 6)
  * Uses ws library for WebSocket server
  */
@@ -9,7 +9,15 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { logger } from '../services/logger.js';
 
 interface WebSocketMessage {
-  type: 'message' | 'typing' | 'read_receipt' | 'presence' | 'storage_migration' | 'metrics_update' | 'burnout_alert' | 'esg_update';
+  type:
+    | 'message'
+    | 'typing'
+    | 'read_receipt'
+    | 'presence'
+    | 'storage_migration'
+    | 'metrics_update'
+    | 'burnout_alert'
+    | 'esg_update';
   conversation_id?: string;
   user_id?: string;
   organization_id?: string;
@@ -39,7 +47,7 @@ class FamilyChatWebSocket {
 
       // Initialize client placeholder
       this.clients.set(clientId, { userId: '', ws });
-      
+
       ws.on('message', (data: string) => {
         try {
           const message: WebSocketMessage = JSON.parse(data);
@@ -112,39 +120,51 @@ class FamilyChatWebSocket {
     this.clients.set(clientId, {
       userId: message.user_id,
       conversationId: message.conversation_id,
-      ws: client.ws
+      ws: client.ws,
     });
 
     // Broadcast to all clients in the same conversation
-    this.broadcastToConversation(message.conversation_id, {
-      type: 'message',
-      data: message.data,
-      sender_id: message.user_id,
-      timestamp: new Date().toISOString()
-    }, clientId);
+    this.broadcastToConversation(
+      message.conversation_id,
+      {
+        type: 'message',
+        data: message.data,
+        sender_id: message.user_id,
+        timestamp: new Date().toISOString(),
+      },
+      clientId
+    );
   }
 
   private handleTypingIndicator(clientId: string, message: WebSocketMessage) {
     const client = this.clients.get(clientId);
     if (!client || !message.conversation_id) return;
 
-    this.broadcastToConversation(message.conversation_id, {
-      type: 'typing',
-      user_id: message.user_id,
-      is_typing: message.data.is_typing
-    }, clientId);
+    this.broadcastToConversation(
+      message.conversation_id,
+      {
+        type: 'typing',
+        user_id: message.user_id,
+        is_typing: message.data.is_typing,
+      },
+      clientId
+    );
   }
 
   private handleReadReceipt(clientId: string, message: WebSocketMessage) {
     const client = this.clients.get(clientId);
     if (!client || !message.conversation_id) return;
 
-    this.broadcastToConversation(message.conversation_id, {
-      type: 'read_receipt',
-      user_id: message.user_id,
-      message_id: message.data.message_id,
-      read_at: new Date().toISOString()
-    }, clientId);
+    this.broadcastToConversation(
+      message.conversation_id,
+      {
+        type: 'read_receipt',
+        user_id: message.user_id,
+        message_id: message.data.message_id,
+        read_at: new Date().toISOString(),
+      },
+      clientId
+    );
   }
 
   private handlePresence(clientId: string, message: WebSocketMessage) {
@@ -154,16 +174,20 @@ class FamilyChatWebSocket {
     this.clients.set(clientId, {
       userId: message.user_id,
       conversationId: message.conversation_id,
-      ws: client.ws
+      ws: client.ws,
     });
 
     // Broadcast presence to conversation
     if (message.conversation_id) {
-      this.broadcastToConversation(message.conversation_id, {
-        type: 'presence',
-        user_id: message.user_id,
-        status: message.data.status || 'online'
-      }, clientId);
+      this.broadcastToConversation(
+        message.conversation_id,
+        {
+          type: 'presence',
+          user_id: message.user_id,
+          status: message.data.status || 'online',
+        },
+        clientId
+      );
     }
   }
 
@@ -187,15 +211,19 @@ class FamilyChatWebSocket {
     this.clients.set(clientId, {
       userId: client.userId,
       organizationId: message.organization_id,
-      ws: client.ws
+      ws: client.ws,
     });
 
     // Broadcast metrics update to all clients in the organization
-    this.broadcastToOrganization(message.organization_id, {
-      type: 'metrics_update',
-      data: message.data,
-      timestamp: new Date().toISOString()
-    }, clientId);
+    this.broadcastToOrganization(
+      message.organization_id,
+      {
+        type: 'metrics_update',
+        data: message.data,
+        timestamp: new Date().toISOString(),
+      },
+      clientId
+    );
   }
 
   private handleBurnoutAlert(clientId: string, message: WebSocketMessage) {
@@ -207,7 +235,7 @@ class FamilyChatWebSocket {
       type: 'burnout_alert',
       data: message.data,
       severity: message.data.severity || 'medium',
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 
@@ -219,7 +247,7 @@ class FamilyChatWebSocket {
     this.broadcastToOrganization(message.organization_id, {
       type: 'esg_update',
       data: message.data,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 
@@ -262,7 +290,7 @@ class FamilyChatWebSocket {
         this.broadcastToConversation(client.conversationId, {
           type: 'presence',
           user_id: client.userId,
-          status: 'offline'
+          status: 'offline',
         });
       }
 

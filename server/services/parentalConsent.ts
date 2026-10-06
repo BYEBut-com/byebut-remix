@@ -1,13 +1,13 @@
 /**
  * Parental Consent Service - COPPA & GDPR Compliance
- * 
+ *
  * Purpose:
  * - Manage parental consent for minors (under 18)
  * - Implement COPPA verifiable parental consent mechanisms
  * - Support GDPR parental consent requirements
  * - Handle consent revocation and renewal
  * - Provide audit trail for consent management
- * 
+ *
  * Requirements: P0 - COPPA & GDPR Parental Consent
  */
 
@@ -25,7 +25,8 @@ export type ConsentStatus = 'pending' | 'granted' | 'revoked' | 'expired' | 'sus
 /**
  * Consent method
  */
-export type ConsentMethod = 'digital_signature' | 'email_verification' | 'phone_verification' | 'identity_verification';
+export type ConsentMethod =
+  'digital_signature' | 'email_verification' | 'phone_verification' | 'identity_verification';
 
 /**
  * Parental consent record
@@ -71,7 +72,7 @@ export async function createConsentRequest(
   try {
     // Generate verification token
     const verificationToken = generateVerificationToken();
-    
+
     // Create consent record
     const { data, error } = await supabase
       .from('parental_consent')
@@ -102,7 +103,7 @@ export async function createConsentRequest(
     await sendConsentVerification(request, verificationToken);
 
     console.log(`[Parental Consent] ✅ Consent request created for user ${request.user_id}`);
-    
+
     return {
       success: true,
       consent: data as ParentalConsent,
@@ -152,7 +153,7 @@ export async function verifyConsentToken(
     const updatedConsent = await grantConsent(data.id, parentIpAddress, userAgent);
 
     console.log(`[Parental Consent] ✅ Consent verified for user ${data.user_id}`);
-    
+
     return {
       success: true,
       consent: updatedConsent,
@@ -224,7 +225,7 @@ export async function revokeConsent(
     }
 
     console.log(`[Parental Consent] ✅ Consent ${consentId} revoked: ${reason}`);
-    
+
     return { success: true };
   } catch (error: any) {
     console.error('[Parental Consent] Error revoking consent:', error);
@@ -291,23 +292,22 @@ export async function getUserConsentStatus(
  */
 export async function hasValidParentalConsent(userId: string): Promise<boolean> {
   const result = await getUserConsentStatus(userId);
-  
+
   if (!result.success || !result.consent) {
     return false;
   }
 
   const consent = result.consent;
-  return consent.consent_status === 'granted' && 
-         (!consent.expires_at || new Date(consent.expires_at) > new Date());
+  return (
+    consent.consent_status === 'granted' &&
+    (!consent.expires_at || new Date(consent.expires_at) > new Date())
+  );
 }
 
 /**
  * Update consent status
  */
-async function updateConsentStatus(
-  consentId: string,
-  status: ConsentStatus
-): Promise<void> {
+async function updateConsentStatus(consentId: string, status: ConsentStatus): Promise<void> {
   await supabase
     .from('parental_consent')
     .update({
@@ -329,31 +329,40 @@ function generateVerificationToken(): string {
 /**
  * Send consent verification based on method
  */
-async function sendConsentVerification(
-  request: ConsentRequest,
-  token: string
-): Promise<void> {
+async function sendConsentVerification(request: ConsentRequest, token: string): Promise<void> {
   // Implementation would depend on the consent method
   // For email_verification: send email with verification link
   // For phone_verification: send SMS with verification code
   // For digital_signature: redirect to signature interface
-  
-  console.log(`[Parental Consent] 📧 Sending ${request.consent_method} verification to ${request.parent_email}`);
-  
+
+  console.log(
+    `[Parental Consent] 📧 Sending ${request.consent_method} verification to ${request.parent_email}`
+  );
+
   // Send verification based on method
   if (request.consent_method === 'email_verification') {
     // Use emailService to send verification email
     const { sendParentalConsentEmail } = await import('./emailService.js');
     const verificationUrl = `${process.env.FRONTEND_URL}/consent/verify?token=${token}`;
-    await sendParentalConsentEmail(request.parent_email, request.parent_name || 'Parent', verificationUrl);
+    await sendParentalConsentEmail(
+      request.parent_email,
+      request.parent_name || 'Parent',
+      verificationUrl
+    );
   } else if (request.consent_method === 'phone_verification') {
     // Use SMS service (Twilio) when ready
-    console.log(`[Parental Consent] ⚠️ SMS verification not implemented yet - would send to parent email`);
+    console.log(
+      `[Parental Consent] ⚠️ SMS verification not implemented yet - would send to parent email`
+    );
   } else if (request.consent_method === 'digital_signature') {
     // Digital signature: send email with link to signature interface
     const { sendParentalConsentEmail } = await import('./emailService.js');
     const signatureUrl = `${process.env.FRONTEND_URL}/consent/sign?token=${token}`;
-    await sendParentalConsentEmail(request.parent_email, request.parent_name || 'Parent', signatureUrl);
+    await sendParentalConsentEmail(
+      request.parent_email,
+      request.parent_name || 'Parent',
+      signatureUrl
+    );
   }
 }
 
@@ -401,16 +410,14 @@ export async function logConsentAction(
   details?: Record<string, any>
 ): Promise<void> {
   try {
-    await supabase
-      .from('parental_consent_audit')
-      .insert({
-        user_id: userId,
-        action,
-        details: details || {},
-        ip_address: details?.ip_address,
-        user_agent: details?.user_agent,
-        created_at: new Date().toISOString(),
-      });
+    await supabase.from('parental_consent_audit').insert({
+      user_id: userId,
+      action,
+      details: details || {},
+      ip_address: details?.ip_address,
+      user_agent: details?.user_agent,
+      created_at: new Date().toISOString(),
+    });
   } catch (error) {
     console.error('[Parental Consent] Error logging audit action:', error);
   }
@@ -421,19 +428,19 @@ export async function logConsentAction(
  */
 export async function needsConsentRenewal(userId: string): Promise<boolean> {
   const result = await getUserConsentStatus(userId);
-  
+
   if (!result.success || !result.consent) {
     return true; // No consent means renewal needed
   }
 
   const consent = result.consent;
-  
+
   // Check if consent expires within 30 days
   if (consent.expires_at) {
     const expiryDate = new Date(consent.expires_at);
     const thirtyDaysFromNow = new Date();
     thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
-    
+
     return expiryDate <= thirtyDaysFromNow;
   }
 

@@ -1,6 +1,6 @@
 /**
  * ByeBut Backend - NFT Marketplace Service (Persistente en Supabase)
- * 
+ *
  * Este servicio reemplaza la implementación en memoria (globalMarketplaceListings)
  * con una implementación persistente usando Supabase como fuente de verdad.
  */
@@ -52,7 +52,8 @@ export class NFTMarketplaceService {
     try {
       let query = supabaseAdmin
         .from('carbon_nft_listings')
-        .select(`
+        .select(
+          `
           *,
           carbon_nfts (
             id,
@@ -77,7 +78,8 @@ export class NFTMarketplaceService {
             blockchain_tx_hash,
             created_at
           )
-        `)
+        `
+        )
         .eq('is_active', true);
 
       // Aplicar filtros
@@ -283,9 +285,18 @@ export class NFTMarketplaceService {
 
       const totalCO2AvoidedKg = (nfts || []).reduce((sum, nft) => sum + (nft.co2_kg || 0), 0);
       const totalMinersMinted = nfts?.length || 0;
-      const totalVolumeUSD = (nfts || []).reduce((sum, nft) => sum + (nft.purchase_price_usd || 0), 0);
-      const dailyAvgYieldUSD = (nfts || []).reduce((sum, nft) => sum + (nft.daily_yield_usd || 0), 0);
-      const hoursDisconnectedTotal = (nfts || []).reduce((sum, nft) => sum + (nft.hours_disconnected || 0), 0);
+      const totalVolumeUSD = (nfts || []).reduce(
+        (sum, nft) => sum + (nft.purchase_price_usd || 0),
+        0
+      );
+      const dailyAvgYieldUSD = (nfts || []).reduce(
+        (sum, nft) => sum + (nft.daily_yield_usd || 0),
+        0
+      );
+      const hoursDisconnectedTotal = (nfts || []).reduce(
+        (sum, nft) => sum + (nft.hours_disconnected || 0),
+        0
+      );
 
       return {
         totalCO2AvoidedKg,
@@ -340,7 +351,13 @@ export class NFTMarketplaceService {
   /**
    * Mintear un nuevo NFT desde créditos de CO2
    */
-  async mintNFT(userId: string, organizationId: string, co2Grams: number, hoursDisconnected: number, customName?: string): Promise<CarbonNFTItem> {
+  async mintNFT(
+    userId: string,
+    organizationId: string,
+    co2Grams: number,
+    hoursDisconnected: number,
+    customName?: string
+  ): Promise<CarbonNFTItem> {
     try {
       const nft = await nftMintingService.mintFromCredits({
         userId,
@@ -423,7 +440,7 @@ export class NFTMarketplaceService {
 
       return {
         success: true,
-        claimedUSD: 14.50,
+        claimedUSD: 14.5,
         claimedCO2Kg: 2.9,
         txHash: `0x${Buffer.from(`tx-yield-${Date.now()}`).toString('hex')}`,
         message: 'Yield successfully claimed into your balance!',
@@ -465,16 +482,14 @@ export class NFTMarketplaceService {
 
       // Crear certificado
       const certificateId = `ESG-BYEBUT-${tokenId}-${Date.now().toString().slice(-4)}`;
-      await supabaseAdmin
-        .from('carbon_nft_certificates')
-        .insert({
-          certificate_id: certificateId,
-          token_id: tokenId,
-          user_id: userId,
-          organization_id: nft.organization_id,
-          co2_offset_kg: nft.co2_kg,
-          verification_url: `https://byebut.com/verify/esg/${tokenId}`,
-        });
+      await supabaseAdmin.from('carbon_nft_certificates').insert({
+        certificate_id: certificateId,
+        token_id: tokenId,
+        user_id: userId,
+        organization_id: nft.organization_id,
+        co2_offset_kg: nft.co2_kg,
+        verification_url: `https://byebut.com/verify/esg/${tokenId}`,
+      });
 
       return {
         success: true,

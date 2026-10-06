@@ -19,6 +19,7 @@
 
 import { createClient, RedisClientType } from 'redis';
 import { logger } from './logger.js';
+import { registerRedisCloser } from './redisLifecycle.js';
 
 // Constants
 const REDIS_URL_ENV = 'REDIS_URL';
@@ -56,13 +57,13 @@ let redisInitialized = false;
  */
 async function initRedis(): Promise<void> {
   if (redisInitialized) return;
-  
+
   redisInitialized = true;
 
   if (!REDIS_URL) {
     return;
   }
-  
+
   try {
     redisClient = createClient({
       url: REDIS_URL,
@@ -96,7 +97,7 @@ async function initRedis(): Promise<void> {
 
     await redisClient.connect();
     redisAvailable = true;
-    
+
     logger.info('[Idempotency] Redis initialized successfully');
   } catch (error) {
     logger.warn('[Idempotency] Failed to initialize Redis, using in-memory fallback', {
@@ -121,6 +122,8 @@ export async function closeRedis(): Promise<void> {
   }
 }
 
+registerRedisCloser('webhook-idempotency', closeRedis);
+
 // ─── In-Memory Fallback Cache ───────────────────────────────────────────────
 
 const memoryCache = new Map<string, CacheEntry>();
@@ -132,19 +135,20 @@ function cleanupMemoryCache(): void {
   const now = Date.now();
   const ttlMs = IDEMPOTENCY_TTL_SECONDS * 1000;
   let cleaned = 0;
-  
+
   for (const [key, entry] of memoryCache.entries()) {
     if (now - entry.timestamp > ttlMs) {
       memoryCache.delete(key);
       cleaned++;
     }
   }
-  
+
   // If cache is still too large, remove oldest entries
   if (memoryCache.size > MEMORY_CACHE_MAX_SIZE) {
-    const entries = Array.from(memoryCache.entries())
-      .sort((a, b) => a[1].timestamp - b[1].timestamp);
-    
+    const entries = Array.from(memoryCache.entries()).sort(
+      (a, b) => a[1].timestamp - b[1].timestamp
+    );
+
     const toRemove = memoryCache.size - MEMORY_CACHE_MAX_SIZE;
     for (let i = 0; i < toRemove; i++) {
       const entry = entries[i];
@@ -153,7 +157,7 @@ function cleanupMemoryCache(): void {
       cleaned++;
     }
   }
-  
+
   if (cleaned > 0) {
     logger.info(`[Idempotency] Cleaned ${cleaned} expired entries from memory cache`);
   }
@@ -167,18 +171,18 @@ setInterval(cleanupMemoryCache, MEMORY_CLEANUP_INTERVAL);
 export class WebhookIdempotencyService {
   private keyPrefix: string;
   private inFlight = new Map<string, Promise<WebhookProcessingResult>>();
-  
+
   constructor(keyPrefix: string = 'webhook:idempotency:') {
     this.keyPrefix = keyPrefix;
   }
-  
+
   /**
    * Generate idempotency key from webhook event details
    */
   private generateKey(eventId: string, topic: string, resource: string): string {
     return `${this.keyPrefix}${topic}:${resource}:${eventId}`;
   }
-  
+
   /**
    * Check if event has already been processed (idempotency check)
    * Returns cached result if found, null otherwise
@@ -192,9 +196,9 @@ export class WebhookIdempotencyService {
     if (!redisInitialized) {
       await initRedis();
     }
-    
+
     const key = this.generateKey(eventId, topic, resource);
-    
+
     // Try Redis first
     if (redisAvailable && redisClient) {
       try {
@@ -210,13 +214,13 @@ export class WebhookIdempotencyService {
         redisAvailable = false;
       }
     }
-    
+
     // Fallback to memory cache
     const memoryCached = memoryCache.get(key);
     if (memoryCached) {
       const ttlMs = IDEMPOTENCY_TTL_SECONDS * 1000;
       const isExpired = Date.now() - memoryCached.timestamp > ttlMs;
-      
+
       if (!isExpired) {
         logger.info(`[Idempotency] Event already processed (memory): ${key}`);
         return memoryCached.result;
@@ -225,10 +229,10 @@ export class WebhookIdempotencyService {
         memoryCache.delete(key);
       }
     }
-    
+
     return null;
   }
-  
+
   /**
    * Mark event as processed and cache the result
    */
@@ -242,10 +246,10 @@ export class WebhookIdempotencyService {
     if (!redisInitialized) {
       await initRedis();
     }
-    
+
     const key = this.generateKey(eventId, topic, resource);
     const serialized = JSON.stringify(result);
-    
+
     // Try Redis first
     if (redisAvailable && redisClient) {
       try {
@@ -258,19 +262,19 @@ export class WebhookIdempotencyService {
         redisAvailable = false;
       }
     }
-    
+
     // Always cache in memory as fallback/backup
     memoryCache.set(key, {
       timestamp: Date.now(),
       result,
     });
-    
+
     logger.debug(`[Idempotency] Event marked as processed (memory): ${key}`);
   }
-  
+
   /**
    * Process webhook with idempotency guarantee
-   * 
+   *
    * @param eventId - Unique event identifier
    * @param topic - Webhook topic (payment, preapproval, etc.)
    * @param resource - Resource identifier (payment ID, etc.)
@@ -289,7 +293,7 @@ export class WebhookIdempotencyService {
     const cached = await this.checkProcessed(eventId, topic, resource);
     if (cached) {
       return {
-        ...cached as T,
+        ...(cached as T),
         idempotent: true,
       };
     }
@@ -298,21 +302,21 @@ export class WebhookIdempotencyService {
     if (pending) {
       const result = await pending;
       return {
-        ...result as T,
+        ...(result as T),
         idempotent: true,
       };
     }
-    
+
     const processing = (async () => {
       const result = await processor();
       await this.markProcessed(eventId, topic, resource, result);
       return result;
     })();
     this.inFlight.set(key, processing);
-    
+
     try {
       const result = await processing;
-    
+
       return {
         ...result,
         idempotent: false,
@@ -321,7 +325,7 @@ export class WebhookIdempotencyService {
       this.inFlight.delete(key);
     }
   }
-  
+
   /**
    * Get cache statistics
    */
@@ -336,7 +340,7 @@ export class WebhookIdempotencyService {
       memoryCacheMaxSize: MEMORY_CACHE_MAX_SIZE,
     };
   }
-  
+
   /**
    * Clear all cached entries (use with caution)
    */
@@ -345,29 +349,29 @@ export class WebhookIdempotencyService {
     memoryCache.clear();
     this.inFlight.clear();
     logger.info('[Idempotency] Memory cache cleared');
-    
+
     // Clear Redis cache (pattern-based deletion)
     if (redisAvailable && redisClient) {
       try {
         const pattern = `${this.keyPrefix}*`;
         let cursor = '0';
         let totalDeleted = 0;
-        
+
         do {
           const reply = await redisClient.scan(cursor, {
             MATCH: pattern,
             COUNT: 100,
           });
-          
+
           cursor = reply.cursor.toString();
           const keys = reply.keys;
-          
+
           if (keys.length > 0) {
             await redisClient.del(keys);
             totalDeleted += keys.length;
           }
         } while (cursor !== '0');
-        
+
         logger.info(`[Idempotency] Redis cache cleared (${totalDeleted} keys)`);
       } catch (error) {
         logger.error('[Idempotency] Error clearing Redis cache:', error);

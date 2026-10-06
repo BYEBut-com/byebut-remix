@@ -1,9 +1,9 @@
 /**
  * Mercado Pago Production Integration Test
- * 
+ *
  * CRITICAL: End-to-end test for the complete payment flow
  * This test covers the full money flow from checkout to webhook processing
- * 
+ *
  * FLOW TESTED:
  * 1. User initiates checkout → Preference creation
  * 2. User completes payment → Payment approval
@@ -34,10 +34,7 @@ import {
   refundPayment,
   partialRefundPayment,
 } from '../services/mercadoPago/refunds.js';
-import {
-  verifyWebhookSignature,
-  processWebhook,
-} from '../services/mercadoPago/webhooks.js';
+import { verifyWebhookSignature, processWebhook } from '../services/mercadoPago/webhooks.js';
 import type { WebhookEvent } from '../services/mercadoPago/types.js';
 
 // Mock Mercado Pago clients
@@ -357,7 +354,11 @@ describe('Mercado Pago Production Integration Flow', () => {
         json: async () => mockPartialRefund,
       });
 
-      const partialRefund = await partialRefundPayment('pay-999', 2.99, 'Partial refund - customer request');
+      const partialRefund = await partialRefundPayment(
+        'pay-999',
+        2.99,
+        'Partial refund - customer request'
+      );
 
       expect(partialRefund.amount).toBe(2.99);
       expect(partialRefund.reason).toBe('Partial refund - customer request');
@@ -369,9 +370,7 @@ describe('Mercado Pago Production Integration Flow', () => {
         transaction_amount: 5.99,
         transaction_amount_refunded: 2.99,
         currency_id: 'USD',
-        refunds: [
-          { amount: 2.99, date_created: '2024-01-01' },
-        ],
+        refunds: [{ amount: 2.99, date_created: '2024-01-01' }],
         api_response: [],
       };
 
@@ -381,7 +380,7 @@ describe('Mercado Pago Production Integration Flow', () => {
       const refundDetails = await getRefundDetails('pay-888');
 
       expect(refundDetails.totalRefunded).toBe(2.99);
-      expect(refundDetails.remainingAmount).toBe(3.00);
+      expect(refundDetails.remainingAmount).toBe(3.0);
       expect(refundDetails.refundDetails.length).toBe(1);
     });
   });
@@ -408,12 +407,14 @@ describe('Mercado Pago Production Integration Flow', () => {
     it('should handle API errors gracefully', async () => {
       vi.mocked(mockPreapprovalPlan.create).mockRejectedValue(new Error('API rate limit exceeded'));
 
-      await expect(createFamilySubscription({
-        payerEmail: 'parent@example.com',
-        billingCycle: 'monthly',
-        currency: 'USD',
-        externalReference: 'FAM-REF-ERROR',
-      })).rejects.toThrow('API rate limit exceeded');
+      await expect(
+        createFamilySubscription({
+          payerEmail: 'parent@example.com',
+          billingCycle: 'monthly',
+          currency: 'USD',
+          externalReference: 'FAM-REF-ERROR',
+        })
+      ).rejects.toThrow('API rate limit exceeded');
     });
   });
 

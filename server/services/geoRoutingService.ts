@@ -1,12 +1,12 @@
 /**
  * Geo-Routing Service - Multi-region Deployment
- * 
+ *
  * Purpose:
  * - Route users to nearest region based on geographic location
  * - Manage CDN configuration and cache invalidation
  * - Provide health checks for multi-region endpoints
  * - Handle failover between regions
- * 
+ *
  * Requirements: FASE 4.1 - Multi-region deployment
  */
 
@@ -202,7 +202,7 @@ export class GeoRoutingService {
     } = {}
   ) {
     this.regions = new Map();
-    DEFAULT_REGIONS.forEach(region => {
+    DEFAULT_REGIONS.forEach((region) => {
       if (!region.enabled) {
         region.health.status = 'down';
       }
@@ -227,7 +227,7 @@ export class GeoRoutingService {
    */
   async getOptimalRegion(userLocation: GeoLocation): Promise<RoutingDecision> {
     const enabledRegions = Array.from(this.regions.values())
-      .filter(r => r.enabled && r.health.status !== 'down')
+      .filter((r) => r.enabled && r.health.status !== 'down')
       .sort((a, b) => a.priority - b.priority);
 
     if (enabledRegions.length === 0) {
@@ -235,7 +235,7 @@ export class GeoRoutingService {
     }
 
     // Calculate distance to each region
-    const regionsWithDistance = enabledRegions.map(region => ({
+    const regionsWithDistance = enabledRegions.map((region) => ({
       region,
       distance: this.calculateDistance(
         userLocation.latitude,
@@ -284,7 +284,7 @@ export class GeoRoutingService {
    */
   getDefaultRegion(): RoutingDecision {
     const defaultRegion = Array.from(this.regions.values())
-      .filter(r => r.enabled && r.health.status === 'healthy')
+      .filter((r) => r.enabled && r.health.status === 'healthy')
       .sort((a, b) => a.priority - b.priority)[0];
 
     if (!defaultRegion) {
@@ -307,9 +307,7 @@ export class GeoRoutingService {
   private async getGeoLocationFromIP(ipAddress: string): Promise<GeoLocation> {
     try {
       // Using ip-api.com (free tier, no API key required)
-      const response = await this.httpClient.get(
-        `http://ip-api.com/json/${ipAddress}`
-      );
+      const response = await this.httpClient.get(`http://ip-api.com/json/${ipAddress}`);
 
       if (response.data.status === 'fail') {
         throw new Error(`IP geolocation failed: ${response.data.message}`);
@@ -339,12 +337,7 @@ export class GeoRoutingService {
   /**
    * Calculate distance between two coordinates using Haversine formula
    */
-  private calculateDistance(
-    lat1: number,
-    lon1: number,
-    lat2: number,
-    lon2: number
-  ): number {
+  private calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
     const R = 6371; // Earth's radius in km
     const dLat = this.toRadians(lat2 - lat1);
     const dLon = this.toRadians(lon2 - lon1);
@@ -368,39 +361,34 @@ export class GeoRoutingService {
    * Health check for all regions
    */
   async performHealthChecks(): Promise<Map<string, RegionConfig>> {
-    const healthPromises = Array.from(this.regions.entries()).map(
-      async ([id, region]) => {
-        if (!region.enabled || !region.endpoint) {
-          return [id, region] as const;
-        }
-
-        try {
-          const startTime = Date.now();
-          const response = await this.httpClient.get(
-            `${region.endpoint}/health`,
-            { timeout: 3000 }
-          );
-          const responseTime = Date.now() - startTime;
-
-          region.health = {
-            status: response.data.status === 'ok' ? 'healthy' : 'degraded',
-            lastCheck: new Date().toISOString(),
-            responseTime,
-            uptime: region.health.uptime, // Would be calculated from historical data
-          };
-        } catch (error) {
-          region.health = {
-            status: 'down',
-            lastCheck: new Date().toISOString(),
-            responseTime: 0,
-            uptime: region.health.uptime,
-          };
-          console.error(`[GeoRouting] Health check failed for ${id}:`, error);
-        }
-
-        return [id, region];
+    const healthPromises = Array.from(this.regions.entries()).map(async ([id, region]) => {
+      if (!region.enabled || !region.endpoint) {
+        return [id, region] as const;
       }
-    );
+
+      try {
+        const startTime = Date.now();
+        const response = await this.httpClient.get(`${region.endpoint}/health`, { timeout: 3000 });
+        const responseTime = Date.now() - startTime;
+
+        region.health = {
+          status: response.data.status === 'ok' ? 'healthy' : 'degraded',
+          lastCheck: new Date().toISOString(),
+          responseTime,
+          uptime: region.health.uptime, // Would be calculated from historical data
+        };
+      } catch (error) {
+        region.health = {
+          status: 'down',
+          lastCheck: new Date().toISOString(),
+          responseTime: 0,
+          uptime: region.health.uptime,
+        };
+        console.error(`[GeoRouting] Health check failed for ${id}:`, error);
+      }
+
+      return [id, region];
+    });
 
     const results = await Promise.all(healthPromises);
     results.forEach(([id, region]) => {
@@ -482,10 +470,7 @@ export class GeoRoutingService {
 
     // Perform health check on target region
     try {
-      const response = await this.httpClient.get(
-        `${region.endpoint}/health`,
-        { timeout: 5000 }
-      );
+      const response = await this.httpClient.get(`${region.endpoint}/health`, { timeout: 5000 });
 
       if (response.data.status === 'ok') {
         console.log(`[GeoRouting] Failover to ${regionId} successful`);
@@ -514,7 +499,7 @@ export class CDNManagementService {
       timeout: 10000,
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${config.apiKey}`,
+        Authorization: `Bearer ${config.apiKey}`,
       },
     });
   }
@@ -553,12 +538,13 @@ export class CDNManagementService {
     }
   }
 
-  private async purgeCloudflareCache(urls: string[]): Promise<{ success: boolean; error?: string }> {
+  private async purgeCloudflareCache(
+    urls: string[]
+  ): Promise<{ success: boolean; error?: string }> {
     try {
-      const response = await this.httpClient.post(
-        `/zones/${this.config.zoneId}/purge_cache`,
-        { files: urls }
-      );
+      const response = await this.httpClient.post(`/zones/${this.config.zoneId}/purge_cache`, {
+        files: urls,
+      });
 
       if (response.data.success) {
         console.log(`[CDN] Purged ${urls.length} URLs from Cloudflare`);
@@ -571,7 +557,9 @@ export class CDNManagementService {
     }
   }
 
-  private async purgeCloudFrontCache(urls: string[]): Promise<{ success: boolean; error?: string }> {
+  private async purgeCloudFrontCache(
+    urls: string[]
+  ): Promise<{ success: boolean; error?: string }> {
     // CloudFront requires AWS SDK for proper implementation
     // This is a placeholder for the implementation
     console.log('[CDN] CloudFront cache purge not implemented');
@@ -613,10 +601,7 @@ export class DatabaseReplicationService {
   private replicaRegions: string[];
   private httpClient: AxiosInstance;
 
-  constructor(
-    primaryRegion: string,
-    replicaRegions: string[]
-  ) {
+  constructor(primaryRegion: string, replicaRegions: string[]) {
     this.primaryRegion = primaryRegion;
     this.replicaRegions = replicaRegions;
 
@@ -676,7 +661,7 @@ export class DatabaseReplicationService {
   }
 
   private getRegionEndpoint(regionId: string): string {
-    const regionConfig = DEFAULT_REGIONS.find(r => r.id === regionId);
+    const regionConfig = DEFAULT_REGIONS.find((r) => r.id === regionId);
     return regionConfig?.endpoint || '';
   }
 }

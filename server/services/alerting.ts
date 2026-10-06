@@ -1,11 +1,11 @@
 /**
  * Alerting Service - Basic Error and Uptime Alerts
- * 
+ *
  * Provides basic alerting functionality for:
  * - Critical errors via Slack webhooks
  * - Email alerts for uptime monitoring
  * - Basic alert formatting and routing
- * 
+ *
  * Environment variables:
  * - SLACK_WEBHOOK_URL - Slack webhook for error alerts
  * - ALERT_EMAIL_FROM - From email address
@@ -145,9 +145,9 @@ export async function sendEmailAlert(alert: Alert): Promise<boolean> {
  * Send alert through multiple channels
  */
 export async function sendAlert(alert: Alert): Promise<void> {
-  logger.info('Sending alert', { 
-    severity: alert.severity, 
-    title: alert.title 
+  logger.info('Sending alert', {
+    severity: alert.severity,
+    title: alert.title,
   });
 
   // Send to Slack for real-time notifications
@@ -163,8 +163,8 @@ export async function sendAlert(alert: Alert): Promise<void> {
  * Send critical error alert
  */
 export async function alertCriticalError(
-  title: string, 
-  message: string, 
+  title: string,
+  message: string,
   metadata?: Record<string, unknown>
 ): Promise<void> {
   await sendAlert({
@@ -181,8 +181,8 @@ export async function alertCriticalError(
  * Send error alert
  */
 export async function alertError(
-  title: string, 
-  message: string, 
+  title: string,
+  message: string,
   metadata?: Record<string, unknown>
 ): Promise<void> {
   await sendAlert({
@@ -199,8 +199,8 @@ export async function alertError(
  * Send warning alert
  */
 export async function alertWarning(
-  title: string, 
-  message: string, 
+  title: string,
+  message: string,
   metadata?: Record<string, unknown>
 ): Promise<void> {
   await sendAlert({
@@ -221,9 +221,12 @@ export async function alertUptime(
   service: string,
   message: string
 ): Promise<void> {
-  const severity = status === 'down' ? AlertSeverity.CRITICAL : 
-                  status === 'degraded' ? AlertSeverity.WARNING : 
-                  AlertSeverity.INFO;
+  const severity =
+    status === 'down'
+      ? AlertSeverity.CRITICAL
+      : status === 'degraded'
+        ? AlertSeverity.WARNING
+        : AlertSeverity.INFO;
 
   await sendAlert({
     severity,

@@ -1,12 +1,12 @@
 /**
  * Verification Code Service
- * 
+ *
  * Purpose:
  * - Generate 6-digit verification codes for parental consent (GDPR Art. 8)
  * - Store codes in database with 15-minute expiration
  * - Handle code verification with timing-safe comparison
  * - Implement lockout mechanism (3 failed attempts = 5 min lockout)
- * 
+ *
  * Requirements: P0 - GDPR Art. 8 compliance
  */
 
@@ -18,9 +18,8 @@ import { getSecureSupabaseConfig } from '../scripts/secure-config.js';
 const { supabaseUrl, supabaseKey: supabaseServiceKey } = getSecureSupabaseConfig();
 
 // Only create client if URLs are properly configured
-const supabase = (supabaseUrl && supabaseServiceKey)
-  ? createClient(supabaseUrl, supabaseServiceKey)
-  : null;
+const supabase =
+  supabaseUrl && supabaseServiceKey ? createClient(supabaseUrl, supabaseServiceKey) : null;
 
 export interface GenerateCodeOptions {
   email: string;
@@ -153,9 +152,7 @@ function timingSafeEqual(a: string, b: string): boolean {
 /**
  * Verify verification code with timing-safe comparison
  */
-export async function verifyCode(
-  options: VerifyCodeOptions
-): Promise<VerifyCodeResult> {
+export async function verifyCode(options: VerifyCodeOptions): Promise<VerifyCodeResult> {
   try {
     if (!supabase) {
       return {
@@ -199,7 +196,9 @@ export async function verifyCode(
         verificationId: result.verification_id,
       };
     } else {
-      console.warn(`[VerificationCode] ⚠️  Code verification failed for ${email}: ${result.message}`);
+      console.warn(
+        `[VerificationCode] ⚠️  Code verification failed for ${email}: ${result.message}`
+      );
       return {
         success: false,
         message: result.message,

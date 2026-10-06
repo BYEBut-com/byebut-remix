@@ -1,11 +1,11 @@
 /**
  * Data Export Service - GDPR Art. 20
- * 
+ *
  * Purpose:
  * - Export user data in JSON or CSV format (streaming)
  * - Progress tracking via WebSocket or polling
  * - Store exports in R2 with signed URLs
- * 
+ *
  * Requirements: P0 - GDPR Art. 20 (Right to Data Portability)
  */
 
@@ -144,17 +144,11 @@ async function processExport(exportId: string, options: ExportOptions): Promise<
     }
 
     // Upload to R2
-    const uploadResult = await uploadDataExport(
-      userId,
-      exportId,
+    const uploadResult = await uploadDataExport(userId, exportId, format, fileBuffer, {
+      user_id: userId,
       format,
-      fileBuffer,
-      {
-        user_id: userId,
-        format,
-        size_bytes: fileBuffer.length.toString(),
-      }
-    );
+      size_bytes: fileBuffer.length.toString(),
+    });
 
     if (!uploadResult.success) {
       throw new Error('Failed to upload export file');
@@ -316,30 +310,21 @@ async function fetchProfileData(userId: string): Promise<any> {
 }
 
 async function fetchDevicesData(userId: string): Promise<any[]> {
-  const { data, error } = await supabase
-    .from('devices_unified')
-    .select('*')
-    .eq('owner_id', userId);
+  const { data, error } = await supabase.from('devices_unified').select('*').eq('owner_id', userId);
 
   if (error) throw error;
   return data || [];
 }
 
 async function fetchSubscriptionsData(userId: string): Promise<any[]> {
-  const { data, error } = await supabase
-    .from('subscriptions')
-    .select('*')
-    .eq('user_id', userId);
+  const { data, error } = await supabase.from('subscriptions').select('*').eq('user_id', userId);
 
   if (error) throw error;
   return data || [];
 }
 
 async function fetchConsentsData(userId: string): Promise<any[]> {
-  const { data, error } = await supabase
-    .from('consents')
-    .select('*')
-    .eq('user_id', userId);
+  const { data, error } = await supabase.from('consents').select('*').eq('user_id', userId);
 
   if (error) throw error;
   return data || [];
@@ -386,7 +371,7 @@ function generateCSV(data: any): string {
     const deviceHeaders = Object.keys(data.devices[0]);
     rows.push(deviceHeaders.join(','));
     data.devices.forEach((device: any) => {
-      const values = deviceHeaders.map(h => `"${String(device[h] || '').replace(/"/g, '""')}"`);
+      const values = deviceHeaders.map((h) => `"${String(device[h] || '').replace(/"/g, '""')}"`);
       rows.push(values.join(','));
     });
     rows.push('');

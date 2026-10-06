@@ -1,6 +1,6 @@
 /**
  * Workspace Isolation Service - Git worktrees for parallel builds
- * 
+ *
  * Provides isolated workspaces for parallel app builds with:
  * - Git worktree management
  * - Parallel build support

@@ -9,7 +9,6 @@
  * that receive `req.params.id` compile without needing `as string` casts.
  */
 
- 
 import 'express';
 
 declare module 'express-serve-static-core' {

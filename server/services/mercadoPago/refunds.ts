@@ -1,6 +1,6 @@
 /**
  * Mercado Pago Refunds Module
- * 
+ *
  * Handles all payment cancellation and refund functions.
  * This module focuses on managing payment reversals and balance checks.
  */
@@ -51,16 +51,14 @@ export async function cancelPayment(paymentId: string) {
     return payment;
   } catch (error) {
     console.error('[MercadoPago] Error cancelling payment:', error);
-    throw new Error(
-      error instanceof Error ? error.message : 'Failed to cancel payment'
-    );
+    throw new Error(error instanceof Error ? error.message : 'Failed to cancel payment');
   }
 }
 
 /**
  * Reembolso total de un pago
  * Implementación usando REST API directa (bypass SDK limitation)
- * 
+ *
  * @see https://www.mercadopago.com/developers/en/reference/chargebacks/_payments_id_refunds/post
  */
 export async function refundPayment(paymentId: string) {
@@ -76,53 +74,42 @@ export async function refundPayment(paymentId: string) {
 
   try {
     // Use REST API directly since SDK doesn't support refunds
-    const response = await fetch(
-      `https://api.mercadopago.com/v1/payments/${paymentId}/refunds`,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${mpAccessToken}`,
-          'Content-Type': 'application/json',
-        },
-        // Empty body for full refund
-        body: JSON.stringify({}),
-      }
-    );
+    const response = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}/refunds`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${mpAccessToken}`,
+        'Content-Type': 'application/json',
+      },
+      // Empty body for full refund
+      body: JSON.stringify({}),
+    });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(
-        `Mercado Pago API error: ${response.status} - ${JSON.stringify(errorData)}`
-      );
+      throw new Error(`Mercado Pago API error: ${response.status} - ${JSON.stringify(errorData)}`);
     }
 
     const refundData = await response.json();
     console.log('[MercadoPago] Payment refunded successfully:', paymentId);
-    
+
     return refundData;
   } catch (error) {
     console.error('[MercadoPago] Error refunding payment:', error);
-    throw new Error(
-      error instanceof Error ? error.message : 'Failed to refund payment'
-    );
+    throw new Error(error instanceof Error ? error.message : 'Failed to refund payment');
   }
 }
 
 /**
  * Reembolso parcial de un pago
  * Implementación usando REST API directa (bypass SDK limitation)
- * 
+ *
  * @param paymentId - ID del pago a reembolsar
  * @param amount - Monto a reembolsar (debe ser menor al monto total)
  * @param reason - Razón del reembolso (opcional)
- * 
+ *
  * @see https://www.mercadopago.com/developers/en/reference/chargebacks/_payments_id_refunds/post
  */
-export async function partialRefundPayment(
-  paymentId: string,
-  amount: number,
-  reason?: string
-) {
+export async function partialRefundPayment(paymentId: string, amount: number, reason?: string) {
   if (FORCE_SIMULATION) {
     console.log('[MercadoPago] Simulation mode - partial refund:', paymentId, amount);
     return {
@@ -150,34 +137,27 @@ export async function partialRefundPayment(
       requestBody.metadata = { reason };
     }
 
-    const response = await fetch(
-      `https://api.mercadopago.com/v1/payments/${paymentId}/refunds`,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${mpAccessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
-      }
-    );
+    const response = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}/refunds`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${mpAccessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(requestBody),
+    });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(
-        `Mercado Pago API error: ${response.status} - ${JSON.stringify(errorData)}`
-      );
+      throw new Error(`Mercado Pago API error: ${response.status} - ${JSON.stringify(errorData)}`);
     }
 
     const refundData = await response.json();
     console.log('[MercadoPago] Partial refund processed successfully:', paymentId, amount);
-    
+
     return refundData;
   } catch (error) {
     console.error('[MercadoPago] Error processing partial refund:', error);
-    throw new Error(
-      error instanceof Error ? error.message : 'Failed to process partial refund'
-    );
+    throw new Error(error instanceof Error ? error.message : 'Failed to process partial refund');
   }
 }
 
@@ -195,14 +175,13 @@ export async function getRefundDetails(paymentId: string) {
       refundDetails: payment.refunds || [],
       totalRefunded: payment.transaction_amount_refunded || 0,
       originalAmount: payment.transaction_amount,
-      remainingAmount: (payment.transaction_amount ?? 0) - (payment.transaction_amount_refunded || 0),
+      remainingAmount:
+        (payment.transaction_amount ?? 0) - (payment.transaction_amount_refunded || 0),
       currency: payment.currency_id,
     };
   } catch (error) {
     console.error('[MercadoPago] Error fetching refund details:', error);
-    throw new Error(
-      error instanceof Error ? error.message : 'Failed to fetch refund details'
-    );
+    throw new Error(error instanceof Error ? error.message : 'Failed to fetch refund details');
   }
 }
 
@@ -215,14 +194,11 @@ export async function checkAvailableBalance(requiredAmount: number): Promise<boo
   }
 
   try {
-    const response = await fetch(
-      'https://api.mercadopago.com/v1/account/balance',
-      {
-        headers: {
-          'Authorization': `Bearer ${mpAccessToken}`,
-        },
-      }
-    );
+    const response = await fetch('https://api.mercadopago.com/v1/account/balance', {
+      headers: {
+        Authorization: `Bearer ${mpAccessToken}`,
+      },
+    });
 
     if (!response.ok) {
       throw new Error('Failed to check balance');

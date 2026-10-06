@@ -159,13 +159,36 @@ describe('GeneratorEngine — Universal Blueprint', () => {
       },
     ],
     endpoints: [
-      { method: 'GET', path: '/products', entity: 'Product', description: 'List products', auth: true },
-      { method: 'POST', path: '/products', entity: 'Product', description: 'Create product', auth: true },
-      { method: 'GET', path: '/warehouses', entity: 'Warehouse', description: 'List warehouses', auth: true },
+      {
+        method: 'GET',
+        path: '/products',
+        entity: 'Product',
+        description: 'List products',
+        auth: true,
+      },
+      {
+        method: 'POST',
+        path: '/products',
+        entity: 'Product',
+        description: 'Create product',
+        auth: true,
+      },
+      {
+        method: 'GET',
+        path: '/warehouses',
+        entity: 'Warehouse',
+        description: 'List warehouses',
+        auth: true,
+      },
     ],
     pages: [
       { route: '/', title: 'Home', layout: 'public', components: ['Hero', 'StatsOverview'] },
-      { route: '/dashboard', title: 'Dashboard', layout: 'dashboard', components: ['ProductTable', 'WarehouseMap'] },
+      {
+        route: '/dashboard',
+        title: 'Dashboard',
+        layout: 'dashboard',
+        components: ['ProductTable', 'WarehouseMap'],
+      },
     ],
     theme: {
       primaryColor: '#059669',
@@ -300,12 +323,8 @@ describe('GeneratorEngine — Blueprint Analysis', () => {
         { id: 'crud_api', label: 'CRUD' },
         { id: 'unknown_feature', label: 'Unknown' },
       ],
-      entities: [
-        { name: 'Item', fields: [{ name: 'id', type: 'uuid' }] },
-      ],
-      endpoints: [
-        { method: 'GET', path: '/items', entity: 'Item', description: 'List' },
-      ],
+      entities: [{ name: 'Item', fields: [{ name: 'id', type: 'uuid' }] }],
+      endpoints: [{ method: 'GET', path: '/items', entity: 'Item', description: 'List' }],
       pages: [{ route: '/', title: 'Home', layout: 'public', components: [] }],
     });
 
@@ -314,7 +333,9 @@ describe('GeneratorEngine — Blueprint Analysis', () => {
     expect(analysis.entities).toContain('Item');
     expect(analysis.endpoints).toContain('GET /items');
     expect(analysis.capabilities_resolved.find((c) => c.id === 'crud_api')?.has_builtin).toBe(true);
-    expect(analysis.capabilities_resolved.find((c) => c.id === 'unknown_feature')?.has_builtin).toBe(false);
+    expect(
+      analysis.capabilities_resolved.find((c) => c.id === 'unknown_feature')?.has_builtin
+    ).toBe(false);
     expect(analysis.warnings.length).toBeGreaterThan(0);
   });
 
@@ -349,9 +370,7 @@ describe('GeneratorEngine — Validation', () => {
       region: 'US',
       capabilities: [],
       entities: [],
-      endpoints: [
-        { method: 'GET', path: '/ghost', entity: 'GhostEntity', description: 'Ghost' },
-      ],
+      endpoints: [{ method: 'GET', path: '/ghost', entity: 'GhostEntity', description: 'Ghost' }],
       pages: [{ route: '/', title: 'Home', layout: 'public', components: [] }],
     });
 

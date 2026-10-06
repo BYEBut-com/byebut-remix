@@ -1,6 +1,6 @@
 /**
  * Mercado Pago Client Module
- * 
+ *
  * Handles OAuth, token management, and SDK configuration.
  * This is a low-risk module focused on authentication and configuration.
  */
@@ -46,7 +46,9 @@ if (!mpAccessToken && !FORCE_SIMULATION) {
 
 // Advertir claramente el modo activo al inicio
 if (FORCE_SIMULATION) {
-  console.warn('[MercadoPago] ⚠️  SIMULATION MODE ACTIVE — payments will be simulated (testing only).');
+  console.warn(
+    '[MercadoPago] ⚠️  SIMULATION MODE ACTIVE — payments will be simulated (testing only).'
+  );
 } else if (mpAccessToken) {
   console.info('[MercadoPago] ✅ PRODUCTION MODE — real payments are enabled.');
 }
@@ -76,14 +78,16 @@ export async function getClientCredentialsToken(): Promise<{
   const appSecret = process.env.MERCADOPAGO_APP_SECRET;
 
   if (!appId || !appSecret) {
-    throw new Error('MERCADOPAGO_APP_ID and MERCADOPAGO_APP_SECRET are required for client credentials flow');
+    throw new Error(
+      'MERCADOPAGO_APP_ID and MERCADOPAGO_APP_SECRET are required for client credentials flow'
+    );
   }
 
   try {
     const response = await fetch('https://api.mercadopago.com/oauth/token', {
       method: 'POST',
       headers: {
-        'accept': 'application/json',
+        accept: 'application/json',
         'content-type': 'application/json',
       },
       body: JSON.stringify({
@@ -99,9 +103,9 @@ export async function getClientCredentialsToken(): Promise<{
     }
 
     const data: any = await response.json();
-    
+
     console.log('[OAuth] Client credentials token obtained successfully');
-    
+
     return {
       accessToken: data.access_token,
       expiresIn: data.expires_in, // Typically 6 hours (21600 seconds)
@@ -147,16 +151,16 @@ export async function ensureValidAccessToken(): Promise<string> {
 export async function refreshAccessToken(): Promise<void> {
   try {
     const tokenData = await getClientCredentialsToken();
-    
+
     // Update the in-memory token
     mpAccessToken = tokenData.accessToken;
-    
+
     // Set expiration time (5 hours from now to be safe)
     tokenExpirationTime = new Date(Date.now() + TOKEN_REFRESH_THRESHOLD_HOURS * 60 * 60 * 1000);
-    
+
     // Store in database for persistence across restarts
     await storeAccessTokenInDatabase(tokenData);
-    
+
     console.log('[OAuth] Access token refreshed successfully, expires at:', tokenExpirationTime);
   } catch (error) {
     console.error('[OAuth] Error refreshing access token:', error);
@@ -174,18 +178,21 @@ async function storeAccessTokenInDatabase(tokenData: {
 }): Promise<void> {
   try {
     const expiresAt = new Date(Date.now() + tokenData.expiresIn * 1000);
-    
-    await supabaseAdmin.from('client_credentials_token').upsert({
-      id: 'current', // Single row for the current token
-      access_token: tokenData.accessToken,
-      expires_in: tokenData.expiresIn,
-      scope: tokenData.scope,
-      expires_at: expiresAt.toISOString(),
-      updated_at: new Date().toISOString(),
-    }, {
-      onConflict: 'id'
-    });
-    
+
+    await supabaseAdmin.from('client_credentials_token').upsert(
+      {
+        id: 'current', // Single row for the current token
+        access_token: tokenData.accessToken,
+        expires_in: tokenData.expiresIn,
+        scope: tokenData.scope,
+        expires_at: expiresAt.toISOString(),
+        updated_at: new Date().toISOString(),
+      },
+      {
+        onConflict: 'id',
+      }
+    );
+
     console.log('[OAuth] Access token stored in database');
   } catch (error) {
     console.error('[OAuth] Error storing access token in database:', error);
@@ -215,7 +222,9 @@ export async function loadAccessTokenFromDatabase(): Promise<void> {
     // Check if token is still valid (with 1 hour buffer)
     if (expiresAt > new Date(now.getTime() + 60 * 60 * 1000)) {
       mpAccessToken = tokenRecord.access_token;
-      tokenExpirationTime = new Date(now.getTime() + TOKEN_REFRESH_THRESHOLD_HOURS * 60 * 60 * 1000);
+      tokenExpirationTime = new Date(
+        now.getTime() + TOKEN_REFRESH_THRESHOLD_HOURS * 60 * 60 * 1000
+      );
       console.log('[OAuth] Access token loaded from database, valid until:', expiresAt);
     } else {
       console.log('[OAuth] Token in database is expired, will refresh on first use');
@@ -235,7 +244,7 @@ export async function getAccessTokenStatus(): Promise<{
 }> {
   const now = new Date();
   const valid = tokenExpirationTime ? now < tokenExpirationTime : false;
-  
+
   return {
     valid,
     expiresAt: tokenExpirationTime,

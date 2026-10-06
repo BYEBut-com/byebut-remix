@@ -1,11 +1,11 @@
 /**
  * Notification Service - Slack & Email Alerts
- * 
+ *
  * Purpose:
  * - Send real-time alerts to Slack for critical system events
  * - Send email notifications for compliance and security alerts
  * - Integrate with Unified Monitoring Dashboard alert system
- * 
+ *
  * Requirements: Fase 2 - Alertas reales para dashboard unificado
  */
 
@@ -60,7 +60,7 @@ class NotificationService {
       slack: {
         enabled: process.env.SLACK_ENABLED === 'true',
         webhookUrl: process.env.SLACK_WEBHOOK_URL || '',
-        channel: process.env.SLACK_CHANNEL || '#byebut-alerts'
+        channel: process.env.SLACK_CHANNEL || '#byebut-alerts',
       },
       email: {
         enabled: process.env.EMAIL_ENABLED === 'true',
@@ -70,11 +70,11 @@ class NotificationService {
           secure: process.env.SMTP_SECURE === 'true',
           auth: {
             user: process.env.SMTP_USER || '',
-            pass: process.env.SMTP_PASS || ''
-          }
+            pass: process.env.SMTP_PASS || '',
+          },
         },
-        recipients: process.env.ALERT_RECIPIENTS?.split(',') || []
-      }
+        recipients: process.env.ALERT_RECIPIENTS?.split(',') || [],
+      },
     };
   }
 
@@ -93,8 +93,8 @@ class NotificationService {
     }
 
     try {
-      const color = severity === 'critical' ? 'danger' : 
-                   severity === 'warning' ? 'warning' : 'good';
+      const color =
+        severity === 'critical' ? 'danger' : severity === 'warning' ? 'warning' : 'good';
 
       const slackMessage: SlackMessage = {
         text: `🚨 ${severity.toUpperCase()}: ${title}`,
@@ -103,22 +103,24 @@ class NotificationService {
             color,
             title,
             text: message,
-            fields: metadata ? Object.entries(metadata).map(([key, value]) => ({
-              title: key,
-              value: String(value),
-              short: true
-            })) : undefined,
-            timestamp: Math.floor(Date.now() / 1000)
-          }
-        ]
+            fields: metadata
+              ? Object.entries(metadata).map(([key, value]) => ({
+                  title: key,
+                  value: String(value),
+                  short: true,
+                }))
+              : undefined,
+            timestamp: Math.floor(Date.now() / 1000),
+          },
+        ],
       };
 
       const response = await fetch(this.config.slack.webhookUrl, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
         },
-        body: JSON.stringify(slackMessage)
+        body: JSON.stringify(slackMessage),
       });
 
       if (!response.ok) {
@@ -127,7 +129,6 @@ class NotificationService {
 
       console.log(`[Notification] ✅ Slack alert sent: ${title}`);
       return true;
-
     } catch (error) {
       console.error('[Notification] ❌ Failed to send Slack alert:', error);
       return false;
@@ -152,11 +153,10 @@ class NotificationService {
       // Por ahora, simulamos el envío
       console.log(`[Notification] 📧 Email alert would be sent to:`, this.config.email.recipients);
       console.log(`[Notification] Subject: ${subject}`);
-      
+
       // Simulación de éxito
       console.log(`[Notification] ✅ Email alert sent: ${subject}`);
       return true;
-
     } catch (error) {
       console.error('[Notification] ❌ Failed to send email alert:', error);
       return false;
@@ -175,14 +175,14 @@ class NotificationService {
   ): Promise<{ slack: boolean; email: boolean }> {
     const results: { slack: boolean; email: boolean } = {
       slack: false,
-      email: false
+      email: false,
     };
 
     // Send to Slack for all alerts
     results.slack = await this.sendSlackAlert(severity, title, message, {
       ...metadata,
       alertType,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
 
     // Send email only for critical alerts
@@ -224,12 +224,12 @@ class NotificationService {
     } = {
       slack: {
         enabled: this.config.slack.enabled,
-        configured: !!this.config.slack.webhookUrl
+        configured: !!this.config.slack.webhookUrl,
       },
       email: {
         enabled: this.config.email.enabled,
-        configured: this.config.email.recipients.length > 0
-      }
+        configured: this.config.email.recipients.length > 0,
+      },
     };
 
     // Test Slack if configured
@@ -264,13 +264,13 @@ class NotificationService {
     return {
       slack: {
         enabled: this.config.slack.enabled,
-        configured: !!this.config.slack.webhookUrl
+        configured: !!this.config.slack.webhookUrl,
       },
       email: {
         enabled: this.config.email.enabled,
         configured: this.config.email.recipients.length > 0,
-        recipientCount: this.config.email.recipients.length
-      }
+        recipientCount: this.config.email.recipients.length,
+      },
     };
   }
 }

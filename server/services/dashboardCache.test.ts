@@ -1,8 +1,8 @@
 /**
  * Dashboard Cache Service Tests
- * 
+ *
  * Tests the Redis caching functionality for the unified platform dashboard.
- * 
+ *
  * Requirements: 12.4-12.7 (Performance and Caching)
  * Spec: unified-platform-dashboard
  * Task: 1.7 Set up Redis cache infrastructure

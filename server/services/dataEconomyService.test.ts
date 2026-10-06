@@ -127,9 +127,16 @@ describe('dataEconomyService', () => {
 
   describe('assertAnonymized', () => {
     it('**Validates: Requirements 4.4** — rejects core PII fields', () => {
-      const forbiddenFields = ['user_id', 'device_id', 'email', 'name', 'ip_address', 'exact_location'];
+      const forbiddenFields = [
+        'user_id',
+        'device_id',
+        'email',
+        'name',
+        'ip_address',
+        'exact_location',
+      ];
 
-      forbiddenFields.forEach(field => {
+      forbiddenFields.forEach((field) => {
         const packageData = {
           cohort_size: 100,
           [field]: 'value',

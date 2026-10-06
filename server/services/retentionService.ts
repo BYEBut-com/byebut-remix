@@ -265,13 +265,12 @@ export async function calculateChurnRisk(userId: string): Promise<ChurnRiskProfi
     const competitorActivity = await calculateCompetitorActivity(userId);
 
     // Calculate overall risk score (weighted average)
-    const riskScore = (
+    const riskScore =
       engagementDrop * 0.3 +
       paymentIssues * 0.25 +
       supportTickets * 0.2 +
       usageDecline * 0.15 +
-      competitorActivity * 0.1
-    );
+      competitorActivity * 0.1;
 
     // Determine risk level
     let riskLevel: 'low' | 'medium' | 'high' | 'critical';
@@ -283,7 +282,7 @@ export async function calculateChurnRisk(userId: string): Promise<ChurnRiskProfi
     // Predict churn date if risk is high
     let predictedChurnDate: string | undefined;
     if (riskLevel === 'high' || riskLevel === 'critical') {
-      const daysToChurn = Math.max(7, 30 - (riskScore / 3)); // Higher score = sooner churn
+      const daysToChurn = Math.max(7, 30 - riskScore / 3); // Higher score = sooner churn
       predictedChurnDate = new Date(Date.now() + daysToChurn * 24 * 60 * 60 * 1000).toISOString();
     }
 
@@ -335,10 +334,11 @@ async function calculateEngagementDrop(userId: string): Promise<number> {
       .lt('date', thirtyDaysAgo);
 
     const recentTotal = recentEngagement?.reduce((sum, log) => sum + (log.minutes || 0), 0) || 0;
-    const previousTotal = previousEngagement?.reduce((sum, log) => sum + (log.minutes || 0), 0) || 0;
+    const previousTotal =
+      previousEngagement?.reduce((sum, log) => sum + (log.minutes || 0), 0) || 0;
 
     if (previousTotal === 0) return 0;
-    
+
     const dropPercentage = ((previousTotal - recentTotal) / previousTotal) * 100;
     return Math.min(100, Math.max(0, dropPercentage));
   } catch (error) {
@@ -382,7 +382,7 @@ async function calculateSupportTickets(userId: string): Promise<number> {
 
     if (!tickets || tickets.length === 0) return 0;
 
-    const negativeTickets = tickets.filter(t => t.sentiment === 'negative').length;
+    const negativeTickets = tickets.filter((t) => t.sentiment === 'negative').length;
     const score = Math.min(100, (negativeTickets / Math.max(1, tickets.length)) * 100);
     return score;
   } catch (error) {
@@ -405,7 +405,8 @@ async function calculateUsageDecline(userId: string): Promise<number> {
 
     const now = Date.now();
     const inactiveDevices = devices.filter(
-      d => !d.last_heartbeat || new Date(d.last_heartbeat).getTime() < now - 7 * 24 * 60 * 60 * 1000
+      (d) =>
+        !d.last_heartbeat || new Date(d.last_heartbeat).getTime() < now - 7 * 24 * 60 * 60 * 1000
     ).length;
 
     const score = (inactiveDevices / devices.length) * 100;
@@ -430,17 +431,15 @@ async function calculateCompetitorActivity(userId: string): Promise<number> {
  */
 async function saveChurnRiskProfile(profile: ChurnRiskProfile): Promise<void> {
   try {
-    const { error } = await supabaseAdmin
-      .from('churn_risk_profiles')
-      .upsert({
-        user_id: profile.userId,
-        risk_level: profile.riskLevel,
-        risk_score: profile.riskScore,
-        factors: profile.factors,
-        last_calculated: profile.lastCalculated,
-        predicted_churn_date: profile.predictedChurnDate,
-        updated_at: new Date().toISOString(),
-      });
+    const { error } = await supabaseAdmin.from('churn_risk_profiles').upsert({
+      user_id: profile.userId,
+      risk_level: profile.riskLevel,
+      risk_score: profile.riskScore,
+      factors: profile.factors,
+      last_calculated: profile.lastCalculated,
+      predicted_churn_date: profile.predictedChurnDate,
+      updated_at: new Date().toISOString(),
+    });
 
     if (error) {
       console.error('[Retention] Error saving churn risk profile:', error);
@@ -489,10 +488,10 @@ export async function segmentUsersByRisk(): Promise<{
     }
 
     const segments = {
-      low: data.filter(p => p.risk_level === 'low').map(p => p.user_id),
-      medium: data.filter(p => p.risk_level === 'medium').map(p => p.user_id),
-      high: data.filter(p => p.risk_level === 'high').map(p => p.user_id),
-      critical: data.filter(p => p.risk_level === 'critical').map(p => p.user_id),
+      low: data.filter((p) => p.risk_level === 'low').map((p) => p.user_id),
+      medium: data.filter((p) => p.risk_level === 'medium').map((p) => p.user_id),
+      high: data.filter((p) => p.risk_level === 'high').map((p) => p.user_id),
+      critical: data.filter((p) => p.risk_level === 'critical').map((p) => p.user_id),
     };
 
     return segments;
@@ -506,7 +505,7 @@ export async function segmentUsersByRisk(): Promise<{
  * Get users eligible for a specific retention sequence
  */
 export async function getUsersForSequence(sequenceId: string): Promise<string[]> {
-  const sequence = RETENTION_SEQUENCES.find(s => s.id === sequenceId);
+  const sequence = RETENTION_SEQUENCES.find((s) => s.id === sequenceId);
   if (!sequence) return [];
 
   try {
@@ -515,7 +514,10 @@ export async function getUsersForSequence(sequenceId: string): Promise<string[]>
     // Apply segment filters
     switch (sequence.targetSegment) {
       case 'new_users':
-        query = query.gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString());
+        query = query.gte(
+          'created_at',
+          new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+        );
         break;
       case 'trial_users':
         query = query.in('subscriptions.plan_type', ['trial']);
@@ -531,7 +533,7 @@ export async function getUsersForSequence(sequenceId: string): Promise<string[]>
     const { data, error } = await query;
     if (error || !data) return [];
 
-    return data.map(u => u.id);
+    return data.map((u) => u.id);
   } catch (error) {
     console.error('[Retention] Error getting users for sequence:', error);
     return [];
@@ -692,7 +694,7 @@ Si tienes alguna pregunta, estamos aquí para ayudarte.
 }
 
 function generateTrialEndingHTML(greeting: string, offer?: RetentionOffer): string {
-  const offerText = offer 
+  const offerText = offer
     ? `<div style="background: #D1FAE5; border-left: 4px solid #10B981; padding: 12px; margin: 20px 0;">
         <strong>🎁 Oferta especial:</strong> Usa el código <strong>${offer.promoCode}</strong> para obtener un ${offer.value}% de descuento.
        </div>`
@@ -741,7 +743,7 @@ function generateTrialEndingHTML(greeting: string, offer?: RetentionOffer): stri
 }
 
 function generateTrialEndingText(greeting: string, offer?: RetentionOffer): string {
-  const offerText = offer 
+  const offerText = offer
     ? `\n🎁 OFERTA ESPECIAL: Usa el código ${offer.promoCode} para obtener un ${offer.value}% de descuento.`
     : '';
 
@@ -770,7 +772,7 @@ Actualiza tu plan ahora: https://byebut.com/pricing?trial=ending
 }
 
 function generateInactivityHTML(greeting: string, offer?: RetentionOffer): string {
-  const offerText = offer 
+  const offerText = offer
     ? `<div style="background: #DBEAFE; border-left: 4px solid #3B82F6; padding: 12px; margin: 20px 0;">
         <strong>💙 Oferta de regreso:</strong> ${offer.value}% de descuento con código ${offer.promoCode}
        </div>`
@@ -815,7 +817,7 @@ function generateInactivityHTML(greeting: string, offer?: RetentionOffer): strin
 }
 
 function generateInactivityText(greeting: string, offer?: RetentionOffer): string {
-  const offerText = offer 
+  const offerText = offer
     ? `\n💙 OFERTA DE REGRESO: ${offer.value}% de descuento con código ${offer.promoCode}`
     : '';
 
@@ -886,17 +888,17 @@ export async function processRetentionCampaigns(): Promise<{
 
     try {
       const users = await getUsersForSequence(sequence.id);
-      
+
       for (const userId of users) {
         processed++;
-        
+
         // Find which emails in the sequence are due
         for (const email of sequence.schedule) {
           const shouldSend = await shouldSendRetentionEmail(userId, sequence.id, email.dayOffset);
-          
+
           if (shouldSend) {
             const result = await sendRetentionEmail(userId, email, sequence.id);
-            
+
             if (result.success) {
               successful++;
             } else {
@@ -910,8 +912,10 @@ export async function processRetentionCampaigns(): Promise<{
     }
   }
 
-  console.log(`[Retention] Processed ${processed} retention emails: ${successful} successful, ${failed} failed`);
-  
+  console.log(
+    `[Retention] Processed ${processed} retention emails: ${successful} successful, ${failed} failed`
+  );
+
   return { processed, successful, failed };
 }
 

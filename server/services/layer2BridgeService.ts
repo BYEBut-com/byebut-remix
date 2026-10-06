@@ -28,7 +28,10 @@ const LAYER2_API_BASE = `${RUST_SIDECAR_URL}/api/v1/layer2`;
 
 // ─── SCHEMAS & TYPES ─────────────────────────────────────────────────────────
 
-export const WalletAddressSchema = z.string().length(64).regex(/^[0-9a-f]{64}$/);
+export const WalletAddressSchema = z
+  .string()
+  .length(64)
+  .regex(/^[0-9a-f]{64}$/);
 
 export const CreateWalletRequestSchema = z.object({
   user_id: z.string().uuid(),
@@ -79,12 +82,9 @@ export const Layer2ErrorResponseSchema = z.object({
 
 // ─── HTTP CLIENT ─────────────────────────────────────────────────────────────
 
-async function layer2Request<T>(
-  endpoint: string,
-  options: RequestInit = {}
-): Promise<T> {
+async function layer2Request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const url = `${LAYER2_API_BASE}${endpoint}`;
-  
+
   try {
     const response = await fetch(url, {
       ...options,
@@ -97,7 +97,7 @@ async function layer2Request<T>(
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
       const parsedError = Layer2ErrorResponseSchema.safeParse(errorData);
-      
+
       logger.error('[Layer2Bridge] Layer 2 request failed', {
         url,
         status: response.status,
@@ -130,7 +130,7 @@ export async function createLayer2Wallet(userId: string): Promise<{
   created_at: string;
 }> {
   const request = CreateWalletRequestSchema.parse({ user_id: userId });
-  
+
   const response = await layer2Request<z.infer<typeof CreateWalletResponseSchema>>(
     '/wallet/create',
     {
@@ -140,16 +140,14 @@ export async function createLayer2Wallet(userId: string): Promise<{
   );
 
   const parsed = CreateWalletResponseSchema.parse(response);
-  
+
   // Store wallet in Postgres for reference
-  const { error } = await supabaseAdmin
-    .from('bye_wallets')
-    .insert({
-      user_id: userId,
-      wallet_address: parsed.address,
-      balance: parsed.balance,
-      staked: 0,
-    });
+  const { error } = await supabaseAdmin.from('bye_wallets').insert({
+    user_id: userId,
+    wallet_address: parsed.address,
+    balance: parsed.balance,
+    staked: 0,
+  });
 
   if (error) {
     logger.error('[Layer2Bridge] Failed to store wallet in Postgres', {
@@ -178,7 +176,7 @@ export async function getLayer2Balance(address: string): Promise<{
   available: number;
 }> {
   const parsedAddress = WalletAddressSchema.parse(address);
-  
+
   const response = await layer2Request<z.infer<typeof GetBalanceResponseSchema>>(
     `/wallet/${parsedAddress}/balance`,
     {
@@ -187,10 +185,10 @@ export async function getLayer2Balance(address: string): Promise<{
   );
 
   const parsed = GetBalanceResponseSchema.parse(response);
-  
+
   // Sync balance to Postgres
   await syncWalletBalanceToPostgres(parsedAddress, parsed.balance, parsed.staked);
-  
+
   return parsed;
 }
 
@@ -213,17 +211,14 @@ export async function executeLayer2Transfer(
     to_address: toAddress,
     amount,
   });
-  
-  const response = await layer2Request<z.infer<typeof TransferResponseSchema>>(
-    '/transfer',
-    {
-      method: 'POST',
-      body: JSON.stringify(request),
-    }
-  );
+
+  const response = await layer2Request<z.infer<typeof TransferResponseSchema>>('/transfer', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  });
 
   const parsed = TransferResponseSchema.parse(response);
-  
+
   logger.info('[Layer2Bridge] Transfer executed', {
     txId: parsed.tx_id,
     from: parsed.from,
@@ -246,14 +241,15 @@ export async function executeLayer2Stake(
   timestamp: string;
 }> {
   const request = StakeRequestSchema.parse({ address, amount });
-  
-  const response = await layer2Request<{ position_id: string; staked_amount: number; timestamp: string }>(
-    '/stake',
-    {
-      method: 'POST',
-      body: JSON.stringify(request),
-    }
-  );
+
+  const response = await layer2Request<{
+    position_id: string;
+    staked_amount: number;
+    timestamp: string;
+  }>('/stake', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  });
 
   logger.info('[Layer2Bridge] Stake executed', {
     address,
@@ -273,18 +269,15 @@ export async function getLayer2MerkleRoot(): Promise<{
   root_hash: string;
   timestamp: string;
 }> {
-  const response = await layer2Request<z.infer<typeof MerkleRootResponseSchema>>(
-    '/merkle/root',
-    {
-      method: 'GET',
-    }
-  );
+  const response = await layer2Request<z.infer<typeof MerkleRootResponseSchema>>('/merkle/root', {
+    method: 'GET',
+  });
 
   const parsed = MerkleRootResponseSchema.parse(response);
-  
+
   // Store snapshot in Postgres
   await storeMerkleSnapshot(parsed.root_hash);
-  
+
   return parsed;
 }
 
@@ -297,7 +290,7 @@ export async function getLayer2MerkleProof(address: string): Promise<{
   root_hash: string;
 }> {
   const parsedAddress = WalletAddressSchema.parse(address);
-  
+
   const response = await layer2Request<{ address: string; proof: string[]; root_hash: string }>(
     `/merkle/proof/${parsedAddress}`,
     {
@@ -326,17 +319,15 @@ export async function bridgeWalletState(userId: string): Promise<{
   );
 
   // Store bridge receipt in Postgres
-  const { error } = await supabaseAdmin
-    .from('layer2_bridge_receipts')
-    .insert({
-      receipt_hash: response.receipt,
-      user_id: userId,
-      wallet_address: '', // Will be filled by sync
-      bridge_type: 'sync',
-      merkle_root: '', // Will be filled by sync
-      status: 'confirmed',
-      confirmed_at: new Date().toISOString(),
-    });
+  const { error } = await supabaseAdmin.from('layer2_bridge_receipts').insert({
+    receipt_hash: response.receipt,
+    user_id: userId,
+    wallet_address: '', // Will be filled by sync
+    bridge_type: 'sync',
+    merkle_root: '', // Will be filled by sync
+    status: 'confirmed',
+    confirmed_at: new Date().toISOString(),
+  });
 
   if (error) {
     logger.error('[Layer2Bridge] Failed to store bridge receipt', {
@@ -397,14 +388,12 @@ async function storeMerkleSnapshot(merkleRoot: string): Promise<void> {
 
   const nextBlockNumber = lastSnapshot ? lastSnapshot.block_number + 1 : 0;
 
-  const { error } = await supabaseAdmin
-    .from('layer2_state_snapshots')
-    .insert({
-      merkle_root: merkleRoot,
-      block_number: nextBlockNumber,
-      wallet_count: 0, // Will be updated by sync
-      total_supply: 0, // Will be updated by sync
-    });
+  const { error } = await supabaseAdmin.from('layer2_state_snapshots').insert({
+    merkle_root: merkleRoot,
+    block_number: nextBlockNumber,
+    wallet_count: 0, // Will be updated by sync
+    total_supply: 0, // Will be updated by sync
+  });
 
   if (error) {
     logger.error('[Layer2Bridge] Failed to store Merkle snapshot', {

@@ -75,7 +75,7 @@ export function parseCSV(csvContent: string): CSVUserRow[] {
       email: values[0]?.trim() || '',
       firstName: values[1]?.trim() || '',
       lastName: values[2]?.trim() || '',
-      role: values[3]?.trim() as 'owner' | 'admin' | 'member' | 'viewer' || undefined,
+      role: (values[3]?.trim() as 'owner' | 'admin' | 'member' | 'viewer') || undefined,
       department: values[4]?.trim() || '',
     });
   }
@@ -113,7 +113,10 @@ function parseCSVLine(line: string): string[] {
 /**
  * Validate CSV user row
  */
-export function validateUserRow(row: CSVUserRow, rowIndex: number): { valid: boolean; error?: string } {
+export function validateUserRow(
+  row: CSVUserRow,
+  rowIndex: number
+): { valid: boolean; error?: string } {
   if (!row.email) {
     return { valid: false, error: 'Email is required' };
   }
@@ -124,7 +127,10 @@ export function validateUserRow(row: CSVUserRow, rowIndex: number): { valid: boo
   }
 
   if (row.role && !['owner', 'admin', 'member', 'viewer'].includes(row.role)) {
-    return { valid: false, error: `Invalid role: ${row.role}. Must be owner, admin, member, or viewer` };
+    return {
+      valid: false,
+      error: `Invalid role: ${row.role}. Must be owner, admin, member, or viewer`,
+    };
   }
 
   return { valid: true };
@@ -140,7 +146,12 @@ export async function bulkImportUsers(
   options: BulkImportOptions,
   auditContext?: { ipAddress?: string; userAgent?: string; userId?: string }
 ): Promise<BulkImportResult> {
-  const { organizationId, defaultRole = 'member', sendInvitations = true, skipExisting = true } = options;
+  const {
+    organizationId,
+    defaultRole = 'member',
+    sendInvitations = true,
+    skipExisting = true,
+  } = options;
 
   // Parse CSV
   const users = parseCSV(csvContent);
@@ -154,7 +165,9 @@ export async function bulkImportUsers(
     importedUsers: [],
   };
 
-  console.log(`[BulkImport] Starting import for organization ${organizationId} with ${users.length} users`);
+  console.log(
+    `[BulkImport] Starting import for organization ${organizationId} with ${users.length} users`
+  );
 
   // Process each user
   for (let i = 0; i < users.length; i++) {
@@ -198,7 +211,8 @@ export async function bulkImportUsers(
       } else {
         // Create new user
         const password = generateRandomPassword();
-        const displayName = `${row.firstName || ''} ${row.lastName || ''}`.trim() || row.email.split('@')[0];
+        const displayName =
+          `${row.firstName || ''} ${row.lastName || ''}`.trim() || row.email.split('@')[0];
 
         const { data: authData, error: createError } = await supabaseAdmin.auth.admin.createUser({
           email: row.email,
@@ -243,17 +257,18 @@ export async function bulkImportUsers(
 
       // Assign role to organization
       const role = row.role || defaultRole;
-      const { error: memberError } = await supabaseAdmin
-        .from('organization_members')
-        .upsert({
+      const { error: memberError } = await supabaseAdmin.from('organization_members').upsert(
+        {
           org_id: organizationId,
           user_id: userId,
           role,
           invited_at: new Date().toISOString(),
           joined_at: new Date().toISOString(),
-        }, {
+        },
+        {
           onConflict: 'org_id,user_id',
-        });
+        }
+      );
 
       if (memberError) {
         result.failed++;
@@ -276,7 +291,6 @@ export async function bulkImportUsers(
 
       // TODO: Send invitation email if sendInvitations is true
       // This would integrate with the emailService
-
     } catch (error: any) {
       result.failed++;
       result.errors.push({
@@ -308,7 +322,9 @@ export async function bulkImportUsers(
     } satisfies AuditLogEntry);
   }
 
-  console.log(`[BulkImport] Import completed: ${result.imported} imported, ${result.failed} failed, ${result.skipped} skipped`);
+  console.log(
+    `[BulkImport] Import completed: ${result.imported} imported, ${result.failed} failed, ${result.skipped} skipped`
+  );
 
   return result;
 }
@@ -322,11 +338,11 @@ function generateRandomPassword(): string {
   const length = 16;
   const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
   let password = '';
-  
+
   for (let i = 0; i < length; i++) {
     password += charset.charAt(Math.floor(Math.random() * charset.length));
   }
-  
+
   return password;
 }
 

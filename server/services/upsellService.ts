@@ -132,7 +132,8 @@ const DEFAULT_CAMPAIGNS: UpsellCampaign[] = [
     targetPlan: 'family',
     offerType: 'discount',
     offerValue: 20, // 20% discount
-    message: '¡Has alcanzado tu límite de dispositivos! Actualiza tu plan para agregar más dispositivos y proteger a toda tu familia.',
+    message:
+      '¡Has alcanzado tu límite de dispositivos! Actualiza tu plan para agregar más dispositivos y proteger a toda tu familia.',
     ctaText: 'Ver Planes Familiares',
     dismissible: true,
     priority: 8,
@@ -147,7 +148,8 @@ const DEFAULT_CAMPAIGNS: UpsellCampaign[] = [
     targetPlan: 'enterprise',
     offerType: 'feature_unlock',
     offerValue: 0, // Feature unlock
-    message: '¡Desbloquea funciones avanzadas de monitoreo y control! Actualiza a Enterprise para acceder a todas las características premium.',
+    message:
+      '¡Desbloquea funciones avanzadas de monitoreo y control! Actualiza a Enterprise para acceder a todas las características premium.',
     ctaText: 'Desbloquear Funciones Premium',
     dismissible: false,
     priority: 9,
@@ -162,7 +164,8 @@ const DEFAULT_CAMPAIGNS: UpsellCampaign[] = [
     targetPlan: 'family',
     offerType: 'discount',
     offerValue: 30, // 30% discount
-    message: '¡Tu prueba está por terminar! Obtén un 30% de descuento en tu primer mes si actualizas hoy.',
+    message:
+      '¡Tu prueba está por terminar! Obtén un 30% de descuento en tu primer mes si actualizas hoy.',
     ctaText: 'Actualizar con Descuento',
     dismissible: true,
     priority: 7,
@@ -178,7 +181,8 @@ const DEFAULT_CAMPAIGNS: UpsellCampaign[] = [
     targetPlan: 'family',
     offerType: 'trial_extension',
     offerValue: 7, // 7 days trial
-    message: '¡Vemos que disfrutas ByeBut! Prueba我们的 plan Familiar gratis por 7 días para desbloquear más funciones.',
+    message:
+      '¡Vemos que disfrutas ByeBut! Prueba我们的 plan Familiar gratis por 7 días para desbloquear más funciones.',
     ctaText: 'Probar Gratis 7 Días',
     dismissible: true,
     priority: 5,
@@ -192,9 +196,7 @@ const DEFAULT_CAMPAIGNS: UpsellCampaign[] = [
 /**
  * Check if user has upsell opportunities based on their current state
  */
-export async function detectUpsellOpportunities(
-  userId: string
-): Promise<UpsellOpportunity[]> {
+export async function detectUpsellOpportunities(userId: string): Promise<UpsellOpportunity[]> {
   try {
     // Get user current plan and usage data
     const { data: userData, error: userError } = await supabaseAdmin
@@ -216,12 +218,10 @@ export async function detectUpsellOpportunities(
       if (!trigger.enabled) continue;
 
       const triggerResult = await evaluateTrigger(userId, trigger, userData);
-      
+
       if (triggerResult.triggered) {
         // Find matching campaign
-        const campaign = DEFAULT_CAMPAIGNS.find(
-          c => c.triggerId === trigger.id && c.enabled
-        );
+        const campaign = DEFAULT_CAMPAIGNS.find((c) => c.triggerId === trigger.id && c.enabled);
 
         if (campaign) {
           opportunities.push({
@@ -273,25 +273,21 @@ async function evaluateTrigger(
       const triggered = deviceCount >= maxDevices;
       return {
         triggered,
-        reason: triggered 
-          ? `Has ${deviceCount} dispositivos, tu plan permite ${maxDevices}`
-          : '',
+        reason: triggered ? `Has ${deviceCount} dispositivos, tu plan permite ${maxDevices}` : '',
         context: { deviceCount, maxDevices },
       };
 
     case 'trial_ending_soon':
       const trialEnd = userData.subscriptions?.[0]?.current_period_ends_at;
       if (!trialEnd) return { triggered: false, reason: '', context };
-      
+
       const daysUntilEnd = Math.ceil(
         (new Date(trialEnd).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
       );
       const trialTriggered = daysUntilEnd <= 3 && daysUntilEnd > 0;
       return {
         triggered: trialTriggered,
-        reason: trialTriggered 
-          ? `Tu prueba termina en ${daysUntilEnd} días`
-          : '',
+        reason: trialTriggered ? `Tu prueba termina en ${daysUntilEnd} días` : '',
         context: { daysUntilEnd, trialEnd },
       };
 
@@ -302,9 +298,7 @@ async function evaluateTrigger(
       const engagementTriggered = plan === 'free' && engagementScore > 60;
       return {
         triggered: engagementTriggered,
-        reason: engagementTriggered 
-          ? 'Tienes un alto nivel de actividad en el plan gratuito'
-          : '',
+        reason: engagementTriggered ? 'Tienes un alto nivel de actividad en el plan gratuito' : '',
         context: { plan, engagementScore },
       };
 
@@ -335,7 +329,10 @@ async function getUserDeviceCount(userId: string): Promise<number> {
 /**
  * Calculate urgency level based on trigger priority and context
  */
-function calculateUrgency(priority: number, context: Record<string, unknown>): 'low' | 'medium' | 'high' {
+function calculateUrgency(
+  priority: number,
+  context: Record<string, unknown>
+): 'low' | 'medium' | 'high' {
   if (priority >= 8) return 'high';
   if (priority >= 5) return 'medium';
   return 'low';
@@ -356,11 +353,11 @@ function calculateExpectedValue(campaign: UpsellCampaign, currentPlan: string): 
 
   const currentValue = planValues[currentPlan] || 0;
   const targetValue = planValues[campaign.targetPlan] || 0;
-  
+
   if (campaign.offerType === 'discount') {
     return (targetValue - currentValue) * (1 - campaign.offerValue / 100);
   }
-  
+
   return targetValue - currentValue;
 }
 
@@ -370,9 +367,7 @@ function calculateExpectedValue(campaign: UpsellCampaign, currentPlan: string): 
  * Get active campaign for a trigger
  */
 export function getCampaignForTrigger(triggerId: string): UpsellCampaign | null {
-  return DEFAULT_CAMPAIGNS.find(
-    c => c.triggerId === triggerId && c.enabled
-  ) || null;
+  return DEFAULT_CAMPAIGNS.find((c) => c.triggerId === triggerId && c.enabled) || null;
 }
 
 /**
@@ -380,17 +375,17 @@ export function getCampaignForTrigger(triggerId: string): UpsellCampaign | null 
  */
 export function getActiveCampaigns(): UpsellCampaign[] {
   const now = new Date();
-  return DEFAULT_CAMPAIGNS.filter(campaign => {
+  return DEFAULT_CAMPAIGNS.filter((campaign) => {
     if (!campaign.enabled) return false;
-    
+
     const startDate = new Date(campaign.startDate);
     if (startDate > now) return false;
-    
+
     if (campaign.endDate) {
       const endDate = new Date(campaign.endDate);
       if (endDate < now) return false;
     }
-    
+
     return true;
   });
 }
@@ -463,9 +458,7 @@ export async function shouldShowUpsell(
 ): Promise<{ show: boolean; reason?: string }> {
   // Check if user has already converted
   const history = await getUserUpsellHistory(userId, 20);
-  const hasConverted = history.some(
-    h => h.campaignId === campaignId && h.action === 'converted'
-  );
+  const hasConverted = history.some((h) => h.campaignId === campaignId && h.action === 'converted');
 
   if (hasConverted) {
     return { show: false, reason: 'User already converted' };
@@ -473,9 +466,10 @@ export async function shouldShowUpsell(
 
   // Check if user has dismissed recently (within 7 days)
   const recentDismissal = history.find(
-    h => h.campaignId === campaignId && 
-         h.action === 'dismissed' && 
-         new Date(h.createdAt) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    (h) =>
+      h.campaignId === campaignId &&
+      h.action === 'dismissed' &&
+      new Date(h.createdAt) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
   );
 
   if (recentDismissal) {
@@ -484,7 +478,7 @@ export async function shouldShowUpsell(
 
   // Check if user has seen this upsell too many times (max 3 times)
   const showCount = history.filter(
-    h => h.campaignId === campaignId && h.action === 'shown'
+    (h) => h.campaignId === campaignId && h.action === 'shown'
   ).length;
 
   if (showCount >= 3) {
@@ -499,9 +493,7 @@ export async function shouldShowUpsell(
 /**
  * Get upsell campaign performance metrics
  */
-export async function getCampaignMetrics(
-  campaignId: string
-): Promise<{
+export async function getCampaignMetrics(campaignId: string): Promise<{
   shown: number;
   clicked: number;
   converted: number;
@@ -526,10 +518,10 @@ export async function getCampaignMetrics(
       };
     }
 
-    const shown = data.filter(h => h.action === 'shown').length;
-    const clicked = data.filter(h => h.action === 'clicked').length;
-    const converted = data.filter(h => h.action === 'converted').length;
-    const dismissed = data.filter(h => h.action === 'dismissed').length;
+    const shown = data.filter((h) => h.action === 'shown').length;
+    const clicked = data.filter((h) => h.action === 'clicked').length;
+    const converted = data.filter((h) => h.action === 'converted').length;
+    const dismissed = data.filter((h) => h.action === 'dismissed').length;
 
     return {
       shown,

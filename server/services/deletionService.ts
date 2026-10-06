@@ -1,11 +1,11 @@
 /**
  * Deletion Service - GDPR Art. 17
- * 
+ *
  * Purpose:
  * - Handle deletion requests with grace period (7 days default)
  * - Retry logic with exponential backoff
  * - Admin escalation after 3 failures
- * 
+ *
  * Requirements: P0 - GDPR Art. 17 (Right to Erasure)
  */
 
@@ -37,12 +37,7 @@ export async function createDeletionRequest(
   options: CreateDeletionRequestOptions
 ): Promise<DeletionRequestResult> {
   try {
-    const {
-      userId,
-      requestedBy = 'user',
-      gracePeriodDays = 7,
-      adminNotes,
-    } = options;
+    const { userId, requestedBy = 'user', gracePeriodDays = 7, adminNotes } = options;
 
     // Check if active deletion request already exists
     const { data: existing } = await supabase
@@ -80,7 +75,9 @@ export async function createDeletionRequest(
       Date.now() + gracePeriodDays * 24 * 60 * 60 * 1000
     ).toISOString();
 
-    console.log(`[Deletion] ✅ Created deletion request: ${requestId} (grace period: ${gracePeriodDays} days)`);
+    console.log(
+      `[Deletion] ✅ Created deletion request: ${requestId} (grace period: ${gracePeriodDays} days)`
+    );
 
     // Send notification email
     try {
@@ -173,9 +170,7 @@ export async function cancelDeletionRequest(
 /**
  * Get deletion request status
  */
-export async function getDeletionRequestStatus(
-  requestId: string
-): Promise<{
+export async function getDeletionRequestStatus(requestId: string): Promise<{
   success: boolean;
   status?: string;
   gracePeriodEndsAt?: string;

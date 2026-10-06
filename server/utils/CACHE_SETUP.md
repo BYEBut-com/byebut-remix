@@ -39,6 +39,7 @@ This implementation provides a unified caching infrastructure for GDPR complianc
 ```
 
 **Key Features**:
+
 - ✅ **Automatic Fallback**: Uses LRU cache when Redis is unavailable
 - ✅ **Retry Logic**: Exponential backoff for Redis connection failures
 - ✅ **Zero Downtime**: System continues working without Redis
@@ -52,6 +53,7 @@ This implementation provides a unified caching infrastructure for GDPR complianc
 **Purpose**: Core cache service with Redis and LRU fallback.
 
 **Key Methods**:
+
 ```typescript
 await cacheService.set(key, value, ttlSeconds);
 await cacheService.get(key);
@@ -63,13 +65,14 @@ await cacheService.healthCheck();
 ```
 
 **Configuration**:
+
 ```typescript
 const config = {
-  maxLRUSize: 10000,           // 10k entries max
-  defaultTTL: 900000,          // 15 minutes (ms)
-  enableRedis: true,           // Enable Redis (falls back to LRU if fails)
-  redisRetries: 3,             // Connection retry attempts
-  redisRetryDelay: 1000,       // Initial retry delay (ms)
+  maxLRUSize: 10000, // 10k entries max
+  defaultTTL: 900000, // 15 minutes (ms)
+  enableRedis: true, // Enable Redis (falls back to LRU if fails)
+  redisRetries: 3, // Connection retry attempts
+  redisRetryDelay: 1000, // Initial retry delay (ms)
 };
 ```
 
@@ -78,6 +81,7 @@ const config = {
 **Purpose**: High-level functions for specific use cases.
 
 **Nonce Operations** (Replay Attack Prevention):
+
 ```typescript
 // Store webhook nonce (15-minute TTL)
 const stored = await storeWebhookNonce('stripe', 'nonce-123');
@@ -90,6 +94,7 @@ await deleteWebhookNonce('stripe', 'nonce-123');
 ```
 
 **Checksum Operations** (Binary Integrity):
+
 ```typescript
 // Cache checksum (24-hour TTL)
 await cacheChecksum('windows', 'x64', '1.0.0', 'sha256-hash');
@@ -102,6 +107,7 @@ await invalidateChecksum('windows', 'x64', '1.0.0');
 ```
 
 **DPA Provider Status** (GDPR Art. 28):
+
 ```typescript
 // Cache DPA status (5-minute TTL)
 await cacheDPAStatus('sendgrid', {
@@ -121,6 +127,7 @@ await invalidateDPACache('sendgrid');
 ```
 
 **Ed25519 Public Keys** (Device Security):
+
 ```typescript
 // Cache public key (90-day TTL)
 await cachePublicKey('device-123', 'ed25519-public-key');
@@ -171,11 +178,13 @@ REDIS_TLS=true
 ### Redis Setup Options
 
 **Option 1: Local Development (Docker)**
+
 ```bash
 docker run -d -p 6379:6379 redis:7-alpine
 ```
 
 **Option 2: Production (Upstash)**
+
 ```bash
 # Sign up at upstash.com
 # Copy Redis URL from dashboard
@@ -183,6 +192,7 @@ REDIS_URL=redis://default:password@host.upstash.io:6379
 ```
 
 **Option 3: Railway Addon**
+
 ```bash
 railway login
 railway add redis
@@ -220,19 +230,19 @@ import { storeWebhookNonce } from './utils/cacheOperations.js';
 app.post('/webhooks/stripe', async (req, res) => {
   const signature = req.headers['stripe-signature'];
   const nonce = extractNonce(signature);
-  
+
   // Check for duplicate (replay attack)
   const isDuplicate = await hasWebhookNonce('stripe', nonce);
   if (isDuplicate) {
     return res.status(409).json({ error: 'Duplicate webhook' });
   }
-  
+
   // Store nonce (15-minute TTL)
   await storeWebhookNonce('stripe', nonce);
-  
+
   // Process webhook
   await processWebhook(req.body);
-  
+
   res.status(200).json({ received: true });
 });
 ```
@@ -245,17 +255,17 @@ import { cacheChecksum, getCachedChecksum } from './utils/cacheOperations.js';
 // After computing checksum for binary
 app.get('/download/agent/:platform/:arch/:version', async (req, res) => {
   const { platform, arch, version } = req.params;
-  
+
   // Check cache first
   let checksumData = await getCachedChecksum(platform, arch, version);
-  
+
   if (!checksumData) {
     // Compute checksum if not cached
     const checksum = await computeSHA256Checksum(binaryPath);
     await cacheChecksum(platform, arch, version, checksum, 86400); // 24 hours
     checksumData = { checksum };
   }
-  
+
   // Return checksum in header
   res.setHeader('X-SHA256-Checksum', checksumData.checksum);
   res.sendFile(binaryPath);
@@ -300,7 +310,7 @@ import { getCacheHealthStatus } from './utils/cacheOperations.js';
 
 app.get('/api/monitoring/cache/health', async (req, res) => {
   const health = await getCacheHealthStatus();
-  
+
   res.status(health.status === 'healthy' ? 200 : 503).json(health);
 });
 
@@ -349,6 +359,7 @@ app.get('/api/monitoring/cache/health', async (req, res) => {
 **Symptoms**: Warnings in logs about Redis connection failures
 
 **Solution**:
+
 ```bash
 # Verify Redis is running
 docker ps | grep redis
@@ -365,10 +376,11 @@ echo $REDIS_URL
 **Symptoms**: High miss rate in metrics
 
 **Solution**:
+
 ```typescript
 // Increase LRU cache size
 const cache = new CacheService({
-  maxLRUSize: 50000,  // Increase from 10k to 50k
+  maxLRUSize: 50000, // Increase from 10k to 50k
 });
 
 // Increase TTL
@@ -380,6 +392,7 @@ await cacheService.set(key, value, 3600); // 1 hour instead of 15 min
 **Symptoms**: Cache utilization > 95%
 
 **Solution**:
+
 ```typescript
 // Either increase size
 const cache = new CacheService({
@@ -505,6 +518,7 @@ console.log(cache1 === cache2); // true
 ✅ **Task 1.2 Complete**
 
 **What was implemented**:
+
 1. Unified cache service with Redis + LRU fallback
 2. Automatic retry logic with exponential backoff
 3. Specialized operations for nonce, checksum, DPA, and public key caching
@@ -513,15 +527,18 @@ console.log(cache1 === cache2); // true
 6. Production-ready error handling and graceful degradation
 
 **Requirements satisfied**:
+
 - ✅ Requirement 9.2: LRU cache for nonce storage (10,000 entries)
 - ✅ Requirement 9.5: Cache with 15-minute TTL
 - ✅ Requirement 6.4: Checksum caching with 24-hour TTL
 
 **Dependencies used**:
+
 - `lru-cache@11.5.2` (already installed)
 - `redis@6.2.0` (already installed)
 
 **Next steps**:
+
 - Task 1.3: Create verification_codes table migration
 - Task 1.4: Create deletion_requests table migration
 - Wire cache operations into webhook handlers and binary download endpoints
@@ -529,4 +546,3 @@ console.log(cache1 === cache2); // true
 ---
 
 **Documentation**: See also `server/REDIS_SETUP.md` for Redis production deployment.
-

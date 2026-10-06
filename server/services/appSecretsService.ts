@@ -66,7 +66,10 @@ function deriveKey(secret: string, salt: Buffer): Buffer {
  * Encrypt value using AES-256-GCM
  * Returns { encrypted: string, nonce: string }
  */
-export function encryptSecret(value: string, masterKey: string): {
+export function encryptSecret(
+  value: string,
+  masterKey: string
+): {
   encrypted: string;
   nonce: string;
 } {
@@ -102,11 +105,7 @@ export function encryptSecret(value: string, masterKey: string): {
 /**
  * Decrypt value using AES-256-GCM
  */
-export function decryptSecret(
-  encryptedValue: string,
-  nonce: string,
-  masterKey: string
-): string {
+export function decryptSecret(encryptedValue: string, nonce: string, masterKey: string): string {
   try {
     const combined = Buffer.from(encryptedValue, 'base64');
     const nonceBuffer = Buffer.from(nonce, 'base64');
@@ -247,11 +246,7 @@ export async function getSecret(
   const row = result.rows[0];
 
   // Decrypt the value
-  const secret_value = decryptSecret(
-    row.secret_value_encrypted,
-    row.secret_value_nonce,
-    masterKey
-  );
+  const secret_value = decryptSecret(row.secret_value_encrypted, row.secret_value_nonce, masterKey);
 
   return {
     ...mapRowToResponse(row),
@@ -310,7 +305,11 @@ export async function updateSecret(
 /**
  * Delete a secret
  */
-export async function deleteSecret(app_id: string, secret_key: string, user_id: string): Promise<void> {
+export async function deleteSecret(
+  app_id: string,
+  secret_key: string,
+  user_id: string
+): Promise<void> {
   // Verify user owns the app
   const appCheck = await pool.query(
     'SELECT id FROM generated_apps WHERE id = $1 AND user_id = $2',
@@ -336,7 +335,9 @@ export async function deleteSecret(app_id: string, secret_key: string, user_id: 
 /**
  * Check for secrets that need rotation
  */
-export async function checkSecretsNeedingRotation(): Promise<Array<{ app_id: string; secret_key: string }>> {
+export async function checkSecretsNeedingRotation(): Promise<
+  Array<{ app_id: string; secret_key: string }>
+> {
   const result = await pool.query(
     `SELECT app_id, secret_key 
      FROM check_and_rotate_secrets()`

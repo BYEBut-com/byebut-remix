@@ -1,6 +1,6 @@
 /**
  * Secret Manager Service
- * 
+ *
  * Centralized management of sensitive configuration with validation,
  * rotation support, and secure defaults.
  */
@@ -109,8 +109,9 @@ class SecretManager {
     }
 
     logger.info('Initializing Secret Manager...');
-    const availableEnvVars = Object.keys(process.env).filter(k =>
-      k.includes('SUPABASE') || k.includes('JWT') || k.includes('DATABASE') || k.includes('SWARM')
+    const availableEnvVars = Object.keys(process.env).filter(
+      (k) =>
+        k.includes('SUPABASE') || k.includes('JWT') || k.includes('DATABASE') || k.includes('SWARM')
     );
     logger.info(`Available environment variables: ${availableEnvVars.join(', ')}`);
 
@@ -121,9 +122,7 @@ class SecretManager {
 
       if (!value) {
         if (config.required) {
-          this.validationErrors.push(
-            `Missing required secret: ${config.name} (${config.envVar})`
-          );
+          this.validationErrors.push(`Missing required secret: ${config.name} (${config.envVar})`);
           logger.error(`Missing required secret: ${config.name} (${config.envVar})`);
         } else {
           logger.info(`Optional secret not set: ${config.name} (${config.envVar})`);
@@ -133,9 +132,7 @@ class SecretManager {
 
       // Validate secret if validation function is provided
       if (config.validate && !config.validate(value)) {
-        this.validationErrors.push(
-          `Invalid secret format: ${config.name} (${config.envVar})`
-        );
+        this.validationErrors.push(`Invalid secret format: ${config.name} (${config.envVar})`);
         logger.error(`Invalid secret format: ${config.name} (${config.envVar})`);
         continue;
       }

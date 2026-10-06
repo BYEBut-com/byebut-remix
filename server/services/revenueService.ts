@@ -1,13 +1,13 @@
 /**
  * Revenue Service - Pure Functions for MRR and Revenue Calculation
- * 
+ *
  * Implements pure, deterministic functions for:
  * - MRR (Monthly Recurring Revenue) calculation
  * - MRR decline detection and alerting
  * - Revenue event recording
- * 
+ *
  * All functions are pure (no side effects) and testable via property-based testing.
- * 
+ *
  * Requirements: 11.1, 11.2, 11.3, 11.4
  * Properties Implemented: P25, P26, P27
  */
@@ -60,14 +60,14 @@ export type ActiveSubscription = z.infer<typeof ActiveSubscriptionSchema>;
 
 /**
  * PURE FUNCTION: Calculate MRR from active subscriptions
- * 
+ *
  * Property 25 (Requirement 11.2):
  * `calculateMRR([...subs])` == suma aritmética exacta de todos los `monthly_amount_usd`
  * ARR = MRR * 12
- * 
+ *
  * @param activeSubscriptions Array of subscriptions with monthly_amount_usd
  * @returns MRR in USD, always >= 0
- * 
+ *
  * Invariant: MRR is never negative. Each subscription contribution is >= 0.
  * Deterministic: Same input always produces same output.
  * No side effects: Pure calculation.
@@ -80,12 +80,10 @@ export function calculateMRR(activeSubscriptions: ActiveSubscription[]): number 
   // Sum all monthly amounts, ensure each is >= 0
   const mrr = activeSubscriptions.reduce((sum, subscription) => {
     const amount = subscription.monthly_amount_usd;
-    
+
     // Validate each subscription has valid amount
     if (typeof amount !== 'number' || amount < 0) {
-      throw new Error(
-        `calculateMRR: subscription has invalid monthly_amount_usd: ${amount}`
-      );
+      throw new Error(`calculateMRR: subscription has invalid monthly_amount_usd: ${amount}`);
     }
 
     return sum + amount;
@@ -97,7 +95,7 @@ export function calculateMRR(activeSubscriptions: ActiveSubscription[]): number 
 
 /**
  * PURE FUNCTION: Calculate ARR from MRR
- * 
+ *
  * @param mrr Monthly Recurring Revenue
  * @returns Annual Recurring Revenue (MRR * 12)
  */
@@ -110,19 +108,19 @@ export function calculateARR(mrr: number): number {
 
 /**
  * PURE FUNCTION: Check if MRR has declined beyond threshold
- * 
+ *
  * Property 26 (Requirement 11.3):
  * `checkMRRDeclineAlert(prev, curr)` retorna `true` si y solo si `curr < prev * 0.9`
  * `false` cuando `prev <= 0` (no hay baseline anterior)
- * 
+ *
  * Requirement 11.3: WHEN el MRR decrece más del 10% respecto al mes anterior,
  * THE Revenue Service SHALL generar una alerta automática.
- * 
+ *
  * @param mrrPrev Previous month MRR
  * @param mrrCurr Current month MRR
  * @param thresholdPercentage Decline threshold (default 10, meaning 10% decline triggers alert)
  * @returns true if decline detected, false otherwise
- * 
+ *
  * Invariant: Returns false if previous MRR <= 0 (cannot calculate meaningful decline)
  * Deterministic: Same input always produces same output.
  * No side effects: Pure calculation.
@@ -160,20 +158,18 @@ export function checkMRRDeclineAlert(
 
 /**
  * Record a revenue event in the revenue_events table
- * 
+ *
  * Property 27 (Requirement 11.1):
- * Para cualquier evento de ingreso válido, `recordRevenueEvent` inserta exactamente 1 
+ * Para cualquier evento de ingreso válido, `recordRevenueEvent` inserta exactamente 1
  * registro con todos los campos requeridos
- * 
+ *
  * Requirement 11.1: THE Revenue Service SHALL consolidate metrics of ingreso
  * in revenue_events table
- * 
+ *
  * @param event Revenue event to record (without created_at)
  * @throws Error if insertion fails
  */
-export async function recordRevenueEvent(
-  event: Omit<RevenueEvent, 'created_at'>
-): Promise<void> {
+export async function recordRevenueEvent(event: Omit<RevenueEvent, 'created_at'>): Promise<void> {
   // Validate event schema
   const validatedEvent = RevenueEventSchema.parse({
     ...event,
@@ -181,9 +177,7 @@ export async function recordRevenueEvent(
   });
 
   // Insert into Supabase
-  const { error } = await supabaseAdmin
-    .from('revenue_events')
-    .insert(validatedEvent);
+  const { error } = await supabaseAdmin.from('revenue_events').insert(validatedEvent);
 
   if (error) {
     logger.error('[RevenueService] Failed to record revenue event', {
@@ -201,10 +195,10 @@ export async function recordRevenueEvent(
 
 /**
  * Generate Monthly Recurring Revenue report
- * 
+ *
  * Requirement 11.2: THE Revenue Service SHALL calculate y exponer MRR, ARR,
  * churn rate y ARPU per segment
- * 
+ *
  * @returns Object with MRR, ARR and other metrics
  */
 export async function generateMRRReport(): Promise<{
@@ -225,7 +219,7 @@ export async function generateMRRReport(): Promise<{
     }
 
     // Calculate MRR from subscriptions
-    const monthlyAmounts = (subscriptionData || []).map(row => ({
+    const monthlyAmounts = (subscriptionData || []).map((row) => ({
       monthly_amount_usd: row.amount_usd,
     }));
 

@@ -27,11 +27,7 @@ function hashApiKey(apiKey) {
 /**
  * Create a new API key for an organization
  */
-export async function createApiKey(
-  organizationId,
-  name,
-  permissions = ['read', 'write']
-) {
+export async function createApiKey(organizationId, name, permissions = ['read', 'write']) {
   const apiKey = generateApiKey();
   const keyHash = hashApiKey(apiKey);
   const now = new Date().toISOString();
@@ -80,7 +76,8 @@ export async function validateApiKey(apiKey) {
 
   const { data, error } = await supabaseAdmin
     .from('api_keys')
-    .select(`
+    .select(
+      `
       *,
       organizations (
         id,
@@ -89,7 +86,8 @@ export async function validateApiKey(apiKey) {
         plan_tier,
         is_active
       )
-    `)
+    `
+    )
     .eq('key_hash', keyHash)
     .eq('is_active', true)
     .single();
@@ -129,10 +127,7 @@ export async function rotateApiKey(oldApiKey) {
 
   // Deactivate old key
   const keyHash = hashApiKey(oldApiKey);
-  await supabaseAdmin
-    .from('api_keys')
-    .update({ is_active: false })
-    .eq('key_hash', keyHash);
+  await supabaseAdmin.from('api_keys').update({ is_active: false }).eq('key_hash', keyHash);
 
   // Create new key
   return createApiKey(validation.organizationId, 'Rotated API Key', validation.permissions || []);

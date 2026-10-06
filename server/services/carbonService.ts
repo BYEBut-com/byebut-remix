@@ -26,7 +26,9 @@ export const CarbonSavingsSchema = z.object({
   kWh_saved: z.number().nonnegative('kWh_saved must be >= 0'),
   period_start: z.string().datetime('period_start must be valid ISO 8601 datetime'),
   period_end: z.string().datetime('period_end must be valid ISO 8601 datetime'),
-  verification_hash: z.string().regex(/^[a-f0-9]{64}$/, 'verification_hash must be valid SHA-256 hex'),
+  verification_hash: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/, 'verification_hash must be valid SHA-256 hex'),
 });
 
 export type CarbonSavings = z.infer<typeof CarbonSavingsSchema>;
@@ -164,9 +166,7 @@ export async function recordVerifiedCarbonSavings(
   const validated = CarbonSavingsSchema.parse(record);
 
   // Insert into Supabase
-  const { error } = await supabaseAdmin
-    .from('carbon_savings_log')
-    .insert(validated);
+  const { error } = await supabaseAdmin.from('carbon_savings_log').insert(validated);
 
   if (error) {
     logger.error('[CarbonService] Failed to record carbon savings', {

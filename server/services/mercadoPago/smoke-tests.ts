@@ -1,9 +1,9 @@
 /**
  * Mercado Pago Smoke Tests
- * 
+ *
  * Quick verification tests for core Mercado Pago functionality.
  * These tests use simulation mode to avoid real payment operations.
- * 
+ *
  * Run with: FORCE_SIMULATION_MODE=true node server/services/mercadoPago/smoke-tests.ts
  */
 
@@ -21,7 +21,9 @@ const TEST_CONFIG = {
 
 console.log('🧪 Mercado Pago Smoke Tests');
 console.log('===========================');
-console.log(`Simulation Mode: ${TEST_CONFIG.simulationMode ? '✅ ENABLED' : '❌ DISABLED (RISKY!)'}`);
+console.log(
+  `Simulation Mode: ${TEST_CONFIG.simulationMode ? '✅ ENABLED' : '❌ DISABLED (RISKY!)'}`
+);
 console.log('');
 
 if (!TEST_CONFIG.simulationMode) {
@@ -35,7 +37,7 @@ if (!TEST_CONFIG.simulationMode) {
 async function testFamilySubscription() {
   console.log('📋 Test 1: Family Subscription Creation');
   console.log('----------------------------------------');
-  
+
   try {
     const result = await mercadoPago.createFamilySubscription({
       payerEmail: TEST_CONFIG.testEmail,
@@ -43,14 +45,14 @@ async function testFamilySubscription() {
       currency: 'USD',
       externalReference: TEST_CONFIG.testExternalRef,
     });
-    
+
     console.log('✅ Family subscription created successfully');
     console.log(`   ID: ${result.id}`);
     console.log(`   Preapproval Plan ID: ${result.preapprovalPlanId}`);
     console.log(`   Status: ${result.status}`);
     console.log(`   Init Point: ${result.initPoint}`);
     console.log('');
-    
+
     return result;
   } catch (error) {
     console.error('❌ Family subscription test failed:', error);
@@ -63,7 +65,7 @@ async function testFamilySubscription() {
 async function testWebhookProcessing() {
   console.log('📋 Test 2: Webhook Processing');
   console.log('------------------------------');
-  
+
   try {
     // Simulate a payment webhook payload
     const mockWebhookPayload = {
@@ -79,9 +81,9 @@ async function testWebhookProcessing() {
       resource: 'plan',
       receivedAt: new Date(),
     } as any;
-    
+
     const result = await mercadoPago.processWebhook(mockWebhookPayload);
-    
+
     if (!result.handled) {
       throw new Error(`Webhook was not handled: ${result.action}`);
     }
@@ -89,7 +91,7 @@ async function testWebhookProcessing() {
     console.log('✅ Webhook processed successfully');
     console.log(`   Result:`, result);
     console.log('');
-    
+
     return result;
   } catch (error) {
     console.error('❌ Webhook processing test failed:', error);
@@ -102,7 +104,7 @@ async function testWebhookProcessing() {
 async function testRefund() {
   console.log('📋 Test 3: Simple Refund');
   console.log('-------------------------');
-  
+
   try {
     const mockPaymentId = `payment-${Date.now()}`;
     const result = await refundPayment(mockPaymentId);
@@ -127,23 +129,23 @@ async function testRefund() {
 
 async function runSmokeTests() {
   console.log('Starting smoke tests...\n');
-  
+
   const results = {
     familySubscription: null as any,
     webhookProcessing: null as any,
     refund: null as any,
   };
-  
+
   try {
     // Test 1: Family Subscription
     results.familySubscription = await testFamilySubscription();
-    
+
     // Test 2: Webhook Processing
     results.webhookProcessing = await testWebhookProcessing();
-    
+
     // Test 3: Refund
     results.refund = await testRefund();
-    
+
     console.log('🎉 All smoke tests passed successfully!');
     console.log('======================================');
     console.log('');
@@ -152,7 +154,7 @@ async function runSmokeTests() {
     console.log(`✅ Webhook Processing: ${results.webhookProcessing.action}`);
     console.log(`✅ Refund: ${results.refund.status}`);
     console.log('');
-    
+
     process.exit(0);
   } catch (error) {
     console.error('');
@@ -164,7 +166,7 @@ async function runSmokeTests() {
     console.log(`Webhook Processing: ${results.webhookProcessing ? '✅' : '❌'}`);
     console.log(`Refund: ${results.refund ? '✅' : '❌'}`);
     console.error('');
-    
+
     process.exit(1);
   }
 }

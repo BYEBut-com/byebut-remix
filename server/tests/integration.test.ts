@@ -1,6 +1,6 @@
 /**
  * Enterprise-Grade Integration Tests
- * 
+ *
  * Comprehensive integration test suite covering:
  * - Authentication (multi-scenario, security, edge cases)
  * - Device Management (concurrency, state transitions)
@@ -8,7 +8,7 @@
  * - Security (rate limiting, auth bypass, injection)
  * - Performance (load testing)
  * - Error Handling (graceful degradation)
- * 
+ *
  * Requiere: servidor backend corriendo en localhost:3002
  * Run with: npm run test:integration
  */
@@ -23,14 +23,15 @@ const createApiClient = (baseURL: string, timeout = 10000): AxiosInstance => {
   return axios.create({
     baseURL,
     timeout,
-    validateStatus: () => true // Don't throw on any status code
+    validateStatus: () => true, // Don't throw on any status code
   });
 };
 
 const api = createApiClient(API_URL);
 
 // Test data factory
-const generateTestEmail = () => `test-${Date.now()}-${Math.random().toString(36).substring(7)}@example.com`;
+const generateTestEmail = () =>
+  `test-${Date.now()}-${Math.random().toString(36).substring(7)}@example.com`;
 const generateTestPassword = () => `Test${Math.random().toString(36).substring(7)}123!`;
 
 describe('AUTHENTICATION - Enterprise Tests', () => {
@@ -45,7 +46,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
       const response = await api.post('/api/auth/register', {
         email: testEmail,
         password: testPassword,
-        displayName: 'Enterprise Test User'
+        displayName: 'Enterprise Test User',
       });
 
       expect(response.status).toBe(201);
@@ -60,7 +61,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
     it('POST /api/auth/login - should authenticate with correct credentials', async () => {
       const response = await api.post('/api/auth/login', {
         email: testEmail,
-        password: testPassword
+        password: testPassword,
       });
 
       expect(response.status).toBe(200);
@@ -73,7 +74,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
 
     it('GET /api/auth/me - should return user profile with valid JWT', async () => {
       const response = await api.get('/api/auth/me', {
-        headers: { Authorization: `Bearer ${testToken}` }
+        headers: { Authorization: `Bearer ${testToken}` },
       });
 
       expect(response.status).toBe(200);
@@ -84,7 +85,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
 
     it('POST /api/auth/refresh - should refresh access token', async () => {
       const response = await api.post('/api/auth/refresh', {
-        refreshToken: testToken
+        refreshToken: testToken,
       });
 
       expect(response.status).toBe(200);
@@ -94,9 +95,13 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
     });
 
     it('POST /api/auth/logout - should invalidate session', async () => {
-      const response = await api.post('/api/auth/logout', {}, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        '/api/auth/logout',
+        {},
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(200);
     });
@@ -106,7 +111,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
     it('POST /api/auth/register - should reject invalid email format', async () => {
       const response = await api.post('/api/auth/register', {
         email: 'invalid-email',
-        password: testPassword
+        password: testPassword,
       });
 
       expect(response.status).toBe(400);
@@ -116,7 +121,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
     it('POST /api/auth/register - should reject weak password (<8 chars)', async () => {
       const response = await api.post('/api/auth/register', {
         email: generateTestEmail(),
-        password: 'short'
+        password: 'short',
       });
 
       expect(response.status).toBe(400);
@@ -125,7 +130,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
 
     it('POST /api/auth/register - should reject missing required fields', async () => {
       const response = await api.post('/api/auth/register', {
-        email: generateTestEmail()
+        email: generateTestEmail(),
         // password missing
       });
 
@@ -136,7 +141,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
     it('POST /api/auth/register - should reject SQL injection attempt', async () => {
       const response = await api.post('/api/auth/register', {
         email: "test' OR '1'='1@example.com",
-        password: testPassword
+        password: testPassword,
       });
 
       expect(response.status).toBe(400);
@@ -147,7 +152,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
       const response = await api.post('/api/auth/register', {
         email: generateTestEmail(),
         password: testPassword,
-        displayName: '<script>alert("xss")</script>'
+        displayName: '<script>alert("xss")</script>',
       });
 
       expect(response.status).toBe(201); // Should sanitize, not reject
@@ -165,7 +170,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
 
     it('GET /api/auth/me - should reject invalid JWT format', async () => {
       const response = await api.get('/api/auth/me', {
-        headers: { Authorization: 'Bearer invalid-token' }
+        headers: { Authorization: 'Bearer invalid-token' },
       });
 
       expect(response.status).toBe(401);
@@ -173,9 +178,10 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
     });
 
     it('GET /api/auth/me - should reject expired token', async () => {
-      const expiredToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyLCJleHAiOjE1MTYyMzkwMjJ9.invalid';
+      const expiredToken =
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyLCJleHAiOjE1MTYyMzkwMjJ9.invalid';
       const response = await api.get('/api/auth/me', {
-        headers: { Authorization: `Bearer ${expiredToken}` }
+        headers: { Authorization: `Bearer ${expiredToken}` },
       });
 
       expect(response.status).toBe(401);
@@ -184,7 +190,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
 
     it('GET /api/auth/me - should reject malformed Authorization header', async () => {
       const response = await api.get('/api/auth/me', {
-        headers: { Authorization: 'InvalidFormat token' }
+        headers: { Authorization: 'InvalidFormat token' },
       });
 
       expect(response.status).toBe(401);
@@ -196,7 +202,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
       const failedLogin = async () => {
         return await api.post('/api/auth/login', {
           email: testEmail,
-          password: 'wrong-password'
+          password: 'wrong-password',
         });
       };
 
@@ -206,7 +212,7 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
         failedLogin(),
         failedLogin(),
         failedLogin(),
-        failedLogin()
+        failedLogin(),
       ]);
 
       // First 4 should be 401, 5th should be 429 (rate limited)
@@ -224,13 +230,13 @@ describe('AUTHENTICATION - Enterprise Tests', () => {
         api.post('/api/auth/register', {
           email: generateTestEmail(),
           password: generateTestPassword(),
-          displayName: 'Concurrent User'
+          displayName: 'Concurrent User',
         })
       );
 
       const responses = await Promise.all(concurrentRegistrations);
 
-      responses.forEach(response => {
+      responses.forEach((response) => {
         expect([201, 409]).toContain(response.status); // 201 = success, 409 = duplicate (unlikely)
       });
     });
@@ -249,7 +255,7 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
     const registerResponse = await api.post('/api/auth/register', {
       email: testEmail,
       password: testPassword,
-      displayName: 'Device Test User'
+      displayName: 'Device Test User',
     });
     testUserId = registerResponse.data.userId;
     testToken = registerResponse.data.token;
@@ -257,13 +263,17 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
 
   describe('Device Lifecycle', () => {
     it('POST /api/devices/register - should register device with valid data', async () => {
-      const response = await api.post('/api/devices/register', {
-        device_id: `device-${Date.now()}`,
-        device_name: 'Test Desktop',
-        device_type: 'desktop'
-      }, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        '/api/devices/register',
+        {
+          device_id: `device-${Date.now()}`,
+          device_name: 'Test Desktop',
+          device_type: 'desktop',
+        },
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(201);
       expect(response.data).toHaveProperty('device_id');
@@ -274,13 +284,17 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
     });
 
     it('POST /api/devices/register - should update existing device (idempotent)', async () => {
-      const response = await api.post('/api/devices/register', {
-        device_id: testDeviceId,
-        device_name: 'Updated Device Name',
-        device_type: 'desktop'
-      }, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        '/api/devices/register',
+        {
+          device_id: testDeviceId,
+          device_name: 'Updated Device Name',
+          device_type: 'desktop',
+        },
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(200);
       expect(response.data.device_name).toBe('Updated Device Name');
@@ -288,7 +302,7 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
 
     it('GET /api/devices - should list all user devices', async () => {
       const response = await api.get('/api/devices', {
-        headers: { Authorization: `Bearer ${testToken}` }
+        headers: { Authorization: `Bearer ${testToken}` },
       });
 
       expect(response.status).toBe(200);
@@ -299,7 +313,7 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
 
     it('GET /api/devices/:id - should get specific device details', async () => {
       const response = await api.get(`/api/devices/${testDeviceId}`, {
-        headers: { Authorization: `Bearer ${testToken}` }
+        headers: { Authorization: `Bearer ${testToken}` },
       });
 
       expect(response.status).toBe(200);
@@ -307,12 +321,16 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
     });
 
     it('PUT /api/devices/:id - should update device metadata', async () => {
-      const response = await api.put(`/api/devices/${testDeviceId}`, {
-        device_name: 'Updated Name',
-        device_type: 'desktop'
-      }, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.put(
+        `/api/devices/${testDeviceId}`,
+        {
+          device_name: 'Updated Name',
+          device_type: 'desktop',
+        },
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(200);
       expect(response.data.device_name).toBe('Updated Name');
@@ -321,9 +339,13 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
 
   describe('Device State Transitions', () => {
     it('POST /api/devices/:id/pause - should transition to paused state', async () => {
-      const response = await api.post(`/api/devices/${testDeviceId}/pause`, {}, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        `/api/devices/${testDeviceId}/pause`,
+        {},
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(200);
       expect(response.data).toHaveProperty('status', 'paused');
@@ -331,27 +353,39 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
     });
 
     it('POST /api/devices/:id/pause - should be idempotent (already paused)', async () => {
-      const response = await api.post(`/api/devices/${testDeviceId}/pause`, {}, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        `/api/devices/${testDeviceId}/pause`,
+        {},
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(200);
       expect(response.data).toHaveProperty('status', 'paused');
     });
 
     it('POST /api/devices/:id/resume - should transition back to active', async () => {
-      const response = await api.post(`/api/devices/${testDeviceId}/resume`, {}, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        `/api/devices/${testDeviceId}/resume`,
+        {},
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(200);
       expect(response.data).toHaveProperty('status', 'active');
     });
 
     it('POST /api/devices/:id/resume - should be idempotent (already active)', async () => {
-      const response = await api.post(`/api/devices/${testDeviceId}/resume`, {}, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        `/api/devices/${testDeviceId}/resume`,
+        {},
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(200);
       expect(response.data).toHaveProperty('status', 'active');
@@ -360,13 +394,17 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
 
   describe('Device Enforcement', () => {
     it('POST /api/devices/:id/heartbeat - should accept valid heartbeat', async () => {
-      const response = await api.post(`/api/devices/${testDeviceId}/heartbeat`, {
-        timestamp: Date.now(),
-        status: 'online',
-        battery_level: 85
-      }, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        `/api/devices/${testDeviceId}/heartbeat`,
+        {
+          timestamp: Date.now(),
+          status: 'online',
+          battery_level: 85,
+        },
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(200);
       expect(response.data).toHaveProperty('unlock_token');
@@ -375,19 +413,23 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
     it('POST /api/devices/:id/heartbeat - should reject heartbeat without auth', async () => {
       const response = await api.post(`/api/devices/${testDeviceId}/heartbeat`, {
         timestamp: Date.now(),
-        status: 'online'
+        status: 'online',
       });
 
       expect(response.status).toBe(401);
     });
 
     it('POST /api/devices/:id/commands - should create device command', async () => {
-      const response = await api.post(`/api/devices/${testDeviceId}/commands`, {
-        command_type: 'pause',
-        parameters: { duration_minutes: 30 }
-      }, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        `/api/devices/${testDeviceId}/commands`,
+        {
+          command_type: 'pause',
+          parameters: { duration_minutes: 30 },
+        },
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(201);
       expect(response.data).toHaveProperty('command_id');
@@ -396,7 +438,7 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
 
     it('GET /api/devices/:id/commands - should list device commands', async () => {
       const response = await api.get(`/api/devices/${testDeviceId}/commands`, {
-        headers: { Authorization: `Bearer ${testToken}` }
+        headers: { Authorization: `Bearer ${testToken}` },
       });
 
       expect(response.status).toBe(200);
@@ -413,7 +455,7 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
       const registerResponse = await api.post('/api/auth/register', {
         email: generateTestEmail(),
         password: generateTestPassword(),
-        displayName: 'Other User'
+        displayName: 'Other User',
       });
       otherUserId = registerResponse.data.userId;
       otherToken = registerResponse.data.token;
@@ -421,7 +463,7 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
 
     it('GET /api/devices/:id - should prevent access to other user device', async () => {
       const response = await api.get(`/api/devices/${testDeviceId}`, {
-        headers: { Authorization: `Bearer ${otherToken}` }
+        headers: { Authorization: `Bearer ${otherToken}` },
       });
 
       expect(response.status).toBe(403);
@@ -429,19 +471,27 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
     });
 
     it('PUT /api/devices/:id - should prevent modification of other user device', async () => {
-      const response = await api.put(`/api/devices/${testDeviceId}`, {
-        device_name: 'Hacked Name'
-      }, {
-        headers: { Authorization: `Bearer ${otherToken}` }
-      });
+      const response = await api.put(
+        `/api/devices/${testDeviceId}`,
+        {
+          device_name: 'Hacked Name',
+        },
+        {
+          headers: { Authorization: `Bearer ${otherToken}` },
+        }
+      );
 
       expect(response.status).toBe(403);
     });
 
     it('POST /api/devices/:id/pause - should prevent pause of other user device', async () => {
-      const response = await api.post(`/api/devices/${testDeviceId}/pause`, {}, {
-        headers: { Authorization: `Bearer ${otherToken}` }
-      });
+      const response = await api.post(
+        `/api/devices/${testDeviceId}/pause`,
+        {},
+        {
+          headers: { Authorization: `Bearer ${otherToken}` },
+        }
+      );
 
       expect(response.status).toBe(403);
     });
@@ -450,36 +500,44 @@ describe('DEVICE MANAGEMENT - Enterprise Tests', () => {
   describe('Concurrency - Device Operations', () => {
     it('POST /api/devices/register - should handle concurrent device registrations', async () => {
       const concurrentRegistrations = Array.from({ length: 5 }, (_, i) =>
-        api.post('/api/devices/register', {
-          device_id: `concurrent-device-${Date.now()}-${i}`,
-          device_name: `Concurrent Device ${i}`,
-          device_type: 'desktop'
-        }, {
-          headers: { Authorization: `Bearer ${testToken}` }
-        })
+        api.post(
+          '/api/devices/register',
+          {
+            device_id: `concurrent-device-${Date.now()}-${i}`,
+            device_name: `Concurrent Device ${i}`,
+            device_type: 'desktop',
+          },
+          {
+            headers: { Authorization: `Bearer ${testToken}` },
+          }
+        )
       );
 
       const responses = await Promise.all(concurrentRegistrations);
 
-      responses.forEach(response => {
+      responses.forEach((response) => {
         expect([200, 201]).toContain(response.status);
       });
     });
 
     it('POST /api/devices/:id/heartbeat - should handle concurrent heartbeats', async () => {
       const concurrentHeartbeats = Array.from({ length: 10 }, () =>
-        api.post(`/api/devices/${testDeviceId}/heartbeat`, {
-          timestamp: Date.now(),
-          status: 'online',
-          battery_level: Math.floor(Math.random() * 100)
-        }, {
-          headers: { Authorization: `Bearer ${testToken}` }
-        })
+        api.post(
+          `/api/devices/${testDeviceId}/heartbeat`,
+          {
+            timestamp: Date.now(),
+            status: 'online',
+            battery_level: Math.floor(Math.random() * 100),
+          },
+          {
+            headers: { Authorization: `Bearer ${testToken}` },
+          }
+        )
       );
 
       const responses = await Promise.all(concurrentHeartbeats);
 
-      responses.forEach(response => {
+      responses.forEach((response) => {
         expect(response.status).toBe(200);
       });
     });
@@ -497,7 +555,7 @@ describe('PAYMENTS - Enterprise Tests', () => {
     const registerResponse = await api.post('/api/auth/register', {
       email: testEmail,
       password: testPassword,
-      displayName: 'Payment Test User'
+      displayName: 'Payment Test User',
     });
     testUserId = registerResponse.data.userId;
     testToken = registerResponse.data.token;
@@ -527,20 +585,24 @@ describe('PAYMENTS - Enterprise Tests', () => {
 
   describe('Enterprise Subscriptions', () => {
     it('POST /api/payments/subscription-plan - should create starter tier subscription', async () => {
-      const response = await api.post('/api/payments/subscription-plan', {
-        reason: 'Enterprise Subscription Test',
-        payerEmail: testEmail,
-        seats: 10,
-        amountPerSeat: 8.00,
-        totalAmount: 80.00,
-        currency: 'USD',
-        billingCycle: 'monthly',
-        clientName: 'Test Enterprise',
-        segment: 'enterprise',
-        taxId: 'UY12345678'
-      }, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        '/api/payments/subscription-plan',
+        {
+          reason: 'Enterprise Subscription Test',
+          payerEmail: testEmail,
+          seats: 10,
+          amountPerSeat: 8.0,
+          totalAmount: 80.0,
+          currency: 'USD',
+          billingCycle: 'monthly',
+          clientName: 'Test Enterprise',
+          segment: 'enterprise',
+          taxId: 'UY12345678',
+        },
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(201);
       expect(response.data).toHaveProperty('plan');
@@ -550,38 +612,46 @@ describe('PAYMENTS - Enterprise Tests', () => {
     });
 
     it('POST /api/payments/subscription-plan - should validate pricing calculation', async () => {
-      const response = await api.post('/api/payments/subscription-plan', {
-        reason: 'Pricing Validation',
-        payerEmail: testEmail,
-        seats: 100,
-        amountPerSeat: 6.50,
-        totalAmount: 650.00,
-        currency: 'USD',
-        billingCycle: 'annual',
-        clientName: 'Pricing Test Co',
-        segment: 'enterprise'
-      }, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        '/api/payments/subscription-plan',
+        {
+          reason: 'Pricing Validation',
+          payerEmail: testEmail,
+          seats: 100,
+          amountPerSeat: 6.5,
+          totalAmount: 650.0,
+          currency: 'USD',
+          billingCycle: 'annual',
+          clientName: 'Pricing Test Co',
+          segment: 'enterprise',
+        },
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(201);
-      expect(response.data.pricing.total).toBe(650.00 * 12); // Annual
+      expect(response.data.pricing.total).toBe(650.0 * 12); // Annual
     });
 
     it('POST /api/payments/subscription-plan - should reject invalid tier configuration', async () => {
-      const response = await api.post('/api/payments/subscription-plan', {
-        reason: 'Invalid Tier',
-        payerEmail: testEmail,
-        seats: 5, // Below minimum
-        amountPerSeat: 8.00,
-        totalAmount: 40.00,
-        currency: 'USD',
-        billingCycle: 'monthly',
-        clientName: 'Invalid Co',
-        segment: 'enterprise'
-      }, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        '/api/payments/subscription-plan',
+        {
+          reason: 'Invalid Tier',
+          payerEmail: testEmail,
+          seats: 5, // Below minimum
+          amountPerSeat: 8.0,
+          totalAmount: 40.0,
+          currency: 'USD',
+          billingCycle: 'monthly',
+          clientName: 'Invalid Co',
+          segment: 'enterprise',
+        },
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(400);
       expect(response.data).toHaveProperty('error', 'VALIDATION_ERROR');
@@ -590,13 +660,17 @@ describe('PAYMENTS - Enterprise Tests', () => {
 
   describe('Family Subscriptions', () => {
     it('POST /api/payments/family-subscription - should create premium family plan', async () => {
-      const response = await api.post('/api/payments/family-subscription', {
-        payerEmail: testEmail,
-        planType: 'premium',
-        billingCycle: 'monthly'
-      }, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        '/api/payments/family-subscription',
+        {
+          payerEmail: testEmail,
+          planType: 'premium',
+          billingCycle: 'monthly',
+        },
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(201);
       expect(response.data).toHaveProperty('preferenceId');
@@ -604,13 +678,17 @@ describe('PAYMENTS - Enterprise Tests', () => {
     });
 
     it('POST /api/payments/family-subscription - should support annual billing', async () => {
-      const response = await api.post('/api/payments/family-subscription', {
-        payerEmail: testEmail,
-        planType: 'premium',
-        billingCycle: 'annual'
-      }, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        '/api/payments/family-subscription',
+        {
+          payerEmail: testEmail,
+          planType: 'premium',
+          billingCycle: 'annual',
+        },
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(201);
       expect(response.data).toHaveProperty('preferenceId');
@@ -621,7 +699,7 @@ describe('PAYMENTS - Enterprise Tests', () => {
     it('POST /api/payments/webhook - should reject webhook without signature', async () => {
       const response = await api.post('/api/payments/webhook', {
         type: 'payment',
-        data: { payment_id: '123' }
+        data: { payment_id: '123' },
       });
 
       expect(response.status).toBe(401);
@@ -629,12 +707,16 @@ describe('PAYMENTS - Enterprise Tests', () => {
     });
 
     it('POST /api/payments/webhook - should reject invalid signature', async () => {
-      const response = await api.post('/api/payments/webhook', {
-        type: 'payment',
-        data: { payment_id: '123' }
-      }, {
-        headers: { 'x-signature': 'invalid-signature' }
-      });
+      const response = await api.post(
+        '/api/payments/webhook',
+        {
+          type: 'payment',
+          data: { payment_id: '123' },
+        },
+        {
+          headers: { 'x-signature': 'invalid-signature' },
+        }
+      );
 
       expect(response.status).toBe(401);
     });
@@ -646,10 +728,10 @@ describe('PAYMENTS - Enterprise Tests', () => {
         reason: 'Unauthorized Test',
         payerEmail: testEmail,
         seats: 10,
-        amountPerSeat: 8.00,
-        totalAmount: 80.00,
+        amountPerSeat: 8.0,
+        totalAmount: 80.0,
         currency: 'USD',
-        billingCycle: 'monthly'
+        billingCycle: 'monthly',
       });
 
       expect(response.status).toBe(401);
@@ -664,7 +746,7 @@ describe('SECURITY - Enterprise Tests', () => {
     const registerResponse = await api.post('/api/auth/register', {
       email: generateTestEmail(),
       password: generateTestPassword(),
-      displayName: 'Security Test User'
+      displayName: 'Security Test User',
     });
     testToken = registerResponse.data.token;
   });
@@ -673,9 +755,9 @@ describe('SECURITY - Enterprise Tests', () => {
     it('OPTIONS /api/auth/me - should handle preflight request', async () => {
       const response = await api.options('/api/auth/me', {
         headers: {
-          'Origin': 'http://localhost:3000',
-          'Access-Control-Request-Method': 'GET'
-        }
+          Origin: 'http://localhost:3000',
+          'Access-Control-Request-Method': 'GET',
+        },
       });
 
       expect(response.status).toBe(204);
@@ -685,8 +767,8 @@ describe('SECURITY - Enterprise Tests', () => {
     it('GET /api/auth/me - should reject unauthorized origin', async () => {
       const response = await api.get('/api/auth/me', {
         headers: {
-          'Origin': 'http://malicious-site.com'
-        }
+          Origin: 'http://malicious-site.com',
+        },
       });
 
       expect(response.status).toBe(401);
@@ -708,19 +790,23 @@ describe('SECURITY - Enterprise Tests', () => {
       const requests = Array.from({ length: 100 }, () => api.get('/api/ping'));
       const responses = await Promise.all(requests);
 
-      const rateLimitedCount = responses.filter(r => r.status === 429).length;
+      const rateLimitedCount = responses.filter((r) => r.status === 429).length;
       expect(rateLimitedCount).toBeGreaterThan(0);
     });
   });
 
   describe('Input Sanitization', () => {
     it('POST /api/organizations - should sanitize organization name', async () => {
-      const response = await api.post('/api/organizations', {
-        name: '<script>alert("xss")</script>',
-        segment: 'enterprise'
-      }, {
-        headers: { Authorization: `Bearer ${testToken}` }
-      });
+      const response = await api.post(
+        '/api/organizations',
+        {
+          name: '<script>alert("xss")</script>',
+          segment: 'enterprise',
+        },
+        {
+          headers: { Authorization: `Bearer ${testToken}` },
+        }
+      );
 
       expect(response.status).toBe(201);
       expect(response.data.organization.name).not.toContain('<script>');
@@ -729,8 +815,8 @@ describe('SECURITY - Enterprise Tests', () => {
 
   describe('SQL Injection Prevention', () => {
     it('GET /api/devices - should sanitize query parameters', async () => {
-      const response = await api.get('/api/devices?search=1\' OR \'1\'=\'1', {
-        headers: { Authorization: `Bearer ${testToken}` }
+      const response = await api.get("/api/devices?search=1' OR '1'='1", {
+        headers: { Authorization: `Bearer ${testToken}` },
       });
 
       expect(response.status).toBe(200);
@@ -747,7 +833,7 @@ describe('PERFORMANCE - Enterprise Tests', () => {
     const registerResponse = await api.post('/api/auth/register', {
       email: generateTestEmail(),
       password: generateTestPassword(),
-      displayName: 'Performance Test User'
+      displayName: 'Performance Test User',
     });
     testToken = registerResponse.data.token;
   });
@@ -765,7 +851,7 @@ describe('PERFORMANCE - Enterprise Tests', () => {
     it('GET /api/auth/me - should respond within 200ms', async () => {
       const start = Date.now();
       const response = await api.get('/api/auth/me', {
-        headers: { Authorization: `Bearer ${testToken}` }
+        headers: { Authorization: `Bearer ${testToken}` },
       });
       const duration = Date.now() - start;
 
@@ -776,7 +862,7 @@ describe('PERFORMANCE - Enterprise Tests', () => {
     it('GET /api/devices - should respond within 300ms', async () => {
       const start = Date.now();
       const response = await api.get('/api/devices', {
-        headers: { Authorization: `Bearer ${testToken}` }
+        headers: { Authorization: `Bearer ${testToken}` },
       });
       const duration = Date.now() - start;
 
@@ -792,7 +878,7 @@ describe('PERFORMANCE - Enterprise Tests', () => {
       const responses = await Promise.all(requests);
       const duration = Date.now() - start;
 
-      const successCount = responses.filter(r => r.status === 200).length;
+      const successCount = responses.filter((r) => r.status === 200).length;
       expect(successCount).toBe(50);
       expect(duration).toBeLessThan(1000); // All requests within 1s
     });
@@ -801,13 +887,13 @@ describe('PERFORMANCE - Enterprise Tests', () => {
       const start = Date.now();
       const requests = Array.from({ length: 25 }, () =>
         api.get('/api/auth/me', {
-          headers: { Authorization: `Bearer ${testToken}` }
+          headers: { Authorization: `Bearer ${testToken}` },
         })
       );
       const responses = await Promise.all(requests);
       const duration = Date.now() - start;
 
-      const successCount = responses.filter(r => r.status === 200).length;
+      const successCount = responses.filter((r) => r.status === 200).length;
       expect(successCount).toBe(25);
       expect(duration).toBeLessThan(2000);
     });
@@ -843,7 +929,7 @@ describe('ERROR HANDLING - Enterprise Tests', () => {
 
     it('POST /api/auth/register - should return validation error details', async () => {
       const response = await api.post('/api/auth/register', {
-        email: 'invalid'
+        email: 'invalid',
       });
 
       expect(response.status).toBe(400);

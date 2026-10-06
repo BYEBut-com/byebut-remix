@@ -1,6 +1,6 @@
 /**
  * Trial Automation Service
- * 
+ *
  * Maneja:
  * - Detección de trials por expirar (3 días antes)
  * - Envío de emails de recordatorio
@@ -36,13 +36,16 @@ interface TrialSubscription {
 /**
  * Obtiene todas las suscripciones en trial que expiran en los próximos X días
  */
-export async function getTrialsExpiringSoon(days: number = TRIAL_WARNING_DAYS): Promise<TrialSubscription[]> {
+export async function getTrialsExpiringSoon(
+  days: number = TRIAL_WARNING_DAYS
+): Promise<TrialSubscription[]> {
   const expiryDate = new Date();
   expiryDate.setDate(expiryDate.getDate() + days);
 
   const { data, error } = await supabaseAdmin
     .from('subscriptions')
-    .select(`
+    .select(
+      `
       id,
       user_id,
       plan_type,
@@ -51,7 +54,8 @@ export async function getTrialsExpiringSoon(days: number = TRIAL_WARNING_DAYS): 
       external_reference,
       payment_provider,
       profiles(email, full_name)
-    `)
+    `
+    )
     .eq('status', 'trial')
     .lte('trial_ends_at', expiryDate.toISOString())
     .gt('trial_ends_at', new Date().toISOString());
@@ -80,7 +84,8 @@ export async function getTrialsExpiringSoon(days: number = TRIAL_WARNING_DAYS): 
 export async function getExpiredTrials(): Promise<TrialSubscription[]> {
   const { data, error } = await supabaseAdmin
     .from('subscriptions')
-    .select(`
+    .select(
+      `
       id,
       user_id,
       plan_type,
@@ -89,7 +94,8 @@ export async function getExpiredTrials(): Promise<TrialSubscription[]> {
       external_reference,
       payment_provider,
       profiles(email, full_name)
-    `)
+    `
+    )
     .eq('status', 'trial')
     .lt('trial_ends_at', new Date().toISOString());
 
@@ -227,7 +233,9 @@ export async function processExpiredTrial(trial: TrialSubscription): Promise<{
  * Intenta auto-charge usando Mercado Pago
  * TODO: Implementar lógica real de auto-charge usando card token guardado
  */
-async function attemptAutoCharge(trial: TrialSubscription): Promise<{ success: boolean; error?: string }> {
+async function attemptAutoCharge(
+  trial: TrialSubscription
+): Promise<{ success: boolean; error?: string }> {
   // Placeholder: Implementar lógica real cuando tengamos card tokens guardados
   // Por ahora, retorna false para forzar conversión a free plan
   logger.warn('[TrialAutomation] Auto-charge not implemented yet, returning false');

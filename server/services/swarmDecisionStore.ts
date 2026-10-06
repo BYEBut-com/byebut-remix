@@ -11,14 +11,16 @@ export interface StoredSwarmDecision {
   action_proposed: string;
   rationale: string;
   confidence: number;
-  explanation?: {
-    summary: string;
-    reasoning_steps: string[];
-    threshold_used: number;
-    threshold_source: string;
-    autonomy_mode: string;
-    requires_approval: boolean;
-  } | undefined;
+  explanation?:
+    | {
+        summary: string;
+        reasoning_steps: string[];
+        threshold_used: number;
+        threshold_source: string;
+        autonomy_mode: string;
+        requires_approval: boolean;
+      }
+    | undefined;
   autonomy_level: string;
   was_executed: boolean;
   pending_approval: boolean;
@@ -30,7 +32,10 @@ export interface StoredSwarmDecision {
 const store = new Map<string, StoredSwarmDecision[]>();
 const MAX_DECISIONS_PER_TENANT = 50;
 
-function normalizeDecision(raw: Record<string, unknown>, tenantId: string): StoredSwarmDecision | null {
+function normalizeDecision(
+  raw: Record<string, unknown>,
+  tenantId: string
+): StoredSwarmDecision | null {
   const decisionId = raw['decision_id'] as string | undefined;
   if (!decisionId) return null;
 
@@ -68,27 +73,27 @@ function normalizeDecision(raw: Record<string, unknown>, tenantId: string): Stor
 
 export function appendDecisions(tenantId: string, decisions: unknown[]): StoredSwarmDecision[] {
   const normalized = decisions
-    .map(d => normalizeDecision(d as Record<string, unknown>, tenantId))
+    .map((d) => normalizeDecision(d as Record<string, unknown>, tenantId))
     .filter((d): d is StoredSwarmDecision => d !== null);
 
   if (normalized.length === 0) return [];
 
   const existing = store.get(tenantId) || [];
-  const byId = new Map(existing.map(d => [d.decision_id, d]));
+  const byId = new Map(existing.map((d) => [d.decision_id, d]));
 
   for (const decision of normalized) {
     const existingDecision = byId.get(decision.decision_id);
-    
+
     // Check if this is a newly executed LOCK_DEVICE decision
-    const isNewlyExecutedLock = 
-      isLockDeviceDecision(decision) && 
-      decision.was_executed && 
+    const isNewlyExecutedLock =
+      isLockDeviceDecision(decision) &&
+      decision.was_executed &&
       (!existingDecision || !existingDecision.was_executed);
 
     // Check if this is a newly executed RESUME decision
-    const isNewlyExecutedResume = 
-      isResumeDeviceDecision(decision) && 
-      decision.was_executed && 
+    const isNewlyExecutedResume =
+      isResumeDeviceDecision(decision) &&
+      decision.was_executed &&
       (!existingDecision || !existingDecision.was_executed);
 
     byId.set(decision.decision_id, decision);
@@ -98,7 +103,7 @@ export function appendDecisions(tenantId: string, decisions: unknown[]): StoredS
       const deviceId = extractDeviceIdFromDecision(decision);
       if (deviceId) {
         // Fire and forget - don't block the append operation
-        onLockDeviceDecisionExecuted(tenantId, deviceId).catch(err => {
+        onLockDeviceDecisionExecuted(tenantId, deviceId).catch((err) => {
           console.error(`[SwarmDecisionStore] Failed to invalidate token on append:`, err);
         });
       }
@@ -109,7 +114,7 @@ export function appendDecisions(tenantId: string, decisions: unknown[]): StoredS
       const deviceId = extractDeviceIdFromDecision(decision);
       if (deviceId) {
         // Fire and forget - don't block the append operation
-        onResumeDeviceDecisionExecuted(tenantId, deviceId).catch(err => {
+        onResumeDeviceDecisionExecuted(tenantId, deviceId).catch((err) => {
           console.error(`[SwarmDecisionStore] Failed to issue token on resume:`, err);
         });
       }
@@ -132,7 +137,7 @@ export function approveDecision(tenantId: string, decisionId: string): StoredSwa
   const decisions = store.get(tenantId);
   if (!decisions) return null;
 
-  const idx = decisions.findIndex(d => d.decision_id === decisionId);
+  const idx = decisions.findIndex((d) => d.decision_id === decisionId);
   if (idx === -1) return null;
 
   const decision = decisions[idx];
@@ -160,7 +165,7 @@ export function approveDecision(tenantId: string, decisionId: string): StoredSwa
     const deviceId = extractDeviceIdFromDecision(updated);
     if (deviceId) {
       // Fire and forget - don't block the approval
-      onLockDeviceDecisionExecuted(tenantId, deviceId).catch(err => {
+      onLockDeviceDecisionExecuted(tenantId, deviceId).catch((err) => {
         console.error(`[SwarmDecisionStore] Failed to invalidate token on approval:`, err);
       });
     }
@@ -171,7 +176,7 @@ export function approveDecision(tenantId: string, decisionId: string): StoredSwa
     const deviceId = extractDeviceIdFromDecision(updated);
     if (deviceId) {
       // Fire and forget - don't block the approval
-      onResumeDeviceDecisionExecuted(tenantId, deviceId).catch(err => {
+      onResumeDeviceDecisionExecuted(tenantId, deviceId).catch((err) => {
         console.error(`[SwarmDecisionStore] Failed to issue token on approval:`, err);
       });
     }
@@ -215,10 +220,10 @@ export function createParentDeviceDecision(
         autonomy === 'shadow'
           ? '4. Modo Shadow: el Swarm registra lo que hubiera hecho, sin ejecutar solo'
           : autonomy === 'assisted'
-          ? '4. Modo Assisted: la acción queda pendiente de aprobación explícita'
-          : autonomy === 'full'
-          ? '4. Modo Full: acción ejecutada automáticamente'
-          : '4. Modo Off: solo observación, sin ejecución',
+            ? '4. Modo Assisted: la acción queda pendiente de aprobación explícita'
+            : autonomy === 'full'
+              ? '4. Modo Full: acción ejecutada automáticamente'
+              : '4. Modo Off: solo observación, sin ejecución',
       ],
       threshold_used: 1.0,
       threshold_source: 'parent_action',
@@ -226,7 +231,8 @@ export function createParentDeviceDecision(
       requires_approval: autonomy === 'assisted',
     },
     autonomy_level: autonomy,
-    was_executed: autonomy === 'full' || (autonomy !== 'assisted' && autonomy !== 'shadow' && isPause),
+    was_executed:
+      autonomy === 'full' || (autonomy !== 'assisted' && autonomy !== 'shadow' && isPause),
     pending_approval: autonomy === 'assisted' && isPause,
     requires_user_approval: autonomy === 'assisted',
     approved: autonomy === 'full',
@@ -253,19 +259,21 @@ export function mergeDecisionLists(
  */
 export function hasActiveLockDeviceDecision(tenantId: string, deviceId: string): boolean {
   const decisions = store.get(tenantId) || [];
-  
+
   // Look for recent LOCK_DEVICE decisions that were executed or approved
-  const lockDecisions = decisions.filter(d => 
-    d.action_proposed.toLowerCase().includes('lock') &&
-    d.action_proposed.toLowerCase().includes('device') &&
-    (d.was_executed || d.approved) &&
-    d.created_at_ms > Date.now() - 5 * 60 * 1000 // Only consider decisions from last 5 minutes
+  const lockDecisions = decisions.filter(
+    (d) =>
+      d.action_proposed.toLowerCase().includes('lock') &&
+      d.action_proposed.toLowerCase().includes('device') &&
+      (d.was_executed || d.approved) &&
+      d.created_at_ms > Date.now() - 5 * 60 * 1000 // Only consider decisions from last 5 minutes
   );
-  
+
   // Check if any of these decisions mention the specific device
-  return lockDecisions.some(d => 
-    d.rationale.toLowerCase().includes(deviceId.toLowerCase()) ||
-    d.action_proposed.toLowerCase().includes(deviceId.toLowerCase())
+  return lockDecisions.some(
+    (d) =>
+      d.rationale.toLowerCase().includes(deviceId.toLowerCase()) ||
+      d.action_proposed.toLowerCase().includes(deviceId.toLowerCase())
   );
 }
 
@@ -288,8 +296,12 @@ function isResumeDeviceDecision(decision: StoredSwarmDecision): boolean {
   const action = decision.action_proposed.toLowerCase();
   const rationale = decision.rationale.toLowerCase();
   return (
-    (action.includes('resume') || action.includes('unlock') || action.includes('reanudar')) ||
-    (rationale.includes('resume') || rationale.includes('unlock') || rationale.includes('reanudar'))
+    action.includes('resume') ||
+    action.includes('unlock') ||
+    action.includes('reanudar') ||
+    rationale.includes('resume') ||
+    rationale.includes('unlock') ||
+    rationale.includes('reanudar')
   );
 }
 
@@ -299,18 +311,24 @@ function isResumeDeviceDecision(decision: StoredSwarmDecision): boolean {
  */
 function extractDeviceIdFromDecision(decision: StoredSwarmDecision): string | null {
   // Try to match after action commands (LOCK_DEVICE, RESUME, UNLOCK, PAUSE) in action_proposed or rationale
-  const actionCmdMatch = decision.action_proposed.match(/(?:LOCK_DEVICE|RESUME|UNLOCK|PAUSE)\s+([a-zA-Z0-9_-]+)/i);
+  const actionCmdMatch = decision.action_proposed.match(
+    /(?:LOCK_DEVICE|RESUME|UNLOCK|PAUSE)\s+([a-zA-Z0-9_-]+)/i
+  );
   if (actionCmdMatch && actionCmdMatch[1]) {
     return actionCmdMatch[1].trim();
   }
 
-  const rationaleCmdMatch = decision.rationale.match(/(?:LOCK_DEVICE|RESUME|UNLOCK|PAUSE)\s+([a-zA-Z0-9_-]+)/i);
+  const rationaleCmdMatch = decision.rationale.match(
+    /(?:LOCK_DEVICE|RESUME|UNLOCK|PAUSE)\s+([a-zA-Z0-9_-]+)/i
+  );
   if (rationaleCmdMatch && rationaleCmdMatch[1]) {
     return rationaleCmdMatch[1].trim();
   }
 
   // Fallback: match full device token containing 'device'
-  const fallbackMatch = (decision.action_proposed + ' ' + decision.rationale).match(/[a-zA-Z0-9_-]*device[a-zA-Z0-9_-]*/i);
+  const fallbackMatch = (decision.action_proposed + ' ' + decision.rationale).match(
+    /[a-zA-Z0-9_-]*device[a-zA-Z0-9_-]*/i
+  );
   if (fallbackMatch) {
     return fallbackMatch[0].trim();
   }
@@ -324,13 +342,18 @@ function extractDeviceIdFromDecision(decision: StoredSwarmDecision): string | nu
  * @param tenantId - The tenant/user ID
  * @param deviceId - The device ID
  */
-export async function onLockDeviceDecisionExecuted(tenantId: string, deviceId: string): Promise<void> {
+export async function onLockDeviceDecisionExecuted(
+  tenantId: string,
+  deviceId: string
+): Promise<void> {
   // Import here to avoid circular dependency
   const { invalidateToken } = await import('./unlockTokenService.js');
-  
+
   try {
     await invalidateToken(deviceId, tenantId, 'LOCK_DEVICE decision executed');
-    console.log(`[SwarmDecisionStore] Invalidated unlock token for device ${deviceId} due to LOCK_DEVICE decision`);
+    console.log(
+      `[SwarmDecisionStore] Invalidated unlock token for device ${deviceId} due to LOCK_DEVICE decision`
+    );
   } catch (error) {
     console.error(`[SwarmDecisionStore] Failed to invalidate token for device ${deviceId}:`, error);
   }
@@ -342,13 +365,18 @@ export async function onLockDeviceDecisionExecuted(tenantId: string, deviceId: s
  * @param tenantId - The tenant/user ID
  * @param deviceId - The device ID
  */
-export async function onResumeDeviceDecisionExecuted(tenantId: string, deviceId: string): Promise<void> {
+export async function onResumeDeviceDecisionExecuted(
+  tenantId: string,
+  deviceId: string
+): Promise<void> {
   // Import here to avoid circular dependency
   const { issueUnlockToken } = await import('./unlockTokenService.js');
-  
+
   try {
     await issueUnlockToken(deviceId, 60, tenantId); // 60 seconds TTL
-    console.log(`[SwarmDecisionStore] Issued new unlock token for device ${deviceId} due to RESUME decision`);
+    console.log(
+      `[SwarmDecisionStore] Issued new unlock token for device ${deviceId} due to RESUME decision`
+    );
   } catch (error) {
     console.error(`[SwarmDecisionStore] Failed to issue token for device ${deviceId}:`, error);
   }

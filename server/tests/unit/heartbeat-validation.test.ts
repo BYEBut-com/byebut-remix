@@ -24,17 +24,6 @@ import * as crypto from 'crypto';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
 
-vi.mock('../../middleware/deviceAuth.js', () => ({
-  requireDeviceAuth: (req: any, _res: any, next: any) => {
-    req.device = {
-      device_id: req.params.device_id ?? 'test-device-val',
-      user_id: 'user-123',
-      device_uuid: 'device-uuid-val',
-    };
-    next();
-  },
-}));
-
 vi.mock('../../services/supabaseClient.js', () => ({
   supabaseAdmin: {
     from: vi.fn(),
@@ -51,11 +40,13 @@ vi.mock('../../services/deviceCommandService.js', () => ({
 }));
 
 vi.mock('../../services/unlockTokenService.js', () => ({
-  processHeartbeat: vi.fn(() => Promise.resolve({
-    status: 'allowed',
-    token: 'test-token-hash',
-    expires_at: new Date(Date.now() + 3_600_000).toISOString(),
-  })),
+  processHeartbeat: vi.fn(() =>
+    Promise.resolve({
+      status: 'allowed',
+      token: 'test-token-hash',
+      expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    })
+  ),
   invalidateToken: vi.fn(),
 }));
 
@@ -98,10 +89,12 @@ function makeSupabaseMock(publicKeyHex: string, deviceId = 'test-device-val') {
     from: vi.fn(() => ({
       select: vi.fn(() => ({
         eq: vi.fn(() => ({
-          single: vi.fn(() => Promise.resolve({
-            data: makeDeviceRecord(publicKeyHex, deviceId),
-            error: null,
-          })),
+          single: vi.fn(() =>
+            Promise.resolve({
+              data: makeDeviceRecord(publicKeyHex, deviceId),
+              error: null,
+            })
+          ),
         })),
       })),
     })),
@@ -114,10 +107,14 @@ function makeNonce() {
   return crypto.randomBytes(32).toString('hex'); // 64 valid hex chars
 }
 
-function makeSignedPayload(deviceId: string, privateKey: Buffer, overrides?: Partial<{
-  timestamp: number;
-  nonce: string;
-}>) {
+function makeSignedPayload(
+  deviceId: string,
+  privateKey: Buffer,
+  overrides?: Partial<{
+    timestamp: number;
+    nonce: string;
+  }>
+) {
   const timestamp = overrides?.timestamp ?? Date.now();
   const nonce = overrides?.nonce ?? makeNonce();
   const telemetry = { status: 'active', agent_version: '1.0.0', pending_commands: 0 };
@@ -130,8 +127,19 @@ function makeSignedPayload(deviceId: string, privateKey: Buffer, overrides?: Par
   const canonical = `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`;
   // Wrap DER buffer in a KeyObject before signing
   const privateKeyObj = crypto.createPrivateKey({ key: privateKey, format: 'der', type: 'pkcs8' });
-  const signature = crypto.sign(null, Buffer.from(canonical, 'utf8'), privateKeyObj).toString('hex');
+  const signature = crypto
+    .sign(null, Buffer.from(canonical, 'utf8'), privateKeyObj)
+    .toString('hex');
   return { device_id: deviceId, timestamp, nonce, signature, telemetry };
+}
+
+async function createDeviceAuthorization(deviceId: string): Promise<string> {
+  const { generateDeviceJWT } = await import('../../lib/device-jwt.js');
+  return `Bearer ${generateDeviceJWT({
+    device_id: deviceId,
+    user_id: 'user-123',
+    device_uuid: 'device-uuid-val',
+  })}`;
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -142,6 +150,7 @@ describe('Heartbeat Validation Unit Tests', () => {
   beforeEach(async () => {
     process.env.DEVICE_JWT_SECRET = 'test-secret-32-bytes-hex-1234567890abcdef1234567890abcdef';
     process.env.DATABASE_URL = 'postgresql://test';
+    vi.resetModules();
 
     const childDevicesRouter = (await import('../../routes/childDevices.js')).default;
     app = express();
@@ -149,26 +158,30 @@ describe('Heartbeat Validation Unit Tests', () => {
     app.use('/api/child-devices', childDevicesRouter);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     vi.clearAllMocks();
-    // Note: vi.resetModules() is intentionally NOT called here.
-    // The vi.mock declarations at the top are hoisted and persist across tests.
-    // Resetting modules would cause fresh imports to miss the mock registrations.
+    const { nonceStore } = await import('../../services/nonceStore.js');
+    vi.mocked(nonceStore.checkAndInsert).mockReset().mockReturnValue(false);
+    vi.resetModules();
   });
 
   // Case 1: Nonce invalid (not 64 hex chars)
   it('Case 1 — nonce invalid (not 64 hex chars) → 401 UNAUTHORIZED_SIGNATURE', async () => {
     const device_id = 'test-device-val';
+    const authorization = await createDeviceAuthorization(device_id);
     const { supabaseAdmin } = await import('../../services/supabaseClient.js');
     const { publicKey } = crypto.generateKeyPairSync('ed25519', {
       publicKeyEncoding: { type: 'spki', format: 'der' },
       privateKeyEncoding: { type: 'pkcs8', format: 'der' },
     });
-    Object.assign(supabaseAdmin as any, makeSupabaseMock(publicKey.subarray(12).toString('hex'), device_id));
+    Object.assign(
+      supabaseAdmin as any,
+      makeSupabaseMock(publicKey.subarray(12).toString('hex'), device_id)
+    );
 
     const res = await request(app)
       .post(`/api/child-devices/${device_id}/heartbeat`)
-      .set('Authorization', 'Bearer mock-jwt')
+      .set('Authorization', authorization)
       .send({
         device_id,
         timestamp: Date.now(),
@@ -184,10 +197,11 @@ describe('Heartbeat Validation Unit Tests', () => {
   // Case 2: Timestamp skew > 60s → 401 TIMESTAMP_SKEW
   it('Case 2 — timestamp skew > 60s → 401 TIMESTAMP_SKEW', async () => {
     const device_id = 'test-device-val';
+    const authorization = await createDeviceAuthorization(device_id);
 
     const res = await request(app)
       .post(`/api/child-devices/${device_id}/heartbeat`)
-      .set('Authorization', 'Bearer mock-jwt')
+      .set('Authorization', authorization)
       .send({
         device_id,
         timestamp: Date.now() - 70_000, // 70s in the past
@@ -203,16 +217,20 @@ describe('Heartbeat Validation Unit Tests', () => {
   // Case 3: Timestamp skew < 60s → passes timestamp check (may fail at signature)
   it('Case 3 — timestamp skew < 60s → does not fail on TIMESTAMP_SKEW', async () => {
     const device_id = 'test-device-val';
+    const authorization = await createDeviceAuthorization(device_id);
     const { supabaseAdmin } = await import('../../services/supabaseClient.js');
     const { publicKey } = crypto.generateKeyPairSync('ed25519', {
       publicKeyEncoding: { type: 'spki', format: 'der' },
       privateKeyEncoding: { type: 'pkcs8', format: 'der' },
     });
-    Object.assign(supabaseAdmin as any, makeSupabaseMock(publicKey.subarray(12).toString('hex'), device_id));
+    Object.assign(
+      supabaseAdmin as any,
+      makeSupabaseMock(publicKey.subarray(12).toString('hex'), device_id)
+    );
 
     const res = await request(app)
       .post(`/api/child-devices/${device_id}/heartbeat`)
-      .set('Authorization', 'Bearer mock-jwt')
+      .set('Authorization', authorization)
       .send({
         device_id,
         timestamp: Date.now() - 30_000, // 30s skew — within allowed 60s
@@ -230,13 +248,17 @@ describe('Heartbeat Validation Unit Tests', () => {
   // Case 4: Signature invalid (correct format 128 hex chars, wrong key) → 401 UNAUTHORIZED_SIGNATURE
   it('Case 4 — correct signature format but wrong key → 401 UNAUTHORIZED_SIGNATURE', async () => {
     const device_id = 'test-device-val';
+    const authorization = await createDeviceAuthorization(device_id);
     const { supabaseAdmin } = await import('../../services/supabaseClient.js');
     // Generate one keypair for the DB record
     const { publicKey } = crypto.generateKeyPairSync('ed25519', {
       publicKeyEncoding: { type: 'spki', format: 'der' },
       privateKeyEncoding: { type: 'pkcs8', format: 'der' },
     });
-    Object.assign(supabaseAdmin as any, makeSupabaseMock(publicKey.subarray(12).toString('hex'), device_id));
+    Object.assign(
+      supabaseAdmin as any,
+      makeSupabaseMock(publicKey.subarray(12).toString('hex'), device_id)
+    );
 
     // Sign with a DIFFERENT private key → signature won't verify
     const { privateKey: wrongPrivKey } = crypto.generateKeyPairSync('ed25519', {
@@ -254,12 +276,18 @@ describe('Heartbeat Validation Unit Tests', () => {
     });
     const telemetryHash = crypto.createHash('sha256').update(telemetryJson).digest('hex');
     const canonical = `${device_id}|${timestamp}|${nonce}|${telemetryHash}`;
-    const wrongPrivKeyObj = crypto.createPrivateKey({ key: wrongPrivKey, format: 'der', type: 'pkcs8' });
-    const wrongSignature = crypto.sign(null, Buffer.from(canonical, 'utf8'), wrongPrivKeyObj).toString('hex');
+    const wrongPrivKeyObj = crypto.createPrivateKey({
+      key: wrongPrivKey,
+      format: 'der',
+      type: 'pkcs8',
+    });
+    const wrongSignature = crypto
+      .sign(null, Buffer.from(canonical, 'utf8'), wrongPrivKeyObj)
+      .toString('hex');
 
     const res = await request(app)
       .post(`/api/child-devices/${device_id}/heartbeat`)
-      .set('Authorization', 'Bearer mock-jwt')
+      .set('Authorization', authorization)
       .send({ device_id, timestamp, nonce, signature: wrongSignature, telemetry });
 
     expect(res.status).toBe(401);
@@ -269,6 +297,7 @@ describe('Heartbeat Validation Unit Tests', () => {
   // Case 5: Nonce replay (same nonce twice) → 401 NONCE_REPLAY on second attempt
   it('Case 5 — nonce replay → 401 NONCE_REPLAY on second request', async () => {
     const device_id = 'test-device-val';
+    const authorization = await createDeviceAuthorization(device_id);
     const { supabaseAdmin } = await import('../../services/supabaseClient.js');
     const { nonceStore } = await import('../../services/nonceStore.js');
     const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519', {
@@ -290,7 +319,7 @@ describe('Heartbeat Validation Unit Tests', () => {
     const payload1 = makeSignedPayload(device_id, privateKey, { nonce: sharedNonce });
     const res1 = await request(app)
       .post(`/api/child-devices/${device_id}/heartbeat`)
-      .set('Authorization', 'Bearer mock-jwt')
+      .set('Authorization', authorization)
       .send(payload1);
     // First request may succeed (200) or fail for other reasons, but NOT NONCE_REPLAY
     expect(res1.body.error).not.toBe('NONCE_REPLAY');
@@ -302,7 +331,7 @@ describe('Heartbeat Validation Unit Tests', () => {
     const payload2 = makeSignedPayload(device_id, privateKey, { nonce: sharedNonce });
     const res2 = await request(app)
       .post(`/api/child-devices/${device_id}/heartbeat`)
-      .set('Authorization', 'Bearer mock-jwt')
+      .set('Authorization', authorization)
       .send(payload2);
 
     expect(res2.status).toBe(401);
@@ -312,22 +341,27 @@ describe('Heartbeat Validation Unit Tests', () => {
   // Case 6: Device not in DB → 404
   it('Case 6 — device not found in DB → 404', async () => {
     const device_id = 'nonexistent-device-val';
+    const authorization = await createDeviceAuthorization(device_id);
     const { supabaseAdmin } = await import('../../services/supabaseClient.js');
     (supabaseAdmin as any).from = vi.fn(() => ({
       select: vi.fn(() => ({
         eq: vi.fn(() => ({
-          single: vi.fn(() => Promise.resolve({
-            data: null,
-            error: { code: 'PGRST116', message: 'Row not found' },
-          })),
+          single: vi.fn(() =>
+            Promise.resolve({
+              data: null,
+              error: { code: 'PGRST116', message: 'Row not found' },
+            })
+          ),
         })),
       })),
     }));
-    (supabaseAdmin as any).rpc = vi.fn(() => Promise.resolve({ data: null, error: { message: 'not found' } }));
+    (supabaseAdmin as any).rpc = vi.fn(() =>
+      Promise.resolve({ data: null, error: { message: 'not found' } })
+    );
 
     const res = await request(app)
       .post(`/api/child-devices/${device_id}/heartbeat`)
-      .set('Authorization', 'Bearer mock-jwt')
+      .set('Authorization', authorization)
       .send({
         device_id,
         timestamp: Date.now(),

@@ -86,7 +86,7 @@ export async function initializeDunningState(
   try {
     const config = getDunningConfig();
     const now = new Date();
-    
+
     // Calculate retry schedule
     const retrySchedule: DunningRetryAttempt[] = config.retryScheduleDays.map((day, index) => ({
       attemptNumber: index + 1,
@@ -122,7 +122,7 @@ export async function initializeDunningState(
     }
 
     console.log(`[Dunning] ✅ Initialized dunning state for subscription ${event.subscriptionId}`);
-    
+
     // Send immediate notification to user
     await sendEmail({
       to: event.userId,
@@ -160,7 +160,7 @@ export async function updateDunningAfterRetry(
     }
 
     const retrySchedule = currentState.retry_schedule as DunningRetryAttempt[];
-    const updatedSchedule = retrySchedule.map(attempt => 
+    const updatedSchedule = retrySchedule.map((attempt) =>
       attempt.attemptNumber === attemptNumber
         ? {
             ...attempt,
@@ -178,7 +178,7 @@ export async function updateDunningAfterRetry(
       // Payment successful - reset dunning state
       newStatus = 'active';
       nextRetryDate = null;
-      
+
       const { error: updateError } = await supabaseAdmin
         .from('dunning_states')
         .update({
@@ -199,8 +199,8 @@ export async function updateDunningAfterRetry(
       return mapDbToDunningState({ ...currentState, status: 'active', next_retry_date: null });
     } else {
       // Payment failed - check if more retries available
-      const nextAttempt = updatedSchedule.find(a => a.status === 'pending');
-      
+      const nextAttempt = updatedSchedule.find((a) => a.status === 'pending');
+
       if (!nextAttempt) {
         // No more retries - mark as expired
         newStatus = 'dunning_expired';
@@ -222,7 +222,7 @@ export async function updateDunningAfterRetry(
         }
 
         console.log(`[Dunning] ❌ Dunning expired for subscription ${subscriptionId}`);
-        
+
         // Send final notification
         const userId = currentState.user_id;
         await sendEmail({
@@ -232,7 +232,11 @@ export async function updateDunningAfterRetry(
           htmlContent: `<p>Your subscription has been cancelled due to repeated payment failures.</p>`,
         });
 
-        return mapDbToDunningState({ ...currentState, status: 'dunning_expired', next_retry_date: null });
+        return mapDbToDunningState({
+          ...currentState,
+          status: 'dunning_expired',
+          next_retry_date: null,
+        });
       } else {
         // Schedule next retry
         nextRetryDate = nextAttempt.scheduledDate;
@@ -252,8 +256,10 @@ export async function updateDunningAfterRetry(
           return null;
         }
 
-        console.log(`[Dunning] 🔄 Next retry scheduled for subscription ${subscriptionId} at ${nextRetryDate}`);
-        
+        console.log(
+          `[Dunning] 🔄 Next retry scheduled for subscription ${subscriptionId} at ${nextRetryDate}`
+        );
+
         // Send retry notification
         const userId = currentState.user_id;
         await sendEmail({
@@ -263,11 +269,11 @@ export async function updateDunningAfterRetry(
           htmlContent: `<p>Your payment will be retried on <strong>${nextRetryDate}</strong>.</p>`,
         });
 
-        return mapDbToDunningState({ 
-          ...currentState, 
+        return mapDbToDunningState({
+          ...currentState,
           next_retry_date: nextRetryDate,
           retry_schedule: updatedSchedule,
-          failed_payment_count: currentState.failed_payment_count + 1
+          failed_payment_count: currentState.failed_payment_count + 1,
         });
       }
     }
@@ -328,7 +334,7 @@ export async function getAtRiskSubscriptions(): Promise<DunningState[]> {
 export async function getSubscriptionsDueForRetry(): Promise<DunningState[]> {
   try {
     const now = new Date().toISOString();
-    
+
     const { data, error } = await supabaseAdmin
       .from('dunning_states')
       .select('*')
@@ -357,7 +363,7 @@ export async function manualRetrySubscription(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const dunningState = await getDunningState(subscriptionId);
-    
+
     if (!dunningState) {
       return {
         success: false,
@@ -373,8 +379,8 @@ export async function manualRetrySubscription(
     }
 
     // Find next pending attempt
-    const nextAttempt = dunningState.retrySchedule.find(a => a.status === 'pending');
-    
+    const nextAttempt = dunningState.retrySchedule.find((a) => a.status === 'pending');
+
     if (!nextAttempt) {
       return {
         success: false,
@@ -492,32 +498,36 @@ export async function processScheduledRetries(): Promise<{
   failed: number;
 }> {
   const dueSubscriptions = await getSubscriptionsDueForRetry();
-  
+
   let processed = 0;
   let successful = 0;
   let failed = 0;
 
   for (const subscription of dueSubscriptions) {
     processed++;
-    
+
     try {
       // Find next pending attempt
-      const nextAttempt = subscription.retrySchedule.find(a => a.status === 'pending');
-      
+      const nextAttempt = subscription.retrySchedule.find((a) => a.status === 'pending');
+
       if (!nextAttempt) {
-        console.warn(`[Dunning] No pending attempt for subscription ${subscription.subscriptionId}`);
+        console.warn(
+          `[Dunning] No pending attempt for subscription ${subscription.subscriptionId}`
+        );
         continue;
       }
 
       // Here you would trigger the actual payment retry with MercadoPago/Stripe
       // For now, we'll simulate the retry and mark it as failed
       // In production, this would call the payment processor's retry API
-      
-      console.log(`[Dunning] Processing retry ${nextAttempt.attemptNumber} for subscription ${subscription.subscriptionId}`);
-      
+
+      console.log(
+        `[Dunning] Processing retry ${nextAttempt.attemptNumber} for subscription ${subscription.subscriptionId}`
+      );
+
       // Simulate payment retry (replace with actual payment processor call)
       const paymentSuccess = await simulatePaymentRetry(subscription);
-      
+
       await updateDunningAfterRetry(
         subscription.subscriptionId,
         nextAttempt.attemptNumber,
@@ -531,13 +541,18 @@ export async function processScheduledRetries(): Promise<{
         failed++;
       }
     } catch (error) {
-      console.error(`[Dunning] Error processing retry for subscription ${subscription.subscriptionId}:`, error);
+      console.error(
+        `[Dunning] Error processing retry for subscription ${subscription.subscriptionId}:`,
+        error
+      );
       failed++;
     }
   }
 
-  console.log(`[Dunning] Processed ${processed} retries: ${successful} successful, ${failed} failed`);
-  
+  console.log(
+    `[Dunning] Processed ${processed} retries: ${successful} successful, ${failed} failed`
+  );
+
   return { processed, successful, failed };
 }
 

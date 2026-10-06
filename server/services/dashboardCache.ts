@@ -1,25 +1,25 @@
 /**
  * ByeBut Unified Platform Dashboard — Redis Cache Service
- * 
+ *
  * Purpose:
  * - Cache dashboard configuration and widget layouts
  * - Cache device status with 30-second TTL
  * - Cache dashboard stats with 15-minute TTL
  * - Implement cache key naming conventions: `byebut:dashboard:{accountId}:*`
- * 
+ *
  * Requirements: 12.4-12.7 (Performance and Caching)
  * Design: §13 Performance Strategy (Redis caching)
- * 
+ *
  * Spec: unified-platform-dashboard
  * Task: 1.7 Set up Redis cache infrastructure
- * 
+ *
  * Cache Strategy:
  * - Dashboard config: 15 minutes TTL
  * - Device status: 30 seconds TTL
  * - Widget layouts: 15 minutes TTL
  * - Dashboard stats: 15 minutes TTL (for overview metrics)
  * - Carbon stats: 5 minutes TTL (more frequent updates)
- * 
+ *
  * Key Naming Convention:
  * - byebut:dashboard:{accountId}:config
  * - byebut:dashboard:{accountId}:widgets:{userId}
@@ -37,14 +37,14 @@ import { logger } from './logger.js';
 // ============================================
 
 const TTL = {
-  DASHBOARD_CONFIG: 15 * 60,    // 15 minutes
-  WIDGET_LAYOUT: 15 * 60,       // 15 minutes
-  DEVICE_STATUS: 30,            // 30 seconds
-  DASHBOARD_STATS: 15 * 60,     // 15 minutes
-  CARBON_STATS: 5 * 60,         // 5 minutes
-  ECO_POINTS: 10 * 60,          // 10 minutes
-  CHALLENGES: 5 * 60,           // 5 minutes
-  NFT_COLLECTION: 10 * 60,      // 10 minutes
+  DASHBOARD_CONFIG: 15 * 60, // 15 minutes
+  WIDGET_LAYOUT: 15 * 60, // 15 minutes
+  DEVICE_STATUS: 30, // 30 seconds
+  DASHBOARD_STATS: 15 * 60, // 15 minutes
+  CARBON_STATS: 5 * 60, // 5 minutes
+  ECO_POINTS: 10 * 60, // 10 minutes
+  CHALLENGES: 5 * 60, // 5 minutes
+  NFT_COLLECTION: 10 * 60, // 10 minutes
 } as const;
 
 // ============================================
@@ -150,18 +150,16 @@ export interface DashboardConfig {
 /**
  * Get cached dashboard configuration
  */
-export async function getCachedDashboardConfig(
-  accountId: string
-): Promise<DashboardConfig | null> {
+export async function getCachedDashboardConfig(accountId: string): Promise<DashboardConfig | null> {
   const key = getDashboardConfigKey(accountId);
   const cached = await redisCache.get<DashboardConfig>(key);
-  
+
   if (cached) {
     logger.info(`[DashboardCache] ✅ Cache HIT: ${key}`);
   } else {
     logger.debug(`[DashboardCache] ❌ Cache MISS: ${key}`);
   }
-  
+
   return cached;
 }
 
@@ -174,7 +172,9 @@ export async function setCachedDashboardConfig(
 ): Promise<void> {
   const key = getDashboardConfigKey(accountId);
   await redisCache.set(key, config, TTL.DASHBOARD_CONFIG);
-  logger.info(`[DashboardCache] ✅ Cached dashboard config: ${key} (TTL: ${TTL.DASHBOARD_CONFIG}s)`);
+  logger.info(
+    `[DashboardCache] ✅ Cached dashboard config: ${key} (TTL: ${TTL.DASHBOARD_CONFIG}s)`
+  );
 }
 
 /**
@@ -217,13 +217,13 @@ export async function getCachedWidgetLayout(
 ): Promise<WidgetLayout | null> {
   const key = getWidgetLayoutKey(accountId, userId);
   const cached = await redisCache.get<WidgetLayout>(key);
-  
+
   if (cached) {
     logger.info(`[DashboardCache] ✅ Cache HIT: ${key}`);
   } else {
     logger.debug(`[DashboardCache] ❌ Cache MISS: ${key}`);
   }
-  
+
   return cached;
 }
 
@@ -291,18 +291,16 @@ export interface DashboardStats {
 /**
  * Get cached dashboard stats
  */
-export async function getCachedDashboardStats(
-  accountId: string
-): Promise<DashboardStats | null> {
+export async function getCachedDashboardStats(accountId: string): Promise<DashboardStats | null> {
   const key = getDashboardStatsKey(accountId);
   const cached = await redisCache.get<DashboardStats>(key);
-  
+
   if (cached) {
     logger.info(`[DashboardCache] ✅ Cache HIT: ${key}`);
   } else {
     logger.debug(`[DashboardCache] ❌ Cache MISS: ${key}`);
   }
-  
+
   return cached;
 }
 
@@ -345,18 +343,16 @@ export interface DeviceStatus {
 /**
  * Get cached device list
  */
-export async function getCachedDeviceList(
-  accountId: string
-): Promise<DeviceStatus[] | null> {
+export async function getCachedDeviceList(accountId: string): Promise<DeviceStatus[] | null> {
   const key = getDeviceListKey(accountId);
   const cached = await redisCache.get<DeviceStatus[]>(key);
-  
+
   if (cached) {
     logger.info(`[DashboardCache] ✅ Cache HIT: ${key}`);
   } else {
     logger.debug(`[DashboardCache] ❌ Cache MISS: ${key}`);
   }
-  
+
   return cached;
 }
 
@@ -369,7 +365,9 @@ export async function setCachedDeviceList(
 ): Promise<void> {
   const key = getDeviceListKey(accountId);
   await redisCache.set(key, devices, TTL.DEVICE_STATUS);
-  logger.info(`[DashboardCache] ✅ Cached device list: ${key} (TTL: ${TTL.DEVICE_STATUS}s, count: ${devices.length})`);
+  logger.info(
+    `[DashboardCache] ✅ Cached device list: ${key} (TTL: ${TTL.DEVICE_STATUS}s, count: ${devices.length})`
+  );
 }
 
 /**
@@ -381,13 +379,13 @@ export async function getCachedDeviceStatus(
 ): Promise<DeviceStatus | null> {
   const key = getDeviceStatusKey(accountId, deviceId);
   const cached = await redisCache.get<DeviceStatus>(key);
-  
+
   if (cached) {
     logger.debug(`[DashboardCache] ✅ Cache HIT: ${key}`);
   } else {
     logger.debug(`[DashboardCache] ❌ Cache MISS: ${key}`);
   }
-  
+
   return cached;
 }
 
@@ -435,28 +433,23 @@ export interface CarbonStats {
 /**
  * Get cached carbon stats
  */
-export async function getCachedCarbonStats(
-  accountId: string
-): Promise<CarbonStats | null> {
+export async function getCachedCarbonStats(accountId: string): Promise<CarbonStats | null> {
   const key = getCarbonStatsKey(accountId);
   const cached = await redisCache.get<CarbonStats>(key);
-  
+
   if (cached) {
     logger.info(`[DashboardCache] ✅ Cache HIT: ${key}`);
   } else {
     logger.debug(`[DashboardCache] ❌ Cache MISS: ${key}`);
   }
-  
+
   return cached;
 }
 
 /**
  * Set carbon stats in cache
  */
-export async function setCachedCarbonStats(
-  accountId: string,
-  stats: CarbonStats
-): Promise<void> {
+export async function setCachedCarbonStats(accountId: string, stats: CarbonStats): Promise<void> {
   const key = getCarbonStatsKey(accountId);
   await redisCache.set(key, stats, TTL.CARBON_STATS);
   logger.info(`[DashboardCache] ✅ Cached carbon stats: ${key} (TTL: ${TTL.CARBON_STATS}s)`);
@@ -493,13 +486,13 @@ export async function getCachedEcoPoints(
 ): Promise<EcoPointsBalance | null> {
   const key = getEcoPointsKey(accountId, memberId);
   const cached = await redisCache.get<EcoPointsBalance>(key);
-  
+
   if (cached) {
     logger.debug(`[DashboardCache] ✅ Cache HIT: ${key}`);
   } else {
     logger.debug(`[DashboardCache] ❌ Cache MISS: ${key}`);
   }
-  
+
   return cached;
 }
 
@@ -559,18 +552,16 @@ export interface Challenge {
 /**
  * Get cached challenges list
  */
-export async function getCachedChallenges(
-  accountId: string
-): Promise<Challenge[] | null> {
+export async function getCachedChallenges(accountId: string): Promise<Challenge[] | null> {
   const key = getChallengesKey(accountId);
   const cached = await redisCache.get<Challenge[]>(key);
-  
+
   if (cached) {
     logger.info(`[DashboardCache] ✅ Cache HIT: ${key}`);
   } else {
     logger.debug(`[DashboardCache] ❌ Cache MISS: ${key}`);
   }
-  
+
   return cached;
 }
 
@@ -583,7 +574,9 @@ export async function setCachedChallenges(
 ): Promise<void> {
   const key = getChallengesKey(accountId);
   await redisCache.set(key, challenges, TTL.CHALLENGES);
-  logger.info(`[DashboardCache] ✅ Cached challenges: ${key} (TTL: ${TTL.CHALLENGES}s, count: ${challenges.length})`);
+  logger.info(
+    `[DashboardCache] ✅ Cached challenges: ${key} (TTL: ${TTL.CHALLENGES}s, count: ${challenges.length})`
+  );
 }
 
 /**
@@ -624,13 +617,13 @@ export async function getCachedNFTCollection(
 ): Promise<NFT[] | null> {
   const key = getNFTCollectionKey(accountId, memberId);
   const cached = await redisCache.get<NFT[]>(key);
-  
+
   if (cached) {
     logger.info(`[DashboardCache] ✅ Cache HIT: ${key}`);
   } else {
     logger.debug(`[DashboardCache] ❌ Cache MISS: ${key}`);
   }
-  
+
   return cached;
 }
 
@@ -644,7 +637,9 @@ export async function setCachedNFTCollection(
 ): Promise<void> {
   const key = getNFTCollectionKey(accountId, memberId);
   await redisCache.set(key, nfts, TTL.NFT_COLLECTION);
-  logger.info(`[DashboardCache] ✅ Cached NFT collection: ${key} (TTL: ${TTL.NFT_COLLECTION}s, count: ${nfts.length})`);
+  logger.info(
+    `[DashboardCache] ✅ Cached NFT collection: ${key} (TTL: ${TTL.NFT_COLLECTION}s, count: ${nfts.length})`
+  );
 }
 
 /**
@@ -692,27 +687,27 @@ export async function warmupDashboardCache(
   }
 ): Promise<void> {
   const promises: Promise<void>[] = [];
-  
+
   if (data.config) {
     promises.push(setCachedDashboardConfig(accountId, data.config));
   }
-  
+
   if (data.stats) {
     promises.push(setCachedDashboardStats(accountId, data.stats));
   }
-  
+
   if (data.devices) {
     promises.push(setCachedDeviceList(accountId, data.devices));
   }
-  
+
   if (data.carbon) {
     promises.push(setCachedCarbonStats(accountId, data.carbon));
   }
-  
+
   if (data.challenges) {
     promises.push(setCachedChallenges(accountId, data.challenges));
   }
-  
+
   await Promise.all(promises);
   logger.info(`[DashboardCache] 🔥 Warmed up cache for account: ${accountId}`);
 }
@@ -732,8 +727,8 @@ export async function checkDashboardCacheHealth(): Promise<{
     const isHealthy = await redisCache.isHealthy();
     return {
       healthy: isHealthy,
-      message: isHealthy 
-        ? 'Dashboard cache operational' 
+      message: isHealthy
+        ? 'Dashboard cache operational'
         : 'Dashboard cache unavailable - degraded to direct DB queries',
     };
   } catch (error) {

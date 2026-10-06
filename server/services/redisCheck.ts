@@ -36,10 +36,10 @@ export async function checkRedisHealth(): Promise<RedisHealthResult> {
 
   try {
     const client = await getRedisClient();
-    
+
     // Simple PING command to verify connection
     const response = await client.ping();
-    
+
     if (response === 'PONG') {
       const latencyMs = Date.now() - start;
       logger.info('[RedisHealth] Redis connection healthy', { latencyMs });
@@ -62,13 +62,13 @@ export async function checkRedisHealth(): Promise<RedisHealthResult> {
   } catch (err) {
     const latencyMs = Date.now() - start;
     const errorMessage = err instanceof Error ? err.message : String(err);
-    
+
     // Redis failure is not critical - system should continue working without caching
-    logger.warn('[RedisHealth] Redis connection failed - system will work without caching', { 
-      error: errorMessage, 
-      latencyMs 
+    logger.warn('[RedisHealth] Redis connection failed - system will work without caching', {
+      error: errorMessage,
+      latencyMs,
     });
-    
+
     return {
       status: 'degraded',
       latencyMs,

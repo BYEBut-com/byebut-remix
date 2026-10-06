@@ -1,6 +1,6 @@
 /**
  * Mercado Pago Pricing Module
- * 
+ *
  * Handles pricing calculations and prorating functions.
  * This module focuses on subscription pricing and plan changes.
  */
@@ -58,7 +58,8 @@ export async function calculateProrating(
 
     // Calculate days in period (assuming 30-day billing cycle, but could be calculated)
     const periodStart = new Date(subscription.activated_at || subscription.created_at);
-    const daysInPeriod = Math.ceil((periodEnd.getTime() - periodStart.getTime()) / (1000 * 60 * 60 * 24)) || 30;
+    const daysInPeriod =
+      Math.ceil((periodEnd.getTime() - periodStart.getTime()) / (1000 * 60 * 60 * 24)) || 30;
 
     // Calculate daily rates
     const oldPlanDailyRate = oldPlanAmount / daysInPeriod;
@@ -197,7 +198,8 @@ export async function changeFamilyPlanWithProrating(params: {
       prorated_amount: proratingCalc?.calculation.proratedAmount || 0,
       credit_amount: proratingCalc?.calculation.creditIfDowngrade || 0,
       enabled_prorating: enableProrating,
-      change_type: newAmount > oldAmount ? 'upgrade' : newAmount < oldAmount ? 'downgrade' : 'same_tier',
+      change_type:
+        newAmount > oldAmount ? 'upgrade' : newAmount < oldAmount ? 'downgrade' : 'same_tier',
       change_reason: `Billing cycle change to ${newBillingCycle}`,
       created_at: new Date().toISOString(),
     });
@@ -244,9 +246,10 @@ export async function changeEnterprisePlanWithProrating(params: {
     // Calculate new amount using pricing
     const tier = getCorporateTier(newSeats);
     const oldAmount = subscription.amount || 0;
-    const newAmount = newBillingCycle === 'annual' 
-      ? tier.annualPerSeatUSD * newSeats * 12 
-      : tier.monthlyPerSeatUSD * newSeats;
+    const newAmount =
+      newBillingCycle === 'annual'
+        ? tier.annualPerSeatUSD * newSeats * 12
+        : tier.monthlyPerSeatUSD * newSeats;
     const frequency = newBillingCycle === 'annual' ? 12 : 1;
 
     // Calculate prorating if enabled
@@ -298,7 +301,8 @@ export async function changeEnterprisePlanWithProrating(params: {
       prorated_amount: proratingCalc?.calculation.proratedAmount || 0,
       credit_amount: proratingCalc?.calculation.creditIfDowngrade || 0,
       enabled_prorating: enableProrating,
-      change_type: newAmount > oldAmount ? 'upgrade' : newAmount < oldAmount ? 'downgrade' : 'same_tier',
+      change_type:
+        newAmount > oldAmount ? 'upgrade' : newAmount < oldAmount ? 'downgrade' : 'same_tier',
       change_reason: `Enterprise plan change to ${tier.label} (${newSeats} seats, ${newBillingCycle})`,
       created_at: new Date().toISOString(),
     });

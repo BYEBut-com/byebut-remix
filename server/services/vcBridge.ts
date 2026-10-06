@@ -1,10 +1,10 @@
 /**
  * Verifiable Credentials Bridge - TypeScript/Node.js integration with Rust Sidecar
- * 
+ *
  * Provides a clean interface to interact with the Rust VC engine.
  * All methods throw on failure — no fabricated fallback data.
  * Callers must handle errors and show appropriate UI states.
- * 
+ *
  * Enhanced with Circuit Breaker Pattern for resilience
  */
 
@@ -42,7 +42,7 @@ export class CircuitBreakerOpenError extends Error {
 enum CircuitState {
   CLOSED = 'CLOSED',
   OPEN = 'OPEN',
-  HALF_OPEN = 'HALF_OPEN'
+  HALF_OPEN = 'HALF_OPEN',
 }
 
 interface CircuitBreakerConfig {
@@ -58,7 +58,7 @@ class CircuitBreaker {
   private successCount: number = 0;
   private lastFailureTime: number = 0;
   private halfOpenCallCount: number = 0;
-  
+
   constructor(private config: CircuitBreakerConfig) {}
 
   private reset(): void {
@@ -72,7 +72,7 @@ class CircuitBreaker {
   recordFailure(): void {
     this.failureCount++;
     this.lastFailureTime = Date.now();
-    
+
     if (this.failureCount >= this.config.failureThreshold) {
       this.state = CircuitState.OPEN;
       console.warn(`[VcCircuitBreaker] Circuit OPEN after ${this.failureCount} failures`);
@@ -81,7 +81,7 @@ class CircuitBreaker {
 
   recordSuccess(): void {
     this.successCount++;
-    
+
     if (this.state === CircuitState.HALF_OPEN) {
       if (this.successCount >= this.config.successThreshold) {
         this.reset();
@@ -96,7 +96,7 @@ class CircuitBreaker {
     if (this.state === CircuitState.CLOSED) {
       return true;
     }
-    
+
     if (this.state === CircuitState.OPEN) {
       const now = Date.now();
       if (now - this.lastFailureTime > this.config.timeoutMs) {
@@ -107,7 +107,7 @@ class CircuitBreaker {
       }
       return false;
     }
-    
+
     if (this.state === CircuitState.HALF_OPEN) {
       if (this.halfOpenCallCount < this.config.halfOpenMaxCalls) {
         this.halfOpenCallCount++;
@@ -115,7 +115,7 @@ class CircuitBreaker {
       }
       return false;
     }
-    
+
     return false;
   }
 }
@@ -137,8 +137,8 @@ const DEFAULT_CONFIG: VcConfig = {
     failureThreshold: 5,
     successThreshold: 3,
     timeoutMs: 60000,
-    halfOpenMaxCalls: 3
-  }
+    halfOpenMaxCalls: 3,
+  },
 };
 
 export class VcBridge {
@@ -147,13 +147,13 @@ export class VcBridge {
 
   constructor(config: Partial<VcConfig> = {}) {
     const finalConfig = { ...DEFAULT_CONFIG, ...config };
-    
+
     this.axiosInstance = axios.create({
       baseURL: finalConfig.baseURL,
       timeout: finalConfig.timeout,
       headers: {
-        'Content-Type': 'application/json'
-      }
+        'Content-Type': 'application/json',
+      },
     });
 
     this.circuitBreaker = new CircuitBreaker(
@@ -161,9 +161,7 @@ export class VcBridge {
     );
   }
 
-  private async executeWithCircuitBreaker<T>(
-    operation: () => Promise<T>
-  ): Promise<T> {
+  private async executeWithCircuitBreaker<T>(operation: () => Promise<T>): Promise<T> {
     if (!this.circuitBreaker.canExecute()) {
       throw new CircuitBreakerOpenError();
     }
@@ -174,7 +172,7 @@ export class VcBridge {
       return result;
     } catch (error) {
       this.circuitBreaker.recordFailure();
-      
+
       if (axios.isAxiosError(error)) {
         const axiosError = error as AxiosError;
         if (axiosError.code === 'ECONNABORTED') {
@@ -184,7 +182,7 @@ export class VcBridge {
           throw new VcUnavailableError();
         }
       }
-      
+
       throw error;
     }
   }
@@ -209,7 +207,7 @@ export class VcBridge {
         organization_id: organizationId,
         vc_type: vcType,
         credential_subject: credentialSubject,
-        expiration_days: expirationDays
+        expiration_days: expirationDays,
       });
       return response.data;
     });
@@ -221,7 +219,7 @@ export class VcBridge {
   async verifyCredential(verifiableCredential: any): Promise<any> {
     return this.executeWithCircuitBreaker(async () => {
       const response = await this.axiosInstance.post('/vc/verify', {
-        verifiable_credential: verifiableCredential
+        verifiable_credential: verifiableCredential,
       });
       return response.data;
     });
@@ -244,7 +242,7 @@ export class VcBridge {
     return this.executeWithCircuitBreaker(async () => {
       const response = await this.axiosInstance.post('/vc/revoke', {
         vc_id: vcId,
-        reason: reason
+        reason: reason,
       });
       return response.data;
     });
@@ -288,7 +286,7 @@ export class VcBridge {
         co2_saved_kg: co2SavedKg,
         energy_saved_kwh: energySavedKwh,
         merkle_root: merkleRoot,
-        certificate_id: certificateId
+        certificate_id: certificateId,
       });
       return response.data;
     });

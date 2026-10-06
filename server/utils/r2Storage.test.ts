@@ -1,11 +1,11 @@
 /**
  * R2 Storage Integration Tests
- * 
+ *
  * Tests for Cloudflare R2 storage functionality:
  * - Binary distribution
  * - Data export storage (GDPR Art. 20)
  * - Signed URL generation (5-minute TTL)
- * 
+ *
  * Requirements: 2.5, 6.1, 7.5
  */
 
@@ -27,7 +27,7 @@ describe('R2 Storage Configuration', () => {
   beforeEach(() => {
     // Save original environment
     originalEnv = { ...process.env };
-    
+
     // Set test environment
     process.env.R2_ACCOUNT_ID = 'test-account';
     process.env.R2_ACCESS_KEY_ID = 'test-key';
@@ -56,13 +56,13 @@ describe('R2 Storage Configuration', () => {
   describe('Signed URL Generation', () => {
     it('should generate signed URL with default 5-minute TTL', async () => {
       const key = 'binaries/device-agent-v1.0.0-windows-x64.exe';
-      
+
       // Mock the S3 client send method
       const mockSend = vi.fn().mockResolvedValue({});
       vi.spyOn(getR2Client(), 'send').mockImplementation(mockSend);
 
       const url = await generateBinaryDownloadUrl(key);
-      
+
       // Signed URL should be generated (in real scenario)
       // For unit test with mocked client, check function was called correctly
       expect(typeof url === 'string' || url === null).toBe(true);
@@ -73,7 +73,7 @@ describe('R2 Storage Configuration', () => {
       const customTTL = 600; // 10 minutes
 
       const url = await generateBinaryDownloadUrl(key, customTTL);
-      
+
       // In real scenario, URL should expire after 10 minutes
       expect(typeof url === 'string' || url === null).toBe(true);
     });
@@ -84,7 +84,7 @@ describe('R2 Storage Configuration', () => {
       const format = 'json';
 
       const url = await generateExportDownloadUrl(userId, exportId, format);
-      
+
       // URL should be generated with correct path: exports/{userId}/{exportId}.json
       expect(typeof url === 'string' || url === null).toBe(true);
     });
@@ -95,7 +95,7 @@ describe('R2 Storage Configuration', () => {
       const format = 'csv';
 
       const url = await generateExportDownloadUrl(userId, exportId, format);
-      
+
       expect(typeof url === 'string' || url === null).toBe(true);
     });
   });
@@ -103,7 +103,7 @@ describe('R2 Storage Configuration', () => {
   describe('Health Check', () => {
     it('should return healthy status when R2 is accessible', async () => {
       const health = await checkR2Health();
-      
+
       expect(health.status).toMatch(/healthy|unhealthy/);
       if (health.status === 'healthy') {
         expect(health.bucket).toBeDefined();
@@ -116,7 +116,7 @@ describe('R2 Storage Configuration', () => {
       vi.spyOn(getR2Client(), 'send').mockImplementation(mockSend);
 
       const health = await checkR2Health();
-      
+
       expect(health.status).toBe('healthy');
       expect(health.bucket).toBeDefined();
     });
@@ -127,7 +127,7 @@ describe('R2 Storage Configuration', () => {
       vi.spyOn(getR2Client(), 'send').mockImplementation(mockSend);
 
       const health = await checkR2Health();
-      
+
       expect(health.status).toBe('unhealthy');
       expect(health.error).toContain('Connection refused');
     });
@@ -136,7 +136,7 @@ describe('R2 Storage Configuration', () => {
   describe('Utility Functions', () => {
     it('should generate safe storage key with sanitization', () => {
       const key = generateStorageKey('binaries', 'Device Agent v1.0.0 (Windows x64).exe', true);
-      
+
       expect(key).toMatch(/^binaries\//);
       expect(key).not.toContain(' ');
       expect(key).not.toContain('(');
@@ -146,7 +146,7 @@ describe('R2 Storage Configuration', () => {
 
     it('should generate storage key without sanitization when disabled', () => {
       const key = generateStorageKey('exports', 'user-data-2024.json', false);
-      
+
       expect(key).toBe('exports/user-data-2024.json');
     });
 
@@ -168,7 +168,7 @@ describe('R2 Storage Configuration', () => {
         generateStorageKey('binaries', 'agent-macos.dmg'),
       ];
 
-      keys.forEach(key => {
+      keys.forEach((key) => {
         expect(key).toMatch(/^binaries\//);
         expect(key).not.toContain(' ');
       });
@@ -191,15 +191,15 @@ describe('GDPR Compliance Requirements', () => {
     it('should generate signed URLs that expire after 5 minutes', async () => {
       const key = 'exports/user-123/export-abc.json';
       const startTime = Date.now();
-      
+
       const url = await generateBinaryDownloadUrl(key, 300); // 5 minutes = 300 seconds
-      
+
       const endTime = Date.now();
       const elapsed = endTime - startTime;
-      
+
       // URL generation should be fast (< 1 second)
       expect(elapsed).toBeLessThan(1000);
-      
+
       // URL should be string or null (null if R2 not configured)
       expect(typeof url === 'string' || url === null).toBe(true);
     });
@@ -209,14 +209,11 @@ describe('GDPR Compliance Requirements', () => {
     it('should support binary storage key format', () => {
       const platforms = ['windows', 'linux', 'macos'];
       const architectures = ['x64', 'arm64'];
-      
-      platforms.forEach(platform => {
-        architectures.forEach(arch => {
-          const key = generateStorageKey(
-            'binaries',
-            `device-agent-v1.0.0-${platform}-${arch}.exe`
-          );
-          
+
+      platforms.forEach((platform) => {
+        architectures.forEach((arch) => {
+          const key = generateStorageKey('binaries', `device-agent-v1.0.0-${platform}-${arch}.exe`);
+
           expect(key).toMatch(/^binaries\//);
           expect(key).toContain(platform);
           expect(key).toContain(arch);
@@ -228,7 +225,7 @@ describe('GDPR Compliance Requirements', () => {
   describe('Requirement 7.5 - Malware Scan Integration', () => {
     it('should support storage keys for scanned binaries', () => {
       const key = generateStorageKey('binaries', 'agent-v1.0.0-scanned.exe');
-      
+
       expect(key).toMatch(/^binaries\//);
       expect(key).toContain('scanned');
     });
@@ -255,10 +252,10 @@ describe('Integration Points', () => {
     it('should generate correct paths for user data exports', () => {
       const userId = 'user-abc123';
       const exportId = 'export-def456';
-      
+
       const jsonPath = `exports/${userId}/${exportId}.json`;
       const csvPath = `exports/${userId}/${exportId}.csv`;
-      
+
       expect(jsonPath).toMatch(/^exports\/user-[\w]+\/export-[\w]+\.json$/);
       expect(csvPath).toMatch(/^exports\/user-[\w]+\/export-[\w]+\.csv$/);
     });
@@ -269,12 +266,12 @@ describe('Integration Points', () => {
       const version = '1.0.0';
       const platform = 'windows';
       const arch = 'x64';
-      
+
       const binaryKey = generateStorageKey(
         'binaries',
         `device-agent-v${version}-${platform}-${arch}.exe`
       );
-      
+
       // Sanitization converts hyphens to underscores and makes lowercase
       expect(binaryKey).toMatch(/^binaries\//);
       expect(binaryKey).toContain('device');
@@ -287,7 +284,7 @@ describe('Integration Points', () => {
       const publicBaseUrl = process.env.R2_PUBLIC_BASE_URL || 'https://cdn.example.com';
       const key = 'binaries/agent-v1.0.0.exe';
       const publicUrl = `${publicBaseUrl}/${key}`;
-      
+
       expect(publicUrl).toMatch(/^https:\/\//);
       expect(publicUrl).toContain(key);
     });
@@ -305,7 +302,7 @@ describe('Error Handling', () => {
   it('should handle signed URL generation', async () => {
     // Test that URL generation works with proper credentials
     const url = await generateBinaryDownloadUrl('test-key');
-    
+
     // URL can be generated locally (doesn't validate R2 connectivity)
     // Real validation happens when the URL is used
     expect(typeof url === 'string' || url === null).toBe(true);
@@ -314,7 +311,7 @@ describe('Error Handling', () => {
   it('should handle health check failures', async () => {
     const mockSend = vi.fn().mockRejectedValue(new Error('Connection timeout'));
     vi.spyOn(getR2Client(), 'send').mockImplementation(mockSend);
-    
+
     const health = await checkR2Health();
     expect(health.status).toBe('unhealthy');
     expect(health.error).toBeDefined();

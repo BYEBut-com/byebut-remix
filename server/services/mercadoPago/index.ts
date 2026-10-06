@@ -1,10 +1,10 @@
 /**
  * @fileoverview Barrel exports for MercadoPago module
- * 
+ *
  * IMPORTANT: This file is manually maintained (not auto-generated).
  * Each export comes from its primary/unique source to prevent duplicates
  * and conflicts. If you add new functions, add them here explicitly.
- * 
+ *
  * Principles:
  * - One function = One source file (no duplicates)
  * - auth.ts is the single source for token/mode functions
@@ -30,8 +30,8 @@ export {
 // ============================================================================
 // Client & SDK Configuration (only re-exports from auth + SDK specific)
 // ============================================================================
-export { 
-  client, 
+export {
+  client,
   getPublicKey,
   isConfigured, // FIXED: isConfigured comes from client.ts, not auth.ts
 } from './client.js';
@@ -79,19 +79,12 @@ export {
 // ============================================================================
 // Webhooks
 // ============================================================================
-export {
-  verifyWebhookSignature,
-  processWebhook,
-} from './webhooks.js';
+export { verifyWebhookSignature, processWebhook } from './webhooks.js';
 
 // ============================================================================
 // Mappers
 // ============================================================================
-export {
-  determinePlanType,
-  calculateMaxDevices,
-  mapPaymentStatus,
-} from './mappers.js';
+export { determinePlanType, calculateMaxDevices, mapPaymentStatus } from './mappers.js';
 
 // ============================================================================
 // Checkout

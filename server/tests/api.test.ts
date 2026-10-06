@@ -1,6 +1,6 @@
 /**
  * API Testing - Signup + Checkout + Plans
- * 
+ *
  * Tests unitarios con mocks para endpoints de auth y checkout
  * Run with: npm test -- server/tests/api.test.ts --run
  */
@@ -109,7 +109,11 @@ describe('Signup API Tests', () => {
 
   describe('POST /auth/signup', () => {
     it('should create user with trial subscription', async () => {
-      const result = await authServiceMock.signup(testUser.email, testUser.password, testUser.displayName);
+      const result = await authServiceMock.signup(
+        testUser.email,
+        testUser.password,
+        testUser.displayName
+      );
 
       expect(result).toBeDefined();
       expect(result.success).toBe(true);
@@ -143,7 +147,11 @@ describe('Signup API Tests', () => {
 
     it('should reject duplicate email', async () => {
       // First signup
-      const first = await authServiceMock.signup(testUser.email, testUser.password, testUser.displayName);
+      const first = await authServiceMock.signup(
+        testUser.email,
+        testUser.password,
+        testUser.displayName
+      );
       expect(first.success).toBe(true);
 
       // Duplicate would need real database tracking to test
@@ -199,7 +207,11 @@ describe('Signup API Tests', () => {
     });
 
     it('should create checkout with valid token', async () => {
-      const result = await checkoutServiceMock.createCheckout(userId, 'family-9.99', 'mercado-pago');
+      const result = await checkoutServiceMock.createCheckout(
+        userId,
+        'family-9.99',
+        'mercado-pago'
+      );
 
       expect(result).toBeDefined();
       expect(result.success).toBe(true);

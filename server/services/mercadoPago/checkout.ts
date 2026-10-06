@@ -1,9 +1,9 @@
 /**
  * Mercado Pago Checkout Module (LEGACY)
- * 
+ *
  * @deprecated This module contains legacy checkout preference functionality.
  * Use orders.ts (Orders API) for enterprise robustness instead.
- * 
+ *
  * This module is maintained for backward compatibility only.
  */
 
@@ -42,8 +42,10 @@ export async function createCheckoutPreference(params: {
   backUrls: { success: string; failure: string; pending: string };
   autoReturn: 'approved' | 'all';
 }): Promise<{ id: string; initPoint: string; sandboxInitPoint: string }> {
-  console.warn('[MercadoPago] ⚠️  createCheckoutPreference is deprecated. Use createOrder for enterprise robustness.');
-  
+  console.warn(
+    '[MercadoPago] ⚠️  createCheckoutPreference is deprecated. Use createOrder for enterprise robustness.'
+  );
+
   // Validate configuration first
   if (!mpAccessToken) {
     const errorMsg =

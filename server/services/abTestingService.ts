@@ -221,18 +221,18 @@ const DEFAULT_EXPERIMENTS: Experiment[] = [
  */
 export function getActiveExperiments(): Experiment[] {
   const now = new Date();
-  return DEFAULT_EXPERIMENTS.filter(exp => {
+  return DEFAULT_EXPERIMENTS.filter((exp) => {
     if (!exp.enabled) return false;
     if (exp.status !== 'running') return false;
-    
+
     const startDate = new Date(exp.startDate);
     if (startDate > now) return false;
-    
+
     if (exp.endDate) {
       const endDate = new Date(exp.endDate);
       if (endDate < now) return false;
     }
-    
+
     return true;
   });
 }
@@ -241,7 +241,7 @@ export function getActiveExperiments(): Experiment[] {
  * Get experiment by ID
  */
 export function getExperimentById(experimentId: string): Experiment | null {
-  return DEFAULT_EXPERIMENTS.find(exp => exp.id === experimentId) || null;
+  return DEFAULT_EXPERIMENTS.find((exp) => exp.id === experimentId) || null;
 }
 
 /**
@@ -320,7 +320,7 @@ function assignVariant(userId: string, variants: ExperimentVariant[]): string {
   }
 
   // Fallback to control if allocation doesn't sum to 100
-  return variants.find(v => v.isControl)?.id || variants[0]?.id || '';
+  return variants.find((v) => v.isControl)?.id || variants[0]?.id || '';
 }
 
 /**
@@ -330,7 +330,7 @@ function hashString(str: string): number {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
     const char = str.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
+    hash = (hash << 5) - hash + char;
     hash = hash & hash; // Convert to 32bit integer
   }
   return Math.abs(hash);
@@ -439,23 +439,24 @@ export async function calculateExperimentResults(
     }
 
     // Calculate results for each variant
-    const variantResults: VariantResult[] = experiment.variants.map(variant => {
-      const variantAssignments = assignments.filter(a => a.variant_id === variant.id);
+    const variantResults: VariantResult[] = experiment.variants.map((variant) => {
+      const variantAssignments = assignments.filter((a) => a.variant_id === variant.id);
       const sampleSize = variantAssignments.length;
-      const conversions = variantAssignments.filter(a => a.converted_at).length;
+      const conversions = variantAssignments.filter((a) => a.converted_at).length;
       const conversionRate = sampleSize > 0 ? (conversions / sampleSize) * 100 : 0;
 
       // Calculate uplift against control
-      const controlVariant = experiment.variants.find(v => v.isControl);
+      const controlVariant = experiment.variants.find((v) => v.isControl);
       let uplift: number | undefined;
-      
+
       if (controlVariant && variant.id !== controlVariant.id) {
-        const controlAssignments = assignments.filter(a => a.variant_id === controlVariant.id);
-        const controlConversions = controlAssignments.filter(a => a.converted_at).length;
-        const controlRate = controlAssignments.length > 0 
-          ? (controlConversions / controlAssignments.length) * 100 
-          : 0;
-        
+        const controlAssignments = assignments.filter((a) => a.variant_id === controlVariant.id);
+        const controlConversions = controlAssignments.filter((a) => a.converted_at).length;
+        const controlRate =
+          controlAssignments.length > 0
+            ? (controlConversions / controlAssignments.length) * 100
+            : 0;
+
         if (controlRate > 0) {
           uplift = ((conversionRate - controlRate) / controlRate) * 100;
         }
@@ -476,17 +477,22 @@ export async function calculateExperimentResults(
     const winner = sortedResults[0]?.variantId;
 
     // Calculate experiment duration
-    const firstAssignment = assignments.sort((a, b) => 
-      new Date(a.assigned_at).getTime() - new Date(b.assigned_at).getTime()
-    )[0];
-    
-    const lastAssignment = assignments.sort((a, b) => 
-      new Date(b.assigned_at).getTime() - new Date(a.assigned_at).getTime()
+    const firstAssignment = assignments.sort(
+      (a, b) => new Date(a.assigned_at).getTime() - new Date(b.assigned_at).getTime()
     )[0];
 
-    const duration = firstAssignment && lastAssignment
-      ? Math.ceil((new Date(lastAssignment.assigned_at).getTime() - new Date(firstAssignment.assigned_at).getTime()) / (1000 * 60 * 60 * 24))
-      : 0;
+    const lastAssignment = assignments.sort(
+      (a, b) => new Date(b.assigned_at).getTime() - new Date(a.assigned_at).getTime()
+    )[0];
+
+    const duration =
+      firstAssignment && lastAssignment
+        ? Math.ceil(
+            (new Date(lastAssignment.assigned_at).getTime() -
+              new Date(firstAssignment.assigned_at).getTime()) /
+              (1000 * 60 * 60 * 24)
+          )
+        : 0;
 
     return {
       experimentId,
@@ -507,16 +513,13 @@ export async function calculateExperimentResults(
 /**
  * Generate recommendation based on results
  */
-function generateRecommendation(
-  variantResults: VariantResult[],
-  winner?: string
-): string {
+function generateRecommendation(variantResults: VariantResult[], winner?: string): string {
   if (!winner) {
     return 'Insufficient data to determine winner';
   }
 
-  const winningVariant = variantResults.find(v => v.variantId === winner);
-  const controlVariant = variantResults.find(v => v.isControl);
+  const winningVariant = variantResults.find((v) => v.variantId === winner);
+  const controlVariant = variantResults.find((v) => v.isControl);
 
   if (!winningVariant || !controlVariant) {
     return 'Unable to generate recommendation';
@@ -538,9 +541,7 @@ function generateRecommendation(
 /**
  * Get user's active experiment assignments
  */
-export async function getUserAssignments(
-  userId: string
-): Promise<ExperimentAssignment[]> {
+export async function getUserAssignments(userId: string): Promise<ExperimentAssignment[]> {
   try {
     const { data, error } = await supabaseAdmin
       .from('experiment_assignments')
@@ -554,7 +555,7 @@ export async function getUserAssignments(
 
     // Get events for each assignment
     const assignmentsWithEvents = await Promise.all(
-      (data || []).map(async assignment => {
+      (data || []).map(async (assignment) => {
         const { data: events } = await supabaseAdmin
           .from('experiment_events')
           .select('*')
@@ -583,13 +584,13 @@ export async function getVariantConfig(
 ): Promise<Record<string, unknown> | null> {
   try {
     const assignment = await assignUserToExperiment(userId, experimentId);
-    
+
     if (!assignment) return null;
 
     const experiment = getExperimentById(experimentId);
     if (!experiment) return null;
 
-    const variant = experiment.variants.find(v => v.id === assignment.variantId);
+    const variant = experiment.variants.find((v) => v.id === assignment.variantId);
     if (!variant) return null;
 
     return variant.config;

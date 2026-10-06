@@ -25,46 +25,68 @@ if (!process.env.DATABASE_URL) {
 vi.mock('@supabase/supabase-js', () => ({
   createClient: vi.fn(() => {
     const mockData: Record<string, any[]> = {};
-    
+
     return {
       from: vi.fn((table: string) => {
         if (!mockData[table]) {
           mockData[table] = [];
         }
-        
-        const createChainable = (filters: Array<{ type: string; field?: string; value?: any }> = []) => {
+
+        const createChainable = (
+          filters: Array<{ type: string; field?: string; value?: any }> = []
+        ) => {
           const chainable: any = {
-            eq: vi.fn((field: string, value: any) => createChainable([...filters, { type: 'eq', field, value }])),
-            neq: vi.fn((field: string, value: any) => createChainable([...filters, { type: 'neq', field, value }])),
-            gt: vi.fn((field: string, value: any) => createChainable([...filters, { type: 'gt', field, value }])),
-            gte: vi.fn((field: string, value: any) => createChainable([...filters, { type: 'gte', field, value }])),
-            lt: vi.fn((field: string, value: any) => createChainable([...filters, { type: 'lt', field, value }])),
-            lte: vi.fn((field: string, value: any) => createChainable([...filters, { type: 'lte', field, value }])),
-            is: vi.fn((field: string, value: any) => createChainable([...filters, { type: 'is', field, value }])),
-            in: vi.fn((field: string, value: any) => createChainable([...filters, { type: 'in', field, value }])),
+            eq: vi.fn((field: string, value: any) =>
+              createChainable([...filters, { type: 'eq', field, value }])
+            ),
+            neq: vi.fn((field: string, value: any) =>
+              createChainable([...filters, { type: 'neq', field, value }])
+            ),
+            gt: vi.fn((field: string, value: any) =>
+              createChainable([...filters, { type: 'gt', field, value }])
+            ),
+            gte: vi.fn((field: string, value: any) =>
+              createChainable([...filters, { type: 'gte', field, value }])
+            ),
+            lt: vi.fn((field: string, value: any) =>
+              createChainable([...filters, { type: 'lt', field, value }])
+            ),
+            lte: vi.fn((field: string, value: any) =>
+              createChainable([...filters, { type: 'lte', field, value }])
+            ),
+            is: vi.fn((field: string, value: any) =>
+              createChainable([...filters, { type: 'is', field, value }])
+            ),
+            in: vi.fn((field: string, value: any) =>
+              createChainable([...filters, { type: 'in', field, value }])
+            ),
             order: vi.fn(() => chainable),
             limit: vi.fn(() => chainable),
             single: vi.fn(() => {
               let filtered = mockData[table] || [];
-              filters.forEach(f => {
+              filters.forEach((f) => {
                 if (f.type === 'eq' && f.field) {
-                  filtered = filtered.filter(item => item[f.field!] === f.value);
+                  filtered = filtered.filter((item) => item[f.field!] === f.value);
                 }
               });
               const item = filtered[0] || null;
-              return Promise.resolve({ data: item, error: item ? null : { message: 'Row not found', code: 'PGRST116' } });
+              return Promise.resolve({
+                data: item,
+                error: item ? null : { message: 'Row not found', code: 'PGRST116' },
+              });
             }),
             maybeSingle: vi.fn(() => {
               let filtered = mockData[table] || [];
-              filters.forEach(f => {
+              filters.forEach((f) => {
                 if (f.type === 'eq' && f.field) {
-                  filtered = filtered.filter(item => item[f.field!] === f.value);
+                  filtered = filtered.filter((item) => item[f.field!] === f.value);
                 }
               });
               const item = filtered[0] || null;
               return Promise.resolve({ data: item, error: null });
             }),
-            then: (onfulfilled: any) => Promise.resolve({ data: mockData[table] || [], error: null }).then(onfulfilled),
+            then: (onfulfilled: any) =>
+              Promise.resolve({ data: mockData[table] || [], error: null }).then(onfulfilled),
           };
           return chainable;
         };
@@ -98,8 +120,12 @@ vi.mock('@supabase/supabase-js', () => ({
             }
             return {
               select: vi.fn(() => ({
-                single: vi.fn(() => Promise.resolve({ data: Array.isArray(data) ? data[0] : data, error: null })),
-                maybeSingle: vi.fn(() => Promise.resolve({ data: Array.isArray(data) ? data[0] : data, error: null })),
+                single: vi.fn(() =>
+                  Promise.resolve({ data: Array.isArray(data) ? data[0] : data, error: null })
+                ),
+                maybeSingle: vi.fn(() =>
+                  Promise.resolve({ data: Array.isArray(data) ? data[0] : data, error: null })
+                ),
               })),
               then: (onfulfilled: any) => Promise.resolve({ data, error: null }).then(onfulfilled),
             };
@@ -118,7 +144,19 @@ vi.mock('@supabase/supabase-js', () => ({
       auth: {
         getUser: vi.fn(() => Promise.resolve({ data: { user: null }, error: null })),
       },
-      rpc: vi.fn(() => Promise.resolve({ data: [{ success: true, code: '123456', expires_at: new Date().toISOString(), message: 'Code verified successfully' }], error: null })),
+      rpc: vi.fn(() =>
+        Promise.resolve({
+          data: [
+            {
+              success: true,
+              code: '123456',
+              expires_at: new Date().toISOString(),
+              message: 'Code verified successfully',
+            },
+          ],
+          error: null,
+        })
+      ),
     };
   }),
 }));

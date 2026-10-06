@@ -1,11 +1,11 @@
 /**
  * Circuit Breaker Implementation for Node.js Backend
- * 
+ *
  * Purpose:
  * - Prevent cascading failures when external services become unavailable
  * - Implement graceful degradation for database, Redis, and external APIs
  * - Provide automatic fallbacks and read-only mode
- * 
+ *
  * Circuit States:
  * - Closed: Normal operation, requests pass through
  * - Open: Circuit is tripped after N consecutive failures, requests fail fast
@@ -19,10 +19,10 @@ export enum CircuitState {
 }
 
 export interface CircuitBreakerConfig {
-  failureThreshold: number;      // Number of consecutive failures before opening
-  cooldownMs: number;            // Time to wait before attempting recovery
-  successThreshold: number;      // Number of successes needed to close circuit
-  timeoutMs?: number;           // Request timeout (optional)
+  failureThreshold: number; // Number of consecutive failures before opening
+  cooldownMs: number; // Time to wait before attempting recovery
+  successThreshold: number; // Number of successes needed to close circuit
+  timeoutMs?: number; // Request timeout (optional)
 }
 
 export interface CircuitBreakerStatus {
@@ -38,10 +38,10 @@ export interface CircuitBreakerStatus {
 }
 
 export interface CircuitBreakerOptions {
-  fallback?: () => any;          // Fallback function when circuit is open
-  onOpen?: () => void;          // Callback when circuit opens
-  onClose?: () => void;         // Callback when circuit closes
-  onHalfOpen?: () => void;      // Callback when circuit enters half-open state
+  fallback?: () => any; // Fallback function when circuit is open
+  onOpen?: () => void; // Callback when circuit opens
+  onClose?: () => void; // Callback when circuit closes
+  onHalfOpen?: () => void; // Callback when circuit enters half-open state
 }
 
 export class CircuitBreaker {
@@ -111,7 +111,9 @@ export class CircuitBreaker {
         this.state = CircuitState.Closed;
         this.consecutiveSuccesses = 0;
         this.options.onClose?.();
-        console.log(`[CircuitBreaker] ${this.serviceName}: Circuit closed after successful recovery`);
+        console.log(
+          `[CircuitBreaker] ${this.serviceName}: Circuit closed after successful recovery`
+        );
       }
     }
   }
@@ -140,7 +142,9 @@ export class CircuitBreaker {
     this.state = CircuitState.Open;
     this.cooldownUntil = new Date(Date.now() + this.config.cooldownMs);
     this.options.onOpen?.();
-    console.error(`[CircuitBreaker] ${this.serviceName}: Circuit opened after ${this.consecutiveFailures} failures`);
+    console.error(
+      `[CircuitBreaker] ${this.serviceName}: Circuit opened after ${this.consecutiveFailures} failures`
+    );
   }
 
   /**
@@ -263,58 +267,60 @@ export const circuitBreakerRegistry = new CircuitBreakerRegistry();
 // Pre-configured circuit breakers for common services
 export const databaseBreaker = circuitBreakerRegistry.register('database', {
   failureThreshold: 5,
-  cooldownMs: 30000,      // 30 seconds
+  cooldownMs: 30000, // 30 seconds
   successThreshold: 2,
-  timeoutMs: 5000,         // 5 second timeout
+  timeoutMs: 5000, // 5 second timeout
 });
 
 export const redisBreaker = circuitBreakerRegistry.register('redis', {
   failureThreshold: 3,
-  cooldownMs: 15000,       // 15 seconds
+  cooldownMs: 15000, // 15 seconds
   successThreshold: 1,
-  timeoutMs: 2000,         // 2 second timeout
+  timeoutMs: 2000, // 2 second timeout
 });
 
 export const supabaseBreaker = circuitBreakerRegistry.register('supabase', {
   failureThreshold: 5,
-  cooldownMs: 30000,      // 30 seconds
+  cooldownMs: 30000, // 30 seconds
   successThreshold: 2,
-  timeoutMs: 5000,         // 5 second timeout
+  timeoutMs: 5000, // 5 second timeout
 });
 
 export const mercadopagoBreaker = circuitBreakerRegistry.register('mercadopago', {
   failureThreshold: 3,
-  cooldownMs: 60000,      // 1 minute
+  cooldownMs: 60000, // 1 minute
   successThreshold: 1,
-  timeoutMs: 10000,       // 10 second timeout
+  timeoutMs: 10000, // 10 second timeout
 });
 
 export const sendgridBreaker = circuitBreakerRegistry.register('sendgrid', {
   failureThreshold: 3,
-  cooldownMs: 60000,      // 1 minute
+  cooldownMs: 60000, // 1 minute
   successThreshold: 1,
-  timeoutMs: 10000,       // 10 second timeout
+  timeoutMs: 10000, // 10 second timeout
 });
 
 export const twilioBreaker = circuitBreakerRegistry.register('twilio', {
   failureThreshold: 3,
-  cooldownMs: 60000,      // 1 minute
+  cooldownMs: 60000, // 1 minute
   successThreshold: 1,
-  timeoutMs: 10000,       // 10 second timeout
+  timeoutMs: 10000, // 10 second timeout
 });
 
 export const lokiBreaker = circuitBreakerRegistry.register('loki', {
   failureThreshold: 5,
-  cooldownMs: 30000,      // 30 seconds
+  cooldownMs: 30000, // 30 seconds
   successThreshold: 1,
-  timeoutMs: 5000,        // 5 second timeout
+  timeoutMs: 5000, // 5 second timeout
 });
 
 /**
  * Read-only mode fallback for database
  */
 export function readOnlyFallback(): any {
-  console.warn('[CircuitBreaker] Database in read-only mode - using cached data or returning empty results');
+  console.warn(
+    '[CircuitBreaker] Database in read-only mode - using cached data or returning empty results'
+  );
   return null; // Or return cached data
 }
 
@@ -335,7 +341,7 @@ export function getCircuitBreakerHealth(): {
 } {
   const statuses = circuitBreakerRegistry.getAllStatuses();
   const openCircuits = statuses.filter((s) => s.state === CircuitState.Open);
-  
+
   return {
     healthy: openCircuits.length === 0,
     breakers: statuses,

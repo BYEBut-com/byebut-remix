@@ -1,12 +1,12 @@
 /**
  * Cache Operations - Specialized Functions for Nonce and Checksum Caching
- * 
+ *
  * Purpose:
  * - Provide high-level functions for common cache operations
  * - Nonce storage for replay attack prevention
  * - Checksum caching for binary integrity verification
  * - DPA provider status caching
- * 
+ *
  * Requirements: 9.2, 9.5, 6.4
  */
 
@@ -19,7 +19,7 @@ import { getCacheService } from './cacheService.js';
 /**
  * Store webhook nonce with TTL (15 minutes default)
  * Returns false if nonce already exists (duplicate)
- * 
+ *
  * @param provider - Provider name (e.g., 'stripe', 'mercadopago')
  * @param nonce - Unique nonce/signature from webhook
  * @param ttlSeconds - TTL in seconds (default: 900 = 15 minutes)
@@ -32,12 +32,16 @@ export async function storeWebhookNonce(
 ): Promise<boolean> {
   const cache = getCacheService();
   const key = `webhook:nonce:${provider}:${nonce}`;
-  
-  const stored = await cache.setNX(key, {
-    provider,
-    nonce,
-    timestamp: new Date().toISOString(),
-  }, ttlSeconds);
+
+  const stored = await cache.setNX(
+    key,
+    {
+      provider,
+      nonce,
+      timestamp: new Date().toISOString(),
+    },
+    ttlSeconds
+  );
 
   if (!stored) {
     console.warn(`[CacheOps] ⚠️  Duplicate nonce detected: ${provider}:${nonce}`);
@@ -48,15 +52,12 @@ export async function storeWebhookNonce(
 
 /**
  * Check if webhook nonce exists (without storing)
- * 
+ *
  * @param provider - Provider name
  * @param nonce - Nonce to check
  * @returns true if nonce exists (duplicate), false if fresh
  */
-export async function hasWebhookNonce(
-  provider: string,
-  nonce: string
-): Promise<boolean> {
+export async function hasWebhookNonce(provider: string, nonce: string): Promise<boolean> {
   const cache = getCacheService();
   const key = `webhook:nonce:${provider}:${nonce}`;
   return cache.has(key);
@@ -64,15 +65,12 @@ export async function hasWebhookNonce(
 
 /**
  * Delete webhook nonce manually (for testing or cleanup)
- * 
+ *
  * @param provider - Provider name
  * @param nonce - Nonce to delete
  * @returns true if deleted, false if not found
  */
-export async function deleteWebhookNonce(
-  provider: string,
-  nonce: string
-): Promise<boolean> {
+export async function deleteWebhookNonce(provider: string, nonce: string): Promise<boolean> {
   const cache = getCacheService();
   const key = `webhook:nonce:${provider}:${nonce}`;
   return cache.delete(key);
@@ -93,7 +91,7 @@ export interface ChecksumMetadata {
 
 /**
  * Cache binary checksum with metadata
- * 
+ *
  * @param platform - Platform name (e.g., 'windows', 'linux', 'macos')
  * @param architecture - Architecture (e.g., 'x64', 'arm64')
  * @param version - Binary version (e.g., '1.0.0')
@@ -111,7 +109,7 @@ export async function cacheChecksum(
 ): Promise<void> {
   const cache = getCacheService();
   const key = `checksum:${platform}:${architecture}:${version}`;
-  
+
   const metadata: ChecksumMetadata = {
     checksum,
     platform,
@@ -127,7 +125,7 @@ export async function cacheChecksum(
 
 /**
  * Get cached checksum for binary
- * 
+ *
  * @param platform - Platform name
  * @param architecture - Architecture
  * @param version - Binary version
@@ -140,19 +138,19 @@ export async function getCachedChecksum(
 ): Promise<ChecksumMetadata | null> {
   const cache = getCacheService();
   const key = `checksum:${platform}:${architecture}:${version}`;
-  
+
   const metadata = await cache.get<ChecksumMetadata>(key);
-  
+
   if (metadata) {
     console.log(`[CacheOps] ✅ Retrieved cached checksum: ${platform}/${architecture}/${version}`);
   }
-  
+
   return metadata;
 }
 
 /**
  * Invalidate checksum cache for a specific binary
- * 
+ *
  * @param platform - Platform name
  * @param architecture - Architecture
  * @param version - Binary version
@@ -165,13 +163,13 @@ export async function invalidateChecksum(
 ): Promise<boolean> {
   const cache = getCacheService();
   const key = `checksum:${platform}:${architecture}:${version}`;
-  
+
   const deleted = await cache.delete(key);
-  
+
   if (deleted) {
     console.log(`[CacheOps] 🗑️  Invalidated checksum: ${platform}/${architecture}/${version}`);
   }
-  
+
   return deleted;
 }
 
@@ -191,7 +189,7 @@ export interface DPAProviderStatus {
 
 /**
  * Cache DPA provider status (O(1) lookup)
- * 
+ *
  * @param providerName - Provider name (e.g., 'sendgrid', 'stripe', 'cloudflare')
  * @param status - DPA status object
  * @param ttlSeconds - TTL in seconds (default: 300 = 5 minutes)
@@ -203,7 +201,7 @@ export async function cacheDPAStatus(
 ): Promise<void> {
   const cache = getCacheService();
   const key = `dpa:status:${providerName}`;
-  
+
   const fullStatus: DPAProviderStatus = {
     ...status,
     cached_at: new Date().toISOString(),
@@ -215,35 +213,33 @@ export async function cacheDPAStatus(
 
 /**
  * Get cached DPA provider status
- * 
+ *
  * @param providerName - Provider name
  * @returns DPA status or null if not cached
  */
-export async function getCachedDPAStatus(
-  providerName: string
-): Promise<DPAProviderStatus | null> {
+export async function getCachedDPAStatus(providerName: string): Promise<DPAProviderStatus | null> {
   const cache = getCacheService();
   const key = `dpa:status:${providerName}`;
-  
+
   return cache.get<DPAProviderStatus>(key);
 }
 
 /**
  * Invalidate DPA cache for a provider (after status update)
- * 
+ *
  * @param providerName - Provider name
  * @returns true if deleted, false if not found
  */
 export async function invalidateDPACache(providerName: string): Promise<boolean> {
   const cache = getCacheService();
   const key = `dpa:status:${providerName}`;
-  
+
   const deleted = await cache.delete(key);
-  
+
   if (deleted) {
     console.log(`[CacheOps] 🗑️  Invalidated DPA cache: ${providerName}`);
   }
-  
+
   return deleted;
 }
 
@@ -260,7 +256,7 @@ export interface PublicKeyMetadata {
 
 /**
  * Cache Ed25519 public key for device
- * 
+ *
  * @param deviceId - Device identifier
  * @param publicKey - Ed25519 public key (hex or base64)
  * @param ttlSeconds - TTL in seconds (default: 7776000 = 90 days)
@@ -272,10 +268,10 @@ export async function cachePublicKey(
 ): Promise<void> {
   const cache = getCacheService();
   const key = `ed25519:pubkey:${deviceId}`;
-  
+
   const now = new Date();
   const expiresAt = new Date(now.getTime() + ttlSeconds * 1000);
-  
+
   const metadata: PublicKeyMetadata = {
     public_key: publicKey,
     device_id: deviceId,
@@ -289,35 +285,33 @@ export async function cachePublicKey(
 
 /**
  * Get cached Ed25519 public key
- * 
+ *
  * @param deviceId - Device identifier
  * @returns Public key metadata or null if not cached
  */
-export async function getCachedPublicKey(
-  deviceId: string
-): Promise<PublicKeyMetadata | null> {
+export async function getCachedPublicKey(deviceId: string): Promise<PublicKeyMetadata | null> {
   const cache = getCacheService();
   const key = `ed25519:pubkey:${deviceId}`;
-  
+
   return cache.get<PublicKeyMetadata>(key);
 }
 
 /**
  * Invalidate public key cache (after rotation or device reboot)
- * 
+ *
  * @param deviceId - Device identifier
  * @returns true if deleted, false if not found
  */
 export async function invalidatePublicKey(deviceId: string): Promise<boolean> {
   const cache = getCacheService();
   const key = `ed25519:pubkey:${deviceId}`;
-  
+
   const deleted = await cache.delete(key);
-  
+
   if (deleted) {
     console.log(`[CacheOps] 🗑️  Invalidated public key cache: ${deviceId}`);
   }
-  
+
   return deleted;
 }
 
@@ -362,22 +356,22 @@ export default {
   storeWebhookNonce,
   hasWebhookNonce,
   deleteWebhookNonce,
-  
+
   // Checksum operations
   cacheChecksum,
   getCachedChecksum,
   invalidateChecksum,
-  
+
   // DPA operations
   cacheDPAStatus,
   getCachedDPAStatus,
   invalidateDPACache,
-  
+
   // Public key operations
   cachePublicKey,
   getCachedPublicKey,
   invalidatePublicKey,
-  
+
   // Health and metrics
   getCacheHealthStatus,
   getCacheMetrics,

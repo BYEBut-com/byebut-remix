@@ -1,16 +1,17 @@
 /**
  * Redis Configuration and Utility Functions
- * 
+ *
  * Purpose:
  * - LRU cache for webhook nonce storage (replay attack prevention)
  * - SHA-256 checksum caching for binary integrity validation
  * - DPA provider status caching (O(1) lookups)
  * - Ed25519 public key caching
- * 
+ *
  * Requirements: P0/P1 security features
  */
 
 import Redis from 'ioredis';
+import { registerRedisCloser } from '../services/redisLifecycle.js';
 
 // Redis client singleton
 let redisClient: Redis | null = null;
@@ -33,7 +34,7 @@ export async function initializeRedis(config?: RedisConfig): Promise<Redis> {
   }
 
   const redisUrl = config?.url || process.env.REDIS_URL || 'redis://localhost:6379';
-  
+
   const clientConfig: any = {
     host: config?.host || 'localhost',
     port: config?.port || 6379,
@@ -106,6 +107,8 @@ export async function closeRedis(): Promise<void> {
   }
 }
 
+registerRedisCloser('utils-redis', closeRedis);
+
 // ============================================
 // WEBHOOK NONCE STORAGE (Replay Attack Prevention)
 // ============================================
@@ -140,10 +143,7 @@ export async function storeWebhookNonce(
 /**
  * Check if webhook nonce exists (without storing)
  */
-export async function checkWebhookNonce(
-  provider: string,
-  nonce: string
-): Promise<boolean> {
+export async function checkWebhookNonce(provider: string, nonce: string): Promise<boolean> {
   if (!process.env.REDIS_URL) {
     return false;
   }
@@ -170,14 +170,16 @@ export async function cacheChecksum(
 ): Promise<void> {
   const client = await getRedisClient();
   const key = `checksum:${platform}:${architecture}:${version}`;
-  
+
   const metadata = {
     checksum,
     cached_at: new Date().toISOString(),
   };
-  
+
   await client.setex(key, ttlSeconds, JSON.stringify(metadata));
-  console.log(`[Redis] ✅ Cached checksum: ${key} = ${checksum.substring(0, 16)}... (TTL: ${ttlSeconds}s)`);
+  console.log(
+    `[Redis] ✅ Cached checksum: ${key} = ${checksum.substring(0, 16)}... (TTL: ${ttlSeconds}s)`
+  );
 }
 
 /**
@@ -190,10 +192,10 @@ export async function getCachedChecksum(
 ): Promise<string | null> {
   const client = await getRedisClient();
   const key = `checksum:${platform}:${architecture}:${version}`;
-  
+
   const data = await client.get(key);
   if (!data || typeof data !== 'string') return null;
-  
+
   const metadata = JSON.parse(data) as { checksum: string };
   console.log(`[Redis] ✅ Retrieved cached checksum: ${key}`);
   return metadata.checksum;
@@ -220,27 +222,31 @@ export async function cacheDPAStatus(
 ): Promise<void> {
   const client = await getRedisClient();
   const key = `dpa:status:${providerName}`;
-  
-  await client.setex(key, ttlSeconds, JSON.stringify({
-    ...status,
-    cached_at: new Date().toISOString(),
-  }));
-  
-  console.log(`[Redis] ✅ Cached DPA status: ${providerName} = ${status.status} (TTL: ${ttlSeconds}s)`);
+
+  await client.setex(
+    key,
+    ttlSeconds,
+    JSON.stringify({
+      ...status,
+      cached_at: new Date().toISOString(),
+    })
+  );
+
+  console.log(
+    `[Redis] ✅ Cached DPA status: ${providerName} = ${status.status} (TTL: ${ttlSeconds}s)`
+  );
 }
 
 /**
  * Get cached DPA provider status
  */
-export async function getCachedDPAStatus(
-  providerName: string
-): Promise<DPAProviderStatus | null> {
+export async function getCachedDPAStatus(providerName: string): Promise<DPAProviderStatus | null> {
   const client = await getRedisClient();
   const key = `dpa:status:${providerName}`;
-  
+
   const data = await client.get(key);
   if (!data || typeof data !== 'string') return null;
-  
+
   return JSON.parse(data) as DPAProviderStatus;
 }
 
@@ -268,12 +274,16 @@ export async function cachePublicKey(
 ): Promise<void> {
   const client = await getRedisClient();
   const key = `ed25519:pubkey:${deviceId}`;
-  
-  await client.setex(key, ttlSeconds, JSON.stringify({
-    public_key: publicKey,
-    cached_at: new Date().toISOString(),
-  }));
-  
+
+  await client.setex(
+    key,
+    ttlSeconds,
+    JSON.stringify({
+      public_key: publicKey,
+      cached_at: new Date().toISOString(),
+    })
+  );
+
   console.log(`[Redis] ✅ Cached public key: ${deviceId} (TTL: ${ttlSeconds}s)`);
 }
 
@@ -283,10 +293,10 @@ export async function cachePublicKey(
 export async function getCachedPublicKey(deviceId: string): Promise<string | null> {
   const client = await getRedisClient();
   const key = `ed25519:pubkey:${deviceId}`;
-  
+
   const data = await client.get(key);
   if (!data || typeof data !== 'string') return null;
-  
+
   const metadata = JSON.parse(data) as { public_key: string };
   return metadata.public_key;
 }
@@ -318,7 +328,7 @@ export async function checkRedisHealth(): Promise<{
     const start = Date.now();
     await client.ping();
     const latency = Date.now() - start;
-    
+
     return {
       status: 'healthy',
       latency_ms: latency,

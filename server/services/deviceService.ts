@@ -1,12 +1,12 @@
 /**
  * ⚠️ DEPRECATED - LEGACY SERVICE
- * 
+ *
  * This file is DEPRECATED. Use deviceRegistration.ts instead.
- * 
+ *
  * MIGRATION GUIDE:
  *   - OLD: deviceService.registerDevice()
  *   - NEW: registerDevice() from deviceRegistration.ts
- * 
+ *
  * Business logic layer for device operations.
  */
 
@@ -15,10 +15,7 @@ import { rustBridge } from '../index.js';
 import { NotFoundError, BadRequestError, ForbiddenError } from '../middleware/errorHandler.js';
 import { auditLog, extractIp } from './auditLogger.js';
 import { supabaseAdmin } from './supabaseClient.js';
-import {
-  appendDecisions,
-  createParentDeviceDecision,
-} from './swarmDecisionStore.js';
+import { appendDecisions, createParentDeviceDecision } from './swarmDecisionStore.js';
 import { issueUnlockToken } from './unlockTokenService.js';
 
 export interface RegisterDeviceInput {
@@ -51,7 +48,7 @@ export interface EnforcementStatus {
 export class DeviceService {
   /**
    * Registra un nuevo dispositivo para el usuario
-   * 
+   *
    * @param userId - ID del usuario que registra el dispositivo
    * @param input - Datos del dispositivo a registrar
    * @returns Promise con el dispositivo registrado
@@ -74,7 +71,10 @@ export class DeviceService {
     if (existing) {
       // Verify ownership
       if (existing.owner_id !== userId) {
-        throw new ForbiddenError('Device already registered by another user', 'DEVICE_OWNERSHIP_CONFLICT');
+        throw new ForbiddenError(
+          'Device already registered by another user',
+          'DEVICE_OWNERSHIP_CONFLICT'
+        );
       }
 
       // Update existing device
@@ -130,14 +130,14 @@ export class DeviceService {
    */
   async listDevices(userId: string) {
     const devices = await deviceRepository.findByOwnerId(userId);
-    
+
     // Transform to API response format
     const mapped = devices.map((d) => ({
       name: d.device_name,
       platform: d.device_type,
       last_heartbeat_at: d.last_heartbeat,
     }));
-    
+
     return { devices: mapped };
   }
 
@@ -286,13 +286,15 @@ export class DeviceService {
     let newToken: string | null = null;
     try {
       newToken = await issueUnlockToken(
-        device.id,  // Use UUID (PK), not device_id (TEXT) — fixes FK constraint
+        device.id, // Use UUID (PK), not device_id (TEXT) — fixes FK constraint
         60, // 60 seconds TTL
         userId,
         undefined, // IP address not available in this context
-        undefined  // User agent not available in this context
+        undefined // User agent not available in this context
       );
-      console.log(`[DeviceService] New unlock token issued for device ${device.device_id} on resume`);
+      console.log(
+        `[DeviceService] New unlock token issued for device ${device.device_id} on resume`
+      );
     } catch (tokenErr) {
       console.warn('[DeviceService] Failed to issue unlock token on resume:', tokenErr);
       // Don't fail the resume operation if token issuance fails
@@ -405,17 +407,19 @@ export class DeviceService {
     const currentTimeMinutes = currentHour * 60 + currentMinute;
 
     // Default curfew: 21:00 - 07:00 (can be overridden per-family in future)
-    const curfewStartMinutes = 21 * 60;  // 21:00
-    const curfewEndMinutes = 7 * 60;     // 07:00
+    const curfewStartMinutes = 21 * 60; // 21:00
+    const curfewEndMinutes = 7 * 60; // 07:00
 
     // Determine if curfew is active (overnight window)
     let curfewActive = false;
     if (curfewStartMinutes <= curfewEndMinutes) {
       // Same-day window (e.g. 09:00-17:00)
-      curfewActive = currentTimeMinutes >= curfewStartMinutes && currentTimeMinutes < curfewEndMinutes;
+      curfewActive =
+        currentTimeMinutes >= curfewStartMinutes && currentTimeMinutes < curfewEndMinutes;
     } else {
       // Overnight window (e.g. 21:00-07:00)
-      curfewActive = currentTimeMinutes >= curfewStartMinutes || currentTimeMinutes < curfewEndMinutes;
+      curfewActive =
+        currentTimeMinutes >= curfewStartMinutes || currentTimeMinutes < curfewEndMinutes;
     }
 
     const isPaused = device.is_active === false;

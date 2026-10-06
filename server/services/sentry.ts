@@ -1,8 +1,8 @@
 /**
  * Sentry Configuration for Backend
- * 
+ *
  * Error tracking and performance monitoring for Node.js backend.
- * 
+ *
  * Environment variables:
  * - SENTRY_DSN
  * - SENTRY_ENVIRONMENT
@@ -25,33 +25,33 @@ export function initializeSentry() {
     Sentry.init({
       dsn: SENTRY_DSN,
       environment: SENTRY_ENVIRONMENT,
-      
+
       // Sample rate for performance monitoring
       tracesSampleRate: SENTRY_ENVIRONMENT === 'production' ? 0.1 : 1.0,
-      
+
       // Sample rate for errors
       sampleRate: SENTRY_ENVIRONMENT === 'production' ? 0.1 : 1.0,
-      
+
       // Before send callback for filtering
       beforeSend(event, hint) {
         // Filter out certain errors
         if (event.exception) {
           const error = hint.originalException as Error;
-          
+
           // Ignore network errors in development
           if (SENTRY_ENVIRONMENT === 'development' && error.message.includes('Network')) {
             return null;
           }
-          
+
           // Ignore ECONNREFUSED errors (likely Rust sidecar temporarily down)
           if (error.message.includes('ECONNREFUSED')) {
             return null;
           }
         }
-        
+
         return event;
       },
-      
+
       // Integrations
       integrations: [
         // Use built-in integrations from Sentry
@@ -64,19 +64,19 @@ export function initializeSentry() {
         // @ts-ignore - Type definition may be outdated
         new Sentry.Integrations.OnUnhandledRejection(),
       ],
-      
+
       // Server name
       serverName: process.env.HOSTNAME || 'byebut-backend',
-      
+
       // Release version
       release: process.env.GIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || 'development',
-      
+
       // Attach stack traces
       attachStacktrace: true,
-      
+
       // Max breadcrumbs
       maxBreadcrumbs: 50,
-      
+
       // Before breadcrumb for filtering
       beforeBreadcrumb(breadcrumb) {
         // Filter out health check breadcrumbs
@@ -87,11 +87,11 @@ export function initializeSentry() {
       },
     });
 
-    logger.info('Sentry initialized successfully', { 
+    logger.info('Sentry initialized successfully', {
       environment: SENTRY_ENVIRONMENT,
-      dsnConfigured: !!SENTRY_DSN 
+      dsnConfigured: !!SENTRY_DSN,
     });
-    
+
     return true;
   } catch (error) {
     logger.error('Failed to initialize Sentry', { error });
@@ -110,7 +110,11 @@ export function captureException(error: Error, context?: Record<string, unknown>
   }
 }
 
-export function captureMessage(message: string, level: 'info' | 'warning' | 'error' = 'info', context?: Record<string, unknown>) {
+export function captureMessage(
+  message: string,
+  level: 'info' | 'warning' | 'error' = 'info',
+  context?: Record<string, unknown>
+) {
   if (SENTRY_DSN) {
     Sentry.captureMessage(message, {
       level,
@@ -178,9 +182,14 @@ export interface SecurityAlert {
 
 export function captureSecurityAlert(alert: SecurityAlert) {
   if (SENTRY_DSN) {
-    const level = alert.severity === 'critical' ? 'error' :
-                  alert.severity === 'high' ? 'error' :
-                  alert.severity === 'medium' ? 'warning' : 'info';
+    const level =
+      alert.severity === 'critical'
+        ? 'error'
+        : alert.severity === 'high'
+          ? 'error'
+          : alert.severity === 'medium'
+            ? 'warning'
+            : 'info';
 
     Sentry.captureMessage(`Security Alert: ${alert.alertType}`, {
       level,
@@ -240,9 +249,14 @@ export function captureExfiltrationAlert(params: {
 }) {
   const alert: SecurityAlert = {
     alertType: 'exfiltration_attempt',
-    severity: params.riskScore > 0.7 ? 'critical' :
-               params.riskScore > 0.5 ? 'high' :
-               params.riskScore > 0.3 ? 'medium' : 'low',
+    severity:
+      params.riskScore > 0.7
+        ? 'critical'
+        : params.riskScore > 0.5
+          ? 'high'
+          : params.riskScore > 0.3
+            ? 'medium'
+            : 'low',
     userId: params.userId,
     deviceId: params.deviceId,
     details: {

@@ -19,29 +19,54 @@ import { logger } from './logger.js';
 // ============================================================================
 
 /** Legacy template names — kept for backward compat with generator.ts route */
-export type TemplateType = 
+export type TemplateType =
   // Original templates
-  | 'wellness' | 'parental' | 'co2' | 'biomimesis'
+  | 'wellness'
+  | 'parental'
+  | 'co2'
+  | 'biomimesis'
   // JavaScript/TypeScript (6 templates)
-  | 'typescript_nextjs' | 'typescript_react' | 'typescript_node_express' | 'typescript_node_fastify' | 'typescript_nestjs' | 'typescript_serverless'
+  | 'typescript_nextjs'
+  | 'typescript_react'
+  | 'typescript_node_express'
+  | 'typescript_node_fastify'
+  | 'typescript_nestjs'
+  | 'typescript_serverless'
   // Python (5 templates)
-  | 'python_django' | 'python_flask' | 'python_fastapi' | 'python_streamlit' | 'python_dash'
+  | 'python_django'
+  | 'python_flask'
+  | 'python_fastapi'
+  | 'python_streamlit'
+  | 'python_dash'
   // Go (4 templates)
-  | 'go_gin' | 'go_echo' | 'go_standard_library' | 'go_grpc'
+  | 'go_gin'
+  | 'go_echo'
+  | 'go_standard_library'
+  | 'go_grpc'
   // Java/Kotlin (4 templates)
-  | 'java_spring_boot' | 'java_quarkus' | 'kotlin_spring_boot' | 'kotlinktor'
+  | 'java_spring_boot'
+  | 'java_quarkus'
+  | 'kotlin_spring_boot'
+  | 'kotlinktor'
   // C#/.NET (3 templates)
-  | 'csharp_aspnet_core' | 'csharp_aspnet_webapi' | 'csharp_blazor'
+  | 'csharp_aspnet_core'
+  | 'csharp_aspnet_webapi'
+  | 'csharp_blazor'
   // PHP (2 templates)
-  | 'php_laravel' | 'php_wordpress'
+  | 'php_laravel'
+  | 'php_wordpress'
   // Ruby (2 templates)
-  | 'ruby_rails' | 'ruby_sinatra'
+  | 'ruby_rails'
+  | 'ruby_sinatra'
   // Swift (2 templates)
-  | 'swift_uikit' | 'swift_vapor'
+  | 'swift_uikit'
+  | 'swift_vapor'
   // Dart (2 templates)
-  | 'dart_flutter' | 'dart_serverpod'
+  | 'dart_flutter'
+  | 'dart_serverpod'
   // C++ (2 templates)
-  | 'cpp_boost_asio' | 'cpp_otel'
+  | 'cpp_boost_asio'
+  | 'cpp_otel'
   | string;
 
 export interface GeneratorConfig {
@@ -138,7 +163,7 @@ interface FeatureEmitter {
 
 const BUILTIN_FEATURES: Record<string, FeatureEmitter> = {
   sentiment_tracking: {
-    dependencies: {},  // Built-in — no external lib
+    dependencies: {}, // Built-in — no external lib
     files: (bp) => {
       const m = new Map<string, string>();
       m.set('lib/analysis/sentiment.ts', generateBuiltinSentimentAnalyzer());
@@ -178,10 +203,7 @@ const BUILTIN_FEATURES: Record<string, FeatureEmitter> = {
       const m = new Map<string, string>();
       for (const entity of bp.entities) {
         const lower = entity.name.toLowerCase();
-        m.set(
-          `backend/src/routes/${lower}.ts`,
-          generateEntityCrudRoute(entity)
-        );
+        m.set(`backend/src/routes/${lower}.ts`, generateEntityCrudRoute(entity));
         m.set(`lib/hooks/use${entity.name}.ts`, generateEntityHook(entity));
       }
       return m;
@@ -245,10 +267,7 @@ const BUILTIN_FEATURES: Record<string, FeatureEmitter> = {
 // LEGACY PRESETS — map old template names to AppBlueprint
 // ============================================================================
 
-function legacyToBlueprint(
-  template: TemplateType,
-  config: GeneratorConfig
-): AppBlueprint {
+function legacyToBlueprint(template: TemplateType, config: GeneratorConfig): AppBlueprint {
   const base: Partial<AppBlueprint> = {
     name: config.app_name,
     description: config.description,
@@ -292,12 +311,29 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/sentiment', entity: 'DeviceData', description: 'Get sentiment score', auth: true },
-          { method: 'GET', path: '/screen-time', entity: 'DeviceData', description: 'Get screen time stats', auth: true },
+          {
+            method: 'GET',
+            path: '/sentiment',
+            entity: 'DeviceData',
+            description: 'Get sentiment score',
+            auth: true,
+          },
+          {
+            method: 'GET',
+            path: '/screen-time',
+            entity: 'DeviceData',
+            description: 'Get screen time stats',
+            auth: true,
+          },
         ],
         pages: [
           { route: '/', title: 'Home', layout: 'public', components: ['Hero', 'Features'] },
-          { route: '/dashboard', title: 'Dashboard', layout: 'dashboard', components: ['ScreenTimeCard', 'SentimentCard'] },
+          {
+            route: '/dashboard',
+            title: 'Dashboard',
+            layout: 'dashboard',
+            components: ['ScreenTimeCard', 'SentimentCard'],
+          },
         ],
       } as AppBlueprint;
 
@@ -331,12 +367,29 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/rules', entity: 'Rule', description: 'List active rules', auth: true },
-          { method: 'POST', path: '/rules', entity: 'Rule', description: 'Create rule', auth: true },
+          {
+            method: 'GET',
+            path: '/rules',
+            entity: 'Rule',
+            description: 'List active rules',
+            auth: true,
+          },
+          {
+            method: 'POST',
+            path: '/rules',
+            entity: 'Rule',
+            description: 'Create rule',
+            auth: true,
+          },
         ],
         pages: [
           { route: '/', title: 'Home', layout: 'public', components: ['Hero', 'Features'] },
-          { route: '/dashboard', title: 'Dashboard', layout: 'dashboard', components: ['DeviceList', 'RuleManager'] },
+          {
+            route: '/dashboard',
+            title: 'Dashboard',
+            layout: 'dashboard',
+            components: ['DeviceList', 'RuleManager'],
+          },
         ],
       } as AppBlueprint;
 
@@ -371,12 +424,29 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/carbon-offset', entity: 'EnergyMetrics', description: 'Get carbon offset', auth: true },
-          { method: 'POST', path: '/certificates', entity: 'ESGCertificate', description: 'Generate certificate', auth: true },
+          {
+            method: 'GET',
+            path: '/carbon-offset',
+            entity: 'EnergyMetrics',
+            description: 'Get carbon offset',
+            auth: true,
+          },
+          {
+            method: 'POST',
+            path: '/certificates',
+            entity: 'ESGCertificate',
+            description: 'Generate certificate',
+            auth: true,
+          },
         ],
         pages: [
           { route: '/', title: 'Home', layout: 'public', components: ['Hero', 'ImpactCounter'] },
-          { route: '/dashboard', title: 'Dashboard', layout: 'dashboard', components: ['CO2Card', 'CertificateList'] },
+          {
+            route: '/dashboard',
+            title: 'Dashboard',
+            layout: 'dashboard',
+            components: ['CO2Card', 'CertificateList'],
+          },
         ],
       } as AppBlueprint;
 
@@ -415,15 +485,54 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'POST', path: '/simulate', entity: 'SimulationRun', description: 'Run biomimetic simulation', auth: false },
-          { method: 'GET', path: '/results', entity: 'SimulationRun', description: 'List simulation results', auth: true },
-          { method: 'GET', path: '/results/:id', entity: 'SimulationRun', description: 'Get single result', auth: true },
-          { method: 'POST', path: '/generate-app', entity: 'SimulationRun', description: 'Generate app from simulation', auth: true },
+          {
+            method: 'POST',
+            path: '/simulate',
+            entity: 'SimulationRun',
+            description: 'Run biomimetic simulation',
+            auth: false,
+          },
+          {
+            method: 'GET',
+            path: '/results',
+            entity: 'SimulationRun',
+            description: 'List simulation results',
+            auth: true,
+          },
+          {
+            method: 'GET',
+            path: '/results/:id',
+            entity: 'SimulationRun',
+            description: 'Get single result',
+            auth: true,
+          },
+          {
+            method: 'POST',
+            path: '/generate-app',
+            entity: 'SimulationRun',
+            description: 'Generate app from simulation',
+            auth: true,
+          },
         ],
         pages: [
-          { route: '/', title: 'Home', layout: 'public', components: ['Hero', 'SimulationPreview'] },
-          { route: '/dashboard', title: 'Biomimesis Dashboard', layout: 'dashboard', components: ['LatticeVisualizer', 'MetricsPanel', 'SimulationHistory'] },
-          { route: '/simulate', title: 'Run Simulation', layout: 'dashboard', components: ['SimulationForm', 'ResultsChart'] },
+          {
+            route: '/',
+            title: 'Home',
+            layout: 'public',
+            components: ['Hero', 'SimulationPreview'],
+          },
+          {
+            route: '/dashboard',
+            title: 'Biomimesis Dashboard',
+            layout: 'dashboard',
+            components: ['LatticeVisualizer', 'MetricsPanel', 'SimulationHistory'],
+          },
+          {
+            route: '/simulate',
+            title: 'Run Simulation',
+            layout: 'dashboard',
+            components: ['SimulationForm', 'ResultsChart'],
+          },
         ],
         metadata: {
           rust_endpoint: 'http://localhost:8080/api/v1/biomimesis',
@@ -453,12 +562,29 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/api/users', entity: 'User', description: 'List users', auth: true },
-          { method: 'POST', path: '/api/users', entity: 'User', description: 'Create user', auth: true },
+          {
+            method: 'GET',
+            path: '/api/users',
+            entity: 'User',
+            description: 'List users',
+            auth: true,
+          },
+          {
+            method: 'POST',
+            path: '/api/users',
+            entity: 'User',
+            description: 'Create user',
+            auth: true,
+          },
         ],
         pages: [
           { route: '/', title: 'Home', layout: 'public', components: ['Hero', 'Features'] },
-          { route: '/dashboard', title: 'Dashboard', layout: 'dashboard', components: ['UserList', 'Stats'] },
+          {
+            route: '/dashboard',
+            title: 'Dashboard',
+            layout: 'dashboard',
+            components: ['UserList', 'Stats'],
+          },
         ],
         metadata: { framework: 'nextjs', language: 'typescript' },
       } as AppBlueprint;
@@ -482,7 +608,13 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/api/products', entity: 'Product', description: 'List products', auth: false },
+          {
+            method: 'GET',
+            path: '/api/products',
+            entity: 'Product',
+            description: 'List products',
+            auth: false,
+          },
         ],
         pages: [
           { route: '/', title: 'Home', layout: 'public', components: ['Hero'] },
@@ -511,7 +643,13 @@ function legacyToBlueprint(
         ],
         endpoints: [
           { method: 'GET', path: '/items', entity: 'Item', description: 'List items', auth: true },
-          { method: 'POST', path: '/items', entity: 'Item', description: 'Create item', auth: true },
+          {
+            method: 'POST',
+            path: '/items',
+            entity: 'Item',
+            description: 'Create item',
+            auth: true,
+          },
         ],
         pages: [],
         metadata: { framework: 'express', language: 'typescript' },
@@ -521,9 +659,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Resource',
@@ -534,7 +670,13 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/resources', entity: 'Resource', description: 'List resources', auth: false },
+          {
+            method: 'GET',
+            path: '/resources',
+            entity: 'Resource',
+            description: 'List resources',
+            auth: false,
+          },
         ],
         pages: [],
         metadata: { framework: 'fastify', language: 'typescript' },
@@ -560,8 +702,20 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/orders', entity: 'Order', description: 'List orders', auth: true },
-          { method: 'POST', path: '/orders', entity: 'Order', description: 'Create order', auth: true },
+          {
+            method: 'GET',
+            path: '/orders',
+            entity: 'Order',
+            description: 'List orders',
+            auth: true,
+          },
+          {
+            method: 'POST',
+            path: '/orders',
+            entity: 'Order',
+            description: 'Create order',
+            auth: true,
+          },
         ],
         pages: [],
         metadata: { framework: 'nestjs', language: 'typescript' },
@@ -571,9 +725,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Event',
@@ -585,7 +737,13 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'POST', path: '/events', entity: 'Event', description: 'Process event', auth: false },
+          {
+            method: 'POST',
+            path: '/events',
+            entity: 'Event',
+            description: 'Process event',
+            auth: false,
+          },
         ],
         pages: [],
         metadata: { framework: 'serverless', language: 'typescript' },
@@ -613,8 +771,20 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/api/articles', entity: 'Article', description: 'List articles', auth: true },
-          { method: 'POST', path: '/api/articles', entity: 'Article', description: 'Create article', auth: true },
+          {
+            method: 'GET',
+            path: '/api/articles',
+            entity: 'Article',
+            description: 'List articles',
+            auth: true,
+          },
+          {
+            method: 'POST',
+            path: '/api/articles',
+            entity: 'Article',
+            description: 'Create article',
+            auth: true,
+          },
         ],
         pages: [
           { route: '/', title: 'Home', layout: 'public', components: ['Hero'] },
@@ -627,9 +797,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Task',
@@ -642,7 +810,13 @@ function legacyToBlueprint(
         ],
         endpoints: [
           { method: 'GET', path: '/tasks', entity: 'Task', description: 'List tasks', auth: false },
-          { method: 'POST', path: '/tasks', entity: 'Task', description: 'Create task', auth: false },
+          {
+            method: 'POST',
+            path: '/tasks',
+            entity: 'Task',
+            description: 'Create task',
+            auth: false,
+          },
         ],
         pages: [],
         metadata: { framework: 'flask', language: 'python' },
@@ -667,8 +841,20 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/products', entity: 'Product', description: 'List products', auth: true },
-          { method: 'POST', path: '/products', entity: 'Product', description: 'Create product', auth: true },
+          {
+            method: 'GET',
+            path: '/products',
+            entity: 'Product',
+            description: 'List products',
+            auth: true,
+          },
+          {
+            method: 'POST',
+            path: '/products',
+            entity: 'Product',
+            description: 'Create product',
+            auth: true,
+          },
         ],
         pages: [],
         metadata: { framework: 'fastapi', language: 'python' },
@@ -694,7 +880,12 @@ function legacyToBlueprint(
         ],
         endpoints: [],
         pages: [
-          { route: '/', title: 'Dashboard', layout: 'public', components: ['DataVisualization', 'Controls'] },
+          {
+            route: '/',
+            title: 'Dashboard',
+            layout: 'public',
+            components: ['DataVisualization', 'Controls'],
+          },
         ],
         metadata: { framework: 'streamlit', language: 'python' },
       } as AppBlueprint;
@@ -719,7 +910,12 @@ function legacyToBlueprint(
         ],
         endpoints: [],
         pages: [
-          { route: '/', title: 'Analytics', layout: 'public', components: ['MetricChart', 'FilterPanel'] },
+          {
+            route: '/',
+            title: 'Analytics',
+            layout: 'public',
+            components: ['MetricChart', 'FilterPanel'],
+          },
         ],
         metadata: { framework: 'dash', language: 'python' },
       } as AppBlueprint;
@@ -729,9 +925,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'User',
@@ -744,7 +938,13 @@ function legacyToBlueprint(
         ],
         endpoints: [
           { method: 'GET', path: '/users', entity: 'User', description: 'List users', auth: false },
-          { method: 'POST', path: '/users', entity: 'User', description: 'Create user', auth: false },
+          {
+            method: 'POST',
+            path: '/users',
+            entity: 'User',
+            description: 'Create user',
+            auth: false,
+          },
         ],
         pages: [],
         metadata: { framework: 'gin', language: 'go' },
@@ -754,9 +954,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Item',
@@ -777,9 +975,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Resource',
@@ -790,7 +986,13 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/resources', entity: 'Resource', description: 'List resources', auth: false },
+          {
+            method: 'GET',
+            path: '/resources',
+            entity: 'Resource',
+            description: 'List resources',
+            auth: false,
+          },
         ],
         pages: [],
         metadata: { framework: 'stdlib', language: 'go' },
@@ -800,9 +1002,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Service',
@@ -837,8 +1037,20 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/api/entities', entity: 'Entity', description: 'List entities', auth: true },
-          { method: 'POST', path: '/api/entities', entity: 'Entity', description: 'Create entity', auth: true },
+          {
+            method: 'GET',
+            path: '/api/entities',
+            entity: 'Entity',
+            description: 'List entities',
+            auth: true,
+          },
+          {
+            method: 'POST',
+            path: '/api/entities',
+            entity: 'Entity',
+            description: 'Create entity',
+            auth: true,
+          },
         ],
         pages: [],
         metadata: { framework: 'spring-boot', language: 'java' },
@@ -848,9 +1060,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Resource',
@@ -861,7 +1071,13 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/resources', entity: 'Resource', description: 'List resources', auth: false },
+          {
+            method: 'GET',
+            path: '/resources',
+            entity: 'Resource',
+            description: 'List resources',
+            auth: false,
+          },
         ],
         pages: [],
         metadata: { framework: 'quarkus', language: 'java' },
@@ -885,7 +1101,13 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/api/models', entity: 'Model', description: 'List models', auth: true },
+          {
+            method: 'GET',
+            path: '/api/models',
+            entity: 'Model',
+            description: 'List models',
+            auth: true,
+          },
         ],
         pages: [],
         metadata: { framework: 'spring-boot', language: 'kotlin' },
@@ -895,9 +1117,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Item',
@@ -934,8 +1154,20 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/api/products', entity: 'Product', description: 'List products', auth: true },
-          { method: 'POST', path: '/api/products', entity: 'Product', description: 'Create product', auth: true },
+          {
+            method: 'GET',
+            path: '/api/products',
+            entity: 'Product',
+            description: 'List products',
+            auth: true,
+          },
+          {
+            method: 'POST',
+            path: '/api/products',
+            entity: 'Product',
+            description: 'Create product',
+            auth: true,
+          },
         ],
         pages: [
           { route: '/', title: 'Home', layout: 'public', components: ['Hero'] },
@@ -948,9 +1180,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Resource',
@@ -961,7 +1191,13 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/api/resources', entity: 'Resource', description: 'List resources', auth: false },
+          {
+            method: 'GET',
+            path: '/api/resources',
+            entity: 'Resource',
+            description: 'List resources',
+            auth: false,
+          },
         ],
         pages: [],
         metadata: { framework: 'aspnet-webapi', language: 'csharp' },
@@ -986,10 +1222,21 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/api/dashboard', entity: 'DashboardItem', description: 'Get dashboard data', auth: true },
+          {
+            method: 'GET',
+            path: '/api/dashboard',
+            entity: 'DashboardItem',
+            description: 'Get dashboard data',
+            auth: true,
+          },
         ],
         pages: [
-          { route: '/', title: 'Dashboard', layout: 'public', components: ['DashboardGrid', 'Charts'] },
+          {
+            route: '/',
+            title: 'Dashboard',
+            layout: 'public',
+            components: ['DashboardGrid', 'Charts'],
+          },
         ],
         metadata: { framework: 'blazor', language: 'csharp' },
       } as AppBlueprint;
@@ -1014,8 +1261,20 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/api/users', entity: 'User', description: 'List users', auth: true },
-          { method: 'POST', path: '/api/users', entity: 'User', description: 'Create user', auth: true },
+          {
+            method: 'GET',
+            path: '/api/users',
+            entity: 'User',
+            description: 'List users',
+            auth: true,
+          },
+          {
+            method: 'POST',
+            path: '/api/users',
+            entity: 'User',
+            description: 'Create user',
+            auth: true,
+          },
         ],
         pages: [
           { route: '/', title: 'Home', layout: 'public', components: ['Hero'] },
@@ -1028,9 +1287,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'web',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Post',
@@ -1042,11 +1299,15 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/wp-json/wp/v2/posts', entity: 'Post', description: 'List posts', auth: false },
+          {
+            method: 'GET',
+            path: '/wp-json/wp/v2/posts',
+            entity: 'Post',
+            description: 'List posts',
+            auth: false,
+          },
         ],
-        pages: [
-          { route: '/', title: 'Home', layout: 'public', components: ['PostList'] },
-        ],
+        pages: [{ route: '/', title: 'Home', layout: 'public', components: ['PostList'] }],
         metadata: { framework: 'wordpress', language: 'php' },
       } as AppBlueprint;
 
@@ -1070,8 +1331,20 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/api/articles', entity: 'Article', description: 'List articles', auth: true },
-          { method: 'POST', path: '/api/articles', entity: 'Article', description: 'Create article', auth: true },
+          {
+            method: 'GET',
+            path: '/api/articles',
+            entity: 'Article',
+            description: 'List articles',
+            auth: true,
+          },
+          {
+            method: 'POST',
+            path: '/api/articles',
+            entity: 'Article',
+            description: 'Create article',
+            auth: true,
+          },
         ],
         pages: [
           { route: '/', title: 'Home', layout: 'public', components: ['Hero'] },
@@ -1084,9 +1357,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Item',
@@ -1133,9 +1404,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Model',
@@ -1146,7 +1415,13 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/api/models', entity: 'Model', description: 'List models', auth: false },
+          {
+            method: 'GET',
+            path: '/api/models',
+            entity: 'Model',
+            description: 'List models',
+            auth: false,
+          },
         ],
         pages: [],
         metadata: { framework: 'vapor', language: 'swift' },
@@ -1173,7 +1448,12 @@ function legacyToBlueprint(
         ],
         endpoints: [],
         pages: [
-          { route: '/', title: 'Products', layout: 'public', components: ['ProductList', 'ProductDetail'] },
+          {
+            route: '/',
+            title: 'Products',
+            layout: 'public',
+            components: ['ProductList', 'ProductDetail'],
+          },
         ],
         metadata: { framework: 'flutter', language: 'dart' },
       } as AppBlueprint;
@@ -1182,9 +1462,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'Item',
@@ -1206,9 +1484,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'crud_api', label: 'CRUD API' },
-        ],
+        capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
         entities: [
           {
             name: 'DataPoint',
@@ -1219,7 +1495,13 @@ function legacyToBlueprint(
           },
         ],
         endpoints: [
-          { method: 'GET', path: '/data', entity: 'DataPoint', description: 'Get data', auth: false },
+          {
+            method: 'GET',
+            path: '/data',
+            entity: 'DataPoint',
+            description: 'Get data',
+            auth: false,
+          },
         ],
         pages: [],
         metadata: { framework: 'boost-asio', language: 'cpp' },
@@ -1229,9 +1511,7 @@ function legacyToBlueprint(
       return {
         ...base,
         domain: 'backend',
-        capabilities: [
-          { id: 'export_reports', label: 'Telemetry Export' },
-        ],
+        capabilities: [{ id: 'export_reports', label: 'Telemetry Export' }],
         entities: [
           {
             name: 'Metric',
@@ -1288,13 +1568,9 @@ export class GeneratorEngine {
    * Universal entry point: generate from a full AppBlueprint.
    * This is the primary API going forward.
    */
-  static async generateFromBlueprint(
-    blueprint: AppBlueprint
-  ): Promise<Map<string, string>> {
+  static async generateFromBlueprint(blueprint: AppBlueprint): Promise<Map<string, string>> {
     const start = Date.now();
-    logger.info(
-      `[GeneratorEngine] Generating "${blueprint.name}" (domain: ${blueprint.domain})`
-    );
+    logger.info(`[GeneratorEngine] Generating "${blueprint.name}" (domain: ${blueprint.domain})`);
 
     const files = new Map<string, string>();
 
@@ -1375,10 +1651,7 @@ export class GeneratorEngine {
   // SCAFFOLD EMITTER
   // -------------------------------------------------------------------
 
-  private static emitScaffold(
-    files: Map<string, string>,
-    bp: AppBlueprint
-  ): void {
+  private static emitScaffold(files: Map<string, string>, bp: AppBlueprint): void {
     const slug = bp.name.toLowerCase().replace(/\s+/g, '-');
     const primary = bp.theme?.primaryColor || '#3b82f6';
     const secondary = bp.theme?.secondaryColor || '#8b5cf6';
@@ -1527,7 +1800,10 @@ export class GeneratorEngine {
     // components/Navbar.tsx
     files.set(
       'components/Navbar.tsx',
-      generateNavbar(bp.name, bp.pages.map((p) => ({ route: p.route, title: p.title })))
+      generateNavbar(
+        bp.name,
+        bp.pages.map((p) => ({ route: p.route, title: p.title }))
+      )
     );
 
     // components/Footer.tsx
@@ -1538,10 +1814,7 @@ export class GeneratorEngine {
   // ENTITY EMITTER — TypeScript types + Zod schemas + hooks
   // -------------------------------------------------------------------
 
-  private static emitEntities(
-    files: Map<string, string>,
-    bp: AppBlueprint
-  ): void {
+  private static emitEntities(files: Map<string, string>, bp: AppBlueprint): void {
     if (bp.entities.length === 0) return;
 
     const typeImports: string[] = [];
@@ -1564,10 +1837,7 @@ export class GeneratorEngine {
 
     // Per-entity hooks
     for (const entity of bp.entities) {
-      files.set(
-        `lib/hooks/use${entity.name}.ts`,
-        generateEntityHook(entity)
-      );
+      files.set(`lib/hooks/use${entity.name}.ts`, generateEntityHook(entity));
     }
   }
 
@@ -1575,22 +1845,13 @@ export class GeneratorEngine {
   // PAGE EMITTER
   // -------------------------------------------------------------------
 
-  private static emitPages(
-    files: Map<string, string>,
-    bp: AppBlueprint
-  ): void {
+  private static emitPages(files: Map<string, string>, bp: AppBlueprint): void {
     for (const page of bp.pages) {
-      const pagePath =
-        page.route === '/'
-          ? 'app/page.tsx'
-          : `app${page.route}/page.tsx`;
+      const pagePath = page.route === '/' ? 'app/page.tsx' : `app${page.route}/page.tsx`;
 
       if (page.layout === 'dashboard') {
         // Dashboard layout wrapper
-        files.set(
-          `app${page.route}/layout.tsx`,
-          generateDashboardLayout(bp.name)
-        );
+        files.set(`app${page.route}/layout.tsx`, generateDashboardLayout(bp.name));
       }
 
       files.set(pagePath, generatePage(page, bp));
@@ -1601,10 +1862,7 @@ export class GeneratorEngine {
   // BACKEND EMITTER
   // -------------------------------------------------------------------
 
-  private static emitBackend(
-    files: Map<string, string>,
-    bp: AppBlueprint
-  ): void {
+  private static emitBackend(files: Map<string, string>, bp: AppBlueprint): void {
     const backendDeps: Record<string, string> = {
       express: '^4.21.0',
       cors: '^2.8.5',
@@ -1693,10 +1951,7 @@ export class GeneratorEngine {
   // RUST STUB EMITTER
   // -------------------------------------------------------------------
 
-  private static emitRustStub(
-    files: Map<string, string>,
-    bp: AppBlueprint
-  ): void {
+  private static emitRustStub(files: Map<string, string>, bp: AppBlueprint): void {
     files.set(
       'rust-features/Cargo.toml',
       `[package]\nname = "${bp.name.toLowerCase().replace(/\s+/g, '-')}-features"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\nserde = { version = "1.0", features = ["derive"] }\nserde_json = "1.0"\ntokio = { version = "1.0", features = ["full"] }\nchrono = { version = "0.4", features = ["serde"] }\n\n[lib]\nname = "app_features"\npath = "src/lib.rs"\n`
@@ -1709,10 +1964,7 @@ export class GeneratorEngine {
   // CAPABILITY EMITTER — pulls from BUILTIN_FEATURES registry
   // -------------------------------------------------------------------
 
-  private static emitCapabilities(
-    files: Map<string, string>,
-    bp: AppBlueprint
-  ): void {
+  private static emitCapabilities(files: Map<string, string>, bp: AppBlueprint): void {
     for (const cap of bp.capabilities) {
       const emitter = BUILTIN_FEATURES[cap.id];
       if (emitter) {
@@ -1730,10 +1982,7 @@ export class GeneratorEngine {
   // TEST EMITTER
   // -------------------------------------------------------------------
 
-  private static emitTests(
-    files: Map<string, string>,
-    bp: AppBlueprint
-  ): void {
+  private static emitTests(files: Map<string, string>, bp: AppBlueprint): void {
     files.set('__tests__/health.test.ts', generateHealthTest());
     files.set('__tests__/entities.test.ts', generateEntityTests(bp));
     files.set('vitest.config.ts', generateVitestConfig());
@@ -1743,10 +1992,7 @@ export class GeneratorEngine {
   // VALIDATION PASS
   // -------------------------------------------------------------------
 
-  private static validate(
-    files: Map<string, string>,
-    bp: AppBlueprint
-  ): string[] {
+  private static validate(files: Map<string, string>, bp: AppBlueprint): string[] {
     const issues: string[] = [];
 
     // Check required scaffold files
@@ -1800,7 +2046,9 @@ export class GeneratorEngine {
     }
     for (const cap of bp.capabilities) {
       if (!(cap.id in BUILTIN_FEATURES) && !cap.dependencies) {
-        warnings.push(`Capability "${cap.id}" has no built-in emitter and no external dependencies`);
+        warnings.push(
+          `Capability "${cap.id}" has no built-in emitter and no external dependencies`
+        );
       }
     }
     return warnings;
@@ -1995,10 +2243,10 @@ function generateTypeInterface(entity: EntitySpec): string {
         f.type === 'date'
           ? 'string'
           : f.type === 'json'
-          ? 'Record<string, unknown>'
-          : f.type === 'uuid'
-          ? 'string'
-          : f.type;
+            ? 'Record<string, unknown>'
+            : f.type === 'uuid'
+              ? 'string'
+              : f.type;
       return `  ${f.name}${f.optional ? '?' : ''}: ${tsType};`;
     })
     .join('\n');
@@ -2080,10 +2328,7 @@ export function use${entity.name}(id?: string) {
 }
 
 // --- Navbar ---
-function generateNavbar(
-  appName: string,
-  links: { route: string; title: string }[]
-): string {
+function generateNavbar(appName: string, links: { route: string; title: string }[]): string {
   const linkElements = links
     .map(
       (l) =>
@@ -2131,7 +2376,10 @@ export default function Footer() {
 // --- Page ---
 function generatePage(page: PageSpec, bp: AppBlueprint): string {
   const components = page.components
-    .map((c) => `      <div className="bg-white rounded-lg shadow p-4">\n        <h3 className="font-bold mb-2">${c}</h3>\n        <p className="text-gray-600">Component: ${c}</p>\n      </div>`)
+    .map(
+      (c) =>
+        `      <div className="bg-white rounded-lg shadow p-4">\n        <h3 className="font-bold mb-2">${c}</h3>\n        <p className="text-gray-600">Component: ${c}</p>\n      </div>`
+    )
     .join('\n');
 
   if (page.layout === 'public') {
@@ -2316,10 +2564,10 @@ router.${ep.method.toLowerCase()}('/', (req: Request, res: Response) => {
     endpoint: '${ep.path}',
     method: '${ep.method}',
     description: '${ep.description}',${
-    entity
-      ? `\n    entity: '${entity.name}',\n    fields: ${JSON.stringify(entity.fields.map((f) => f.name))},`
-      : ''
-  }
+      entity
+        ? `\n    entity: '${entity.name}',\n    fields: ${JSON.stringify(entity.fields.map((f) => f.name))},`
+        : ''
+    }
     data: [],
     timestamp: new Date().toISOString(),
   });
@@ -2394,10 +2642,10 @@ function generateRustLib(bp: AppBlueprint): string {
             f.type === 'string' || f.type === 'uuid' || f.type === 'date'
               ? 'String'
               : f.type === 'number'
-              ? 'f64'
-              : f.type === 'boolean'
-              ? 'bool'
-              : 'serde_json::Value';
+                ? 'f64'
+                : f.type === 'boolean'
+                  ? 'bool'
+                  : 'serde_json::Value';
           return `    pub ${f.name}: ${f.optional ? `Option<${rustType}>` : rustType},`;
         })
         .join('\n');

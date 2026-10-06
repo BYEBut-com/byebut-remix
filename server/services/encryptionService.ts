@@ -76,13 +76,7 @@ export class EncryptionService {
       throw new Error('Salt must be 16 bytes');
     }
 
-    return crypto.pbkdf2Sync(
-      userSecret,
-      salt,
-      this.iterations,
-      this.keyLength,
-      'sha256'
-    );
+    return crypto.pbkdf2Sync(userSecret, salt, this.iterations, this.keyLength, 'sha256');
   }
 
   /**

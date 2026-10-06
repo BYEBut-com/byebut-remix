@@ -1,12 +1,12 @@
 /**
  * Advanced Monitoring Service - OpenTelemetry & AI Anomaly Detection
- * 
+ *
  * Purpose:
  * - Distributed tracing with OpenTelemetry
  * - Advanced metrics collection and aggregation
  * - AI-powered anomaly detection
  * - Custom dashboards and alerting
- * 
+ *
  * Requirements: FASE 4.2 - Advanced monitoring
  */
 
@@ -110,7 +110,7 @@ class OpenTelemetryService {
   constructor(serviceName: string = 'byebut-backend') {
     // Initialize meter provider with basic configuration
     this.meterProvider = new MeterProvider({});
-    
+
     // Get meter
     this.meter = this.meterProvider.getMeter(serviceName);
 
@@ -120,39 +120,60 @@ class OpenTelemetryService {
 
   private initializeStandardMetrics() {
     // HTTP request counter
-    this.metrics.set('http_requests_total', this.meter.createCounter('http_requests_total', {
-      description: 'Total number of HTTP requests',
-    }));
+    this.metrics.set(
+      'http_requests_total',
+      this.meter.createCounter('http_requests_total', {
+        description: 'Total number of HTTP requests',
+      })
+    );
 
     // HTTP request duration
-    this.metrics.set('http_request_duration_ms', this.meter.createHistogram('http_request_duration_ms', {
-      description: 'HTTP request duration in milliseconds',
-    }));
+    this.metrics.set(
+      'http_request_duration_ms',
+      this.meter.createHistogram('http_request_duration_ms', {
+        description: 'HTTP request duration in milliseconds',
+      })
+    );
 
     // Active users gauge
-    this.metrics.set('active_users', this.meter.createGauge('active_users', {
-      description: 'Number of currently active users',
-    }));
+    this.metrics.set(
+      'active_users',
+      this.meter.createGauge('active_users', {
+        description: 'Number of currently active users',
+      })
+    );
 
     // Database query duration
-    this.metrics.set('db_query_duration_ms', this.meter.createHistogram('db_query_duration_ms', {
-      description: 'Database query duration in milliseconds',
-    }));
+    this.metrics.set(
+      'db_query_duration_ms',
+      this.meter.createHistogram('db_query_duration_ms', {
+        description: 'Database query duration in milliseconds',
+      })
+    );
 
     // Error counter
-    this.metrics.set('errors_total', this.meter.createCounter('errors_total', {
-      description: 'Total number of errors',
-    }));
+    this.metrics.set(
+      'errors_total',
+      this.meter.createCounter('errors_total', {
+        description: 'Total number of errors',
+      })
+    );
 
     // Rust sidecar requests
-    this.metrics.set('rust_sidecar_requests_total', this.meter.createCounter('rust_sidecar_requests_total', {
-      description: 'Total number of Rust sidecar requests',
-    }));
+    this.metrics.set(
+      'rust_sidecar_requests_total',
+      this.meter.createCounter('rust_sidecar_requests_total', {
+        description: 'Total number of Rust sidecar requests',
+      })
+    );
 
     // Rust sidecar duration
-    this.metrics.set('rust_sidecar_duration_ms', this.meter.createHistogram('rust_sidecar_duration_ms', {
-      description: 'Rust sidecar request duration in milliseconds',
-    }));
+    this.metrics.set(
+      'rust_sidecar_duration_ms',
+      this.meter.createHistogram('rust_sidecar_duration_ms', {
+        description: 'Rust sidecar request duration in milliseconds',
+      })
+    );
   }
 
   getTracer(name: string) {
@@ -332,7 +353,7 @@ class AIAnomalyDetector {
   }
 
   private calculateStdDev(values: number[], mean: number): number {
-    const squaredDiffs = values.map(val => Math.pow(val - mean, 2));
+    const squaredDiffs = values.map((val) => Math.pow(val - mean, 2));
     return Math.sqrt(this.calculateMean(squaredDiffs));
   }
 
@@ -342,7 +363,7 @@ class AIAnomalyDetector {
     mean: number,
     stdDev: number
   ): string {
-    const deviation = ((currentValue - mean) / mean * 100).toFixed(1);
+    const deviation = (((currentValue - mean) / mean) * 100).toFixed(1);
 
     switch (anomalyType) {
       case 'spike':
@@ -358,10 +379,7 @@ class AIAnomalyDetector {
     }
   }
 
-  private generateSuggestedAction(
-    anomalyType: string,
-    severity: string
-  ): string {
+  private generateSuggestedAction(anomalyType: string, severity: string): string {
     if (severity === 'critical') {
       return 'Immediate investigation required. Consider incident response.';
     }
@@ -599,7 +617,7 @@ class AlertManager {
       },
     ];
 
-    defaultAlerts.forEach(alert => {
+    defaultAlerts.forEach((alert) => {
       this.alertRules.set(alert.id, alert);
     });
   }
@@ -617,11 +635,7 @@ class AlertManager {
     return null;
   }
 
-  private checkCondition(
-    condition: string,
-    value: number,
-    threshold: number
-  ): boolean {
+  private checkCondition(condition: string, value: number, threshold: number): boolean {
     switch (condition) {
       case 'greater_than':
         return value > threshold;
@@ -726,7 +740,7 @@ export class AdvancedMonitoringService {
   // Anomaly detection methods
   detectAnomaly(metricName: string, currentValue: number): AnomalyDetectionResult {
     const result = this.anomalyDetector.detectAnomaly(metricName, currentValue);
-    
+
     // If anomaly detected, check alert rules
     if (result.isAnomaly) {
       const alertRule = this.alertManager.evaluateAlert(metricName, currentValue);

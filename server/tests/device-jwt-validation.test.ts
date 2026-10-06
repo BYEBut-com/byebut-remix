@@ -1,13 +1,13 @@
 /**
  * ByeBut — Device JWT Validation Test Suite
- * 
+ *
  * Tests the following:
  * 1. Device JWT generation and signing with DEVICE_JWT_SECRET
  * 2. Device JWT validation middleware (requireDeviceAuth)
  * 3. Token expiry and renewal
  * 4. Token tampering detection
  * 5. Missing token rejection
- * 
+ *
  * Prerequisites:
  * - DEVICE_JWT_SECRET environment variable set
  * - Express server running on port 4000
@@ -26,7 +26,8 @@ interface DeviceTokenPayload {
   exp: number;
 }
 
-const DEVICE_JWT_SECRET = process.env.DEVICE_JWT_SECRET || process.env.JWT_SECRET || 'test-secret-key';
+const DEVICE_JWT_SECRET =
+  process.env.DEVICE_JWT_SECRET || process.env.JWT_SECRET || 'test-secret-key';
 const DEVICE_TOKEN_EXPIRY = '30d';
 
 /**
@@ -178,7 +179,7 @@ describe('Device JWT Validation', () => {
     it('should not verify expired tokens', async () => {
       const token = generateDeviceToken(testDeviceId, testParentUserId, 'windows', '0s');
       // Wait for token to expire
-      await new Promise(resolve => setTimeout(resolve, 1100));
+      await new Promise((resolve) => setTimeout(resolve, 1100));
       const verified = verifyDeviceToken(token);
       expect(verified).toBeNull();
       console.log('  ✅ Expired token rejected');
@@ -213,13 +214,13 @@ describe('Device JWT Validation', () => {
 
     it('should support multiple platforms', () => {
       const platforms = ['windows', 'macos', 'linux', 'android', 'ios'];
-      
+
       for (const platform of platforms) {
         const token = generateDeviceToken(testDeviceId, testParentUserId, platform);
         const verified = verifyDeviceToken(token);
         expect(verified?.platform).toBe(platform);
       }
-      
+
       console.log(`  ✅ All platforms supported: ${platforms.join(', ')}`);
     });
   });
@@ -228,11 +229,11 @@ describe('Device JWT Validation', () => {
     it('should extract token from Authorization Bearer header', () => {
       const token = generateDeviceToken(testDeviceId, testParentUserId, 'windows');
       const authHeader = `Bearer ${token}`;
-      
+
       // Extract token from header
       const extractedToken = authHeader.substring(7);
       expect(extractedToken).toBe(token);
-      
+
       // Verify extracted token
       const verified = verifyDeviceToken(extractedToken);
       expect(verified).not.toBeNull();
@@ -282,13 +283,13 @@ describe('Device JWT Validation', () => {
 
     it('should validate signature on every verification', () => {
       const token = generateDeviceToken(testDeviceId, testParentUserId, 'windows');
-      
+
       // Verify multiple times - signature should be validated each time
       for (let i = 0; i < 3; i++) {
         const verified = verifyDeviceToken(token);
         expect(verified).not.toBeNull();
       }
-      
+
       console.log('  ✅ Signature validated on each verification');
     });
   });
@@ -312,11 +313,11 @@ describe('Device JWT Validation', () => {
     it('should generate tokens compatible with middleware validation', () => {
       const token = generateDeviceToken(testDeviceId, testParentUserId, 'windows');
       const decoded = jwt.decode(token, { complete: true });
-      
+
       expect(decoded).not.toBeNull();
       expect(decoded?.header.alg).toBe('HS256');
       expect((decoded?.payload as any).device_id).toBe(testDeviceId);
-      
+
       console.log('  ✅ Token structure compatible with middleware');
     });
   });

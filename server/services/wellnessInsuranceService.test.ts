@@ -53,8 +53,8 @@ describe('WellnessInsuranceService - Pure Functions', () => {
             // Default weights (sum to 1.0)
             const weights: WellnessWeights = {
               screenTime: 0.35,
-              curfew: 0.30,
-              appDiversity: 0.20,
+              curfew: 0.3,
+              appDiversity: 0.2,
               co2: 0.15,
             };
 
@@ -72,7 +72,8 @@ describe('WellnessInsuranceService - Pure Functions', () => {
               validatedMetrics.appDiversityIndex * weights.appDiversity +
               validatedMetrics.co2ReductionPct * weights.co2;
 
-            const totalWeight = weights.screenTime + weights.curfew + weights.appDiversity + weights.co2;
+            const totalWeight =
+              weights.screenTime + weights.curfew + weights.appDiversity + weights.co2;
             const expectedScore = parseFloat((rawScore / totalWeight).toFixed(4));
 
             expect(score).toBe(expectedScore);
@@ -92,8 +93,8 @@ describe('WellnessInsuranceService - Pure Functions', () => {
 
       const weights: WellnessWeights = {
         screenTime: 0.35,
-        curfew: 0.30,
-        appDiversity: 0.20,
+        curfew: 0.3,
+        appDiversity: 0.2,
         co2: 0.15,
       };
 
@@ -111,8 +112,8 @@ describe('WellnessInsuranceService - Pure Functions', () => {
 
       const weights: WellnessWeights = {
         screenTime: 0.35,
-        curfew: 0.30,
-        appDiversity: 0.20,
+        curfew: 0.3,
+        appDiversity: 0.2,
         co2: 0.15,
       };
 
@@ -130,8 +131,8 @@ describe('WellnessInsuranceService - Pure Functions', () => {
 
       const weights: WellnessWeights = {
         screenTime: 0.35,
-        curfew: 0.30,
-        appDiversity: 0.20,
+        curfew: 0.3,
+        appDiversity: 0.2,
         co2: 0.15,
       };
 
@@ -153,8 +154,8 @@ describe('WellnessInsuranceService - Pure Functions', () => {
 
       const weights: WellnessWeights = {
         screenTime: 0.35,
-        curfew: 0.30,
-        appDiversity: 0.20,
+        curfew: 0.3,
+        appDiversity: 0.2,
         co2: 0.15,
       };
 
@@ -176,7 +177,8 @@ describe('WellnessInsuranceService - Pure Functions', () => {
           }),
           (partialWeights: any) => {
             // Calculate co2 to make sum = 1.0
-            const sum = partialWeights.screenTime + partialWeights.curfew + partialWeights.appDiversity;
+            const sum =
+              partialWeights.screenTime + partialWeights.curfew + partialWeights.appDiversity;
             if (sum > 1.0) return; // Skip if already > 1
 
             const co2 = 1.0 - sum;
@@ -266,8 +268,8 @@ describe('WellnessInsuranceService - Pure Functions', () => {
 
       const weights: WellnessWeights = {
         screenTime: 0.35,
-        curfew: 0.30,
-        appDiversity: 0.20,
+        curfew: 0.3,
+        appDiversity: 0.2,
         co2: 0.15,
       };
 
@@ -286,8 +288,8 @@ describe('WellnessInsuranceService - Pure Functions', () => {
 
       const weights: WellnessWeights = {
         screenTime: 0.35,
-        curfew: 0.30,
-        appDiversity: 0.20,
+        curfew: 0.3,
+        appDiversity: 0.2,
         co2: 0.15,
       };
 
@@ -310,8 +312,8 @@ describe('WellnessInsuranceService - Pure Functions', () => {
 
       const weights: WellnessWeights = {
         screenTime: 0.35,
-        curfew: 0.30,
-        appDiversity: 0.20,
+        curfew: 0.3,
+        appDiversity: 0.2,
         co2: 0.15,
       };
 
@@ -459,8 +461,8 @@ describe('WellnessInsuranceService - Pure Functions', () => {
     it('Handles screen time ratio at boundaries (0 and 2)', () => {
       const weights: WellnessWeights = {
         screenTime: 0.35,
-        curfew: 0.30,
-        appDiversity: 0.20,
+        curfew: 0.3,
+        appDiversity: 0.2,
         co2: 0.15,
       };
 
@@ -495,8 +497,8 @@ describe('WellnessInsuranceService - Pure Functions', () => {
 
       const weights: WellnessWeights = {
         screenTime: 0.35,
-        curfew: 0.30,
-        appDiversity: 0.20,
+        curfew: 0.3,
+        appDiversity: 0.2,
         co2: 0.15,
       };
 

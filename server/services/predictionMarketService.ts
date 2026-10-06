@@ -106,7 +106,8 @@ class PredictionMarketService {
 
       // Calculate potential payout
       const odds = market.current_odds;
-      const potentialPayout = betType === 'yes' ? amountUsd * (1 / odds) : amountUsd * (1 / (1 - odds));
+      const potentialPayout =
+        betType === 'yes' ? amountUsd * (1 / odds) : amountUsd * (1 / (1 - odds));
 
       const query = `
         INSERT INTO market_bets 
@@ -115,7 +116,14 @@ class PredictionMarketService {
         RETURNING *;
       `;
 
-      const result = await pool.query(query, [marketId, userId, betType, amountUsd, odds, potentialPayout]);
+      const result = await pool.query(query, [
+        marketId,
+        userId,
+        betType,
+        amountUsd,
+        odds,
+        potentialPayout,
+      ]);
       const bet = result.rows[0];
 
       // Update market volume
@@ -261,7 +269,8 @@ class PredictionMarketService {
       const result = await pool.query(query, [userId]);
       const { total_wagered = 0, total_payout = 0 } = result.rows[0] || {};
 
-      const roi_percentage = total_wagered > 0 ? ((total_payout - total_wagered) / total_wagered) * 100 : 0;
+      const roi_percentage =
+        total_wagered > 0 ? ((total_payout - total_wagered) / total_wagered) * 100 : 0;
 
       return { total_wagered, total_payout, roi_percentage };
     } catch (error) {
@@ -285,7 +294,11 @@ class PredictionMarketService {
     }
   }
 
-  private async updateOddsFromBetFlow(marketId: string, betType: 'yes' | 'no', amount: number): Promise<void> {
+  private async updateOddsFromBetFlow(
+    marketId: string,
+    betType: 'yes' | 'no',
+    amount: number
+  ): Promise<void> {
     try {
       const market = await this.getMarket(marketId);
       if (!market) return;
@@ -333,7 +346,9 @@ class PredictionMarketService {
       const bets = result.rows;
 
       for (const bet of bets) {
-        const won = (resolution === 'yes' && bet.bet_type === 'yes') || (resolution === 'no' && bet.bet_type === 'no');
+        const won =
+          (resolution === 'yes' && bet.bet_type === 'yes') ||
+          (resolution === 'no' && bet.bet_type === 'no');
         const payout = won ? bet.potential_payout : 0;
 
         const updateQuery = `

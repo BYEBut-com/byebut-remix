@@ -76,7 +76,13 @@ class AutoLearningService {
         return await this.updateErrorPattern(existingPattern.id, severity, errorDetails);
       } else {
         // Create new pattern
-        return await this.createErrorPattern(errorType, severity, affectedModules, errorDetails, userId);
+        return await this.createErrorPattern(
+          errorType,
+          severity,
+          affectedModules,
+          errorDetails,
+          userId
+        );
       }
     } catch (error) {
       logger.error('Failed to detect error', { error, errorType });
@@ -384,7 +390,10 @@ class AutoLearningService {
     }
   }
 
-  private async generateSuggestion(pattern: ErrorPattern, rootCauseAnalysis: string): Promise<LearningFeedback> {
+  private async generateSuggestion(
+    pattern: ErrorPattern,
+    rootCauseAnalysis: string
+  ): Promise<LearningFeedback> {
     // Generate suggestion based on error type
     let suggestion = '';
     let feedbackType: LearningFeedback['feedback_type'] = 'code_suggestion';
@@ -433,7 +442,10 @@ class AutoLearningService {
     return true;
   }
 
-  private async applyParameterAdjustment(pattern: ErrorPattern, adjustment: string): Promise<boolean> {
+  private async applyParameterAdjustment(
+    pattern: ErrorPattern,
+    adjustment: string
+  ): Promise<boolean> {
     logger.info(`Would apply parameter adjustment for pattern ${pattern.id}: ${adjustment}`);
     // In production, update configuration/parameters
     return true;

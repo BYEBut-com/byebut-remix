@@ -46,7 +46,7 @@ class LogAggregator {
    */
   addLog(entry: LogEntry) {
     this.logBuffer.push(entry);
-    
+
     if (this.logBuffer.length >= this.maxBufferSize) {
       this.flush();
     }
@@ -67,7 +67,7 @@ class LogAggregator {
         await this.sendToDatadog(logsToFlush);
       } else {
         // Fallback to console in development
-        logsToFlush.forEach(log => {
+        logsToFlush.forEach((log) => {
           console.log(JSON.stringify(log));
         });
       }
@@ -145,11 +145,13 @@ export function addLogContext(
     ...entry,
     userId,
     requestId,
-    error: error ? {
-      message: error.message,
-      stack: error.stack,
-      code: (error as any).code,
-    } : undefined,
+    error: error
+      ? {
+          message: error.message,
+          stack: error.stack,
+          code: (error as any).code,
+        }
+      : undefined,
   };
 }
 
@@ -171,26 +173,21 @@ export function logApiRequest(
     status_code: statusCode,
     duration_ms: duration,
   });
-  
+
   aggregator.addLog(addLogContext(entry, userId, requestId));
 }
 
 /**
  * Log database query
  */
-export function logDbQuery(
-  query: string,
-  duration: number,
-  success: boolean,
-  userId?: string
-) {
+export function logDbQuery(query: string, duration: number, success: boolean, userId?: string) {
   const aggregator = LogAggregator.getInstance();
   const entry = createLogEntry('debug', 'Database query', {
     query: query.substring(0, 100), // Truncate long queries
     duration_ms: duration,
     success,
   });
-  
+
   aggregator.addLog(addLogContext(entry, userId));
 }
 
@@ -205,7 +202,7 @@ export function logError(
 ) {
   const aggregator = LogAggregator.getInstance();
   const entry = createLogEntry('error', error.message, context);
-  
+
   aggregator.addLog(addLogContext(entry, userId, requestId, error));
 }
 
@@ -226,25 +223,21 @@ export function logPayment(
     amount,
     success,
   });
-  
+
   aggregator.addLog(addLogContext(entry, userId));
 }
 
 /**
  * Log device event
  */
-export function logDeviceEvent(
-  deviceId: string,
-  event: string,
-  metadata?: Record<string, any>
-) {
+export function logDeviceEvent(deviceId: string, event: string, metadata?: Record<string, any>) {
   const aggregator = LogAggregator.getInstance();
   const entry = createLogEntry('info', 'Device event', {
     device_id: deviceId,
     event,
     ...metadata,
   });
-  
+
   aggregator.addLog(entry);
 }
 

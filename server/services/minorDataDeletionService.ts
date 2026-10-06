@@ -1,13 +1,13 @@
 /**
  * Minor Data Deletion Service - COPPA/GDPR Compliance
- * 
+ *
  * Purpose:
  * - Handle deletion requests for minor data (COPPA/GDPR)
  * - Implement soft delete with audit trail
  * - Support parent/legal guardian deletion requests
  * - Manage retention policies for minor data
  * - Coordinate with existing deletion service
- * 
+ *
  * Requirements: P0 - COPPA/GDPR Data Protection for Minors
  */
 
@@ -22,12 +22,19 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey);
 /**
  * Deletion request types for minors
  */
-export type MinorDeletionRequester = 'user' | 'parent' | 'legal_guardian' | 'admin' | 'legal_authority';
+export type MinorDeletionRequester =
+  'user' | 'parent' | 'legal_guardian' | 'admin' | 'legal_authority';
 
 /**
  * Deletion reason categories
  */
-export type DeletionReason = 'parent_request' | 'user_request' | 'legal_requirement' | 'compliance_violation' | 'age_threshold_reached' | 'other';
+export type DeletionReason =
+  | 'parent_request'
+  | 'user_request'
+  | 'legal_requirement'
+  | 'compliance_violation'
+  | 'age_threshold_reached'
+  | 'other';
 
 /**
  * Minor data deletion request
@@ -104,9 +111,13 @@ export async function requestMinorDataDeletion(
     }
 
     // Determine grace period based on requester type
-    const gracePeriodDays = request.immediate ? 0 : 
-                            request.requestedBy === 'legal_authority' ? 0 :
-                            request.requestedBy === 'parent' ? 7 : 30; // Standard GDPR grace period
+    const gracePeriodDays = request.immediate
+      ? 0
+      : request.requestedBy === 'legal_authority'
+        ? 0
+        : request.requestedBy === 'parent'
+          ? 7
+          : 30; // Standard GDPR grace period
 
     // Call database function to request deletion
     const { data, error } = await supabase.rpc('request_minor_data_deletion', {
@@ -124,9 +135,10 @@ export async function requestMinorDataDeletion(
     }
 
     const result = data;
-    const gracePeriodEndsAt = gracePeriodDays > 0 
-      ? new Date(Date.now() + gracePeriodDays * 24 * 60 * 60 * 1000).toISOString()
-      : null;
+    const gracePeriodEndsAt =
+      gracePeriodDays > 0
+        ? new Date(Date.now() + gracePeriodDays * 24 * 60 * 60 * 1000).toISOString()
+        : null;
 
     // Log deletion request
     const auditEntry: AuditLogEntry = {
@@ -145,12 +157,16 @@ export async function requestMinorDataDeletion(
         gracePeriodDays,
         isImmediate: request.immediate,
         compliance: 'COPPA/GDPR - Minor data deletion request',
-        minorAge: profile.birth_date ? new Date().getFullYear() - new Date(profile.birth_date).getFullYear() : null,
+        minorAge: profile.birth_date
+          ? new Date().getFullYear() - new Date(profile.birth_date).getFullYear()
+          : null,
       },
     };
     await auditLog(supabase, auditEntry);
 
-    console.log(`[MinorDataDeletion] ✅ Deletion requested for minor ${request.userId} by ${request.requestedBy}`);
+    console.log(
+      `[MinorDataDeletion] ✅ Deletion requested for minor ${request.userId} by ${request.requestedBy}`
+    );
 
     return {
       success: true,
@@ -173,9 +189,7 @@ export async function requestMinorDataDeletion(
 /**
  * Get minor data deletion status
  */
-export async function getMinorDeletionStatus(
-  userId: string
-): Promise<{
+export async function getMinorDeletionStatus(userId: string): Promise<{
   success: boolean;
   status?: {
     isMinor: boolean;
@@ -192,7 +206,9 @@ export async function getMinorDeletionStatus(
   try {
     const { data, error } = await supabase
       .from('profiles')
-      .select('is_minor, soft_deleted, soft_deleted_at, deletion_requested_by, deletion_reason, data_retention_policy, data_retention_until')
+      .select(
+        'is_minor, soft_deleted, soft_deleted_at, deletion_requested_by, deletion_reason, data_retention_policy, data_retention_until'
+      )
       .eq('id', userId)
       .single();
 
@@ -204,8 +220,10 @@ export async function getMinorDeletionStatus(
     }
 
     // Determine if deletion can be cancelled (within grace period)
-    const canCancel = data.soft_deleted && data.soft_deleted_at && 
-                     new Date(data.soft_deleted_at) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const canCancel =
+      data.soft_deleted &&
+      data.soft_deleted_at &&
+      new Date(data.soft_deleted_at) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
     return {
       success: true,
@@ -262,7 +280,7 @@ export async function cancelMinorDeletion(
     if (profile.soft_deleted_at) {
       const deletionDate = new Date(profile.soft_deleted_at);
       const gracePeriodEnd = new Date(deletionDate.getTime() + 7 * 24 * 60 * 60 * 1000);
-      
+
       if (new Date() > gracePeriodEnd) {
         return {
           success: false,
@@ -350,11 +368,15 @@ export async function setMinorRetentionPolicy(
       switch (policy.policy) {
         case 'minor_extended':
           // Retain until 18th birthday + 1 year
-          retentionUntil = new Date(new Date(profile.birth_date).getTime() + 19 * 365 * 24 * 60 * 60 * 1000).toISOString();
+          retentionUntil = new Date(
+            new Date(profile.birth_date).getTime() + 19 * 365 * 24 * 60 * 60 * 1000
+          ).toISOString();
           break;
         case 'parent_controlled':
           // Retain until 18th birthday + 6 months
-          retentionUntil = new Date(new Date(profile.birth_date).getTime() + 18.5 * 365 * 24 * 60 * 60 * 1000).toISOString();
+          retentionUntil = new Date(
+            new Date(profile.birth_date).getTime() + 18.5 * 365 * 24 * 60 * 60 * 1000
+          ).toISOString();
           break;
         case 'legal_hold':
           // No expiration
@@ -362,7 +384,9 @@ export async function setMinorRetentionPolicy(
           break;
         default:
           // Standard: 18th birthday
-          retentionUntil = new Date(new Date(profile.birth_date).getTime() + 18 * 365 * 24 * 60 * 60 * 1000).toISOString();
+          retentionUntil = new Date(
+            new Date(profile.birth_date).getTime() + 18 * 365 * 24 * 60 * 60 * 1000
+          ).toISOString();
       }
     }
 
@@ -397,7 +421,9 @@ export async function setMinorRetentionPolicy(
       },
     } satisfies AuditLogEntry);
 
-    console.log(`[MinorDataDeletion] ✅ Retention policy updated for minor ${userId}: ${policy.policy}`);
+    console.log(
+      `[MinorDataDeletion] ✅ Retention policy updated for minor ${userId}: ${policy.policy}`
+    );
 
     return { success: true };
   } catch (error: any) {
@@ -494,7 +520,7 @@ export async function processPermanentMinorDeletions(): Promise<{
     }
 
     let processedCount = 0;
-    
+
     for (const minor of minors || []) {
       const { error: deleteError } = await supabase.rpc('permanent_minor_data_deletion', {
         user_id_param: minor.id,

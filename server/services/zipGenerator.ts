@@ -14,10 +14,7 @@ export class ZipGenerator {
    * Creates a ZIP buffer from a map of files
    * Files format: Map<filepath, content>
    */
-  static async createZip(
-    files: Map<string, string>,
-    appName: string
-  ): Promise<Buffer> {
+  static async createZip(files: Map<string, string>, appName: string): Promise<Buffer> {
     try {
       // Dynamically import archiver (if available)
       let archiver: any;

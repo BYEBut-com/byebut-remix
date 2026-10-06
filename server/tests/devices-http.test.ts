@@ -1,12 +1,12 @@
 /**
  * ByeBut — HTTP Endpoints Test Suite for Devices
- * 
+ *
  * Tests the following flows:
  * 1. Device Registration via HTTP POST /api/v1/devices/register
  * 2. Heartbeat via HTTP POST /api/v1/devices/:id/heartbeat
  * 3. List Devices via HTTP GET /api/v1/devices
  * 4. Verify RLS in HTTP responses (users only see their devices)
- * 
+ *
  * Prerequisites:
  * - Express server running on port 4000
  * - Supabase connection configured
@@ -139,15 +139,27 @@ describe.skipIf(!isLiveTest)('Devices HTTP Endpoints (Live Server)', () => {
 
     // Delete test users safely
     if (context?.userA?.id && supabaseAdmin?.auth?.admin?.deleteUser) {
-      try { await supabaseAdmin.auth.admin.deleteUser(context.userA.id); } catch { /* ignore */ }
+      try {
+        await supabaseAdmin.auth.admin.deleteUser(context.userA.id);
+      } catch {
+        /* ignore */
+      }
     }
     if (context?.userB?.id && supabaseAdmin?.auth?.admin?.deleteUser) {
-      try { await supabaseAdmin.auth.admin.deleteUser(context.userB.id); } catch { /* ignore */ }
+      try {
+        await supabaseAdmin.auth.admin.deleteUser(context.userB.id);
+      } catch {
+        /* ignore */
+      }
     }
 
     // Delete test devices
     if (context?.deviceA) {
-      try { await supabaseAdmin.from('devices_unified').delete().eq('device_id', context.deviceA); } catch { /* ignore */ }
+      try {
+        await supabaseAdmin.from('devices_unified').delete().eq('device_id', context.deviceA);
+      } catch {
+        /* ignore */
+      }
     }
 
     console.log('  ✅ Cleanup complete');
@@ -167,13 +179,13 @@ describe.skipIf(!isLiveTest)('Devices HTTP Endpoints (Live Server)', () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${context.userA.token}`,
+          Authorization: `Bearer ${context.userA.token}`,
         },
         body: JSON.stringify(payload),
       });
 
       expect(response.status).toBe(201);
-      const data = await response.json() as any;
+      const data = (await response.json()) as any;
       expect(data.device_id).toBe(payload.device_id);
       expect(data.status).toBe('paired');
       expect(data.owner_user_id).toBe(context.userA.id);
@@ -215,7 +227,7 @@ describe.skipIf(!isLiveTest)('Devices HTTP Endpoints (Live Server)', () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${context.userA.token}`,
+          Authorization: `Bearer ${context.userA.token}`,
         },
         body: JSON.stringify(payload),
       });
@@ -242,12 +254,12 @@ describe.skipIf(!isLiveTest)('Devices HTTP Endpoints (Live Server)', () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${context.userA.token}`,
+          Authorization: `Bearer ${context.userA.token}`,
         },
         body: JSON.stringify(payload),
       });
 
-      const device = await response.json() as any;
+      const device = (await response.json()) as any;
       testDeviceId = device.device_id;
     });
 
@@ -264,13 +276,13 @@ describe.skipIf(!isLiveTest)('Devices HTTP Endpoints (Live Server)', () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${context.userA.token}`,
+          Authorization: `Bearer ${context.userA.token}`,
         },
         body: JSON.stringify(heartbeatPayload),
       });
 
       expect(response.status).toBe(200);
-      const data = await response.json() as any;
+      const data = (await response.json()) as any;
       expect(data.success).toBe(true);
       expect(data.last_heartbeat).toBeDefined();
 
@@ -299,14 +311,14 @@ describe.skipIf(!isLiveTest)('Devices HTTP Endpoints (Live Server)', () => {
       const response = await fetch(`${BACKEND_URL}/api/v1/devices`, {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${context.userA.token}`,
+          Authorization: `Bearer ${context.userA.token}`,
         },
       });
 
       expect(response.status).toBe(200);
-      const devices = await response.json() as any[];
+      const devices = (await response.json()) as any[];
       expect(Array.isArray(devices)).toBe(true);
-      expect(devices.every(d => d.owner_user_id === context.userA.id)).toBe(true);
+      expect(devices.every((d) => d.owner_user_id === context.userA.id)).toBe(true);
 
       console.log(`  ✅ Listed ${devices.length} devices for User A`);
     });
@@ -315,15 +327,15 @@ describe.skipIf(!isLiveTest)('Devices HTTP Endpoints (Live Server)', () => {
       const response = await fetch(`${BACKEND_URL}/api/v1/devices`, {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${context.userB.token}`,
+          Authorization: `Bearer ${context.userB.token}`,
         },
       });
 
       expect(response.status).toBe(200);
-      const devices = await response.json() as any[];
-      
+      const devices = (await response.json()) as any[];
+
       // User B should not see any of User A's devices
-      const userADevices = devices.filter(d => d.owner_user_id === context.userA.id);
+      const userADevices = devices.filter((d) => d.owner_user_id === context.userA.id);
       expect(userADevices.length).toBe(0);
 
       console.log(`  ✅ User B cannot see User A devices (RLS enforced)`);
@@ -354,21 +366,21 @@ describe.skipIf(!isLiveTest)('Devices HTTP Endpoints (Live Server)', () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${context.userA.token}`,
+          Authorization: `Bearer ${context.userA.token}`,
         },
         body: JSON.stringify(payload),
       });
 
-      const device = await registerResponse.json() as any;
+      const device = (await registerResponse.json()) as any;
       const deleteResponse = await fetch(`${BACKEND_URL}/api/v1/devices/${device.device_id}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${context.userA.token}`,
+          Authorization: `Bearer ${context.userA.token}`,
         },
       });
 
       expect(deleteResponse.status).toBe(200);
-      const result = await deleteResponse.json() as any;
+      const result = (await deleteResponse.json()) as any;
       expect(result.success).toBe(true);
 
       console.log(`  ✅ Device deleted: ${device.device_id}`);
@@ -389,13 +401,13 @@ describe.skipIf(!isLiveTest)('Devices HTTP Endpoints (Live Server)', () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${context.userA.token}`,
+          Authorization: `Bearer ${context.userA.token}`,
         },
         body: JSON.stringify(payload),
       });
 
       expect(response.status).toBe(201);
-      const data = await response.json() as any;
+      const data = (await response.json()) as any;
       expect(data.device_id).toBe(payload.device_id);
       expect(data.child_id).toBe(payload.child_id);
 

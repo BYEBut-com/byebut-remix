@@ -1,6 +1,6 @@
 /**
  * ByeBut Backend - Device Registration Service
- * 
+ *
  * Handles device registration, ownership validation, and upsert logic.
  * Uses supabaseAdmin (service_role) to bypass RLS for insert/update operations.
  */
@@ -25,7 +25,7 @@ export class DeviceRegistrationError extends Error {
 
 /**
  * Register or update a device (upsert behavior)
- * 
+ *
  * @param input - Device registration data (validated by Zod)
  * @param authenticatedUserId - User ID from JWT token (req.user.id)
  * @returns DeviceRecord with complete device data
@@ -48,11 +48,7 @@ export async function registerDevice(
 
   // Validate ownership: owner_user_id (if provided) must match authenticated user
   if (input.owner_user_id && input.owner_user_id !== authenticatedUserId) {
-    throw new DeviceRegistrationError(
-      'FORBIDDEN',
-      'Cannot register device for another user',
-      403
-    );
+    throw new DeviceRegistrationError('FORBIDDEN', 'Cannot register device for another user', 403);
   }
 
   // Check for ownership conflict: device_id exists with different owner
@@ -103,32 +99,31 @@ export async function registerDevice(
     console.error('[Device Registration] Error message:', error.message);
     console.error('[Device Registration] Error details:', error.details);
     console.error('[Device Registration] Error hint:', error.hint);
-    
+
     // Handle specific Postgres errors
-    if (error.code === '23505') { // Unique violation
+    if (error.code === '23505') {
+      // Unique violation
       throw new DeviceRegistrationError(
         'DEVICE_OWNERSHIP_CONFLICT',
         'Device ID already exists',
         409
       );
     }
-    
-    if (error.code === '23503') { // Foreign key violation
-      throw new DeviceRegistrationError(
-        'INVALID_OWNER',
-        'Owner user does not exist',
-        400
-      );
+
+    if (error.code === '23503') {
+      // Foreign key violation
+      throw new DeviceRegistrationError('INVALID_OWNER', 'Owner user does not exist', 400);
     }
-    
-    if (error.code === '23514') { // Check constraint violation
+
+    if (error.code === '23514') {
+      // Check constraint violation
       throw new DeviceRegistrationError(
         'INVALID_INPUT',
         error.message || 'Input validation failed',
         400
       );
     }
-    
+
     throw new DeviceRegistrationError(
       'DATABASE_ERROR',
       `Failed to register device: ${error.message} (code: ${error.code})`,
@@ -168,7 +163,7 @@ export async function registerDevice(
 
 /**
  * Get all devices for a user (with RLS enforcement)
- * 
+ *
  * @param userId - User ID from JWT token
  * @param filters - Optional filters (status, device_type)
  * @param limit - Max number of results (default 50)
@@ -200,11 +195,7 @@ export async function listUserDevices(
 
   if (error) {
     console.error('[Device List] Supabase error:', error);
-    throw new DeviceRegistrationError(
-      'DATABASE_ERROR',
-      'Failed to list devices',
-      500
-    );
+    throw new DeviceRegistrationError('DATABASE_ERROR', 'Failed to list devices', 500);
   }
 
   return (data || []).map((d) => ({
@@ -230,7 +221,7 @@ export async function listUserDevices(
 
 /**
  * Get device by device_id (with ownership check)
- * 
+ *
  * @param deviceId - Device ID to look up
  * @param userId - User ID from JWT token
  * @returns DeviceRecord or null if not found/not owned

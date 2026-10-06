@@ -113,32 +113,28 @@ export async function purchaseNFT(input: PurchaseNFTInput): Promise<void> {
   const now = new Date().toISOString();
 
   // 4. Debit buyer
-  const { error: buyerDebitError } = await supabaseAdmin
-    .from('eco_points_transactions')
-    .insert({
-      account_id: input.buyer_account_id,
-      member_id: input.buyer_member_id,
-      transaction_type: 'spent_nft',
-      points: -nftData.price_eco_points,
-      balance_after: buyerBalance - nftData.price_eco_points,
-      description: `NFT purchase: ${input.nft_id}`,
-      created_at: now,
-    });
+  const { error: buyerDebitError } = await supabaseAdmin.from('eco_points_transactions').insert({
+    account_id: input.buyer_account_id,
+    member_id: input.buyer_member_id,
+    transaction_type: 'spent_nft',
+    points: -nftData.price_eco_points,
+    balance_after: buyerBalance - nftData.price_eco_points,
+    description: `NFT purchase: ${input.nft_id}`,
+    created_at: now,
+  });
 
   if (buyerDebitError) throw new Error('Failed to debit buyer');
 
   // 5. Credit seller
-  const { error: sellerCreditError } = await supabaseAdmin
-    .from('eco_points_transactions')
-    .insert({
-      account_id: input.buyer_account_id,
-      member_id: nftData.owner_member_id,
-      transaction_type: 'earned_achievement',
-      points: nftData.price_eco_points,
-      balance_after: sellerBalance + nftData.price_eco_points,
-      description: `NFT sale: ${input.nft_id}`,
-      created_at: now,
-    });
+  const { error: sellerCreditError } = await supabaseAdmin.from('eco_points_transactions').insert({
+    account_id: input.buyer_account_id,
+    member_id: nftData.owner_member_id,
+    transaction_type: 'earned_achievement',
+    points: nftData.price_eco_points,
+    balance_after: sellerBalance + nftData.price_eco_points,
+    description: `NFT sale: ${input.nft_id}`,
+    created_at: now,
+  });
 
   if (sellerCreditError) throw new Error('Failed to credit seller');
 
@@ -377,32 +373,28 @@ export async function acceptTradeOffer(
     const offererBalance = (offererRow as { balance_after: number } | null)?.balance_after ?? 0;
 
     // Debit acceptor
-    const { error: debitError } = await supabaseAdmin
-      .from('eco_points_transactions')
-      .insert({
-        account_id: nftRow.account_id,
-        member_id: acceptorMemberId,
-        transaction_type: 'spent_nft',
-        points: -offer.offer_eco_points,
-        balance_after: acceptorBalance - offer.offer_eco_points,
-        description: `NFT trade payment: ${input.nft_id}`,
-        created_at: now,
-      });
+    const { error: debitError } = await supabaseAdmin.from('eco_points_transactions').insert({
+      account_id: nftRow.account_id,
+      member_id: acceptorMemberId,
+      transaction_type: 'spent_nft',
+      points: -offer.offer_eco_points,
+      balance_after: acceptorBalance - offer.offer_eco_points,
+      description: `NFT trade payment: ${input.nft_id}`,
+      created_at: now,
+    });
 
     if (debitError) throw new Error('Failed to debit eco points from acceptor');
 
     // Credit offerer
-    const { error: creditError } = await supabaseAdmin
-      .from('eco_points_transactions')
-      .insert({
-        account_id: nftRow.account_id,
-        member_id: offererMemberId,
-        transaction_type: 'earned_achievement',
-        points: offer.offer_eco_points,
-        balance_after: offererBalance + offer.offer_eco_points,
-        description: `NFT trade received: ${input.nft_id}`,
-        created_at: now,
-      });
+    const { error: creditError } = await supabaseAdmin.from('eco_points_transactions').insert({
+      account_id: nftRow.account_id,
+      member_id: offererMemberId,
+      transaction_type: 'earned_achievement',
+      points: offer.offer_eco_points,
+      balance_after: offererBalance + offer.offer_eco_points,
+      description: `NFT trade received: ${input.nft_id}`,
+      created_at: now,
+    });
 
     if (creditError) throw new Error('Failed to credit eco points to offerer');
   }

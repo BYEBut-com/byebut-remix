@@ -25,7 +25,9 @@ if (STRIPE_SIMULATION_MODE) {
   emitServiceWarning(
     'Stripe',
     'SIMULATION MODE — no real Stripe payments.' +
-      (!stripeSecretKey ? ' Reason: STRIPE_SECRET_KEY not set.' : ' Reason: FORCE_SIMULATION_MODE=true.'),
+      (!stripeSecretKey
+        ? ' Reason: STRIPE_SECRET_KEY not set.'
+        : ' Reason: FORCE_SIMULATION_MODE=true.'),
     { required: true, force: true }
   );
 } else {
@@ -97,8 +99,10 @@ export interface StripeTier {
 }
 
 export function getStripeTierPricing(seats: number): StripeTier {
-  if (seats >= 1000) return { name: 'Custom Scale (>1000)', usdMonthlyPerSeat: 2.5, discountPct: 58 };
-  if (seats >= 251) return { name: 'Enterprise (251-1000)', usdMonthlyPerSeat: 3.5, discountPct: 41 };
+  if (seats >= 1000)
+    return { name: 'Custom Scale (>1000)', usdMonthlyPerSeat: 2.5, discountPct: 58 };
+  if (seats >= 251)
+    return { name: 'Enterprise (251-1000)', usdMonthlyPerSeat: 3.5, discountPct: 41 };
   if (seats >= 51) return { name: 'Mid-Market (51-250)', usdMonthlyPerSeat: 4.5, discountPct: 25 };
   return { name: 'Starter (1-50)', usdMonthlyPerSeat: 6.0, discountPct: 0 };
 }
@@ -220,7 +224,9 @@ export async function createStripeCheckoutSession(
     };
   } catch (error) {
     console.error('[Stripe] Error creating checkout session:', error);
-    throw new Error(error instanceof Error ? error.message : 'Failed to create Stripe checkout session');
+    throw new Error(
+      error instanceof Error ? error.message : 'Failed to create Stripe checkout session'
+    );
   }
 }
 
@@ -322,7 +328,9 @@ export async function processStripeWebhook(event: Stripe.Event): Promise<StripeW
 
 // ─── Webhook Handlers ────────────────────────────────────────────────────────
 
-async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promise<StripeWebhookResult> {
+async function handleCheckoutCompleted(
+  session: Stripe.Checkout.Session
+): Promise<StripeWebhookResult> {
   const externalReference = session.metadata?.['byebut_reference'];
   if (!externalReference) {
     return { handled: false, action: 'no_external_reference' };
@@ -331,23 +339,21 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
   console.log(`[Stripe] ✅ Checkout completed — ref: ${externalReference}, session: ${session.id}`);
 
   // Mark subscription as active in our DB
-  const { error } = await supabaseAdmin
-    .from('subscriptions')
-    .upsert(
-      {
-        external_reference: externalReference,
-        stripe_session_id: session.id,
-        stripe_customer_id: String(session.customer || ''),
-        status: 'active',
-        plan_type: 'enterprise',
-        payment_provider: 'stripe',
-        currency: 'USD',
-        payer_email: session.customer_details?.email || '',
-        activated_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'external_reference' }
-    );
+  const { error } = await supabaseAdmin.from('subscriptions').upsert(
+    {
+      external_reference: externalReference,
+      stripe_session_id: session.id,
+      stripe_customer_id: String(session.customer || ''),
+      status: 'active',
+      plan_type: 'enterprise',
+      payment_provider: 'stripe',
+      currency: 'USD',
+      payer_email: session.customer_details?.email || '',
+      activated_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'external_reference' }
+  );
 
   if (error) {
     console.error('[Stripe] Error upserting subscription on checkout:', error.message);
@@ -398,7 +404,9 @@ async function handleSubscriptionDeleted(sub: Stripe.Subscription): Promise<Stri
 }
 
 async function handlePaymentSucceeded(invoice: Stripe.Invoice): Promise<StripeWebhookResult> {
-  console.log(`[Stripe] Payment succeeded — invoice: ${invoice.id}, amount: ${invoice.amount_paid / 100} ${invoice.currency}`);
+  console.log(
+    `[Stripe] Payment succeeded — invoice: ${invoice.id}, amount: ${invoice.amount_paid / 100} ${invoice.currency}`
+  );
   return { handled: true, action: 'payment_succeeded' };
 }
 
@@ -410,7 +418,9 @@ async function handlePaymentFailed(invoice: Stripe.Invoice): Promise<StripeWebho
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function mapStripeStatus(status: Stripe.Subscription.Status): 'active' | 'cancelled' | 'pending' | 'expired' {
+function mapStripeStatus(
+  status: Stripe.Subscription.Status
+): 'active' | 'cancelled' | 'pending' | 'expired' {
   switch (status) {
     case 'active':
     case 'trialing':

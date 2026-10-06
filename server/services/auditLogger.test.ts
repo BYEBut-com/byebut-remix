@@ -4,12 +4,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import {
-  auditLog,
-  extractIp,
-  logAgeVerification,
-  logParentalConsent,
-} from './auditLogger.js';
+import { auditLog, extractIp, logAgeVerification, logParentalConsent } from './auditLogger.js';
 
 describe('Audit Logger Service', () => {
   describe('auditLog', () => {

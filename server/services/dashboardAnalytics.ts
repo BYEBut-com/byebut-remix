@@ -80,7 +80,7 @@ export async function calculateProductivityMetrics(
   period: 'day' | 'week' | 'month' = 'week'
 ): Promise<ProductivityMetrics> {
   const cacheKey = `productivity:${organizationId}:${period}`;
-  
+
   // Try to get from cache first
   const cached = await redisCache.get<ProductivityMetrics>(cacheKey);
   if (cached) {
@@ -89,11 +89,11 @@ export async function calculateProductivityMetrics(
   }
 
   console.log(`[DashboardAnalytics] Cache MISS for productivity metrics: ${cacheKey}`);
-  
+
   try {
     // Get screen time data for the period
     const periodStart = getPeriodStart(period);
-    
+
     const { data: screenTimeData, error } = await supabaseAdmin
       .from('screen_time_logs')
       .select('duration, app_name, app_category, timestamp, user_id')
@@ -108,29 +108,31 @@ export async function calculateProductivityMetrics(
 
     const logs = screenTimeData || [];
     const totalScreenTime = logs.reduce((sum, log) => sum + (log.duration || 0), 0);
-    
+
     // Calculate productive vs distracted time
     const productiveApps = ['productivity', 'work', 'education', 'development'];
     const distractedApps = ['social', 'entertainment', 'gaming', 'shopping'];
-    
+
     const productiveTime = logs
-      .filter(log => productiveApps.includes(log.app_category || ''))
+      .filter((log) => productiveApps.includes(log.app_category || ''))
       .reduce((sum, log) => sum + (log.duration || 0), 0);
-    
+
     const distractedTime = logs
-      .filter(log => distractedApps.includes(log.app_category || ''))
+      .filter((log) => distractedApps.includes(log.app_category || ''))
       .reduce((sum, log) => sum + (log.duration || 0), 0);
 
     // Calculate productivity score (0-100)
-    const productivityScore = totalScreenTime > 0 
-      ? Math.round((productiveTime / totalScreenTime) * 100)
-      : 0;
+    const productivityScore =
+      totalScreenTime > 0 ? Math.round((productiveTime / totalScreenTime) * 100) : 0;
 
     // Aggregate by app
     const appTimeMap = new Map<string, { time: number; category: string }>();
-    logs.forEach(log => {
+    logs.forEach((log) => {
       const appName = log.app_name || 'Unknown';
-      const existing = appTimeMap.get(appName) || { time: 0, category: log.app_category || 'other' };
+      const existing = appTimeMap.get(appName) || {
+        time: 0,
+        category: log.app_category || 'other',
+      };
       appTimeMap.set(appName, {
         time: existing.time + (log.duration || 0),
         category: existing.category,
@@ -144,7 +146,7 @@ export async function calculateProductivityMetrics(
 
     // Calculate peak productivity hours
     const hourlyData = new Map<number, number>();
-    logs.forEach(log => {
+    logs.forEach((log) => {
       const hour = new Date(log.timestamp).getHours();
       const existing = hourlyData.get(hour) || 0;
       hourlyData.set(hour, existing + (log.duration || 0));
@@ -157,9 +159,10 @@ export async function calculateProductivityMetrics(
 
     // Calculate average session length
     const sessions = groupLogsIntoSessions(logs);
-    const averageSessionLength = sessions.length > 0
-      ? Math.round(sessions.reduce((sum, s) => sum + s.duration, 0) / sessions.length)
-      : 0;
+    const averageSessionLength =
+      sessions.length > 0
+        ? Math.round(sessions.reduce((sum, s) => sum + s.duration, 0) / sessions.length)
+        : 0;
 
     // Determine trend (compare with previous period)
     const trend = await calculateTrend(organizationId, 'productivity', productivityScore);
@@ -199,7 +202,7 @@ export async function calculateBurnoutMetrics(
   period: 'day' | 'week' | 'month' = 'week'
 ): Promise<BurnoutMetrics> {
   const cacheKey = `burnout:${organizationId}:${userId || 'org'}:${period}`;
-  
+
   // Try to get from cache first
   const cached = await redisCache.get<BurnoutMetrics>(cacheKey);
   if (cached) {
@@ -208,10 +211,10 @@ export async function calculateBurnoutMetrics(
   }
 
   console.log(`[DashboardAnalytics] Cache MISS for burnout metrics: ${cacheKey}`);
-  
+
   try {
     const periodStart = getPeriodStart(period);
-    
+
     // Get screen time data
     const { data: screenTimeData, error } = await supabaseAdmin
       .from('screen_time_logs')
@@ -246,7 +249,8 @@ export async function calculateBurnoutMetrics(
     });
 
     // Determine risk level
-    const riskLevel = score >= 75 ? 'critical' : score >= 50 ? 'high' : score >= 25 ? 'medium' : 'low';
+    const riskLevel =
+      score >= 75 ? 'critical' : score >= 50 ? 'high' : score >= 25 ? 'medium' : 'low';
 
     // Generate recommendations
     const recommendations = generateBurnoutRecommendations({
@@ -293,7 +297,7 @@ export async function calculateESGMetrics(
   period: 'day' | 'week' | 'month' = 'month'
 ): Promise<ESGMetrics> {
   const cacheKey = `esg:${organizationId}:${period}`;
-  
+
   // Try to get from cache first
   const cached = await redisCache.get<ESGMetrics>(cacheKey);
   if (cached) {
@@ -302,10 +306,10 @@ export async function calculateESGMetrics(
   }
 
   console.log(`[DashboardAnalytics] Cache MISS for ESG metrics: ${cacheKey}`);
-  
+
   try {
     const periodStart = getPeriodStart(period);
-    
+
     // Get carbon metrics
     const { data: carbonData, error: carbonError } = await supabaseAdmin
       .from('carbon_metrics')
@@ -343,7 +347,14 @@ export async function calculateESGMetrics(
     const digitalWellnessScore = await calculateDigitalWellnessScore(organizationId, period);
 
     // Determine certification level
-    const certificationLevel = overallScore >= 90 ? 'Platinum' : overallScore >= 75 ? 'Gold' : overallScore >= 60 ? 'Silver' : 'Basic';
+    const certificationLevel =
+      overallScore >= 90
+        ? 'Platinum'
+        : overallScore >= 75
+          ? 'Gold'
+          : overallScore >= 60
+            ? 'Silver'
+            : 'Basic';
 
     // Determine trend
     const trend = await calculateTrend(organizationId, 'esg', overallScore);
@@ -380,7 +391,7 @@ export async function calculateESGMetrics(
  */
 export async function getRealTimeMetrics(organizationId: string): Promise<RealTimeMetrics> {
   const cacheKey = `realtime:${organizationId}`;
-  
+
   // Real-time metrics have very short TTL (30 seconds)
   const cached = await redisCache.get<RealTimeMetrics>(cacheKey);
   if (cached) {
@@ -389,7 +400,7 @@ export async function getRealTimeMetrics(organizationId: string): Promise<RealTi
   }
 
   console.log(`[DashboardAnalytics] Cache MISS for real-time metrics: ${cacheKey}`);
-  
+
   try {
     // Get active users count
     const { count: activeUsers } = await supabaseAdmin
@@ -466,9 +477,9 @@ function groupLogsIntoSessions(logs: any[]): Array<{ start: Date; end: Date; dur
   let currentSession: { start: Date; end: Date; duration: number } | null = null;
   const SESSION_GAP = 30 * 60 * 1000; // 30 minutes gap ends a session
 
-  logs.forEach(log => {
+  logs.forEach((log) => {
     const timestamp = new Date(log.timestamp);
-    
+
     if (!currentSession) {
       currentSession = { start: timestamp, end: timestamp, duration: log.duration || 0 };
     } else if (timestamp.getTime() - currentSession.end.getTime() > SESSION_GAP) {
@@ -487,14 +498,20 @@ function groupLogsIntoSessions(logs: any[]): Array<{ start: Date; end: Date; dur
   return sessions;
 }
 
-async function calculateTrend(organizationId: string, metricType: 'productivity' | 'esg', currentValue: number): Promise<'improving' | 'declining' | 'stable'> {
+async function calculateTrend(
+  organizationId: string,
+  metricType: 'productivity' | 'esg',
+  currentValue: number
+): Promise<'improving' | 'declining' | 'stable'> {
   try {
     // Get previous period value
     const previousPeriodStart = getPeriodStart('week');
-    const periodBeforeStart = new Date(previousPeriodStart.setDate(previousPeriodStart.getDate() - 7));
+    const periodBeforeStart = new Date(
+      previousPeriodStart.setDate(previousPeriodStart.getDate() - 7)
+    );
 
     let previousValue: number;
-    
+
     if (metricType === 'productivity') {
       const previousMetrics = await calculateProductivityMetrics(organizationId, 'week');
       previousValue = previousMetrics.productivityScore;
@@ -515,7 +532,7 @@ async function calculateTrend(organizationId: string, metricType: 'productivity'
 
 function analyzeIrregularPatterns(logs: any[]): boolean {
   // Check for irregular time patterns (e.g., work at 3 AM)
-  const nightLogs = logs.filter(log => {
+  const nightLogs = logs.filter((log) => {
     const hour = new Date(log.timestamp).getHours();
     return hour >= 0 && hour < 5;
   });
@@ -524,7 +541,7 @@ function analyzeIrregularPatterns(logs: any[]): boolean {
 
 function analyzeNightTimeUsage(logs: any[]): boolean {
   // Check for usage between 10 PM and 6 AM
-  const nightLogs = logs.filter(log => {
+  const nightLogs = logs.filter((log) => {
     const hour = new Date(log.timestamp).getHours();
     return hour >= 22 || hour < 6;
   });
@@ -533,7 +550,7 @@ function analyzeNightTimeUsage(logs: any[]): boolean {
 
 function analyzeWeekendOverwork(logs: any[]): boolean {
   // Check for excessive weekend work
-  const weekendLogs = logs.filter(log => {
+  const weekendLogs = logs.filter((log) => {
     const day = new Date(log.timestamp).getDay();
     return day === 0 || day === 6; // Saturday or Sunday
   });
@@ -544,7 +561,7 @@ function analyzeWeekendOverwork(logs: any[]): boolean {
 function analyzeLackOfBreaks(logs: any[]): boolean {
   // Check for long continuous sessions without breaks
   const sessions = groupLogsIntoSessions(logs);
-  const longSessions = sessions.filter(s => s.duration > 120); // >2 hours continuous
+  const longSessions = sessions.filter((s) => s.duration > 120); // >2 hours continuous
   return longSessions.length > sessions.length * 0.3; // >30% long sessions
 }
 
@@ -572,7 +589,7 @@ function generateBurnoutRecommendations(factors: {
   lackOfBreaks: boolean;
 }): string[] {
   const recommendations: string[] = [];
-  
+
   if (factors.excessiveScreenTime) {
     recommendations.push('Consider setting daily screen time limits');
   }
@@ -596,7 +613,10 @@ function generateBurnoutRecommendations(factors: {
   return recommendations;
 }
 
-async function calculateDigitalWellnessScore(organizationId: string, period: 'day' | 'week' | 'month'): Promise<number> {
+async function calculateDigitalWellnessScore(
+  organizationId: string,
+  period: 'day' | 'week' | 'month'
+): Promise<number> {
   try {
     const productivityMetrics = await calculateProductivityMetrics(organizationId, period);
     return productivityMetrics.productivityScore;
@@ -635,9 +655,7 @@ export async function invalidateOrganizationCache(organizationId: string): Promi
  */
 export async function invalidateUserCache(organizationId: string, userId: string): Promise<void> {
   try {
-    const patterns = [
-      `burnout:${organizationId}:${userId}:*`,
-    ];
+    const patterns = [`burnout:${organizationId}:${userId}:*`];
 
     for (const pattern of patterns) {
       await redisCache.invalidate(pattern);

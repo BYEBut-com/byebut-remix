@@ -1,6 +1,6 @@
 /**
  * Mercado Pago Payments Tests
- * 
+ *
  * CRITICAL: Tests for payment query and search functions.
  * These tests cover the money-related logic with highest business impact.
  */
@@ -307,10 +307,7 @@ describe('MercadoPago Payments Module', () => {
       };
 
       const mockRejected = {
-        results: [
-          { payment_method_id: 'visa' },
-          { payment_method_id: 'mastercard' },
-        ],
+        results: [{ payment_method_id: 'visa' }, { payment_method_id: 'mastercard' }],
         paging: { total: 2, limit: 10000, offset: 0 },
       };
 
@@ -404,9 +401,7 @@ describe('MercadoPago Payments Module', () => {
 
       await getRecentPayments();
 
-      expect(mockPaymentClient.search).toHaveBeenCalledWith(
-        expect.objectContaining({ limit: 50 })
-      );
+      expect(mockPaymentClient.search).toHaveBeenCalledWith(expect.objectContaining({ limit: 50 }));
     });
   });
 
@@ -502,7 +497,7 @@ describe('MercadoPago Payments Module', () => {
       const result = await searchPaymentsByEmail('test@example.com');
 
       expect(result).toHaveLength(2);
-      expect(result.every(p => p.payer?.email === 'test@example.com')).toBe(true);
+      expect(result.every((p) => p.payer?.email === 'test@example.com')).toBe(true);
     });
 
     it('should handle payments without payer info', async () => {
@@ -523,9 +518,7 @@ describe('MercadoPago Payments Module', () => {
 
     it('should return empty array when no matches', async () => {
       const mockResponse = {
-        results: [
-          { payer: { email: 'other@example.com' } as any, id: '1' },
-        ],
+        results: [{ payer: { email: 'other@example.com' } as any, id: '1' }],
         paging: { total: 1, limit: 100, offset: 0 },
       } as any;
 

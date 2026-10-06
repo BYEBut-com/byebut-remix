@@ -1,6 +1,6 @@
 /**
  * Mercado Pago Types Module
- * 
+ *
  * Contains all TypeScript interfaces and types used across the Mercado Pago integration.
  * This is a low-risk module with pure type definitions.
  */
@@ -32,7 +32,13 @@ export interface SubscriptionPlanResponse {
 
 export interface WebhookEvent {
   id: string;
-  topic: 'payment' | 'preapproval' | 'preapproval_plan' | 'merchant_order' | 'point_integration' | 'automatic-payments';
+  topic:
+    | 'payment'
+    | 'preapproval'
+    | 'preapproval_plan'
+    | 'merchant_order'
+    | 'point_integration'
+    | 'automatic-payments';
   resource: string;
   action: string;
   receivedAt: string;

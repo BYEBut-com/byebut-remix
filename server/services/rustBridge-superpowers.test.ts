@@ -1,6 +1,6 @@
 /**
  * Unit & Contract tests for RustSidecarBridge 5 Superpowers
- * 
+ *
  * Verifies:
  * 1. Local AI Risk & Sentiment Evaluation
  * 2. Zero-Knowledge Military Crypto Envelope Verification
@@ -286,4 +286,3 @@ describe('RustSidecarBridge - 5 Superpowers Contracts', () => {
     expect(response.metadata?.token_metering?.tokens_saved_by_rust).toBe(45);
   });
 });
-

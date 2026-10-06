@@ -32,7 +32,15 @@ export type BillingCycle = z.infer<typeof BillingCycleSchema>;
 export interface SubscriptionEvent {
   subscription_id: string;
   user_id: string;
-  event_type: 'created' | 'upgraded' | 'downgraded' | 'cancelled' | 'renewed' | 'trial_started' | 'trial_expiring' | 'reactivation';
+  event_type:
+    | 'created'
+    | 'upgraded'
+    | 'downgraded'
+    | 'cancelled'
+    | 'renewed'
+    | 'trial_started'
+    | 'trial_expiring'
+    | 'reactivation';
   plan_from?: PlanType;
   plan_to?: PlanType;
   reason?: string;
@@ -72,7 +80,7 @@ export interface DeviceLimitCheckResult {
  * Ejemplo:
  *  Usuario en plan anual (49.99 USD) con 10 días restantes de período de 365 días.
  *  Quiere cambiar a plan mensual (5.99 USD).
- *  
+ *
  *  credit = (49.99 / 365) * 10 = 1.37 USD (le debemos al usuario)
  *  charge = 5.99 USD (nueva factura)
  *  net = 5.99 - 1.37 = 4.62 USD (lo que le cobramos de diferencia)
@@ -138,7 +146,7 @@ export function calculateProrating(
  *
  * Invariantes (Property 2):
  *  - Para plan `free` con maxDevices=2: retorna allowed=false cuando currentCount >= 2
- *  - Para plan `premium` con maxDevices=10: retorna allowed=true cuando currentCount < 10
+ *  - Para plan `premium` con maxDevices=20: retorna allowed=true cuando currentCount < 20
  *  - currentCount nunca negativo
  *  - maxAllowed nunca negativo
  *
@@ -221,9 +229,7 @@ export async function recordSubscriptionEvent(
   };
 
   // Paso 1: Insertar el evento en subscription_events
-  const { error } = await supabaseAdmin
-    .from('subscription_events')
-    .insert(payload);
+  const { error } = await supabaseAdmin.from('subscription_events').insert(payload);
 
   if (error) {
     logger.error('[SubscriptionService] Failed to record subscription event', error, {

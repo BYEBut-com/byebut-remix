@@ -1,10 +1,10 @@
 /**
  * Integration test for Rust Sidecar Bridge
- * 
+ *
  * This test verifies that the Node.js backend can communicate with the Rust sidecar.
  * Includes auto-start mechanism in beforeAll hook to launch the rust-sidecar binary
  * if it is not already running on http://127.0.0.1:8080.
- * 
+ *
  * Run with: npm test -- rustBridge.test.ts
  */
 
@@ -32,7 +32,7 @@ describe('RustSidecarBridge Integration', () => {
       console.log('[Test Setup] Existing Rust sidecar detected at', RUST_SIDECAR_URL);
     } catch {
       console.log('[Test Setup] Rust sidecar not running. Attempting auto-start via cargo run...');
-      
+
       try {
         const sidecarDir = path.resolve(process.cwd(), 'rust-sidecar');
         sidecarProcess = spawn('cargo', ['run'], {
@@ -55,7 +55,10 @@ describe('RustSidecarBridge Integration', () => {
           }
         }
       } catch (err) {
-        console.warn('[Test Setup] Failed to auto-start rust-sidecar (cargo may not be installed in environment):', err);
+        console.warn(
+          '[Test Setup] Failed to auto-start rust-sidecar (cargo may not be installed in environment):',
+          err
+        );
       }
     }
   }, 20000);
@@ -142,7 +145,9 @@ describe('RustSidecarBridge Integration', () => {
         timeout: 1000,
       });
 
-      await expect(offlineBridge.approveSwarmDecision('test_family', 'test-decision-id')).rejects.toThrow();
+      await expect(
+        offlineBridge.approveSwarmDecision('test_family', 'test-decision-id')
+      ).rejects.toThrow();
     });
 
     it('should fail gracefully when submitting feedback', async () => {
@@ -150,16 +155,23 @@ describe('RustSidecarBridge Integration', () => {
         timeout: 1000,
       });
 
-      await expect(offlineBridge.submitSwarmDecisionFeedback('test_family', 'test-decision-id', 5, 'Great decision')).rejects.toThrow();
+      await expect(
+        offlineBridge.submitSwarmDecisionFeedback(
+          'test_family',
+          'test-decision-id',
+          5,
+          'Great decision'
+        )
+      ).rejects.toThrow();
     });
   });
 
   describe('Metrics', () => {
     it('should track request metrics', async () => {
       bridge.resetMetrics();
-      
+
       const metrics = bridge.getMetrics();
-      
+
       expect(metrics.totalRequests).toBe(0);
       expect(metrics.successfulRequests).toBe(0);
     });

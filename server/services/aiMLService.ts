@@ -1,12 +1,12 @@
 /**
  * AI/ML Service - Advanced Analytics & Personalization
- * 
+ *
  * Purpose:
  * - Enhanced churn prediction with machine learning
  * - Advanced user analytics and segmentation
  * - Personalization engine for user experience
  * - Recommendation system for features and content
- * 
+ *
  * Requirements: FASE 4.3 - AI/ML features
  */
 
@@ -131,24 +131,25 @@ class EnhancedChurnPredictor {
     try {
       // Fetch user data
       const userData = await this.fetchUserData(userId);
-      
+
       // Calculate individual factors
       const factors = await this.calculateFactors(userId, userData);
-      
+
       // Apply ML model (simplified - in production, use TensorFlow/ONNX)
       const churnProbability = this.applyModel(factors, userData);
-      
+
       // Determine risk level
       const riskLevel = this.determineRiskLevel(churnProbability);
-      
+
       // Calculate confidence based on data quality
       const confidence = this.calculateConfidence(userData, factors);
-      
+
       // Predict churn date if high risk
-      const predictedChurnDate = riskLevel === 'high' || riskLevel === 'critical'
-        ? this.predictChurnDate(churnProbability)
-        : undefined;
-      
+      const predictedChurnDate =
+        riskLevel === 'high' || riskLevel === 'critical'
+          ? this.predictChurnDate(churnProbability)
+          : undefined;
+
       // Generate recommended actions
       const recommendedActions = this.generateActions(riskLevel, factors);
 
@@ -171,12 +172,14 @@ class EnhancedChurnPredictor {
   private async fetchUserData(userId: string) {
     const { data, error } = await supabaseAdmin
       .from('users')
-      .select(`
+      .select(
+        `
         *,
         subscriptions(*),
         devices(*),
         engagement_logs(*)
-      `)
+      `
+      )
       .eq('id', userId)
       .single();
 
@@ -190,16 +193,16 @@ class EnhancedChurnPredictor {
   private async calculateFactors(userId: string, userData: any) {
     // Engagement decline (compare last 30 days vs previous 30 days)
     const engagementDecline = await this.calculateEngagementDecline(userId);
-    
+
     // Payment issues (dunning state, failed payments)
     const paymentIssues = await this.calculatePaymentIssues(userId);
-    
+
     // Support interactions (tickets, sentiment)
     const supportInteractions = await this.calculateSupportInteractions(userId);
-    
+
     // Feature usage (which features used, how frequently)
     const featureUsage = await this.calculateFeatureUsage(userId);
-    
+
     // Login frequency (daily/weekly patterns)
     const loginFrequency = await this.calculateLoginFrequency(userId);
 
@@ -230,10 +233,11 @@ class EnhancedChurnPredictor {
       .lt('date', thirtyDaysAgo);
 
     const recentTotal = recentEngagement?.reduce((sum, log) => sum + (log.minutes || 0), 0) || 0;
-    const previousTotal = previousEngagement?.reduce((sum, log) => sum + (log.minutes || 0), 0) || 0;
+    const previousTotal =
+      previousEngagement?.reduce((sum, log) => sum + (log.minutes || 0), 0) || 0;
 
     if (previousTotal === 0) return 0;
-    
+
     const decline = ((previousTotal - recentTotal) / previousTotal) * 100;
     return Math.min(100, Math.max(0, decline));
   }
@@ -260,7 +264,7 @@ class EnhancedChurnPredictor {
 
     if (!tickets || tickets.length === 0) return 0;
 
-    const negativeTickets = tickets.filter(t => t.sentiment === 'negative').length;
+    const negativeTickets = tickets.filter((t) => t.sentiment === 'negative').length;
     return (negativeTickets / tickets.length) * 100;
   }
 
@@ -274,11 +278,11 @@ class EnhancedChurnPredictor {
 
     if (!featureUsage || featureUsage.length === 0) return 0;
 
-    const uniqueFeatures = new Set(featureUsage.map(f => f.feature_name)).size;
+    const uniqueFeatures = new Set(featureUsage.map((f) => f.feature_name)).size;
     const totalUsage = featureUsage.length;
-    
+
     // Higher score = more diverse and frequent usage
-    return Math.min(100, (uniqueFeatures * 10) + (totalUsage * 0.5));
+    return Math.min(100, uniqueFeatures * 10 + totalUsage * 0.5);
   }
 
   private async calculateLoginFrequency(userId: string): Promise<number> {
@@ -326,7 +330,7 @@ class EnhancedChurnPredictor {
     const createdAt = new Date(subscription.created_at);
     const now = new Date();
     const months = (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24 * 30);
-    
+
     return Math.min(12, months); // Cap at 12 months
   }
 
@@ -340,7 +344,7 @@ class EnhancedChurnPredictor {
   private calculateConfidence(userData: any, factors: any): number {
     // Higher confidence with more data points
     let dataPoints = 0;
-    
+
     if (userData.subscriptions?.length > 0) dataPoints += 1;
     if (userData.devices?.length > 0) dataPoints += 1;
     if (factors.engagementDecline > 0) dataPoints += 1;
@@ -351,7 +355,7 @@ class EnhancedChurnPredictor {
   }
 
   private predictChurnDate(probability: number): string {
-    const daysToChurn = Math.max(7, 30 - (probability * 30));
+    const daysToChurn = Math.max(7, 30 - probability * 30);
     return new Date(Date.now() + daysToChurn * 24 * 60 * 60 * 1000).toISOString();
   }
 
@@ -427,10 +431,12 @@ class AdvancedUserSegmentation {
     if (!users) return null;
 
     // Filter for power users (high engagement, multiple features)
-    const powerUserIds = users.filter(u => {
-      // In production, apply real filtering logic
-      return Math.random() > 0.7; // Placeholder
-    }).map(u => u.id);
+    const powerUserIds = users
+      .filter((u) => {
+        // In production, apply real filtering logic
+        return Math.random() > 0.7; // Placeholder
+      })
+      .map((u) => u.id);
 
     return {
       segmentId: 'power-users',
@@ -450,17 +456,17 @@ class AdvancedUserSegmentation {
   }
 
   private async createAtRiskSegment(): Promise<UserSegment | null> {
-    const { data: users } = await supabaseAdmin
-      .from('users')
-      .select('id');
+    const { data: users } = await supabaseAdmin.from('users').select('id');
 
     if (!users) return null;
 
     // Use churn prediction to identify at-risk users
-    const atRiskIds = users.filter(u => {
-      // In production, use real churn prediction
-      return Math.random() > 0.8; // Placeholder
-    }).map(u => u.id);
+    const atRiskIds = users
+      .filter((u) => {
+        // In production, use real churn prediction
+        return Math.random() > 0.8; // Placeholder
+      })
+      .map((u) => u.id);
 
     return {
       segmentId: 'at-risk-users',
@@ -481,7 +487,7 @@ class AdvancedUserSegmentation {
 
   private async createNewUserSegment(): Promise<UserSegment | null> {
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    
+
     const { data: users } = await supabaseAdmin
       .from('users')
       .select('id')
@@ -493,7 +499,7 @@ class AdvancedUserSegmentation {
       segmentId: 'new-users',
       name: 'New Users',
       description: 'Users who joined in the last 7 days',
-      users: users.map(u => u.id),
+      users: users.map((u) => u.id),
       characteristics: {
         engagementScore: 60,
         featureDiversity: 30,
@@ -508,7 +514,7 @@ class AdvancedUserSegmentation {
 
   private async createDormantSegment(): Promise<UserSegment | null> {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-    
+
     const { data: users } = await supabaseAdmin
       .from('users')
       .select('id')
@@ -520,7 +526,7 @@ class AdvancedUserSegmentation {
       segmentId: 'dormant-users',
       name: 'Dormant Users',
       description: 'Users inactive for 30+ days',
-      users: users.map(u => u.id),
+      users: users.map((u) => u.id),
       characteristics: {
         engagementScore: 5,
         featureDiversity: 10,
@@ -556,11 +562,7 @@ class PersonalizationEngine {
   }
 
   private async fetchUserData(userId: string) {
-    const { data, error } = await supabaseAdmin
-      .from('users')
-      .select('*')
-      .eq('id', userId)
-      .single();
+    const { data, error } = await supabaseAdmin.from('users').select('*').eq('id', userId).single();
 
     if (error || !data) {
       throw new Error('User not found');
@@ -581,10 +583,10 @@ class PersonalizationEngine {
 
     // Extract peak usage hours
     const peakHours = this.extractPeakHours(usageLogs || []);
-    
+
     // Extract most used features
     const mostUsedFeatures = this.extractMostUsedFeatures(usageLogs || []);
-    
+
     // Determine learning style based on feature types
     const learningStyle = this.determineLearningStyle(mostUsedFeatures);
 
@@ -598,8 +600,8 @@ class PersonalizationEngine {
 
   private extractPeakHours(usageLogs: any[]): number[] {
     const hourCounts = new Array(24).fill(0);
-    
-    usageLogs.forEach(log => {
+
+    usageLogs.forEach((log) => {
       const hour = new Date(log.created_at).getHours();
       hourCounts[hour]++;
     });
@@ -609,15 +611,15 @@ class PersonalizationEngine {
       .map((count, hour) => ({ hour, count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 3)
-      .map(item => item.hour);
+      .map((item) => item.hour);
 
     return peakHours;
   }
 
   private extractMostUsedFeatures(usageLogs: any[]): string[] {
     const featureCounts = new Map<string, number>();
-    
-    usageLogs.forEach(log => {
+
+    usageLogs.forEach((log) => {
       const count = featureCounts.get(log.feature_name) || 0;
       featureCounts.set(log.feature_name, count + 1);
     });
@@ -625,7 +627,7 @@ class PersonalizationEngine {
     return Array.from(featureCounts.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
-      .map(entry => entry[0]);
+      .map((entry) => entry[0]);
   }
 
   private determineLearningStyle(features: string[]): 'visual' | 'textual' | 'interactive' {
@@ -633,12 +635,14 @@ class PersonalizationEngine {
     const textualFeatures = ['logs', 'documents', 'messages', 'settings'];
     const interactiveFeatures = ['simulator', 'challenges', 'quests', 'games'];
 
-    let visualScore = 0, textualScore = 0, interactiveScore = 0;
+    let visualScore = 0,
+      textualScore = 0,
+      interactiveScore = 0;
 
-    features.forEach(feature => {
-      if (visualFeatures.some(f => feature.includes(f))) visualScore++;
-      if (textualFeatures.some(f => feature.includes(f))) textualScore++;
-      if (interactiveFeatures.some(f => feature.includes(f))) interactiveScore++;
+    features.forEach((feature) => {
+      if (visualFeatures.some((f) => feature.includes(f))) visualScore++;
+      if (textualFeatures.some((f) => feature.includes(f))) textualScore++;
+      if (interactiveFeatures.some((f) => feature.includes(f))) interactiveScore++;
     });
 
     if (visualScore >= textualScore && visualScore >= interactiveScore) return 'visual';
@@ -648,11 +652,11 @@ class PersonalizationEngine {
 
   private determineContentTypes(features: string[]): string[] {
     const contentTypes = new Set<string>();
-    
-    if (features.some(f => f.includes('dashboard'))) contentTypes.add('visual');
-    if (features.some(f => f.includes('reports'))) contentTypes.add('analytical');
-    if (features.some(f => f.includes('challenges'))) contentTypes.add('gamified');
-    if (features.some(f => f.includes('settings'))) contentTypes.add('configuration');
+
+    if (features.some((f) => f.includes('dashboard'))) contentTypes.add('visual');
+    if (features.some((f) => f.includes('reports'))) contentTypes.add('analytical');
+    if (features.some((f) => f.includes('challenges'))) contentTypes.add('gamified');
+    if (features.some((f) => f.includes('settings'))) contentTypes.add('configuration');
 
     return Array.from(contentTypes);
   }
@@ -665,23 +669,21 @@ class PersonalizationEngine {
       .eq('user_id', userId)
       .single();
 
-    return preferences || {
-      theme: 'light',
-      language: userData.language || 'en',
-      notifications: {
-        email: true,
-        push: true,
-        sms: false,
-      },
-      dashboardLayout: 'default',
-    };
+    return (
+      preferences || {
+        theme: 'light',
+        language: userData.language || 'en',
+        notifications: {
+          email: true,
+          push: true,
+          sms: false,
+        },
+        dashboardLayout: 'default',
+      }
+    );
   }
 
-  private async generateRecommendations(
-    userId: string,
-    behavior: any,
-    preferences: any
-  ) {
+  private async generateRecommendations(userId: string, behavior: any, preferences: any) {
     const recommendations = {
       features: [] as string[],
       content: [] as string[],
@@ -726,14 +728,15 @@ class PersonalizationEngine {
   /**
    * Update user preferences
    */
-  async updatePreferences(userId: string, preferences: Partial<PersonalizationProfile['preferences']>) {
-    const { error } = await supabaseAdmin
-      .from('user_preferences')
-      .upsert({
-        user_id: userId,
-        ...preferences,
-        updated_at: new Date().toISOString(),
-      });
+  async updatePreferences(
+    userId: string,
+    preferences: Partial<PersonalizationProfile['preferences']>
+  ) {
+    const { error } = await supabaseAdmin.from('user_preferences').upsert({
+      user_id: userId,
+      ...preferences,
+      updated_at: new Date().toISOString(),
+    });
 
     if (error) {
       throw new Error('Failed to update preferences');
@@ -943,7 +946,7 @@ class RecommendationSystem {
           id: 're-engagement',
           type: 'retention',
           title: 'Discover New Features',
-          description: 'Check out what\'s new in ByeBut',
+          description: "Check out what's new in ByeBut",
           priority: 8,
           actionUrl: '/discover',
         });
@@ -958,9 +961,10 @@ class RecommendationSystem {
     profile: PersonalizationProfile
   ): number {
     // Higher confidence with more user data and relevant items
-    const dataPoints = profile.behavior.mostUsedFeatures.length +
-                     profile.behavior.peakUsageHours.length +
-                     profile.recommendations.features.length;
+    const dataPoints =
+      profile.behavior.mostUsedFeatures.length +
+      profile.behavior.peakUsageHours.length +
+      profile.recommendations.features.length;
 
     const relevanceScore = items.reduce((sum, item) => sum + item.priority, 0) / items.length;
 

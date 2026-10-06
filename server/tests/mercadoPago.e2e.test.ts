@@ -1,6 +1,6 @@
 /**
  * MercadoPago End-to-End Flow Testing
- * 
+ *
  * Comprehensive test suite covering:
  * ✅ Complete payment flow: subscription plan → approval → webhook → subscription provisioning
  * ✅ Security: Signature validation, replay attack prevention
@@ -8,7 +8,7 @@
  * ✅ Reconciliation: Database state consistency
  * ✅ Error scenarios: Rejected, pending, refunded payments
  * ✅ Rate limiting: Webhook endpoint protection
- * 
+ *
  * Test Coverage Target: 80% for payment critical paths
  */
 
@@ -59,7 +59,7 @@ describe('MercadoPago E2E: Complete Payment Flow', () => {
 
     it('should handle approved payment webhook and activate subscription', async () => {
       const externalRef = 'BB-FLOW-' + Date.now();
-      
+
       // Simulate webhook event
       const approvedEvent: WebhookEvent = {
         id: 'evt-approved-' + Date.now(),
@@ -96,7 +96,7 @@ describe('MercadoPago E2E: Complete Payment Flow', () => {
 
     it('should track complete flow from plan creation to subscription activation', async () => {
       const flowId = 'FLOW-' + Date.now();
-      
+
       // Step 1: Create plan
       const plan = {
         id: 'plan-' + flowId,
@@ -242,7 +242,8 @@ describe('MercadoPago Security: Webhook Signature Validation', () => {
 
   it('should reject invalid signature', () => {
     const invalidSignature = 'ts=1234567890,v1=invalid-hex-string';
-    const validSignature = 'ts=1234567890,v1=' + crypto.createHmac('sha256', webhookSecret).update('test').digest('hex');
+    const validSignature =
+      'ts=1234567890,v1=' + crypto.createHmac('sha256', webhookSecret).update('test').digest('hex');
 
     expect(invalidSignature).not.toBe(validSignature);
   });
@@ -259,8 +260,8 @@ describe('MercadoPago Security: Webhook Signature Validation', () => {
 
   it('should enforce timestamp within 5 minute window', () => {
     const now = Math.floor(Date.now() / 1000);
-    const fiveMinutesAgo = now - (5 * 60);
-    const tenMinutesAgo = now - (10 * 60);
+    const fiveMinutesAgo = now - 5 * 60;
+    const tenMinutesAgo = now - 10 * 60;
     const maxAge = 5 * 60; // 300 seconds
 
     const ageOfRecent = now - fiveMinutesAgo;
@@ -274,7 +275,7 @@ describe('MercadoPago Security: Webhook Signature Validation', () => {
 describe('MercadoPago Security: Replay Attack Prevention', () => {
   it('should detect and reject duplicate webhook (same event ID)', () => {
     const processedEvents = new Set<string>();
-    
+
     const event1 = 'evt-duplicate-123';
     const event2 = 'evt-duplicate-123'; // Same ID
 
@@ -309,12 +310,12 @@ describe('MercadoPago Security: Replay Attack Prevention', () => {
     nonceCache.set(nonce1, now);
 
     // Simulate expiration
-    const isExpired = (now - (nonceCache.get(nonce1) || 0)) > ttlMs;
+    const isExpired = now - (nonceCache.get(nonce1) || 0) > ttlMs;
     expect(isExpired).toBe(false); // Just added, not expired
 
     // Simulate time passing
-    const futureTime = now + (16 * 60 * 1000);
-    const isExpiredInFuture = (futureTime - (nonceCache.get(nonce1) || 0)) > ttlMs;
+    const futureTime = now + 16 * 60 * 1000;
+    const isExpiredInFuture = futureTime - (nonceCache.get(nonce1) || 0) > ttlMs;
     expect(isExpiredInFuture).toBe(true);
   });
 });
@@ -378,18 +379,20 @@ describe('MercadoPago Idempotency: Duplicate Webhook Prevention', () => {
 
     const simulateProcessing = async (id: string) => {
       // Add a small delay to simulate race condition
-      await new Promise(r => setTimeout(r, 1));
-      
+      await new Promise((r) => setTimeout(r, 1));
+
       if (!idempotencyCache.has(id)) {
         processCount++;
-        await new Promise(r => setTimeout(r, 5)); // Simulate async work
+        await new Promise((r) => setTimeout(r, 5)); // Simulate async work
         idempotencyCache.set(id, { handled: true, processCount: 1 });
       }
       return idempotencyCache.get(id);
     };
 
     // Simulate 5 concurrent requests with same event ID
-    const promises = Array(5).fill(eventId).map(id => simulateProcessing(id));
+    const promises = Array(5)
+      .fill(eventId)
+      .map((id) => simulateProcessing(id));
     const results = await Promise.all(promises);
 
     // All should return same cached result
@@ -463,7 +466,7 @@ describe('MercadoPago Reconciliation: Database Consistency', () => {
 
   it('should update subscription status on payment status change', () => {
     const externalRef = 'BB-RECON-003';
-    
+
     // Create subscription in pending state
     const subscription: SubscriptionRecord = {
       id: 'sub-' + Date.now(),
@@ -534,8 +537,13 @@ describe('MercadoPago Error Handling & Edge Cases', () => {
       123,
     ];
 
-    malformedPayloads.forEach(payload => {
-      const isValid = payload !== null && payload !== undefined && typeof payload === 'object' && 'id' in payload && 'topic' in payload;
+    malformedPayloads.forEach((payload) => {
+      const isValid =
+        payload !== null &&
+        payload !== undefined &&
+        typeof payload === 'object' &&
+        'id' in payload &&
+        'topic' in payload;
       expect(isValid).toBe(false);
     });
   });
@@ -549,15 +557,16 @@ describe('MercadoPago Error Handling & Edge Cases', () => {
       undefined,
     ];
 
-    invalidResources.forEach(resource => {
-      const isValid = typeof resource === 'string' && resource.startsWith('/payments/') && resource.length > 10;
+    invalidResources.forEach((resource) => {
+      const isValid =
+        typeof resource === 'string' && resource.startsWith('/payments/') && resource.length > 10;
       expect(isValid).toBe(false);
     });
   });
 
   it('should timeout on slow webhook processing', async () => {
     const timeout = 30000; // 30 seconds
-    const slowOperation = new Promise(resolve => setTimeout(() => resolve('done'), 500));
+    const slowOperation = new Promise((resolve) => setTimeout(() => resolve('done'), 500));
 
     const startTime = Date.now();
     await Promise.race([
@@ -571,7 +580,7 @@ describe('MercadoPago Error Handling & Edge Cases', () => {
 
   it('should handle Supabase connection errors gracefully', () => {
     const connectionError = new Error('Connection refused');
-    
+
     try {
       throw connectionError;
     } catch (error) {
@@ -582,7 +591,7 @@ describe('MercadoPago Error Handling & Edge Cases', () => {
 
   it('should handle network timeouts without hanging', async () => {
     const fetchTimeout = 15000;
-    
+
     const networkError = new Error('Network timeout');
     const isTimeoutError = networkError.message.includes('timeout');
 

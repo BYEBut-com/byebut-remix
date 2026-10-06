@@ -19,7 +19,9 @@ const ALGORITHM = 'aes-256-gcm';
 
 // Validar que exista clave de encriptación
 if (!ENCRYPTION_KEY && process.env.NODE_ENV === 'production') {
-  console.warn('[Validation] ⚠️  DOCUMENT_ENCRYPTION_KEY not configured. Documents will not be encrypted.');
+  console.warn(
+    '[Validation] ⚠️  DOCUMENT_ENCRYPTION_KEY not configured. Documents will not be encrypted.'
+  );
 }
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -45,12 +47,12 @@ export interface CountryDocumentTypes {
 // ─── Country Document Types Mapping ───────────────────────────────────────
 
 const COUNTRY_DOCUMENT_TYPES: CountryDocumentTypes = {
-  'AR': ['DNI', 'CI', 'LC', 'LE', 'Otro'],
-  'BR': ['CPF', 'CNPJ'],
-  'CL': ['RUT', 'Otro'],
-  'CO': ['CC', 'CE', 'NIT', 'Otro'],
-  'PE': ['DNI', 'CE', 'RUC'],
-  'UY': ['CI', 'Otro'],
+  AR: ['DNI', 'CI', 'LC', 'LE', 'Otro'],
+  BR: ['CPF', 'CNPJ'],
+  CL: ['RUT', 'Otro'],
+  CO: ['CC', 'CE', 'NIT', 'Otro'],
+  PE: ['DNI', 'CE', 'RUC'],
+  UY: ['CI', 'Otro'],
 };
 
 // ─── Encryption Functions ───────────────────────────────────────────────────
@@ -67,12 +69,12 @@ export function encryptDocumentNumber(documentNumber: string): string {
   try {
     const iv = crypto.randomBytes(16);
     const cipher = crypto.createCipheriv(ALGORITHM, Buffer.from(ENCRYPTION_KEY, 'hex'), iv);
-    
+
     let encrypted = cipher.update(documentNumber, 'utf8', 'hex');
     encrypted += cipher.final('hex');
-    
+
     const authTag = cipher.getAuthTag();
-    
+
     return `${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted}`;
   } catch (error) {
     console.error('[Validation] Error encrypting document:', error);
@@ -90,20 +92,20 @@ export function decryptDocumentNumber(encrypted: string): string {
 
   try {
     const [ivHex, authTagHex, encryptedData] = encrypted.split(':');
-    
+
     if (!ivHex || !authTagHex || !encryptedData) {
       throw new Error('Invalid encrypted format');
     }
-    
+
     const iv = Buffer.from(ivHex, 'hex');
     const authTag = Buffer.from(authTagHex, 'hex');
-    
+
     const decipher = crypto.createDecipheriv(ALGORITHM, Buffer.from(ENCRYPTION_KEY, 'hex'), iv);
     decipher.setAuthTag(authTag);
-    
+
     let decrypted = decipher.update(encryptedData, 'hex', 'utf8');
     decrypted += decipher.final('utf8');
-    
+
     return decrypted;
   } catch (error) {
     console.error('[Validation] Error decrypting document:', error);
@@ -119,7 +121,7 @@ export function decryptDocumentNumber(encrypted: string): string {
 export async function getIdentificationTypes(): Promise<IdentificationType[]> {
   try {
     const mpAccessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
-    
+
     if (!mpAccessToken) {
       console.warn('[Validation] MERCADOPAGO_ACCESS_TOKEN not configured, using fallback data');
       return getFallbackIdentificationTypes();
@@ -127,7 +129,7 @@ export async function getIdentificationTypes(): Promise<IdentificationType[]> {
 
     const response = await fetch('https://api.mercadopago.com/v1/identification_types', {
       headers: {
-        'Authorization': `Bearer ${mpAccessToken}`,
+        Authorization: `Bearer ${mpAccessToken}`,
       },
     });
 
@@ -147,15 +149,17 @@ export async function getIdentificationTypes(): Promise<IdentificationType[]> {
 /**
  * Obtiene tipos de documento filtrados por país
  */
-export async function getIdentificationTypesByCountry(countryCode: string): Promise<IdentificationType[]> {
+export async function getIdentificationTypesByCountry(
+  countryCode: string
+): Promise<IdentificationType[]> {
   const allTypes = await getIdentificationTypes();
   const allowedTypes = COUNTRY_DOCUMENT_TYPES[countryCode.toUpperCase()];
-  
+
   if (!allowedTypes) {
     throw new Error(`Country ${countryCode} not supported or no document types defined`);
   }
 
-  return allTypes.filter(type => allowedTypes.includes(type.id));
+  return allTypes.filter((type) => allowedTypes.includes(type.id));
 }
 
 /**
@@ -163,17 +167,47 @@ export async function getIdentificationTypesByCountry(countryCode: string): Prom
  */
 function getFallbackIdentificationTypes(): IdentificationType[] {
   return [
-    { id: 'DNI', name: 'Documento Nacional de Identidad', type: 'number', min_length: 7, max_length: 8 },
+    {
+      id: 'DNI',
+      name: 'Documento Nacional de Identidad',
+      type: 'number',
+      min_length: 7,
+      max_length: 8,
+    },
     { id: 'CI', name: 'Cédula de Identidad', type: 'number', min_length: 7, max_length: 8 },
     { id: 'LC', name: 'Libreta Cívica', type: 'number', min_length: 7, max_length: 8 },
     { id: 'LE', name: 'Libreta de Enrolamiento', type: 'number', min_length: 7, max_length: 8 },
-    { id: 'CPF', name: 'Cadastro de Pessoas Físicas', type: 'number', min_length: 11, max_length: 11 },
-    { id: 'CNPJ', name: 'Cadastro Nacional da Pessoa Jurídica', type: 'number', min_length: 14, max_length: 14 },
+    {
+      id: 'CPF',
+      name: 'Cadastro de Pessoas Físicas',
+      type: 'number',
+      min_length: 11,
+      max_length: 11,
+    },
+    {
+      id: 'CNPJ',
+      name: 'Cadastro Nacional da Pessoa Jurídica',
+      type: 'number',
+      min_length: 14,
+      max_length: 14,
+    },
     { id: 'RUT', name: 'Rol Único Tributario', type: 'number', min_length: 8, max_length: 9 },
     { id: 'CC', name: 'Cédula de Ciudadanía', type: 'number', min_length: 6, max_length: 10 },
     { id: 'CE', name: 'Cédula de Extranjería', type: 'number', min_length: 6, max_length: 10 },
-    { id: 'NIT', name: 'Número de Identificación Tributaria', type: 'number', min_length: 9, max_length: 10 },
-    { id: 'RUC', name: 'Registro Único de Contribuyentes', type: 'number', min_length: 11, max_length: 11 },
+    {
+      id: 'NIT',
+      name: 'Número de Identificación Tributaria',
+      type: 'number',
+      min_length: 9,
+      max_length: 10,
+    },
+    {
+      id: 'RUC',
+      name: 'Registro Único de Contribuyentes',
+      type: 'number',
+      min_length: 11,
+      max_length: 11,
+    },
     { id: 'Otro', name: 'Otro', type: 'text', min_length: 1, max_length: 20 },
   ];
 }
@@ -190,8 +224,8 @@ export async function validateDocumentNumber(
   try {
     // Obtener información del tipo de documento
     const identificationTypes = await getIdentificationTypes();
-    const docType = identificationTypes.find(t => t.id === documentTypeId);
-    
+    const docType = identificationTypes.find((t) => t.id === documentTypeId);
+
     if (!docType) {
       return { valid: false, error: 'Tipo de documento no válido' };
     }
@@ -201,9 +235,9 @@ export async function validateDocumentNumber(
 
     // Validar longitud
     if (cleanNumber.length < docType.min_length || cleanNumber.length > docType.max_length) {
-      return { 
-        valid: false, 
-        error: `El documento debe tener entre ${docType.min_length} y ${docType.max_length} caracteres` 
+      return {
+        valid: false,
+        error: `El documento debe tener entre ${docType.min_length} y ${docType.max_length} caracteres`,
       };
     }
 
@@ -253,7 +287,7 @@ function validateUruguayCI(ci: string): ValidationResult {
   }
 
   const isValid = validateCICheckDigit(ci);
-  
+
   if (!isValid) {
     return { valid: false, error: 'Dígito verificador inválido' };
   }
@@ -267,19 +301,19 @@ function validateUruguayCI(ci: string): ValidationResult {
 function validateCICheckDigit(ci: string): boolean {
   const ciNumber = ci.slice(0, -1);
   const verifier = parseInt(ci.slice(-1));
-  
+
   let sum = 0;
   const multipliers = [2, 9, 8, 7, 6, 3, 4];
-  
+
   for (let i = 0; i < ciNumber.length; i++) {
     const digit = parseInt(ciNumber[i] ?? '0', 10);
     const multiplier = multipliers[i % multipliers.length] ?? 0;
     sum += digit * multiplier;
   }
-  
+
   const calculatedVerifier = 10 - (sum % 10);
   const finalVerifier = calculatedVerifier === 10 ? 0 : calculatedVerifier;
-  
+
   return finalVerifier === verifier;
 }
 
@@ -308,11 +342,11 @@ function validateRUT(rut: string): ValidationResult {
 
   const body = rut.slice(0, -1);
   const verifier = rut.slice(-1).toUpperCase();
-  
+
   if (!/^\d+$/.test(body)) {
     return { valid: false, error: 'El cuerpo del RUT debe contener solo números' };
   }
-  
+
   if (!/^[0-9K]$/.test(verifier)) {
     return { valid: false, error: 'El dígito verificador debe ser un número o K' };
   }
@@ -320,15 +354,16 @@ function validateRUT(rut: string): ValidationResult {
   // Validar dígito verificador chileno (módulo 11)
   let sum = 0;
   let multiplier = 2;
-  
+
   for (let i = body.length - 1; i >= 0; i--) {
     sum += parseInt(body[i] ?? '0', 10) * multiplier;
     multiplier = multiplier === 7 ? 2 : multiplier + 1;
   }
-  
+
   const calculatedVerifier = (11 - (sum % 11)).toString();
-  const finalVerifier = calculatedVerifier === '11' ? '0' : calculatedVerifier === '10' ? 'K' : calculatedVerifier;
-  
+  const finalVerifier =
+    calculatedVerifier === '11' ? '0' : calculatedVerifier === '10' ? 'K' : calculatedVerifier;
+
   if (finalVerifier !== verifier) {
     return { valid: false, error: 'Dígito verificador inválido' };
   }
@@ -402,14 +437,14 @@ function validateCNPJ(cnpj: string): ValidationResult {
   // Validar primer dígito verificador
   let sum = 0;
   const weights1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-  
+
   for (let i = 0; i < 12; i++) {
     sum += parseInt(cnpj[i] ?? '0', 10) * (weights1[i] ?? 0);
   }
-  
+
   let remainder = sum % 11;
   const verifier1 = remainder < 2 ? 0 : 11 - remainder;
-  
+
   if (verifier1 !== parseInt(cnpj[12] ?? '0', 10)) {
     return { valid: false, error: 'Primer dígito verificador inválido' };
   }
@@ -417,14 +452,14 @@ function validateCNPJ(cnpj: string): ValidationResult {
   // Validar segundo dígito verificador
   sum = 0;
   const weights2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-  
+
   for (let i = 0; i < 13; i++) {
     sum += parseInt(cnpj[i] ?? '0', 10) * (weights2[i] ?? 0);
   }
-  
+
   remainder = sum % 11;
   const verifier2 = remainder < 2 ? 0 : 11 - remainder;
-  
+
   if (verifier2 !== parseInt(cnpj[13] ?? '0', 10)) {
     return { valid: false, error: 'Segundo dígito verificador inválido' };
   }
@@ -550,7 +585,7 @@ function formatDNI(dni: string): string {
  */
 function formatRUT(rut: string): string {
   if (rut.length < 2) return rut;
-  
+
   const body = rut.slice(0, -1);
   const verifier = rut.slice(-1);
   const formattedBody = body.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -562,7 +597,7 @@ function formatRUT(rut: string): string {
  */
 function formatCPF(cpf: string): string {
   if (cpf.length !== 11) return cpf;
-  
+
   return `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9, 11)}`;
 }
 
@@ -571,7 +606,7 @@ function formatCPF(cpf: string): string {
  */
 function formatCNPJ(cnpj: string): string {
   if (cnpj.length !== 14) return cnpj;
-  
+
   return `${cnpj.slice(0, 2)}.${cnpj.slice(2, 5)}.${cnpj.slice(5, 8)}/${cnpj.slice(8, 12)}-${cnpj.slice(12, 14)}`;
 }
 
@@ -589,17 +624,20 @@ export async function cacheIdentificationTypes(
     const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 24 horas
 
     for (const type of types) {
-      await supabaseAdmin.from('identification_types_cache').upsert({
-        country_code: countryCode,
-        document_type_id: type.id,
-        document_type_name: type.name,
-        min_length: type.min_length,
-        max_length: type.max_length,
-        cached_at: now.toISOString(),
-        expires_at: expiresAt.toISOString(),
-      }, {
-        onConflict: 'country_code,document_type_id'
-      });
+      await supabaseAdmin.from('identification_types_cache').upsert(
+        {
+          country_code: countryCode,
+          document_type_id: type.id,
+          document_type_name: type.name,
+          min_length: type.min_length,
+          max_length: type.max_length,
+          cached_at: now.toISOString(),
+          expires_at: expiresAt.toISOString(),
+        },
+        {
+          onConflict: 'country_code,document_type_id',
+        }
+      );
     }
 
     console.log(`[Validation] Cached ${types.length} document types for country ${countryCode}`);
@@ -625,7 +663,7 @@ export async function getCachedIdentificationTypes(
       return null;
     }
 
-    return data.map(row => ({
+    return data.map((row) => ({
       id: row.document_type_id,
       name: row.document_type_name,
       type: 'number',

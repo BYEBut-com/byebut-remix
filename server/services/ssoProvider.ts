@@ -12,7 +12,8 @@ import { supabaseAdmin } from './supabaseClient.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export type SSOProvider = 'google' | 'github' | 'azure' | 'okta' | 'keycloak' | 'gitlab' | 'bitbucket';
+export type SSOProvider =
+  'google' | 'github' | 'azure' | 'okta' | 'keycloak' | 'gitlab' | 'bitbucket';
 
 export interface SSOProviderConfig {
   provider: SSOProvider;
@@ -51,7 +52,7 @@ export async function getProviderStatus(provider: SSOProvider): Promise<SSOProvi
     // Check if provider is enabled in Supabase
     // Note: This is a simplified check. In production, you would query Supabase's auth configuration
     const isConfigured = process.env[`SUPABASE_${provider.toUpperCase()}_CLIENT_ID`] !== undefined;
-    
+
     return {
       provider,
       enabled: isConfigured,
@@ -73,12 +74,18 @@ export async function getProviderStatus(provider: SSOProvider): Promise<SSOProvi
  * Get status of all supported SSO providers
  */
 export async function getAllProviderStatuses(): Promise<SSOProviderStatus[]> {
-  const providers: SSOProvider[] = ['google', 'github', 'azure', 'okta', 'keycloak', 'gitlab', 'bitbucket'];
-  
-  const statuses = await Promise.all(
-    providers.map(provider => getProviderStatus(provider))
-  );
-  
+  const providers: SSOProvider[] = [
+    'google',
+    'github',
+    'azure',
+    'okta',
+    'keycloak',
+    'gitlab',
+    'bitbucket',
+  ];
+
+  const statuses = await Promise.all(providers.map((provider) => getProviderStatus(provider)));
+
   return statuses;
 }
 
@@ -98,18 +105,18 @@ export function generateOAuthUrl(
 ): string {
   const supabaseUrl = process.env.SUPABASE_URL || '';
   const redirectUrl = encodeURIComponent(redirectTo);
-  
+
   // Supabase Auth OAuth URL format
   const oauthUrl = `${supabaseUrl}/auth/v1/authorize?provider=${provider}&redirect_to=${redirectUrl}`;
-  
+
   if (options?.scopes) {
     return `${oauthUrl}&scopes=${options.scopes.join(',')}`;
   }
-  
+
   if (options?.state) {
     return `${oauthUrl}&state=${options.state}`;
   }
-  
+
   return oauthUrl;
 }
 
@@ -161,7 +168,11 @@ export function getProviderEnvVars(provider: SSOProvider): string[] {
     github: ['SUPABASE_GITHUB_CLIENT_ID', 'SUPABASE_GITHUB_CLIENT_SECRET'],
     azure: ['SUPABASE_AZURE_CLIENT_ID', 'SUPABASE_AZURE_CLIENT_SECRET'],
     okta: ['SUPABASE_OKTA_CLIENT_ID', 'SUPABASE_OKTA_CLIENT_SECRET', 'SUPABASE_OKTA_DOMAIN'],
-    keycloak: ['SUPABASE_KEYCLOAK_CLIENT_ID', 'SUPABASE_KEYCLOAK_CLIENT_SECRET', 'SUPABASE_KEYCLOAK_URL'],
+    keycloak: [
+      'SUPABASE_KEYCLOAK_CLIENT_ID',
+      'SUPABASE_KEYCLOAK_CLIENT_SECRET',
+      'SUPABASE_KEYCLOAK_URL',
+    ],
     gitlab: ['SUPABASE_GITLAB_CLIENT_ID', 'SUPABASE_GITLAB_CLIENT_SECRET'],
     bitbucket: ['SUPABASE_BITBUCKET_CLIENT_ID', 'SUPABASE_BITBUCKET_CLIENT_SECRET'],
   };
@@ -174,7 +185,7 @@ export function getProviderEnvVars(provider: SSOProvider): string[] {
  */
 export function isProviderConfigured(provider: SSOProvider): boolean {
   const envVars = getProviderEnvVars(provider);
-  return envVars.every(varName => process.env[varName] !== undefined);
+  return envVars.every((varName) => process.env[varName] !== undefined);
 }
 
 // ─── Enterprise SSO Configuration ─────────────────────────────────────────────

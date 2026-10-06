@@ -31,11 +31,11 @@ export interface WhiteLabelConfig {
   accentColor: string;
   supportEmail: string;
   supportPhone?: string;
-  domain?: string;            // e.g. control.isp.com
+  domain?: string; // e.g. control.isp.com
   privacyPolicyUrl?: string;
   termsUrl?: string;
   features: WhiteLabelFeatures;
-  customCss?: string;         // injected into the app's <head>
+  customCss?: string; // injected into the app's <head>
   planTier: 'reseller' | 'enterprise' | 'gov';
   maxSeats: number;
   isActive: boolean;
@@ -121,7 +121,9 @@ export async function createWhiteLabelConfig(
 /**
  * Get white-label config by tenant (org) ID
  */
-export async function getWhiteLabelConfig(organizationId: string): Promise<WhiteLabelConfig | null> {
+export async function getWhiteLabelConfig(
+  organizationId: string
+): Promise<WhiteLabelConfig | null> {
   const { data, error } = await supabaseAdmin
     .from('white_label_configs')
     .select('*')
@@ -140,7 +142,9 @@ export async function getWhiteLabelConfig(organizationId: string): Promise<White
 /**
  * Get config by custom domain (used for domain-based routing)
  */
-export async function getWhiteLabelConfigByDomain(domain: string): Promise<WhiteLabelConfig | null> {
+export async function getWhiteLabelConfigByDomain(
+  domain: string
+): Promise<WhiteLabelConfig | null> {
   const { data, error } = await supabaseAdmin
     .from('white_label_configs')
     .select('*')
@@ -237,4 +241,10 @@ function mapRowToConfig(row: any): WhiteLabelConfig {
   };
 }
 
-export default { createWhiteLabelConfig, getWhiteLabelConfig, getWhiteLabelConfigByDomain, updateWhiteLabelConfig, deactivateWhiteLabelConfig };
+export default {
+  createWhiteLabelConfig,
+  getWhiteLabelConfig,
+  getWhiteLabelConfigByDomain,
+  updateWhiteLabelConfig,
+  deactivateWhiteLabelConfig,
+};

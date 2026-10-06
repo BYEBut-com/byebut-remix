@@ -68,7 +68,7 @@ export async function getReleasedMoneyReport(params: ReportParams) {
       `https://api.mercadopago.com/v1/account/balance_report?begin_date=${params.beginDate}&end_date=${params.endDate}`,
       {
         headers: {
-          'Authorization': `Bearer ${mpAccessToken}`,
+          Authorization: `Bearer ${mpAccessToken}`,
         },
       }
     );
@@ -112,7 +112,7 @@ export async function getAccountMoneyReport(params: ReportParams) {
       `https://api.mercadopago.com/v1/account/money_report?begin_date=${params.beginDate}&end_date=${params.endDate}`,
       {
         headers: {
-          'Authorization': `Bearer ${mpAccessToken}`,
+          Authorization: `Bearer ${mpAccessToken}`,
         },
       }
     );
@@ -155,7 +155,7 @@ export async function getAllTransactionsReport(params: ReportParams) {
       `https://api.mercadopago.com/v1/account/all_transactions_report?begin_date=${params.beginDate}&end_date=${params.endDate}`,
       {
         headers: {
-          'Authorization': `Bearer ${mpAccessToken}`,
+          Authorization: `Bearer ${mpAccessToken}`,
         },
       }
     );
@@ -191,7 +191,7 @@ export async function getSplitPaymentsReport(params: ReportParams) {
       `https://api.mercadopago.com/v1/split_payments/search?begin_date=${params.beginDate}&end_date=${params.endDate}`,
       {
         headers: {
-          'Authorization': `Bearer ${mpAccessToken}`,
+          Authorization: `Bearer ${mpAccessToken}`,
         },
       }
     );
@@ -238,9 +238,10 @@ export async function reconcilePaymentsWithAccountMoney(
       return byeButPayments.some((payment: any) => {
         const movementDate = new Date(movement.date).getTime();
         const paymentDate = new Date(payment.date_created).getTime();
-        const amountMatch = Math.abs(payment.transaction_amount - (movement.gross_amount || 0)) < 0.01;
+        const amountMatch =
+          Math.abs(payment.transaction_amount - (movement.gross_amount || 0)) < 0.01;
         const dateMatch = Math.abs(movementDate - paymentDate) < 24 * 60 * 60 * 1000; // 24 horas de tolerancia
-        
+
         return amountMatch && dateMatch;
       });
     });
@@ -310,10 +311,7 @@ export async function getFinancialMetrics(
 /**
  * Obtiene métricas de rendimiento de pagos
  */
-export async function getPaymentPerformanceMetrics(
-  startDate: Date,
-  endDate: Date
-) {
+export async function getPaymentPerformanceMetrics(startDate: Date, endDate: Date) {
   try {
     const [approvedPayments, rejectedPayments, pendingPayments] = await Promise.all([
       searchPayments({
@@ -377,26 +375,28 @@ export async function exportReportToCSV(
 
     // Obtener headers del primer objeto
     const headers = Object.keys(reportData[0]);
-    
+
     // Crear línea de headers
     const headerLine = headers.join(',');
-    
+
     // Crear líneas de datos
-    const dataLines = reportData.map(row => {
-      return headers.map(header => {
-        const value = row[header];
-        // Escapar comas y comillas
-        const stringValue = String(value ?? '');
-        if (stringValue.includes(',') || stringValue.includes('"')) {
-          return `"${stringValue.replace(/"/g, '""')}"`;
-        }
-        return stringValue;
-      }).join(',');
+    const dataLines = reportData.map((row) => {
+      return headers
+        .map((header) => {
+          const value = row[header];
+          // Escapar comas y comillas
+          const stringValue = String(value ?? '');
+          if (stringValue.includes(',') || stringValue.includes('"')) {
+            return `"${stringValue.replace(/"/g, '""')}"`;
+          }
+          return stringValue;
+        })
+        .join(',');
     });
-    
+
     // Combinar headers y datos
     const csv = [headerLine, ...dataLines].join('\n');
-    
+
     return {
       filename,
       csv,
@@ -410,10 +410,7 @@ export async function exportReportToCSV(
 /**
  * Exporta reporte de dinero en cuenta a CSV
  */
-export async function exportAccountMoneyReportToCSV(
-  beginDate: string,
-  endDate: string
-) {
+export async function exportAccountMoneyReportToCSV(beginDate: string, endDate: string) {
   const report = await getAccountMoneyReport({ beginDate, endDate });
   const filename = `account_money_report_${beginDate}_to_${endDate}.csv`;
   return await exportReportToCSV(report.results || [], filename);
@@ -422,10 +419,7 @@ export async function exportAccountMoneyReportToCSV(
 /**
  * Exporta reporte de liberaciones a CSV
  */
-export async function exportReleasedMoneyReportToCSV(
-  beginDate: string,
-  endDate: string
-) {
+export async function exportReleasedMoneyReportToCSV(beginDate: string, endDate: string) {
   const report = await getReleasedMoneyReport({ beginDate, endDate });
   const filename = `released_money_report_${beginDate}_to_${endDate}.csv`;
   return await exportReportToCSV(report.results || [], filename);
@@ -446,16 +440,19 @@ export async function cacheReport(
     const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000).toISOString();
     const cacheKey = `${reportType}_${params.beginDate}_${params.endDate}`;
 
-    await supabaseAdmin.from('report_cache').upsert({
-      cache_key: cacheKey,
-      report_type: reportType,
-      params: JSON.stringify(params),
-      data: JSON.stringify(reportData),
-      expires_at: expiresAt,
-      updated_at: new Date().toISOString(),
-    }, {
-      onConflict: 'cache_key'
-    });
+    await supabaseAdmin.from('report_cache').upsert(
+      {
+        cache_key: cacheKey,
+        report_type: reportType,
+        params: JSON.stringify(params),
+        data: JSON.stringify(reportData),
+        expires_at: expiresAt,
+        updated_at: new Date().toISOString(),
+      },
+      {
+        onConflict: 'cache_key',
+      }
+    );
 
     console.log(`[Reports] Cached report: ${cacheKey}`);
   } catch (error) {
@@ -466,10 +463,7 @@ export async function cacheReport(
 /**
  * Obtiene reporte desde caché
  */
-export async function getCachedReport(
-  reportType: string,
-  params: ReportParams
-) {
+export async function getCachedReport(reportType: string, params: ReportParams) {
   try {
     const cacheKey = `${reportType}_${params.beginDate}_${params.endDate}`;
 
@@ -526,7 +520,10 @@ export async function generateDailyReports() {
     console.log(`[Reports] Generating daily reports for ${beginDate} to ${endDate}`);
 
     // Generar reporte de dinero en cuenta
-    const accountReport = await getAccountMoneyReport({ beginDate: beginDate ?? '', endDate: endDate ?? '' });
+    const accountReport = await getAccountMoneyReport({
+      beginDate: beginDate ?? '',
+      endDate: endDate ?? '',
+    });
 
     // Guardar en base de datos
     await supabaseAdmin.from('daily_reports').insert({
@@ -538,7 +535,10 @@ export async function generateDailyReports() {
     });
 
     // Generar reporte de liberaciones
-    const releasedMoneyReport = await getReleasedMoneyReport({ beginDate: beginDate ?? '', endDate: endDate ?? '' });
+    const releasedMoneyReport = await getReleasedMoneyReport({
+      beginDate: beginDate ?? '',
+      endDate: endDate ?? '',
+    });
 
     await supabaseAdmin.from('daily_reports').insert({
       report_type: 'released_money',
@@ -560,7 +560,7 @@ export async function generateDailyReports() {
     });
 
     console.log('[Reports] Daily reports generated successfully');
-    
+
     return {
       success: true,
       reports: ['account_money', 'released_money', 'financial_metrics'],

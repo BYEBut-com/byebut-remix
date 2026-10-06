@@ -41,7 +41,12 @@ describe('DunningService', () => {
       const success = false;
       const failureReason = 'insufficient_funds';
 
-      const result = await dunningService.updateDunningAfterRetry(subscriptionId, attemptNumber, success, failureReason);
+      const result = await dunningService.updateDunningAfterRetry(
+        subscriptionId,
+        attemptNumber,
+        success,
+        failureReason
+      );
 
       expect(result).toBeDefined();
       expect(result?.subscriptionId).toBe('test-subscription-id');
@@ -65,7 +70,7 @@ describe('DunningService', () => {
 
       expect(Array.isArray(atRiskSubs)).toBe(true);
       // Each subscription should have required fields
-      atRiskSubs.forEach(sub => {
+      atRiskSubs.forEach((sub) => {
         expect(sub).toHaveProperty('subscriptionId');
         expect(sub).toHaveProperty('userId');
       });
@@ -76,7 +81,7 @@ describe('DunningService', () => {
 
       expect(Array.isArray(dueForRetry)).toBe(true);
       // Each subscription should have retry information
-      dueForRetry.forEach(sub => {
+      dueForRetry.forEach((sub) => {
         expect(sub).toHaveProperty('subscriptionId');
         expect(sub).toHaveProperty('nextRetryDate');
       });

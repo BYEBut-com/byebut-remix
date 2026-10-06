@@ -7,34 +7,34 @@
 // ── Factors ──────────────────────────────────────────────────────────────────
 
 export const CARBON_FACTORS: Record<string, number> = {
-  screen_off:        0.02,   // kg CO₂/hour saved by turning screen off
-  low_brightness:    0.01,   // kg CO₂/hour at low brightness vs full
-  sleep_mode:        0.015,  // kg CO₂/hour in sleep mode
-  charging_off_peak: 0.008,  // kg CO₂/hour charging off-peak (grid mix benefit)
-  wifi_vs_cellular:  0.005,  // kg CO₂/hour using WiFi instead of cellular
+  screen_off: 0.02, // kg CO₂/hour saved by turning screen off
+  low_brightness: 0.01, // kg CO₂/hour at low brightness vs full
+  sleep_mode: 0.015, // kg CO₂/hour in sleep mode
+  charging_off_peak: 0.008, // kg CO₂/hour charging off-peak (grid mix benefit)
+  wifi_vs_cellular: 0.005, // kg CO₂/hour using WiFi instead of cellular
 };
 
 export const DEVICE_MULTIPLIERS: Record<string, number> = {
-  phone:    1.0,
-  tablet:   1.3,
+  phone: 1.0,
+  tablet: 1.3,
   computer: 2.5,
   smart_tv: 3.0,
-  console:  2.8,
+  console: 2.8,
 };
 
 export const TIME_MULTIPLIERS: Record<string, number> = {
-  peak:     1.2,  // 7am-10pm
-  standard: 1.0,  // default
-  off_peak: 0.7,  // 10pm-7am
+  peak: 1.2, // 7am-10pm
+  standard: 1.0, // default
+  off_peak: 0.7, // 10pm-7am
 };
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 export interface CarbonInput {
-  activity_type: string;       // key of CARBON_FACTORS
-  device_type: string;         // key of DEVICE_MULTIPLIERS
+  activity_type: string; // key of CARBON_FACTORS
+  device_type: string; // key of DEVICE_MULTIPLIERS
   duration_minutes: number;
-  hour_of_day?: number;        // 0-23, used to pick time multiplier
+  hour_of_day?: number; // 0-23, used to pick time multiplier
 }
 
 export interface CarbonResult {
@@ -107,8 +107,8 @@ export function calculateEquivalents(co2_saved_kg: number): {
 /**
  * Generate AI-style carbon recommendations based on device types present.
  * Difficulty: easy | medium | hard
- * 
- * Property 27: For any AI recommendation generated, it SHALL have a difficulty value of 
+ *
+ * Property 27: For any AI recommendation generated, it SHALL have a difficulty value of
  *   easy, medium, or hard AND an estimated potential_savings_kg_per_day >= 0
  */
 export interface CarbonRecommendation {
@@ -135,16 +135,18 @@ export interface CarbonPattern {
 /**
  * Analyze carbon logs over the past 30 days to detect patterns.
  * Returns flags indicating which behavior patterns are present.
- * 
+ *
  * @param logs - Array of carbon logs from the past 30 days
  * @returns Pattern analysis object
  */
-export function analyzeCarbonPatterns(logs: Array<{
-  activity_type: string;
-  device_type: string;
-  duration_minutes?: number;
-  co2_saved_kg?: number;
-}>): CarbonPattern {
+export function analyzeCarbonPatterns(
+  logs: Array<{
+    activity_type: string;
+    device_type: string;
+    duration_minutes?: number;
+    co2_saved_kg?: number;
+  }>
+): CarbonPattern {
   const activityCounts: Record<string, number> = {};
   const deviceCounts: Record<string, number> = {};
   let totalCO2 = 0;
@@ -158,8 +160,8 @@ export function analyzeCarbonPatterns(logs: Array<{
 
   return {
     has_high_brightness: (activityCounts['high_brightness'] || 0) > 0,
-    has_extended_sleep_time: (activityCounts['sleep_mode'] || 0) < (logs.length * 0.2),
-    has_weak_off_peak_usage: (activityCounts['charging_off_peak'] || 0) < (logs.length * 0.1),
+    has_extended_sleep_time: (activityCounts['sleep_mode'] || 0) < logs.length * 0.2,
+    has_weak_off_peak_usage: (activityCounts['charging_off_peak'] || 0) < logs.length * 0.1,
     has_desktop_usage: (deviceCounts['computer'] || 0) > 0,
     has_smart_tv_usage: (deviceCounts['smart_tv'] || 0) > 0,
     average_daily_co2_saved: Math.max(0, totalCO2 / totalDays),
@@ -168,14 +170,14 @@ export function analyzeCarbonPatterns(logs: Array<{
 
 /**
  * Generate personalized AI recommendations based on analyzed carbon patterns.
- * 
+ *
  * Task: 3.6 Implement AI recommendations engine
  * Spec: .kiro/specs/unified-platform-dashboard/design.md §8.2 Carbon Calculator (AI Recommendations)
  * Requirements: 29.1-29.10
- * 
- * Property 27: Each recommendation has difficulty (easy/medium/hard) and 
+ *
+ * Property 27: Each recommendation has difficulty (easy/medium/hard) and
  *   potential_savings_kg_per_day >= 0
- * 
+ *
  * @param patterns - Analyzed carbon usage patterns
  * @returns Array of 3+ tailored recommendations
  */
@@ -189,7 +191,7 @@ export function generateCarbonRecommendations(patterns: CarbonPattern): CarbonRe
       title: 'Enable Auto-Brightness on Computer',
       description:
         'Automatic brightness adjustment can reduce screen power consumption by up to 40% in bright environments. ' +
-        'This is the easiest way to cut your computer\'s energy usage.',
+        "This is the easiest way to cut your computer's energy usage.",
       potential_savings_kg_per_day: 0.05,
       difficulty: 'easy',
     });

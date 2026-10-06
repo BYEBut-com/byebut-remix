@@ -1,6 +1,6 @@
 /**
  * ByeBut — Device Auth Middleware Integration Test
- * 
+ *
  * Tests the requireDeviceAuth middleware with actual HTTP endpoints.
  * Verifies that:
  * 1. Endpoints requiring device auth reject requests without tokens
@@ -14,7 +14,8 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 
-const DEVICE_JWT_SECRET = process.env.DEVICE_JWT_SECRET || process.env.JWT_SECRET || 'test-secret-key';
+const DEVICE_JWT_SECRET =
+  process.env.DEVICE_JWT_SECRET || process.env.JWT_SECRET || 'test-secret-key';
 
 interface DeviceTokenPayload {
   device_id: string;
@@ -66,22 +67,22 @@ describe('Device Auth Middleware', () => {
 
     it('should reject requests with malformed Authorization header', () => {
       const malformedHeaders = ['token abc', 'abc def', 'Bearer'];
-      
+
       for (const header of malformedHeaders) {
         const hasBearer = header.startsWith('Bearer ');
         expect(hasBearer).toBe(false);
       }
-      
+
       console.log('  ✅ Malformed headers rejected');
     });
 
     it('should accept requests with valid Bearer token', () => {
       const authHeader = `Bearer ${validToken}`;
       expect(authHeader.startsWith('Bearer ')).toBe(true);
-      
+
       const token = authHeader.substring(7);
       const decoded = jwt.verify(token, DEVICE_JWT_SECRET) as DeviceTokenPayload;
-      
+
       expect(decoded.device_id).toBe(testDeviceId);
       console.log('  ✅ Valid Bearer token accepted');
     });
@@ -89,20 +90,20 @@ describe('Device Auth Middleware', () => {
     it('should extract device claims from token', () => {
       const token = generateDeviceToken(testDeviceId, testParentUserId, 'linux');
       const decoded = jwt.verify(token, DEVICE_JWT_SECRET) as DeviceTokenPayload;
-      
+
       expect(decoded.device_id).toBe(testDeviceId);
       expect(decoded.parent_user_id).toBe(testParentUserId);
       expect(decoded.platform).toBe('linux');
-      
+
       console.log(`  ✅ Device claims extracted: device_id=${testDeviceId}`);
     });
 
     it('should reject tokens with expired expiry', async () => {
       const expiredToken = generateDeviceToken(testDeviceId, testParentUserId, 'windows', '0s');
-      
+
       // Wait for token to expire
-      await new Promise(resolve => setTimeout(resolve, 1100));
-      
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+
       try {
         jwt.verify(expiredToken, DEVICE_JWT_SECRET);
         expect.fail('Should have thrown TokenExpiredError');
@@ -171,7 +172,7 @@ describe('Device Auth Middleware', () => {
 
       expect(req.device.device_id).toBe(testDeviceId);
       expect(req.device.parent_user_id).toBe(testParentUserId);
-      
+
       console.log('  ✅ Device claims passed to handler');
     });
   });
@@ -273,7 +274,7 @@ describe('Device Auth Middleware', () => {
 
       expect(originalDecoded.device_id).toBe(newDecoded.device_id);
       expect(newToken).not.toBe(originalToken);
-      
+
       console.log('  ✅ Token refresh flow works');
     });
   });
@@ -309,7 +310,9 @@ describe('Device Auth Middleware', () => {
 
       // Allow some tolerance
       expect(Math.abs(expiryMs - thirtyDaysMs)).toBeLessThan(10000);
-      console.log(`  ✅ Token expiry set to ~30 days (${Math.round(expiryMs / 1000 / 86400)} days)`);
+      console.log(
+        `  ✅ Token expiry set to ~30 days (${Math.round(expiryMs / 1000 / 86400)} days)`
+      );
     });
   });
 });

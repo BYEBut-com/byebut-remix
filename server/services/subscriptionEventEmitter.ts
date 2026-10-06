@@ -82,9 +82,7 @@ export const subscriptionEmitter = new SubscriptionEventEmitter();
  *
  * @param topic - e.g. `realTimeMetricsUpdated:org-123`
  */
-export function getAsyncIterator<T = unknown>(
-  topic: string,
-): AsyncIterableIterator<T> {
+export function getAsyncIterator<T = unknown>(topic: string): AsyncIterableIterator<T> {
   const pullQueue: Array<(value: IteratorResult<T>) => void> = [];
   const pushQueue: T[] = [];
   let done = false;
@@ -157,10 +155,7 @@ export function getAsyncIterator<T = unknown>(
  * @param topic - must match the topic used in getAsyncIterator
  * @param payload - the data to deliver
  */
-export function publishSubscriptionEvent<T = unknown>(
-  topic: string,
-  payload: T,
-): void {
+export function publishSubscriptionEvent<T = unknown>(topic: string, payload: T): void {
   const event: SubscriptionEvent<T> = {
     topic,
     payload,
@@ -172,12 +167,9 @@ export function publishSubscriptionEvent<T = unknown>(
 // ─── Topic Builders (type-safe helpers) ──────────────────────────────────────
 
 export const Topics = {
-  realTimeMetrics: (organizationId: string) =>
-    `realTimeMetricsUpdated:${organizationId}` as const,
+  realTimeMetrics: (organizationId: string) => `realTimeMetricsUpdated:${organizationId}` as const,
 
-  deviceStatus: (organizationId: string) =>
-    `deviceStatusChange:${organizationId}` as const,
+  deviceStatus: (organizationId: string) => `deviceStatusChange:${organizationId}` as const,
 
-  screenTime: (organizationId: string) =>
-    `screenTimeUpdate:${organizationId}` as const,
+  screenTime: (organizationId: string) => `screenTimeUpdate:${organizationId}` as const,
 } as const;

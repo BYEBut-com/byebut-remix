@@ -1,6 +1,6 @@
 /**
  * Device Service Tests
- * 
+ *
  * CRITICAL: Tests for device registration, management, and enforcement status.
  * These tests cover device agent communication which is core to the product functionality.
  */
@@ -70,7 +70,7 @@ describe('Device Service - Register Device', () => {
 
   it('should register a new device successfully', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findByDeviceId as any).mockResolvedValue(null);
     (deviceRepository.create as any).mockResolvedValue({
       id: 'dev-123',
@@ -95,7 +95,7 @@ describe('Device Service - Register Device', () => {
 
   it('should update existing device when already registered by same user', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findByDeviceId as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'user-123',
@@ -103,7 +103,7 @@ describe('Device Service - Register Device', () => {
       device_name: 'Old Name',
       device_type: 'android',
     });
-    
+
     (deviceRepository.update as any).mockResolvedValue({
       id: 'dev-123',
       device_id: 'device-abc',
@@ -125,7 +125,7 @@ describe('Device Service - Register Device', () => {
 
   it('should reject device registered by another user', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findByDeviceId as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'other-user',
@@ -156,7 +156,7 @@ describe('Device Service - List Devices', () => {
 
   it('should list all devices for user', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findByOwnerId as any).mockResolvedValue([
       { id: 'dev-1', device_id: 'device-abc' },
       { id: 'dev-2', device_id: 'device-def' },
@@ -175,7 +175,7 @@ describe('Device Service - Get Device', () => {
 
   it('should get device by ID', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findById as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'user-123',
@@ -190,7 +190,7 @@ describe('Device Service - Get Device', () => {
 
   it('should throw when device not found', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findById as any).mockResolvedValue(null);
 
     await expect(deviceService.getDevice('user-123', 'dev-123')).rejects.toThrow();
@@ -198,7 +198,7 @@ describe('Device Service - Get Device', () => {
 
   it('should reject access to device owned by another user', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findById as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'other-user',
@@ -216,13 +216,13 @@ describe('Device Service - Update Device', () => {
 
   it('should update device successfully', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findById as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'user-123',
       device_id: 'device-abc',
     });
-    
+
     (deviceRepository.update as any).mockResolvedValue({
       id: 'dev-123',
       device_name: 'Updated Name',
@@ -246,20 +246,20 @@ describe('Device Service - Pause Device', () => {
   it('should pause device successfully', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
     const { rustBridge } = await import('../index.js');
-    
+
     (deviceRepository.findById as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'user-123',
       device_id: 'device-abc',
       device_name: 'Test Device',
     });
-    
+
     (deviceRepository.update as any).mockResolvedValue({
       id: 'dev-123',
       is_active: false,
       enforcement_status: 'locked',
     });
-    
+
     (rustBridge.getSwarmAutonomy as any).mockResolvedValue({ level: 'shadow' });
     (rustBridge.dispatchSwarmEvent as any).mockResolvedValue({ decisions: [] });
 
@@ -272,19 +272,19 @@ describe('Device Service - Pause Device', () => {
   it('should handle swarm dispatch failure gracefully', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
     const { rustBridge } = await import('../index.js');
-    
+
     (deviceRepository.findById as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'user-123',
       device_id: 'device-abc',
       device_name: 'Test Device',
     });
-    
+
     (deviceRepository.update as any).mockResolvedValue({
       id: 'dev-123',
       is_active: false,
     });
-    
+
     (rustBridge.getSwarmAutonomy as any).mockRejectedValue(new Error('Swarm unavailable'));
     (rustBridge.dispatchSwarmEvent as any).mockRejectedValue(new Error('Swarm unavailable'));
 
@@ -304,20 +304,20 @@ describe('Device Service - Resume Device', () => {
     const { deviceRepository } = await import('../repositories/index.js');
     const { rustBridge } = await import('../index.js');
     const { issueUnlockToken } = await import('./unlockTokenService.js');
-    
+
     (deviceRepository.findById as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'user-123',
       device_id: 'device-abc',
       device_name: 'Test Device',
     });
-    
+
     (deviceRepository.update as any).mockResolvedValue({
       id: 'dev-123',
       is_active: true,
       enforcement_status: 'unlocked',
     });
-    
+
     (rustBridge.getSwarmAutonomy as any).mockResolvedValue({ level: 'shadow' });
     (rustBridge.dispatchSwarmEvent as any).mockResolvedValue({ decisions: [] });
     (issueUnlockToken as any).mockResolvedValue('token-abc123');
@@ -333,19 +333,19 @@ describe('Device Service - Resume Device', () => {
     const { deviceRepository } = await import('../repositories/index.js');
     const { rustBridge } = await import('../index.js');
     const { issueUnlockToken } = await import('./unlockTokenService.js');
-    
+
     (deviceRepository.findById as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'user-123',
       device_id: 'device-abc',
       device_name: 'Test Device',
     });
-    
+
     (deviceRepository.update as any).mockResolvedValue({
       id: 'dev-123',
       is_active: true,
     });
-    
+
     (rustBridge.getSwarmAutonomy as any).mockResolvedValue({ level: 'shadow' });
     (rustBridge.dispatchSwarmEvent as any).mockResolvedValue({ decisions: [] });
     (issueUnlockToken as any).mockRejectedValue(new Error('Token service unavailable'));
@@ -364,13 +364,13 @@ describe('Device Service - Unregister Device', () => {
 
   it('should unregister device successfully', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findById as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'user-123',
       device_id: 'device-abc',
     });
-    
+
     (deviceRepository.delete as any).mockResolvedValue(undefined);
 
     const result = await deviceService.unregisterDevice('user-123', 'dev-123');
@@ -386,7 +386,7 @@ describe('Device Service - Get Enforcement Status', () => {
 
   it('should get enforcement status for device', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findById as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'user-123',
@@ -407,7 +407,7 @@ describe('Device Service - Get Enforcement Status', () => {
 
   it('should calculate curfew active status correctly', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findById as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'user-123',
@@ -423,7 +423,7 @@ describe('Device Service - Get Enforcement Status', () => {
 
   it('should show paused status when device is inactive', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findById as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'user-123',
@@ -445,13 +445,13 @@ describe('Device Service - Update Last Seen', () => {
 
   it('should update last seen timestamp', async () => {
     const { deviceRepository } = await import('../repositories/index.js');
-    
+
     (deviceRepository.findByDeviceId as any).mockResolvedValue({
       id: 'dev-123',
       owner_id: 'user-123',
       device_id: 'device-abc',
     });
-    
+
     (deviceRepository.updateLastSeen as any).mockResolvedValue(undefined);
 
     const result = await deviceService.updateLastSeen('user-123', 'device-abc');

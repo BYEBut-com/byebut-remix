@@ -1,6 +1,6 @@
 /**
  * Predictions Integration Service - Connects 7 prediction engines to app generation
- * 
+ *
  * Integrates the 7 Rust prediction engines into the app generation flow:
  * - CodeAnalysisAgent: Analyzes code quality and patterns
  * - PredictionsAgent: Predicts performance and bottlenecks
@@ -98,7 +98,9 @@ export class PredictionsIntegrationManager {
     const { app_id, blueprint, generated_files } = request;
     const startTime = Date.now();
 
-    logger.info(`[PredictionsIntegration] Analyzing app ${app_id} with ${this.engines.length} engines`);
+    logger.info(
+      `[PredictionsIntegration] Analyzing app ${app_id} with ${this.engines.length} engines`
+    );
 
     const results: PredictionResult[] = [];
     let totalSuggestions = 0;
@@ -116,7 +118,9 @@ export class PredictionsIntegrationManager {
         totalSuggestions += result.suggestions.length;
         totalWarnings += result.warnings.length;
 
-        logger.info(`[PredictionsIntegration] Engine ${engine.name} completed with confidence ${result.confidence}`);
+        logger.info(
+          `[PredictionsIntegration] Engine ${engine.name} completed with confidence ${result.confidence}`
+        );
       } catch (error) {
         logger.error(`[PredictionsIntegration] Engine ${engine.name} failed:`, error);
         // Add placeholder result for failed engine
@@ -132,9 +136,8 @@ export class PredictionsIntegrationManager {
     }
 
     // Calculate overall confidence
-    const overallConfidence = results.length > 0
-      ? results.reduce((sum, r) => sum + r.confidence, 0) / results.length
-      : 0.0;
+    const overallConfidence =
+      results.length > 0 ? results.reduce((sum, r) => sum + r.confidence, 0) / results.length : 0.0;
 
     // Prioritize actions based on confidence and severity
     const prioritizedActions = this.prioritizeActions(results);
@@ -151,7 +154,9 @@ export class PredictionsIntegrationManager {
       prioritized_actions: prioritizedActions,
     };
 
-    logger.info(`[PredictionsIntegration] Analysis completed in ${duration}ms with ${overallConfidence.toFixed(2)} confidence`);
+    logger.info(
+      `[PredictionsIntegration] Analysis completed in ${duration}ms with ${overallConfidence.toFixed(2)} confidence`
+    );
     return analysis;
   }
 
@@ -166,7 +171,7 @@ export class PredictionsIntegrationManager {
   ): Promise<PredictionResult> {
     // Call Rust Sidecar prediction endpoint
     const url = `${this.rustSidecarUrl}/api/v1/predictions/${engineName}/analyze`;
-    
+
     const response = await fetch(url, {
       method: 'POST',
       headers: {
@@ -217,7 +222,7 @@ export class PredictionsIntegrationManager {
     // Sort by priority (descending)
     actions.sort((a, b) => b.priority - a.priority);
 
-    return actions.map(a => a.action);
+    return actions.map((a) => a.action);
   }
 
   /**
@@ -229,7 +234,9 @@ export class PredictionsIntegrationManager {
   ): Promise<Record<string, string>> {
     let improvedFiles = { ...generated_files };
 
-    logger.info(`[PredictionsIntegration] Applying ${analysis.total_suggestions} suggestions to generated code`);
+    logger.info(
+      `[PredictionsIntegration] Applying ${analysis.total_suggestions} suggestions to generated code`
+    );
 
     // Apply high-priority suggestions
     for (const action of analysis.prioritized_actions.slice(0, 10)) {
@@ -304,10 +311,7 @@ export class PredictionsIntegrationManager {
     // Add TypeScript strict mode
     for (const [filepath, content] of Object.entries(files)) {
       if (filepath.includes('tsconfig.json')) {
-        improved[filepath] = content.replace(
-          /"strict": false/,
-          '"strict": true'
-        );
+        improved[filepath] = content.replace(/"strict": false/, '"strict": true');
       }
     }
 
@@ -325,10 +329,12 @@ export class PredictionsIntegrationManager {
    * Enable/disable an engine
    */
   setEngineEnabled(engineName: string, enabled: boolean): void {
-    const engine = this.engines.find(e => e.name === engineName);
+    const engine = this.engines.find((e) => e.name === engineName);
     if (engine) {
       engine.enabled = enabled;
-      logger.info(`[PredictionsIntegration] Engine ${engineName} ${enabled ? 'enabled' : 'disabled'}`);
+      logger.info(
+        `[PredictionsIntegration] Engine ${engineName} ${enabled ? 'enabled' : 'disabled'}`
+      );
     }
   }
 }

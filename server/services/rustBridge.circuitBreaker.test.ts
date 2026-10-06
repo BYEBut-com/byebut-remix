@@ -1,18 +1,23 @@
 /**
  * Circuit Breaker Validation Tests for rustBridge.ts
- * 
+ *
  * Validates that rustBridge implements the circuit breaker pattern correctly:
  * - States: CLOSED → OPEN → HALF_OPEN → CLOSED or back to OPEN
  * - Configuration: FAILURE_THRESHOLD=5, SUCCESS_THRESHOLD=3, TIMEOUT_MS=60000
  * - Fallback responses: Safe, no panic
  * - Retry logic: Max 3 attempts with exponential backoff
  * - Timeout respect: 30s default timeout per request
- * 
+ *
  * Requirements: R3.1, R3.2, R3.3, R3.4
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { RustSidecarBridge, CircuitBreakerOpenError, SidecarUnavailableError, SidecarTimeoutError } from './rustBridge.js';
+import {
+  RustSidecarBridge,
+  CircuitBreakerOpenError,
+  SidecarUnavailableError,
+  SidecarTimeoutError,
+} from './rustBridge.js';
 
 describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
   let bridge: RustSidecarBridge;
@@ -27,7 +32,6 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
   });
 
   describe('1. Circuit Breaker States (CLOSED → OPEN → HALF_OPEN)', () => {
-    
     it('should start in CLOSED state', () => {
       const state = bridge.getCircuitBreakerState();
       expect(state).toBe('CLOSED');
@@ -36,7 +40,7 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
     it('should transition CLOSED → OPEN after 5 consecutive failures', async () => {
       // Make 5+ failing requests
       const errors: Error[] = [];
-      
+
       for (let i = 0; i < 6; i++) {
         try {
           await bridge.createRelaySession(['device-1']);
@@ -104,10 +108,9 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
   });
 
   describe('2. Configuration Validation', () => {
-    
     it('should have FAILURE_THRESHOLD = 5', () => {
       const metrics = bridge.getCircuitBreakerMetrics();
-      
+
       // Trigger failures to validate threshold
       let failureCount = 0;
       for (let i = 0; i < 5; i++) {
@@ -128,7 +131,7 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
 
     it('should have SUCCESS_THRESHOLD = 3 (success count in HALF_OPEN)', () => {
       const metrics = bridge.getCircuitBreakerMetrics();
-      
+
       // Metrics expose internal counters
       expect(metrics).toHaveProperty('successCount');
       expect(typeof metrics.successCount).toBe('number');
@@ -139,7 +142,7 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
       // 60 seconds before attempting HALF_OPEN
       const metrics = bridge.getCircuitBreakerMetrics();
       expect(metrics).toBeDefined();
-      
+
       // Document expected configuration:
       const expectedConfig = {
         failureThreshold: 5,
@@ -147,7 +150,7 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
         timeoutMs: 60000,
         halfOpenMaxCalls: 3,
       };
-      
+
       // Verify by attempting operations and observing behavior
       expect(bridge).toBeDefined();
     });
@@ -157,7 +160,7 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
       // This is a property of the configuration
       const metrics = bridge.getCircuitBreakerMetrics();
       expect(metrics).toBeDefined();
-      
+
       // Configuration is validated through behavior:
       // When in HALF_OPEN, after 3 calls, circuit returns to OPEN if no success
       expect(bridge.getCircuitBreakerState()).toBe('CLOSED');
@@ -165,7 +168,6 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
   });
 
   describe('3. Fallback Responses (Safe, No Panic)', () => {
-    
     it('should throw SidecarUnavailableError with clear message', async () => {
       const offlineBridge = new RustSidecarBridge('http://localhost:9999', {
         timeout: 50,
@@ -257,7 +259,6 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
   });
 
   describe('4. Retry Logic (Max 3 Retries with Exponential Backoff)', () => {
-    
     it('should track failure count for retry decision', async () => {
       const testBridge = new RustSidecarBridge('http://localhost:9999', {
         timeout: 100,
@@ -276,7 +277,7 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
       }
 
       expect(attempts.length).toBe(3);
-      
+
       // Metrics should show failures were tracked
       const metrics = testBridge.getMetrics();
       expect(metrics.failedRequests).toBeGreaterThan(0);
@@ -320,14 +321,14 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
       // Retry logic is handled by either:
       // 1. Circuit breaker blocking after failures
       // 2. Timeout occurring after DEFAULT_TIMEOUT (30s default)
-      
+
       const testBridge = new RustSidecarBridge('http://localhost:9999', {
         timeout: 100,
       });
 
       let attemptCount = 0;
       const originalAxios = (testBridge as any).client;
-      
+
       // Verify timeout is configured (30s or less)
       expect(originalAxios.defaults.timeout).toBeLessThanOrEqual(30000);
     });
@@ -335,19 +336,18 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
     it('should use exponential backoff in retries (100ms, 200ms, 400ms)', () => {
       // Exponential backoff delays: 100, 200, 400 milliseconds
       const delays = [100, 200, 400];
-      
+
       // Verify pattern
       expect(delays[0]).toBe(100);
       expect(delays[1]).toBe(delays[0] * 2);
       expect(delays[2]).toBe(delays[1] * 2);
-      
+
       // Document expected behavior:
       // When HALF_OPEN, retries use this backoff pattern
     });
   });
 
   describe('5. Timeout Respect (Default 30s)', () => {
-    
     it('should have DEFAULT_TIMEOUT configured', () => {
       // DEFAULT_TIMEOUT = 30000 ms (from rustBridge.ts line 14)
       const timeoutMs = 30000;
@@ -360,7 +360,7 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
       });
 
       const startTime = Date.now();
-      
+
       try {
         await testBridge.healthCheck();
       } catch {
@@ -368,7 +368,7 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
       }
 
       const elapsed = Date.now() - startTime;
-      
+
       // Should not wait longer than timeout + small buffer
       expect(elapsed).toBeLessThan(2000); // Should resolve in ~50-100ms
     });
@@ -404,7 +404,6 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
   });
 
   describe('6. Circuit Breaker State Transitions', () => {
-    
     it('should validate CLOSED → OPEN transition', async () => {
       const testBridge = new RustSidecarBridge('http://localhost:9999', {
         timeout: 50,
@@ -491,7 +490,6 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
   });
 
   describe('7. Integration: Superpowers with Circuit Breaker', () => {
-    
     it('should block Local AI analysis when circuit is OPEN', async () => {
       const testBridge = new RustSidecarBridge('http://localhost:9999', {
         timeout: 50,
@@ -509,9 +507,7 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
       expect(testBridge.getCircuitBreakerState()).toBe('OPEN');
 
       // Next Local AI call should fail immediately
-      await expect(
-        testBridge.analyzeLocalAi('test text')
-      ).rejects.toThrow(CircuitBreakerOpenError);
+      await expect(testBridge.analyzeLocalAi('test text')).rejects.toThrow(CircuitBreakerOpenError);
     });
 
     it('should block Crypto Envelope verification when circuit is OPEN', async () => {
@@ -543,9 +539,9 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
         sender_signature: 'sig',
       };
 
-      await expect(
-        testBridge.verifyCryptoEnvelope(fakeEnvelope)
-      ).rejects.toThrow(CircuitBreakerOpenError);
+      await expect(testBridge.verifyCryptoEnvelope(fakeEnvelope)).rejects.toThrow(
+        CircuitBreakerOpenError
+      );
     });
 
     it('should block ESG batch processing when circuit is OPEN', async () => {
@@ -565,9 +561,9 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
       expect(testBridge.getCircuitBreakerState()).toBe('OPEN');
 
       // ESG operations should also be blocked
-      await expect(
-        testBridge.processBatchEsg('org-123', [])
-      ).rejects.toThrow(CircuitBreakerOpenError);
+      await expect(testBridge.processBatchEsg('org-123', [])).rejects.toThrow(
+        CircuitBreakerOpenError
+      );
     });
 
     it('should block Rule Engine evaluation when circuit is OPEN', async () => {
@@ -612,14 +608,13 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
   });
 
   describe('8. Error Classification', () => {
-    
     it('should distinguish between SidecarUnavailableError and SidecarTimeoutError', async () => {
       // Connection refused (no server at port) → SidecarUnavailableError
       const unavailableBridge = new RustSidecarBridge('http://localhost:9999', {
         timeout: 500,
       });
 
-      // Timeout (server exists but slow) → SidecarTimeoutError  
+      // Timeout (server exists but slow) → SidecarTimeoutError
       const slowBridge = new RustSidecarBridge('http://10.255.255.1:8080', {
         timeout: 10,
       });
@@ -671,7 +666,6 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
   });
 
   describe('9. Metrics Tracking', () => {
-    
     it('should track total requests', async () => {
       const testBridge = new RustSidecarBridge('http://localhost:8080', {
         metricsEnabled: true,
@@ -720,9 +714,11 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
 
       expect(metrics).toHaveProperty('successRate');
       // New bridge should have 0% or NaN success rate (0 total requests)
-      expect([0, NaN].some(val => 
-        isNaN(val) ? isNaN(metrics.successRate) : metrics.successRate === val
-      )).toBe(true);
+      expect(
+        [0, NaN].some((val) =>
+          isNaN(val) ? isNaN(metrics.successRate) : metrics.successRate === val
+        )
+      ).toBe(true);
     });
 
     it('should track sidecar unreachable count', async () => {
@@ -745,7 +741,6 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
   });
 
   describe('10. Acceptance Criteria (P0.3.2)', () => {
-    
     it('✓ Circuit breaker transiciones correctly between states', () => {
       const testBridge = new RustSidecarBridge('http://localhost:8080');
 

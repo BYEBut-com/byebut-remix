@@ -92,8 +92,20 @@ function makeMockBridge(
     }),
     dispatchSwarmEvent: vi.fn(async () => ({ ok: true })),
     healthCheck: vi.fn(async () => ({ status: 'ok', service: 'byebut-sidecar', version: '0.1.0' })),
-    getCircuitBreakerMetrics: vi.fn(() => ({ state: 'CLOSED', failureCount: 0, successCount: 0, lastFailureTime: 0 })),
-    getMetrics: vi.fn(() => ({ totalRequests: 0, successfulRequests: 0, failedRequests: 0, averageLatencyMs: 0, sidecarUnreachableCount: 0, successRate: 0 })),
+    getCircuitBreakerMetrics: vi.fn(() => ({
+      state: 'CLOSED',
+      failureCount: 0,
+      successCount: 0,
+      lastFailureTime: 0,
+    })),
+    getMetrics: vi.fn(() => ({
+      totalRequests: 0,
+      successfulRequests: 0,
+      failedRequests: 0,
+      averageLatencyMs: 0,
+      sidecarUnreachableCount: 0,
+      successRate: 0,
+    })),
     resetMetrics: vi.fn(),
   } as unknown as RustSidecarBridge;
   return bridge;
@@ -203,7 +215,11 @@ describe('CO2 Telemetry Pipeline Integration', () => {
       // rather than asserting the internal counter which is environment-dependent.
       let caughtErrors = 0;
       for (let i = 0; i < 6; i++) {
-        try { await bridge.healthCheck(); } catch { caughtErrors++; }
+        try {
+          await bridge.healthCheck();
+        } catch {
+          caughtErrors++;
+        }
       }
 
       // All 6 calls must have thrown (fail-closed — never returns fake data)
@@ -219,7 +235,11 @@ describe('CO2 Telemetry Pipeline Integration', () => {
 
       // Exhaust the threshold
       for (let i = 0; i < 5; i++) {
-        try { await bridge.healthCheck(); } catch { /* expected */ }
+        try {
+          await bridge.healthCheck();
+        } catch {
+          /* expected */
+        }
       }
 
       const metrics = bridge.getCircuitBreakerMetrics();
@@ -322,10 +342,9 @@ describe('CO2 Telemetry Pipeline Integration', () => {
     let isSidecarAvailable = false;
 
     beforeAll(async () => {
-      bridge = new RustSidecarBridge(
-        process.env.RUST_SIDECAR_URL ?? 'http://127.0.0.1:8080',
-        { timeout: 3000 }
-      );
+      bridge = new RustSidecarBridge(process.env.RUST_SIDECAR_URL ?? 'http://127.0.0.1:8080', {
+        timeout: 3000,
+      });
 
       try {
         await bridge.healthCheck();
@@ -351,7 +370,7 @@ describe('CO2 Telemetry Pipeline Integration', () => {
         screen_time_hours: 10,
         device_type: 'smartphone',
         energy_efficiency: 0.065, // smartphone kWh/h
-        carbon_intensity: 0.5,    // global avg kg CO2/kWh
+        carbon_intensity: 0.5, // global avg kg CO2/kWh
       });
 
       expect(result.avoided_kg).toBeCloseTo(0.325, 2);

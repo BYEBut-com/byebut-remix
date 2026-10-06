@@ -1,6 +1,6 @@
 /**
  * Quality Metrics Service
- * 
+ *
  * Calculates quality scores for screen time usage based on:
  * - Productivity ratio (productive vs non-productive apps)
  * - Focus quality (context switches, session length)
@@ -36,14 +36,14 @@ export interface AppCategory {
 // Comprehensive app categorization
 const APP_CATEGORIES: Record<string, AppCategory> = {
   // Productive apps
-  'vscode': { name: 'VS Code', category: 'productive', weight: 1.0 },
+  vscode: { name: 'VS Code', category: 'productive', weight: 1.0 },
   'visual studio code': { name: 'Visual Studio Code', category: 'productive', weight: 1.0 },
   'intellij idea': { name: 'IntelliJ IDEA', category: 'productive', weight: 1.0 },
-  'pycharm': { name: 'PyCharm', category: 'productive', weight: 1.0 },
+  pycharm: { name: 'PyCharm', category: 'productive', weight: 1.0 },
   'android studio': { name: 'Android Studio', category: 'productive', weight: 1.0 },
-  'xcode': { name: 'Xcode', category: 'productive', weight: 1.0 },
-  'figma': { name: 'Figma', category: 'productive', weight: 0.9 },
-  'sketch': { name: 'Sketch', category: 'productive', weight: 0.9 },
+  xcode: { name: 'Xcode', category: 'productive', weight: 1.0 },
+  figma: { name: 'Figma', category: 'productive', weight: 0.9 },
+  sketch: { name: 'Sketch', category: 'productive', weight: 0.9 },
   'adobe photoshop': { name: 'Adobe Photoshop', category: 'productive', weight: 0.8 },
   'adobe illustrator': { name: 'Adobe Illustrator', category: 'productive', weight: 0.8 },
   'microsoft word': { name: 'Microsoft Word', category: 'productive', weight: 0.8 },
@@ -52,49 +52,49 @@ const APP_CATEGORIES: Record<string, AppCategory> = {
   'google docs': { name: 'Google Docs', category: 'productive', weight: 0.8 },
   'google sheets': { name: 'Google Sheets', category: 'productive', weight: 0.8 },
   'google slides': { name: 'Google Slides', category: 'productive', weight: 0.7 },
-  'notion': { name: 'Notion', category: 'productive', weight: 0.9 },
-  'obsidian': { name: 'Obsidian', category: 'productive', weight: 0.9 },
-  'evernote': { name: 'Evernote', category: 'productive', weight: 0.8 },
-  'zoom': { name: 'Zoom', category: 'productive', weight: 0.7 },
+  notion: { name: 'Notion', category: 'productive', weight: 0.9 },
+  obsidian: { name: 'Obsidian', category: 'productive', weight: 0.9 },
+  evernote: { name: 'Evernote', category: 'productive', weight: 0.8 },
+  zoom: { name: 'Zoom', category: 'productive', weight: 0.7 },
   'microsoft teams': { name: 'Microsoft Teams', category: 'productive', weight: 0.7 },
-  'slack': { name: 'Slack', category: 'productive', weight: 0.6 },
-  'discord': { name: 'Discord', category: 'productive', weight: 0.5 },
-  
+  slack: { name: 'Slack', category: 'productive', weight: 0.6 },
+  discord: { name: 'Discord', category: 'productive', weight: 0.5 },
+
   // Non-productive apps
-  'instagram': { name: 'Instagram', category: 'non_productive', weight: 1.0 },
-  'facebook': { name: 'Facebook', category: 'non_productive', weight: 1.0 },
-  'twitter': { name: 'Twitter', category: 'non_productive', weight: 1.0 },
-  'x': { name: 'X (Twitter)', category: 'non_productive', weight: 1.0 },
-  'tiktok': { name: 'TikTok', category: 'non_productive', weight: 1.0 },
-  'snapchat': { name: 'Snapchat', category: 'non_productive', weight: 1.0 },
-  'reddit': { name: 'Reddit', category: 'non_productive', weight: 0.9 },
-  'youtube': { name: 'YouTube', category: 'non_productive', weight: 0.8 },
-  'netflix': { name: 'Netflix', category: 'non_productive', weight: 0.9 },
-  'spotify': { name: 'Spotify', category: 'non_productive', weight: 0.7 },
-  'twitch': { name: 'Twitch', category: 'non_productive', weight: 0.9 },
+  instagram: { name: 'Instagram', category: 'non_productive', weight: 1.0 },
+  facebook: { name: 'Facebook', category: 'non_productive', weight: 1.0 },
+  twitter: { name: 'Twitter', category: 'non_productive', weight: 1.0 },
+  x: { name: 'X (Twitter)', category: 'non_productive', weight: 1.0 },
+  tiktok: { name: 'TikTok', category: 'non_productive', weight: 1.0 },
+  snapchat: { name: 'Snapchat', category: 'non_productive', weight: 1.0 },
+  reddit: { name: 'Reddit', category: 'non_productive', weight: 0.9 },
+  youtube: { name: 'YouTube', category: 'non_productive', weight: 0.8 },
+  netflix: { name: 'Netflix', category: 'non_productive', weight: 0.9 },
+  spotify: { name: 'Spotify', category: 'non_productive', weight: 0.7 },
+  twitch: { name: 'Twitch', category: 'non_productive', weight: 0.9 },
   'candy crush': { name: 'Candy Crush', category: 'non_productive', weight: 1.0 },
   'clash royale': { name: 'Clash Royale', category: 'non_productive', weight: 1.0 },
-  'fortnite': { name: 'Fortnite', category: 'non_productive', weight: 1.0 },
-  'minecraft': { name: 'Minecraft', category: 'non_productive', weight: 0.8 },
-  'roblox': { name: 'Roblox', category: 'non_productive', weight: 1.0 },
+  fortnite: { name: 'Fortnite', category: 'non_productive', weight: 1.0 },
+  minecraft: { name: 'Minecraft', category: 'non_productive', weight: 0.8 },
+  roblox: { name: 'Roblox', category: 'non_productive', weight: 1.0 },
   'among us': { name: 'Among Us', category: 'non_productive', weight: 1.0 },
-  
+
   // Neutral apps
-  'chrome': { name: 'Chrome', category: 'neutral', weight: 0.5 },
-  'firefox': { name: 'Firefox', category: 'neutral', weight: 0.5 },
-  'safari': { name: 'Safari', category: 'neutral', weight: 0.5 },
-  'edge': { name: 'Edge', category: 'neutral', weight: 0.5 },
+  chrome: { name: 'Chrome', category: 'neutral', weight: 0.5 },
+  firefox: { name: 'Firefox', category: 'neutral', weight: 0.5 },
+  safari: { name: 'Safari', category: 'neutral', weight: 0.5 },
+  edge: { name: 'Edge', category: 'neutral', weight: 0.5 },
   'file explorer': { name: 'File Explorer', category: 'neutral', weight: 0.3 },
-  'finder': { name: 'Finder', category: 'neutral', weight: 0.3 },
-  'settings': { name: 'Settings', category: 'neutral', weight: 0.2 },
+  finder: { name: 'Finder', category: 'neutral', weight: 0.3 },
+  settings: { name: 'Settings', category: 'neutral', weight: 0.2 },
   'system preferences': { name: 'System Preferences', category: 'neutral', weight: 0.2 },
-  'calculator': { name: 'Calculator', category: 'neutral', weight: 0.3 },
-  'calendar': { name: 'Calendar', category: 'neutral', weight: 0.4 },
-  'clock': { name: 'Clock', category: 'neutral', weight: 0.2 },
-  'weather': { name: 'Weather', category: 'neutral', weight: 0.2 },
-  'mail': { name: 'Mail', category: 'neutral', weight: 0.5 },
-  'messages': { name: 'Messages', category: 'neutral', weight: 0.4 },
-  'photos': { name: 'Photos', category: 'neutral', weight: 0.3 },
+  calculator: { name: 'Calculator', category: 'neutral', weight: 0.3 },
+  calendar: { name: 'Calendar', category: 'neutral', weight: 0.4 },
+  clock: { name: 'Clock', category: 'neutral', weight: 0.2 },
+  weather: { name: 'Weather', category: 'neutral', weight: 0.2 },
+  mail: { name: 'Mail', category: 'neutral', weight: 0.5 },
+  messages: { name: 'Messages', category: 'neutral', weight: 0.4 },
+  photos: { name: 'Photos', category: 'neutral', weight: 0.3 },
 };
 
 /**
@@ -102,19 +102,19 @@ const APP_CATEGORIES: Record<string, AppCategory> = {
  */
 function categorizeApp(appName: string): AppCategory {
   const lowerAppName = appName.toLowerCase();
-  
+
   // Direct match
   if (APP_CATEGORIES[lowerAppName]) {
     return APP_CATEGORIES[lowerAppName];
   }
-  
+
   // Partial match
   for (const [key, category] of Object.entries(APP_CATEGORIES)) {
     if (lowerAppName.includes(key)) {
       return category;
     }
   }
-  
+
   // Default to neutral for unknown apps
   return { name: appName, category: 'neutral', weight: 0.5 };
 }
@@ -177,44 +177,42 @@ export async function calculateQualityScore(
   }
 
   const totalMinutes = productiveMinutes + nonProductiveMinutes + neutralMinutes;
-  const avgSessionLength = sessionLengths.length > 0 
-    ? sessionLengths.reduce((a, b) => a + b, 0) / sessionLengths.length 
-    : 0;
+  const avgSessionLength =
+    sessionLengths.length > 0
+      ? sessionLengths.reduce((a, b) => a + b, 0) / sessionLengths.length
+      : 0;
 
   // Calculate productivity ratio (0-1)
-  const productivityRatio = totalMinutes > 0 
-    ? productiveMinutes / totalMinutes 
-    : 0.5;
+  const productivityRatio = totalMinutes > 0 ? productiveMinutes / totalMinutes : 0.5;
 
   // Calculate focus score (fewer context switches + longer sessions = better focus)
   const maxExpectedSwitches = Math.max(sessions.length * 0.5, 1); // Expect some switches
-  const switchScore = Math.max(0, 1 - (contextSwitches / maxExpectedSwitches));
+  const switchScore = Math.max(0, 1 - contextSwitches / maxExpectedSwitches);
   const sessionLengthScore = Math.min(1, avgSessionLength / 30); // 30 min sessions = ideal
   const focusScore = (switchScore * 0.6 + sessionLengthScore * 0.4) * 100;
 
   // Calculate time efficiency (productive hours during peak hours)
   const peakHoursProductive = sessions
-    .filter(s => {
+    .filter((s) => {
       const hour = new Date(s.start_time).getHours();
-      return (hour >= 9 && hour <= 17) && categorizeApp(s.app_name || 'unknown').category === 'productive';
+      return (
+        hour >= 9 && hour <= 17 && categorizeApp(s.app_name || 'unknown').category === 'productive'
+      );
     })
     .reduce((sum, s) => sum + (s.duration_minutes || 0), 0);
-  
-  const timeEfficiency = totalMinutes > 0 
-    ? (peakHoursProductive / totalMinutes) * 100 
-    : 50;
+
+  const timeEfficiency = totalMinutes > 0 ? (peakHoursProductive / totalMinutes) * 100 : 50;
 
   // Calculate app diversity (good balance of different app types)
-  const uniqueApps = new Set(sessions.map(s => s.app_name)).size;
+  const uniqueApps = new Set(sessions.map((s) => s.app_name)).size;
   const diversityScore = Math.min(100, uniqueApps * 10); // 10+ different apps = max score
 
   // Calculate overall score
-  const overallScore = (
+  const overallScore =
     productivityRatio * 40 + // 40% weight on productivity
     focusScore * 25 + // 25% weight on focus
     timeEfficiency * 20 + // 20% weight on timing
-    diversityScore * 0.15 // 15% weight on diversity
-  );
+    diversityScore * 0.15; // 15% weight on diversity
 
   // Generate recommendations
   const recommendations = generateRecommendations({
@@ -258,31 +256,45 @@ function generateRecommendations(metrics: {
   const recommendations: string[] = [];
 
   if (metrics.productivityRatio < 0.4) {
-    recommendations.push('Try to increase time spent on productive apps like coding tools or document editors.');
+    recommendations.push(
+      'Try to increase time spent on productive apps like coding tools or document editors.'
+    );
   }
 
   if (metrics.focusScore < 50) {
-    recommendations.push('Your focus is fragmented. Try longer work sessions with fewer app switches.');
+    recommendations.push(
+      'Your focus is fragmented. Try longer work sessions with fewer app switches.'
+    );
   }
 
   if (metrics.contextSwitches > 20) {
-    recommendations.push('High context switching detected. Consider using focus mode or app blocking during work hours.');
+    recommendations.push(
+      'High context switching detected. Consider using focus mode or app blocking during work hours.'
+    );
   }
 
   if (metrics.avgSessionLength < 10) {
-    recommendations.push('Very short sessions detected. Try to extend focus periods to at least 15-20 minutes.');
+    recommendations.push(
+      'Very short sessions detected. Try to extend focus periods to at least 15-20 minutes.'
+    );
   }
 
   if (metrics.timeEfficiency < 40) {
-    recommendations.push('Schedule productive tasks during peak hours (9 AM - 5 PM) for better efficiency.');
+    recommendations.push(
+      'Schedule productive tasks during peak hours (9 AM - 5 PM) for better efficiency.'
+    );
   }
 
   if (metrics.diversityScore < 30) {
-    recommendations.push('Limited app variety. Explore new educational or creative apps to improve digital wellness.');
+    recommendations.push(
+      'Limited app variety. Explore new educational or creative apps to improve digital wellness.'
+    );
   }
 
   if (recommendations.length === 0) {
-    recommendations.push('Great job! Your digital habits show healthy patterns. Keep up the good work!');
+    recommendations.push(
+      'Great job! Your digital habits show healthy patterns. Keep up the good work!'
+    );
   }
 
   return recommendations;

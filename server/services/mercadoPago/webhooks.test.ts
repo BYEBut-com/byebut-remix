@@ -1,16 +1,13 @@
 /**
  * Mercado Pago Webhooks Tests
- * 
+ *
  * CRITICAL: Tests for payment processing, signature verification, and webhook handling.
  * These tests cover the money-related logic with highest business impact.
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import crypto from 'crypto';
-import {
-  verifyWebhookSignature,
-  processWebhook,
-} from './webhooks.js';
+import { verifyWebhookSignature, processWebhook } from './webhooks.js';
 import type { WebhookEvent } from './types.js';
 
 // Mock dependencies
@@ -75,7 +72,7 @@ describe('MercadoPago Webhooks - Signature Verification', () => {
 
   it('should reject webhook with timestamp too old (replay attack prevention)', () => {
     process.env.MERCADOPAGO_WEBHOOK_SECRET = 'test-secret';
-    
+
     const oldTimestamp = Date.now() - 10 * 60 * 1000; // 10 minutes ago
     const signature = `ts=${oldTimestamp},v1=abc123`;
 
@@ -91,7 +88,7 @@ describe('MercadoPago Webhooks - Signature Verification', () => {
 
   it('should reject webhook with invalid timestamp format', () => {
     process.env.MERCADOPAGO_WEBHOOK_SECRET = 'test-secret';
-    
+
     const signature = `ts=invalid,v1=abc123`;
 
     const result = verifyWebhookSignature({

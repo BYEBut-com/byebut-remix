@@ -1,6 +1,6 @@
 /**
  * Mercado Pago Pricing Tests
- * 
+ *
  * CRITICAL: Tests for pricing calculations and prorating functions.
  * These tests cover the money-related logic with highest business impact.
  */
@@ -41,9 +41,32 @@ vi.mock('../../config/pricing.js', () => ({
     },
   },
   getCorporateTier: vi.fn((seats) => {
-    if (seats <= 50) return { label: 'Starter', minSeats: 10, maxSeats: 50, monthlyPerSeatUSD: 8.00, annualPerSeatUSD: 6.50, discountPct: 0 };
-    if (seats <= 250) return { label: 'Growth', minSeats: 51, maxSeats: 250, monthlyPerSeatUSD: 6.50, annualPerSeatUSD: 5.20, discountPct: 19 };
-    return { label: 'Scale', minSeats: 251, maxSeats: 1000, monthlyPerSeatUSD: 5.00, annualPerSeatUSD: 4.00, discountPct: 38 };
+    if (seats <= 50)
+      return {
+        label: 'Starter',
+        minSeats: 10,
+        maxSeats: 50,
+        monthlyPerSeatUSD: 8.0,
+        annualPerSeatUSD: 6.5,
+        discountPct: 0,
+      };
+    if (seats <= 250)
+      return {
+        label: 'Growth',
+        minSeats: 51,
+        maxSeats: 250,
+        monthlyPerSeatUSD: 6.5,
+        annualPerSeatUSD: 5.2,
+        discountPct: 19,
+      };
+    return {
+      label: 'Scale',
+      minSeats: 251,
+      maxSeats: 1000,
+      monthlyPerSeatUSD: 5.0,
+      annualPerSeatUSD: 4.0,
+      discountPct: 38,
+    };
   }),
 }));
 
@@ -61,7 +84,7 @@ describe('MercadoPago Pricing Module', () => {
       const result = getTierPricing(25);
 
       expect(result).toMatchObject({
-        usdMonthlyPerSeat: 8.00,
+        usdMonthlyPerSeat: 8.0,
         tierName: expect.stringContaining('Starter'),
         discountPct: 0,
       });
@@ -71,7 +94,7 @@ describe('MercadoPago Pricing Module', () => {
       const result = getTierPricing(100);
 
       expect(result).toMatchObject({
-        usdMonthlyPerSeat: 6.50,
+        usdMonthlyPerSeat: 6.5,
         tierName: expect.stringContaining('Growth'),
         discountPct: 19,
       });
@@ -81,7 +104,7 @@ describe('MercadoPago Pricing Module', () => {
       const result = getTierPricing(500);
 
       expect(result).toMatchObject({
-        usdMonthlyPerSeat: 5.00,
+        usdMonthlyPerSeat: 5.0,
         tierName: expect.stringContaining('Scale'),
         discountPct: 38,
       });
@@ -91,7 +114,7 @@ describe('MercadoPago Pricing Module', () => {
       const result = getTierPricing(2000);
 
       expect(result).toMatchObject({
-        usdMonthlyPerSeat: 5.00,
+        usdMonthlyPerSeat: 5.0,
         tierName: expect.stringContaining('Scale'),
         discountPct: 38,
       });
@@ -110,7 +133,9 @@ describe('MercadoPago Pricing Module', () => {
                 id: 'sub-123',
                 mp_preapproval_id: 'mp-123',
                 amount: 50,
-                current_period_ends_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+                current_period_ends_at: new Date(
+                  Date.now() + 15 * 24 * 60 * 60 * 1000
+                ).toISOString(),
                 activated_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
                 created_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
               },
@@ -140,7 +165,9 @@ describe('MercadoPago Pricing Module', () => {
                 id: 'sub-123',
                 mp_preapproval_id: 'mp-123',
                 amount: 100,
-                current_period_ends_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+                current_period_ends_at: new Date(
+                  Date.now() + 15 * 24 * 60 * 60 * 1000
+                ).toISOString(),
                 activated_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
                 created_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
               },
@@ -187,7 +214,9 @@ describe('MercadoPago Pricing Module', () => {
                 id: 'sub-123',
                 mp_preapproval_id: 'mp-123',
                 amount: 60, // 30-day period = $2/day
-                current_period_ends_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+                current_period_ends_at: new Date(
+                  Date.now() + 15 * 24 * 60 * 60 * 1000
+                ).toISOString(),
                 activated_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
                 created_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
               },
@@ -258,7 +287,7 @@ describe('MercadoPago Pricing Module', () => {
                 mp_preapproval_id: 'mp-123',
                 amount: 5.99,
                 billing_cycle: 'monthly',
-                user_id: 'user-123' // Test fixture, // Test fixture
+                user_id: 'user-123', // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -294,7 +323,7 @@ describe('MercadoPago Pricing Module', () => {
                 mp_preapproval_id: 'mp-123',
                 amount: 49.99,
                 billing_cycle: 'annual',
-                user_id: 'user-123' // Test fixture, // Test fixture
+                user_id: 'user-123', // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -329,7 +358,7 @@ describe('MercadoPago Pricing Module', () => {
                 mp_preapproval_id: 'mp-123',
                 amount: 5.99,
                 billing_cycle: 'monthly',
-                user_id: 'user-123' // Test fixture, // Test fixture
+                user_id: 'user-123', // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -365,11 +394,13 @@ describe('MercadoPago Pricing Module', () => {
         }),
       } as any);
 
-      await expect(changeFamilyPlanWithProrating({
-        subscriptionId: 'sub-123',
-        newBillingCycle: 'annual',
-        enableProrating: true,
-      })).rejects.toThrow('Subscription not found');
+      await expect(
+        changeFamilyPlanWithProrating({
+          subscriptionId: 'sub-123',
+          newBillingCycle: 'annual',
+          enableProrating: true,
+        })
+      ).rejects.toThrow('Subscription not found');
     });
 
     it('should log subscription change to audit table', async () => {
@@ -384,7 +415,7 @@ describe('MercadoPago Pricing Module', () => {
                 mp_preapproval_id: 'mp-123',
                 amount: 5.99,
                 billing_cycle: 'monthly',
-                user_id: 'user-123' // Test fixture, // Test fixture
+                user_id: 'user-123', // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -420,7 +451,7 @@ describe('MercadoPago Pricing Module', () => {
                 amount: 400, // 50 seats * $8
                 seats: 50,
                 billing_cycle: 'monthly',
-                user_id: 'user-123' // Test fixture, // Test fixture
+                user_id: 'user-123', // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -458,7 +489,7 @@ describe('MercadoPago Pricing Module', () => {
                 amount: 400,
                 seats: 50,
                 billing_cycle: 'monthly',
-                user_id: 'user-123' // Test fixture, // Test fixture
+                user_id: 'user-123', // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -494,7 +525,7 @@ describe('MercadoPago Pricing Module', () => {
                 amount: 400,
                 seats: 50,
                 billing_cycle: 'monthly',
-                user_id: 'user-123' // Test fixture, // Test fixture
+                user_id: 'user-123', // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -531,12 +562,14 @@ describe('MercadoPago Pricing Module', () => {
         }),
       } as any);
 
-      await expect(changeEnterprisePlanWithProrating({
-        subscriptionId: 'sub-123',
-        newSeats: 100,
-        newBillingCycle: 'annual',
-        enableProrating: true,
-      })).rejects.toThrow('Subscription not found');
+      await expect(
+        changeEnterprisePlanWithProrating({
+          subscriptionId: 'sub-123',
+          newSeats: 100,
+          newBillingCycle: 'annual',
+          enableProrating: true,
+        })
+      ).rejects.toThrow('Subscription not found');
     });
 
     it('should log enterprise plan change to audit table', async () => {
@@ -552,7 +585,7 @@ describe('MercadoPago Pricing Module', () => {
                 amount: 400,
                 seats: 50,
                 billing_cycle: 'monthly',
-                user_id: 'user-123' // Test fixture, // Test fixture
+                user_id: 'user-123', // Test fixture, // Test fixture
               },
               error: null,
             }),

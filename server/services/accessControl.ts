@@ -46,7 +46,9 @@ export async function requireChildDeviceOwnership(
 ): Promise<ChildDeviceAccess> {
   const { data, error } = await supabaseAdmin
     .from('child_devices')
-    .select('id, device_id, device_name, parent_user_id, enforcement_status, last_heartbeat_at, is_active')
+    .select(
+      'id, device_id, device_name, parent_user_id, enforcement_status, last_heartbeat_at, is_active'
+    )
     .eq('device_id', deviceId)
     .eq('parent_user_id', userId)
     .single();

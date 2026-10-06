@@ -1,11 +1,11 @@
 /**
  * Webhook Nonce Cache (LRU) - Replay Attack Prevention
- * 
+ *
  * Purpose:
  * - Store webhook nonces in memory with LRU eviction policy
  * - Prevent replay attacks by detecting duplicate webhooks
  * - 10,000 entry capacity with 15-minute TTL
- * 
+ *
  * Requirements: P1 - Webhook Security
  */
 
@@ -82,7 +82,7 @@ export function storeNonce(
   metrics.sets++;
 
   console.log(`[NonceCache] ✅ Stored nonce: ${key} (size: ${nonceCache.size}/${CACHE_MAX_SIZE})`);
-  
+
   return true;
 }
 
@@ -147,9 +147,8 @@ export function getCacheStats(): {
 } {
   const totalRequests = metrics.hits + metrics.misses;
   const hitRate = totalRequests > 0 ? (metrics.hits / totalRequests) * 100 : 0;
-  const duplicateRate = metrics.sets > 0 
-    ? (metrics.duplicates / (metrics.sets + metrics.duplicates)) * 100 
-    : 0;
+  const duplicateRate =
+    metrics.sets > 0 ? (metrics.duplicates / (metrics.sets + metrics.duplicates)) * 100 : 0;
 
   return {
     size: nonceCache.size,
@@ -250,7 +249,7 @@ export function performCleanup(): {
   removed: number;
 } {
   const sizeBefore = nonceCache.size;
-  
+
   // LRU cache automatically removes expired entries on access
   // Force cleanup by iterating (this triggers TTL checks)
   for (const key of nonceCache.keys()) {

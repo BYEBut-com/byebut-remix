@@ -276,10 +276,7 @@ describe('Minor Data Deletion Service', () => {
       // In processPermanentMinorDeletions:
       // supabase.from('profiles').select('id').eq('is_minor', true).eq('soft_deleted', true).lt('data_retention_until', ...)
       mockSupabaseClient._builder.lt.mockResolvedValueOnce({
-        data: [
-          { id: 'minor-1' },
-          { id: 'minor-2' },
-        ],
+        data: [{ id: 'minor-1' }, { id: 'minor-2' }],
         error: null,
       });
 

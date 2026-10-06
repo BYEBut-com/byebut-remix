@@ -1,6 +1,6 @@
 /**
  * Invoice Service
- * 
+ *
  * Genera facturas para pagos realizados:
  * - Factura en formato PDF
  * - Metadata del pago
@@ -48,7 +48,7 @@ interface PaymentDetails {
 export async function generateInvoice(paymentId: string, userId: string): Promise<InvoiceData> {
   try {
     // Obtener detalles del pago desde Mercado Pago
-    const payment = await getPaymentById(paymentId) as PaymentDetails;
+    const payment = (await getPaymentById(paymentId)) as PaymentDetails;
 
     if (!payment) {
       throw new Error('Payment not found');
@@ -137,9 +137,9 @@ async function generateInvoicePDF(invoiceId: string, payment: PaymentDetails): P
   // Placeholder: Retornar URL ficticia
   // En producción, esto generaría un PDF real y lo subiría a storage
   const pdfUrl = `https://storage.byebut.com/invoices/${invoiceId}.pdf`;
-  
+
   logger.info('[InvoiceService] PDF generation placeholder:', { invoiceId, pdfUrl });
-  
+
   return pdfUrl;
 }
 
@@ -211,7 +211,7 @@ export async function regenerateInvoice(invoiceId: string): Promise<InvoiceData>
     }
 
     // Obtener detalles del pago
-    const payment = await getPaymentById(invoice.payment_id) as PaymentDetails;
+    const payment = (await getPaymentById(invoice.payment_id)) as PaymentDetails;
 
     // Regenerar PDF
     const pdfUrl = await generateInvoicePDF(invoice.id, payment);

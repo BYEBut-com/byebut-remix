@@ -24,9 +24,9 @@ const alertHistory = new Map<string, AlertHistory>();
 
 // Cooldown periods by severity (in milliseconds)
 const COOLDOWN_PERIODS = {
-  warning: 30 * 60 * 1000,    // 30 minutes
-  critical: 15 * 60 * 1000,   // 15 minutes
-  offline: 5 * 60 * 1000,     // 5 minutes
+  warning: 30 * 60 * 1000, // 30 minutes
+  critical: 15 * 60 * 1000, // 15 minutes
+  offline: 5 * 60 * 1000, // 5 minutes
 };
 
 /**
@@ -36,22 +36,24 @@ function shouldSendAlert(deviceId: string, status: 'warning' | 'critical' | 'off
   const key = `${deviceId}:${status}`;
   const now = new Date();
   const cooldown = COOLDOWN_PERIODS[status];
-  
+
   const history = alertHistory.get(key);
-  
+
   if (!history) {
     // First alert for this device + status combination
     return true;
   }
-  
+
   const timeSinceLastAlert = now.getTime() - history.lastSentAt.getTime();
-  
+
   if (timeSinceLastAlert < cooldown) {
     // Still in cooldown period
-    console.log(`[Notifications] Alert for ${deviceId} (${status}) in cooldown. ${Math.round((cooldown - timeSinceLastAlert) / 1000 / 60)} minutes remaining.`);
+    console.log(
+      `[Notifications] Alert for ${deviceId} (${status}) in cooldown. ${Math.round((cooldown - timeSinceLastAlert) / 1000 / 60)} minutes remaining.`
+    );
     return false;
   }
-  
+
   // Cooldown expired, allow alert
   return true;
 }
@@ -62,14 +64,14 @@ function shouldSendAlert(deviceId: string, status: 'warning' | 'critical' | 'off
 function recordAlertSent(deviceId: string, status: 'warning' | 'critical' | 'offline'): void {
   const key = `${deviceId}:${status}`;
   const history = alertHistory.get(key);
-  
+
   alertHistory.set(key, {
     deviceId,
     status,
     lastSentAt: new Date(),
     alertCount: (history?.alertCount || 0) + 1,
   });
-  
+
   // Clean up old entries (older than 1 hour) to prevent memory leaks
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
   for (const [key, value] of alertHistory.entries()) {
@@ -129,13 +131,13 @@ async function sendEmail(
   try {
     // Check if Sendgrid is configured
     const sendgridApiKey = process.env.SENDGRID_API_KEY;
-    
+
     if (sendgridApiKey) {
       // Use Sendgrid
       try {
         const sgMail = await import('@sendgrid/mail');
         (sgMail as any).setApiKey(sendgridApiKey);
-        
+
         const msg = {
           to,
           from: process.env.SENDGRID_FROM_EMAIL || 'noreply@byebut.com',
@@ -143,9 +145,9 @@ async function sendEmail(
           text: textBody || htmlBody.replace(/<[^>]*>/g, ''),
           html: htmlBody,
         };
-        
+
         await (sgMail as any).send(msg);
-        
+
         return {
           success: true,
           channel: 'email',
@@ -160,12 +162,12 @@ async function sendEmail(
         };
       }
     }
-    
+
     // Check if AWS SES is configured
     const sesRegion = process.env.AWS_SES_REGION;
     const sesAccessKey = process.env.AWS_ACCESS_KEY_ID;
     const sesSecretKey = process.env.AWS_SECRET_ACCESS_KEY;
-    
+
     if (sesRegion && sesAccessKey && sesSecretKey) {
       // Use AWS SES
       try {
@@ -177,7 +179,7 @@ async function sendEmail(
             secretAccessKey: sesSecretKey,
           },
         });
-        
+
         const command = new AWS.SendEmailCommand({
           Source: process.env.SES_FROM_EMAIL || 'noreply@byebut.com',
           Destination: { ToAddresses: [to] },
@@ -189,9 +191,9 @@ async function sendEmail(
             },
           },
         });
-        
+
         await ses.send(command);
-        
+
         return {
           success: true,
           channel: 'email',
@@ -206,7 +208,7 @@ async function sendEmail(
         };
       }
     }
-    
+
     // No email service configured
     console.warn('[Notifications] No email service configured (Sendgrid/SES)');
     return {
@@ -245,17 +247,17 @@ async function sendSlack(
         error: 'Slack webhook URL not configured',
       };
     }
-    
+
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(message),
     });
-    
+
     if (!response.ok) {
       throw new Error(`Slack webhook returned ${response.status}`);
     }
-    
+
     return {
       success: true,
       channel: 'slack',
@@ -276,15 +278,12 @@ async function sendSlack(
 /**
  * Send SMS notification using Twilio
  */
-export async function sendSMS(
-  to: string,
-  body: string
-): Promise<NotificationResult> {
+export async function sendSMS(to: string, body: string): Promise<NotificationResult> {
   try {
     const accountSid = process.env.TWILIO_ACCOUNT_SID;
     const authToken = process.env.TWILIO_AUTH_TOKEN;
     const fromNumber = process.env.TWILIO_FROM_NUMBER;
-    
+
     if (!accountSid || !authToken || !fromNumber) {
       return {
         success: false,
@@ -292,17 +291,17 @@ export async function sendSMS(
         error: 'Twilio not configured',
       };
     }
-    
+
     try {
       const twilio = await import('twilio');
       const client = (twilio as any).default(accountSid, authToken);
-      
+
       const message = await client.messages.create({
         body,
         from: fromNumber,
         to,
       });
-      
+
       return {
         success: true,
         channel: 'sms',
@@ -349,11 +348,11 @@ async function sendInApp(notification: Notification): Promise<NotificationResult
       })
       .select()
       .single();
-    
+
     if (error) {
       throw error;
     }
-    
+
     return {
       success: true,
       channel: 'in_app',
@@ -394,25 +393,27 @@ export async function sendConnectivityAlert(
     warning: {
       subject: `⚠️ Alerta: ${deviceName} tiene conexión inestable`,
       color: '#f59e0b', // amber
-      urgency: 'Tu dispositivo puede desconectarse pronto'
+      urgency: 'Tu dispositivo puede desconectarse pronto',
     },
     critical: {
       subject: `🚨 Crítico: ${deviceName} está perdiendo conexión`,
       color: '#ef4444', // red
-      urgency: 'El dispositivo podría desconectarse en cualquier momento'
+      urgency: 'El dispositivo podría desconectarse en cualquier momento',
     },
     offline: {
       subject: `🔴 Urgente: ${deviceName} se ha desconectado`,
       color: '#dc2626', // dark red
-      urgency: 'El dispositivo ya no está respondiendo'
-    }
+      urgency: 'El dispositivo ya no está respondiendo',
+    },
   };
 
   const config = statusConfig[status];
-  const lastSeenText = lastSeen ? lastSeen.toLocaleString('es-ES', { 
-    dateStyle: 'short', 
-    timeStyle: 'short' 
-  }) : 'Desconocido';
+  const lastSeenText = lastSeen
+    ? lastSeen.toLocaleString('es-ES', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+      })
+    : 'Desconocido';
 
   const htmlBody = `
     <!DOCTYPE html>
@@ -508,12 +509,12 @@ Si no reconoces esta actividad, contacta a soporte.
   `;
 
   const result = await sendEmail(parentEmail, config.subject, htmlBody, textBody);
-  
+
   // Record that alert was sent if successful
   if (result.success) {
     recordAlertSent(deviceId, status);
   }
-  
+
   return result;
 }
 
@@ -525,17 +526,17 @@ export async function sendNotification(
   preferences?: NotificationPreferences
 ): Promise<NotificationResult[]> {
   const results: NotificationResult[] = [];
-  
+
   // Get user preferences if not provided
   let userPrefs = preferences;
   if (!userPrefs) {
     userPrefs = await getUserNotificationPreferences(notification.userId);
   }
-  
+
   // Send through each enabled channel
   for (const channel of notification.channels) {
     let result: NotificationResult;
-    
+
     switch (channel) {
       case 'email':
         if (userPrefs.emailEnabled && userPrefs.email) {
@@ -553,13 +554,15 @@ export async function sendNotification(
           };
         }
         break;
-        
+
       case 'slack':
         if (userPrefs.slackEnabled && userPrefs.slackWebhookUrl) {
           result = await sendSlack(userPrefs.slackWebhookUrl, {
             text: notification.title,
-            blocks: notification.data?.blocks as Array<{ type: string; text?: { text: string } }> | undefined,
-            attachments: notification.data?.attachments as Array<{ title: string; text: string; color?: string }> | undefined,
+            blocks: notification.data?.blocks as
+              Array<{ type: string; text?: { text: string } }> | undefined,
+            attachments: notification.data?.attachments as
+              Array<{ title: string; text: string; color?: string }> | undefined,
           });
         } else {
           result = {
@@ -569,7 +572,7 @@ export async function sendNotification(
           };
         }
         break;
-        
+
       case 'sms':
         if (userPrefs.smsEnabled && userPrefs.phoneNumber) {
           result = await sendSMS(userPrefs.phoneNumber, notification.body);
@@ -581,7 +584,7 @@ export async function sendNotification(
           };
         }
         break;
-        
+
       case 'in_app':
         if (userPrefs.inAppEnabled) {
           result = await sendInApp(notification);
@@ -593,7 +596,7 @@ export async function sendNotification(
           };
         }
         break;
-        
+
       default:
         result = {
           success: false,
@@ -601,10 +604,10 @@ export async function sendNotification(
           error: 'Unknown channel',
         };
     }
-    
+
     results.push(result);
   }
-  
+
   return results;
 }
 
@@ -620,7 +623,7 @@ export async function getUserNotificationPreferences(
       .select('*')
       .eq('user_id', userId)
       .single();
-    
+
     if (error || !data) {
       // Return default preferences
       return {
@@ -631,7 +634,7 @@ export async function getUserNotificationPreferences(
         inAppEnabled: true,
       };
     }
-    
+
     return {
       userId: data.user_id,
       emailEnabled: data.email_enabled ?? true,
@@ -663,24 +666,22 @@ export async function updateNotificationPreferences(
   preferences: Partial<NotificationPreferences>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await supabaseAdmin
-      .from('notification_preferences')
-      .upsert({
-        user_id: userId,
-        email_enabled: preferences.emailEnabled,
-        slack_enabled: preferences.slackEnabled,
-        sms_enabled: preferences.smsEnabled,
-        in_app_enabled: preferences.inAppEnabled,
-        email: preferences.email,
-        slack_webhook_url: preferences.slackWebhookUrl,
-        phone_number: preferences.phoneNumber,
-        updated_at: new Date().toISOString(),
-      });
-    
+    const { error } = await supabaseAdmin.from('notification_preferences').upsert({
+      user_id: userId,
+      email_enabled: preferences.emailEnabled,
+      slack_enabled: preferences.slackEnabled,
+      sms_enabled: preferences.smsEnabled,
+      in_app_enabled: preferences.inAppEnabled,
+      email: preferences.email,
+      slack_webhook_url: preferences.slackWebhookUrl,
+      phone_number: preferences.phoneNumber,
+      updated_at: new Date().toISOString(),
+    });
+
     if (error) {
       throw error;
     }
-    
+
     return { success: true };
   } catch (error) {
     console.error('[Notifications] Error updating preferences:', error);

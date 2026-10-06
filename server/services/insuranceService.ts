@@ -79,20 +79,20 @@ export function calculateWellnessScore(
   wellnessMetrics: WellnessMetrics
 ): number {
   // Screen time score (inverse: less screen time = higher score)
-  const screenScore = Math.max(0, 1 - (screenTimeHours / 12));
+  const screenScore = Math.max(0, 1 - screenTimeHours / 12);
 
   // Carbon score (direct: more carbon saved = higher score)
   const carbonScore = Math.min(1, carbonSavedGrams / 500);
 
   // Wellness metrics average
-  const wellnessAvg = (
-    wellnessMetrics.sleep_quality +
-    wellnessMetrics.physical_activity +
-    wellnessMetrics.digital_wellness
-  ) / 3;
+  const wellnessAvg =
+    (wellnessMetrics.sleep_quality +
+      wellnessMetrics.physical_activity +
+      wellnessMetrics.digital_wellness) /
+    3;
 
   // Weighted final score
-  const finalScore = (screenScore * 0.3) + (carbonScore * 0.3) + (wellnessAvg * 0.4);
+  const finalScore = screenScore * 0.3 + carbonScore * 0.3 + wellnessAvg * 0.4;
 
   // Clamp to [0, 1]
   return Math.max(0, Math.min(1, finalScore));
@@ -139,9 +139,7 @@ export async function recordWellnessScore(
     recorded_at: new Date().toISOString(),
   };
 
-  const { error } = await supabaseAdmin
-    .from('wellness_scores')
-    .insert(payload);
+  const { error } = await supabaseAdmin.from('wellness_scores').insert(payload);
 
   if (error) {
     logger.error('[InsuranceService] Failed to record wellness score', {

@@ -43,7 +43,7 @@ export async function enqueueCommand(
   deviceId: string,
   command: DeviceCommandType,
   params: Record<string, unknown> = {},
-  createdBy: string,
+  createdBy: string
 ): Promise<EnqueueResult> {
   const { data, error } = await supabaseAdmin
     .from('device_commands')
@@ -91,7 +91,7 @@ export async function enqueueCommand(
  */
 export async function fetchPendingCommands(deviceId: string): Promise<PendingCommand[]> {
   const now = new Date();
-  
+
   // Leer comandos pendientes que aún no han expirado
   // expires_at = created_at + ttl_seconds (convertir ttl_seconds a milisegundos)
   const { data, error } = await supabaseAdmin
@@ -129,7 +129,10 @@ export async function fetchPendingCommands(deviceId: string): Promise<PendingCom
     .is('executed_at', null); // Solo los que no tenían timestamp previo
 
   if (updateError) {
-    logger.warn('[DeviceCommandService] Failed to mark executed_at', { error: updateError, deviceId });
+    logger.warn('[DeviceCommandService] Failed to mark executed_at', {
+      error: updateError,
+      deviceId,
+    });
   }
 
   logger.debug('[DeviceCommandService] Commands delivered to heartbeat', {
@@ -162,7 +165,7 @@ export async function ackCommand(
   commandId: string,
   deviceId: string,
   success: boolean,
-  errorMsg?: string,
+  errorMsg?: string
 ): Promise<AckResult> {
   const newStatus = success ? 'completed' : 'failed';
 

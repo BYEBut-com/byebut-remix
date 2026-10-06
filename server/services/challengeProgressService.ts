@@ -52,10 +52,7 @@ interface ParticipantProgress {
 
 // ── Internal: fetch current balance for a member ──────────────────────────────
 
-async function getMemberBalance(
-  memberId: string,
-  accountId: string
-): Promise<number> {
+async function getMemberBalance(memberId: string, accountId: string): Promise<number> {
   const { data } = await supabaseAdmin
     .from('eco_points_transactions')
     .select('balance_after')
@@ -115,9 +112,7 @@ async function calcCo2SavedPerParticipant(
 
 // ── Internal: compute per-participant progress ────────────────────────────────
 
-async function calcParticipantProgress(
-  challenge: Challenge
-): Promise<ParticipantProgress[]> {
+async function calcParticipantProgress(challenge: Challenge): Promise<ParticipantProgress[]> {
   const participantIds: string[] = Array.isArray(challenge.participants)
     ? challenge.participants
     : [];
@@ -161,13 +156,16 @@ async function calcParticipantProgress(
   // Build output — Property 11: clamp contribution value to [0, targetValue]
   return participantIds.map((memberId) => {
     const rawValue = valuesByMember.get(memberId) ?? 0;
-    const currentValue = targetValue > 0
-      ? Math.min(Math.max(0, rawValue), targetValue)
-      : Math.max(0, rawValue);
-    const percentage = targetValue > 0
-      ? Math.min(100, Math.round((currentValue / targetValue) * 100))
-      : 0;
-    return { member_id: memberId, current_value: currentValue, target_value: targetValue, percentage };
+    const currentValue =
+      targetValue > 0 ? Math.min(Math.max(0, rawValue), targetValue) : Math.max(0, rawValue);
+    const percentage =
+      targetValue > 0 ? Math.min(100, Math.round((currentValue / targetValue) * 100)) : 0;
+    return {
+      member_id: memberId,
+      current_value: currentValue,
+      target_value: targetValue,
+      percentage,
+    };
   });
 }
 
@@ -186,9 +184,7 @@ async function awardEcoPoints(
   for (const participant of breakdown) {
     // Proportional share; if everyone contributed equally (or 0), distribute evenly
     const share =
-      totalContribution > 0
-        ? participant.current_value / totalContribution
-        : 1 / breakdown.length;
+      totalContribution > 0 ? participant.current_value / totalContribution : 1 / breakdown.length;
 
     const pointsToAward = Math.round(challenge.reward_eco_points * share);
     if (pointsToAward <= 0) continue;
@@ -291,9 +287,7 @@ async function broadcastChallengeProgress(
     );
   } catch {
     // Fire-and-forget: sidecar may be unavailable; do not fail the job
-    logger.debug(
-      `Broadcast skipped (sidecar unavailable) for challenge=${challengeId}`
-    );
+    logger.debug(`Broadcast skipped (sidecar unavailable) for challenge=${challengeId}`);
   }
 }
 
@@ -319,9 +313,7 @@ async function invalidateChallengesCache(accountId: string): Promise<void> {
  * @param challengeId - UUID of the family_challenge row
  * @returns The updated challenge row, or null if not found / already terminal
  */
-export async function updateChallengeProgress(
-  challengeId: string
-): Promise<Challenge | null> {
+export async function updateChallengeProgress(challengeId: string): Promise<Challenge | null> {
   // 1. Load the challenge
   const { data: raw, error: fetchError } = await supabaseAdmin
     .from('family_challenges')
@@ -338,7 +330,9 @@ export async function updateChallengeProgress(
 
   // Skip terminal states
   if (['completed', 'expired', 'cancelled'].includes(challenge.status)) {
-    logger.debug(`updateChallengeProgress: challenge=${challengeId} already ${challenge.status}, skipping`);
+    logger.debug(
+      `updateChallengeProgress: challenge=${challengeId} already ${challenge.status}, skipping`
+    );
     return challenge;
   }
 
@@ -357,7 +351,9 @@ export async function updateChallengeProgress(
       .single();
 
     if (expireError) {
-      logger.error(`updateChallengeProgress: failed to expire challenge=${challengeId}`, { error: String(expireError) });
+      logger.error(`updateChallengeProgress: failed to expire challenge=${challengeId}`, {
+        error: String(expireError),
+      });
     } else {
       logger.info(`Challenge=${challengeId} expired`);
       await invalidateChallengesCache(challenge.account_id);
@@ -375,9 +371,7 @@ export async function updateChallengeProgress(
     breakdown.length > 0
       ? Math.min(
           100,
-          Math.round(
-            breakdown.reduce((sum, p) => sum + p.percentage, 0) / breakdown.length
-          )
+          Math.round(breakdown.reduce((sum, p) => sum + p.percentage, 0) / breakdown.length)
         )
       : 0;
 
@@ -418,7 +412,9 @@ export async function updateChallengeProgress(
     .single();
 
   if (updateError) {
-    logger.error(`updateChallengeProgress: DB update failed for challenge=${challengeId}`, { error: String(updateError) });
+    logger.error(`updateChallengeProgress: DB update failed for challenge=${challengeId}`, {
+      error: String(updateError),
+    });
     return null;
   }
 
@@ -436,12 +432,7 @@ export async function updateChallengeProgress(
   }
 
   // 8. Broadcast event (fire-and-forget)
-  await broadcastChallengeProgress(
-    challenge.account_id,
-    challengeId,
-    overallPercentage,
-    newStatus
-  );
+  await broadcastChallengeProgress(challenge.account_id, challengeId, overallPercentage, newStatus);
 
   return updated as unknown as Challenge;
 }
@@ -476,7 +467,9 @@ export function startChallengeProgressJob(intervalMs = 60_000): void {
         .in('status', ['active']);
 
       if (error) {
-        logger.warn('Challenge progress job: failed to query active challenges', { error: String(error) });
+        logger.warn('Challenge progress job: failed to query active challenges', {
+          error: String(error),
+        });
         return;
       }
 
@@ -489,7 +482,9 @@ export function startChallengeProgressJob(intervalMs = 60_000): void {
         try {
           await updateChallengeProgress(id as string);
         } catch (err) {
-          logger.warn(`Challenge progress job: error updating challenge=${id}`, { error: String(err) });
+          logger.warn(`Challenge progress job: error updating challenge=${id}`, {
+            error: String(err),
+          });
         }
       }
     } catch (err) {

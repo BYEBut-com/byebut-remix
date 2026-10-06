@@ -78,14 +78,14 @@ export async function configureSSO(
   try {
     // Validate required fields
     const metadata = PROVIDER_METADATA[config.provider];
-    const missingFields = metadata.requiredFields.filter(field => 
-      !config.config[field as keyof typeof config.config]
+    const missingFields = metadata.requiredFields.filter(
+      (field) => !config.config[field as keyof typeof config.config]
     );
 
     if (missingFields.length > 0) {
-      return { 
-        success: false, 
-        error: `Missing required fields: ${missingFields.join(', ')}` 
+      return {
+        success: false,
+        error: `Missing required fields: ${missingFields.join(', ')}`,
       };
     }
 
@@ -123,7 +123,9 @@ export async function configureSSO(
       } satisfies AuditLogEntry);
     }
 
-    console.log(`[EnterpriseSSO] Configured ${config.provider} SSO for organization ${organizationId}`);
+    console.log(
+      `[EnterpriseSSO] Configured ${config.provider} SSO for organization ${organizationId}`
+    );
     return { success: true };
   } catch (error: any) {
     console.error('[EnterpriseSSO] Error configuring SSO:', error);
@@ -215,15 +217,13 @@ export async function generateSSOLoginURL(
     // Use Supabase Auth OAuth
     const supabaseUrl = process.env.SUPABASE_URL || '';
     const oauthUrl = `${supabaseUrl}/auth/v1/authorize?provider=${ssoConfig.provider}&redirect_to=${encodeURIComponent(redirectUrl)}&skip_http_redirect=true`;
-    
+
     return { success: true, url: oauthUrl };
   } catch (error: any) {
     console.error('[EnterpriseSSO] Error generating SSO login URL:', error);
     return { success: false, error: error.message || 'Failed to generate SSO login URL' };
   }
 }
-
-
 
 // ─── Provider Metadata ─────────────────────────────────────────────────────
 
@@ -255,7 +255,7 @@ export async function authenticateWithLDAP(
   try {
     // LDAP authentication implementation
     // Requires: npm install ldapjs @types/ldapjs
-    // 
+    //
     // Implementation plan:
     // 1. Get LDAP config from organization (server, bind_dn, search_base)
     // 2. Connect to LDAP server with ldapjs.createClient()
@@ -267,14 +267,17 @@ export async function authenticateWithLDAP(
     //
     // Status: Requires ldapjs installation + LDAP server config
     // Priority: MEDIUM (enterprise feature, not core)
-    
-    console.log('[EnterpriseSSO] ⚠️ LDAP authentication requires ldapjs package - install with: npm install ldapjs');
+
+    console.log(
+      '[EnterpriseSSO] ⚠️ LDAP authentication requires ldapjs package - install with: npm install ldapjs'
+    );
     console.log(`[EnterpriseSSO] Attempted LDAP login for ${username} in org ${organizationId}`);
-    
+
     // Return descriptive error for now
-    return { 
-      success: false, 
-      error: 'LDAP authentication requires additional setup. Contact support to enable LDAP for your organization.' 
+    return {
+      success: false,
+      error:
+        'LDAP authentication requires additional setup. Contact support to enable LDAP for your organization.',
     };
   } catch (error: any) {
     console.error('[EnterpriseSSO] Error authenticating with LDAP:', error);

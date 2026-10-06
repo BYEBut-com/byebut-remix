@@ -23,6 +23,7 @@
 
 import { createClient, RedisClientType } from 'redis';
 import { logger } from './logger.js';
+import { registerRedisCloser } from './redisLifecycle.js';
 
 const KEY_PREFIX = 'byebut:cache:';
 
@@ -40,10 +41,14 @@ class RedisCache {
 
     if (!redisUrl) {
       if (process.env.NODE_ENV === 'production') {
-        logger.error('[RedisCache] REDIS_URL requerido en producción pero no está configurado. El caché está deshabilitado; las queries irán directo a DB con performance degradada.');
+        logger.error(
+          '[RedisCache] REDIS_URL requerido en producción pero no está configurado. El caché está deshabilitado; las queries irán directo a DB con performance degradada.'
+        );
         // No throw error para degradación elegante, pero log como error
       } else {
-        logger.info('[RedisCache] REDIS_URL no configurada. El caché está deshabilitado; las queries van directo a DB.');
+        logger.info(
+          '[RedisCache] REDIS_URL no configurada. El caché está deshabilitado; las queries van directo a DB.'
+        );
       }
       return;
     }
@@ -56,7 +61,9 @@ class RedisCache {
         socket: {
           reconnectStrategy: (retries: number) => {
             if (retries > 5) {
-              logger.warn('[RedisCache] Máximo de intentos de reconexión alcanzado. Deshabilitando caché.');
+              logger.warn(
+                '[RedisCache] Máximo de intentos de reconexión alcanzado. Deshabilitando caché.'
+              );
               return new Error('Redis max retries reached');
             }
             return retries * 100;
@@ -81,7 +88,9 @@ class RedisCache {
       await this.client.connect();
       this.connected = true;
     } catch (err) {
-      logger.warn('[RedisCache] No se pudo conectar a Redis. El caché está deshabilitado.', { error: err instanceof Error ? err.message : String(err) });
+      logger.warn('[RedisCache] No se pudo conectar a Redis. El caché está deshabilitado.', {
+        error: err instanceof Error ? err.message : String(err),
+      });
       this.client = null;
       this.connected = false;
     }
@@ -114,7 +123,9 @@ class RedisCache {
 
       return JSON.parse(raw) as T;
     } catch (err) {
-      logger.warn(`[RedisCache] Error al leer clave "${key}":`, { error: err instanceof Error ? err.message : String(err) });
+      logger.warn(`[RedisCache] Error al leer clave "${key}":`, {
+        error: err instanceof Error ? err.message : String(err),
+      });
       return null;
     }
   }
@@ -127,13 +138,11 @@ class RedisCache {
     if (!(await this.ready())) return;
 
     try {
-      await this.client!.set(
-        `${KEY_PREFIX}${key}`,
-        JSON.stringify(value),
-        { EX: ttlSeconds }
-      );
+      await this.client!.set(`${KEY_PREFIX}${key}`, JSON.stringify(value), { EX: ttlSeconds });
     } catch (err) {
-      logger.warn(`[RedisCache] Error al escribir clave "${key}":`, { error: err instanceof Error ? err.message : String(err) });
+      logger.warn(`[RedisCache] Error al escribir clave "${key}":`, {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 
@@ -151,7 +160,9 @@ class RedisCache {
         logger.info(`[RedisCache] Invalidadas ${keys.length} claves con patrón "${pattern}"`);
       }
     } catch (err) {
-      logger.warn(`[RedisCache] Error al invalidar patrón "${pattern}":`, { error: err instanceof Error ? err.message : String(err) });
+      logger.warn(`[RedisCache] Error al invalidar patrón "${pattern}":`, {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 
@@ -177,19 +188,26 @@ class RedisCache {
    * Cierra la conexión Redis (para graceful shutdown).
    */
   async close(): Promise<void> {
-    if (this.client && this.connected) {
-      try {
-        await this.client.quit();
-        logger.info('[RedisCache] Conexión Redis cerrada.');
-      } catch (err) {
-        logger.error('[RedisCache] Error al cerrar conexión Redis:', err);
-      }
+    const client = this.client;
+    this.client = null;
+    this.connected = false;
+
+    if (!client) return;
+
+    try {
+      await client.quit();
+      logger.info('[RedisCache] Conexión Redis cerrada.');
+    } catch (err) {
+      logger.warn('[RedisCache] Error al cerrar conexión Redis:', {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 }
 
 // Singleton exportado para uso en toda la aplicación
 export const redisCache = new RedisCache();
+registerRedisCloser('services-redis-cache', () => redisCache.close());
 
 // ============================================================================
 // DEVICE HEARTBEAT CACHE (P0 - Core Backend)
@@ -198,7 +216,7 @@ export const redisCache = new RedisCache();
 /**
  * Guarda heartbeat de dispositivo en Redis con TTL de 5 minutos.
  * Key pattern: `heartbeat:{device_id}`
- * 
+ *
  * Data structure:
  * {
  *   device_id: string,
@@ -226,10 +244,10 @@ export async function setHeartbeat(
     ...(data.battery_level !== undefined && { battery_level: data.battery_level }),
     ...(data.metadata && { metadata: data.metadata }),
   };
-  
+
   // TTL: 5 minutos (después de esto, se considera offline)
   const TTL_SECONDS = 5 * 60;
-  
+
   await redisCache.set(`heartbeat:${device_id}`, heartbeatData, TTL_SECONDS);
 }
 
@@ -266,14 +284,16 @@ export async function deleteHeartbeat(device_id: string): Promise<void> {
  * Obtiene todos los heartbeats activos (útil para sincronización a Postgres).
  * NOTA: Usar con cuidado, puede ser costoso si hay muchos dispositivos.
  */
-export async function getAllActiveHeartbeats(): Promise<Array<{
-  device_id: string;
-  user_id: string;
-  timestamp: string;
-  status: string;
-  battery_level?: number;
-  metadata?: Record<string, any>;
-}>> {
+export async function getAllActiveHeartbeats(): Promise<
+  Array<{
+    device_id: string;
+    user_id: string;
+    timestamp: string;
+    status: string;
+    battery_level?: number;
+    metadata?: Record<string, any>;
+  }>
+> {
   if (!(await redisCache['ready']())) {
     return [];
   }
@@ -298,30 +318,36 @@ export async function getAllActiveHeartbeats(): Promise<Array<{
 
     return rawValues
       .filter((raw): raw is string => typeof raw === 'string' && raw.length > 0)
-      .map((raw): {
-        device_id: string;
-        user_id: string;
-        timestamp: string;
-        status: string;
-        battery_level?: number;
-        metadata?: Record<string, any>;
-      } | null => {
-        try {
-          return JSON.parse(raw) as {
-            device_id: string;
-            user_id: string;
-            timestamp: string;
-            status: string;
-            battery_level?: number;
-            metadata?: Record<string, any>;
-          };
-        } catch {
-          return null;
+      .map(
+        (
+          raw
+        ): {
+          device_id: string;
+          user_id: string;
+          timestamp: string;
+          status: string;
+          battery_level?: number;
+          metadata?: Record<string, any>;
+        } | null => {
+          try {
+            return JSON.parse(raw) as {
+              device_id: string;
+              user_id: string;
+              timestamp: string;
+              status: string;
+              battery_level?: number;
+              metadata?: Record<string, any>;
+            };
+          } catch {
+            return null;
+          }
         }
-      })
+      )
       .filter((value): value is NonNullable<typeof value> => value !== null);
   } catch (err) {
-    logger.warn('[RedisCache] Error al obtener heartbeats activos:', { error: err instanceof Error ? err.message : String(err) });
+    logger.warn('[RedisCache] Error al obtener heartbeats activos:', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return [];
   }
 }

@@ -1,6 +1,6 @@
 /**
  * Mercado Pago Refunds Tests
- * 
+ *
  * CRITICAL: Tests for payment cancellation and refund functions.
  * These tests cover the money-related logic with highest business impact.
  */
@@ -124,7 +124,7 @@ describe('MercadoPago Refunds Module', () => {
         expect.objectContaining({
           method: 'POST',
           headers: expect.objectContaining({
-            'Authorization': 'Bearer test-token',
+            Authorization: 'Bearer test-token',
             'Content-Type': 'application/json',
           }),
           body: JSON.stringify({}),
@@ -186,7 +186,7 @@ describe('MercadoPago Refunds Module', () => {
         expect.objectContaining({
           method: 'POST',
           headers: expect.objectContaining({
-            'Authorization': 'Bearer test-token',
+            Authorization: 'Bearer test-token',
             'Content-Type': 'application/json',
           }),
           body: JSON.stringify({ amount: 50 }),
@@ -362,7 +362,10 @@ describe('MercadoPago Refunds Module', () => {
       };
 
       vi.mocked(mockPaymentClient.search).mockResolvedValue(mockPayments as any);
-      vi.mocked(mockPaymentClient.cancel).mockResolvedValue({ id: 'cancelled', api_response: [] } as any);
+      vi.mocked(mockPaymentClient.cancel).mockResolvedValue({
+        id: 'cancelled',
+        api_response: [],
+      } as any);
 
       const result = await cancelExpiredPayments();
 

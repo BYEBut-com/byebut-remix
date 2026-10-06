@@ -1,6 +1,6 @@
 /**
  * Mercado Pago Subscriptions Tests
- * 
+ *
  * CRITICAL: Tests for subscription creation and management functions.
  * These tests cover the money-related logic with highest business impact.
  */
@@ -46,8 +46,8 @@ vi.mock('../../config/pricing.js', () => ({
     label: 'Growth',
     minSeats: 51,
     maxSeats: 250,
-    monthlyPerSeatUSD: 6.50,
-    annualPerSeatUSD: 5.20,
+    monthlyPerSeatUSD: 6.5,
+    annualPerSeatUSD: 5.2,
     discountPct: 19,
   })),
 }));
@@ -137,7 +137,9 @@ describe('MercadoPago Subscriptions Module', () => {
         taxId: '123456789',
       };
 
-      await expect(createSubscriptionPlan(request)).rejects.toThrow('MERCADOPAGO_ACCESS_TOKEN not configured');
+      await expect(createSubscriptionPlan(request)).rejects.toThrow(
+        'MERCADOPAGO_ACCESS_TOKEN not configured'
+      );
     });
 
     it('should return simulation data when FORCE_SIMULATION is true', async () => {
@@ -269,12 +271,14 @@ describe('MercadoPago Subscriptions Module', () => {
         FORCE_SIMULATION: false,
       });
 
-      await expect(createFamilySubscription({
-        payerEmail: 'parent@example.com',
-        billingCycle: 'monthly',
-        currency: 'USD',
-        externalReference: 'FAM-REF-123',
-      })).rejects.toThrow('MERCADOPAGO_ACCESS_TOKEN not configured');
+      await expect(
+        createFamilySubscription({
+          payerEmail: 'parent@example.com',
+          billingCycle: 'monthly',
+          currency: 'USD',
+          externalReference: 'FAM-REF-123',
+        })
+      ).rejects.toThrow('MERCADOPAGO_ACCESS_TOKEN not configured');
     });
 
     it('should return simulation data when FORCE_SIMULATION is true', async () => {
@@ -328,23 +332,27 @@ describe('MercadoPago Subscriptions Module', () => {
     });
 
     it('should throw error when cardTokenId is missing', async () => {
-      await expect(createFamilySubscriptionWithCardToken({
-        payerEmail: 'parent@example.com',
-        billingCycle: 'monthly',
-        currency: 'USD',
-        externalReference: 'FAM-REF-123',
-        cardTokenId: '',
-      })).rejects.toThrow('cardTokenId is required');
+      await expect(
+        createFamilySubscriptionWithCardToken({
+          payerEmail: 'parent@example.com',
+          billingCycle: 'monthly',
+          currency: 'USD',
+          externalReference: 'FAM-REF-123',
+          cardTokenId: '',
+        })
+      ).rejects.toThrow('cardTokenId is required');
     });
 
     it('should throw error when cardTokenId is not provided', async () => {
-      await expect(createFamilySubscriptionWithCardToken({
-        payerEmail: 'parent@example.com',
-        billingCycle: 'monthly',
-        currency: 'USD',
-        externalReference: 'FAM-REF-123',
-        cardTokenId: undefined as any,
-      })).rejects.toThrow('cardTokenId is required');
+      await expect(
+        createFamilySubscriptionWithCardToken({
+          payerEmail: 'parent@example.com',
+          billingCycle: 'monthly',
+          currency: 'USD',
+          externalReference: 'FAM-REF-123',
+          cardTokenId: undefined as any,
+        })
+      ).rejects.toThrow('cardTokenId is required');
     });
 
     it('should log card token usage to audit table', async () => {
@@ -425,12 +433,14 @@ describe('MercadoPago Subscriptions Module', () => {
     });
 
     it('should throw error when cardTokenId is missing', async () => {
-      await expect(createSubscriptionWithCardToken({
-        preapprovalPlanId: 'plan-123',
-        cardTokenId: '',
-        payerEmail: 'admin@company.com',
-        externalReference: 'ENT-REF-123',
-      })).rejects.toThrow('cardTokenId is required');
+      await expect(
+        createSubscriptionWithCardToken({
+          preapprovalPlanId: 'plan-123',
+          cardTokenId: '',
+          payerEmail: 'admin@company.com',
+          externalReference: 'ENT-REF-123',
+        })
+      ).rejects.toThrow('cardTokenId is required');
     });
 
     it('should log card token usage for enterprise subscription', async () => {

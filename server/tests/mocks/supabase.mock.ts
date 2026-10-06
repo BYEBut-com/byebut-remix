@@ -1,6 +1,6 @@
 /**
  * Supabase Universal Mock
- * 
+ *
  * Proporciona un mock completo y flexible de Supabase con almacenamiento
  * en memoria para operaciones CRUD reales en tests de integración.
  */
@@ -58,7 +58,8 @@ export function createSupabaseMock() {
         const created = items.map((item) => ({
           id: item.id || `mock-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           created_at: item.created_at || new Date().toISOString(),
-          enforcement_status: item.enforcement_status !== undefined ? item.enforcement_status : 'unlocked',
+          enforcement_status:
+            item.enforcement_status !== undefined ? item.enforcement_status : 'unlocked',
           is_active: item.is_active !== undefined ? item.is_active : true,
           ...item,
         }));
@@ -173,7 +174,10 @@ export function createSupabaseMock() {
         const table = getTableData(tableName);
 
         if (pendingAction === 'insert') {
-          return { data: isSingle && Array.isArray(insertedData) ? insertedData[0] : insertedData, error: null };
+          return {
+            data: isSingle && Array.isArray(insertedData) ? insertedData[0] : insertedData,
+            error: null,
+          };
         }
 
         if (pendingAction === 'delete') {
@@ -200,7 +204,7 @@ export function createSupabaseMock() {
               updated.push(table[i]);
             }
           }
-          return { data: isSingle ? (updated[0] || null) : updated, error: null };
+          return { data: isSingle ? updated[0] || null : updated, error: null };
         }
 
         // Select action

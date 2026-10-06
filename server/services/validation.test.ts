@@ -1,6 +1,6 @@
 /**
  * Validation Service Tests
- * 
+ *
  * CRITICAL: Tests for document validation and encryption functions.
  * These tests cover security-critical validation logic for multi-country documents.
  */
@@ -51,7 +51,7 @@ describe('Validation Service', () => {
     it('should encrypt document number successfully', () => {
       const documentNumber = '12345678';
       process.env.DOCUMENT_ENCRYPTION_KEY = 'test-key-32-bytes-long-1234567890';
-      
+
       const encrypted = encryptDocumentNumber(documentNumber);
 
       // La encriptación puede fallar si la key no es válida, solo verificamos que no lance error
@@ -129,7 +129,7 @@ describe('Validation Service', () => {
 
     it('should include DNI in fallback types', async () => {
       const types = await getIdentificationTypes();
-      const dni = types.find(t => t.id === 'DNI');
+      const dni = types.find((t) => t.id === 'DNI');
 
       expect(dni).toBeDefined();
       expect(dni?.min_length).toBe(7);
@@ -138,7 +138,7 @@ describe('Validation Service', () => {
 
     it('should include CPF in fallback types', async () => {
       const types = await getIdentificationTypes();
-      const cpf = types.find(t => t.id === 'CPF');
+      const cpf = types.find((t) => t.id === 'CPF');
 
       expect(cpf).toBeDefined();
       expect(cpf?.min_length).toBe(11);
@@ -147,7 +147,7 @@ describe('Validation Service', () => {
 
     it('should include RUT in fallback types', async () => {
       const types = await getIdentificationTypes();
-      const rut = types.find(t => t.id === 'RUT');
+      const rut = types.find((t) => t.id === 'RUT');
 
       expect(rut).toBeDefined();
       expect(rut?.min_length).toBe(8);
@@ -160,34 +160,36 @@ describe('Validation Service', () => {
       const types = await getIdentificationTypesByCountry('AR');
 
       expect(types).toBeInstanceOf(Array);
-      expect(types.some(t => t.id === 'DNI')).toBe(true);
-      expect(types.some(t => t.id === 'CI')).toBe(true);
+      expect(types.some((t) => t.id === 'DNI')).toBe(true);
+      expect(types.some((t) => t.id === 'CI')).toBe(true);
     });
 
     it('should return types for Brazil', async () => {
       const types = await getIdentificationTypesByCountry('BR');
 
       expect(types).toBeInstanceOf(Array);
-      expect(types.some(t => t.id === 'CPF')).toBe(true);
-      expect(types.some(t => t.id === 'CNPJ')).toBe(true);
+      expect(types.some((t) => t.id === 'CPF')).toBe(true);
+      expect(types.some((t) => t.id === 'CNPJ')).toBe(true);
     });
 
     it('should return types for Chile', async () => {
       const types = await getIdentificationTypesByCountry('CL');
 
       expect(types).toBeInstanceOf(Array);
-      expect(types.some(t => t.id === 'RUT')).toBe(true);
+      expect(types.some((t) => t.id === 'RUT')).toBe(true);
     });
 
     it('should return types for Uruguay', async () => {
       const types = await getIdentificationTypesByCountry('UY');
 
       expect(types).toBeInstanceOf(Array);
-      expect(types.some(t => t.id === 'CI')).toBe(true);
+      expect(types.some((t) => t.id === 'CI')).toBe(true);
     });
 
     it('should throw error for unsupported country', async () => {
-      await expect(getIdentificationTypesByCountry('XX')).rejects.toThrow('Country XX not supported');
+      await expect(getIdentificationTypesByCountry('XX')).rejects.toThrow(
+        'Country XX not supported'
+      );
     });
 
     it('should handle case-insensitive country codes', async () => {
@@ -397,9 +399,7 @@ describe('Validation Service', () => {
 
   describe('cacheIdentificationTypes', () => {
     it('should cache identification types successfully', async () => {
-      const types = [
-        { id: 'DNI', name: 'DNI', type: 'number', min_length: 7, max_length: 8 },
-      ];
+      const types = [{ id: 'DNI', name: 'DNI', type: 'number', min_length: 7, max_length: 8 }];
 
       await cacheIdentificationTypes('AR', types);
 
@@ -515,7 +515,9 @@ describe('Validation Service', () => {
         insert: vi.fn().mockRejectedValue(new Error('DB Error')),
       } as any);
 
-      await expect(logDocumentAccess('user-123', 'AR', 'DNI', 'view', '12345678')).resolves.not.toThrow();
+      await expect(
+        logDocumentAccess('user-123', 'AR', 'DNI', 'view', '12345678')
+      ).resolves.not.toThrow();
     });
 
     it('should log without IP address', async () => {

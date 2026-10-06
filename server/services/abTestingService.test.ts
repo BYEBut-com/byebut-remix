@@ -77,7 +77,12 @@ describe('ABTestingService', () => {
       const assignmentId = 'assignment-id';
       const eventType = 'click';
 
-      const event = await ABTestingService.trackExperimentEvent(assignmentId, eventType, 'custom', 'button_click');
+      const event = await ABTestingService.trackExperimentEvent(
+        assignmentId,
+        eventType,
+        'custom',
+        'button_click'
+      );
 
       // With mocks, we just verify the function executes
       expect(event !== null || event !== undefined).toBe(true);

@@ -59,4 +59,3 @@ describe('Verification Code Service', () => {
     expect(typeof result.success).toBe('boolean');
   });
 });
-

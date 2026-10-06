@@ -1,6 +1,6 @@
 /**
  * Mercado Pago Webhook and Reconciliation Tests
- * 
+ *
  * Test cases for:
  * - Webhook signature validation
  * - Idempotency handling
@@ -91,7 +91,7 @@ describe('Rate Limiting', () => {
     // This would test the actual rate limiter middleware
     // In a real scenario, you'd make multiple requests to /api/payments/webhook
     // and expect 429 responses after the limit
-    
+
     expect(true).toBe(true); // Placeholder
   });
 });

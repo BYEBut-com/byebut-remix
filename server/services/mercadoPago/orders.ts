@@ -1,6 +1,6 @@
 /**
  * Mercado Pago Orders Module
- * 
+ *
  * Handles Orders API functions for enterprise-robust payment management.
  * Orders API provides better control, consistency, and webhook integration.
  */
@@ -65,8 +65,8 @@ export async function createOrder(params: {
   }
 
   try {
-    const totalAmount = params.items.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
-    
+    const totalAmount = params.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+
     const body = {
       type: 'online',
       prefer_network: 'all',
@@ -90,8 +90,9 @@ export async function createOrder(params: {
         failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/failure`,
         pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/pending`,
       },
-      notification_url: process.env.MERCADOPAGO_WEBHOOK_URL
-        || `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/mercado-pago/webhook`,
+      notification_url:
+        process.env.MERCADOPAGO_WEBHOOK_URL ||
+        `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/mercado-pago/webhook`,
       metadata: {
         integration: 'byebut-platform',
         api_version: 'v1',
@@ -117,9 +118,7 @@ export async function createOrder(params: {
     };
   } catch (error) {
     console.error('[MercadoPago] Error creating order:', error);
-    throw new Error(
-      error instanceof Error ? error.message : 'Failed to create order'
-    );
+    throw new Error(error instanceof Error ? error.message : 'Failed to create order');
   }
 }
 
@@ -132,8 +131,6 @@ export async function getOrder(orderId: string) {
     return order;
   } catch (error) {
     console.error('[MercadoPago] Error fetching order:', error);
-    throw new Error(
-      error instanceof Error ? error.message : 'Failed to fetch order'
-    );
+    throw new Error(error instanceof Error ? error.message : 'Failed to fetch order');
   }
 }

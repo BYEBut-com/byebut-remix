@@ -1,6 +1,6 @@
 /**
  * Device Registration - Comprehensive Integration Tests
- * 
+ *
  * Tests para validar el flujo completo de registro de dispositivos:
  * - Registro exitoso con datos válidos
  * - Upsert idempotente (mismo device_id, mismo owner)
@@ -10,7 +10,7 @@
  * - RLS enforcement (usuarios no ven dispositivos de otros)
  * - Storage mode configuration
  * - Error handling comprehensivo
- * 
+ *
  * Run with: npx vitest run server/tests/integration/device-registration.test.ts
  */
 
@@ -74,14 +74,17 @@ vi.mock('../../services/dbCheck.js', () => ({
 }));
 
 vi.mock('../../services/redisCheck.js', () => ({
-  checkRedisHealth: vi.fn(() => Promise.resolve({ status: 'healthy', latencyMs: 1, configured: true })),
+  checkRedisHealth: vi.fn(() =>
+    Promise.resolve({ status: 'healthy', latencyMs: 1, configured: true })
+  ),
 }));
 
 // ─── Mock Supabase Client ──────────────────────────────────────────────────
 export const supabaseTestStore: Map<string, Record<string, any>[]> = new Map();
 
 vi.mock('../../services/supabaseClient.js', () => {
-  const tokenSecret = process.env.JWT_SECRET || 'RPcgTFwG6flq6x2I6U7R6EkOP5HbPveaPcYzWJ1Sx0vqXaCM5L9tbZBAUzrZ-QaW';
+  const tokenSecret =
+    process.env.JWT_SECRET || 'RPcgTFwG6flq6x2I6U7R6EkOP5HbPveaPcYzWJ1Sx0vqXaCM5L9tbZBAUzrZ-QaW';
   const tokenVerifier = (token: string) => {
     try {
       const decoded = jwt.verify(token, tokenSecret) as jwt.JwtPayload;
@@ -103,9 +106,9 @@ vi.mock('../../services/supabaseClient.js', () => {
     let rangeEnd = Number.POSITIVE_INFINITY;
     const applyFilters = () => {
       const rows: Record<string, any>[] = supabaseTestStore.get(table) ?? [];
-      return rows.filter((row) =>
-        filters.every((f) => row[f.field] === f.value),
-      ).slice(rangeStart, rangeEnd + 1);
+      return rows
+        .filter((row) => filters.every((f) => row[f.field] === f.value))
+        .slice(rangeStart, rangeEnd + 1);
     };
 
     const chain: any = {
@@ -166,7 +169,7 @@ vi.mock('../../services/supabaseClient.js', () => {
         const item = Array.isArray(data) ? data[0] : data;
         const conflictCol: string = opts?.onConflict ?? 'id';
         const idx = rows.findIndex((r) => r[conflictCol] === item[conflictCol]);
-        
+
         const enriched = {
           id: `mock-id-${randomUUID()}`,
           child_profile_id: null,
@@ -181,14 +184,14 @@ vi.mock('../../services/supabaseClient.js', () => {
           ...item,
           storage_mode: item.storage_mode ?? 'cloud',
         };
-        
+
         if (idx >= 0) {
           rows[idx] = { ...rows[idx], ...enriched };
         } else {
           rows.push(enriched);
         }
         supabaseTestStore.set(table, rows);
-        
+
         const stored = rows.find((r) => r[conflictCol] === item[conflictCol]) ?? enriched;
         return {
           select: () => ({
@@ -207,9 +210,9 @@ vi.mock('../../services/supabaseClient.js', () => {
               if (idx >= 0) {
                 rows[idx] = { ...rows[idx], ...data, updated_at: new Date().toISOString() };
               }
-              return Promise.resolve({ 
-                data: rows[idx] ?? null, 
-                error: rows[idx] ? null : { message: 'Not found' } 
+              return Promise.resolve({
+                data: rows[idx] ?? null,
+                error: rows[idx] ? null : { message: 'Not found' },
               });
             },
           }),
@@ -250,8 +253,11 @@ import devicesUnifiedRoutes from '../../routes/devices-unified.js';
 import { errorHandler, notFoundHandler } from '../../middleware/errorHandler.js';
 
 // ─── Environment Setup ─────────────────────────────────────────────────────
-const JWT_SECRET = process.env.JWT_SECRET || 'RPcgTFwG6flq6x2I6U7R6EkOP5HbPveaPcYzWJ1Sx0vqXaCM5L9tbZBAUzrZ-QaW';
-const DEVICE_JWT_SECRET = process.env.DEVICE_JWT_SECRET || 'ByeBut_Device_JWT_Secret_8w9k4L2mN5pQ7r3sT1uV6xY9zB0cD2eF4gH5iJ6kL7mN';
+const JWT_SECRET =
+  process.env.JWT_SECRET || 'RPcgTFwG6flq6x2I6U7R6EkOP5HbPveaPcYzWJ1Sx0vqXaCM5L9tbZBAUzrZ-QaW';
+const DEVICE_JWT_SECRET =
+  process.env.DEVICE_JWT_SECRET ||
+  'ByeBut_Device_JWT_Secret_8w9k4L2mN5pQ7r3sT1uV6xY9zB0cD2eF4gH5iJ6kL7mN';
 
 process.env.TEST_MODE = 'true';
 process.env.NODE_ENV = 'test';
@@ -284,13 +290,13 @@ beforeAll(() => {
   userA_token = jwt.sign(
     { sub: userA_id, email: 'userA@test.com', aud: 'authenticated', role: 'authenticated' },
     JWT_SECRET,
-    { expiresIn: '1h' },
+    { expiresIn: '1h' }
   );
 
   userB_token = jwt.sign(
     { sub: userB_id, email: 'userB@test.com', aud: 'authenticated', role: 'authenticated' },
     JWT_SECRET,
-    { expiresIn: '1h' },
+    { expiresIn: '1h' }
   );
 });
 
@@ -302,12 +308,10 @@ afterEach(() => {
 // ─── Test Suites ───────────────────────────────────────────────────────────
 
 describe('Device Registration - Integration Tests', () => {
-  
   describe('POST /api/v1/devices/register - Success Cases', () => {
-    
     it('should register a new device with valid data', async () => {
       const deviceId = `laptop-${randomUUID()}`;
-      
+
       const response = await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
@@ -331,7 +335,7 @@ describe('Device Registration - Integration Tests', () => {
 
     it('should register device with minimal required fields', async () => {
       const deviceId = `phone-${randomUUID()}`;
-      
+
       const response = await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
@@ -348,10 +352,10 @@ describe('Device Registration - Integration Tests', () => {
 
     it('should support all device types', async () => {
       const deviceTypes = ['laptop', 'tv', 'tablet', 'phone', 'other'];
-      
+
       for (const deviceType of deviceTypes) {
         const deviceId = `${deviceType}-${randomUUID()}`;
-        
+
         const response = await request(app)
           .post('/api/v1/devices/register')
           .set('Authorization', `Bearer ${userA_token}`)
@@ -367,10 +371,10 @@ describe('Device Registration - Integration Tests', () => {
 
     it('should support all storage modes', async () => {
       const storageModes = ['local', 'cloud', 'hybrid'];
-      
+
       for (const storageMode of storageModes) {
         const deviceId = `laptop-${storageMode}-${randomUUID()}`;
-        
+
         const response = await request(app)
           .post('/api/v1/devices/register')
           .set('Authorization', `Bearer ${userA_token}`)
@@ -387,7 +391,7 @@ describe('Device Registration - Integration Tests', () => {
 
     it('should accept optional metadata, agent_version, os_info, hardware_info', async () => {
       const deviceId = `laptop-${randomUUID()}`;
-      
+
       const response = await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
@@ -409,10 +413,9 @@ describe('Device Registration - Integration Tests', () => {
   });
 
   describe('POST /api/v1/devices/register - Idempotency (Upsert)', () => {
-    
     it('should update existing device on duplicate registration (same owner)', async () => {
       const deviceId = `laptop-${randomUUID()}`;
-      
+
       // First registration
       const response1 = await request(app)
         .post('/api/v1/devices/register')
@@ -426,7 +429,7 @@ describe('Device Registration - Integration Tests', () => {
 
       expect(response1.status).toBe(200);
       expect(response1.body.device.device_name).toBe('Original Name');
-      
+
       // Second registration (upsert)
       const response2 = await request(app)
         .post('/api/v1/devices/register')
@@ -445,7 +448,7 @@ describe('Device Registration - Integration Tests', () => {
 
     it('should handle multiple registration retries without creating duplicates', async () => {
       const deviceId = `phone-${randomUUID()}`;
-      
+
       // Simulate 3 retries (network issues)
       const responses = await Promise.all([
         request(app)
@@ -462,23 +465,22 @@ describe('Device Registration - Integration Tests', () => {
           .send({ device_id: deviceId, device_type: 'phone' }),
       ]);
 
-      responses.forEach(response => {
+      responses.forEach((response) => {
         expect(response.status).toBe(200);
         expect(response.body.device.device_id).toBe(deviceId);
       });
 
       // Verify only one device in store
       const devices = supabaseTestStore.get('devices_unified') ?? [];
-      const matchingDevices = devices.filter(d => d.device_id === deviceId);
+      const matchingDevices = devices.filter((d) => d.device_id === deviceId);
       expect(matchingDevices.length).toBe(1);
     });
   });
 
   describe('POST /api/v1/devices/register - Ownership Conflict', () => {
-    
     it('should reject registration if device belongs to another user (409)', async () => {
       const deviceId = `shared-laptop-${randomUUID()}`;
-      
+
       // User A registers device
       const response1 = await request(app)
         .post('/api/v1/devices/register')
@@ -489,7 +491,7 @@ describe('Device Registration - Integration Tests', () => {
         });
 
       expect(response1.status).toBe(200);
-      
+
       // User B attempts to register same device_id
       const response2 = await request(app)
         .post('/api/v1/devices/register')
@@ -506,13 +508,13 @@ describe('Device Registration - Integration Tests', () => {
 
     it('should allow same device_id if owner is same (upsert)', async () => {
       const deviceId = `laptop-${randomUUID()}`;
-      
+
       // First registration
       await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
         .send({ device_id: deviceId, device_type: 'laptop' });
-      
+
       // Second registration (same user)
       const response = await request(app)
         .post('/api/v1/devices/register')
@@ -524,7 +526,6 @@ describe('Device Registration - Integration Tests', () => {
   });
 
   describe('POST /api/v1/devices/register - Validation Errors', () => {
-    
     it('should reject missing device_id (400)', async () => {
       const response = await request(app)
         .post('/api/v1/devices/register')
@@ -605,14 +606,11 @@ describe('Device Registration - Integration Tests', () => {
   });
 
   describe('POST /api/v1/devices/register - Authentication', () => {
-    
     it('should reject request without Authorization header (401)', async () => {
-      const response = await request(app)
-        .post('/api/v1/devices/register')
-        .send({
-          device_id: 'test-device',
-          device_type: 'laptop',
-        });
+      const response = await request(app).post('/api/v1/devices/register').send({
+        device_id: 'test-device',
+        device_type: 'laptop',
+      });
 
       expect(response.status).toBe(401);
     });
@@ -633,7 +631,7 @@ describe('Device Registration - Integration Tests', () => {
       const expiredToken = jwt.sign(
         { sub: userA_id, email: 'userA@test.com', aud: 'authenticated', role: 'authenticated' },
         JWT_SECRET,
-        { expiresIn: '-1h' }, // Expired 1 hour ago
+        { expiresIn: '-1h' } // Expired 1 hour ago
       );
 
       const response = await request(app)
@@ -649,25 +647,24 @@ describe('Device Registration - Integration Tests', () => {
   });
 
   describe('GET /api/v1/devices/list - RLS Enforcement', () => {
-    
     it('should return only devices owned by authenticated user', async () => {
       // User A registers 2 devices
       await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
         .send({ device_id: 'userA-device-1', device_type: 'laptop' });
-      
+
       await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
         .send({ device_id: 'userA-device-2', device_type: 'phone' });
-      
+
       // User B registers 1 device
       await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userB_token}`)
         .send({ device_id: 'userB-device-1', device_type: 'tablet' });
-      
+
       // User A lists devices (should see only their 2 devices)
       const response = await request(app)
         .get('/api/v1/devices/list')
@@ -684,12 +681,12 @@ describe('Device Registration - Integration Tests', () => {
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
         .send({ device_id: 'laptop-1', device_type: 'laptop' });
-      
+
       await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
         .send({ device_id: 'phone-1', device_type: 'phone' });
-      
+
       const response = await request(app)
         .get('/api/v1/devices/list?device_type=laptop')
         .set('Authorization', `Bearer ${userA_token}`);
@@ -701,12 +698,12 @@ describe('Device Registration - Integration Tests', () => {
 
     it('should support filtering by status', async () => {
       const deviceId = `laptop-${randomUUID()}`;
-      
+
       await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
         .send({ device_id: deviceId, device_type: 'laptop' });
-      
+
       const response = await request(app)
         .get('/api/v1/devices/list?status=online')
         .set('Authorization', `Bearer ${userA_token}`);
@@ -723,7 +720,7 @@ describe('Device Registration - Integration Tests', () => {
           .set('Authorization', `Bearer ${userA_token}`)
           .send({ device_id: `device-${i}`, device_type: 'laptop' });
       }
-      
+
       const response = await request(app)
         .get('/api/v1/devices/list?limit=2&offset=1')
         .set('Authorization', `Bearer ${userA_token}`);
@@ -736,15 +733,14 @@ describe('Device Registration - Integration Tests', () => {
   });
 
   describe('GET /api/v1/devices/:device_id - Ownership Check', () => {
-    
     it('should return device if owned by authenticated user', async () => {
       const deviceId = `laptop-${randomUUID()}`;
-      
+
       await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
         .send({ device_id: deviceId, device_type: 'laptop' });
-      
+
       const response = await request(app)
         .get(`/api/v1/devices/${deviceId}`)
         .set('Authorization', `Bearer ${userA_token}`);
@@ -756,13 +752,13 @@ describe('Device Registration - Integration Tests', () => {
 
     it('should return 404 if device not owned by authenticated user', async () => {
       const deviceId = `laptop-${randomUUID()}`;
-      
+
       // User A registers device
       await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
         .send({ device_id: deviceId, device_type: 'laptop' });
-      
+
       // User B attempts to get device
       const response = await request(app)
         .get(`/api/v1/devices/${deviceId}`)
@@ -783,10 +779,9 @@ describe('Device Registration - Integration Tests', () => {
   });
 
   describe('PATCH /api/v1/devices/:id/storage-mode - Update Storage Mode', () => {
-    
     it('should update storage_mode for owned device', async () => {
       const deviceId = `laptop-${randomUUID()}`;
-      
+
       const registerResponse = await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
@@ -797,7 +792,7 @@ describe('Device Registration - Integration Tests', () => {
         });
 
       expect(registerResponse.status).toBe(200);
-      
+
       const response = await request(app)
         .patch(`/api/v1/devices/${deviceId}/storage-mode`)
         .set('Authorization', `Bearer ${userA_token}`)
@@ -810,13 +805,13 @@ describe('Device Registration - Integration Tests', () => {
 
     it('should reject update for device not owned by user (403)', async () => {
       const deviceId = `laptop-${randomUUID()}`;
-      
+
       // User A registers device
       await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
         .send({ device_id: deviceId, device_type: 'laptop' });
-      
+
       // User B attempts to update storage mode
       const response = await request(app)
         .patch(`/api/v1/devices/${deviceId}/storage-mode`)
@@ -829,12 +824,12 @@ describe('Device Registration - Integration Tests', () => {
 
     it('should reject invalid storage_mode value (400)', async () => {
       const deviceId = `laptop-${randomUUID()}`;
-      
+
       await request(app)
         .post('/api/v1/devices/register')
         .set('Authorization', `Bearer ${userA_token}`)
         .send({ device_id: deviceId, device_type: 'laptop' });
-      
+
       const response = await request(app)
         .patch(`/api/v1/devices/${deviceId}/storage-mode`)
         .set('Authorization', `Bearer ${userA_token}`)

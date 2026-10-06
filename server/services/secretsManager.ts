@@ -1,6 +1,6 @@
 /**
  * Secrets Manager - Per-app secrets management with AES-256-GCM encryption
- * 
+ *
  * Provides scoped secret storage for generated applications with:
  * - AES-256-GCM encryption
  * - Automatic rotation
@@ -68,13 +68,13 @@ export class SecretsManager {
   private encrypt(value: string): { encrypted: string; iv: string } {
     const iv = crypto.randomBytes(12); // 12 bytes for GCM
     const cipher = crypto.createCipheriv('aes-256-gcm', this.encryptionKey, iv);
-    
+
     let encrypted = cipher.update(value, 'utf8', 'hex');
     encrypted += cipher.final('hex');
-    
+
     const authTag = cipher.getAuthTag();
     const encryptedWithAuthTag = encrypted + authTag.toString('hex');
-    
+
     return {
       encrypted: encryptedWithAuthTag,
       iv: iv.toString('hex'),
@@ -87,16 +87,16 @@ export class SecretsManager {
   private decrypt(encrypted: string, iv: string): string {
     const ivBuffer = Buffer.from(iv, 'hex');
     const decipher = crypto.createDecipheriv('aes-256-gcm', this.encryptionKey, ivBuffer);
-    
+
     // Extract auth tag (last 32 hex chars = 16 bytes)
     const authTagHex = encrypted.slice(-32);
     const encryptedData = encrypted.slice(0, -32);
-    
+
     decipher.setAuthTag(Buffer.from(authTagHex, 'hex'));
-    
+
     let decrypted = decipher.update(encryptedData, 'hex', 'utf8');
     decrypted += decipher.final('utf8');
-    
+
     return decrypted;
   }
 
@@ -186,7 +186,7 @@ export class SecretsManager {
       [app_id]
     );
 
-    return result.rows.map(row => ({
+    return result.rows.map((row) => ({
       id: row.id,
       app_id: row.app_id,
       secret_key: row.secret_key,
@@ -203,7 +203,11 @@ export class SecretsManager {
   /**
    * Update a secret (creates new version)
    */
-  async updateSecret(app_id: string, secret_key: string, input: UpdateSecretInput): Promise<SecretValue> {
+  async updateSecret(
+    app_id: string,
+    secret_key: string,
+    input: UpdateSecretInput
+  ): Promise<SecretValue> {
     const { secret_value, expires_at } = input;
 
     // Get current version

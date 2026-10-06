@@ -24,7 +24,9 @@ export const WellnessMetricsSchema = z.object({
     .number()
     .min(0)
     .max(2)
-    .describe('Actual screen time / baseline screen time. Ratio: 0=no screen, 1=exactly baseline, 2=double baseline'),
+    .describe(
+      'Actual screen time / baseline screen time. Ratio: 0=no screen, 1=exactly baseline, 2=double baseline'
+    ),
   curfewAdherence: z
     .number()
     .min(0)
@@ -114,7 +116,11 @@ export function calculateWellnessScore(metrics: WellnessMetrics, weights: Wellne
   const validatedWeights = WellnessWeightsSchema.parse(weights);
 
   // Check that weights sum to approximately 1.0 (within 0.001 tolerance)
-  const totalWeight = validatedWeights.screenTime + validatedWeights.curfew + validatedWeights.appDiversity + validatedWeights.co2;
+  const totalWeight =
+    validatedWeights.screenTime +
+    validatedWeights.curfew +
+    validatedWeights.appDiversity +
+    validatedWeights.co2;
   if (Math.abs(totalWeight - 1.0) > 0.001) {
     throw new Error(
       `INVALID_WELLNESS_WEIGHTS: weights must sum to ~1.0, got ${totalWeight.toFixed(4)}`
@@ -168,7 +174,9 @@ export function validateNoIndividualData(requestBody: Record<string, unknown>): 
 
   for (const field of forbiddenFields) {
     if (field in requestBody && requestBody[field] !== null && requestBody[field] !== undefined) {
-      throw new Error(`INDIVIDUAL_DATA_VIOLATION: field "${field}" not allowed in wellness-score request`);
+      throw new Error(
+        `INDIVIDUAL_DATA_VIOLATION: field "${field}" not allowed in wellness-score request`
+      );
     }
   }
 }
@@ -199,7 +207,10 @@ export async function validateInsuranceAccess(orgId: string): Promise<boolean> {
 
     if (error) {
       // No matching contract found
-      logger.info('[WellnessInsurance] No active insurance contract found', { orgId, error: error.message });
+      logger.info('[WellnessInsurance] No active insurance contract found', {
+        orgId,
+        error: error.message,
+      });
       return false;
     }
 
@@ -211,16 +222,22 @@ export async function validateInsuranceAccess(orgId: string): Promise<boolean> {
     const isValid = data.status === 'active' && data.dpa_signed_at !== null;
 
     if (!isValid) {
-      logger.warn('[WellnessInsurance] Insurance contract exists but is not active or DPA not signed', {
-        orgId,
-        status: data.status,
-        dpa_signed: data.dpa_signed_at !== null,
-      });
+      logger.warn(
+        '[WellnessInsurance] Insurance contract exists but is not active or DPA not signed',
+        {
+          orgId,
+          status: data.status,
+          dpa_signed: data.dpa_signed_at !== null,
+        }
+      );
     }
 
     return isValid;
   } catch (err) {
-    logger.error('[WellnessInsurance] Error validating insurance access', { orgId, error: String(err) });
+    logger.error('[WellnessInsurance] Error validating insurance access', {
+      orgId,
+      error: String(err),
+    });
     throw err;
   }
 }
@@ -248,8 +265,8 @@ export async function getWellnessWeights(): Promise<WellnessWeights> {
       });
       return {
         screenTime: 0.35,
-        curfew: 0.30,
-        appDiversity: 0.20,
+        curfew: 0.3,
+        appDiversity: 0.2,
         co2: 0.15,
       };
     }
@@ -265,8 +282,8 @@ export async function getWellnessWeights(): Promise<WellnessWeights> {
     // Return defaults on error to allow graceful degradation
     return {
       screenTime: 0.35,
-      curfew: 0.30,
-      appDiversity: 0.20,
+      curfew: 0.3,
+      appDiversity: 0.2,
       co2: 0.15,
     };
   }

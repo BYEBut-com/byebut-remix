@@ -1,6 +1,6 @@
 /**
  * Mercado Pago Payments Module
- * 
+ *
  * Handles all payment query and search functions.
  * This module focuses on retrieving and analyzing payment data.
  */
@@ -46,9 +46,7 @@ export async function getPaymentById(paymentId: string) {
     return payment;
   } catch (error) {
     console.error('[MercadoPago] Error fetching payment:', error);
-    throw new Error(
-      error instanceof Error ? error.message : 'Failed to fetch payment'
-    );
+    throw new Error(error instanceof Error ? error.message : 'Failed to fetch payment');
   }
 }
 
@@ -132,9 +130,7 @@ export async function searchPayments(params: {
     return payments;
   } catch (error) {
     console.error('[MercadoPago] Error searching payments:', error);
-    throw new Error(
-      error instanceof Error ? error.message : 'Failed to search payments'
-    );
+    throw new Error(error instanceof Error ? error.message : 'Failed to search payments');
   }
 }
 
@@ -192,11 +188,14 @@ export async function getRevenueMetrics(startDate: Date, endDate: Date) {
     return sum + (payment.transaction_amount || 0);
   }, 0);
 
-  const byMethod = results.reduce((acc: Record<string, number>, payment: any) => {
-    const method = payment.payment_method_id || 'unknown';
-    acc[method] = (acc[method] || 0) + (payment.transaction_amount || 0);
-    return acc;
-  }, {} as Record<string, number>);
+  const byMethod = results.reduce(
+    (acc: Record<string, number>, payment: any) => {
+      const method = payment.payment_method_id || 'unknown';
+      acc[method] = (acc[method] || 0) + (payment.transaction_amount || 0);
+      return acc;
+    },
+    {} as Record<string, number>
+  );
 
   const totalPayments = payments.paging?.total || results.length;
   const averageTicket = totalPayments > 0 ? totalRevenue / totalPayments : 0;
@@ -252,7 +251,7 @@ export async function getApprovalRateByMethod(startDate: Date, endDate: Date) {
   const approvalRates = Object.entries(byMethod).map(([method, counts]) => {
     const total = counts.approved + counts.rejected;
     const approvalRate = total > 0 ? counts.approved / total : 0;
-    
+
     return {
       method,
       approvalRate,
@@ -291,8 +290,8 @@ export async function getPaymentsBySubscription(externalReference: string) {
   const results = payments.results ?? [];
 
   // Ordenar por fecha de creación
-  const sorted = results.sort((a: any, b: any) =>
-    new Date(b.date_created).getTime() - new Date(a.date_created).getTime()
+  const sorted = results.sort(
+    (a: any, b: any) => new Date(b.date_created).getTime() - new Date(a.date_created).getTime()
   );
 
   return sorted;
@@ -320,9 +319,7 @@ export async function searchPaymentsByEmail(payerEmail: string) {
   const results = payments.results ?? [];
 
   // Filtrar por email en resultados
-  const filtered = results.filter((payment: any) =>
-    payment.payer?.email === payerEmail
-  );
+  const filtered = results.filter((payment: any) => payment.payer?.email === payerEmail);
 
   return filtered;
 }

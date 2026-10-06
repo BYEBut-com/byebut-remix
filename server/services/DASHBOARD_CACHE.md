@@ -40,16 +40,16 @@ byebut:dashboard:{accountId}:nft:{memberId}  # NFT collection
 
 ## TTL Configuration
 
-| Resource | TTL | Rationale |
-|----------|-----|-----------|
-| Dashboard Config | 15 minutes | Account settings change infrequently |
-| Widget Layout | 15 minutes | User customizations are relatively stable |
-| Dashboard Stats | 15 minutes | Aggregated metrics don't need real-time precision |
-| Device Status | 30 seconds | Device heartbeats update frequently |
-| Carbon Stats | 5 minutes | Balance between freshness and DB load |
-| Eco Points | 10 minutes | Balance updates are moderately frequent |
-| Challenges | 5 minutes | Progress updates need to be relatively fresh |
-| NFT Collection | 10 minutes | Collection changes moderately |
+| Resource         | TTL        | Rationale                                         |
+| ---------------- | ---------- | ------------------------------------------------- |
+| Dashboard Config | 15 minutes | Account settings change infrequently              |
+| Widget Layout    | 15 minutes | User customizations are relatively stable         |
+| Dashboard Stats  | 15 minutes | Aggregated metrics don't need real-time precision |
+| Device Status    | 30 seconds | Device heartbeats update frequently               |
+| Carbon Stats     | 5 minutes  | Balance between freshness and DB load             |
+| Eco Points       | 10 minutes | Balance updates are moderately frequent           |
+| Challenges       | 5 minutes  | Progress updates need to be relatively fresh      |
+| NFT Collection   | 10 minutes | Collection changes moderately                     |
 
 ---
 
@@ -248,7 +248,12 @@ async function getEcoPointsBalance(accountId: string, memberId: string) {
 }
 
 // POST /api/eco-points/transfer (family only)
-async function transferEcoPoints(accountId: string, fromMemberId: string, toMemberId: string, points: number) {
+async function transferEcoPoints(
+  accountId: string,
+  fromMemberId: string,
+  toMemberId: string,
+  points: number
+) {
   await executeTransferInDB(fromMemberId, toMemberId, points);
 
   // Invalidate both members' balances
@@ -319,7 +324,12 @@ async function getNFTCollection(accountId: string, memberId: string) {
 }
 
 // POST /api/marketplace/purchase
-async function purchaseNFT(accountId: string, buyerMemberId: string, sellerMemberId: string, nftId: string) {
+async function purchaseNFT(
+  accountId: string,
+  buyerMemberId: string,
+  sellerMemberId: string,
+  nftId: string
+) {
   await executePurchaseInDB(nftId, buyerMemberId, sellerMemberId);
 
   // Invalidate both buyer and seller NFT caches
@@ -334,10 +344,7 @@ async function purchaseNFT(accountId: string, buyerMemberId: string, sellerMembe
 ### Bulk Operations
 
 ```typescript
-import {
-  invalidateAllAccountCaches,
-  warmupDashboardCache,
-} from './services/dashboardCache.js';
+import { invalidateAllAccountCaches, warmupDashboardCache } from './services/dashboardCache.js';
 
 // When account is deleted or major data migration
 async function deleteAccount(accountId: string) {
@@ -413,7 +420,12 @@ Only invalidate what changed:
 
 ```typescript
 // Example: Update widget config
-async function updateWidgetConfig(accountId: string, userId: string, widgetId: string, config: any) {
+async function updateWidgetConfig(
+  accountId: string,
+  userId: string,
+  widgetId: string,
+  config: any
+) {
   await updateWidgetInDB(widgetId, config);
 
   // Only invalidate this user's widget layout

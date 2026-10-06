@@ -169,7 +169,10 @@ export class AdvancedGeneratorIntegration {
       });
       result.passed_checks.push('predictions_analysis');
     } catch (error) {
-      logger.warn('[AdvancedGenerator] Predictions analysis failed (Rust sidecar may be unavailable):', error);
+      logger.warn(
+        '[AdvancedGenerator] Predictions analysis failed (Rust sidecar may be unavailable):',
+        error
+      );
       result.failed_checks.push('predictions_analysis');
     }
 
@@ -306,7 +309,10 @@ dist
   /**
    * Generate CI/CD files (simulated - would call Rust module)
    */
-  private async generateCICDFiles(blueprint: any, platform: string): Promise<Record<string, string>> {
+  private async generateCICDFiles(
+    blueprint: any,
+    platform: string
+  ): Promise<Record<string, string>> {
     const files: Record<string, string> = {};
 
     if (platform === 'github') {
@@ -372,7 +378,10 @@ build:
   /**
    * Generate test files (simulated - would call Rust module)
    */
-  private async generateTestFiles(blueprint: any, coverageTarget: number): Promise<Record<string, string>> {
+  private async generateTestFiles(
+    blueprint: any,
+    coverageTarget: number
+  ): Promise<Record<string, string>> {
     const files: Record<string, string> = {};
 
     files['__tests__/unit/example.test.ts'] = `import { describe, it, expect } from '@jest/globals';

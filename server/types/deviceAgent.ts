@@ -104,22 +104,22 @@ export interface SignedAckRequest {
 // ---------------------------------------------------------------------------
 
 export type HeartbeatErrorCode =
-  | 'UNAUTHORIZED_SIGNATURE'  // Verificación Ed25519 fallida
-  | 'TIMESTAMP_SKEW'          // |now - timestamp| > 60 s
-  | 'NONCE_REPLAY'            // nonce ya visto en los últimos 5 minutos
+  | 'UNAUTHORIZED_SIGNATURE' // Verificación Ed25519 fallida
+  | 'TIMESTAMP_SKEW' // |now - timestamp| > 60 s
+  | 'NONCE_REPLAY' // nonce ya visto en los últimos 5 minutos
   | 'DEVICE_NOT_FOUND'
-  | 'MISSING_PUBLIC_KEY';     // El device aún no tiene public_key registrada
+  | 'MISSING_PUBLIC_KEY'; // El device aún no tiene public_key registrada
 
 /**
  * Códigos de error del endpoint de ack
  */
 export type AckErrorCode =
-  | 'UNAUTHORIZED_SIGNATURE'  // Verificación Ed25519 fallida
-  | 'TIMESTAMP_SKEW'          // |now - timestamp| > 60 s
-  | 'NONCE_REPLAY'            // nonce ya visto en los últimos 5 minutos
-  | 'MISSING_PUBLIC_KEY'      // El device aún no tiene public_key registrada
-  | 'INVALID_BODY'            // Body malformado
-  | 'COMMAND_NOT_FOUND';      // Comando no existe o ya fue acked
+  | 'UNAUTHORIZED_SIGNATURE' // Verificación Ed25519 fallida
+  | 'TIMESTAMP_SKEW' // |now - timestamp| > 60 s
+  | 'NONCE_REPLAY' // nonce ya visto en los últimos 5 minutos
+  | 'MISSING_PUBLIC_KEY' // El device aún no tiene public_key registrada
+  | 'INVALID_BODY' // Body malformado
+  | 'COMMAND_NOT_FOUND'; // Comando no existe o ya fue acked
 
 // ---------------------------------------------------------------------------
 // Outbound (backend → device)

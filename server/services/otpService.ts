@@ -29,10 +29,10 @@ const TWILIO_AUTH_TOKEN = process.env[TWILIO_AUTH_TOKEN_ENV];
 const TWILIO_FROM_NUMBER = process.env[TWILIO_FROM_NUMBER_ENV];
 
 export interface OtpPurpose {
-  'phone_verification': string;
-  'password_reset': string;
-  'device_pairing': string;
-  'parental_consent': string;
+  phone_verification: string;
+  password_reset: string;
+  device_pairing: string;
+  parental_consent: string;
 }
 
 export type OtpPurposeKey = keyof OtpPurpose;
@@ -62,27 +62,27 @@ function generateOtpCode(): string {
 function formatPhoneNumber(phone: string): string {
   // Remove all non-numeric characters
   const cleaned = phone.replace(/\D/g, '');
-  
+
   // If starts with 0, replace with country code (Uruguay: +598)
   if (cleaned.startsWith('0') && cleaned.length === 9) {
     return '+598' + cleaned.substring(1);
   }
-  
+
   // If already has country code format
   if (cleaned.startsWith('598') && cleaned.length === 11) {
     return '+' + cleaned;
   }
-  
+
   // Default: assume Uruguay if no country code
   if (cleaned.length === 8) {
     return '+598' + cleaned;
   }
-  
+
   // Return as-is if already has + prefix
   if (phone.startsWith('+')) {
     return phone;
   }
-  
+
   // Fallback: add + if missing
   return '+' + cleaned;
 }
@@ -90,7 +90,11 @@ function formatPhoneNumber(phone: string): string {
 /**
  * Send OTP via SMS using Twilio
  */
-async function sendSmsOtp(phoneNumber: string, code: string, purpose: OtpPurposeKey): Promise<boolean> {
+async function sendSmsOtp(
+  phoneNumber: string,
+  code: string,
+  purpose: OtpPurposeKey
+): Promise<boolean> {
   if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_FROM_NUMBER) {
     console.error('[OTP Service] Twilio credentials not configured');
     return false;
@@ -98,12 +102,13 @@ async function sendSmsOtp(phoneNumber: string, code: string, purpose: OtpPurpose
 
   try {
     const client = twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
-    
-    const message = purpose === 'phone_verification'
-      ? `Tu código de verificación ByeBut es: ${code}. Expira en 15 minutos. No lo compartas con nadie.`
-      : purpose === 'password_reset'
-      ? `Tu código de restablecimiento ByeBut es: ${code}. Expira en 15 minutos. Si no solicitaste esto, ignora este mensaje.`
-      : `Tu código ByeBut es: ${code}. Expira en 15 minutos.`;
+
+    const message =
+      purpose === 'phone_verification'
+        ? `Tu código de verificación ByeBut es: ${code}. Expira en 15 minutos. No lo compartas con nadie.`
+        : purpose === 'password_reset'
+          ? `Tu código de restablecimiento ByeBut es: ${code}. Expira en 15 minutos. Si no solicitaste esto, ignora este mensaje.`
+          : `Tu código ByeBut es: ${code}. Expira en 15 minutos.`;
 
     await client.messages.create({
       body: message,
@@ -115,13 +120,13 @@ async function sendSmsOtp(phoneNumber: string, code: string, purpose: OtpPurpose
     return true;
   } catch (error: any) {
     console.error('[OTP Service] Failed to send SMS:', error.message);
-    
+
     // For trial accounts, log the code instead of failing
     if (error.message.includes('template') || error.message.includes('Trial')) {
       console.log(`[OTP Service] Trial account - OTP code for ${phoneNumber}: ${code}`);
       return true; // Continue with flow for development
     }
-    
+
     return false;
   }
 }
@@ -150,7 +155,7 @@ export async function sendOtp(
 
     // Insert new verification code directly
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15 minutes
-    
+
     const { data, error } = await supabaseAdmin
       .from('verification_codes')
       .insert({

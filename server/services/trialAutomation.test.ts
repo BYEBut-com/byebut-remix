@@ -1,6 +1,6 @@
 /**
  * Trial Automation Service Tests
- * 
+ *
  * Tests para:
  * - Detección de trials por expirar
  * - Envío de emails de advertencia
@@ -48,11 +48,11 @@ vi.mock('./supabaseClient.js', () => ({
 vi.mock('./emailService.js', () => ({
   sendEmail: vi.fn(() => Promise.resolve(true)),
   getTrialExpiringEmailTemplate: vi.fn(() => ({ to: '', subject: '', htmlContent: '' })),
-  getTrialExpiredEmailTemplate: vi.fn((userName: string, checkoutLink?: string) => ({ 
-    to: '', 
-    subject: '', 
+  getTrialExpiredEmailTemplate: vi.fn((userName: string, checkoutLink?: string) => ({
+    to: '',
+    subject: '',
     htmlContent: '',
-    checkoutLink 
+    checkoutLink,
   })),
 }));
 
@@ -285,10 +285,9 @@ describe('Trial Automation Service', () => {
           plan_type: 'family',
           status: 'trial',
           trial_ends_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-          user_email: 'test@example.com',
-          user_name: 'Test User',
           external_reference: 'BB-FAM-123',
           payment_provider: 'mercadopago',
+          profiles: { email: 'test@example.com', full_name: 'Test User' },
         },
       ];
 
@@ -299,10 +298,9 @@ describe('Trial Automation Service', () => {
           plan_type: 'family',
           status: 'trial',
           trial_ends_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-          user_email: 'expired@example.com',
-          user_name: 'Expired User',
           external_reference: 'BB-FAM-456',
           payment_provider: 'mercadopago',
+          profiles: { email: 'expired@example.com', full_name: 'Expired User' },
         },
       ];
 
@@ -321,11 +319,9 @@ describe('Trial Automation Service', () => {
                   then: vi.fn((callback) => callback({ data: expiredTrials, error: null })),
                 })),
               })),
-              update: vi.fn(() => ({
-                eq: vi.fn(() => ({
-                  error: null,
-                })),
-              })),
+            })),
+            update: vi.fn(() => ({
+              eq: vi.fn().mockResolvedValue({ error: null }),
             })),
           } as any;
         }
@@ -348,12 +344,13 @@ describe('Trial Automation Service', () => {
           plan_type: 'family',
           status: 'trial',
           trial_ends_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-          user_email: undefined, // Will cause error
-          user_name: 'Test User',
           external_reference: 'BB-FAM-123',
           payment_provider: 'mercadopago',
+          profiles: { email: 'test@example.com', full_name: 'Test User' },
         },
       ];
+
+      vi.mocked(sendEmail).mockRejectedValueOnce(new Error('Email delivery failed'));
 
       vi.mocked(supabaseAdmin.from).mockReturnValue({
         select: vi.fn(() => ({

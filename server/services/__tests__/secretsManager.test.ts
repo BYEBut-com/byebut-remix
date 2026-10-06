@@ -117,8 +117,8 @@ describe('SecretsManager', () => {
       const secrets = await secretsManager.listSecrets(testAppId);
 
       expect(secrets.length).toBeGreaterThanOrEqual(2);
-      expect(secrets.some(s => s.secret_key === 'SECRET_1')).toBe(true);
-      expect(secrets.some(s => s.secret_key === 'SECRET_2')).toBe(true);
+      expect(secrets.some((s) => s.secret_key === 'SECRET_1')).toBe(true);
+      expect(secrets.some((s) => s.secret_key === 'SECRET_2')).toBe(true);
     });
 
     it('should update a secret (create new version)', async () => {
@@ -195,13 +195,17 @@ describe('SecretsManager', () => {
     it('should throw error when encryption key is not set', () => {
       delete process.env.APP_SECRETS_ENCRYPTION_KEY;
 
-      expect(() => new SecretsManager()).toThrow('APP_SECRETS_ENCRYPTION_KEY environment variable is required');
+      expect(() => new SecretsManager()).toThrow(
+        'APP_SECRETS_ENCRYPTION_KEY environment variable is required'
+      );
     });
 
     it('should throw error when encryption key is wrong length', () => {
       process.env.APP_SECRETS_ENCRYPTION_KEY = 'short-key';
 
-      expect(() => new SecretsManager()).toThrow('APP_SECRETS_ENCRYPTION_KEY must be 64 hex characters');
+      expect(() => new SecretsManager()).toThrow(
+        'APP_SECRETS_ENCRYPTION_KEY must be 64 hex characters'
+      );
     });
 
     it('should throw error when updating non-existent secret', async () => {
@@ -211,9 +215,9 @@ describe('SecretsManager', () => {
     });
 
     it('should throw error when rotating non-existent secret', async () => {
-      await expect(
-        secretsManager.rotateSecret(testAppId, 'NON_EXISTENT')
-      ).rejects.toThrow('Secret not found');
+      await expect(secretsManager.rotateSecret(testAppId, 'NON_EXISTENT')).rejects.toThrow(
+        'Secret not found'
+      );
     });
   });
 });

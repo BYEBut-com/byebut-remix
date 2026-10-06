@@ -1,11 +1,11 @@
 /**
  * Ed25519 Signature Verification using TweetNaCl
- * 
+ *
  * Purpose:
  * - Verify Ed25519 signatures for device agent commands
  * - Constant-time verification to prevent timing attacks
  * - Support for raw 32-byte public keys
- * 
+ *
  * Requirements: P0 - Device Agent Security
  */
 
@@ -13,7 +13,7 @@ import nacl from 'tweetnacl';
 
 /**
  * Verify Ed25519 signature using TweetNaCl (constant-time)
- * 
+ *
  * @param publicKeyHex - Ed25519 public key as hex string (64 chars = 32 bytes)
  * @param message - Message that was signed (string or Buffer)
  * @param signatureHex - Ed25519 signature as hex string (128 chars = 64 bytes)
@@ -28,9 +28,7 @@ export function verifyEd25519Signature(
     // Convert hex strings to Uint8Array
     const publicKey = hexToUint8Array(publicKeyHex);
     const signature = hexToUint8Array(signatureHex);
-    const messageBytes = typeof message === 'string' 
-      ? Buffer.from(message, 'utf8')
-      : message;
+    const messageBytes = typeof message === 'string' ? Buffer.from(message, 'utf8') : message;
 
     // Validate lengths
     if (publicKey.length !== nacl.sign.publicKeyLength) {
@@ -46,11 +44,7 @@ export function verifyEd25519Signature(
     }
 
     // Verify signature (constant-time)
-    const isValid = nacl.sign.detached.verify(
-      new Uint8Array(messageBytes),
-      signature,
-      publicKey
-    );
+    const isValid = nacl.sign.detached.verify(new Uint8Array(messageBytes), signature, publicKey);
 
     return isValid;
   } catch (error: any) {
@@ -61,7 +55,7 @@ export function verifyEd25519Signature(
 
 /**
  * Verify Ed25519 signature with timeout protection
- * 
+ *
  * @param publicKeyHex - Ed25519 public key as hex string
  * @param message - Message that was signed
  * @param signatureHex - Ed25519 signature as hex string
@@ -84,7 +78,7 @@ export async function verifyEd25519SignatureWithTimeout(
         const valid = verifyEd25519Signature(publicKeyHex, message, signatureHex);
         resolve({ valid, timedOut: false });
       }),
-      
+
       // Timeout promise
       new Promise<{ valid: boolean; timedOut: boolean }>((resolve) => {
         setTimeout(() => {
@@ -122,7 +116,7 @@ export function generateKeyPair(): {
   secretKey: string;
 } {
   const keyPair = nacl.sign.keyPair();
-  
+
   return {
     publicKey: uint8ArrayToHex(keyPair.publicKey),
     secretKey: uint8ArrayToHex(keyPair.secretKey),
@@ -133,19 +127,11 @@ export function generateKeyPair(): {
  * Sign message with Ed25519 private key (for testing purposes)
  * In production, signing happens on the device
  */
-export function signMessage(
-  secretKeyHex: string,
-  message: string | Buffer
-): string {
+export function signMessage(secretKeyHex: string, message: string | Buffer): string {
   const secretKey = hexToUint8Array(secretKeyHex);
-  const messageBytes = typeof message === 'string'
-    ? Buffer.from(message, 'utf8')
-    : message;
+  const messageBytes = typeof message === 'string' ? Buffer.from(message, 'utf8') : message;
 
-  const signature = nacl.sign.detached(
-    new Uint8Array(messageBytes),
-    secretKey
-  );
+  const signature = nacl.sign.detached(new Uint8Array(messageBytes), secretKey);
 
   return uint8ArrayToHex(signature);
 }
@@ -160,7 +146,7 @@ export function signMessage(
 function hexToUint8Array(hex: string): Uint8Array {
   // Remove '0x' prefix if present
   const cleanHex = hex.startsWith('0x') ? hex.slice(2) : hex;
-  
+
   // Validate hex string
   if (!/^[0-9a-fA-F]*$/.test(cleanHex)) {
     throw new Error('Invalid hex string');
@@ -183,7 +169,7 @@ function hexToUint8Array(hex: string): Uint8Array {
  */
 function uint8ArrayToHex(bytes: Uint8Array): string {
   return Array.from(bytes)
-    .map(b => b.toString(16).padStart(2, '0'))
+    .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 }
 

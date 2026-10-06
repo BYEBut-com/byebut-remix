@@ -1,6 +1,6 @@
 /**
  * Backend Performance Monitor
- * 
+ *
  * Server-side performance monitoring for request handling,
  * database operations, and external service calls.
  */
@@ -54,7 +54,7 @@ class BackendPerformanceMonitor {
   }
 
   getAverageMetric(name: string): number {
-    const nameMetrics = this.metrics.filter(m => m.name === name);
+    const nameMetrics = this.metrics.filter((m) => m.name === name);
     if (nameMetrics.length === 0) return 0;
 
     const sum = nameMetrics.reduce((acc, m) => acc + m.value, 0);
@@ -69,7 +69,7 @@ class BackendPerformanceMonitor {
     return {
       totalMetrics: this.metrics.length,
       averageResponseTime: this.getAverageMetric('request'),
-      slowOperations: this.metrics.filter(m => this.isSlowOperation(m.name, m.value)).length,
+      slowOperations: this.metrics.filter((m) => this.isSlowOperation(m.name, m.value)).length,
       recentMetrics: this.metrics.slice(-10),
     };
   }

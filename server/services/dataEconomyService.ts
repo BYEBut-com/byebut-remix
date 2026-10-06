@@ -66,18 +66,16 @@ export async function recordDataConsent(
     revoked_at: null,
   });
 
-  const { error } = await supabaseAdmin
-    .from('data_consent_records')
-    .upsert(
-      {
-        user_id: payload.user_id,
-        consented_at: payload.consented_at,
-        consent_version: payload.consent_version,
-        ip_address: payload.ip_address,
-        revoked_at: null,
-      },
-      { onConflict: 'user_id' }
-    );
+  const { error } = await supabaseAdmin.from('data_consent_records').upsert(
+    {
+      user_id: payload.user_id,
+      consented_at: payload.consented_at,
+      consent_version: payload.consent_version,
+      ip_address: payload.ip_address,
+      revoked_at: null,
+    },
+    { onConflict: 'user_id' }
+  );
 
   if (error) {
     logger.error('[DataEconomyService] recordDataConsent failed', {
@@ -222,5 +220,5 @@ export async function getActiveConsentersInPeriod(
     throw new Error(`data_consent_records query failed: ${error.message}`);
   }
 
-  return (data || []).map(row => row.user_id);
+  return (data || []).map((row) => row.user_id);
 }

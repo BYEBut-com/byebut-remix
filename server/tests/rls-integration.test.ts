@@ -73,7 +73,10 @@ const mockAdmin = {
     delete: () => ({
       eq: (field: string, value: any) => {
         const rows = rlsStore.get(table) ?? [];
-        rlsStore.set(table, rows.filter((r) => r[field] !== value));
+        rlsStore.set(
+          table,
+          rows.filter((r) => r[field] !== value)
+        );
         return { then: (fn: any) => Promise.resolve({ data: null, error: null }).then(fn) };
       },
     }),
@@ -83,13 +86,10 @@ const mockAdmin = {
       listUsers: vi.fn(() =>
         Promise.resolve({
           data: {
-            users: [
-              { id: 'user-A-' + randomUUID() },
-              { id: 'user-B-' + randomUUID() },
-            ],
+            users: [{ id: 'user-A-' + randomUUID() }, { id: 'user-B-' + randomUUID() }],
           },
           error: null,
-        }),
+        })
       ),
     },
   },

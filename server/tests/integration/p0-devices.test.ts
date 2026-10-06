@@ -76,7 +76,9 @@ vi.mock('../../services/dbCheck.js', () => ({
 }));
 
 vi.mock('../../services/redisCheck.js', () => ({
-  checkRedisHealth: vi.fn(() => Promise.resolve({ status: 'healthy', latencyMs: 1, configured: true })),
+  checkRedisHealth: vi.fn(() =>
+    Promise.resolve({ status: 'healthy', latencyMs: 1, configured: true })
+  ),
 }));
 
 // ─── Mock de supabaseClient a nivel de módulo ─────────────────────────────
@@ -86,7 +88,8 @@ vi.mock('../../services/redisCheck.js', () => ({
 export const supabaseTestStore: Map<string, Record<string, any>[]> = new Map();
 
 vi.mock('../../services/supabaseClient.js', () => {
-  const tokenSecret = process.env.JWT_SECRET || 'RPcgTFwG6flq6x2I6U7R6EkOP5HbPveaPcYzWJ1Sx0vqXaCM5L9tbZBAUzrZ-QaW';
+  const tokenSecret =
+    process.env.JWT_SECRET || 'RPcgTFwG6flq6x2I6U7R6EkOP5HbPveaPcYzWJ1Sx0vqXaCM5L9tbZBAUzrZ-QaW';
   const tokenVerifier = (token: string) => {
     try {
       const decoded = jwt.verify(token, tokenSecret) as jwt.JwtPayload;
@@ -106,9 +109,7 @@ vi.mock('../../services/supabaseClient.js', () => {
   const makeChain = (table: string, filters: Array<{ field: string; value: any }> = []) => {
     const applyFilters = () => {
       const rows: Record<string, any>[] = supabaseTestStore.get(table) ?? [];
-      return rows.filter((row) =>
-        filters.every((f) => row[f.field] === f.value),
-      );
+      return rows.filter((row) => filters.every((f) => row[f.field] === f.value));
     };
 
     const chain: any = {
@@ -223,8 +224,11 @@ import authRoutes from '../../routes/auth.js';
 import { errorHandler, notFoundHandler } from '../../middleware/errorHandler.js';
 
 // ─── Configuración de entorno ─────────────────────────────────────────────
-const JWT_SECRET = process.env.JWT_SECRET || 'RPcgTFwG6flq6x2I6U7R6EkOP5HbPveaPcYzWJ1Sx0vqXaCM5L9tbZBAUzrZ-QaW';
-const DEVICE_JWT_SECRET = process.env.DEVICE_JWT_SECRET || 'ByeBut_Device_JWT_Secret_8w9k4L2mN5pQ7r3sT1uV6xY9zB0cD2eF4gH5iJ6kL7mN';
+const JWT_SECRET =
+  process.env.JWT_SECRET || 'RPcgTFwG6flq6x2I6U7R6EkOP5HbPveaPcYzWJ1Sx0vqXaCM5L9tbZBAUzrZ-QaW';
+const DEVICE_JWT_SECRET =
+  process.env.DEVICE_JWT_SECRET ||
+  'ByeBut_Device_JWT_Secret_8w9k4L2mN5pQ7r3sT1uV6xY9zB0cD2eF4gH5iJ6kL7mN';
 
 process.env.TEST_MODE = 'true';
 process.env.NODE_ENV = 'test';
@@ -299,15 +303,25 @@ beforeAll(() => {
   ]);
 
   userA_token = jwt.sign(
-    { sub: userA_id, email: 'parent-test@example.com', aud: 'authenticated', role: 'authenticated' },
+    {
+      sub: userA_id,
+      email: 'parent-test@example.com',
+      aud: 'authenticated',
+      role: 'authenticated',
+    },
     JWT_SECRET,
-    { expiresIn: '1h' },
+    { expiresIn: '1h' }
   );
 
   userB_token = jwt.sign(
-    { sub: userB_id, email: 'test-user-b@example.com', aud: 'authenticated', role: 'authenticated' },
+    {
+      sub: userB_id,
+      email: 'test-user-b@example.com',
+      aud: 'authenticated',
+      role: 'authenticated',
+    },
     JWT_SECRET,
-    { expiresIn: '1h' },
+    { expiresIn: '1h' }
   );
 
   console.log('✅ Test users configured (in-process app)');
@@ -435,12 +449,14 @@ describe('P0: Core Backend Foundation', () => {
         {
           device_id: deviceA_id,
           user_id: userA_id,
-          device_uuid: supabaseTestStore.get('devices_unified')?.find((device) => device.device_id === deviceA_id)?.id,
+          device_uuid: supabaseTestStore
+            .get('devices_unified')
+            ?.find((device) => device.device_id === deviceA_id)?.id,
           iss: 'byebut-api',
           aud: 'device-agent',
         },
         DEVICE_JWT_SECRET,
-        { expiresIn: '30d' },
+        { expiresIn: '30d' }
       );
 
       const response = await request(app)
@@ -484,12 +500,14 @@ describe('P0: Core Backend Foundation', () => {
         {
           device_id: deviceA_id,
           user_id: userA_id,
-          device_uuid: supabaseTestStore.get('devices_unified')?.find((device) => device.device_id === deviceA_id)?.id,
+          device_uuid: supabaseTestStore
+            .get('devices_unified')
+            ?.find((device) => device.device_id === deviceA_id)?.id,
           iss: 'byebut-api',
           aud: 'device-agent',
         },
         DEVICE_JWT_SECRET,
-        { expiresIn: '30d' },
+        { expiresIn: '30d' }
       );
 
       const response = await request(app)
@@ -555,12 +573,10 @@ describe('P0: Validation Tests', () => {
   });
 
   it('should reject registration without auth token', async () => {
-    const response = await request(localApp)
-      .post('/api/v1/devices/register')
-      .send({
-        device_id: 'test-device',
-        device_type: 'laptop',
-      });
+    const response = await request(localApp).post('/api/v1/devices/register').send({
+      device_id: 'test-device',
+      device_type: 'laptop',
+    });
 
     expect(response.status).toBe(401);
   });

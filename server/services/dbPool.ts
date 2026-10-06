@@ -20,7 +20,7 @@ dotenv.config();
 // Parse DATABASE_URL or construct from individual components
 const parseDatabaseUrl = (): PoolConfig => {
   const databaseUrl = process.env.DATABASE_URL;
-  
+
   if (databaseUrl) {
     logger.info('Using DATABASE_URL for direct PostgreSQL pool');
     const connectionUrl = new URL(databaseUrl);
@@ -29,7 +29,7 @@ const parseDatabaseUrl = (): PoolConfig => {
       connectionString: connectionUrl.toString(),
     };
   }
-  
+
   // Otherwise, construct from individual environment variables
   return {
     host: process.env.DB_HOST || 'localhost',
@@ -45,15 +45,18 @@ const poolConfig: PoolConfig = {
   ...parseDatabaseUrl(),
   // Connection pool settings
   max: parseInt(process.env.DB_MAX_CONNECTIONS || '10', 10), // Maximum pool size
-  min: parseInt(process.env.DB_MIN_CONNECTIONS || '2', 10),  // Minimum pool size
+  min: parseInt(process.env.DB_MIN_CONNECTIONS || '2', 10), // Minimum pool size
   idleTimeoutMillis: parseInt(process.env.DB_IDLE_TIMEOUT_MS || '30000', 10), // 30 seconds
   connectionTimeoutMillis: parseInt(process.env.DB_CONNECTION_TIMEOUT_MS || '10000', 10), // 10 seconds
-  
+
   // SSL configuration (required for Supabase/cloud databases)
   // For Supabase, we need to rejectUnauthorized: false due to self-signed certificates
-  ssl: process.env.DB_SSL === 'false' ? false : {
-    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true' ? true : false,
-  },
+  ssl:
+    process.env.DB_SSL === 'false'
+      ? false
+      : {
+          rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true' ? true : false,
+        },
 };
 
 // Create the connection pool
@@ -73,7 +76,7 @@ export async function initializePool(): Promise<void> {
     const client = await pool.connect();
     const result = await client.query('SELECT NOW() as current_time');
     client.release();
-    
+
     logger.info('PostgreSQL connection pool initialized', {
       currentTime: result.rows[0].current_time,
       poolConfig: {
@@ -84,7 +87,10 @@ export async function initializePool(): Promise<void> {
       },
     });
   } catch (error) {
-    logger.error('Failed to initialize PostgreSQL connection pool - continuing without direct pool', error);
+    logger.error(
+      'Failed to initialize PostgreSQL connection pool - continuing without direct pool',
+      error
+    );
     // Don't throw error - allow server to start without direct PostgreSQL connection
     // It can use Supabase client instead
   }
@@ -124,13 +130,13 @@ export async function query<T = any>(text: string, params?: any[]): Promise<T[]>
   try {
     const result = await pool.query(text, params);
     const duration = Date.now() - start;
-    
+
     logger.debug('SQL query executed', {
       duration,
       rows: result.rowCount,
       query: text.substring(0, 100),
     });
-    
+
     return result.rows;
   } catch (error) {
     logger.error('SQL query failed', error, { query: text.substring(0, 100) });

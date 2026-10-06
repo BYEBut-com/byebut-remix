@@ -1,11 +1,11 @@
 /**
  * Cryptography Utilities
- * 
+ *
  * Purpose:
  * - Ed25519 signature verification for device agent commands
  * - SHA-256 checksum computation for binary integrity
  * - Timing-safe comparison utilities
- * 
+ *
  * Requirements: P0 - Device Agent Security
  */
 
@@ -43,22 +43,19 @@ export function timingSafeEqual(a: string, b: string): boolean {
  */
 export async function addTimingDelay(minMs: number = 20, maxMs: number = 100): Promise<void> {
   const delay = crypto.randomInt(minMs, maxMs + 1);
-  await new Promise(resolve => setTimeout(resolve, delay));
+  await new Promise((resolve) => setTimeout(resolve, delay));
 }
 
 /**
  * Timing-safe code comparison with automatic delay
  * Used for verification code validation
  */
-export async function timingSafeCodeCompare(
-  provided: string,
-  expected: string
-): Promise<boolean> {
+export async function timingSafeCodeCompare(provided: string, expected: string): Promise<boolean> {
   const result = timingSafeEqual(provided, expected);
-  
+
   // Add random delay regardless of result to prevent timing attacks
   await addTimingDelay();
-  
+
   return result;
 }
 
@@ -83,13 +80,11 @@ export function sha256Buffer(buffer: Buffer): string {
 /**
  * Compute SHA-256 checksum of a file stream or buffer
  * Returns promise with hex-encoded hash
- * 
+ *
  * @param input - Readable stream or Buffer
  * @returns Promise<string> - SHA-256 hash as hex string
  */
-export async function computeFileChecksum(
-  input: Readable | Buffer
-): Promise<string> {
+export async function computeFileChecksum(input: Readable | Buffer): Promise<string> {
   // If it's a buffer, hash directly
   if (Buffer.isBuffer(input)) {
     return sha256Buffer(input);
@@ -98,15 +93,15 @@ export async function computeFileChecksum(
   // Otherwise, it's a stream
   return new Promise((resolve, reject) => {
     const hash = crypto.createHash('sha256');
-    
+
     input.on('data', (chunk) => {
       hash.update(chunk);
     });
-    
+
     input.on('end', () => {
       resolve(hash.digest('hex'));
     });
-    
+
     input.on('error', (error) => {
       reject(error);
     });
@@ -126,7 +121,7 @@ export function verifyChecksum(computed: string, expected: string): boolean {
 
 /**
  * Verify Ed25519 signature using crypto.verify
- * 
+ *
  * Note: Node.js crypto module supports Ed25519 natively since v12
  * For older versions or additional features, consider using tweetnacl or @stablelib/ed25519
  */
@@ -175,17 +170,15 @@ export function verifyEd25519SignatureRaw(
 ): boolean {
   try {
     // Convert to buffers if needed
-    const publicKey = Buffer.isBuffer(publicKeyRaw) 
-      ? publicKeyRaw 
+    const publicKey = Buffer.isBuffer(publicKeyRaw)
+      ? publicKeyRaw
       : Buffer.from(publicKeyRaw, 'hex');
-    
+
     const signature = Buffer.isBuffer(signatureRaw)
       ? signatureRaw
       : Buffer.from(signatureRaw, 'hex');
-    
-    const msg = Buffer.isBuffer(message)
-      ? message
-      : Buffer.from(message, 'utf8');
+
+    const msg = Buffer.isBuffer(message) ? message : Buffer.from(message, 'utf8');
 
     // Ed25519 public keys are 32 bytes
     if (publicKey.length !== 32) {
@@ -202,15 +195,15 @@ export function verifyEd25519SignatureRaw(
     try {
       // @ts-ignore - tweetnacl doesn't have official types
       const nacl = require('tweetnacl');
-      
+
       // Convert buffers to Uint8Arrays (tweetnacl requires Uint8Array)
       const publicKeyArray = new Uint8Array(publicKey);
       const signatureArray = new Uint8Array(signature);
       const messageArray = new Uint8Array(msg);
-      
+
       // Verify signature (constant-time)
       const isValid = nacl.sign.detached.verify(messageArray, signatureArray, publicKeyArray);
-      
+
       return isValid;
     } catch (importError) {
       console.error('[Crypto] ❌ tweetnacl not available - install with: npm install tweetnacl');
@@ -230,20 +223,13 @@ export function verifyEd25519SignatureRaw(
  * Compute HMAC-SHA256 signature
  */
 export function computeHmacSha256(secret: string, data: string): string {
-  return crypto
-    .createHmac('sha256', secret)
-    .update(data, 'utf8')
-    .digest('hex');
+  return crypto.createHmac('sha256', secret).update(data, 'utf8').digest('hex');
 }
 
 /**
  * Verify HMAC-SHA256 signature (timing-safe)
  */
-export function verifyHmacSha256(
-  secret: string,
-  data: string,
-  providedSignature: string
-): boolean {
+export function verifyHmacSha256(secret: string, data: string, providedSignature: string): boolean {
   const computed = computeHmacSha256(secret, data);
   return timingSafeEqual(computed, providedSignature);
 }
@@ -287,7 +273,7 @@ export async function measureTiming<T>(
   const result = await fn();
   const end = process.hrtime.bigint();
   const durationMs = Number(end - start) / 1_000_000;
-  
+
   return { result, durationMs };
 }
 
@@ -296,26 +282,26 @@ export default {
   timingSafeEqual,
   addTimingDelay,
   timingSafeCodeCompare,
-  
+
   // SHA-256
   sha256,
   sha256Buffer,
   computeFileChecksum,
   verifyChecksum,
-  
+
   // Ed25519
   verifyEd25519Signature,
   verifyEd25519SignatureRaw,
-  
+
   // HMAC
   computeHmacSha256,
   verifyHmacSha256,
-  
+
   // Random
   generateRandomBytes,
   generateRandomHex,
   generateRandomInt,
-  
+
   // Testing
   measureTiming,
 };

@@ -19,9 +19,24 @@ describe('Carbon Calculator - Recommendations Engine (Task 3.6)', () => {
   describe('analyzeCarbonPatterns', () => {
     it('should detect high brightness usage', () => {
       const logs = [
-        { activity_type: 'screen_off', device_type: 'computer', duration_minutes: 60, co2_saved_kg: 0.02 },
-        { activity_type: 'screen_off', device_type: 'computer', duration_minutes: 60, co2_saved_kg: 0.02 },
-        { activity_type: 'screen_off', device_type: 'computer', duration_minutes: 60, co2_saved_kg: 0.02 },
+        {
+          activity_type: 'screen_off',
+          device_type: 'computer',
+          duration_minutes: 60,
+          co2_saved_kg: 0.02,
+        },
+        {
+          activity_type: 'screen_off',
+          device_type: 'computer',
+          duration_minutes: 60,
+          co2_saved_kg: 0.02,
+        },
+        {
+          activity_type: 'screen_off',
+          device_type: 'computer',
+          duration_minutes: 60,
+          co2_saved_kg: 0.02,
+        },
       ];
       const patterns = analyzeCarbonPatterns(logs);
       expect(patterns.has_high_brightness).toBe(false); // low_brightness count is 0
@@ -29,7 +44,12 @@ describe('Carbon Calculator - Recommendations Engine (Task 3.6)', () => {
 
     it('should detect desktop usage', () => {
       const logs = [
-        { activity_type: 'screen_off', device_type: 'computer', duration_minutes: 60, co2_saved_kg: 0.02 },
+        {
+          activity_type: 'screen_off',
+          device_type: 'computer',
+          duration_minutes: 60,
+          co2_saved_kg: 0.02,
+        },
       ];
       const patterns = analyzeCarbonPatterns(logs);
       expect(patterns.has_desktop_usage).toBe(true);
@@ -37,7 +57,12 @@ describe('Carbon Calculator - Recommendations Engine (Task 3.6)', () => {
 
     it('should detect smart TV usage', () => {
       const logs = [
-        { activity_type: 'sleep_mode', device_type: 'smart_tv', duration_minutes: 120, co2_saved_kg: 0.15 },
+        {
+          activity_type: 'sleep_mode',
+          device_type: 'smart_tv',
+          duration_minutes: 120,
+          co2_saved_kg: 0.15,
+        },
       ];
       const patterns = analyzeCarbonPatterns(logs);
       expect(patterns.has_smart_tv_usage).toBe(true);
@@ -45,8 +70,18 @@ describe('Carbon Calculator - Recommendations Engine (Task 3.6)', () => {
 
     it('should calculate average daily CO2 saved', () => {
       const logs = [
-        { activity_type: 'screen_off', device_type: 'computer', duration_minutes: 60, co2_saved_kg: 0.3 },
-        { activity_type: 'low_brightness', device_type: 'tablet', duration_minutes: 120, co2_saved_kg: 0.3 },
+        {
+          activity_type: 'screen_off',
+          device_type: 'computer',
+          duration_minutes: 60,
+          co2_saved_kg: 0.3,
+        },
+        {
+          activity_type: 'low_brightness',
+          device_type: 'tablet',
+          duration_minutes: 120,
+          co2_saved_kg: 0.3,
+        },
       ];
       const patterns = analyzeCarbonPatterns(logs);
       // 0.6 total / 30 days = 0.02 per day
@@ -226,11 +261,36 @@ describe('Carbon Calculator - Recommendations Engine (Task 3.6)', () => {
   describe('Integration: Recommendation generation workflow', () => {
     it('should generate recommendations from real-world logs', () => {
       const logs = [
-        { activity_type: 'screen_off', device_type: 'computer', duration_minutes: 60, co2_saved_kg: 0.02 },
-        { activity_type: 'low_brightness', device_type: 'computer', duration_minutes: 60, co2_saved_kg: 0.01 },
-        { activity_type: 'sleep_mode', device_type: 'tablet', duration_minutes: 120, co2_saved_kg: 0.015 },
-        { activity_type: 'wifi_vs_cellular', device_type: 'phone', duration_minutes: 180, co2_saved_kg: 0.005 },
-        { activity_type: 'screen_off', device_type: 'smart_tv', duration_minutes: 240, co2_saved_kg: 0.05 },
+        {
+          activity_type: 'screen_off',
+          device_type: 'computer',
+          duration_minutes: 60,
+          co2_saved_kg: 0.02,
+        },
+        {
+          activity_type: 'low_brightness',
+          device_type: 'computer',
+          duration_minutes: 60,
+          co2_saved_kg: 0.01,
+        },
+        {
+          activity_type: 'sleep_mode',
+          device_type: 'tablet',
+          duration_minutes: 120,
+          co2_saved_kg: 0.015,
+        },
+        {
+          activity_type: 'wifi_vs_cellular',
+          device_type: 'phone',
+          duration_minutes: 180,
+          co2_saved_kg: 0.005,
+        },
+        {
+          activity_type: 'screen_off',
+          device_type: 'smart_tv',
+          duration_minutes: 240,
+          co2_saved_kg: 0.05,
+        },
       ];
 
       const patterns = analyzeCarbonPatterns(logs);
@@ -251,9 +311,24 @@ describe('Carbon Calculator - Recommendations Engine (Task 3.6)', () => {
     it('should tailor recommendations to device mix', () => {
       // Desktop-heavy user
       const desktopLogs = [
-        { activity_type: 'screen_off', device_type: 'computer', duration_minutes: 60, co2_saved_kg: 0.02 },
-        { activity_type: 'screen_off', device_type: 'computer', duration_minutes: 60, co2_saved_kg: 0.02 },
-        { activity_type: 'screen_off', device_type: 'computer', duration_minutes: 60, co2_saved_kg: 0.02 },
+        {
+          activity_type: 'screen_off',
+          device_type: 'computer',
+          duration_minutes: 60,
+          co2_saved_kg: 0.02,
+        },
+        {
+          activity_type: 'screen_off',
+          device_type: 'computer',
+          duration_minutes: 60,
+          co2_saved_kg: 0.02,
+        },
+        {
+          activity_type: 'screen_off',
+          device_type: 'computer',
+          duration_minutes: 60,
+          co2_saved_kg: 0.02,
+        },
       ];
 
       const patterns = analyzeCarbonPatterns(desktopLogs);
@@ -261,7 +336,7 @@ describe('Carbon Calculator - Recommendations Engine (Task 3.6)', () => {
 
       // Should have recommendations for desktop usage
       const desktopRecommendations = recommendations.filter(
-        (r) => r.type === 'enable_auto_brightness' || r.type === 'power_down_monitors',
+        (r) => r.type === 'enable_auto_brightness' || r.type === 'power_down_monitors'
       );
       expect(desktopRecommendations.length).toBeGreaterThan(0);
     });

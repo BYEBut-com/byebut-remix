@@ -69,7 +69,8 @@ class PreviewManager {
     }
 
     const { generated_files, app_name } = appResult.rows[0];
-    const files = typeof generated_files === 'string' ? JSON.parse(generated_files) : generated_files;
+    const files =
+      typeof generated_files === 'string' ? JSON.parse(generated_files) : generated_files;
 
     // Allocate port
     const previewPort = port || this.allocatePort();
@@ -247,6 +248,9 @@ class PreviewManager {
 export const previewManager = new PreviewManager();
 
 // Start cleanup cron (every 5 minutes)
-setInterval(() => {
-  previewManager.cleanupInactiveSessions();
-}, 5 * 60 * 1000);
+setInterval(
+  () => {
+    previewManager.cleanupInactiveSessions();
+  },
+  5 * 60 * 1000
+);

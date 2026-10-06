@@ -127,7 +127,8 @@ export interface FamilyState {
 const DEFAULT_CHALLENGES: Omit<FamilyChallenge, 'id' | 'created_at'>[] = [
   {
     title: 'Almuerzo en Sagrado',
-    description: 'Cero pantallas en la mesa durante la comida familiar. Toda la familia debe comprometerse.',
+    description:
+      'Cero pantallas en la mesa durante la comida familiar. Toda la familia debe comprometerse.',
     xp_reward: 250,
     duration_days: 7,
     category: 'almuerzos',
@@ -138,7 +139,8 @@ const DEFAULT_CHALLENGES: Omit<FamilyChallenge, 'id' | 'created_at'>[] = [
   },
   {
     title: 'Lectores del Mañana',
-    description: 'Cambiar 30 minutos de TikTok/YouTube por 30 minutos de lectura analógica antes de dormir.',
+    description:
+      'Cambiar 30 minutos de TikTok/YouTube por 30 minutos de lectura analógica antes de dormir.',
     xp_reward: 300,
     duration_days: 5,
     category: 'lectura',
@@ -149,7 +151,8 @@ const DEFAULT_CHALLENGES: Omit<FamilyChallenge, 'id' | 'created_at'>[] = [
   },
   {
     title: 'Caminata Deportiva Colectiva',
-    description: 'Salir al parque sin celulares por 45 minutos a caminar o jugar fútbol en familia.',
+    description:
+      'Salir al parque sin celulares por 45 minutos a caminar o jugar fútbol en familia.',
     xp_reward: 400,
     duration_days: 3,
     category: 'movimiento',
@@ -162,10 +165,25 @@ const DEFAULT_CHALLENGES: Omit<FamilyChallenge, 'id' | 'created_at'>[] = [
 
 const DEFAULT_HABITS: Omit<KidHabit, 'id' | 'last_claimed_at'>[] = [
   { name: 'Leer 15 páginas de un libro', category: 'Lectura', xp: 30, claimed_today: false },
-  { name: 'Limpiar y ordenar mi cuarto', category: 'Responsabilidad', xp: 40, claimed_today: false },
+  {
+    name: 'Limpiar y ordenar mi cuarto',
+    category: 'Responsabilidad',
+    xp: 40,
+    claimed_today: false,
+  },
   { name: 'Hacer 30 minutos de ejercicio físico', category: 'Salud', xp: 50, claimed_today: false },
-  { name: 'Pasear a la mascota sin el teléfono', category: 'Naturaleza', xp: 35, claimed_today: false },
-  { name: 'Terminar la tarea escolar antes de cenar', category: 'Estudio', xp: 45, claimed_today: false },
+  {
+    name: 'Pasear a la mascota sin el teléfono',
+    category: 'Naturaleza',
+    xp: 35,
+    claimed_today: false,
+  },
+  {
+    name: 'Terminar la tarea escolar antes de cenar',
+    category: 'Estudio',
+    xp: 45,
+    claimed_today: false,
+  },
 ];
 
 const DEFAULT_MEDALS: Omit<MedalOfHonor, 'id'>[] = [
@@ -219,7 +237,13 @@ const DEFAULT_MEMBERS: Omit<FamilyMember, 'id'>[] = [
   { name: 'Elena', relation: 'Mamá', role: 'padre', avatar: '👩‍💼', avatar_label: 'Mamá Líder' },
   { name: 'Carlos', relation: 'Papá', role: 'padre', avatar: '👨‍💻', avatar_label: 'Papá Tecno' },
   { name: 'Mateo', relation: 'Hijo', role: 'hijo', avatar: '🐱', avatar_label: 'Gato Futbolista' },
-  { name: 'Prof. Andrés', relation: 'Docente', role: 'escuela', avatar: '👨‍🏫', avatar_label: 'Maestro Guía' },
+  {
+    name: 'Prof. Andrés',
+    relation: 'Docente',
+    role: 'escuela',
+    avatar: '👨‍🏫',
+    avatar_label: 'Maestro Guía',
+  },
 ];
 
 // ─── Helper: Add XP and Coins ──────────────────────────────────────────────
@@ -300,19 +324,19 @@ export async function initializeSimulatorData(userId: string): Promise<void> {
   });
 
   // Create default challenges
-  const challengesWithUser = DEFAULT_CHALLENGES.map(c => ({ ...c, user_id: userId }));
+  const challengesWithUser = DEFAULT_CHALLENGES.map((c) => ({ ...c, user_id: userId }));
   await supabaseAdmin.from('family_challenges').insert(challengesWithUser);
 
   // Create default habits
-  const habitsWithUser = DEFAULT_HABITS.map(h => ({ ...h, user_id: userId }));
+  const habitsWithUser = DEFAULT_HABITS.map((h) => ({ ...h, user_id: userId }));
   await supabaseAdmin.from('kid_habits').insert(habitsWithUser);
 
   // Create default medals
-  const medalsWithUser = DEFAULT_MEDALS.map(m => ({ ...m, user_id: userId }));
+  const medalsWithUser = DEFAULT_MEDALS.map((m) => ({ ...m, user_id: userId }));
   await supabaseAdmin.from('medals_of_honor').insert(medalsWithUser);
 
   // Create default family members
-  const membersWithUser = DEFAULT_MEMBERS.map(m => ({ ...m, user_id: userId }));
+  const membersWithUser = DEFAULT_MEMBERS.map((m) => ({ ...m, user_id: userId }));
   await supabaseAdmin.from('family_members').insert(membersWithUser);
 }
 
@@ -426,7 +450,14 @@ export async function claimHabit(userId: string, habitId: string): Promise<KidHa
 
   // Add XP and coins
   const coinsEarned = Math.floor(habit.xp / 2);
-  await addXpAndCoins(userId, habit.xp, coinsEarned, 'habit', habitId, `Hábito completado: ${habit.name}`);
+  await addXpAndCoins(
+    userId,
+    habit.xp,
+    coinsEarned,
+    'habit',
+    habitId,
+    `Hábito completado: ${habit.name}`
+  );
 
   return data;
 }
@@ -574,7 +605,14 @@ export async function claimMessageCoins(userId: string, messageId: string): Prom
 
   // Add coins
   if (msg.coin_bonus > 0) {
-    await addXpAndCoins(userId, 0, msg.coin_bonus, 'message', messageId, `Monedas de mensaje: ${msg.title}`);
+    await addXpAndCoins(
+      userId,
+      0,
+      msg.coin_bonus,
+      'message',
+      messageId,
+      `Monedas de mensaje: ${msg.title}`
+    );
   }
 
   return data;
@@ -607,7 +645,7 @@ export async function getQuests(userId: string): Promise<WeekendQuest[]> {
     .order('created_at', { ascending: true });
 
   if (error) throw error;
-  return (data || []).map(q => ({
+  return (data || []).map((q) => ({
     ...q,
     tasks: typeof q.tasks === 'string' ? JSON.parse(q.tasks) : q.tasks || [],
   }));
@@ -644,7 +682,14 @@ export async function completeQuest(
   coinsReward: number
 ): Promise<WeekendQuest> {
   const quest = await updateQuest(userId, questId, { status: 'completed' });
-  await addXpAndCoins(userId, xpReward, coinsReward, 'quest', questId, `Misión completada: ${quest.title}`);
+  await addXpAndCoins(
+    userId,
+    xpReward,
+    coinsReward,
+    'quest',
+    questId,
+    `Misión completada: ${quest.title}`
+  );
   return quest;
 }
 
@@ -710,7 +755,14 @@ export async function claimMedal(userId: string, medalId: string): Promise<Medal
   if (error) throw error;
 
   // Add rewards
-  await addXpAndCoins(userId, medal.reward_xp, medal.reward_coins, 'medal', medalId, `Medalla reclamada: ${medal.title}`);
+  await addXpAndCoins(
+    userId,
+    medal.reward_xp,
+    medal.reward_coins,
+    'medal',
+    medalId,
+    `Medalla reclamada: ${medal.title}`
+  );
 
   return data;
 }
@@ -769,9 +821,10 @@ export async function getFamilyState(userId: string): Promise<FamilyState> {
 
   return {
     ...data,
-    synchrony_history: typeof data.synchrony_history === 'string'
-      ? JSON.parse(data.synchrony_history)
-      : data.synchrony_history || [],
+    synchrony_history:
+      typeof data.synchrony_history === 'string'
+        ? JSON.parse(data.synchrony_history)
+        : data.synchrony_history || [],
   };
 }
 
@@ -794,9 +847,10 @@ export async function updateFamilyState(
   if (error) throw error;
   return {
     ...data,
-    synchrony_history: typeof data.synchrony_history === 'string'
-      ? JSON.parse(data.synchrony_history)
-      : data.synchrony_history || [],
+    synchrony_history:
+      typeof data.synchrony_history === 'string'
+        ? JSON.parse(data.synchrony_history)
+        : data.synchrony_history || [],
   };
 }
 

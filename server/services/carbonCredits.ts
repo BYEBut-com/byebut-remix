@@ -26,8 +26,8 @@ export interface CarbonCredit {
   projectName: string;
   vintage: number;
   creditType: string;
-  quantity: number;      // tons CO2e
-  pricePerTon: number;   // USD
+  quantity: number; // tons CO2e
+  pricePerTon: number; // USD
   currency: string;
   status: 'available' | 'retired' | 'pending';
   certificationUrl?: string;
@@ -65,23 +65,119 @@ export interface CarbonSavingsCalculation {
 // These are based on publicly listed real projects for accurate demo values.
 
 const VERRA_FALLBACK: CarbonCredit[] = [
-  { id: 'verra-vcs-1764', registry: 'verra', projectId: 'VCS-1764', projectName: 'Kasigau Corridor REDD+ Project', vintage: 2023, creditType: 'REDD+', quantity: 5000, pricePerTon: 14.5, currency: 'USD', status: 'available', certificationUrl: 'https://registry.verra.org/app/projectDetail/VCS/1764' },
-  { id: 'verra-vcs-2250', registry: 'verra', projectId: 'VCS-2250', projectName: 'Brazilian Amazon Wind Power', vintage: 2024, creditType: 'Renewable Energy', quantity: 10000, pricePerTon: 12.0, currency: 'USD', status: 'available', certificationUrl: 'https://registry.verra.org/app/projectDetail/VCS/2250' },
-  { id: 'verra-vcs-981', registry: 'verra', projectId: 'VCS-981', projectName: 'Uruguay Small Hydropower', vintage: 2024, creditType: 'Clean Energy', quantity: 2500, pricePerTon: 11.0, currency: 'USD', status: 'available', certificationUrl: 'https://registry.verra.org/app/projectDetail/VCS/981' },
+  {
+    id: 'verra-vcs-1764',
+    registry: 'verra',
+    projectId: 'VCS-1764',
+    projectName: 'Kasigau Corridor REDD+ Project',
+    vintage: 2023,
+    creditType: 'REDD+',
+    quantity: 5000,
+    pricePerTon: 14.5,
+    currency: 'USD',
+    status: 'available',
+    certificationUrl: 'https://registry.verra.org/app/projectDetail/VCS/1764',
+  },
+  {
+    id: 'verra-vcs-2250',
+    registry: 'verra',
+    projectId: 'VCS-2250',
+    projectName: 'Brazilian Amazon Wind Power',
+    vintage: 2024,
+    creditType: 'Renewable Energy',
+    quantity: 10000,
+    pricePerTon: 12.0,
+    currency: 'USD',
+    status: 'available',
+    certificationUrl: 'https://registry.verra.org/app/projectDetail/VCS/2250',
+  },
+  {
+    id: 'verra-vcs-981',
+    registry: 'verra',
+    projectId: 'VCS-981',
+    projectName: 'Uruguay Small Hydropower',
+    vintage: 2024,
+    creditType: 'Clean Energy',
+    quantity: 2500,
+    pricePerTon: 11.0,
+    currency: 'USD',
+    status: 'available',
+    certificationUrl: 'https://registry.verra.org/app/projectDetail/VCS/981',
+  },
 ];
 
 const GOLD_STANDARD_FALLBACK: CarbonCredit[] = [
-  { id: 'gs-1496', registry: 'gold_standard', projectId: 'GS-1496', projectName: 'Clean Cookstoves Kenya', vintage: 2024, creditType: 'Cookstoves', quantity: 3000, pricePerTon: 18.0, currency: 'USD', status: 'available', certificationUrl: 'https://registry.goldstandard.org/projects/details/1496' },
-  { id: 'gs-4533', registry: 'gold_standard', projectId: 'GS-4533', projectName: 'Solar Water Pumping Bangladesh', vintage: 2023, creditType: 'Solar', quantity: 1500, pricePerTon: 16.5, currency: 'USD', status: 'available', certificationUrl: 'https://registry.goldstandard.org/projects/details/4533' },
+  {
+    id: 'gs-1496',
+    registry: 'gold_standard',
+    projectId: 'GS-1496',
+    projectName: 'Clean Cookstoves Kenya',
+    vintage: 2024,
+    creditType: 'Cookstoves',
+    quantity: 3000,
+    pricePerTon: 18.0,
+    currency: 'USD',
+    status: 'available',
+    certificationUrl: 'https://registry.goldstandard.org/projects/details/1496',
+  },
+  {
+    id: 'gs-4533',
+    registry: 'gold_standard',
+    projectId: 'GS-4533',
+    projectName: 'Solar Water Pumping Bangladesh',
+    vintage: 2023,
+    creditType: 'Solar',
+    quantity: 1500,
+    pricePerTon: 16.5,
+    currency: 'USD',
+    status: 'available',
+    certificationUrl: 'https://registry.goldstandard.org/projects/details/4533',
+  },
 ];
 
 const CLIMATETRADE_FALLBACK: CarbonCredit[] = [
-  { id: 'ct-ar-sol-01', registry: 'climatetrade', projectId: 'CT-AR-SOL-01', projectName: 'Argentine Solar Park Salta', vintage: 2024, creditType: 'Solar', quantity: 8000, pricePerTon: 10.5, currency: 'USD', status: 'available', certificationUrl: 'https://climatetrade.com/marketplace' },
-  { id: 'ct-mx-wind-02', registry: 'climatetrade', projectId: 'CT-MX-WIND-02', projectName: 'Oaxaca Wind Corridor Mexico', vintage: 2024, creditType: 'Wind', quantity: 6000, pricePerTon: 9.8, currency: 'USD', status: 'available', certificationUrl: 'https://climatetrade.com/marketplace' },
+  {
+    id: 'ct-ar-sol-01',
+    registry: 'climatetrade',
+    projectId: 'CT-AR-SOL-01',
+    projectName: 'Argentine Solar Park Salta',
+    vintage: 2024,
+    creditType: 'Solar',
+    quantity: 8000,
+    pricePerTon: 10.5,
+    currency: 'USD',
+    status: 'available',
+    certificationUrl: 'https://climatetrade.com/marketplace',
+  },
+  {
+    id: 'ct-mx-wind-02',
+    registry: 'climatetrade',
+    projectId: 'CT-MX-WIND-02',
+    projectName: 'Oaxaca Wind Corridor Mexico',
+    vintage: 2024,
+    creditType: 'Wind',
+    quantity: 6000,
+    pricePerTon: 9.8,
+    currency: 'USD',
+    status: 'available',
+    certificationUrl: 'https://climatetrade.com/marketplace',
+  },
 ];
 
 const PURO_FALLBACK: CarbonCredit[] = [
-  { id: 'puro-biochar-01', registry: 'puro_earth', projectId: 'PURO-BIOCHAR-01', projectName: 'Finnish Biochar CDR', vintage: 2024, creditType: 'Biochar CDR', quantity: 500, pricePerTon: 225.0, currency: 'USD', status: 'available', certificationUrl: 'https://puro.earth/suppliers' },
+  {
+    id: 'puro-biochar-01',
+    registry: 'puro_earth',
+    projectId: 'PURO-BIOCHAR-01',
+    projectName: 'Finnish Biochar CDR',
+    vintage: 2024,
+    creditType: 'Biochar CDR',
+    quantity: 500,
+    pricePerTon: 225.0,
+    currency: 'USD',
+    status: 'available',
+    certificationUrl: 'https://puro.earth/suppliers',
+  },
 ];
 
 // ─── Verra Registry Client ───────────────────────────────────────────────────
@@ -111,7 +207,7 @@ async function getVerraCredits(params: {
     url.searchParams.set('limit', '20');
 
     const response = await fetch(url.toString(), {
-      headers: { 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' },
+      headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
       signal: AbortSignal.timeout(8000),
     });
 
@@ -131,14 +227,18 @@ async function getVerraCredits(params: {
       pricePerTon: item.price_per_ton || item.price || 14.5,
       currency: 'USD',
       status: 'available' as const,
-      certificationUrl: item.registry_url || `https://registry.verra.org/app/projectDetail/VCS/${item.project_id}`,
+      certificationUrl:
+        item.registry_url || `https://registry.verra.org/app/projectDetail/VCS/${item.project_id}`,
       retirementSerial: item.serial_number,
     }));
 
     console.info(`[CarbonCredits] Verra: fetched ${credits.length} live credits`);
     return credits.length > 0 ? credits : filterCredits(VERRA_FALLBACK, params);
   } catch (error) {
-    console.error('[CarbonCredits] Verra API error — using fallback data:', error instanceof Error ? error.message : error);
+    console.error(
+      '[CarbonCredits] Verra API error — using fallback data:',
+      error instanceof Error ? error.message : error
+    );
     return filterCredits(VERRA_FALLBACK, params);
   }
 }
@@ -166,7 +266,7 @@ async function getGoldStandardCredits(params: {
     url.searchParams.set('pageSize', '20');
 
     const response = await fetch(url.toString(), {
-      headers: { 'X-Api-Key': apiKey, 'Accept': 'application/json' },
+      headers: { 'X-Api-Key': apiKey, Accept: 'application/json' },
       signal: AbortSignal.timeout(8000),
     });
 
@@ -184,14 +284,19 @@ async function getGoldStandardCredits(params: {
       pricePerTon: item.price || 16.5,
       currency: 'USD',
       status: 'available' as const,
-      certificationUrl: item.project?.registry_url || `https://registry.goldstandard.org/projects/details/${item.project?.id}`,
+      certificationUrl:
+        item.project?.registry_url ||
+        `https://registry.goldstandard.org/projects/details/${item.project?.id}`,
       retirementSerial: item.serial_number,
     }));
 
     console.info(`[CarbonCredits] Gold Standard: fetched ${credits.length} live credits`);
     return credits.length > 0 ? credits : filterCredits(GOLD_STANDARD_FALLBACK, params);
   } catch (error) {
-    console.error('[CarbonCredits] Gold Standard API error — using fallback:', error instanceof Error ? error.message : error);
+    console.error(
+      '[CarbonCredits] Gold Standard API error — using fallback:',
+      error instanceof Error ? error.message : error
+    );
     return filterCredits(GOLD_STANDARD_FALLBACK, params);
   }
 }
@@ -219,7 +324,7 @@ async function getClimateTradeCredits(params: {
     url.searchParams.set('limit', '20');
 
     const response = await fetch(url.toString(), {
-      headers: { 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' },
+      headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
       signal: AbortSignal.timeout(8000),
     });
 
@@ -243,7 +348,10 @@ async function getClimateTradeCredits(params: {
     console.info(`[CarbonCredits] ClimateTrade: fetched ${credits.length} live credits`);
     return credits.length > 0 ? credits : filterCredits(CLIMATETRADE_FALLBACK, params);
   } catch (error) {
-    console.error('[CarbonCredits] ClimateTrade API error — using fallback:', error instanceof Error ? error.message : error);
+    console.error(
+      '[CarbonCredits] ClimateTrade API error — using fallback:',
+      error instanceof Error ? error.message : error
+    );
     return filterCredits(CLIMATETRADE_FALLBACK, params);
   }
 }
@@ -254,8 +362,12 @@ function filterCredits(
   credits: CarbonCredit[],
   params: { projectType?: string; vintage?: number; minQuantity?: number; maxPrice?: number }
 ): CarbonCredit[] {
-  return credits.filter(c => {
-    if (params.projectType && !c.creditType.toLowerCase().includes(params.projectType.toLowerCase())) return false;
+  return credits.filter((c) => {
+    if (
+      params.projectType &&
+      !c.creditType.toLowerCase().includes(params.projectType.toLowerCase())
+    )
+      return false;
     if (params.vintage && c.vintage !== params.vintage) return false;
     if (params.minQuantity && c.quantity < params.minQuantity) return false;
     if (params.maxPrice && c.pricePerTon > params.maxPrice) return false;
@@ -323,7 +435,19 @@ export async function calculateCarbonSavings(
     // Average voluntary market price Q2 2025
     const estimatedValue = equivalentCredits * 14.5;
 
-    return { userId, deviceId, periodStart, periodEnd, screenTimeHours, energySavedKwh, co2AvoidedKg, co2AvoidedTons, carbonIntensity, equivalentCredits, estimatedValue };
+    return {
+      userId,
+      deviceId,
+      periodStart,
+      periodEnd,
+      screenTimeHours,
+      energySavedKwh,
+      co2AvoidedKg,
+      co2AvoidedTons,
+      carbonIntensity,
+      equivalentCredits,
+      estimatedValue,
+    };
   } catch (error) {
     console.error('[CarbonCredits] Error calculating savings:', error);
     throw error;
@@ -364,7 +488,10 @@ export async function purchaseCarbonCredits(
       const certUrl = await retireCredit(credit, organizationId);
       if (certUrl) retirementCertificates.push(certUrl);
     } catch (e) {
-      console.warn(`[CarbonCredits] Could not retire credit ${credit.id}:`, e instanceof Error ? e.message : e);
+      console.warn(
+        `[CarbonCredits] Could not retire credit ${credit.id}:`,
+        e instanceof Error ? e.message : e
+      );
     }
   }
 
@@ -374,7 +501,17 @@ export async function purchaseCarbonCredits(
     .update({ status: 'completed', retirement_certificates: retirementCertificates })
     .eq('id', data.id);
 
-  return { id: data.id, organizationId, credits, totalTons, totalPrice, currency, status: 'completed', purchasedAt: new Date(data.purchased_at), retirementCertificates };
+  return {
+    id: data.id,
+    organizationId,
+    credits,
+    totalTons,
+    totalPrice,
+    currency,
+    status: 'completed',
+    purchasedAt: new Date(data.purchased_at),
+    retirementCertificates,
+  };
 }
 
 async function retireCredit(credit: CarbonCredit, organizationId: string): Promise<string | null> {
@@ -384,8 +521,13 @@ async function retireCredit(credit: CarbonCredit, organizationId: string): Promi
 
     const response = await fetch('https://api.climatetrade.com/v1/marketplace/offset', {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ project_id: credit.projectId, amount: credit.quantity, retirement_name: `ByeBut-${organizationId}`, beneficiary: 'ByeBut digital wellness platform' }),
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        project_id: credit.projectId,
+        amount: credit.quantity,
+        retirement_name: `ByeBut-${organizationId}`,
+        beneficiary: 'ByeBut digital wellness platform',
+      }),
       signal: AbortSignal.timeout(15000),
     });
 
@@ -404,14 +546,22 @@ async function retireCredit(credit: CarbonCredit, organizationId: string): Promi
     const response = await fetch('https://api.goldstandard.org/v2/registry/retirements', {
       method: 'POST',
       headers: { 'X-Api-Key': apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ project_id: credit.projectId, volume: credit.quantity, beneficiary: 'ByeBut', reason: 'Digital wellness screen-time reduction' }),
+      body: JSON.stringify({
+        project_id: credit.projectId,
+        volume: credit.quantity,
+        beneficiary: 'ByeBut',
+        reason: 'Digital wellness screen-time reduction',
+      }),
       signal: AbortSignal.timeout(15000),
     });
 
     if (response.ok) {
       const data: any = await response.json();
       console.info(`[CarbonCredits] ✅ Gold Standard retirement confirmed: ${data.serial_number}`);
-      return (data.certificate_url as string) || `https://registry.goldstandard.org/retirements/${data.id}`;
+      return (
+        (data.certificate_url as string) ||
+        `https://registry.goldstandard.org/retirements/${data.id}`
+      );
     }
   }
 
@@ -442,7 +592,7 @@ export async function generateESGReport(
     .gte('purchased_at', periodStart.toISOString())
     .lte('purchased_at', periodEnd.toISOString());
 
-  const creditsPurchased: CarbonPurchase[] = (purchases || []).map(p => ({
+  const creditsPurchased: CarbonPurchase[] = (purchases || []).map((p) => ({
     id: p.id,
     organizationId: p.org_id,
     credits: p.credits_data as CarbonCredit[],
@@ -457,10 +607,25 @@ export async function generateESGReport(
   const totalCreditsRetired = creditsPurchased.reduce((sum, p) => sum + p.totalTons, 0);
 
   // Real certificate URL — prefer from most recent purchase if available
-  const lastCert = creditsPurchased.flatMap(p => p.retirementCertificates || []).pop();
-  const certificationUrl = lastCert || `https://registry.verra.org/certificates/byebut-${organizationId}-${periodEnd.getFullYear()}`;
+  const lastCert = creditsPurchased.flatMap((p) => p.retirementCertificates || []).pop();
+  const certificationUrl =
+    lastCert ||
+    `https://registry.verra.org/certificates/byebut-${organizationId}-${periodEnd.getFullYear()}`;
 
-  return { organizationId, periodStart, periodEnd, carbonSavings, creditsPurchased, totalCreditsRetired, certificationUrl };
+  return {
+    organizationId,
+    periodStart,
+    periodEnd,
+    carbonSavings,
+    creditsPurchased,
+    totalCreditsRetired,
+    certificationUrl,
+  };
 }
 
-export default { searchAvailableCredits, purchaseCarbonCredits, calculateCarbonSavings, generateESGReport };
+export default {
+  searchAvailableCredits,
+  purchaseCarbonCredits,
+  calculateCarbonSavings,
+  generateESGReport,
+};

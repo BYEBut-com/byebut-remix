@@ -41,9 +41,7 @@ export const r2Config = {
   bucket,
   endpoint: process.env.R2_ENDPOINT || `https://${accountId}.r2.cloudflarestorage.com`,
   isConfigured: Boolean(
-    accountId &&
-    process.env.R2_ACCESS_KEY_ID &&
-    process.env.R2_SECRET_ACCESS_KEY
+    accountId && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY
   ),
 };
 
@@ -77,9 +75,7 @@ export async function uploadFile(
 /** Descarga un archivo y devuelve su contenido como Buffer. */
 export async function getFile(key: string): Promise<Buffer> {
   const normalizedKey = keyFromUrl(key);
-  const res = await s3Client.send(
-    new GetObjectCommand({ Bucket: bucket, Key: normalizedKey })
-  );
+  const res = await s3Client.send(new GetObjectCommand({ Bucket: bucket, Key: normalizedKey }));
   const bytes = await res.Body?.transformToByteArray();
   return Buffer.from(bytes ?? []);
 }
@@ -105,19 +101,15 @@ export async function getUploadUrl(
 /** Genera una URL firmada de descarga (objetos privados). */
 export async function getDownloadUrl(key: string, expiresIn = 3600): Promise<string> {
   const normalizedKey = keyFromUrl(key);
-  return getSignedUrl(
-    s3Client,
-    new GetObjectCommand({ Bucket: bucket, Key: normalizedKey }),
-    { expiresIn }
-  );
+  return getSignedUrl(s3Client, new GetObjectCommand({ Bucket: bucket, Key: normalizedKey }), {
+    expiresIn,
+  });
 }
 
 /** Elimina un objeto. */
 export async function deleteFile(key: string): Promise<void> {
   const normalizedKey = keyFromUrl(key);
-  await s3Client.send(
-    new DeleteObjectCommand({ Bucket: bucket, Key: normalizedKey })
-  );
+  await s3Client.send(new DeleteObjectCommand({ Bucket: bucket, Key: normalizedKey }));
   logger.info('r2_delete', { key: normalizedKey, bucket });
 }
 
@@ -205,12 +197,12 @@ export async function uploadBinary(
 ): Promise<BinaryVersion> {
   const fs = await import('fs');
   const crypto = await import('crypto');
-  
+
   const fileBuffer = fs.readFileSync(binaryPath);
   const checksum = crypto.createHash('sha256').update(fileBuffer).digest('hex');
   const fileExtension = platform === 'windows' ? '.exe' : platform === 'macos' ? '.dmg' : '.bin';
   const key = `binaries/${platform}/${architecture}/byebut-agent-${version}-${platform}-${architecture}${fileExtension}`;
-  
+
   // Upload with CDN-optimized headers
   await s3Client.send(
     new PutObjectCommand({
@@ -228,11 +220,10 @@ export async function uploadBinary(
       },
     })
   );
-  
+
   // Generate CDN URL (assuming custom domain or R2 public URL)
-  const publicUrl = process.env.R2_PUBLIC_BASE_URL || 
-                    `${process.env.R2_ENDPOINT}/${bucket}/${key}`;
-  
+  const publicUrl = process.env.R2_PUBLIC_BASE_URL || `${process.env.R2_ENDPOINT}/${bucket}/${key}`;
+
   const binaryVersion: BinaryVersion = {
     version,
     platform,
@@ -242,16 +233,16 @@ export async function uploadBinary(
     size: fileBuffer.length,
     downloadUrl: publicUrl,
   };
-  
-  logger.info('r2_binary_upload', { 
-    key, 
-    version, 
-    platform, 
-    architecture, 
+
+  logger.info('r2_binary_upload', {
+    key,
+    version,
+    platform,
+    architecture,
     size: fileBuffer.length,
-    checksum 
+    checksum,
   });
-  
+
   return binaryVersion;
 }
 
@@ -265,25 +256,30 @@ export async function getLatestBinary(
   try {
     const prefix = `binaries/${platform}/${architecture}/`;
     const files = await listFiles(prefix, 10);
-    
+
     if (files.length === 0) return null;
-    
+
     // Sort by last modified date descending
-    const sortedFiles = files.sort((a, b) => 
-      new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime()
+    const sortedFiles = files.sort(
+      (a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime()
     );
-    
+
     const latestFile = sortedFiles[0];
-    if (!latestFile?.key || !latestFile.lastModified || !latestFile.etag || latestFile.size === undefined) {
+    if (
+      !latestFile?.key ||
+      !latestFile.lastModified ||
+      !latestFile.etag ||
+      latestFile.size === undefined
+    ) {
       return null;
     }
-    const publicUrl = process.env.R2_PUBLIC_BASE_URL || 
-                      `${process.env.R2_ENDPOINT}/${bucket}/${latestFile.key}`;
-    
+    const publicUrl =
+      process.env.R2_PUBLIC_BASE_URL || `${process.env.R2_ENDPOINT}/${bucket}/${latestFile.key}`;
+
     // Extract version from filename
     const versionMatch = latestFile.key.match(/byebut-agent-([0-9.]+)/);
     const version = versionMatch?.[1] ?? 'unknown';
-    
+
     return {
       version,
       platform,
@@ -294,10 +290,10 @@ export async function getLatestBinary(
       downloadUrl: publicUrl,
     };
   } catch (error) {
-    logger.error('r2_get_latest_binary', { 
-      platform, 
-      architecture, 
-      error: error instanceof Error ? error.message : 'Unknown error' 
+    logger.error('r2_get_latest_binary', {
+      platform,
+      architecture,
+      error: error instanceof Error ? error.message : 'Unknown error',
     });
     return null;
   }
@@ -314,11 +310,11 @@ export async function getBinaryDownloadUrl(
 ): Promise<string | null> {
   const fileExtension = platform === 'windows' ? '.exe' : platform === 'macos' ? '.dmg' : '.bin';
   const key = `binaries/${platform}/${architecture}/byebut-agent-${version}-${platform}-${architecture}${fileExtension}`;
-  
+
   if (!(await fileExists(key))) {
     return null;
   }
-  
+
   return getDownloadUrl(key, expiresIn);
 }
 
@@ -331,18 +327,18 @@ export async function updateBinaryManifest(): Promise<BinaryMetadata> {
     getLatestBinary('macos', 'arm64'),
     getLatestBinary('linux', 'x64'),
   ]);
-  
+
   const manifest: BinaryMetadata = {
-    versions: [
-      windowsLatest, macosLatest, linuxLatest
-    ].filter((v): v is BinaryVersion => v !== null),
+    versions: [windowsLatest, macosLatest, linuxLatest].filter(
+      (v): v is BinaryVersion => v !== null
+    ),
     latest: {
-      windows: windowsLatest || {} as BinaryVersion,
-      macos: macosLatest || {} as BinaryVersion,
-      linux: linuxLatest || {} as BinaryVersion,
+      windows: windowsLatest || ({} as BinaryVersion),
+      macos: macosLatest || ({} as BinaryVersion),
+      linux: linuxLatest || ({} as BinaryVersion),
     },
   };
-  
+
   // Upload manifest
   await uploadFile(
     'binaries/manifest.json',
@@ -354,9 +350,8 @@ export async function updateBinaryManifest(): Promise<BinaryMetadata> {
       },
     }
   );
-  
+
   return manifest;
 }
 
 export default s3Client;
-

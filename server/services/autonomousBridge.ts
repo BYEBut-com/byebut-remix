@@ -337,10 +337,9 @@ export class AutonomousBridge {
     timestamp: string;
   }> {
     try {
-      const response = await axios.get(
-        `${this.sidecarUrl}/api/v1/autonomous/health`,
-        { timeout: 5000 }
-      );
+      const response = await axios.get(`${this.sidecarUrl}/api/v1/autonomous/health`, {
+        timeout: 5000,
+      });
 
       return response.data;
     } catch (error) {
@@ -380,9 +379,7 @@ export class AutonomousBridge {
         );
       }
 
-      return new Error(
-        `Autonomous agent request failed (${context}): ${error.message}`
-      );
+      return new Error(`Autonomous agent request failed (${context}): ${error.message}`);
     }
 
     return new Error(`Autonomous agent error (${context}): ${String(error)}`);

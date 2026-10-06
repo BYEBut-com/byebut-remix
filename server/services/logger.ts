@@ -62,19 +62,19 @@ export interface LogPayload {
 const SENSITIVE_KEYS: readonly string[] = [
   'password',
   'password_hash',
-  'token',           // covers: device_token, access_token, refresh_token, unlock_token …
+  'token', // covers: device_token, access_token, refresh_token, unlock_token …
   'access_token',
   'refresh_token',
   'authorization',
   'jwt_secret',
   'secret',
-  'private_key',     // Ed25519 private key material
+  'private_key', // Ed25519 private key material
   'signing_key',
   'card_number',
   'cvv',
   'api_key',
   'webhook_secret',
-  'nonce',           // full nonce values — callers must use nonce_prefix instead
+  'nonce', // full nonce values — callers must use nonce_prefix instead
 ];
 
 /**
@@ -129,15 +129,19 @@ class Logger {
         };
       } else {
         // Supabase/Postgres error objects, plain strings, etc.
-        const errorRecord = typeof payload.error === 'object' && payload.error !== null
-          ? payload.error as Record<string, unknown>
-          : undefined;
+        const errorRecord =
+          typeof payload.error === 'object' && payload.error !== null
+            ? (payload.error as Record<string, unknown>)
+            : undefined;
         serializedError = {
-          message: errorRecord?.message instanceof String || typeof errorRecord?.message === 'string'
-            ? errorRecord.message
-            : typeof payload.error === 'string' ? payload.error : 'Unknown error',
+          message:
+            errorRecord?.message instanceof String || typeof errorRecord?.message === 'string'
+              ? errorRecord.message
+              : typeof payload.error === 'string'
+                ? payload.error
+                : 'Unknown error',
           code: typeof errorRecord?.code === 'string' ? errorRecord.code : 'UNKNOWN_ERROR',
-          details: this.isProduction ? undefined : errorRecord ?? payload.error,
+          details: this.isProduction ? undefined : (errorRecord ?? payload.error),
         };
       }
     }
@@ -168,19 +172,25 @@ class Logger {
     } else {
       // ── Development: human-readable ───────────────────────────────────
       const badge: Record<LogLevel, string> = {
-        info:  'ℹ️  [INFO ]',
-        warn:  '⚠️  [WARN ]',
+        info: 'ℹ️  [INFO ]',
+        warn: '⚠️  [WARN ]',
         error: '🚨 [ERROR]',
         debug: '🔍 [DEBUG]',
         audit: '🛡️  [AUDIT]',
       };
 
-      const deviceTag  = cleanContext?.deviceId   ? ` device=${String(cleanContext.deviceId).slice(0, 8)}…`  : '';
-      const corrTag    = cleanContext?.correlationId ? ` corr=${String(cleanContext.correlationId).slice(0, 8)}…` : '';
-      const eventTag   = cleanContext?.event        ? ` event=${cleanContext.event}`                            : '';
-      const pathInfo   = payload.path               ? ` (${payload.path})`                                      : '';
+      const deviceTag = cleanContext?.deviceId
+        ? ` device=${String(cleanContext.deviceId).slice(0, 8)}…`
+        : '';
+      const corrTag = cleanContext?.correlationId
+        ? ` corr=${String(cleanContext.correlationId).slice(0, 8)}…`
+        : '';
+      const eventTag = cleanContext?.event ? ` event=${cleanContext.event}` : '';
+      const pathInfo = payload.path ? ` (${payload.path})` : '';
 
-      console.log(`${timestamp} ${badge[level]}${deviceTag}${corrTag}${eventTag} ${payload.message}${pathInfo}`);
+      console.log(
+        `${timestamp} ${badge[level]}${deviceTag}${corrTag}${eventTag} ${payload.message}${pathInfo}`
+      );
 
       if (cleanContext && Object.keys(cleanContext).length > 0) {
         console.log('   Context:', JSON.stringify(cleanContext, null, 2));

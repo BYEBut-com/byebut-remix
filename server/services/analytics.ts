@@ -26,12 +26,14 @@ let client: PostHog | null = null;
 if (ANALYTICS_ENABLED) {
   client = new PostHog(posthogApiKey, {
     host: posthogHost,
-    flushAt: 20,       // batch size before auto-flush
+    flushAt: 20, // batch size before auto-flush
     flushInterval: 10000, // flush every 10 s
   });
   console.info('[Analytics] ✅ PostHog connected:', posthogHost);
 } else {
-  emitServiceWarning('Analytics', 'PostHog disabled (POSTHOG_API_KEY not set or test mode)', { required: false });
+  emitServiceWarning('Analytics', 'PostHog disabled (POSTHOG_API_KEY not set or test mode)', {
+    required: false,
+  });
 }
 
 export function isAnalyticsEnabled(): boolean {
@@ -79,19 +81,29 @@ export function identify(payload: IdentifyPayload): void {
   try {
     client.identify({ distinctId: payload.distinctId, properties: payload.properties });
   } catch (err) {
-    console.warn('[Analytics] identify error (non-fatal):', err instanceof Error ? err.message : err);
+    console.warn(
+      '[Analytics] identify error (non-fatal):',
+      err instanceof Error ? err.message : err
+    );
   }
 }
 
 /**
  * Associate a user with a group (org/tenant level analytics).
  */
-export function groupIdentify(groupType: string, groupKey: string, properties: Record<string, unknown>): void {
+export function groupIdentify(
+  groupType: string,
+  groupKey: string,
+  properties: Record<string, unknown>
+): void {
   if (!client) return;
   try {
     client.groupIdentify({ groupType, groupKey, properties });
   } catch (err) {
-    console.warn('[Analytics] groupIdentify error (non-fatal):', err instanceof Error ? err.message : err);
+    console.warn(
+      '[Analytics] groupIdentify error (non-fatal):',
+      err instanceof Error ? err.message : err
+    );
   }
 }
 
@@ -122,7 +134,7 @@ export const AnalyticsEvents = {
   // Freemium conversion
   PRICING_VIEWED: 'pricing_viewed',
   PLAN_SELECTED: 'plan_selected',
-  CHECKOUT_STARTED: 'checkout_started',  // MP or Stripe
+  CHECKOUT_STARTED: 'checkout_started', // MP or Stripe
   CHECKOUT_COMPLETED: 'checkout_completed',
   TRIAL_STARTED: 'trial_started',
   TRIAL_EXPIRED: 'trial_expired',
@@ -147,8 +159,15 @@ export const AnalyticsEvents = {
 // ─── High-level helpers ───────────────────────────────────────────────────────
 
 export function trackSignup(userId: string, email: string, plan: string): void {
-  identify({ distinctId: userId, properties: { email, plan, createdAt: new Date().toISOString() } });
-  track({ event: AnalyticsEvents.SIGNUP_COMPLETED, distinctId: userId, properties: { email, plan } });
+  identify({
+    distinctId: userId,
+    properties: { email, plan, createdAt: new Date().toISOString() },
+  });
+  track({
+    event: AnalyticsEvents.SIGNUP_COMPLETED,
+    distinctId: userId,
+    properties: { email, plan },
+  });
 }
 
 export function trackCheckout(
@@ -203,4 +222,15 @@ export async function shutdownAnalytics(): Promise<void> {
   }
 }
 
-export default { track, identify, groupIdentify, trackSignup, trackCheckout, trackSubscriptionActivated, trackCarbonPurchase, shutdownAnalytics, isAnalyticsEnabled, AnalyticsEvents };
+export default {
+  track,
+  identify,
+  groupIdentify,
+  trackSignup,
+  trackCheckout,
+  trackSubscriptionActivated,
+  trackCarbonPurchase,
+  shutdownAnalytics,
+  isAnalyticsEnabled,
+  AnalyticsEvents,
+};

@@ -1,9 +1,9 @@
 /**
  * Mercado Pago Webhooks Module
- * 
+ *
  * CRITICAL SECURITY MODULE: Handles all webhook processing and signature verification.
  * This is the most security-sensitive module in the Mercado Pago integration.
- * 
+ *
  * Enhanced security features:
  * - Timing-safe hash comparison to prevent timing attacks
  * - Timestamp validation to prevent replay attacks (5-minute window)
@@ -28,13 +28,13 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 /**
  * Verify Mercado Pago webhook signature with enhanced security.
- * 
+ *
  * Security improvements:
  * - Uses timingSafeEqual() to prevent timing attacks
  * - Validates timestamp to prevent replay attacks
  * - Fail-closed in production (no bypass without secret)
  * - Detailed logging for security auditing
- * 
+ *
  * @param params - Signature verification parameters
  * @returns Validation result with reason
  */
@@ -45,15 +45,19 @@ export function verifyWebhookSignature(params: {
   secret?: string;
 }): { isValid: boolean; reason?: string } {
   const secret = params.secret || process.env.MERCADOPAGO_WEBHOOK_SECRET || '';
-  
+
   // FAIL-CLOSED in production: reject if no secret configured
   if (!secret) {
     if (isProduction) {
-      console.error('[MercadoPago] ❌ SECURITY: MERCADOPAGO_WEBHOOK_SECRET not configured in production. Rejecting webhook.');
+      console.error(
+        '[MercadoPago] ❌ SECURITY: MERCADOPAGO_WEBHOOK_SECRET not configured in production. Rejecting webhook.'
+      );
       return { isValid: false, reason: 'PRODUCTION_REQUIRES_SECRET' };
     }
-    
-    console.warn('[MercadoPago] ⚠️  MERCADOPAGO_WEBHOOK_SECRET not configured. Webhook signature validation bypassed for development only.');
+
+    console.warn(
+      '[MercadoPago] ⚠️  MERCADOPAGO_WEBHOOK_SECRET not configured. Webhook signature validation bypassed for development only.'
+    );
     return { isValid: true, reason: 'DEV_NO_SECRET_CONFIGURED' };
   }
 
@@ -68,7 +72,7 @@ export function verifyWebhookSignature(params: {
 
   const parts = signatureHeader.split(',');
   for (const part of parts) {
-    const [key, val] = part.split('=').map(s => s.trim());
+    const [key, val] = part.split('=').map((s) => s.trim());
     if (key === 'ts' && val) ts = val;
     if (key === 'v1' && val) v1 = val;
   }
@@ -81,7 +85,7 @@ export function verifyWebhookSignature(params: {
   // TIMESTAMP VALIDATION: Prevent replay attacks
   const timestamp = parseInt(ts, 10);
   const now = Date.now();
-  
+
   if (isNaN(timestamp)) {
     console.error('[MercadoPago] ❌ SECURITY: Invalid timestamp format');
     return { isValid: false, reason: 'INVALID_TIMESTAMP_FORMAT' };
@@ -90,7 +94,9 @@ export function verifyWebhookSignature(params: {
   const timestampMs = timestamp < 100_000_000_000 ? timestamp * 1000 : timestamp;
   const timestampAge = Math.abs(now - timestampMs);
   if (timestampAge > TIMESTAMP_MAX_AGE_MS) {
-    console.error(`[MercadoPago] ❌ SECURITY: Timestamp too old (${timestampAge}ms > ${TIMESTAMP_MAX_AGE_MS}ms). Possible replay attack.`);
+    console.error(
+      `[MercadoPago] ❌ SECURITY: Timestamp too old (${timestampAge}ms > ${TIMESTAMP_MAX_AGE_MS}ms). Possible replay attack.`
+    );
     return { isValid: false, reason: 'TIMESTAMP_TOO_OLD' };
   }
 
@@ -99,24 +105,21 @@ export function verifyWebhookSignature(params: {
 
   // Create manifest with canonical ordering
   const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
-  const computedHash = crypto
-    .createHmac('sha256', secret)
-    .update(manifest)
-    .digest('hex');
+  const computedHash = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
 
   // TIMING-SAFE COMPARISON: Prevent timing attacks
   try {
     const computedBuffer = Buffer.from(computedHash.toLowerCase(), 'hex');
     const receivedBuffer = Buffer.from(v1.toLowerCase(), 'hex');
-    
+
     // Use timingSafeEqual for constant-time comparison
     if (computedBuffer.length !== receivedBuffer.length) {
       console.error('[MercadoPago] ❌ SECURITY: Hash length mismatch');
       return { isValid: false, reason: 'HASH_LENGTH_MISMATCH' };
     }
-    
+
     const isValid = crypto.timingSafeEqual(computedBuffer, receivedBuffer);
-    
+
     if (!isValid) {
       console.error('[MercadoPago] ❌ SECURITY: Signature mismatch - possible forgery attempt');
       // Log security event for auditing
@@ -132,7 +135,7 @@ export function verifyWebhookSignature(params: {
     } else {
       console.log('[MercadoPago] ✅ Webhook signature validated successfully');
     }
-    
+
     return {
       isValid,
       reason: isValid ? 'VALID' : 'SIGNATURE_MISMATCH',
@@ -168,7 +171,9 @@ async function logSecurityEvent(eventType: string, details: Record<string, any>)
  * when payment is approved or preapproval status changes.
  */
 export async function processWebhook(event: WebhookEvent): Promise<WebhookProcessingResult> {
-  console.log(`[MercadoPago] Processing webhook: ${event.topic}/${event.action} - ${event.resource}`);
+  console.log(
+    `[MercadoPago] Processing webhook: ${event.topic}/${event.action} - ${event.resource}`
+  );
 
   // Use Redis-backed idempotency service
   return await webhookIdempotency.processWithIdempotency(
@@ -225,7 +230,9 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
       processedAt: new Date().toISOString(),
     };
 
-    console.log(`[MercadoPago] Payment ${record.id} status: ${record.status}, ref: ${record.externalReference}`);
+    console.log(
+      `[MercadoPago] Payment ${record.id} status: ${record.status}, ref: ${record.externalReference}`
+    );
 
     // Log payment event to activity log
     await logPaymentEvent(record, event);
@@ -252,10 +259,10 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
     return { handled: true, action: 'payment_processed', payment: record };
   } catch (error) {
     console.error('[MercadoPago] Error fetching payment:', error);
-    return { 
-      handled: false, 
+    return {
+      handled: false,
       action: 'payment_fetch_error',
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : 'Unknown error',
     };
   }
 }
@@ -283,7 +290,11 @@ async function handleApprovedPayment(record: PaymentRecord): Promise<void> {
 
   // Extract or resolve user_id from externalReference or existing subscription
   let userId: string | null = null;
-  const userMatch = record.externalReference.match(/user_([a-f0-9-]+)/i) || record.externalReference.match(/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i);
+  const userMatch =
+    record.externalReference.match(/user_([a-f0-9-]+)/i) ||
+    record.externalReference.match(
+      /^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i
+    );
   if (userMatch?.[1]) {
     userId = userMatch[1];
   } else if (existingSub?.user_id) {
@@ -337,7 +348,9 @@ async function handleApprovedPayment(record: PaymentRecord): Promise<void> {
   if (upsertErr) {
     console.error('[MercadoPago] Error provisioning subscription:', upsertErr.message);
   } else {
-    console.log(`[MercadoPago] ✅ Subscription activated for ref: ${record.externalReference}, plan: ${planType}, userId: ${userId || 'unassigned'}`);
+    console.log(
+      `[MercadoPago] ✅ Subscription activated for ref: ${record.externalReference}, plan: ${planType}, userId: ${userId || 'unassigned'}`
+    );
 
     // Audit trail logging
     try {
@@ -377,16 +390,19 @@ async function handleRejectedPayment(record: PaymentRecord): Promise<void> {
       .single();
 
     if (subError || !subscription) {
-      console.warn('[MercadoPago] Subscription not found for rejected payment:', record.externalReference);
+      console.warn(
+        '[MercadoPago] Subscription not found for rejected payment:',
+        record.externalReference
+      );
       return;
     }
 
     // Update subscription status to past_due instead of cancelled
     const { error: updateError } = await supabaseAdmin
       .from('subscriptions')
-      .update({ 
+      .update({
         status: 'past_due',
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
       })
       .eq('external_reference', record.externalReference);
 
@@ -395,7 +411,9 @@ async function handleRejectedPayment(record: PaymentRecord): Promise<void> {
       return;
     }
 
-    console.log(`[MercadoPago] Payment rejected for ref: ${record.externalReference}, status set to past_due`);
+    console.log(
+      `[MercadoPago] Payment rejected for ref: ${record.externalReference}, status set to past_due`
+    );
 
     // Initialize dunning process
     await initializeDunningState({
@@ -408,7 +426,6 @@ async function handleRejectedPayment(record: PaymentRecord): Promise<void> {
       currency: record.currency,
       externalReference: record.externalReference,
     });
-
   } catch (error) {
     console.error('[MercadoPago] Error in handleRejectedPayment:', error);
   }
@@ -422,9 +439,9 @@ async function handleRefundedPayment(record: PaymentRecord): Promise<void> {
 
   const { error } = await supabaseAdmin
     .from('subscriptions')
-    .update({ 
+    .update({
       status: 'cancelled',
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     })
     .eq('external_reference', record.externalReference);
 
@@ -443,9 +460,9 @@ async function handleCancelledPayment(record: PaymentRecord): Promise<void> {
 
   const { error } = await supabaseAdmin
     .from('subscriptions')
-    .update({ 
+    .update({
       status: 'cancelled',
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     })
     .eq('external_reference', record.externalReference);
 
@@ -462,21 +479,19 @@ async function handleCancelledPayment(record: PaymentRecord): Promise<void> {
 async function handlePendingPayment(record: PaymentRecord): Promise<void> {
   if (!record.externalReference) return;
 
-  const { error } = await supabaseAdmin
-    .from('subscriptions')
-    .upsert(
-      {
-        external_reference: record.externalReference,
-        mp_payment_id: record.id,
-        status: 'pending',
-        amount: record.transactionAmount,
-        currency: record.currency,
-        payer_email: record.payerEmail,
-        payment_method: record.paymentMethod,
-        updated_at: record.processedAt,
-      },
-      { onConflict: 'external_reference' }
-    );
+  const { error } = await supabaseAdmin.from('subscriptions').upsert(
+    {
+      external_reference: record.externalReference,
+      mp_payment_id: record.id,
+      status: 'pending',
+      amount: record.transactionAmount,
+      currency: record.currency,
+      payer_email: record.payerEmail,
+      payment_method: record.paymentMethod,
+      updated_at: record.processedAt,
+    },
+    { onConflict: 'external_reference' }
+  );
 
   if (error) {
     console.warn('[MercadoPago] Error updating pending payment status:', error.message);
@@ -500,9 +515,9 @@ async function handlePreapprovalEvent(event: WebhookEvent): Promise<WebhookProce
     // Update subscription status based on preapproval
     const { data, error } = await supabaseAdmin
       .from('subscriptions')
-      .update({ 
-        status: 'active', 
-        updated_at: new Date().toISOString() 
+      .update({
+        status: 'active',
+        updated_at: new Date().toISOString(),
       })
       .eq('mp_preapproval_id', preapprovalId)
       .select()
@@ -514,18 +529,18 @@ async function handlePreapprovalEvent(event: WebhookEvent): Promise<WebhookProce
     }
 
     console.log(`[MercadoPago] ✅ Subscription activated via preapproval: ${preapprovalId}`);
-    
-    return { 
-      handled: true, 
+
+    return {
+      handled: true,
       action: 'preapproval_updated',
-      subscription: data
+      subscription: data,
     };
   } catch (error) {
     console.error('[MercadoPago] Error handling preapproval:', error);
-    return { 
-      handled: false, 
+    return {
+      handled: false,
       action: 'preapproval_error',
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : 'Unknown error',
     };
   }
 }
@@ -569,10 +584,10 @@ async function handleCardUpdaterEvent(event: WebhookEvent): Promise<WebhookProce
     }
   } catch (error) {
     console.error('[MercadoPago] Error handling Card Updater event:', error);
-    return { 
-      handled: false, 
+    return {
+      handled: false,
       action: 'card_updater_error',
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : 'Unknown error',
     };
   }
 }
@@ -637,8 +652,8 @@ async function handleCardUpdated(event: WebhookEvent): Promise<WebhookProcessing
     updateDate: new Date().toISOString(),
   });
 
-  return { 
-    handled: true, 
+  return {
+    handled: true,
     action: 'card_updated',
     subscription: {
       id: subscription.id,
@@ -648,7 +663,7 @@ async function handleCardUpdated(event: WebhookEvent): Promise<WebhookProcessing
       externalReference: subscription.external_reference,
       oldCardId: old_card_id,
       newCardId: new_card_id,
-    }
+    },
   };
 }
 
@@ -703,8 +718,8 @@ async function handleCardExpiring(event: WebhookEvent): Promise<WebhookProcessin
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
   });
 
-  return { 
-    handled: true, 
+  return {
+    handled: true,
     action: 'card_expiring_warning',
     subscription: {
       id: subscription.id,
@@ -712,7 +727,7 @@ async function handleCardExpiring(event: WebhookEvent): Promise<WebhookProcessin
       status: subscription.status,
       planType: subscription.plan_type,
       externalReference: subscription.external_reference,
-    }
+    },
   };
 }
 
@@ -773,15 +788,17 @@ async function handleCardExpired(event: WebhookEvent): Promise<WebhookProcessing
     externalReference: subscription.external_reference,
   });
 
-  console.log(`[MercadoPago] ❌ Card expired for subscription ${subscription.id}, dunning initiated`);
+  console.log(
+    `[MercadoPago] ❌ Card expired for subscription ${subscription.id}, dunning initiated`
+  );
 
   // Send urgent notification to user about expired card
   await sendCardExpiredNotification(subscription.user_id, subscription.payer_email, {
     expiredAt: new Date().toISOString(),
   });
 
-  return { 
-    handled: true, 
+  return {
+    handled: true,
     action: 'card_expired_dunning_initiated',
     subscription: {
       id: subscription.id,
@@ -789,7 +806,7 @@ async function handleCardExpired(event: WebhookEvent): Promise<WebhookProcessing
       status: subscription.status,
       planType: subscription.plan_type,
       externalReference: subscription.external_reference,
-    }
+    },
   };
 }
 
@@ -809,7 +826,7 @@ async function handleMerchantOrderEvent(event: WebhookEvent): Promise<WebhookPro
 
     // Get order details using merchant order ID
     const order = await merchantOrderClient.get({ merchantOrderId: orderId });
-    
+
     if (!order) {
       return { handled: false, action: 'order_not_found' };
     }
@@ -831,20 +848,20 @@ async function handleMerchantOrderEvent(event: WebhookEvent): Promise<WebhookPro
       status: order.status,
     });
 
-    return { 
-      handled: true, 
+    return {
+      handled: true,
       action: 'merchant_order_processed',
       order: {
         id: orderId,
         status: order.status,
-      }
+      },
     };
   } catch (error) {
     console.error('[MercadoPago] Error handling merchant order:', error);
-    return { 
-      handled: false, 
+    return {
+      handled: false,
       action: 'merchant_order_error',
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : 'Unknown error',
     };
   }
 }
@@ -856,20 +873,18 @@ async function handleMerchantOrderEvent(event: WebhookEvent): Promise<WebhookPro
  */
 async function logPaymentEvent(record: PaymentRecord, event: WebhookEvent): Promise<void> {
   try {
-    await supabaseAdmin
-      .from('payment_events')
-      .insert({
-        event_id: event.id,
-        payment_id: record.id,
-        external_reference: record.externalReference,
-        status: record.status,
-        amount: record.transactionAmount,
-        currency: record.currency,
-        topic: event.topic,
-        action: event.action,
-        received_at: event.receivedAt,
-        processed_at: new Date().toISOString(),
-      });
+    await supabaseAdmin.from('payment_events').insert({
+      event_id: event.id,
+      payment_id: record.id,
+      external_reference: record.externalReference,
+      status: record.status,
+      amount: record.transactionAmount,
+      currency: record.currency,
+      topic: event.topic,
+      action: event.action,
+      received_at: event.receivedAt,
+      processed_at: new Date().toISOString(),
+    });
   } catch (error) {
     console.error('[MercadoPago] Error logging payment event:', error);
     // Don't throw - logging failure shouldn't break payment processing
@@ -907,11 +922,15 @@ async function logCardUpdate(params: {
 /**
  * Send notification to user about card update
  */
-async function sendCardUpdateNotification(userId: string, email: string, cardInfo: {
-  oldCardId?: string;
-  newCardId?: string;
-  updateDate: string;
-}) {
+async function sendCardUpdateNotification(
+  userId: string,
+  email: string,
+  cardInfo: {
+    oldCardId?: string;
+    newCardId?: string;
+    updateDate: string;
+  }
+) {
   try {
     // Create notification in database
     await supabaseAdmin.from('notifications').insert({
@@ -938,10 +957,14 @@ async function sendCardUpdateNotification(userId: string, email: string, cardInf
 /**
  * Send notification about expiring card
  */
-async function sendCardExpiringNotification(userId: string, email: string, cardInfo: {
-  cardId?: string;
-  expiresAt: string;
-}) {
+async function sendCardExpiringNotification(
+  userId: string,
+  email: string,
+  cardInfo: {
+    cardId?: string;
+    expiresAt: string;
+  }
+) {
   try {
     await supabaseAdmin.from('notifications').insert({
       user_id: userId,
@@ -966,10 +989,14 @@ async function sendCardExpiringNotification(userId: string, email: string, cardI
 /**
  * Send urgent notification about expired card
  */
-async function sendCardExpiredNotification(userId: string, email: string, cardInfo: {
-  cardId?: string;
-  expiredAt: string;
-}) {
+async function sendCardExpiredNotification(
+  userId: string,
+  email: string,
+  cardInfo: {
+    cardId?: string;
+    expiredAt: string;
+  }
+) {
   try {
     await supabaseAdmin.from('notifications').insert({
       user_id: userId,

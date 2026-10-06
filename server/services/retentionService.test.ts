@@ -60,7 +60,7 @@ describe('RetentionService', () => {
 
       expect(Array.isArray(userIds)).toBe(true);
       // Each user ID should be a string
-      userIds.forEach(id => {
+      userIds.forEach((id) => {
         expect(typeof id).toBe('string');
       });
     });

@@ -1,6 +1,6 @@
 /**
  * ByeBut Backend - Carbon NFT Minting & Yield Service
- * 
+ *
  * Manages the generation, minting calculations, and yield logic for Carbon NFTs
  * representing verified CO2 avoided through Proof of Disconnection (PoD).
  */
@@ -93,10 +93,14 @@ export class NFTMintingService {
    */
   public getRarityBoost(rarity: NFTRarity): number {
     switch (rarity) {
-      case 'Genesis': return 1.5; // +50%
-      case 'Premium': return 1.25; // +25%
-      case 'Standard': return 1.1; // +10%
-      case 'Starter': return 1.0; // Base
+      case 'Genesis':
+        return 1.5; // +50%
+      case 'Premium':
+        return 1.25; // +25%
+      case 'Standard':
+        return 1.1; // +10%
+      case 'Starter':
+        return 1.0; // Base
     }
   }
 
@@ -105,17 +109,25 @@ export class NFTMintingService {
    */
   public getCertificationBoost(cert: CertificationLevel): number {
     switch (cert) {
-      case 'Platinum': return 1.4;
-      case 'Gold': return 1.25;
-      case 'Silver': return 1.1;
-      case 'Basic': return 1.0;
+      case 'Platinum':
+        return 1.4;
+      case 'Gold':
+        return 1.25;
+      case 'Silver':
+        return 1.1;
+      case 'Basic':
+        return 1.0;
     }
   }
 
   /**
    * Calculate daily yield rate for a given Carbon NFT
    */
-  public calculateDailyYield(co2Kg: number, rarity: NFTRarity, cert: CertificationLevel): { dailyKg: number; dailyUSD: number; estimatedROI: number } {
+  public calculateDailyYield(
+    co2Kg: number,
+    rarity: NFTRarity,
+    cert: CertificationLevel
+  ): { dailyKg: number; dailyUSD: number; estimatedROI: number } {
     // Base daily yield: 0.1% of base CO2 per day
     const baseDailyKg = co2Kg * 0.001;
     const rarityBoost = this.getRarityBoost(rarity);
@@ -159,7 +171,10 @@ export class NFTMintingService {
         { trait_type: 'Rarity', value: item.rarity },
         { trait_type: 'Certification Level', value: item.certificationLevel },
         { trait_type: 'Verification Method', value: 'Proof of Disconnection (IoT + AI)' },
-        { trait_type: 'Generation', value: item.rarity === 'Genesis' ? 'Genesis Gen-1' : 'Standard Gen-1' },
+        {
+          trait_type: 'Generation',
+          value: item.rarity === 'Genesis' ? 'Genesis Gen-1' : 'Standard Gen-1',
+        },
       ],
       verification: {
         method: 'Proof of Disconnection (PoD)',
@@ -183,7 +198,11 @@ export class NFTMintingService {
     const rarity = this.determineRarity(co2Kg);
     const certificationLevel = this.determineCertification(input.hoursDisconnected, co2Kg);
 
-    const { dailyKg, dailyUSD, estimatedROI } = this.calculateDailyYield(co2Kg, rarity, certificationLevel);
+    const { dailyKg, dailyUSD, estimatedROI } = this.calculateDailyYield(
+      co2Kg,
+      rarity,
+      certificationLevel
+    );
     const tokenId = `${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 1000)}`;
 
     const metadata = this.generateMetadata({

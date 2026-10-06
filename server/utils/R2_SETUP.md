@@ -5,6 +5,7 @@
 This guide covers the setup and configuration of Cloudflare R2 for binary distribution and GDPR-compliant data exports.
 
 **Requirements:**
+
 - GDPR Art. 20 (Data Portability) - Requirement 2.5
 - Binary distribution with SHA-256 checksums - Requirement 6.1
 - Malware scan storage - Requirement 7.5
@@ -64,14 +65,14 @@ CLOUDFLARE_API_TOKEN=your_cloudflare_api_token_here
 
 ### Environment Variable Reference
 
-| Variable | Required | Description | Example |
-|----------|----------|-------------|---------|
-| `R2_ACCOUNT_ID` | ✅ Yes | Your Cloudflare account ID | `3855e5c720be5faa832a4e663172a56e` |
-| `R2_ACCESS_KEY_ID` | ✅ Yes | S3-compatible access key | `a1b2c3d4e5f6...` |
-| `R2_SECRET_ACCESS_KEY` | ✅ Yes | S3-compatible secret key | `x9y8z7w6v5u4...` |
-| `R2_BUCKET` | ✅ Yes | Bucket name | `byebut-storage` |
-| `R2_ENDPOINT` | ⚠️ Auto | S3 endpoint URL | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
-| `R2_PUBLIC_BASE_URL` | ❌ No | Public URL for CDN | `https://cdn.byebut.com` |
+| Variable               | Required | Description                | Example                                         |
+| ---------------------- | -------- | -------------------------- | ----------------------------------------------- |
+| `R2_ACCOUNT_ID`        | ✅ Yes   | Your Cloudflare account ID | `3855e5c720be5faa832a4e663172a56e`              |
+| `R2_ACCESS_KEY_ID`     | ✅ Yes   | S3-compatible access key   | `a1b2c3d4e5f6...`                               |
+| `R2_SECRET_ACCESS_KEY` | ✅ Yes   | S3-compatible secret key   | `x9y8z7w6v5u4...`                               |
+| `R2_BUCKET`            | ✅ Yes   | Bucket name                | `byebut-storage`                                |
+| `R2_ENDPOINT`          | ⚠️ Auto  | S3 endpoint URL            | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
+| `R2_PUBLIC_BASE_URL`   | ❌ No    | Public URL for CDN         | `https://cdn.byebut.com`                        |
 
 ---
 
@@ -146,6 +147,7 @@ For production deployments, configure a custom domain with Cloudflare CDN:
 6. Update `R2_PUBLIC_BASE_URL` to use your custom domain
 
 **Benefits:**
+
 - Global CDN distribution
 - DDoS protection
 - Custom SSL certificates
@@ -176,10 +178,7 @@ const result = await uploadBinary(
 );
 
 // Generate download URL with 5-minute TTL (GDPR requirement)
-const url = await generateBinaryDownloadUrl(
-  'binaries/agent-v1.0.0-windows-x64.exe',
-  300
-);
+const url = await generateBinaryDownloadUrl('binaries/agent-v1.0.0-windows-x64.exe', 300);
 ```
 
 ### Data Export (GDPR Art. 20 - Requirement 2.5)
@@ -221,17 +220,13 @@ import { uploadBinary, generateStorageKey } from './utils/r2Storage';
 // Upload scanned binary with metadata
 const scanKey = generateStorageKey('scanned-binaries', 'agent-v1.0.0.exe');
 
-await uploadBinary(
-  './builds/agent-v1.0.0.exe',
-  scanKey,
-  {
-    scan_status: 'completed',
-    scan_result: 'clean',
-    scanner_version: 'clamav-1.0.0',
-    scanned_at: new Date().toISOString(),
-    sha256_checksum: 'abc123...def456',
-  }
-);
+await uploadBinary('./builds/agent-v1.0.0.exe', scanKey, {
+  scan_status: 'completed',
+  scan_result: 'clean',
+  scanner_version: 'clamav-1.0.0',
+  scanned_at: new Date().toISOString(),
+  sha256_checksum: 'abc123...def456',
+});
 ```
 
 ---
@@ -271,22 +266,26 @@ byebut-storage/
 ## Security Considerations
 
 ### 1. **Credential Security**
+
 - ❌ NEVER commit R2 credentials to version control
 - ✅ Use environment variables or secret management
 - ✅ Rotate API tokens every 90 days
 - ✅ Use least-privilege permissions (Object Read & Write only)
 
 ### 2. **Signed URL TTL**
+
 - ✅ Default: 5 minutes (300 seconds) per GDPR requirement
 - ✅ For data exports: 5 minutes (Art. 20 compliance)
 - ✅ For binary downloads: 5 minutes (prevents link sharing)
 
 ### 3. **Public Access**
+
 - ❌ Do NOT enable public access on the bucket
 - ✅ Use signed URLs for all downloads
 - ✅ Validate checksums on binary downloads
 
 ### 4. **Data Retention**
+
 - ✅ Delete data exports after download or 24 hours (whichever comes first)
 - ✅ Keep binaries indefinitely for version rollback
 - ✅ Delete user data exports on GDPR deletion requests
@@ -321,6 +320,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" \
 **Cause:** Missing or invalid environment variables
 
 **Solution:**
+
 1. Verify all required env vars are set in `.env`
 2. Restart the server after updating `.env`
 3. Check account ID matches Cloudflare dashboard
@@ -330,6 +330,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" \
 **Cause:** API token lacks permissions
 
 **Solution:**
+
 1. Regenerate API token with "Object Read & Write" permissions
 2. Ensure token is scoped to the correct bucket
 3. Update `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`
@@ -339,6 +340,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" \
 **Cause:** Bucket name mismatch
 
 **Solution:**
+
 1. Verify `R2_BUCKET` matches bucket name in Cloudflare dashboard
 2. Ensure bucket exists and is in the correct account
 3. Check for typos (bucket names are case-sensitive)
@@ -348,6 +350,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" \
 **Cause:** Not using CDN or wrong region
 
 **Solution:**
+
 1. Configure custom domain with Cloudflare CDN
 2. Use `R2_PUBLIC_BASE_URL` for CDN URLs
 3. Enable caching headers for binaries
@@ -370,6 +373,7 @@ npm run test -- server/utils/r2Storage.test.ts -t "should generate signed URL"
 ```
 
 Expected test output:
+
 ```
 ✓ R2 Storage Configuration
   ✓ Client Initialization
@@ -394,17 +398,18 @@ Expected test output:
 If migrating from local file storage to R2:
 
 1. Create migration script:
+
 ```typescript
 import fs from 'fs';
 import { uploadBinary } from './utils/r2Storage';
 
 async function migrateToR2() {
   const localFiles = fs.readdirSync('./binaries');
-  
+
   for (const file of localFiles) {
     const localPath = `./binaries/${file}`;
     const r2Key = `binaries/${file}`;
-    
+
     await uploadBinary(localPath, r2Key);
     console.log(`Migrated: ${file}`);
   }
@@ -422,12 +427,14 @@ migrateToR2();
 ## Cost Estimation
 
 Cloudflare R2 pricing (as of 2024):
+
 - **Storage**: $0.015/GB/month
 - **Class A Operations** (writes): $4.50/million
 - **Class B Operations** (reads): $0.36/million
 - **Egress**: **FREE** (no bandwidth charges)
 
 **Example costs** (1000 active users):
+
 - Storage: 50GB × $0.015 = **$0.75/month**
 - Uploads: 10,000/month × $4.50/million = **$0.05/month**
 - Downloads: 100,000/month × $0.36/million = **$0.04/month**
