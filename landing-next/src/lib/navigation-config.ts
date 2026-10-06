@@ -40,6 +40,7 @@ export interface NavItem {
 }
 
 // All navigation items across account types, de-duplicated by href.
+// NOTE: /generator and /dashboard/my-apps removed - now only accessible via /ide (admin only)
 export const NAV_ITEMS: NavItem[] = [
   // ── Shared across all account types ──────────────────────────────────────
   {

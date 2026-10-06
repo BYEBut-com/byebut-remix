@@ -14,6 +14,7 @@ import { ZipGenerator } from '../services/zipGenerator.js';
 import { logger } from '../services/logger.js';
 import { pool } from '../services/dbPool.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
+import { requireAdmin } from '../middleware/adminAuth.js';
 
 export const generatorRouter = Router();
 
@@ -24,7 +25,7 @@ function isValidTemplate(value: any): value is TemplateType {
 
 /**
  * POST /api/v1/generator/create-app
- * Create and generate a new app
+ * Create and generate a new app (ADMIN ONLY)
  *
  * Body:
  * - template: 'wellness' | 'parental' | 'co2'
@@ -34,7 +35,7 @@ function isValidTemplate(value: any): value is TemplateType {
  * - features: string[]
  * - customization?: { primary_color, secondary_color, features_enabled }
  */
-generatorRouter.post('/create-app', async (req: Request, res: Response) => {
+generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Response) => {
   try {
     const user = (req as AuthenticatedRequest).user;
     if (!user) {
@@ -162,9 +163,9 @@ generatorRouter.post('/create-app', async (req: Request, res: Response) => {
 
 /**
  * GET /api/v1/generator/apps
- * List all apps for current user
+ * List all apps for current user (ADMIN ONLY)
  */
-generatorRouter.get('/apps', async (req: Request, res: Response) => {
+generatorRouter.get('/apps', requireAdmin, async (req: Request, res: Response) => {
   try {
     const user = (req as AuthenticatedRequest).user;
     if (!user) {
@@ -197,9 +198,9 @@ generatorRouter.get('/apps', async (req: Request, res: Response) => {
 
 /**
  * GET /api/v1/generator/apps/:id
- * Get single app details
+ * Get single app details (ADMIN ONLY)
  */
-generatorRouter.get('/apps/:id', async (req: Request, res: Response) => {
+generatorRouter.get('/apps/:id', requireAdmin, async (req: Request, res: Response) => {
   try {
     const user = (req as AuthenticatedRequest).user;
     if (!user) {
@@ -238,9 +239,9 @@ generatorRouter.get('/apps/:id', async (req: Request, res: Response) => {
 
 /**
  * GET /api/v1/generator/apps/:id/download
- * Download generated app as ZIP
+ * Download generated app as ZIP (ADMIN ONLY)
  */
-generatorRouter.get('/apps/:id/download', async (req: Request, res: Response) => {
+generatorRouter.get('/apps/:id/download', requireAdmin, async (req: Request, res: Response) => {
   try {
     const user = (req as AuthenticatedRequest).user;
     if (!user) {
@@ -249,12 +250,17 @@ generatorRouter.get('/apps/:id/download', async (req: Request, res: Response) =>
 
     const { id } = req.params;
     const user_id = user.id;
+    const appId = Array.isArray(id) ? id[0] : id;
+
+    if (!appId) {
+      return res.status(400).json({ error: 'App id is required' });
+    }
 
     const result = await pool.query(
       `SELECT generated_files, app_name
        FROM generated_apps
        WHERE id = $1 AND user_id = $2 AND status = 'generated'`,
-      [id, user_id]
+      [appId, user_id]
     );
 
     if (result.rows.length === 0) {
@@ -279,7 +285,7 @@ generatorRouter.get('/apps/:id/download', async (req: Request, res: Response) =>
     const zipBuffer = await ZipGenerator.createZip(files, app_name);
 
     res.setHeader('Content-Type', 'application/zip');
-    res.setHeader('Content-Disposition', `attachment; filename="${app_name.toLowerCase().replace(/\s+/g, '-')}-${id.slice(0, 8)}.zip"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${app_name.toLowerCase().replace(/\s+/g, '-')}-${appId.slice(0, 8)}.zip"`);
     res.setHeader('Content-Length', zipBuffer.length);
     return res.send(zipBuffer);
   } catch (error: any) {
@@ -293,9 +299,9 @@ generatorRouter.get('/apps/:id/download', async (req: Request, res: Response) =>
 
 /**
  * DELETE /api/v1/generator/apps/:id
- * Delete a generated app
+ * Delete a generated app (ADMIN ONLY)
  */
-generatorRouter.delete('/apps/:id', async (req: Request, res: Response) => {
+generatorRouter.delete('/apps/:id', requireAdmin, async (req: Request, res: Response) => {
   try {
     const user = (req as AuthenticatedRequest).user;
     if (!user) {

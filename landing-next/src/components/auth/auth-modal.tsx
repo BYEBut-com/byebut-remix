@@ -26,7 +26,7 @@ import { useAuthStore } from '@/contexts/auth-store';
 import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
 import GoogleOAuthButton from './google-oauth-button';
 import FacebookOAuthButton from './facebook-oauth-button';
-import Logo from '@/components/brand/brand/Logo';
+import Logo from '@/components/brand';
 
 type AuthMode = 'login' | 'register' | 'forgot';
 type UserType = 'family' | 'school' | 'enterprise';

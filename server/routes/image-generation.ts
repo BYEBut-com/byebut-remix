@@ -112,7 +112,7 @@ router.get('/health', async (_req: Request, res: Response) => {
       }
     } catch (dbError) {
       dbStatus = 'unavailable';
-      logger.warn('Database health check failed:', dbError);
+      logger.warn('Database health check failed', { error: dbError });
     }
 
     res.json({ 
@@ -169,7 +169,7 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     } catch (rustError) {
       // Rust sidecar unavailable — return a real AI image via Flux in dev
       if (process.env.NODE_ENV === 'development') {
-        logger.warn('[ImageGen] Rust sidecar unreachable, using real AI image fallback:', rustError);
+        logger.warn('[ImageGen] Rust sidecar unreachable, using real AI image fallback', { error: rustError });
         result = {
           storage_url: `https://image.pollinations.ai/prompt/${encodeURIComponent(validatedData.prompt)}?width=1024&height=1024&nologo=true&model=flux`,
           provider: 'Flux-AI',
@@ -223,7 +223,7 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
       }
     } catch (dbError) {
       // If database fails, still return the generated image
-      logger.warn('Database unavailable, returning image without persistence:', dbError);
+      logger.warn('Database unavailable, returning image without persistence', { error: dbError });
       
       const image = {
         id: uuidv4(),

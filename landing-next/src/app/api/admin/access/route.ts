@@ -1,8 +1,13 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
+import { isInternalIDEUser } from '@/lib/ide-access';
 
 export async function GET() {
+  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_INTERNAL_IDE !== 'true') {
+    return NextResponse.json({ allowed: false }, { status: 404 });
+  }
+
   const cookieStore = await cookies();
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -21,8 +26,7 @@ export async function GET() {
   });
 
   const { data: { user } } = await supabase.auth.getUser();
-  const role = user?.app_metadata?.role || user?.user_metadata?.role;
-  const allowed = role === 'admin' || role === 'super_admin';
+  const allowed = user ? isInternalIDEUser(user) : false;
 
   return allowed
     ? NextResponse.json({ allowed: true })

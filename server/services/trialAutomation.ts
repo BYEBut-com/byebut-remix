@@ -116,7 +116,7 @@ export async function getExpiredTrials(): Promise<TrialSubscription[]> {
  */
 export async function sendTrialExpiringWarning(trial: TrialSubscription): Promise<boolean> {
   if (!trial.user_email) {
-    logger.warn('[TrialAutomation] No email for trial:', trial.id);
+    logger.warn('[TrialAutomation] No email for trial', { trial_id: trial.id });
     return false;
   }
 

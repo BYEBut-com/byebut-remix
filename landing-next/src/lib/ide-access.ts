@@ -1,8 +1,18 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type User } from '@supabase/supabase-js';
 
 interface IDEAccessResult {
   allowed: boolean;
-  status: 401 | 503;
+  status: 200 | 401 | 403 | 404 | 503;
+}
+
+export function isInternalIDEUser(user: Pick<User, 'id' | 'app_metadata'>): boolean {
+  const role = user.app_metadata?.role;
+  const allowedIds = (process.env.INTERNAL_IDE_ADMIN_IDS || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+
+  return role === 'admin' || role === 'super_admin' || allowedIds.includes(user.id);
 }
 
 function isLoopbackHost(host: string | null): boolean {
@@ -21,7 +31,11 @@ export async function authorizeIDEAccess(
   sessionToken?: string,
 ): Promise<IDEAccessResult> {
   if (process.env.NODE_ENV === 'development' && isLoopbackHost(requestHeaders.get('host'))) {
-    return { allowed: true, status: 401 };
+    return { allowed: true, status: 200 };
+  }
+
+  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_INTERNAL_IDE !== 'true') {
+    return { allowed: false, status: 404 };
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -37,5 +51,11 @@ export async function authorizeIDEAccess(
     { auth: { persistSession: false, autoRefreshToken: false } },
   ).auth.getUser(sessionToken);
 
-  return { allowed: !error && !!user, status: 401 };
+  if (error || !user) {
+    return { allowed: false, status: 401 };
+  }
+
+  return isInternalIDEUser(user)
+    ? { allowed: true, status: 200 }
+    : { allowed: false, status: 403 };
 }

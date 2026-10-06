@@ -70,6 +70,8 @@ export default function EsgDashboardPage() {
     );
   }
 
+  const isSimulated = data.is_simulated || data.data_mode === 'simulated';
+
   return (
     <div className="space-y-8 pb-12">
       {/* ── Header ──────────────────────────────────────────────────────── */}
@@ -78,7 +80,13 @@ export default function EsgDashboardPage() {
           ESG Dashboard
         </h1>
         <p className="text-gray-500 mt-2">
-          Métricas ambientales en tiempo real con verificación Merkle auditable
+          Resultados de demostración; no representan telemetría operativa.
+        </p>
+        <p
+          role="status"
+          className="mt-3 inline-flex rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900"
+        >
+          {isSimulated ? '[SIMULADO] Datos sintéticos' : '[NO VERIFICADO] Fuente sin validar'}
         </p>
         <div className="mt-2 flex items-center gap-2">
           <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
@@ -115,7 +123,7 @@ export default function EsgDashboardPage() {
         merkle_root={data.merkle_root}
         report_hash={data.report_hash}
         events_verified={data.events_verified}
-        is_auditable={data.is_auditable}
+        is_auditable={data.is_auditable && !isSimulated}
         onCopy={() =>
           toast({ title: '¡Copiado!', description: 'Merkle Root copiado al portapapeles.' })
         }

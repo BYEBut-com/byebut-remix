@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { ArrowRight, Volume2, VolumeX, Leaf } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
-import Logo from '@/components/brand/brand/Logo';
+import Logo from '@/components/brand';
 import { COLORS, TYPOGRAPHY, SPACING, MOTION, getButtonClasses } from '@/lib/design-system-v2';
 import { useLandingMetrics } from '@/hooks/useLandingMetrics';
 

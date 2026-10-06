@@ -125,9 +125,9 @@ export async function storeWebhookNonce(
 
   const client = await getRedisClient();
   const key = `webhook:nonce:${provider}:${nonce}`;
-  
-  const result = await client.set(key, new Date().toISOString(), 'NX', 'EX', ttlSeconds);
-  
+
+  const result = await client.set(key, new Date().toISOString(), 'EX', ttlSeconds, 'NX');
+
   if (result === 'OK') {
     console.log(`[Redis] ✅ Stored webhook nonce: ${key} (TTL: ${ttlSeconds}s)`);
     return true;

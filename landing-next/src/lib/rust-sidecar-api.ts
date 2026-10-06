@@ -71,19 +71,41 @@ async function parseJSON<T>(response: Response): Promise<T> {
   }
 }
 
+async function parseCollection<T>(response: Response, fields: string[]): Promise<T[]> {
+  const payload = await parseJSON<unknown>(response);
+  if (Array.isArray(payload)) return payload as T[];
+  if (payload && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>;
+    if (record.success === false) {
+      throw new Error(typeof record.error === 'string' ? record.error : 'Rust API request failed');
+    }
+    for (const field of fields) {
+      if (Array.isArray(record[field])) return record[field] as T[];
+    }
+  }
+  throw new Error('Rust API returned an unexpected collection response');
+}
+
 // ============ CODE ANALYSIS (ImperialIntelligence) ============
 
 /**
  * Escanear codebase completo
  */
-export async function scanCodebase(): Promise<CodeScanResult> {
+export async function scanCodebase(forceRescan: boolean = false): Promise<CodeScanResult> {
   try {
     const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/imperial-intelligence/scan`, {
       method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ force_rescan: forceRescan }),
     });
-    const data = await parseJSON<CodeScanResult>(res);
-    console.log('[RustAPI] Codebase scan completed:', data.scan_id);
-    return data;
+    const data = await parseJSON<{ success: boolean; scan_result?: CodeScanResult; error?: string }>(res);
+    if (!data.success || !data.scan_result) {
+      throw new Error(data.error || 'Scan failed');
+    }
+    console.log('[RustAPI] Codebase scan completed:', data.scan_result.scan_id);
+    return data.scan_result;
   } catch (error) {
     console.error('[RustAPI] Error scanning codebase:', error);
     throw new Error(
@@ -102,8 +124,7 @@ export async function getVulnerabilities(limit: number = 10): Promise<Vulnerabil
     const res = await fetchWithRetry(
       `${RUST_SIDECAR_URL}/api/imperial-intelligence/vulnerabilities?limit=${limit}`
     );
-    const data = await parseJSON<{ items: Vulnerability[] }>(res);
-    return data.items;
+    return await parseCollection<Vulnerability>(res, ['items']);
   } catch (error) {
     console.error('[RustAPI] Error fetching vulnerabilities:', error);
     throw new Error(
@@ -122,8 +143,7 @@ export async function getOpportunities(limit: number = 10): Promise<Optimization
     const res = await fetchWithRetry(
       `${RUST_SIDECAR_URL}/api/imperial-intelligence/opportunities?limit=${limit}`
     );
-    const data = await parseJSON<{ items: OptimizationOpportunity[] }>(res);
-    return data.items;
+    return await parseCollection<OptimizationOpportunity>(res, ['items']);
   } catch (error) {
     console.error('[RustAPI] Error fetching opportunities:', error);
     throw new Error(
@@ -148,8 +168,7 @@ export async function generatePredictions(
       method: 'POST',
       body: JSON.stringify({ source, limit }),
     });
-    const data = await parseJSON<{ items: OptimizationPrediction[] }>(res);
-    return data.items;
+    return await parseCollection<OptimizationPrediction>(res, ['predictions', 'items']);
   } catch (error) {
     console.error('[RustAPI] Error generating predictions:', error);
     throw new Error(
@@ -168,8 +187,7 @@ export async function getPredictionsByPriority(limit: number = 10): Promise<Opti
     const res = await fetchWithRetry(
       `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/priority?limit=${limit}`
     );
-    const data = await parseJSON<{ items: OptimizationPrediction[] }>(res);
-    return data.items;
+    return await parseCollection<OptimizationPrediction>(res, ['items', 'predictions']);
   } catch (error) {
     console.error('[RustAPI] Error fetching predictions by priority:', error);
     throw new Error(
@@ -194,8 +212,7 @@ export async function getInsights(
       method: 'POST',
       body: JSON.stringify({ context, insight_type: insightType }),
     });
-    const data = await parseJSON<{ items: ComprehensiveInsight[] }>(res);
-    return data.items;
+    return await parseCollection<ComprehensiveInsight>(res, ['items']);
   } catch (error) {
     console.error('[RustAPI] Error fetching insights:', error);
     throw new Error(

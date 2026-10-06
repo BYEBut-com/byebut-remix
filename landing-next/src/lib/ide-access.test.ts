@@ -14,6 +14,8 @@ describe('authorizeIDEAccess', () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    delete process.env.ENABLE_INTERNAL_IDE;
+    delete process.env.INTERNAL_IDE_ADMIN_IDS;
   });
 
   afterEach(() => {
@@ -25,7 +27,7 @@ describe('authorizeIDEAccess', () => {
 
     await expect(authorizeIDEAccess(new Headers({ host: '[::1]:3000' }))).resolves.toEqual({
       allowed: true,
-      status: 401,
+      status: 200,
     });
     expect(getUser).not.toHaveBeenCalled();
   });
@@ -39,15 +41,45 @@ describe('authorizeIDEAccess', () => {
     });
   });
 
-  it('valida la sesión en producción', async () => {
+  it('mantiene deshabilitado el IDE en producción por defecto', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'public-key';
-    getUser.mockResolvedValue({ data: { user: { id: 'user-id' } }, error: null });
 
     await expect(
       authorizeIDEAccess(new Headers({ host: 'ide.example.com' }), 'session-token'),
-    ).resolves.toEqual({ allowed: true, status: 401 });
+    ).resolves.toEqual({ allowed: false, status: 404 });
+    expect(getUser).not.toHaveBeenCalled();
+  });
+
+  it('requiere un rol administrativo en app_metadata en producción', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    process.env.ENABLE_INTERNAL_IDE = 'true';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'public-key';
+    getUser.mockResolvedValue({
+      data: { user: { id: 'admin-id', app_metadata: { role: 'admin' } } },
+      error: null,
+    });
+
+    await expect(
+      authorizeIDEAccess(new Headers({ host: 'ide.example.com' }), 'session-token'),
+    ).resolves.toEqual({ allowed: true, status: 200 });
     expect(getUser).toHaveBeenCalledWith('session-token');
+  });
+
+  it('rechaza roles de user_metadata en producción', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    process.env.ENABLE_INTERNAL_IDE = 'true';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'public-key';
+    getUser.mockResolvedValue({
+      data: { user: { id: 'user-id', user_metadata: { role: 'admin' } } },
+      error: null,
+    });
+
+    await expect(
+      authorizeIDEAccess(new Headers({ host: 'ide.example.com' }), 'session-token'),
+    ).resolves.toEqual({ allowed: false, status: 403 });
   });
 });

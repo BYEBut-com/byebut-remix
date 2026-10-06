@@ -16,8 +16,9 @@ import {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-/** Relative base path — proxied by the Express backend to the Rust sidecar */
-const BASE_URL = '/api/v1/drp';
+/** Direct connection to Rust sidecar */
+const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+const BASE_URL = `${RUST_SIDECAR_URL}/api/v1/drp`;
 const TIMEOUT_MS = 30_000;
 const MAX_RETRIES = 3;
 

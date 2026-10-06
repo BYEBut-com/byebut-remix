@@ -55,6 +55,17 @@ let store: RateLimitStore = undefined;
 
 const redisUrl = process.env[REDIS_ENV_VAR];
 
+function createRedisStore(prefix: string): RateLimitStore {
+  if (!redisClient || !redisUrl) {
+    return undefined;
+  }
+
+  return new RedisStore({
+    sendCommand: (...args: string[]) => (redisClient as any).sendCommand(args),
+    prefix: `rl:${prefix}:`,
+  });
+}
+
 if (redisUrl) {
   try {
     console.log('[RateLimit] Initializing Redis connection from REDIS_URL...');
@@ -85,11 +96,9 @@ if (redisUrl) {
       console.warn('[RateLimit] Redis background connection failed, falling back to in-memory store:', err.message);
     });
 
-    // Create RedisStore for rate-limit-redis
-    store = new RedisStore({
-      sendCommand: (...args: string[]) => (redisClient as any).sendCommand(args),
-      prefix: 'rl:', // Rate limit key prefix
-    });
+    // Create a shared base RedisStore for compatibility, but each limiter must
+    // receive its own instance to avoid express-rate-limit reuse validation.
+    store = createRedisStore('shared');
 
     console.log('[RateLimit] ✅ RedisStore initialized successfully (distributed rate limiting enabled)');
   } catch (err) {
@@ -114,7 +123,7 @@ const disableRateLimiting = process.env.DISABLE_RATE_LIMITING === 'true';
 export const authRateLimiter = rateLimit({
   windowMs: 5 * 60 * 1000, // 5 minutes
   max: disableRateLimiting ? 10000 : 10, // Production default: 10. Disable via env var for dev only.
-  store: store || undefined,
+  store: createRedisStore('auth') || undefined,
   skip: () => disableRateLimiting, // Skip entirely only if explicitly disabled
   message: {
     error: 'TOO_MANY_REQUESTS',
@@ -148,7 +157,7 @@ export const authRateLimiter = rateLimit({
 export const generalRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: disableRateLimiting ? 100000 : 100, // Production default: 100. Disable via env var for dev only.
-  store: store || undefined,
+  store: createRedisStore('general') || undefined,
   skip: () => disableRateLimiting, // Skip entirely only if explicitly disabled
   message: {
     error: 'TOO_MANY_REQUESTS',
@@ -167,7 +176,7 @@ export const generalRateLimiter = rateLimit({
 export const deviceEnforcementRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 60, // 1 request per second average
-  store: store || undefined,
+  store: createRedisStore('device') || undefined,
   keyGenerator: (req) => {
     // Use device_id from JWT token if available, otherwise fall back to IP
     return (req as any).device?.device_id || ipKeyGenerator(req as any);
@@ -200,7 +209,7 @@ export const deviceEnforcementRateLimiter = rateLimit({
 export const webhookRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 60,
-  store: store || undefined,
+  store: createRedisStore('webhook') || undefined,
   message: {
     error: 'TOO_MANY_REQUESTS',
     message: 'Too many webhook calls.',
@@ -282,7 +291,7 @@ export async function closeRedisConnection(): Promise<void> {
 export const userRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 200,
-  store: store || undefined,
+  store: createRedisStore('user') || undefined,
   keyGenerator: (req) => {
     // Use user ID from JWT token if available, otherwise fall back to IP
     return (req as any).user?.id || ipKeyGenerator(req as any);
@@ -315,7 +324,7 @@ export const userRateLimiter = rateLimit({
 export const organizationRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 1000,
-  store: store || undefined,
+  store: createRedisStore('organization') || undefined,
   keyGenerator: (req) => {
     // Use organization ID from JWT token if available, otherwise fall back to user ID or IP
     return (req as any).user?.organization_id || (req as any).user?.id || ipKeyGenerator(req as any);
@@ -350,7 +359,7 @@ export const organizationRateLimiter = rateLimit({
 export const slidingWindowRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 100,
-  store: store || undefined,
+  store: createRedisStore('sliding') || undefined,
   message: {
     error: 'TOO_MANY_REQUESTS',
     message: 'Too many requests. Please slow down.',

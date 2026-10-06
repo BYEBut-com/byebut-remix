@@ -35,7 +35,7 @@ if (STRIPE_SIMULATION_MODE) {
 let stripe: Stripe | null = null;
 if (stripeSecretKey) {
   stripe = new Stripe(stripeSecretKey, {
-    apiVersion: '2026-07-29.dahlia',
+    apiVersion: '2026-08-26.dahlia',
     typescript: true,
     timeout: 15000,
     maxNetworkRetries: 2,

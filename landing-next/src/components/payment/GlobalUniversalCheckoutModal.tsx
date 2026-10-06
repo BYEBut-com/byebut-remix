@@ -16,7 +16,7 @@ import {
   Lock,
   Coins
 } from 'lucide-react';
-import Logo from '@/components/brand/brand/Logo';
+import Logo from '@/components/brand';
 import { FAMILY_PRICING } from '@/lib/lib/pricing';
 
 export type CheckoutPlanId = 'annual' | 'monthly' | 'lifetime' | 'enterprise';

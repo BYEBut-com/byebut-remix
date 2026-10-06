@@ -7,9 +7,8 @@
  * Pauses polling when the tab is hidden; resumes (plus immediate fetch)
  * when the tab becomes visible again.
  *
- * On consecutive errors, applies exponential back-off (5s / 10s / 20s)
- * before surfacing an error state.  Calling refresh() resets the retry
- * counter and fetches immediately.
+ * On errors, surfaces the current failure and retries with exponential
+ * back-off (5s / 10s / 20s). Calling refresh() resets retries immediately.
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -21,7 +20,7 @@ export interface UseDRPStatusResult {
   status: DRPStatusResponse | null;
   /** True only during the very first fetch */
   loading: boolean;
-  /** Error message after MAX_RETRIES consecutive failures; null otherwise */
+  /** Most recent request error; cleared by the next successful fetch */
   error: string | null;
   /** Timestamp of the most recent successful fetch */
   lastUpdate: Date | null;
@@ -95,6 +94,8 @@ export function useDRPStatus(): UseDRPStatusResult {
             ? err.message
             : 'Unknown error';
 
+          setError(message);
+
       // On the very first fetch, dismiss the skeleton immediately so the
       // component renders the error state (or re-shows the skeleton once we
       // decide to surface an error) rather than going blank while retries run.
@@ -106,8 +107,7 @@ export function useDRPStatus(): UseDRPStatusResult {
       retryCountRef.current += 1;
 
       if (retryCountRef.current <= MAX_RETRIES) {
-        // Schedule a retry; do not surface the error yet — the component
-        // renders the error state only after all retries are exhausted.
+        // Keep retrying while showing the latest failure instead of stale health.
         // isFetchingRef stays true so the interval tick cannot interleave.
         const delay = RETRY_DELAYS_MS[retryCountRef.current - 1];
         clearRetryTimerSafe();
@@ -116,7 +116,6 @@ export function useDRPStatus(): UseDRPStatusResult {
         }, delay);
       } else {
         // All retries exhausted — surface the error and release the guard
-        setError(message);
         isFetchingRef.current = false;
       }
     }

@@ -65,7 +65,7 @@ import AIInsightsPanel from '@/components/dashboard/dashboard/AIInsightsPanel';
 import PrivacyConsentManager from '@/components/dashboard/dashboard/PrivacyConsentManager';
 import DataAnalyticsDashboard from '@/components/dashboard/dashboard/DataAnalyticsDashboard';
 
-import Logo from '@/components/brand/brand/Logo';
+import Logo from '@/components/brand';
 import EnforcementLevelIndicator, { type EnforcementLevel } from '@/components/dashboard/EnforcementLevelIndicator';
 import DashboardHeader from '@/components/dashboard/dashboard/DashboardHeader';
 import ConnectivityAlerts from '@/components/dashboard/dashboard/ConnectivityAlerts';

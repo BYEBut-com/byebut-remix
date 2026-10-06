@@ -13,8 +13,9 @@
     "moduleDetection": "force",
     "allowJs": true,
     "jsx": "react-jsx",
+    "baseUrl": ".",
     "paths": {
-      "@/*": ["./*"],
+      "@/*": ["./landing-next/src/*"],
       "@server/*": ["./server/*"],
       "@sdk/*": ["./sdk/*"],
       "@landing/*": ["./landing-next/*"],
@@ -24,14 +25,24 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["server", "sdk", "landing-next/src"],
+  "include": [
+    "server/**/*.d.ts",
+    "server/**/*.ts",
+    "sdk/**/*.d.ts",
+    "sdk/**/*.ts",
+    "api/**/*.d.ts",
+    "api/**/*.ts",
+    "tests/**/*.d.ts",
+    "tests/**/*.ts"
+  ],
   "exclude": [
+    "landing-next",
+    "device-agent",
+    "rust-sidecar",
     "node_modules",
     "dist",
     "build",
     ".next",
-    "rust-sidecar/**",
-    "device-agent/**",
     "docs/archive/**",
     "playwright-report",
     "**/*.test.ts",

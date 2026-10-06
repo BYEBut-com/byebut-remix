@@ -137,10 +137,6 @@ function SegmentSelector({ onSelect }: { onSelect: (segment: string | null) => v
   );
 }
 
-// Forzar rendering dinámico para que los contadores de impacto
-// puedan usar datos frescos en cada request
-export const revalidate = 0;
-
 export default function LandingPage() {
   const [selectedSegment, setSelectedSegment] = useState<string | undefined>(undefined);
   const [showEsgOptional, setShowEsgOptional] = useState(false);

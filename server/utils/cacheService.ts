@@ -16,13 +16,13 @@
  */
 
 import { LRUCache } from 'lru-cache';
-import { 
-  getRedisClient, 
+import Redis from 'ioredis';
+import {
+  getRedisClient,
   checkRedisHealth,
   initializeRedis,
-  closeRedis 
+  closeRedis,
 } from './redis.js';
-import { RedisClientType } from 'redis';
 
 // ============================================
 // TYPES
@@ -67,7 +67,7 @@ const DEFAULT_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 export class CacheService {
   private lruCache: LRUCache<string, CacheEntry>;
-  private redisClient: RedisClientType | null = null;
+  private redisClient: Redis | null = null;
   private redisAvailable = false;
   private metrics: CacheMetrics;
   private config: Required<CacheConfig>;
@@ -187,7 +187,7 @@ export class CacheService {
     if (this.redisAvailable && this.redisClient) {
       try {
         const ttl = ttlSeconds ?? Math.floor(this.config.defaultTTL / 1000);
-        await this.redisClient.setEx(key, ttl, JSON.stringify(entry));
+        await this.redisClient.setex(key, ttl, JSON.stringify(entry));
         console.log(`[CacheService] ✅ Redis SET: ${key} (TTL: ${ttl}s)`);
         return true;
       } catch (error: any) {
@@ -307,9 +307,9 @@ export class CacheService {
           timestamp: Date.now(),
         };
         
-        const result = await this.redisClient.setNX(key, JSON.stringify(entry));
+        const result = await this.redisClient.setnx(key, JSON.stringify(entry));
         const success = typeof result === 'number' ? result === 1 : result;
-        
+
         if (success) {
           await this.redisClient.expire(key, ttl);
           console.log(`[CacheService] ✅ Redis SETNX: ${key} (TTL: ${ttl}s)`);
@@ -349,7 +349,7 @@ export class CacheService {
     // Clear Redis if available
     if (this.redisAvailable && this.redisClient) {
       try {
-        await this.redisClient.flushDb();
+        await this.redisClient.flushdb();
         console.log('[CacheService] ✅ Redis cache cleared');
       } catch (error: any) {
         this.metrics.redis_errors++;

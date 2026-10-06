@@ -56,7 +56,8 @@ export function extractJWT() {
     const authHeader = req.headers[AUTH_HEADER];
     const cookieHeader = req.headers.cookie || '';
     const sessionCookieMatch = cookieHeader.match(SESSION_COOKIE_REGEX);
-    const tokenFromCookie = sessionCookieMatch ? decodeURIComponent(sessionCookieMatch[1]) : null;
+    const cookieValue = sessionCookieMatch?.[1];
+    const tokenFromCookie = cookieValue ? decodeURIComponent(cookieValue) : null;
 
     const token = authHeader?.startsWith('Bearer ')
       ? authHeader.substring(7)
@@ -440,7 +441,8 @@ export const optionalAuth = async (req: AuthenticatedRequest, res: Response, nex
   const authHeader = req.headers.authorization;
   const cookieHeader = req.headers.cookie || '';
   const sessionCookieMatch = cookieHeader.match(/(?:^|;\s*)byebut_session=([^;]+)/);
-  const tokenFromCookie = sessionCookieMatch ? decodeURIComponent(sessionCookieMatch[1]) : null;
+  const cookieValue = sessionCookieMatch?.[1];
+  const tokenFromCookie = cookieValue ? decodeURIComponent(cookieValue) : null;
 
   const token = authHeader?.startsWith('Bearer ')
     ? authHeader.substring(7)

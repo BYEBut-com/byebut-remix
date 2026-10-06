@@ -352,7 +352,6 @@ export function ByeButAgentConsole() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // File upload state
-  const [uploadedFiles, setUploadedFiles] = useState<Array<{name: string, type: string, content: string}>>([]);
   const [isUploading, setIsUploading] = useState(false);
 
   // Screen capture state
@@ -685,104 +684,13 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
     [isLoading, isTtsEnabled, selectedVoice, userTier]
   );
 
-  // Screen capture handler - streaming mode
-  const handleScreenCapture = useCallback(async () => {
-    if (typeof window === 'undefined') return;
-
-    try {
-      setIsCapturing(true);
-      setIsStreaming(true);
-
-      // Request screen capture
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { 
-          cursor: 'always',
-          displaySurface: 'monitor' as any,
-        } as any,
-        audio: false,
-      });
-
-      // Setup video element
-      const video = document.createElement('video');
-      video.srcObject = stream;
-      video.play();
-
-      // Wait for video to load
-      await new Promise((resolve) => {
-        video.onloadedmetadata = resolve;
-      });
-
-      // Connect to WebSocket for streaming
-      const ws = new WebSocket('ws://localhost:8080/api/v1/screen/stream');
-      wsRef.current = ws;
-
-      ws.onopen = () => {
-        console.log('WebSocket conectado para streaming de pantalla');
-      };
-
-      ws.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        console.log('Análisis de frame:', data);
-        
-        // Mostrar análisis en el chat (opcional: cada N frames)
-        if (data.frame_number % 10 === 0) {
-          setMessages(prev => [...prev, {
-            id: Date.now().toString(),
-            role: 'Agent',
-            content: `📷 Frame #${data.frame_number}: ${data.analysis}`,
-            timestamp: new Date().toISOString(),
-          }]);
-        }
-      };
-
-      ws.onerror = (error) => {
-        console.error('WebSocket error:', error);
-      };
-
-      ws.onclose = () => {
-        console.log('WebSocket cerrado');
-        setIsStreaming(false);
-      };
-
-      // Capture and send frames continuously
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const ctx = canvas.getContext('2d');
-
-      const captureInterval = setInterval(() => {
-        if (ctx && ws.readyState === WebSocket.OPEN) {
-          ctx.drawImage(video, 0, 0);
-          const imageData = canvas.toDataURL('image/jpeg', 0.8);
-          
-          ws.send(JSON.stringify({
-            frame_data: imageData.split(',')[1],
-            timestamp: Date.now(),
-            frame_number: 0, // Will be incremented on server
-          }));
-        }
-      }, 1000); // 1 frame per second
-
-      // Stop after 30 seconds or when user stops
-      setTimeout(() => {
-        clearInterval(captureInterval);
-        stream.getTracks().forEach(track => track.stop());
-        ws.close();
-        setIsCapturing(false);
-        setIsStreaming(false);
-      }, 30000);
-
-    } catch (error) {
-      console.error('Error capturing screen:', error);
-      setMessages(prev => [...prev, {
-        id: Date.now().toString(),
-        role: 'Agent',
-        content: '❌ Error al capturar pantalla. Asegurate de dar permiso para compartir pantalla.',
-        timestamp: new Date().toISOString(),
-      }]);
-      setIsCapturing(false);
-      setIsStreaming(false);
-    }
+  const handleScreenCapture = useCallback(() => {
+    setMessages((prev) => [...prev, {
+      id: `screen-unavailable-${Date.now()}`,
+      role: 'Agent',
+      content: 'La captura de pantalla todavía no tiene análisis visual implementado. No se capturó ni envió ningún frame.',
+      timestamp: new Date().toISOString(),
+    }]);
   }, []);
 
   // File upload handler
@@ -793,49 +701,33 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
     setIsUploading(true);
 
     try {
-      // Determine if it's an image or other file
-      const isImage = file.type.startsWith('image/');
-      const endpoint = isImage ? '/api/v1/analyze/image' : '/api/v1/analyze/file';
+      const endpoint = file.type.startsWith('image/')
+        ? '/api/v1/analyze/image'
+        : '/api/v1/analyze/file';
+      const formData = new FormData();
+      formData.append('file', file, file.name);
 
-      const reader = new FileReader();
-      reader.onload = async (event) => {
-        const content = event.target?.result as string;
-
-        const formData = new FormData();
-        formData.append('file', content);
-        formData.append('filename', file.name);
-        formData.append('content_type', file.type);
-
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          body: formData,
-        });
-
-        const result = await response.json();
-
-        if (result.success) {
-          // Add file to state
-          setUploadedFiles(prev => [...prev, { name: file.name, type: file.type, content }]);
-          
-          // Add message with analysis
-          setMessages(prev => [...prev, {
-            id: Date.now().toString(),
-            role: 'Agent',
-            content: result.summary,
-            timestamp: new Date().toISOString(),
-          }]);
-        } else {
-          console.error('Error analyzing file:', result.error);
-        }
-      };
-
-      if (isImage) {
-        reader.readAsDataURL(file);
-      } else {
-        reader.readAsText(file);
+      const response = await fetch(endpoint, { method: 'POST', body: formData });
+      const isJson = response.headers.get('content-type')?.includes('application/json');
+      const result = isJson ? await response.json() : null;
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.error ?? `El servicio de análisis respondió HTTP ${response.status}.`);
       }
+
+      setMessages((prev) => [...prev, {
+        id: `file-${Date.now()}`,
+        role: 'Agent',
+        content: result.summary,
+        timestamp: new Date().toISOString(),
+      }]);
     } catch (error) {
-      console.error('Error uploading file:', error);
+      const reason = error instanceof Error ? error.message : 'Error desconocido';
+      setMessages((prev) => [...prev, {
+        id: `file-error-${Date.now()}`,
+        role: 'Agent',
+        content: `No se pudo analizar “${file.name}”: ${reason}`,
+        timestamp: new Date().toISOString(),
+      }]);
     } finally {
       setIsUploading(false);
       // Reset input
@@ -865,28 +757,31 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
 
       mediaRecorder.onstop = async () => {
         console.log('Grabación terminada, procesando audio con Whisper (Rust)...');
-        
-        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-        const audioArrayBuffer = await audioBlob.arrayBuffer();
-        const audioData = new Float32Array(audioArrayBuffer);
+        setVoiceState('processing');
 
-        // Enviar audio al endpoint de Rust para transcripción
         try {
+          const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          const audioArrayBuffer = await audioBlob.arrayBuffer();
+          const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+          const audioBuffer = await audioContext.decodeAudioData(audioArrayBuffer);
+          const audioData = audioBuffer.getChannelData(0);
           const response = await fetch('/api/v1/speech/transcribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               samples: Array.from(audioData),
-              sample_rate: 16000, // Sample rate típico
-              channels: 1,
+              sample_rate: audioBuffer.sampleRate,
+              channels: audioBuffer.numberOfChannels,
             }),
           });
 
-          const result = await response.json();
+          const isJson = response.headers.get('content-type')?.includes('application/json');
+          const result = isJson ? await response.json() : null;
 
-          if (result.success) {
+          if (response.ok && result?.success && typeof result.text === 'string' && result.text.trim()) {
             console.log('Transcripción completada:', result.text);
             setInput(result.text.trim());
+            setVoiceState('idle');
             
             // Reiniciar el timeout de 10 segundos
             if (voiceTimeoutRef.current) {
@@ -900,11 +795,24 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               }
             }, 10000);
           } else {
-            console.error('Error en transcripción:', result.error);
+            const reason = result?.error ?? `El servicio de transcripción respondió HTTP ${response.status}.`;
+            setMessages((prev) => [...prev, {
+              id: `transcription-error-${Date.now()}`,
+              role: 'Agent',
+              content: `No se pudo transcribir el audio: ${reason}`,
+              timestamp: new Date().toISOString(),
+            }]);
             setVoiceState('error_network');
           }
         } catch (error) {
           console.error('Error al enviar audio a Rust:', error);
+          const reason = error instanceof Error ? error.message : 'Error desconocido';
+          setMessages((prev) => [...prev, {
+            id: `transcription-error-${Date.now()}`,
+            role: 'Agent',
+            content: `No se pudo procesar el audio: ${reason}`,
+            timestamp: new Date().toISOString(),
+          }]);
           setVoiceState('error_network');
         }
       };

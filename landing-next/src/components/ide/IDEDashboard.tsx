@@ -1,12 +1,18 @@
 'use client';
 
 import { useState, useCallback, useEffect, useTransition, useRef } from 'react';
+import React from 'react';
 import Editor from '@monaco-editor/react';
 import { ByeButAgentConsole } from '../agent/ByeButAgentConsole';
 // Self-contained SVG Icons to eliminate module factory cache issues
 import PredictionsPanel from './PredictionsPanel';
 import { DRPStatusPanel } from './DRPStatusPanel';
 import { DRPSmokeTestPanel } from './DRPSmokeTestPanel';
+import AppGeneratorPanel from './AppGeneratorPanel';
+import AutoDiscoveryPanel from './AutoDiscoveryPanel';
+import TechnicalDebtPanel from './TechnicalDebtPanel';
+import FullStackPanel from './FullStackPanel';
+import { SettingsPanel } from './SettingsPanel';
 // Self-contained SVG Icons to eliminate module factory cache issues
 interface IconProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
@@ -60,6 +66,18 @@ const ChevronDown = ({ size = 16, className = '', ...props }: IconProps) => (
   </svg>
 );
 
+const ChevronLeft = ({ size = 16, className = '', ...props }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+    <path d="m15 18-6-6-6-6"/>
+  </svg>
+);
+
+const ChevronUp = ({ size = 16, className = '', ...props }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+    <path d="m18 15-6-6-6-6"/>
+  </svg>
+);
+
 const X = ({ size = 16, className = '', ...props }: IconProps) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
     <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
@@ -87,6 +105,13 @@ const Clock = ({ size = 16, className = '', ...props }: IconProps) => (
 const Activity = ({ size = 16, className = '', ...props }: IconProps) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
     <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+  </svg>
+);
+
+const Minimize2 = ({ size = 16, className = '', ...props }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+    <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
+    <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
   </svg>
 );
 
@@ -123,6 +148,13 @@ const ShieldAlert = ({ size = 16, className = '', ...props }: IconProps) => (
 const ExternalLink = ({ size = 16, className = '', ...props }: IconProps) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
     <path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+  </svg>
+);
+
+const Columns = ({ size = 16, className = '', ...props }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+    <line x1="12" y1="3" x2="12" y2="21"/>
   </svg>
 );
 
@@ -304,7 +336,7 @@ function getDiffLines(before: string, after: string) {
 }
 
 export function IDEDashboard() {
-  const [activePanel, setActivePanel] = useState<'explorer' | 'search' | 'git' | 'problems' | 'activity' | 'predictions'>('explorer');
+  const [activePanel, setActivePanel] = useState<'explorer' | 'search' | 'git' | 'problems' | 'activity' | 'predictions' | 'app-generator' | 'auto-discovery' | 'technical-debt' | 'full-stack'>('explorer');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
   const [editorContent, setEditorContent] = useState<string>('');
@@ -323,6 +355,167 @@ export function IDEDashboard() {
   const [fileTree, setFileTree] = useState<FileNode[]>([]);
   const [treeLoading, setTreeLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchFilter, setSearchFilter] = useState<'all' | 'files' | 'content'>('all');
+  const [recentFiles, setRecentFiles] = useState<string[]>([]);
+
+  // ─── Panel visibility/collapse states ─────────────────────────────────
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [agentCollapsed, setAgentCollapsed] = useState(false);
+  const [agentCompactMode, setAgentCompactMode] = useState(false);
+  const [terminalCollapsed, setTerminalCollapsed] = useState(false);
+  const [systemHealthCollapsed, setSystemHealthCollapsed] = useState(false);
+  const [systemHealthHidden, setSystemHealthHidden] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [commandPaletteQuery, setCommandPaletteQuery] = useState('');
+  const [quickOpenOpen, setQuickOpenOpen] = useState(false);
+  const [quickOpenQuery, setQuickOpenQuery] = useState('');
+  const [quickOpenSelectedIndex, setQuickOpenSelectedIndex] = useState(0);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [terminalTabs, setTerminalTabs] = useState([{ id: 1, name: 'Terminal 1' }]);
+  const [activeTerminalTab, setActiveTerminalTab] = useState(1);
+  
+  // Split Editor state
+  const [splitEditorEnabled, setSplitEditorEnabled] = useState(false);
+  const [secondaryFile, setSecondaryFile] = useState<string | null>(null);
+  const [secondaryContent, setSecondaryContent] = useState<string>('');
+  const [secondaryOriginalContent, setSecondaryOriginalContent] = useState<string>('');
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; path: string } | null>(null);
+  
+  // Predictions Panel mode
+  const [predictionsPanelCompact, setPredictionsPanelCompact] = useState(false);
+
+  // ─── Command Palette Commands ───────────────────────────────────────────
+  const commands = [
+    { id: 'explorer', label: 'Go to Explorer', shortcut: 'Ctrl+P', category: 'Navigation', action: () => setActivePanel('explorer') },
+    { id: 'search', label: 'Go to Search', shortcut: 'Ctrl+Shift+F', category: 'Navigation', action: () => setActivePanel('search') },
+    { id: 'problems', label: 'Go to Diagnostics', shortcut: '', category: 'Navigation', action: () => setActivePanel('problems') },
+    { id: 'activity', label: 'Go to Activity', shortcut: '', category: 'Navigation', action: () => setActivePanel('activity') },
+    { id: 'predictions', label: 'Go to Predictions', shortcut: '', category: 'Panels', action: () => setActivePanel('predictions') },
+    { id: 'app-generator', label: 'Go to App Generator', shortcut: '', category: 'Panels', action: () => setActivePanel('app-generator') },
+    { id: 'auto-discovery', label: 'Go to Auto Discovery', shortcut: '', category: 'Panels', action: () => setActivePanel('auto-discovery') },
+    { id: 'technical-debt', label: 'Go to Technical Debt', shortcut: '', category: 'Panels', action: () => setActivePanel('technical-debt') },
+    { id: 'full-stack', label: 'Go to Full Stack', shortcut: '', category: 'Panels', action: () => setActivePanel('full-stack') },
+    { id: 'toggle-sidebar', label: 'Toggle Sidebar', shortcut: 'Ctrl+B', category: 'Toggles', action: () => setSidebarCollapsed(!sidebarCollapsed) },
+    { id: 'toggle-terminal', label: 'Toggle Terminal', shortcut: 'Ctrl+`', category: 'Toggles', action: () => setTerminalCollapsed(!terminalCollapsed) },
+    { id: 'toggle-agent', label: 'Toggle Agent Console', shortcut: '', category: 'Toggles', action: () => setShowAgent(!showAgent) },
+    { id: 'toggle-system-health', label: 'Toggle System Health', shortcut: '', category: 'Toggles', action: () => setSystemHealthCollapsed(!systemHealthCollapsed) },
+    { id: 'toggle-split-editor', label: 'Toggle Split Editor', shortcut: 'Ctrl+\\', category: 'Toggles', action: () => setSplitEditorEnabled(!splitEditorEnabled) },
+  ];
+
+  const filteredCommands = commands.filter(cmd =>
+    cmd.label.toLowerCase().includes(commandPaletteQuery.toLowerCase())
+  );
+
+  // ─── Quick Open Files ─────────────────────────────────────────────────
+  const getAllFiles = (nodes: FileNode[]): string[] => {
+    const files: string[] = [];
+    const traverse = (node: FileNode) => {
+      if (node.type === 'file') {
+        files.push(node.path);
+      }
+      if (node.children) {
+        node.children.forEach(traverse);
+      }
+    };
+    nodes.forEach(traverse);
+    return files;
+  };
+
+  const allFiles = getAllFiles(fileTree);
+  const filteredFiles = allFiles.filter(file =>
+    file.toLowerCase().includes(quickOpenQuery.toLowerCase())
+  ).slice(0, 10); // Limit to top 10 results
+
+  // Combine recent files with filtered results
+  const quickOpenResults = quickOpenQuery
+    ? filteredFiles
+    : [...new Set([...recentFiles.slice(0, 5), ...filteredFiles.slice(0, 5)])].slice(0, 10);
+
+  // Reset selected index when query changes
+  useEffect(() => {
+    setQuickOpenSelectedIndex(0);
+  }, [quickOpenQuery]);
+
+  // ─── Keyboard shortcuts ─────────────────────────────────────────────────
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ctrl+Shift+P: Open command palette
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'P') {
+        e.preventDefault();
+        setCommandPaletteOpen(!commandPaletteOpen);
+        setCommandPaletteQuery('');
+      }
+      // Ctrl+B: Toggle sidebar
+      if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
+        e.preventDefault();
+        setSidebarCollapsed(!sidebarCollapsed);
+      }
+      // Ctrl+`: Toggle terminal
+      if ((e.ctrlKey || e.metaKey) && e.key === '`') {
+        e.preventDefault();
+        setTerminalCollapsed(!terminalCollapsed);
+      }
+      // Ctrl+\: Toggle Split Editor
+      if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
+        e.preventDefault();
+        setSplitEditorEnabled(!splitEditorEnabled);
+      }
+      // Ctrl+P: Quick Open (file search)
+      if ((e.ctrlKey || e.metaKey) && e.key === 'p' && !e.shiftKey) {
+        e.preventDefault();
+        setQuickOpenOpen(true);
+        setQuickOpenQuery('');
+      }
+      // Ctrl+Shift+F: Search
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'F') {
+        e.preventDefault();
+        setActivePanel('search');
+      }
+      // Escape: Close command palette, quick open, or panel
+      if (e.key === 'Escape') {
+        if (commandPaletteOpen) {
+          setCommandPaletteOpen(false);
+          setCommandPaletteQuery('');
+        } else if (quickOpenOpen) {
+          setQuickOpenOpen(false);
+          setQuickOpenQuery('');
+          setQuickOpenSelectedIndex(0);
+        } else if (activePanel !== 'explorer') {
+          setActivePanel('explorer');
+        }
+      }
+      // Quick Open keyboard navigation
+      if (quickOpenOpen) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setQuickOpenSelectedIndex(prev => Math.min(prev + 1, quickOpenResults.length - 1));
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setQuickOpenSelectedIndex(prev => Math.max(prev - 1, 0));
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (quickOpenResults[quickOpenSelectedIndex]) {
+            void selectFile(quickOpenResults[quickOpenSelectedIndex]);
+            setQuickOpenOpen(false);
+            setQuickOpenQuery('');
+            setQuickOpenSelectedIndex(0);
+          }
+        }
+      }
+      // F12: Go to Definition (placeholder - currently shows alert)
+      if (e.key === 'F12') {
+        e.preventDefault();
+        if (selectedFile) {
+          alert('Go to Definition - Funcionalidad pendiente de implementación con Monaco API');
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [sidebarCollapsed, terminalCollapsed, activePanel, commandPaletteOpen]);
 
   // ─── Resizable panel dimensions ────────────────────────────────────────
   const [sidebarWidth, setSidebarWidth] = useState(272);   // px, min 160 max 480
@@ -410,6 +603,13 @@ export function IDEDashboard() {
     void loadWorkspaceTree();
   }, [loadWorkspaceTree]);
 
+  // Close context menu on click outside
+  useEffect(() => {
+    const handleClickOutside = () => setContextMenu(null);
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
+
   // Verificar estado del Rust Sidecar (:8080)
   useEffect(() => {
     let cancelled = false;
@@ -494,8 +694,18 @@ export function IDEDashboard() {
   }, [fileTree]);
 
   // Seleccionar y abrir un archivo en el editor
-  const selectFile = useCallback(async (path: string) => {
-    setSelectedFile(path);
+  const selectFile = useCallback(async (path: string, target: 'primary' | 'secondary' = 'primary') => {
+    if (target === 'primary') {
+      setSelectedFile(path);
+    } else {
+      setSecondaryFile(path);
+    }
+
+    // Track recent files
+    setRecentFiles(prev => {
+      const newRecent = [path, ...prev.filter(f => f !== path)].slice(0, 10);
+      return newRecent;
+    });
 
     // Agregar a pestañas si no está ya
     setOpenTabs((prev) => {
@@ -507,8 +717,13 @@ export function IDEDashboard() {
       const res = await fetch(`/api/ide/file?path=${encodeURIComponent(path)}`);
       if (res.ok) {
         const data = await res.json();
-        setEditorContent(data.content || '');
-        setOriginalContent(data.content || '');
+        if (target === 'primary') {
+          setEditorContent(data.content || '');
+          setOriginalContent(data.content || '');
+        } else {
+          setSecondaryContent(data.content || '');
+          setSecondaryOriginalContent(data.content || '');
+        }
         setShowSaveReview(false);
         addActivity({
           title: 'Archivo cargado',
@@ -525,8 +740,13 @@ export function IDEDashboard() {
         });
         if (rustRes.ok) {
           const rustData = await rustRes.json();
-          setEditorContent(rustData.content || '');
-          setOriginalContent(rustData.content || '');
+          if (target === 'primary') {
+            setEditorContent(rustData.content || '');
+            setOriginalContent(rustData.content || '');
+          } else {
+            setSecondaryContent(rustData.content || '');
+            setSecondaryOriginalContent(rustData.content || '');
+          }
           setShowSaveReview(false);
           addActivity({
             title: 'Archivo leído desde Rust Sidecar',
@@ -535,7 +755,11 @@ export function IDEDashboard() {
             file: path
           });
         } else {
-          setEditorContent('// Error al leer archivo en el espacio de trabajo');
+          if (target === 'primary') {
+            setEditorContent('// Error al leer archivo en el espacio de trabajo');
+          } else {
+            setSecondaryContent('// Error al leer archivo en el espacio de trabajo');
+          }
           addActivity({
             title: 'Error de lectura',
             detail: `No se pudo abrir ${path}`,
@@ -545,7 +769,11 @@ export function IDEDashboard() {
         }
       }
     } catch {
-      setEditorContent('// Error de red al solicitar archivo');
+      if (target === 'primary') {
+        setEditorContent('// Error de red al solicitar archivo');
+      } else {
+        setSecondaryContent('// Error de red al solicitar archivo');
+      }
       addActivity({
         title: 'Fallo de conexión',
         detail: `No se pudo conectar para leer ${path}`,
@@ -813,6 +1041,13 @@ export function IDEDashboard() {
                 void selectFile(node.path);
               }
             }}
+            onContextMenu={(e) => {
+              if (node.type === 'file') {
+                e.preventDefault();
+                e.stopPropagation();
+                setContextMenu({ x: e.clientX, y: e.clientY, path: node.path });
+              }
+            }}
             className={`flex items-center gap-1.5 py-1 px-2 rounded-md cursor-pointer transition-colors text-xs select-none ${
               isSelected 
                 ? 'bg-blue-600/30 text-white font-medium border-l-2 border-blue-400' 
@@ -859,6 +1094,14 @@ export function IDEDashboard() {
       <header className="flex h-11 shrink-0 items-center justify-between border-b border-slate-800/80 px-4 bg-[#0B0F19]/95 backdrop-blur z-20">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors group"
+              title={`${sidebarCollapsed ? "Expandir" : "Colapsar"} Sidebar (Ctrl+B)`}
+            >
+              {sidebarCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+              <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">⌘B</span>
+            </button>
             <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-tr from-orange-500 to-amber-400 text-black font-black text-xs shadow-md shadow-orange-500/20">
               🦀
             </div>
@@ -870,21 +1113,26 @@ export function IDEDashboard() {
           <nav className="flex items-center gap-1 ml-4 border-l border-slate-800 pl-3">
             <button
               onClick={() => setActivePanel('explorer')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors ${activePanel === 'explorer' ? 'bg-slate-800 text-white font-medium shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'explorer' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              title="Explorador (Ctrl+P)"
             >
               <Folder size={13} />
               <span>Explorador</span>
+              <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">⌘P</span>
             </button>
             <button
               onClick={() => setActivePanel('search')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors ${activePanel === 'search' ? 'bg-slate-800 text-white font-medium shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'search' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              title="Buscar (Ctrl+Shift+F)"
             >
               <Search size={13} />
               <span>Buscar</span>
+              <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">⌘⇧F</span>
             </button>
             <button
               onClick={() => setActivePanel('problems')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors ${activePanel === 'problems' ? 'bg-slate-800 text-white font-medium shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'problems' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              title="Diagnósticos"
             >
               <AlertCircle size={13} className="text-amber-400" />
               <span>Diagnósticos</span>
@@ -896,7 +1144,8 @@ export function IDEDashboard() {
             </button>
             <button
               onClick={() => setActivePanel('activity')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors ${activePanel === 'activity' ? 'bg-slate-800 text-white font-medium shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'activity' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              title="Actividad"
             >
               <Activity size={13} className="text-cyan-400" />
               <span>Actividad</span>
@@ -908,16 +1157,72 @@ export function IDEDashboard() {
             </button>
             <button
               onClick={() => setActivePanel('predictions')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors ${activePanel === 'predictions' ? 'bg-slate-800 text-white font-medium shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'predictions' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              title="Predictions"
             >
               <Sparkles size={13} className="text-purple-400" />
               <span>Predictions</span>
+            </button>
+            <button
+              onClick={() => setActivePanel('app-generator')}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'app-generator' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              title="App Generator"
+            >
+              <Play size={13} className="text-green-400" />
+              <span>App Gen</span>
+            </button>
+            <button
+              onClick={() => setActivePanel('auto-discovery')}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'auto-discovery' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              title="Auto Discovery"
+            >
+              <Search size={13} className="text-blue-400" />
+              <span>Discovery</span>
+            </button>
+            <button
+              onClick={() => setActivePanel('technical-debt')}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'technical-debt' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              title="Technical Debt"
+            >
+              <AlertCircle size={13} className="text-orange-400" />
+              <span>Debt</span>
+            </button>
+            <button
+              onClick={() => setActivePanel('full-stack')}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'full-stack' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+              title="Full Stack Workflow"
+            >
+              <Activity size={13} className="text-pink-400" />
+              <span>Full Stack</span>
             </button>
           </nav>
         </div>
 
         {/* Right Status Actions */}
         <div className="flex items-center gap-2.5">
+          {/* System Health Mini Badge */}
+          <button
+            onClick={() => {
+              if (systemHealthHidden) {
+                setSystemHealthHidden(false);
+                setSystemHealthCollapsed(false);
+              } else {
+                setSystemHealthCollapsed(!systemHealthCollapsed);
+              }
+            }}
+            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-all hover:opacity-80 ${
+              systemHealthHidden
+                ? 'border-slate-700/60 bg-slate-800/40 text-slate-500'
+                : rustAgent.status === 'offline' 
+                  ? 'border-red-900/60 bg-red-950/40 text-red-300' 
+                  : 'border-emerald-800/60 bg-emerald-950/40 text-emerald-300'
+            }`}
+            title={systemHealthHidden ? "Show System Health" : "Toggle System Health"}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${systemHealthHidden ? 'bg-slate-500' : rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}`} />
+            <span>{systemHealthHidden ? 'Health+' : 'Health'}</span>
+          </button>
+
           {/* Rust Health Badge */}
           <div className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-all ${
             rustAgent.status === 'offline' 
@@ -925,7 +1230,7 @@ export function IDEDashboard() {
               : 'border-emerald-800/60 bg-emerald-950/40 text-emerald-300'
           }`}>
             <span className={`h-1.5 w-1.5 rounded-full ${rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}`} />
-            <span>Rust Sidecar :8080 ({rustAgent.status})</span>
+            <span>Rust :8080</span>
           </div>
 
           {/* Toggle Agent Console */}
@@ -940,6 +1245,17 @@ export function IDEDashboard() {
             <Sparkles size={13} />
             <span>Agente Rust</span>
           </button>
+
+          {/* Settings Button */}
+          <button
+            onClick={() => setSettingsOpen(true)}
+            className="text-slate-400 hover:text-white p-1.5 rounded hover:bg-slate-800 transition-colors"
+            title="Settings"
+          >
+            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+          </button>
         </div>
       </header>
 
@@ -947,107 +1263,201 @@ export function IDEDashboard() {
       <div ref={containerRef} className="flex flex-1 min-h-0 overflow-hidden relative">
         {/* Left Side Panel — resizable */}
         <aside
-          style={{ width: sidebarWidth }}
-          className="border-r border-slate-800/80 bg-[#0B0F19]/80 backdrop-blur flex flex-col shrink-0 select-none relative"
+          style={{ width: sidebarCollapsed ? 48 : sidebarWidth }}
+          className={`border-r border-slate-800/80 bg-[#0B0F19]/80 backdrop-blur flex flex-col shrink-0 select-none relative transition-all duration-200 ${sidebarCollapsed ? 'items-center' : ''}`}
         >
-          {activePanel === 'explorer' && (
-            <div className="flex flex-col h-full overflow-hidden">
-              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Explorador de Archivos
-                </span>
-                <button
-                  onClick={() => void loadWorkspaceTree()}
-                  className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                  title="Recargar árbol"
-                >
-                  <RefreshCw size={12} className={treeLoading ? 'animate-spin' : ''} />
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto custom-scrollbar p-2">
-                {treeLoading ? (
-                  <div className="flex items-center gap-2 p-3 text-xs text-slate-500">
-                    <RefreshCw size={12} className="animate-spin text-blue-400" />
-                    <span>Cargando repositorio completo...</span>
-                  </div>
-                ) : fileTree.length > 0 ? (
-                  renderTreeNodes(fileTree)
-                ) : (
-                  <div className="p-3 text-xs text-slate-500 text-center">
-                    No se encontraron elementos en el workspace
-                  </div>
-                )}
-              </div>
+          {sidebarCollapsed ? (
+            // Icon-only view when collapsed
+            <div className="flex flex-col items-center gap-3 py-4">
+              <button
+                onClick={() => { setSidebarCollapsed(false); setActivePanel('explorer'); }}
+                className={`p-2 rounded-lg transition-colors ${activePanel === 'explorer' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                title="Explorador"
+              >
+                <Folder size={16} />
+              </button>
+              <button
+                onClick={() => { setSidebarCollapsed(false); setActivePanel('search'); }}
+                className={`p-2 rounded-lg transition-colors ${activePanel === 'search' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                title="Buscar"
+              >
+                <Search size={16} />
+              </button>
+              <button
+                onClick={() => { setSidebarCollapsed(false); setActivePanel('problems'); }}
+                className={`p-2 rounded-lg transition-colors ${activePanel === 'problems' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                title="Diagnósticos"
+              >
+                <AlertCircle size={16} />
+              </button>
+              <button
+                onClick={() => { setSidebarCollapsed(false); setActivePanel('activity'); }}
+                className={`p-2 rounded-lg transition-colors ${activePanel === 'activity' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                title="Actividad"
+              >
+                <Activity size={16} />
+              </button>
+              <button
+                onClick={() => { setSidebarCollapsed(false); setActivePanel('predictions'); }}
+                className={`p-2 rounded-lg transition-colors ${activePanel === 'predictions' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                title="Predictions"
+              >
+                <Sparkles size={16} />
+              </button>
+              <button
+                onClick={() => { setSidebarCollapsed(false); setActivePanel('app-generator'); }}
+                className={`p-2 rounded-lg transition-colors ${activePanel === 'app-generator' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                title="App Generator"
+              >
+                <Play size={16} />
+              </button>
+              <button
+                onClick={() => { setSidebarCollapsed(false); setActivePanel('auto-discovery'); }}
+                className={`p-2 rounded-lg transition-colors ${activePanel === 'auto-discovery' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                title="Auto Discovery"
+              >
+                <Search size={16} />
+              </button>
+              <button
+                onClick={() => { setSidebarCollapsed(false); setActivePanel('technical-debt'); }}
+                className={`p-2 rounded-lg transition-colors ${activePanel === 'technical-debt' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                title="Technical Debt"
+              >
+                <AlertCircle size={16} />
+              </button>
+              <button
+                onClick={() => { setSidebarCollapsed(false); setActivePanel('full-stack'); }}
+                className={`p-2 rounded-lg transition-colors ${activePanel === 'full-stack' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                title="Full Stack"
+              >
+                <Activity size={16} />
+              </button>
             </div>
-          )}
-
-          {activePanel === 'search' && (
-            <div className="flex flex-col h-full overflow-hidden p-3">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                Búsqueda Global
-              </div>
-              <div className="relative mb-3">
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => void handleSearch(e.target.value)}
-                  placeholder="Buscar archivo o texto en el repo..."
-                  className="w-full rounded bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-500"
-                />
-                {isSearching && (
-                  <RefreshCw size={12} className="absolute right-2.5 top-2.5 animate-spin text-blue-400" />
-                )}
-              </div>
-
-              <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1">
-                {searchResults.map((item, idx) => (
-                  <div
-                    key={idx}
-                    onClick={() => void selectFile(item.file)}
-                    className="p-2 rounded bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 cursor-pointer text-xs transition-colors"
-                  >
-                    <div className="font-medium text-blue-300 truncate">{item.file}</div>
-                    {item.line && <div className="text-[10px] text-slate-500 mt-0.5">Línea {item.line}</div>}
-                    {item.snippet && <div className="text-[11px] text-slate-400 font-mono mt-1 truncate">{item.snippet}</div>}
+          ) : (
+            // Full panel content when expanded
+            <>
+              {activePanel === 'explorer' && (
+                <div className="flex flex-col h-full overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Explorador de Archivos
+                    </span>
+                    <button
+                      onClick={() => void loadWorkspaceTree()}
+                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                      title="Recargar árbol"
+                    >
+                      <RefreshCw size={12} className={treeLoading ? 'animate-spin' : ''} />
+                    </button>
                   </div>
-                ))}
-                {searchQuery && !isSearching && searchResults.length === 0 && (
-                  <div className="text-xs text-slate-500 text-center py-4">
-                    Sin coincidencias para &ldquo;{searchQuery}&rdquo;
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
 
-          {activePanel === 'problems' && (
-            <div className="flex flex-col h-full overflow-hidden p-3">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Diagnósticos Rust
-                </span>
-                <button
-                  onClick={() => void runCodeInspection()}
-                  disabled={isInspecting}
-                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-medium transition-colors disabled:opacity-50"
-                >
-                  <Play size={10} />
-                  <span>{isInspecting ? 'Escaneando...' : 'Escanear Repo'}</span>
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 mt-1">
-                {problems.length === 0 ? (
-                  <div className="p-4 rounded-lg bg-slate-900/50 border border-slate-800/80 text-center">
-                    <CheckCircle size={20} className="mx-auto text-emerald-400 mb-2 opacity-80" />
-                    <p className="text-xs text-slate-400">No hay problemas reportados</p>
-                    <p className="text-[11px] text-slate-600 mt-1">Presiona &ldquo;Escanear Repo&rdquo; para que el Rust Code Inspector examine el código.</p>
+                  <div className="flex-1 overflow-y-auto custom-scrollbar p-2">
+                    {treeLoading ? (
+                      <div className="flex items-center gap-2 p-3 text-xs text-slate-500">
+                        <RefreshCw size={12} className="animate-spin text-blue-400" />
+                        <span>Cargando repositorio completo...</span>
+                      </div>
+                    ) : fileTree.length > 0 ? (
+                      renderTreeNodes(fileTree)
+                    ) : (
+                      <div className="p-3 text-xs text-slate-500 text-center">
+                        No se encontraron elementos en el workspace
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  problems.map((prob) => (
-                    <div
-                      key={prob.id}
+                </div>
+              )}
+
+              {activePanel === 'search' && (
+                <div className="flex flex-col h-full overflow-hidden p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Búsqueda Global
+                    </span>
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => setSearchFilter('all')}
+                        className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
+                      >
+                        Todo
+                      </button>
+                      <button
+                        onClick={() => setSearchFilter('files')}
+                        className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'files' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
+                      >
+                        Archivos
+                      </button>
+                      <button
+                        onClick={() => setSearchFilter('content')}
+                        className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'content' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
+                      >
+                        Contenido
+                      </button>
+                    </div>
+                  </div>
+                  <div className="relative mb-3">
+                    <input
+                      id="ide-search-input"
+                      name="ide-search-input"
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => void handleSearch(e.target.value)}
+                      placeholder={searchFilter === 'files' ? 'Buscar archivos...' : searchFilter === 'content' ? 'Buscar contenido...' : 'Buscar archivo o texto...'}
+                      className="w-full rounded bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-500"
+                    />
+                    {isSearching && (
+                      <RefreshCw size={12} className="absolute right-2.5 top-2.5 animate-spin text-blue-400" />
+                    )}
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1">
+                    {searchResults.map((item, idx) => (
+                      <div
+                        key={idx}
+                        onClick={() => void selectFile(item.file)}
+                        className="p-2 rounded bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 cursor-pointer text-xs transition-colors"
+                      >
+                        <div className="font-medium text-blue-300 truncate">{item.file}</div>
+                        {item.line && <div className="text-[10px] text-slate-500 mt-0.5">Línea {item.line}</div>}
+                        {item.snippet && <div className="text-[11px] text-slate-400 font-mono mt-1 truncate">{item.snippet}</div>}
+                      </div>
+                    ))}
+                    {searchQuery && !isSearching && searchResults.length === 0 && (
+                      <div className="text-xs text-slate-500 text-center py-4">
+                        Sin coincidencias para &ldquo;{searchQuery}&rdquo;
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {activePanel === 'problems' && (
+                <div className="flex flex-col h-full overflow-hidden p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Diagnósticos Rust
+                    </span>
+                    <button
+                      onClick={() => void runCodeInspection()}
+                      disabled={isInspecting}
+                      className="flex items-center gap-1 px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-medium transition-colors disabled:opacity-50"
+                    >
+                      <Play size={10} />
+                      <span>{isInspecting ? 'Escaneando...' : 'Escanear Repo'}</span>
+                    </button>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 mt-1">
+                    {problems.length === 0 ? (
+                      <div className="p-4 rounded-lg bg-slate-900/50 border border-slate-800/80 text-center">
+                        <CheckCircle size={20} className="mx-auto text-emerald-400 mb-2 opacity-80" />
+                        <p className="text-xs text-slate-400">No hay problemas reportados</p>
+                        <p className="text-[11px] text-slate-600 mt-1">Presiona &ldquo;Escanear Repo&rdquo; para que el Rust Code Inspector examine el código.</p>
+                      </div>
+                    ) : (
+                      problems.map((prob) => (
+                        <div
+                          key={prob.id}
                       onClick={() => void selectFile(prob.file)}
                       className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-all hover:brightness-110 ${
                         prob.severity === 'error' 
@@ -1172,24 +1582,131 @@ export function IDEDashboard() {
 
           {activePanel === 'predictions' && (
             <div className="flex flex-col h-full overflow-hidden">
-              <PredictionsPanel />
+              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Predictions
+                </span>
+                <button
+                  onClick={() => setActivePanel('explorer')}
+                  className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                  title="Cerrar panel"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden">
+                <PredictionsPanel compact={predictionsPanelCompact} />
+              </div>
+              <div className="absolute top-2 right-2">
+                <button
+                  onClick={() => setPredictionsPanelCompact(!predictionsPanelCompact)}
+                  className="text-xs text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 px-2 py-1 rounded transition-colors"
+                  title={predictionsPanelCompact ? "Vista completa" : "Vista compacta"}
+                >
+                  {predictionsPanelCompact ? "Expandir" : "Compactar"}
+                </button>
+              </div>
             </div>
           )}
 
-          {/* Sidebar resize handle */}
-          <div
-            onPointerDown={(e) => {
-              e.preventDefault();
-              dragSidebarRef.current = { active: true, startX: e.clientX, startWidth: sidebarWidth };
-              document.body.style.cursor = 'col-resize';
-              document.body.style.userSelect = 'none';
-            }}
-            className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize z-30 group"
-            title="Arrastrar para redimensionar"
-          >
-            <div className="absolute inset-y-0 right-0 w-px bg-slate-800/80 group-hover:bg-blue-500/60 group-active:bg-blue-400 transition-colors" />
-            <div className="absolute top-1/2 right-[-3px] -translate-y-1/2 h-10 w-1.5 rounded-full bg-slate-700 group-hover:bg-blue-500 opacity-0 group-hover:opacity-100 transition-all" />
-          </div>
+          {activePanel === 'app-generator' && (
+            <div className="flex flex-col h-full overflow-hidden">
+              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  App Generator
+                </span>
+                <button
+                  onClick={() => setActivePanel('explorer')}
+                  className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                  title="Cerrar panel"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden">
+                <AppGeneratorPanel />
+              </div>
+            </div>
+          )}
+
+          {activePanel === 'auto-discovery' && (
+            <div className="flex flex-col h-full overflow-hidden">
+              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Auto Discovery
+                </span>
+                <button
+                  onClick={() => setActivePanel('explorer')}
+                  className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                  title="Cerrar panel"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden">
+                <AutoDiscoveryPanel />
+              </div>
+            </div>
+          )}
+
+          {activePanel === 'technical-debt' && (
+            <div className="flex flex-col h-full overflow-hidden">
+              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Technical Debt
+                </span>
+                <button
+                  onClick={() => setActivePanel('explorer')}
+                  className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                  title="Cerrar panel"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden">
+                <TechnicalDebtPanel />
+              </div>
+            </div>
+          )}
+
+          {activePanel === 'full-stack' && (
+            <div className="flex flex-col h-full overflow-hidden">
+              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Full Stack
+                </span>
+                <button
+                  onClick={() => setActivePanel('explorer')}
+                  className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                  title="Cerrar panel"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden">
+                <FullStackPanel />
+              </div>
+            </div>
+          )}
+          </>
+          )}
+
+          {/* Sidebar resize handle - only when expanded */}
+          {!sidebarCollapsed && (
+            <div
+              onPointerDown={(e) => {
+                e.preventDefault();
+                dragSidebarRef.current = { active: true, startX: e.clientX, startWidth: sidebarWidth };
+                document.body.style.cursor = 'col-resize';
+                document.body.style.userSelect = 'none';
+              }}
+              className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize z-30 group hover:bg-blue-500/20 transition-colors"
+              title="Arrastrar para redimensionar sidebar"
+            >
+              <div className="absolute inset-y-0 right-0 w-px bg-slate-800/80 group-hover:bg-blue-500/60 group-active:bg-blue-400 transition-colors" />
+              <div className="absolute top-1/2 right-[-3px] -translate-y-1/2 h-10 w-1.5 rounded-full bg-slate-700 group-hover:bg-blue-500 opacity-0 group-hover:opacity-100 transition-all" />
+            </div>
+          )}
         </aside>
 
         {/* Central Editor Area */}
@@ -1237,6 +1754,39 @@ export function IDEDashboard() {
                   <span className="text-[10px] text-amber-300 font-medium">● Modificado</span>
                 )}
                 <button
+                  onClick={() => setSplitEditorEnabled(!splitEditorEnabled)}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-all ${
+                    splitEditorEnabled 
+                      ? 'bg-purple-600 hover:bg-purple-500 text-white' 
+                      : 'text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700'
+                  }`}
+                  title={`Split Editor (Ctrl+\\) - ${splitEditorEnabled ? 'Desactivar' : 'Activar'} vista dividida`}
+                >
+                  <Columns size={12} />
+                  <span>Split</span>
+                </button>
+                <button
+                  onClick={() => {
+                    const ext = selectedFile.split('.').pop();
+                    let command = '';
+                    if (ext === 'rs') {
+                      command = `cargo run --bin ${selectedFile}`;
+                    } else if (ext === 'ts' || ext === 'tsx' || ext === 'js' || ext === 'jsx') {
+                      command = `npm run dev`;
+                    } else if (ext === 'py') {
+                      command = `python ${selectedFile}`;
+                    }
+                    if (command) {
+                      void executeCommand(command);
+                    }
+                  }}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-blue-600 hover:bg-blue-500 text-white font-medium transition-all"
+                  title="Ejecutar archivo"
+                >
+                  <Play size={12} />
+                  <span>Run</span>
+                </button>
+                <button
                   onClick={() => setShowSaveReview(true)}
                   disabled={!hasUnsavedChanges}
                   className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-all"
@@ -1249,32 +1799,124 @@ export function IDEDashboard() {
           </div>
 
           {/* Monaco Editor Container */}
-          <div className="flex-1 overflow-hidden relative">
-            {selectedFile ? (
-              <Editor
-                height="100%"
-                language={getLanguageFromPath(selectedFile)}
-                value={editorContent}
-                onChange={(value) => setEditorContent(value || '')}
-                beforeMount={(monaco) => {
-                  monaco.editor.defineTheme('premium-dark', monacoPremiumTheme);
-                }}
-                theme="premium-dark"
-                options={{
-                  minimap: { enabled: true },
-                  fontSize: 13,
-                  lineNumbers: 'on',
-                  scrollBeyondLastLine: false,
-                  automaticLayout: true,
-                  fontFamily: "'JetBrains Mono', 'Fira Code', 'Consolas', monospace",
-                  fontLigatures: true,
-                  smoothScrolling: true,
-                  cursorBlinking: 'smooth',
-                  cursorSmoothCaretAnimation: 'on',
-                  tabSize: 2,
-                }}
-              />
-            ) : (
+          <div className="flex-1 overflow-hidden relative flex flex-col">
+            {selectedFile && (
+              <div className="flex items-center gap-1 px-3 py-1.5 border-b border-slate-800/60 bg-[#0B0F19] text-xs text-slate-400">
+                {selectedFile.split('/').map((part, idx, arr) => (
+                  <React.Fragment key={idx}>
+                    <span
+                      className={`cursor-pointer hover:text-blue-400 transition-colors ${
+                        idx === arr.length - 1 ? 'text-slate-200 font-medium' : ''
+                      }`}
+                      onClick={() => {
+                        // Navigate to directory or file
+                        if (idx === arr.length - 1) {
+                          // Already at this file
+                        } else {
+                          // Could implement directory navigation
+                        }
+                      }}
+                    >
+                      {part}
+                    </span>
+                    {idx < arr.length - 1 && <span className="text-slate-600">/</span>}
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
+            <div className={`flex-1 overflow-hidden relative ${splitEditorEnabled ? 'flex' : ''}`}>
+              {selectedFile ? (
+                <>
+                  {/* Primary Editor */}
+                  <div className={`${splitEditorEnabled ? 'flex-1 border-r border-slate-800' : 'w-full'} overflow-hidden`}>
+                    <Editor
+                      height="100%"
+                      language={getLanguageFromPath(selectedFile)}
+                      value={editorContent}
+                      onChange={(value) => setEditorContent(value || '')}
+                      beforeMount={(monaco) => {
+                        monaco.editor.defineTheme('premium-dark', monacoPremiumTheme);
+                      }}
+                      theme="premium-dark"
+                      options={{
+                        minimap: { enabled: !splitEditorEnabled },
+                        fontSize: 13,
+                        lineNumbers: 'on',
+                        scrollBeyondLastLine: false,
+                        automaticLayout: true,
+                        fontFamily: "'JetBrains Mono', 'Fira Code', 'Consolas', monospace",
+                        fontLigatures: true,
+                        smoothScrolling: true,
+                        cursorBlinking: 'smooth',
+                        cursorSmoothCaretAnimation: 'on',
+                        tabSize: 2,
+                      }}
+                    />
+                  </div>
+                  
+                  {/* Secondary Editor (Split View) */}
+                  {splitEditorEnabled && (
+                    <div className="flex-1 overflow-hidden flex flex-col">
+                      {secondaryFile ? (
+                        <>
+                          <div className="flex items-center gap-1 px-3 py-1.5 border-b border-slate-800/60 bg-[#0B0F19] text-xs text-slate-400">
+                            {secondaryFile.split('/').map((part, idx, arr) => (
+                              <React.Fragment key={idx}>
+                                <span
+                                  className={`cursor-pointer hover:text-blue-400 transition-colors ${
+                                    idx === arr.length - 1 ? 'text-slate-200 font-medium' : ''
+                                  }`}
+                                >
+                                  {part}
+                                </span>
+                                {idx < arr.length - 1 && <span className="text-slate-600">/</span>}
+                              </React.Fragment>
+                            ))}
+                            <button
+                              onClick={() => setSecondaryFile(null)}
+                              className="ml-auto text-slate-500 hover:text-white rounded p-0.5 hover:bg-slate-700/50"
+                              title="Cerrar editor secundario"
+                            >
+                              <X size={11} />
+                            </button>
+                          </div>
+                          <div className="flex-1 overflow-hidden">
+                            <Editor
+                              height="100%"
+                              language={getLanguageFromPath(secondaryFile)}
+                              value={secondaryContent}
+                              onChange={(value) => setSecondaryContent(value || '')}
+                              beforeMount={(monaco) => {
+                                monaco.editor.defineTheme('premium-dark', monacoPremiumTheme);
+                              }}
+                              theme="premium-dark"
+                              options={{
+                                minimap: { enabled: false },
+                                fontSize: 13,
+                                lineNumbers: 'on',
+                                scrollBeyondLastLine: false,
+                                automaticLayout: true,
+                                fontFamily: "'JetBrains Mono', 'Fira Code', 'Consolas', monospace",
+                                fontLigatures: true,
+                                smoothScrolling: true,
+                                cursorBlinking: 'smooth',
+                                cursorSmoothCaretAnimation: 'on',
+                                tabSize: 2,
+                              }}
+                            />
+                          </div>
+                        </>
+                      ) : (
+                        <div className="h-full flex flex-col items-center justify-center text-slate-500 p-6 select-none">
+                          <Columns size={48} className="mb-3 text-purple-400" />
+                          <p className="text-sm">Seleccioná un archivo para abrir en el editor secundario</p>
+                          <p className="text-xs text-slate-600 mt-2">Click derecho en el explorador → "Abrir en Split"</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
               <div className="h-full flex flex-col items-center justify-center text-slate-500 p-6 select-none">
                 <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-900/60 border border-slate-800 text-3xl mb-4 shadow-xl">
                   🦀
@@ -1305,96 +1947,146 @@ export function IDEDashboard() {
                 </div>
               </div>
             )}
+            </div>
           </div>
 
           {/* Bottom Integrated Terminal — resizable */}
           <div
-            style={{ height: terminalHeight }}
-            className="border-t border-slate-800/80 bg-[#090D16] flex flex-col relative shrink-0"
+            style={{ height: terminalCollapsed ? 32 : terminalHeight }}
+            className="border-t border-slate-800/80 bg-[#090D16] flex flex-col relative shrink-0 transition-all duration-200"
           >
             {/* Terminal resize handle (top edge) */}
-            <div
-              onPointerDown={(e) => {
-                e.preventDefault();
-                dragTermRef.current = { active: true, startY: e.clientY, startHeight: terminalHeight };
-                document.body.style.cursor = 'row-resize';
-                document.body.style.userSelect = 'none';
-              }}
-              className="absolute top-0 left-0 right-0 h-1 cursor-row-resize z-30 group"
-              title="Arrastrar para redimensionar terminal"
-            >
-              <div className="absolute inset-x-0 top-0 h-px bg-slate-800/80 group-hover:bg-blue-500/60 group-active:bg-blue-400 transition-colors" />
-              <div className="absolute left-1/2 top-[-3px] -translate-x-1/2 w-10 h-1.5 rounded-full bg-slate-700 group-hover:bg-blue-500 opacity-0 group-hover:opacity-100 transition-all" />
-            </div>
+            {!terminalCollapsed && (
+              <div
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  dragTermRef.current = { active: true, startY: e.clientY, startHeight: terminalHeight };
+                  document.body.style.cursor = 'row-resize';
+                  document.body.style.userSelect = 'none';
+                }}
+                className="absolute top-0 left-0 right-0 h-1.5 cursor-row-resize z-30 group hover:bg-blue-500/20 transition-colors"
+                title="Arrastrar para redimensionar terminal"
+              >
+                <div className="absolute inset-x-0 top-0 h-px bg-slate-800/80 group-hover:bg-blue-500/60 group-active:bg-blue-400 transition-colors" />
+                <div className="absolute left-1/2 top-[-3px] -translate-x-1/2 w-10 h-1.5 rounded-full bg-slate-700 group-hover:bg-blue-500 opacity-0 group-hover:opacity-100 transition-all" />
+              </div>
+            )}
             <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-800/60 bg-[#0B0F19]">
               <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setTerminalCollapsed(!terminalCollapsed)}
+                  className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 group"
+                  title={`${terminalCollapsed ? "Expandir" : "Colapsar"} Terminal (Ctrl+\`)`}
+                >
+                  {terminalCollapsed ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                  <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">⌘`</span>
+                </button>
                 <Terminal size={12} className="text-emerald-400" />
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">Terminal Integrada (Rust Shell)</span>
+                {!terminalCollapsed && (
+                  <>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">Terminal</span>
+                    {/* Terminal Tabs */}
+                    <div className="flex items-center gap-1 ml-4">
+                      {terminalTabs.map((tab) => (
+                        <button
+                          key={tab.id}
+                          onClick={() => setActiveTerminalTab(tab.id)}
+                          className={`px-2 py-0.5 rounded text-[10px] transition-colors ${
+                            activeTerminalTab === tab.id
+                              ? 'bg-slate-700 text-white'
+                              : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
+                          }`}
+                        >
+                          {tab.name}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() => {
+                          const newId = Math.max(...terminalTabs.map(t => t.id)) + 1;
+                          setTerminalTabs([...terminalTabs, { id: newId, name: `Terminal ${newId}` }]);
+                          setActiveTerminalTab(newId);
+                        }}
+                        className="text-slate-500 hover:text-white px-1 rounded hover:bg-slate-800"
+                        title="New Terminal"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Quick Task Buttons */}
-              <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
-                {DEVELOPMENT_TASKS.map((task) => (
+              {!terminalCollapsed && (
+                <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
+                  {DEVELOPMENT_TASKS.map((task) => (
+                    <button
+                      key={task.id}
+                      onClick={() => void runDevelopmentTask(task)}
+                      disabled={runningTask !== null}
+                      className="px-2 py-0.5 rounded text-[10px] font-mono border border-slate-700/80 bg-slate-800/50 hover:bg-slate-700 text-slate-300 transition-colors disabled:opacity-50"
+                    >
+                      {runningTask === task.id ? '...' : task.label}
+                    </button>
+                  ))}
                   <button
-                    key={task.id}
-                    onClick={() => void runDevelopmentTask(task)}
-                    disabled={runningTask !== null}
-                    className="px-2 py-0.5 rounded text-[10px] font-mono border border-slate-700/80 bg-slate-800/50 hover:bg-slate-700 text-slate-300 transition-colors disabled:opacity-50"
+                    onClick={() => setTerminalOutput([])}
+                    className="text-[10px] text-slate-500 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800"
                   >
-                    {runningTask === task.id ? '...' : task.label}
+                    Limpiar
                   </button>
-                ))}
-                <button
-                  onClick={() => setTerminalOutput([])}
-                  className="text-[10px] text-slate-500 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800"
-                >
-                  Limpiar
-                </button>
-              </div>
-            </div>
-
-            {/* Terminal Output */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-2.5 font-mono text-[11px] space-y-1">
-              {terminalOutput.map((line, idx) => (
-                <div
-                  key={idx}
-                  className={`whitespace-pre-wrap ${
-                    line.startsWith('$') 
-                      ? 'text-cyan-300 font-bold' 
-                      : line.startsWith('✅') 
-                        ? 'text-emerald-400' 
-                        : line.startsWith('❌') 
-                          ? 'text-red-400' 
-                          : 'text-slate-400'
-                  }`}
-                >
-                  {line}
-                </div>
-              ))}
-              {terminalOutput.length === 0 && (
-                <div className="text-slate-600 text-xs">
-                  Terminal lista. Ejecutá tareas rápidas o escribí un comando abajo (cargo, git, npm, tsc, python).
                 </div>
               )}
             </div>
 
-            {/* Terminal Prompt Input */}
-            <div className="flex items-center gap-2 px-3 py-1.5 border-t border-slate-800/60 bg-black/40">
-              <span className="text-emerald-400 font-mono text-xs font-bold">$</span>
-              <input
-                type="text"
-                value={terminalInput}
-                onChange={(e) => setTerminalInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && terminalInput.trim()) {
-                    void executeCommand(terminalInput);
-                    setTerminalInput('');
-                  }
-                }}
-                placeholder="Escribí un comando y presioná Enter..."
-                className="flex-1 bg-transparent text-xs text-white placeholder-slate-600 outline-none font-mono"
-              />
-            </div>
+            {!terminalCollapsed && (
+              <>
+                {/* Terminal Output */}
+                <div className="flex-1 overflow-y-auto custom-scrollbar p-2.5 font-mono text-[11px] space-y-1">
+                  {terminalOutput.map((line, idx) => (
+                    <div
+                      key={idx}
+                      className={`whitespace-pre-wrap ${
+                        line.startsWith('$') 
+                          ? 'text-cyan-300 font-bold' 
+                          : line.startsWith('✅') 
+                            ? 'text-emerald-400' 
+                            : line.startsWith('❌') 
+                              ? 'text-red-400' 
+                              : 'text-slate-400'
+                      }`}
+                    >
+                      {line}
+                    </div>
+                  ))}
+                  {terminalOutput.length === 0 && (
+                    <div className="text-slate-600 text-xs">
+                      Terminal lista. Ejecutá tareas rápidas o escribí un comando abajo (cargo, git, npm, tsc, python).
+                    </div>
+                  )}
+                </div>
+
+                {/* Terminal Prompt Input */}
+                <div className="flex items-center gap-2 px-3 py-1.5 border-t border-slate-800/60 bg-black/40">
+                  <span className="text-emerald-400 font-mono text-xs font-bold">$</span>
+                  <input
+                    id="ide-terminal-input"
+                    name="ide-terminal-input"
+                    type="text"
+                    value={terminalInput}
+                    onChange={(e) => setTerminalInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && terminalInput.trim()) {
+                        void executeCommand(terminalInput);
+                        setTerminalInput('');
+                      }
+                    }}
+                    placeholder="Escribí un comando y presioná Enter..."
+                    className="flex-1 bg-transparent text-xs text-white placeholder-slate-600 outline-none font-mono"
+                  />
+                </div>
+              </>
+            )}
           </div>
         </main>
 
@@ -1420,7 +2112,7 @@ export function IDEDashboard() {
                   document.body.style.cursor = 'col-resize';
                   document.body.style.userSelect = 'none';
                 }}
-                className="absolute left-0 top-0 bottom-0 w-1 cursor-col-resize z-30 group"
+                className="absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize z-30 group hover:bg-blue-500/20 transition-colors"
                 title="Arrastrar para redimensionar consola del agente"
               >
                 <div className="absolute inset-y-0 left-0 w-px bg-slate-800/80 group-hover:bg-blue-500/60 group-active:bg-blue-400 transition-colors" />
@@ -1433,11 +2125,21 @@ export function IDEDashboard() {
               <div className="flex items-center gap-2">
                 <Sparkles size={14} className="text-blue-400 animate-pulse" />
                 <span className="text-xs font-bold tracking-wide text-white">AGENTE AUTÓNOMO RUST</span>
-                {!agentMaximized && (
+                {!agentMaximized && !agentCompactMode && (
                   <span className="text-[9px] text-slate-500 font-mono ml-1">{agentWidth}px</span>
                 )}
               </div>
               <div className="flex items-center gap-1">
+                {/* Compact Mode toggle */}
+                {!agentMaximized && (
+                  <button
+                    onClick={() => setAgentCompactMode(!agentCompactMode)}
+                    className={`text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors ${agentCompactMode ? 'text-blue-400' : ''}`}
+                    title={agentCompactMode ? 'Modo normal' : 'Modo compacto'}
+                  >
+                    <Minimize2 size={13} />
+                  </button>
+                )}
                 {/* Maximize / Restore toggle */}
                 <button
                   onClick={() => setAgentMaximized(v => !v)}
@@ -1451,7 +2153,7 @@ export function IDEDashboard() {
                   </svg>
                 </button>
                 <button
-                  onClick={() => { setShowAgent(false); setAgentMaximized(false); }}
+                  onClick={() => { setShowAgent(false); setAgentMaximized(false); setAgentCompactMode(false); }}
                   className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
                   title="Cerrar consola"
                 >
@@ -1462,22 +2164,55 @@ export function IDEDashboard() {
 
             {/* Agent Console Body */}
             <div className="flex-1 min-h-0 overflow-hidden">
-              <ByeButAgentConsole />
+              {agentCompactMode ? (
+                <div className="h-full flex items-center justify-center p-4">
+                  <div className="text-center">
+                    <Sparkles size={24} className="text-blue-400 animate-pulse mx-auto mb-2" />
+                    <p className="text-xs text-slate-400">Modo compacto activo</p>
+                    <p className="text-[10px] text-slate-600 mt-1">Click en el icono de minimizar para ver el panel completo</p>
+                  </div>
+                </div>
+              ) : (
+                <ByeButAgentConsole />
+              )}
             </div>
           </aside>
         )}
       </div>
 
       {/* System Health — DRP Monitor */}
-      <section className="shrink-0 border-t border-slate-800/80 p-4">
-        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-          System Health
-        </h2>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <DRPStatusPanel />
-          <DRPSmokeTestPanel />
-        </div>
-      </section>
+      {!systemHealthHidden && (
+        <section className="shrink-0 border-t border-slate-800/80 z-20 bg-[#07090E]">
+          <div className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-slate-800/30 transition-colors" onClick={() => setSystemHealthCollapsed(!systemHealthCollapsed)}>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              System Health
+            </h2>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSystemHealthHidden(true);
+                }}
+                className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
+                title="Ocultar System Health"
+              >
+                <X size={14} />
+              </button>
+              <button className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors">
+                {systemHealthCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+              </button>
+            </div>
+          </div>
+          {!systemHealthCollapsed && (
+            <div className="p-4 pt-0">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <DRPStatusPanel />
+                <DRPSmokeTestPanel />
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Save Diff Review Modal */}
       {showSaveReview && selectedFile && (
@@ -1559,6 +2294,166 @@ export function IDEDashboard() {
           </section>
         </div>
       )}
+
+      {/* Command Palette */}
+      {commandPaletteOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-[20vh] bg-black/60 backdrop-blur-sm">
+          <div className="w-full max-w-2xl bg-[#0B0F19] border border-slate-700 rounded-xl shadow-2xl overflow-hidden">
+            <div className="flex items-center px-4 py-3 border-b border-slate-800">
+              <Search size={18} className="text-slate-400 mr-3" />
+              <input
+                id="command-palette-input"
+                name="command-palette-input"
+                type="text"
+                value={commandPaletteQuery}
+                onChange={(e) => setCommandPaletteQuery(e.target.value)}
+                placeholder="Type a command or search..."
+                className="flex-1 bg-transparent text-white text-sm outline-none placeholder-slate-500"
+                autoFocus
+              />
+              <span className="text-xs text-slate-500 ml-3">ESC to close</span>
+            </div>
+            <div className="max-h-80 overflow-y-auto custom-scrollbar">
+              {filteredCommands.length === 0 ? (
+                <div className="px-4 py-8 text-center text-slate-500 text-sm">
+                  No commands found
+                </div>
+              ) : (
+                <>
+                  {['Navigation', 'Panels', 'Toggles'].map(category => {
+                    const categoryCommands = filteredCommands.filter(cmd => cmd.category === category);
+                    if (categoryCommands.length === 0) return null;
+                    return (
+                      <div key={category}>
+                        <div className="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          {category}
+                        </div>
+                        {categoryCommands.map((cmd) => (
+                          <button
+                            key={cmd.id}
+                            onClick={() => {
+                              cmd.action();
+                              setCommandPaletteOpen(false);
+                              setCommandPaletteQuery('');
+                            }}
+                            className="w-full px-4 py-3 flex items-center justify-between hover:bg-slate-800/50 transition-colors text-left"
+                          >
+                            <span className="text-sm text-slate-200">{cmd.label}</span>
+                            {cmd.shortcut && (
+                              <span className="text-xs text-slate-500 font-mono bg-slate-800 px-2 py-1 rounded">
+                                {cmd.shortcut}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Open Modal */}
+      {quickOpenOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-[20vh] bg-black/60 backdrop-blur-sm">
+          <div className="w-full max-w-2xl bg-[#0B0F19] border border-slate-700 rounded-xl shadow-2xl overflow-hidden">
+            <div className="flex items-center px-4 py-3 border-b border-slate-800">
+              <File size={18} className="text-slate-400 mr-3" />
+              <input
+                id="quick-open-input"
+                name="quick-open-input"
+                type="text"
+                value={quickOpenQuery}
+                onChange={(e) => setQuickOpenQuery(e.target.value)}
+                placeholder={quickOpenQuery ? "Search files..." : "Recent files or search..."}
+                className="flex-1 bg-transparent text-white text-sm outline-none placeholder-slate-500"
+                autoFocus
+              />
+              <span className="text-xs text-slate-500 ml-3">↑↓ Enter</span>
+            </div>
+            <div className="max-h-80 overflow-y-auto custom-scrollbar">
+              {quickOpenResults.length === 0 ? (
+                <div className="px-4 py-8 text-center text-slate-500 text-sm">
+                  No files found
+                </div>
+              ) : (
+                quickOpenResults.map((file, idx) => (
+                  <button
+                    key={file}
+                    onClick={() => {
+                      void selectFile(file);
+                      setQuickOpenOpen(false);
+                      setQuickOpenQuery('');
+                      setQuickOpenSelectedIndex(0);
+                    }}
+                    className={`w-full px-4 py-3 flex items-center gap-3 hover:bg-slate-800/50 transition-colors text-left ${
+                      idx === quickOpenSelectedIndex ? 'bg-blue-600/20 border-l-2 border-l-blue-500' : ''
+                    }`}
+                  >
+                    <File size={14} className={file.endsWith('.rs') ? 'text-orange-400' : file.endsWith('.tsx') || file.endsWith('.ts') ? 'text-blue-400' : 'text-slate-400'} />
+                    <div className="flex-1 min-w-0">
+                      <span className="text-sm text-slate-200 truncate block">{file.split('/').pop()}</span>
+                      <span className="text-[10px] text-slate-500 truncate block">{file}</span>
+                    </div>
+                    {recentFiles.includes(file) && !quickOpenQuery && (
+                      <span className="text-[9px] text-slate-500">Recent</span>
+                    )}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Context Menu for File Operations */}
+      {contextMenu && (
+        <div
+          className="fixed z-50 bg-slate-800 border border-slate-700 rounded-lg shadow-xl py-1 min-w-48"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={() => {
+              void selectFile(contextMenu.path);
+              setContextMenu(null);
+            }}
+            className="w-full px-4 py-2 text-left text-sm text-slate-200 hover:bg-slate-700 flex items-center gap-2"
+          >
+            <File size={14} />
+            Abrir
+          </button>
+          {splitEditorEnabled && (
+            <button
+              onClick={() => {
+                void selectFile(contextMenu.path, 'secondary');
+                setContextMenu(null);
+              }}
+              className="w-full px-4 py-2 text-left text-sm text-slate-200 hover:bg-slate-700 flex items-center gap-2"
+            >
+              <Columns size={14} />
+              Abrir en Split
+            </button>
+          )}
+          <button
+            onClick={() => {
+              setSplitEditorEnabled(true);
+              void selectFile(contextMenu.path, 'secondary');
+              setContextMenu(null);
+            }}
+            className="w-full px-4 py-2 text-left text-sm text-slate-200 hover:bg-slate-700 flex items-center gap-2"
+          >
+            <Columns size={14} />
+            Activar Split y Abrir
+          </button>
+        </div>
+      )}
+
+      {/* Settings Modal */}
+      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
     </div>
   );
 }

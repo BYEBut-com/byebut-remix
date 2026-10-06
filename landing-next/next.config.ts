@@ -128,6 +128,26 @@ const nextConfig: NextConfig = {
         destination: 'http://127.0.0.1:8080/api/agent/:path*',
       },
       {
+        source: '/api/v1/:path*',
+        destination: 'http://127.0.0.1:8080/api/v1/:path*',
+      },
+      {
+        source: '/api/speech/:path*',
+        destination: 'http://127.0.0.1:8080/api/speech/:path*',
+      },
+      {
+        source: '/api/media/:path*',
+        destination: 'http://127.0.0.1:8080/api/v1/media/:path*',
+      },
+      {
+        source: '/api/analyze/:path*',
+        destination: 'http://127.0.0.1:8080/api/v1/analyze/:path*',
+      },
+      {
+        source: '/api/screen/:path*',
+        destination: 'http://127.0.0.1:8080/api/v1/screen/:path*',
+      },
+      {
         source: '/health',
         destination: 'http://127.0.0.1:8080/health',
       },

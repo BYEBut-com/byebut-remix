@@ -210,12 +210,17 @@ export class EncryptionService {
    */
   encryptStructured(data: unknown, userSecret: string): EncryptedData {
     const encrypted = this.encryptJSON(data, userSecret);
-    const parts = encrypted.split(':');
+    const [salt, iv, authTag, ciphertext] = encrypted.split(':');
+
+    if (!salt || !iv || !authTag || !ciphertext) {
+      throw new Error('Invalid encrypted payload structure');
+    }
+
     return {
-      salt: parts[0],
-      iv: parts[1],
-      authTag: parts[2],
-      ciphertext: parts[3],
+      salt,
+      iv,
+      authTag,
+      ciphertext,
     };
   }
 

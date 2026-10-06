@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
 import { supabase, getCurrentSession, getCurrentUser } from '@/lib/supabase';
-import Logo from '@/components/brand/brand/Logo';
+import Logo from '@/components/brand';
 
 function AuthCallbackContent() {
   const router = useRouter();

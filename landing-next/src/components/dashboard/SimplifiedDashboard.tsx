@@ -51,7 +51,7 @@ import ChildrenSection from '@/components/dashboard/dashboard/ChildrenSection';
 import ActivitySection from '@/components/dashboard/dashboard/ActivitySection';
 import SwarmSection from '@/components/dashboard/dashboard/SwarmSection';
 
-import Logo from '@/components/brand/brand/Logo';
+import Logo from '@/components/brand';
 import EnforcementLevelIndicator, { type EnforcementLevel } from '@/components/dashboard/EnforcementLevelIndicator';
 import DashboardHeader from '@/components/dashboard/dashboard/DashboardHeader';
 import ConnectivityAlerts from '@/components/dashboard/dashboard/ConnectivityAlerts';

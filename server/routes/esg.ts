@@ -341,7 +341,7 @@ router.get(
         const cached = await (global as any).redis?.get(cacheKey);
         if (cached) {
           logger.info('ESG demo report from cache');
-          return res.json(JSON.parse(cached));
+          return res.json(markEsgDemoData(JSON.parse(cached)));
         }
       } catch (cacheError) {
         // Silently ignore cache miss; continue to Rust bridge
@@ -361,7 +361,7 @@ router.get(
         return res.json(buildEsgDemoFallback());
       }
 
-      const esgData = response.body;
+      const esgData = markEsgDemoData(response.body);
 
       // Cache for 1 hour
       try {
@@ -465,6 +465,8 @@ function buildEsgDemoFallback() {
 
   return {
     message: 'ByeBut ESG Demo Report — Datos sintéticos (fallback Express)',
+    is_simulated: true,
+    data_mode: 'simulated',
     esg_score: 87.4,
     esg_rating: 'AA',
     total_co2_saved_tonnes: 142.6,
@@ -473,13 +475,13 @@ function buildEsgDemoFallback() {
     merkle_root: merkleRoot,
     events_verified: 27000,
     key_achievements: [
-      'Reducción de 142.6 toneladas de CO₂ equivalente',
-      '284,320 kWh evitados — equivale a 2,134 árboles durante 10 años',
-      'Rating ESG: AA — Top 15% sector tecnología',
-      'Certificado bajo GRI 305, SASB TC-SI y TCFD',
-      '27,000 eventos de pantalla auditados con Merkle proof SHA-256',
+      'Ejemplo simulado de reducción de CO₂ equivalente',
+      'Ejemplo simulado de energía evitada y equivalencias',
+      'Rating ESG ilustrativo, no calculado sobre datos operativos',
+      'Ejemplo de formato GRI 305, SASB TC-SI y TCFD; no es una certificación',
+      'Eventos sintéticos; el Merkle root no acredita telemetría real',
     ],
-    is_auditable: true,
+    is_auditable: false,
     report_hash: crypto
       .createHash('sha256')
       .update(`byebut-report-${Date.now()}`)
@@ -487,6 +489,19 @@ function buildEsgDemoFallback() {
     generated_at: new Date().toISOString(),
     served_from: 'express_fallback',
     cached: false,
+  };
+}
+
+function markEsgDemoData(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return buildEsgDemoFallback();
+  }
+
+  return {
+    ...(value as Record<string, unknown>),
+    is_simulated: true,
+    data_mode: 'simulated',
+    is_auditable: false,
   };
 }
 

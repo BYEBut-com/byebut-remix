@@ -25,7 +25,7 @@ import { Button } from "@/components/ui";
 import AuthModal from "@/components/auth/auth-modal";
 import { useAuthStore } from "@/contexts/auth-store";
 import { User, LogOut, Settings, CreditCard, Users, Key, ChevronDown, Menu, X, ArrowUp, Shield, Zap, Brain, type LucideIcon } from "lucide-react";
-import Logo from "@/components/brand/brand/Logo";
+import Logo from '@/components/brand';
 import { COLORS } from "@/lib/design-constants";
 
 type Segment = 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office';

@@ -99,6 +99,8 @@ export function GeneratorForm({ template, onGenerate, onBack }: GeneratorFormPro
             App Name *
           </label>
           <input
+            id="generator-app-name"
+            name="generator-app-name"
             type="text"
             placeholder="e.g., My Wellness App"
             value={formData.app_name}

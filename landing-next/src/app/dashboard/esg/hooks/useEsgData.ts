@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 
 export interface EsgReport {
+  is_simulated: boolean;
+  data_mode: 'simulated' | 'sandbox' | 'live' | 'unknown';
   esg_score: number;
   esg_rating: string;
   total_co2_saved_tonnes: number;

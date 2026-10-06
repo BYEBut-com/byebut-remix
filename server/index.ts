@@ -1,3 +1,7 @@
+﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// Copyright (c) 2026 ByeBut. All rights reserved.
+// Unauthorized use, distribution, or modification is strictly prohibited.
+
 /**
  * ByeBut Backend - Node.js/Express Server
  *
@@ -32,7 +36,7 @@ import { startDunningCron } from './scripts/dunningCronJob.js';
 import { startEmailCron } from './cron/emailCron.js';
 import { graphqlHandler } from './graphql/handler.js';
 import { openApiSpec } from './openapi.js';
-import { healthCheck } from './routes/health.js';
+import { healthCheck, readinessCheck } from './routes/health.js';
 import swaggerUi from 'swagger-ui-express';
 import { generalRateLimiter, closeRedisConnection } from './middleware/rateLimiter.js';
 import { initializeWebSocketServer } from './services/websocketServer.js';
@@ -145,6 +149,7 @@ app.use(errorTracker);
 // ─── Health checks ─────────────────────────────────────────────────────────
 app.get('/health', healthCheck);
 app.get('/salud', healthCheck); // Alias para Railway health check (español)
+app.get('/ready', readinessCheck);
 
 // Initialize Rust bridge
 export const rustBridge = new RustSidecarBridge(RUST_SIDECAR_URL, {
@@ -156,25 +161,34 @@ app.get('/api/ping', (_req: Request, res: Response) => {
   res.status(200).json({ ok: true });
 });
 
-app.get('/api/health', (_req: Request, res: Response) => {
-  const rustStatus = 'down';
-  const dbStatus = 'healthy';
-  const redisStatus = 'not_configured';
-  const overallStatus = 'healthy';
+app.get('/api/health', async (_req: Request, res: Response) => {
+  const [database, redis, rust] = await Promise.all([
+    checkDatabaseHealth(),
+    checkRedisHealth(),
+    rustBridge.healthCheck().catch(() => ({ status: 'down' })),
+  ]);
+  const rustStatus = rust.status === 'ok' || rust.status === 'healthy' ? 'up' : 'down';
+  const overallStatus = database.status === 'unhealthy'
+    ? 'unhealthy'
+    : database.status !== 'healthy' || rustStatus === 'down' || redis.status === 'degraded'
+      ? 'degraded'
+      : 'healthy';
 
-  res.status(200).json({
+  res.status(database.status === 'unhealthy' ? 503 : 200).json({
     status: overallStatus,
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
     sidecar: rustStatus === 'down' ? 'down' : 'up',
     services: {
       node: { status: 'up', version: process.version },
-      database: { status: dbStatus, latencyMs: 0 },
+      database: { status: database.status, latencyMs: database.latencyMs },
       redis: {
-        status: redisStatus,
-        configured: false,
-        latencyMs: 0,
-        message: 'Redis is optional and can be absent without breaking the app.',
+        status: redis.status,
+        configured: redis.configured,
+        latencyMs: redis.latencyMs,
+        message: redis.configured
+          ? 'Redis health checked; caching is optional.'
+          : 'Redis is optional and not configured.',
       },
       rust: {
         status: rustStatus,

@@ -254,17 +254,18 @@ class BlockchainAuditService {
    */
   private buildMerkleTree(leaves: string[]): string {
     if (leaves.length === 0) return '';
-    if (leaves.length === 1) return leaves[0];
+    const singleLeaf = leaves[0];
+    if (leaves.length === 1) return singleLeaf ?? '';
 
     // Build tree level by level
-    let currentLevel = leaves;
+    let currentLevel = [...leaves];
 
     while (currentLevel.length > 1) {
       const nextLevel: string[] = [];
 
       for (let i = 0; i < currentLevel.length; i += 2) {
-        const left = currentLevel[i];
-        const right = currentLevel[i + 1] || left; // Duplicate last leaf if odd
+        const left = currentLevel[i] ?? '';
+        const right = currentLevel[i + 1] ?? left; // Duplicate last leaf if odd
         const parent = this.sha256(left + right);
         nextLevel.push(parent);
       }
@@ -272,7 +273,7 @@ class BlockchainAuditService {
       currentLevel = nextLevel;
     }
 
-    return currentLevel[0]; // Root
+    return currentLevel[0] ?? ''; // Root
   }
 
   /**
@@ -281,22 +282,28 @@ class BlockchainAuditService {
   generateMerkleProof(leaves: string[], leafIndex: number): MerkleProof {
     const proof: string[] = [];
     let currentIndex = leafIndex;
-    let currentLevel = leaves;
+    let currentLevel = [...leaves];
 
     while (currentLevel.length > 1) {
       if (currentIndex % 2 === 0 && currentIndex + 1 < currentLevel.length) {
         // Sibling is to the right
-        proof.push(currentLevel[currentIndex + 1]);
+        const sibling = currentLevel[currentIndex + 1];
+        if (sibling) {
+          proof.push(sibling);
+        }
       } else if (currentIndex % 2 === 1) {
         // Sibling is to the left
-        proof.push(currentLevel[currentIndex - 1]);
+        const sibling = currentLevel[currentIndex - 1];
+        if (sibling) {
+          proof.push(sibling);
+        }
       }
 
       // Move to next level
       const nextLevel: string[] = [];
       for (let i = 0; i < currentLevel.length; i += 2) {
-        const left = currentLevel[i];
-        const right = currentLevel[i + 1] || left;
+        const left = currentLevel[i] ?? '';
+        const right = currentLevel[i + 1] ?? left;
         const parent = this.sha256(left + right);
         nextLevel.push(parent);
       }
@@ -305,7 +312,7 @@ class BlockchainAuditService {
       currentIndex = Math.floor(currentIndex / 2);
     }
 
-    const root = currentLevel[0];
+    const root = currentLevel[0] ?? '';
     return { index: leafIndex, proof, root };
   }
 

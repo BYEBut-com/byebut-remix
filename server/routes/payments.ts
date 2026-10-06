@@ -1368,15 +1368,16 @@ router.get('/invoices/:id', optionalAuth, async (req: Request, res: Response) =>
   try {
     const { id } = req.params;
     const userId = req.user?.id;
+    const invoiceId = Array.isArray(id) ? id[0] : id;
 
-    if (!id) {
+    if (!invoiceId) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: 'invoice id is required',
       });
     }
 
-    const invoice = await getInvoiceById(id);
+    const invoice = await getInvoiceById(invoiceId);
 
     // Verify user owns the invoice
     if (userId && invoice.user_id !== userId) {
@@ -1407,15 +1408,16 @@ router.post('/invoices/:id/regenerate', optionalAuth, async (req: Request, res: 
   try {
     const { id } = req.params;
     const userId = req.user?.id;
+    const invoiceId = Array.isArray(id) ? id[0] : id;
 
-    if (!id) {
+    if (!invoiceId) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: 'invoice id is required',
       });
     }
 
-    const invoice = await getInvoiceById(id);
+    const invoice = await getInvoiceById(invoiceId);
 
     // Verify user owns the invoice
     if (userId && invoice.user_id !== userId) {
@@ -1425,7 +1427,7 @@ router.post('/invoices/:id/regenerate', optionalAuth, async (req: Request, res: 
       });
     }
 
-    const regeneratedInvoice = await regenerateInvoice(id);
+    const regeneratedInvoice = await regenerateInvoice(invoiceId);
 
     res.status(200).json({
       success: true,

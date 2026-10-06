@@ -2,7 +2,7 @@
 // Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
 
 import Link from 'next/link';
-import Logo from '@/components/brand/brand/Logo';
+import Logo from '@/components/brand';
 import { COLORS } from '@/lib/design-constants';
 
 // Type definitions

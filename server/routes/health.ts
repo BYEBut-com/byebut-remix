@@ -5,24 +5,29 @@
 
 import { Request, Response } from 'express';
 import { checkDatabaseHealth } from '../services/dbCheck.js';
-import { checkR2Health } from '../services/storageR2.js';
-import { getPoolStats } from '../services/dbPool.js';
 
-export async function healthCheck(req: Request, res: Response) {
-  try {
-    // Simple health check for Railway - just return 200 status
-    // This avoids timeout issues with complex health checks
-    res.status(200).json({
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
-    });
-  } catch (error) {
-    console.error('Health check failed:', error);
-    res.status(503).json({
-      status: 'unhealthy',
-      timestamp: new Date().toISOString(),
-      error: error instanceof Error ? error.message : 'Unknown error',
-    });
-  }
+export function healthCheck(_req: Request, res: Response) {
+  res.status(200).json({
+    status: 'ok',
+    check: 'liveness',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+  });
+}
+
+export async function readinessCheck(_req: Request, res: Response) {
+  const database = await checkDatabaseHealth();
+  const ready = database.status === 'healthy';
+
+  res.status(ready ? 200 : 503).json({
+    status: ready ? 'ready' : 'not_ready',
+    check: 'readiness',
+    timestamp: new Date().toISOString(),
+    services: {
+      database: {
+        status: database.status,
+        latencyMs: database.latencyMs,
+      },
+    },
+  });
 }

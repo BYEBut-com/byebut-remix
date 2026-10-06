@@ -76,7 +76,7 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
       result = await rustResponse.json();
     } catch (rustError) {
       if (process.env.NODE_ENV === 'development') {
-        logger.warn('[VideoGen] Rust sidecar unreachable, using dev fallback:', rustError);
+        logger.warn('[VideoGen] Rust sidecar unreachable, using dev fallback', { error: rustError });
         result = {
           job_id: `dev-${Date.now()}`,
           status: 'queued',

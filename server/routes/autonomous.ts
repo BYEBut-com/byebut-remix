@@ -356,6 +356,11 @@ autonomousRouter.get('/execution/:id', async (req: Request, res: Response) => {
   const userId = authReq.user?.id;
   const executionId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
+  if (!executionId) {
+    res.status(400).json({ error: 'Missing execution id' });
+    return;
+  }
+
   try {
     logger.info('[Autonomous] Polling execution status', {
       user_id: userId,

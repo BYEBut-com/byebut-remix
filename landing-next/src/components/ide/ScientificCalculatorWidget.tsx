@@ -276,6 +276,8 @@ export function ScientificCalculatorWidget() {
             </div>
 
             <input
+              id="calc-expression"
+              name="calc-expression"
               type="text"
               value={expression}
               onChange={(e) => setExpression(e.target.value)}
