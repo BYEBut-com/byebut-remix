@@ -12,6 +12,8 @@ pub mod decision_engine;
 pub mod predictive_ci_cd;
 pub mod self_healing_orchestrator;
 pub mod continuous_learning;
+pub mod pattern_repository;
+pub mod tech_radar;
 
 // ── Semantic Review Pipeline (2026-10-02) ──────────────────────────────────
 pub mod review_types;
@@ -47,6 +49,10 @@ pub use decision_engine::DecisionEngine;
 pub use neuromarketing::NeuromarketingEngine;
 pub use speed_fusion::SpeedFusionEngine;
 pub use autonomous_executor::AutonomousExecutor;
+pub use self_healing_orchestrator::{SelfHealingOrchestrator, HealingRequest, HealingResult, HealingStatistics};
+pub use continuous_learning::{ContinuousLearning, AccuracyRecord, HealingRecord, LessonLearned, AccuracyStatistics, ThresholdOptimizationResult, CurrentThresholds, SuccessPatternMining};
+pub use pattern_repository::{PatternRepository, SuccessPattern};
+pub use tech_radar::{TechRadarWorker, TechRadarState, TechSignal, MarketPulse, SectorMetric};
 pub use agent_runtime::{AgentInsight, AgentStatus, AgentTool, AutonomousAgent, ContextDomain, KnowledgeContextSpec, LearningMemory, ActionType, ExecutionOutcome, ExecutionMetrics, ExecutionResult, PostExecutionEvaluation, EvaluationCriteria, MutationAttempt, MutationResult};
 pub use test_executor::{TestExecutor, TestFramework, TestExecutionConfig, TestResult, TestStatus, TestExecutionReport};
 pub use code_mutator::{CodeMutator, CodeMutation, ChangeType, CodeValidationResult, MutationStatus as CodeMutationStatus, MutationResult as CodeMutationResult, CodeMutatorConfig};
@@ -70,12 +76,12 @@ pub use subagents::{
 	Subagent, SubagentOrchestrator, Task, SubagentResult, TaskPriority, TaskStatus,
 	SubagentExecutionMetrics, OrchestratorMetrics,
 };
-pub use full_stack_orchestrator::{FullStackOrchestrator, FullStackRequest, FullStackExecution, WorkflowStep, StepStatus as FullStackStepStatus, ExecutionStatus as FullStackExecutionStatus, FullStackOutput};
+pub use full_stack_orchestrator::{FullStackOrchestrator, FullStackRequest, FullStackExecution, WorkflowStep, StepStatus as FullStackStepStatus, ExecutionStatus as FullStackExecutionStatus, FullStackOutput, PredictionContext};
 
 // Exportar subagents especializados por fase
 pub use subagents::generator::{
 	FrontendGeneratorAgent, BackendGeneratorAgent, MigrationGeneratorAgent,
-	TestGeneratorAgent, DocGeneratorAgent,
+	TestGeneratorAgent, DocGeneratorAgent, DebtAwareGeneratorAgent
 };
 pub use subagents::predictions::{
 	CodeAnalysisAgent, PredictionsAgent, InsightsAgent, WorkflowAgent,

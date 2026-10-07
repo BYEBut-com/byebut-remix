@@ -12,7 +12,12 @@ import AppGeneratorPanel from './AppGeneratorPanel';
 import AutoDiscoveryPanel from './AutoDiscoveryPanel';
 import TechnicalDebtPanel from './TechnicalDebtPanel';
 import FullStackPanel from './FullStackPanel';
+import LocalRustPanel from './LocalRustPanel';
+import ContinuousLearningPanel from './ContinuousLearningPanel';
+import TechRadarPanel from './TechRadarPanel';
 import { SettingsPanel } from './SettingsPanel';
+
+const IDE_GATEWAY_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 // Self-contained SVG Icons to eliminate module factory cache issues
 interface IconProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
@@ -54,6 +59,25 @@ const Terminal = ({ size = 16, className = '', ...props }: IconProps) => (
   >
     <polyline points="4 17 10 11 4 5" />
     <line x1="12" y1="19" x2="20" y2="19" />
+  </svg>
+);
+
+const BrainIcon = ({ size = 16, className = '', ...props }: IconProps) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" />
+    <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" />
+    <path d="M12 5v13" />
   </svg>
 );
 
@@ -195,6 +219,27 @@ const ChevronUp = ({ size = 16, className = '', ...props }: IconProps) => (
   </svg>
 );
 
+const GitBranch = ({ size = 16, className = '', ...props }: IconProps) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <circle cx="6" cy="3" r="2" />
+    <circle cx="18" cy="19" r="2" />
+    <circle cx="18" cy="5" r="2" />
+    <path d="M8 3h6a2 2 0 0 1 2 2v9" />
+    <path d="M8 3v12a2 2 0 0 0 2 2h8" />
+  </svg>
+);
+
 const X = ({ size = 16, className = '', ...props }: IconProps) => (
   <svg
     width={size}
@@ -247,6 +292,24 @@ const AlertCircle = ({ size = 16, className = '', ...props }: IconProps) => (
     <circle cx="12" cy="12" r="10" />
     <line x1="12" y1="8" x2="12" y2="12" />
     <line x1="12" y1="16" x2="12.01" y2="16" />
+  </svg>
+);
+
+const ShieldCheck = ({ size = 16, className = '', ...props }: IconProps) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M12 3 5 6v6c0 5 3.4 9.4 7 11 3.6-1.6 7-6 7-11V6l-7-3Z" />
+    <path d="m9 12 2 2 4-4" />
   </svg>
 );
 
@@ -666,11 +729,15 @@ export function IDEDashboard() {
     | 'git'
     | 'problems'
     | 'activity'
+    | 'testing'
     | 'predictions'
     | 'app-generator'
     | 'auto-discovery'
     | 'technical-debt'
+    | 'local-rust'
     | 'full-stack'
+    | 'continuous-learning'
+    | 'tech-radar'
   >('explorer');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
@@ -724,6 +791,121 @@ export function IDEDashboard() {
 
   // Predictions Panel mode
   const [predictionsPanelCompact, setPredictionsPanelCompact] = useState(false);
+  const [menuOpen, setMenuOpen] = useState<string | null>(null);
+  const [primarySidebarVisible, setPrimarySidebarVisible] = useState(true);
+  const [secondarySidebarVisible, setSecondarySidebarVisible] = useState(true);
+  const [layoutMode, setLayoutMode] = useState<'classic' | 'compact' | 'focus'>('classic');
+  const [explorerMoreOpen, setExplorerMoreOpen] = useState(false);
+  const [gitViewFilter, setGitViewFilter] = useState<'all' | 'modified' | 'added' | 'branch'>('all');
+  const normalizeGitHubRepoUrl = useCallback((rawRemote: string) => {
+    if (!rawRemote) return '';
+
+    const cleaned = rawRemote
+      .replace(/\.git$/, '')
+      .replace(/^git@github\.com:/i, 'https://github.com/')
+      .replace(/^ssh:\/\/git@github\.com\//i, 'https://github.com/')
+      .replace(/^git@github\.com\//i, 'https://github.com/');
+
+    const githubMatch = cleaned.match(/github\.com[/:]([^/]+)\/([^/]+)/i);
+    if (!githubMatch) return '';
+
+    return `https://github.com/${githubMatch[1]}/${githubMatch[2]}`;
+  }, []);
+
+  const [repoMeta, setRepoMeta] = useState({
+    branch: 'main',
+    baseBranch: 'main',
+    remoteUrl: '',
+    remoteLabel: 'Local workspace',
+    githubRepoUrl: '',
+    compareUrl: '',
+    actionsUrl: '',
+    workflowCount: 0,
+    readyForPr: false,
+  });
+  const [workflowRuns, setWorkflowRuns] = useState<
+    Array<{
+      id: string;
+      name: string;
+      status: 'success' | 'failure' | 'queued' | 'in_progress' | 'unknown';
+      runNumber: number | null;
+      url: string;
+      startedAt?: string;
+    }>
+  >([]);
+  const workflowSummary = workflowRuns.reduce(
+    (acc, run) => {
+      if (run.status === 'success') acc.success += 1;
+      if (run.status === 'failure') acc.failed += 1;
+      if (run.status === 'queued' || run.status === 'in_progress' || run.status === 'unknown') {
+        acc.pending += 1;
+      }
+      if (run.startedAt) {
+        const timestamp = new Date(run.startedAt).getTime();
+        if (!acc.lastRunAtMs || timestamp > acc.lastRunAtMs) {
+          acc.lastRunAtMs = timestamp;
+          acc.lastRunAt = run.startedAt;
+        }
+      }
+      return acc;
+    },
+    {
+      success: 0,
+      failed: 0,
+      pending: 0,
+      lastRunAt: '',
+      lastRunAtMs: 0,
+    } as {
+      success: number;
+      failed: number;
+      pending: number;
+      lastRunAt: string;
+      lastRunAtMs: number;
+    }
+  );
+  const githubWorkflowNames = [
+    'ci.yml',
+    'ci-cd.yml',
+    'ci-layers.yml',
+    'ci-simple.yml',
+    'deploy.yml',
+    'deploy-staging.yml',
+    'e2e-tests.yml',
+    'e2e.yml',
+    'test-and-build.yml',
+    'security-snyk.yml',
+  ];
+
+  const [suiteResults, setSuiteResults] = useState([
+    {
+      name: 'TypeScript',
+      status: 'queued',
+      duration: 'pending',
+      command: 'npm --prefix landing-next run type-check',
+      workingDirectory: 'landing-next',
+    },
+    {
+      name: 'Rust check',
+      status: 'queued',
+      duration: 'pending',
+      command: 'cargo check --bin byebut-sidecar',
+      workingDirectory: 'rust-sidecar',
+    },
+    {
+      name: 'Frontend lint',
+      status: 'queued',
+      duration: 'pending',
+      command: 'npm --prefix landing-next run lint',
+      workingDirectory: 'landing-next',
+    },
+    {
+      name: 'E2E smoke',
+      status: 'queued',
+      duration: 'pending',
+      command: 'npm test -- --runInBand',
+      workingDirectory: '.',
+    },
+  ]);
 
   // ─── Command Palette Commands ───────────────────────────────────────────
   const commands = [
@@ -784,6 +966,13 @@ export function IDEDashboard() {
       action: () => setActivePanel('technical-debt'),
     },
     {
+      id: 'local-rust',
+      label: 'Go to Local Rust',
+      shortcut: '',
+      category: 'Panels',
+      action: () => setActivePanel('local-rust'),
+    },
+    {
       id: 'full-stack',
       label: 'Go to Full Stack',
       shortcut: '',
@@ -830,6 +1019,205 @@ export function IDEDashboard() {
   const filteredCommands = commands.filter((cmd) =>
     cmd.label.toLowerCase().includes(commandPaletteQuery.toLowerCase())
   );
+
+  const explorerQuickActions = [
+    { label: 'New File', action: () => setActivePanel('explorer'), icon: FileText },
+    { label: 'New Folder', action: () => setActivePanel('explorer'), icon: Folder },
+    { label: 'Refresh', action: () => void loadWorkspaceTree(), icon: RefreshCw },
+    { label: 'Search', action: () => setActivePanel('search'), icon: Search },
+    { label: 'Source Control', action: () => setActivePanel('git'), icon: GitBranch },
+    { label: 'Testing', action: () => setActivePanel('testing'), icon: CheckCircle },
+    { label: 'GitHub', action: () => setActivePanel('git'), icon: ExternalLink },
+  ];
+
+  const explorerMoreGroups = [
+    {
+      label: 'Workspace',
+      items: [
+        { label: 'Open Folder', action: () => setActivePanel('explorer') },
+        { label: 'Open Recent', action: () => setQuickOpenOpen(true) },
+        { label: 'Save Workspace', action: () => setShowSaveReview(true) },
+      ],
+    },
+    {
+      label: 'Editor',
+      items: [
+        { label: 'Split Editor', action: () => setSplitEditorEnabled((v) => !v) },
+        { label: 'Close Editor', action: () => setSelectedFile(null) },
+        { label: 'Open in Secondary', action: () => setSecondarySidebarVisible(true) },
+      ],
+    },
+    {
+      label: 'Developer',
+      items: [
+        { label: 'Run Task', action: () => setActivePanel('local-rust') },
+        { label: 'Extensions', action: () => setActivePanel('activity') },
+        { label: 'Preferences', action: () => setSettingsOpen(true) },
+      ],
+    },
+  ];
+
+  const workspaceSummaryCards = [
+    {
+      label: 'Branch',
+      value: repoMeta.branch,
+      tone: 'cyan',
+    },
+    {
+      label: 'Git',
+      value: gitChanges.length > 0 ? `${gitChanges.length} files` : 'clean',
+      tone: gitChanges.length > 0 ? 'amber' : 'emerald',
+    },
+    {
+      label: 'Rust',
+      value: rustAgent.status === 'offline' ? 'offline' : 'healthy',
+      tone: rustAgent.status === 'offline' ? 'red' : 'emerald',
+    },
+    {
+      label: 'Diagnostics',
+      value: problems.length > 0 ? `${problems.length} issues` : 'clear',
+      tone: problems.length > 0 ? 'amber' : 'blue',
+    },
+  ];
+
+  const isCompact = layoutMode === 'compact';
+  const isFocus = layoutMode === 'focus';
+  const workspaceDensity = isFocus ? 'focus' : isCompact ? 'compact' : 'comfortable';
+
+  useEffect(() => {
+    if (layoutMode === 'focus') {
+      setSecondarySidebarVisible(false);
+      setShowAgent(false);
+      setTerminalCollapsed(true);
+      setSidebarWidth((prev) => Math.min(prev, 240));
+    }
+    if (layoutMode === 'compact') {
+      setSidebarWidth((prev) => (prev < 220 ? prev : 220));
+      setTerminalHeight((prev) => (prev > 160 ? 160 : prev));
+    }
+    if (layoutMode === 'classic') {
+      setSidebarWidth(272);
+      setTerminalHeight(176);
+    }
+  }, [layoutMode]);
+
+  const menuGroups = [
+    {
+      id: 'file',
+      label: 'File',
+      items: [
+        { label: 'New File', action: () => setActivePanel('explorer') },
+        { label: 'Open Folder', action: () => setActivePanel('explorer') },
+        { label: 'Save', action: () => setShowSaveReview(true), shortcut: 'Ctrl+S' },
+        { label: 'Close Editor', action: () => setSelectedFile(null), shortcut: 'Ctrl+W' },
+      ],
+    },
+    {
+      id: 'edit',
+      label: 'Edit',
+      items: [
+        { label: 'Undo', action: () => setEditorContent((prev) => prev), shortcut: 'Ctrl+Z' },
+        { label: 'Redo', action: () => setEditorContent((prev) => prev), shortcut: 'Ctrl+Y' },
+        { label: 'Find in Files', action: () => setActivePanel('search'), shortcut: 'Ctrl+Shift+F' },
+        { label: 'Select All', action: () => setEditorContent((prev) => prev), shortcut: 'Ctrl+A' },
+      ],
+    },
+    {
+      id: 'selection',
+      label: 'Selection',
+      items: [
+        { label: 'Expand Selection', action: () => setSplitEditorEnabled(true) },
+        { label: 'Collapse Sidebar', action: () => setSidebarCollapsed((v) => !v) },
+        { label: 'Toggle Split View', action: () => setSplitEditorEnabled((v) => !v) },
+      ],
+    },
+    {
+      id: 'view',
+      label: 'View',
+      items: [
+        { label: 'Classic Layout', action: () => setLayoutMode('classic') },
+        { label: 'Compact Layout', action: () => setLayoutMode('compact') },
+        { label: 'Focus Layout', action: () => setLayoutMode('focus') },
+        { label: 'Toggle Primary Sidebar', action: () => setPrimarySidebarVisible((v) => !v) },
+        { label: 'Toggle Secondary Sidebar', action: () => setSecondarySidebarVisible((v) => !v) },
+        { label: 'Toggle Panel', action: () => setShowAgent((v) => !v) },
+        { label: 'Toggle Terminal', action: () => setTerminalCollapsed((v) => !v), shortcut: 'Ctrl+`' },
+      ],
+    },
+    {
+      id: 'go',
+      label: 'Go',
+      items: [
+        { label: 'Explorer', action: () => setActivePanel('explorer') },
+        { label: 'Search', action: () => setActivePanel('search') },
+        { label: 'Problems', action: () => setActivePanel('problems') },
+        { label: 'Testing', action: () => setActivePanel('testing') },
+        { label: 'Source Control', action: () => setActivePanel('git') },
+        { label: 'Predictions', action: () => setActivePanel('predictions') },
+      ],
+    },
+    {
+      id: 'run',
+      label: 'Run',
+      items: [
+        {
+          label: 'Run Current File',
+          action: () => {
+            if (!selectedFile) return;
+            const ext = selectedFile.split('.').pop();
+            let command = '';
+            if (ext === 'rs') {
+              command = `cargo run --bin ${selectedFile}`;
+            } else if (ext === 'ts' || ext === 'tsx' || ext === 'js' || ext === 'jsx') {
+              command = 'npm run dev';
+            } else if (ext === 'py') {
+              command = `python ${selectedFile}`;
+            }
+            if (command) void executeCommand(command);
+          },
+        },
+        { label: 'Run Dev Task', action: () => setActivePanel('local-rust') },
+        { label: 'Open Agent Console', action: () => setShowAgent(true) },
+      ],
+    },
+    {
+      id: 'terminal',
+      label: 'Terminal',
+      items: [
+        {
+          label: 'New Terminal',
+          action: () => {
+            const newId = Math.max(...terminalTabs.map((tab) => tab.id)) + 1;
+            setTerminalTabs([...terminalTabs, { id: newId, name: `Terminal ${newId}` }]);
+            setActiveTerminalTab(newId);
+          },
+        },
+        { label: 'Toggle Terminal', action: () => setTerminalCollapsed((v) => !v) },
+        { label: 'Clear Output', action: () => setTerminalOutput([]) },
+      ],
+    },
+    {
+      id: 'help',
+      label: 'Help',
+      items: [
+        { label: 'Open Command Palette', action: () => setCommandPaletteOpen(true), shortcut: 'Ctrl+Shift+P' },
+        { label: 'Quick Open', action: () => setQuickOpenOpen(true), shortcut: 'Ctrl+P' },
+        { label: 'About ByeBut IDE', action: () => setActivePanel('activity') },
+      ],
+    },
+  ];
+
+  useEffect(() => {
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest('[data-menu-root]')) {
+        setMenuOpen(null);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, []);
 
   // ─── Quick Open Files ─────────────────────────────────────────────────
   const getAllFiles = (nodes: FileNode[]): string[] => {
@@ -1058,7 +1446,7 @@ export function IDEDashboard() {
     let cancelled = false;
     const checkRust = async () => {
       try {
-        const res = await fetch('http://localhost:8080/health');
+        const res = await fetch(`${IDE_GATEWAY_URL}/api/agent/status`);
         if (!res.ok) throw new Error('health failed');
         const health = await res.json();
 
@@ -1187,7 +1575,7 @@ export function IDEDashboard() {
           });
         } else {
           // Fallback a Rust Sidecar
-          const rustRes = await fetch('http://localhost:8080/agent/file/read', {
+          const rustRes = await fetch(`${IDE_GATEWAY_URL}/api/agent/file/read`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ path }),
@@ -1259,6 +1647,57 @@ export function IDEDashboard() {
     [selectedFile, selectFile]
   );
 
+  const runShellCommand = useCallback(
+    async (command: string, workingDirectory = '.') => {
+      if (!command.trim()) {
+        return {
+          success: false,
+          stdout: '',
+          stderr: 'Comando vacío',
+          execution_time_ms: 0,
+        };
+      }
+
+      try {
+        const res = await fetch(`${IDE_GATEWAY_URL}/api/agent/shell/execute`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            command,
+            working_directory: workingDirectory,
+            timeout_ms: 60000,
+          }),
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          return {
+            success: false,
+            stdout: '',
+            stderr: errData.error || `HTTP ${res.status}`,
+            execution_time_ms: 0,
+          };
+        }
+
+        const result = await res.json();
+        return {
+          success: !!result.success,
+          stdout: result.stdout || '',
+          stderr: result.stderr || '',
+          execution_time_ms: result.execution_time_ms ?? 0,
+        };
+      } catch {
+        return {
+          success: false,
+          stdout: '',
+          stderr: 'No se pudo contactar con Rust Sidecar (8080)',
+          execution_time_ms: 0,
+        };
+      }
+    },
+    []
+  );
+
   // Ejecutar comando en terminal (vía Rust Sidecar)
   const executeCommand = useCallback(
     async (command: string, workingDirectory = '.') => {
@@ -1272,59 +1711,22 @@ export function IDEDashboard() {
         status: 'running',
       });
 
-      try {
-        const res = await fetch('http://localhost:8080/agent/shell/execute', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            command,
-            working_directory: workingDirectory,
-            timeout_ms: 60000,
-          }),
-        });
+      const result = await runShellCommand(command, workingDirectory);
+      const stdout = result.stdout || '';
+      const stderr = result.stderr || '';
+      const output = `${stdout}${stderr ? `\n${stderr}` : ''}`;
 
-        if (res.ok) {
-          const result = await res.json();
-          const stdout = result.stdout || '';
-          const stderr = result.stderr || '';
-          const output = `${stdout}${stderr ? `\n${stderr}` : ''}`;
-
-          setTerminalOutput((prev) => [...prev, output || '(sin salida)']);
-          addActivity({
-            title: result.success ? 'Comando finalizado con éxito' : 'Comando terminó con errores',
-            detail: `${command} (${result.execution_time_ms ?? 0}ms)`,
-            command,
-            workingDirectory,
-            status: result.success ? 'success' : 'error',
-            output,
-          });
-        } else {
-          const errData = await res.json().catch(() => ({}));
-          const msg = errData.error || `HTTP ${res.status}`;
-          setTerminalOutput((prev) => [...prev, `❌ Error: ${msg}`]);
-          addActivity({
-            title: 'Comando rechazado por Rust Sidecar',
-            detail: msg,
-            command,
-            workingDirectory,
-            status: 'error',
-          });
-        }
-      } catch {
-        setTerminalOutput((prev) => [
-          ...prev,
-          '❌ Error: No se pudo contactar con Rust Sidecar (8080)',
-        ]);
-        addActivity({
-          title: 'Error de conexión en Terminal',
-          detail: 'Rust Sidecar inaccesible',
-          command,
-          workingDirectory,
-          status: 'error',
-        });
-      }
+      setTerminalOutput((prev) => [...prev, output || '(sin salida)']);
+      addActivity({
+        title: result.success ? 'Comando finalizado con éxito' : 'Comando terminó con errores',
+        detail: `${command} (${result.execution_time_ms ?? 0}ms)`,
+        command,
+        workingDirectory,
+        status: result.success ? 'success' : 'error',
+        output,
+      });
     },
-    [addActivity]
+    [addActivity, runShellCommand]
   );
 
   const runDevelopmentTask = useCallback(
@@ -1365,7 +1767,7 @@ export function IDEDashboard() {
         });
       } else {
         // Fallback a Rust
-        const rustRes = await fetch('http://localhost:8080/agent/file/write', {
+        const rustRes = await fetch(`${IDE_GATEWAY_URL}/api/agent/file/write`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1427,6 +1829,218 @@ export function IDEDashboard() {
     }
   }, []);
 
+  const refreshSuiteResults = useCallback(async () => {
+    const checks = [
+      {
+        name: 'TypeScript',
+        command: 'npm --prefix landing-next run type-check',
+        workingDirectory: 'landing-next',
+      },
+      {
+        name: 'Rust check',
+        command: 'cargo check --bin byebut-sidecar',
+        workingDirectory: 'rust-sidecar',
+      },
+      {
+        name: 'Frontend lint',
+        command: 'npm --prefix landing-next run lint',
+        workingDirectory: 'landing-next',
+      },
+      {
+        name: 'E2E smoke',
+        command: 'npm test -- --runInBand',
+        workingDirectory: '.',
+      },
+    ];
+
+    setSuiteResults((prev) =>
+      prev.map((suite) => ({
+        ...suite,
+        status: 'running',
+        duration: 'running',
+      }))
+    );
+
+    for (const check of checks) {
+      const result = await runShellCommand(check.command, check.workingDirectory);
+      const status = result.success ? 'pass' : 'fail';
+      const duration = result.execution_time_ms > 0 ? `${String(Math.floor(result.execution_time_ms / 1000)).padStart(2, '0')}:${String(result.execution_time_ms % 60).padStart(2, '0')}` : 'running';
+
+      setSuiteResults((prev) =>
+        prev.map((suite) =>
+          suite.name ===
+          (check.name === 'TypeScript'
+            ? 'TypeScript'
+            : check.name === 'Rust check'
+              ? 'Rust check'
+              : check.name === 'Frontend lint'
+                ? 'Frontend lint'
+                : 'E2E smoke')
+            ? { ...suite, status, duration }
+            : suite
+        )
+      );
+    }
+  }, [runShellCommand]);
+
+  const refreshGitHubStatus = useCallback(async () => {
+    if (!repoMeta.githubRepoUrl) {
+      setWorkflowRuns([]);
+      return;
+    }
+
+    try {
+      const repoPath = repoMeta.githubRepoUrl.replace(/^https?:\/\/github\.com\//i, '');
+      const workflowRes = await fetch(`https://api.github.com/repos/${repoPath}/actions/workflows`, {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+
+      if (!workflowRes.ok) {
+        setWorkflowRuns([]);
+        return;
+      }
+
+      const workflowData = await workflowRes.json();
+      const workflows = Array.isArray(workflowData?.workflows) ? workflowData.workflows : [];
+
+      if (!workflows.length) {
+        setWorkflowRuns([]);
+        return;
+      }
+
+      const runsRes = await fetch(`https://api.github.com/repos/${repoPath}/actions/runs?per_page=10`, {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+
+      if (!runsRes.ok) {
+        setWorkflowRuns([]);
+        return;
+      }
+
+      const runsData = await runsRes.json();
+      const runs = Array.isArray(runsData?.workflow_runs) ? runsData.workflow_runs : [];
+      const mappedRuns = workflows.slice(0, 5).map((workflow: any) => {
+        const run = runs.find((item: any) => item.name === workflow.name || item.path === workflow.path);
+        const status = run?.conclusion === 'success'
+          ? 'success'
+          : run?.conclusion === 'failure'
+            ? 'failure'
+            : run?.status === 'in_progress'
+              ? 'in_progress'
+              : run?.status === 'queued'
+                ? 'queued'
+                : 'unknown';
+
+        return {
+          id: String(run?.id ?? workflow.id ?? workflow.name),
+          name: workflow.name || 'Workflow',
+          status,
+          runNumber: run?.run_number ?? null,
+          url: run?.html_url || workflow.html_url || repoMeta.actionsUrl,
+          startedAt: run?.created_at,
+        };
+      });
+
+      setWorkflowRuns(mappedRuns);
+    } catch {
+      setWorkflowRuns([]);
+    }
+  }, [repoMeta.actionsUrl, repoMeta.githubRepoUrl]);
+
+  const syncRepositoryStatus = useCallback(async () => {
+    try {
+      const [branchResult, remoteResult, statusResult, defaultBranchResult] = await Promise.all([
+        runShellCommand('git branch --show-current', '.'),
+        runShellCommand('git remote get-url origin || git remote -v | head -n 1', '.'),
+        runShellCommand('git status --short', '.'),
+        runShellCommand('git remote show origin 2>nul | findstr /R /C:"HEAD branch:" 2>nul || git symbolic-ref --short refs/remotes/origin/HEAD 2>nul', '.'),
+      ]);
+
+      const branchName = branchResult.stdout.trim() || 'main';
+      const remoteText = remoteResult.stdout.trim() || '';
+      const remoteLabel = remoteText.includes('github.com')
+        ? remoteText.replace(/^https?:\/\//, '').replace(/\.git$/, '')
+        : remoteText || 'Local workspace';
+      const githubRepoUrl = normalizeGitHubRepoUrl(remoteText);
+      const inferredBaseBranch =
+        defaultBranchResult.stdout
+          .split(/\r?\n/)
+          .map((line: string) => line.trim())
+          .find((line: string) => line.toLowerCase().includes('head branch:') || line.includes('origin/'))
+          ?.replace(/^.*HEAD branch:\s*/i, '')
+          ?.replace(/^.*origin\//, '')
+          ?.trim() || 'main';
+      const baseBranch = inferredBaseBranch || 'main';
+      const compareUrl = githubRepoUrl
+        ? branchName && branchName !== baseBranch
+          ? `${githubRepoUrl}/compare/${baseBranch}...${branchName}?expand=1`
+          : `${githubRepoUrl}/compare/${baseBranch}...${branchName || 'main'}?expand=1`
+        : '';
+      const actionsUrl = githubRepoUrl ? `${githubRepoUrl}/actions` : '';
+
+      setRepoMeta({
+        branch: branchName,
+        baseBranch,
+        remoteUrl: remoteText,
+        remoteLabel,
+        githubRepoUrl,
+        compareUrl,
+        actionsUrl,
+        workflowCount: githubWorkflowNames.length,
+        readyForPr: !!githubRepoUrl && branchName !== baseBranch,
+      });
+
+      const stdout = statusResult.stdout || '';
+      const lines = stdout
+        .split(/\r?\n/)
+        .map((line: string) => line.trim())
+        .filter(Boolean)
+        .slice(0, 6);
+
+      const nextChanges: GitChange[] = lines.map((line: string) => {
+        const statusCode = line.slice(0, 2).trim();
+        const file = line.slice(3).trim();
+        const status: GitChange['status'] =
+          statusCode === '??' ? 'added' : statusCode.startsWith('D') ? 'deleted' : 'modified';
+
+        return {
+          file,
+          status,
+          changes: 1,
+        };
+      });
+
+      setGitChanges(nextChanges);
+    } catch {
+      setGitChanges([]);
+      setRepoMeta({
+        branch: 'main',
+        baseBranch: 'main',
+        remoteUrl: '',
+        remoteLabel: 'Local workspace',
+        githubRepoUrl: '',
+        compareUrl: '',
+        actionsUrl: '',
+        workflowCount: githubWorkflowNames.length,
+        readyForPr: false,
+      });
+    }
+  }, [runShellCommand]);
+
+  useEffect(() => {
+    void syncRepositoryStatus();
+    void refreshSuiteResults();
+  }, [syncRepositoryStatus, refreshSuiteResults]);
+
+  useEffect(() => {
+    if (!repoMeta.githubRepoUrl) {
+      setWorkflowRuns([]);
+      return;
+    }
+
+    void refreshGitHubStatus();
+  }, [refreshGitHubStatus, repoMeta.githubRepoUrl]);
+
   // Inspección de código proactiva con Rust
   const runCodeInspection = useCallback(async () => {
     setIsInspecting(true);
@@ -1437,7 +2051,7 @@ export function IDEDashboard() {
     });
 
     try {
-      const res = await fetch('http://localhost:8080/agent/inspect', {
+      const res = await fetch(`${IDE_GATEWAY_URL}/api/agent/inspect`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1501,6 +2115,39 @@ export function IDEDashboard() {
   const hasUnsavedChanges = editorContent !== originalContent;
   const changeSummary = getChangeSummary(originalContent, editorContent);
   const diffLines = getDiffLines(originalContent, editorContent);
+
+  const visibleTree = useCallback((nodes: FileNode[]): FileNode[] => {
+    if (gitViewFilter === 'all') return nodes;
+
+    return nodes
+      .map((node) => {
+        if (node.type === 'folder') {
+          const filteredChildren = visibleTree(node.children ?? []);
+          if (filteredChildren.length > 0 || gitViewFilter === 'branch') {
+            return { ...node, children: filteredChildren };
+          }
+          return null;
+        }
+
+        const keyedPath = node.path.toLowerCase();
+        const matches = gitChanges.some((change) => change.file.toLowerCase() === keyedPath);
+
+        if (gitViewFilter === 'modified' && matches && gitChanges.some((change) => change.file.toLowerCase() === keyedPath && change.status === 'modified')) {
+          return node;
+        }
+
+        if (gitViewFilter === 'added' && matches && gitChanges.some((change) => change.file.toLowerCase() === keyedPath && change.status === 'added')) {
+          return node;
+        }
+
+        if (gitViewFilter === 'branch') {
+          return node.path.includes('landing-next') || node.path.includes('rust-sidecar') || node.path.includes('server') ? node : null;
+        }
+
+        return null;
+      })
+      .filter(Boolean) as FileNode[];
+  }, [gitChanges, gitViewFilter]);
 
   // Renderizador recursivo de carpetas y archivos
   const renderTreeNodes = (nodes: FileNode[], depth = 0) => {
@@ -1575,11 +2222,19 @@ export function IDEDashboard() {
   };
 
   return (
-    <div className="flex h-screen flex-col bg-[#07090E] text-slate-100 font-sans antialiased overflow-hidden">
+    <div
+      className={`flex h-screen flex-col font-sans antialiased overflow-hidden transition-all duration-200 ${
+        isFocus ? 'bg-[#050A12] text-slate-50' : 'bg-[#07090E] text-slate-100'
+      }`}
+    >
       {/* Top Bar Header */}
-      <header className="flex h-11 shrink-0 items-center justify-between border-b border-slate-800/80 px-4 bg-[#0B0F19]/95 backdrop-blur z-20">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
+      <header
+        className={`flex shrink-0 items-center justify-between border-b border-slate-800/80 bg-[#0B0F19]/95 backdrop-blur z-20 transition-all duration-200 ${
+          workspaceDensity === 'compact' ? 'h-10 px-3' : workspaceDensity === 'focus' ? 'h-9 px-2' : 'h-11 px-4'
+        }`}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
               className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors group"
@@ -1599,101 +2254,84 @@ export function IDEDashboard() {
             </span>
           </div>
 
-          {/* Navigation panels */}
-          <nav className="flex items-center gap-1 ml-4 border-l border-slate-800 pl-3">
-            <button
-              onClick={() => setActivePanel('explorer')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'explorer' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
-              title="Explorador (Ctrl+P)"
-            >
-              <Folder size={13} />
-              <span>Explorador</span>
-              <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">
-                ⌘P
-              </span>
-            </button>
-            <button
-              onClick={() => setActivePanel('search')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'search' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
-              title="Buscar (Ctrl+Shift+F)"
-            >
-              <Search size={13} />
-              <span>Buscar</span>
-              <span className="hidden group-hover:inline-block text-[9px] text-slate-500 ml-1">
-                ⌘⇧F
-              </span>
-            </button>
-            <button
-              onClick={() => setActivePanel('problems')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'problems' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
-              title="Diagnósticos"
-            >
-              <AlertCircle size={13} className="text-amber-400" />
-              <span>Diagnósticos</span>
-              {problems.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">
-                  {problems.length}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setActivePanel('activity')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'activity' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
-              title="Actividad"
-            >
-              <Activity size={13} className="text-cyan-400" />
-              <span>Actividad</span>
-              {activity.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">
-                  {activity.length}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setActivePanel('predictions')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'predictions' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
-              title="Predictions"
-            >
-              <Sparkles size={13} className="text-purple-400" />
-              <span>Predictions</span>
-            </button>
-            <button
-              onClick={() => setActivePanel('app-generator')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'app-generator' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
-              title="App Generator"
-            >
-              <Play size={13} className="text-green-400" />
-              <span>App Gen</span>
-            </button>
-            <button
-              onClick={() => setActivePanel('auto-discovery')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'auto-discovery' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
-              title="Auto Discovery"
-            >
-              <Search size={13} className="text-blue-400" />
-              <span>Discovery</span>
-            </button>
-            <button
-              onClick={() => setActivePanel('technical-debt')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'technical-debt' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
-              title="Technical Debt"
-            >
-              <AlertCircle size={13} className="text-orange-400" />
-              <span>Debt</span>
-            </button>
-            <button
-              onClick={() => setActivePanel('full-stack')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors group ${activePanel === 'full-stack' ? 'bg-slate-800 text-white font-medium shadow-sm ring-1 ring-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
-              title="Full Stack Workflow"
-            >
-              <Activity size={13} className="text-pink-400" />
-              <span>Full Stack</span>
-            </button>
+          <nav className="flex min-w-0 flex-1 items-center overflow-x-auto custom-scrollbar">
+            <div className={`flex items-center gap-1 ${isCompact ? 'text-[10px]' : ''}`} data-menu-root>
+              {menuGroups.map((menu) => (
+                <div key={menu.id} className="relative" data-menu-root>
+                  <button
+                    onClick={() => setMenuOpen((current) => (current === menu.id ? null : menu.id))}
+                    className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${menuOpen === menu.id ? 'bg-slate-800 text-white' : 'text-slate-300 hover:text-white hover:bg-slate-800/60'}`}
+                  >
+                    {menu.label}
+                  </button>
+                  {menuOpen === menu.id && (
+                    <div className="absolute left-0 top-full z-50 mt-1 min-w-52 rounded-lg border border-slate-700 bg-[#111827] p-1 shadow-2xl">
+                      {menu.items.map((item) => (
+                        <button
+                          key={item.label}
+                          onClick={() => {
+                            item.action();
+                            setMenuOpen(null);
+                          }}
+                          className="flex w-full items-center justify-between gap-3 rounded px-2.5 py-1.5 text-left text-xs text-slate-200 transition-colors hover:bg-slate-800"
+                        >
+                          <span>{item.label}</span>
+                          {item.shortcut && (
+                            <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[9px] text-slate-400">
+                              {item.shortcut}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
           </nav>
         </div>
 
-        {/* Right Status Actions */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900/50 px-1.5 py-0.5">
+            <button
+              onClick={() => setLayoutMode('classic')}
+              className={`rounded px-1.5 py-0.5 text-[9px] uppercase tracking-wide transition-colors ${layoutMode === 'classic' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
+            >
+              Classic
+            </button>
+            <button
+              onClick={() => setLayoutMode('compact')}
+              className={`rounded px-1.5 py-0.5 text-[9px] uppercase tracking-wide transition-colors ${layoutMode === 'compact' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
+            >
+              Compact
+            </button>
+            <button
+              onClick={() => setLayoutMode('focus')}
+              className={`rounded px-1.5 py-0.5 text-[9px] uppercase tracking-wide transition-colors ${layoutMode === 'focus' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
+            >
+              Focus
+            </button>
+          </div>
+
+          <button
+            onClick={() => setLayoutMode((current) => (current === 'compact' ? 'classic' : 'compact'))}
+            className="rounded-md border border-slate-700 bg-slate-900/60 px-2 py-0.5 text-[10px] text-slate-300 hover:text-white"
+          >
+            {workspaceDensity === 'compact' ? 'Comfort' : 'Dense'}
+          </button>
+
+          <button
+            onClick={() => setPrimarySidebarVisible((v) => !v)}
+            className="rounded-md border border-slate-700 bg-slate-900/60 px-2 py-0.5 text-[10px] text-slate-300 hover:text-white"
+          >
+            {primarySidebarVisible ? 'Primary On' : 'Primary Off'}
+          </button>
+          <button
+            onClick={() => setSecondarySidebarVisible((v) => !v)}
+            className="rounded-md border border-slate-700 bg-slate-900/60 px-2 py-0.5 text-[10px] text-slate-300 hover:text-white"
+          >
+            {secondarySidebarVisible ? 'Secondary On' : 'Secondary Off'}
+          </button>
           {/* System Health Mini Badge */}
           <button
             onClick={() => {
@@ -1772,10 +2410,13 @@ export function IDEDashboard() {
       {/* Main Workspace Body */}
       <div ref={containerRef} className="flex flex-1 min-h-0 overflow-hidden relative">
         {/* Left Side Panel — resizable */}
-        <aside
-          style={{ width: sidebarCollapsed ? 48 : sidebarWidth }}
-          className={`border-r border-slate-800/80 bg-[#0B0F19]/80 backdrop-blur flex flex-col shrink-0 select-none relative transition-all duration-200 ${sidebarCollapsed ? 'items-center' : ''}`}
-        >
+        {primarySidebarVisible && (
+          <aside
+            style={{ width: sidebarCollapsed ? 48 : sidebarWidth }}
+            className={`border-r border-slate-800/80 bg-[#0B0F19]/80 backdrop-blur flex flex-col shrink-0 select-none relative transition-all duration-200 ${
+              sidebarCollapsed ? 'items-center' : ''
+            } ${workspaceDensity === 'compact' ? 'text-[10px]' : workspaceDensity === 'focus' ? 'text-[9px]' : ''}`}
+          >
           {sidebarCollapsed ? (
             // Icon-only view when collapsed
             <div className="flex flex-col items-center gap-3 py-4">
@@ -1862,6 +2503,16 @@ export function IDEDashboard() {
               <button
                 onClick={() => {
                   setSidebarCollapsed(false);
+                  setActivePanel('local-rust');
+                }}
+                className={`p-2 rounded-lg transition-colors ${activePanel === 'local-rust' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                title="Local Rust"
+              >
+                <ShieldCheck size={16} />
+              </button>
+              <button
+                onClick={() => {
+                  setSidebarCollapsed(false);
                   setActivePanel('full-stack');
                 }}
                 className={`p-2 rounded-lg transition-colors ${activePanel === 'full-stack' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
@@ -1869,23 +2520,137 @@ export function IDEDashboard() {
               >
                 <Activity size={16} />
               </button>
+              <button
+                onClick={() => {
+                  setSidebarCollapsed(false);
+                  setActivePanel('continuous-learning');
+                }}
+                className={`p-2 rounded-lg transition-colors ${activePanel === 'continuous-learning' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                title="5 Loops de Aprendizaje Rust"
+              >
+                <BrainIcon size={16} />
+              </button>
+              <button
+                onClick={() => {
+                  setSidebarCollapsed(false);
+                  setActivePanel('tech-radar');
+                }}
+                className={`p-2 rounded-lg transition-colors ${activePanel === 'tech-radar' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                title="Tech Radar — Señales de Mercado"
+              >
+                <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92Z" />
+                </svg>
+              </button>
             </div>
           ) : (
             // Full panel content when expanded
             <>
               {activePanel === 'explorer' && (
                 <div className="flex flex-col h-full overflow-hidden">
-                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Explorador de Archivos
-                    </span>
-                    <button
-                      onClick={() => void loadWorkspaceTree()}
-                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                      title="Recargar árbol"
-                    >
-                      <RefreshCw size={12} className={treeLoading ? 'animate-spin' : ''} />
-                    </button>
+                  <div className="flex items-center justify-between border-b border-slate-800/60 px-2 py-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">
+                        Explorer
+                      </span>
+                      <span className="rounded bg-slate-800 px-1 py-0.5 text-[9px] text-slate-400 font-mono">
+                        {fileTree.length}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1" data-menu-root>
+                      {explorerQuickActions.map(({ label, action, icon: Icon }) => (
+                        <button
+                          key={label}
+                          onClick={action}
+                          className="inline-flex items-center justify-center rounded-md border border-slate-700/80 bg-slate-900/70 px-1.5 py-1 text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
+                          title={label}
+                        >
+                          <Icon size={11} />
+                        </button>
+                      ))}
+
+                      <div className="relative">
+                        <button
+                          onClick={() => setExplorerMoreOpen((v) => !v)}
+                          className="inline-flex items-center justify-center rounded-md border border-slate-700/80 bg-slate-900/70 px-1.5 py-1 text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
+                          title="Más acciones"
+                        >
+                          <ChevronDown size={11} />
+                        </button>
+
+                        {explorerMoreOpen && (
+                          <div className="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-slate-700 bg-[#111827] p-1 shadow-2xl">
+                            {explorerMoreGroups.map((group) => (
+                              <div key={group.label} className="py-1 first:pt-0 last:pb-0">
+                                <div className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                                  {group.label}
+                                </div>
+                                {group.items.map((item) => (
+                                  <button
+                                    key={item.label}
+                                    onClick={() => {
+                                      item.action();
+                                      setExplorerMoreOpen(false);
+                                    }}
+                                    className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-[10px] text-slate-200 transition-colors hover:bg-slate-800"
+                                  >
+                                    <span>{item.label}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-b border-slate-800/60 bg-gradient-to-r from-slate-900/80 to-slate-900/40 p-2">
+                    <div className="mb-2 flex items-center justify-between rounded-lg border border-slate-800 bg-[#0B0F19]/80 px-2 py-1.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex h-5 w-5 items-center justify-center rounded bg-blue-500/15 text-[10px] font-bold text-blue-300">
+                          B
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-[10px] font-semibold text-slate-200">
+                            ByeBut Remix
+                          </div>
+                          <div className="truncate text-[9px] text-slate-500">
+                            Workspace · internal IDE
+                          </div>
+                        </div>
+                      </div>
+                      <div className="rounded-full border border-emerald-800/60 bg-emerald-950/40 px-1.5 py-0.5 text-[9px] text-emerald-300">
+                        live
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {workspaceSummaryCards.map((card) => (
+                        <div
+                          key={card.label}
+                          className={`rounded-md border px-1.5 py-1.5 ${
+                            card.tone === 'cyan'
+                              ? 'border-cyan-900/60 bg-cyan-950/20'
+                              : card.tone === 'amber'
+                                ? 'border-amber-900/60 bg-amber-950/20'
+                                : card.tone === 'red'
+                                  ? 'border-red-900/60 bg-red-950/20'
+                                  : card.tone === 'emerald'
+                                    ? 'border-emerald-900/60 bg-emerald-950/20'
+                                    : 'border-blue-900/60 bg-blue-950/20'
+                          }`}
+                        >
+                          <div className="text-[8px] uppercase tracking-wider text-slate-500">
+                            {card.label}
+                          </div>
+                          <div className="mt-0.5 text-[10px] font-semibold text-slate-200 truncate">
+                            {card.value}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="flex-1 overflow-y-auto custom-scrollbar p-2">
@@ -1905,61 +2670,268 @@ export function IDEDashboard() {
                 </div>
               )}
 
-              {activePanel === 'search' && (
+              {activePanel === 'git' && (
                 <div className="flex flex-col h-full overflow-hidden p-3">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-3">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Búsqueda Global
+                      Source Control & GitHub
                     </span>
-                    <div className="flex gap-1">
-                      <button
-                        onClick={() => setSearchFilter('all')}
-                        className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
-                      >
-                        Todo
-                      </button>
-                      <button
-                        onClick={() => setSearchFilter('files')}
-                        className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'files' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
-                      >
-                        Archivos
-                      </button>
-                      <button
-                        onClick={() => setSearchFilter('content')}
-                        className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'content' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
-                      >
-                        Contenido
-                      </button>
+                    <button
+                      onClick={() => void syncRepositoryStatus()}
+                      className="rounded border border-slate-700 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-300 hover:text-white"
+                    >
+                      Refresh
+                    </button>
+                  </div>
+
+                  <div className="mb-3 grid grid-cols-2 gap-2">
+                    <div className="rounded-lg border border-cyan-900/60 bg-cyan-950/20 p-2.5">
+                      <div className="text-[8px] uppercase tracking-wider text-cyan-400">Branch</div>
+                      <div className="mt-1 text-[11px] font-semibold text-white">{repoMeta.branch}</div>
+                    </div>
+                    <div className="rounded-lg border border-emerald-900/60 bg-emerald-950/20 p-2.5">
+                      <div className="text-[8px] uppercase tracking-wider text-emerald-400">PR status</div>
+                      <div className="mt-1 text-[11px] font-semibold text-white">
+                        {repoMeta.readyForPr ? 'ready' : repoMeta.remoteUrl ? 'on main' : 'local-only'}
+                      </div>
                     </div>
                   </div>
-                  <div className="relative mb-3">
-                    <input
-                      id="ide-search-input"
-                      name="ide-search-input"
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => void handleSearch(e.target.value)}
-                      placeholder={
-                        searchFilter === 'files'
-                          ? 'Buscar archivos...'
-                          : searchFilter === 'content'
-                            ? 'Buscar contenido...'
-                            : 'Buscar archivo o texto...'
-                      }
-                      className="w-full rounded bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-500"
-                    />
-                    {isSearching && (
-                      <RefreshCw
-                        size={12}
-                        className="absolute right-2.5 top-2.5 animate-spin text-blue-400"
+
+                  <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
+                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Actions / CI
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {githubWorkflowNames.slice(0, 5).map((workflow) => (
+                        <span
+                          key={workflow}
+                          className={`rounded-full border px-2 py-0.5 text-[9px] ${repoMeta.githubRepoUrl ? 'border-blue-900/50 bg-blue-950/20 text-blue-300' : 'border-slate-700 bg-slate-800/60 text-slate-400'}`}
+                        >
+                          {workflow}
+                        </span>
+                      ))}
+                      <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2 py-0.5 text-[9px] text-slate-300">
+                        +{Math.max(repoMeta.workflowCount - 5, 0)} more
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
+                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Quick repository actions
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { label: 'Status', cmd: 'git status --short' },
+                        { label: 'Diff', cmd: 'git diff --stat' },
+                        { label: 'Test', cmd: 'npm --prefix landing-next run type-check' },
+                        { label: 'Rust', cmd: 'cargo check --bin byebut-sidecar' },
+                      ].map((item) => (
+                        <button
+                          key={item.label}
+                          onClick={() => void executeCommand(item.cmd, '.')}
+                          className="rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-[10px] text-slate-200 hover:border-slate-500 hover:text-white"
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        PR details
+                      </span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[9px] ${
+                          repoMeta.readyForPr
+                            ? workflowRuns.length === 0 || workflowRuns.every((run) => run.status === 'success')
+                              ? 'border-emerald-700 bg-emerald-900/40 text-emerald-200'
+                              : 'border-amber-700 bg-amber-900/30 text-amber-200'
+                            : 'border-slate-700 bg-slate-800/60 text-slate-300'
+                        }`}
+                      >
+                        {repoMeta.readyForPr
+                          ? workflowRuns.length === 0
+                            ? 'ready'
+                            : workflowRuns.every((run) => run.status === 'success')
+                              ? 'ready'
+                              : 'checks'
+                          : 'local'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 overflow-hidden rounded border border-slate-800 bg-[#0B1018] px-2 py-1.5 text-[9px]">
+                      <span className="rounded bg-emerald-950/70 px-1 py-0.5 font-semibold text-emerald-300">
+                        {workflowSummary.success}
+                      </span>
+                      <span className="rounded bg-red-950/70 px-1 py-0.5 font-semibold text-red-300">
+                        {workflowSummary.failed}
+                      </span>
+                      <span className="ml-auto truncate text-slate-400">
+                        {workflowSummary.lastRunAt
+                          ? `last ${new Date(workflowSummary.lastRunAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                          : 'no runs'}
+                      </span>
+                    </div>
+
+                    <div className="mt-2 space-y-1.5 text-[10px] text-slate-300">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">Branch</span>
+                        <span className="font-mono text-slate-100">{repoMeta.branch}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">Base</span>
+                        <span className="font-mono text-slate-100">{repoMeta.baseBranch}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
+                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Live workflow status
+                    </div>
+                    <div className="space-y-1.5">
+                      {workflowRuns.length > 0 ? (
+                        workflowRuns.map((run) => (
+                          <button
+                            key={run.id}
+                            onClick={() => run.url && window.open(run.url, '_blank', 'noopener,noreferrer')}
+                            className="flex w-full items-center justify-between gap-2 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-left text-[10px] text-slate-200 hover:border-slate-500 hover:text-white"
+                          >
+                            <span className="truncate">{run.name}</span>
+                            <span
+                              className={`rounded-full px-1.5 py-0.5 text-[8px] uppercase ${
+                                run.status === 'success'
+                                  ? 'bg-emerald-900/40 text-emerald-200'
+                                  : run.status === 'failure'
+                                    ? 'bg-red-900/40 text-red-200'
+                                    : run.status === 'in_progress'
+                                      ? 'bg-amber-900/40 text-amber-200'
+                                      : 'bg-slate-700 text-slate-200'
+                              }`}
+                            >
+                              {run.status === 'in_progress' ? 'running' : run.status}
+                            </span>
+                          </button>
+                        ))
+                      ) : (
+                        <div className="text-[10px] text-slate-400">
+                          {repoMeta.githubRepoUrl ? 'Fetching live GitHub workflow runs…' : 'Repository remoto no detectado'}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mb-2 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
+                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Repository snapshot
+                    </div>
+                    <div className="space-y-1.5 text-[10px] text-slate-300">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">Branch</span>
+                        <span className="font-mono text-slate-100">{repoMeta.branch}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">Remote</span>
+                        <span
+                          className="max-w-[120px] truncate font-mono text-slate-100"
+                          title={repoMeta.remoteLabel}
+                        >
+                          {repoMeta.remoteLabel}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">Workflows</span>
+                        <span className="font-mono text-slate-100">{repoMeta.workflowCount}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <button
+                      onClick={() => repoMeta.githubRepoUrl && window.open(repoMeta.githubRepoUrl, '_blank', 'noopener,noreferrer')}
+                      disabled={!repoMeta.githubRepoUrl}
+                      className="rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-[10px] text-slate-200 hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Open repo
+                    </button>
+                    <button
+                      onClick={() => repoMeta.compareUrl && window.open(repoMeta.compareUrl, '_blank', 'noopener,noreferrer')}
+                      disabled={!repoMeta.compareUrl}
+                      className="rounded border border-blue-700 bg-blue-900/30 px-2 py-1 text-[10px] text-blue-200 hover:border-blue-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      View PR
+                    </button>
+                    <button
+                      onClick={() => repoMeta.actionsUrl && window.open(repoMeta.actionsUrl, '_blank', 'noopener,noreferrer')}
+                      disabled={!repoMeta.actionsUrl}
+                      className="rounded border border-emerald-700 bg-emerald-900/30 px-2 py-1 text-[10px] text-emerald-200 hover:border-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Review checks
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activePanel === 'search' && (
+                <div className="flex flex-col h-full overflow-hidden p-3">
+                  <div className="mb-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Search
+                      </span>
+                      <div className="flex gap-1">
+                        <button
+                          onClick={() => setSearchFilter('all')}
+                          className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
+                        >
+                          Todo
+                        </button>
+                        <button
+                          onClick={() => setSearchFilter('files')}
+                          className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'files' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
+                        >
+                          Archivos
+                        </button>
+                        <button
+                          onClick={() => setSearchFilter('content')}
+                          className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'content' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
+                        >
+                          Contenido
+                        </button>
+                      </div>
+                    </div>
+                    <div className="relative">
+                      <input
+                        id="ide-search-input"
+                        name="ide-search-input"
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => void handleSearch(e.target.value)}
+                        placeholder={
+                          searchFilter === 'files'
+                            ? 'Buscar archivos...'
+                            : searchFilter === 'content'
+                              ? 'Buscar contenido...'
+                              : 'Buscar archivo o texto...'
+                        }
+                        className="w-full rounded bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-500"
                       />
-                    )}
+                      {isSearching && (
+                        <RefreshCw
+                          size={12}
+                          className="absolute right-2.5 top-2.5 animate-spin text-blue-400"
+                        />
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1">
                     {searchResults.map((item, idx) => (
                       <div
-                        key={idx}
+                        key={`${item.file}-${idx}`}
                         onClick={() => void selectFile(item.file)}
                         className="p-2 rounded bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 cursor-pointer text-xs transition-colors"
                       >
@@ -1979,6 +2951,59 @@ export function IDEDashboard() {
                         Sin coincidencias para &ldquo;{searchQuery}&rdquo;
                       </div>
                     )}
+                  </div>
+                </div>
+              )}
+
+              {activePanel === 'testing' && (
+                <div className="flex flex-col h-full overflow-hidden p-3">
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Testing & validation
+                    </span>
+                    <button
+                      onClick={() => void refreshSuiteResults()}
+                      className="rounded border border-slate-700 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-300 hover:text-white"
+                    >
+                      Run checks
+                    </button>
+                  </div>
+
+                  <div className="space-y-2">
+                    {suiteResults.map((suite) => (
+                      <div
+                        key={suite.name}
+                        className="rounded-lg border border-slate-800 bg-slate-900/50 p-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-semibold text-slate-100 truncate">
+                              {suite.name}
+                            </div>
+                            <div className="mt-0.5 text-[9px] text-slate-500 font-mono truncate">
+                              {suite.command}
+                            </div>
+                          </div>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[9px] font-medium ${
+                              suite.status === 'pass'
+                                ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60'
+                                : suite.status === 'fail'
+                                  ? 'bg-red-950/60 text-red-300 border border-red-800/60'
+                                  : suite.status === 'running'
+                                    ? 'bg-blue-950/60 text-blue-300 border border-blue-800/60'
+                                    : 'bg-amber-950/60 text-amber-300 border border-amber-800/60'
+                            }`}
+                          >
+                            {suite.status === 'pass' ? 'pass' : suite.status === 'fail' ? 'fail' : suite.status === 'running' ? 'running' : 'queued'}
+                          </span>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between text-[9px] text-slate-500">
+                          <span>Duration</span>
+                          <span className="font-mono text-slate-400">{suite.duration}</span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
@@ -2251,6 +3276,26 @@ export function IDEDashboard() {
                 </div>
               )}
 
+              {activePanel === 'local-rust' && (
+                <div className="flex flex-col h-full overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Local Rust
+                    </span>
+                    <button
+                      onClick={() => setActivePanel('explorer')}
+                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                      title="Cerrar panel"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-hidden">
+                    <LocalRustPanel />
+                  </div>
+                </div>
+              )}
+
               {activePanel === 'full-stack' && (
                 <div className="flex flex-col h-full overflow-hidden">
                   <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
@@ -2270,30 +3315,71 @@ export function IDEDashboard() {
                   </div>
                 </div>
               )}
+
+              {activePanel === 'continuous-learning' && (
+                <div className="flex flex-col h-full overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      5 Loops de Aprendizaje Rust
+                    </span>
+                    <button
+                      onClick={() => setActivePanel('explorer')}
+                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                      title="Cerrar panel"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-hidden">
+                    <ContinuousLearningPanel />
+                  </div>
+                </div>
+              )}
+
+              {activePanel === 'tech-radar' && (
+                <div className="flex flex-col h-full overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      📡 Tech Radar
+                    </span>
+                    <button
+                      onClick={() => setActivePanel('explorer')}
+                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                      title="Cerrar panel"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-hidden">
+                    <TechRadarPanel />
+                  </div>
+                </div>
+              )}
             </>
           )}
 
           {/* Sidebar resize handle - only when expanded */}
-          {!sidebarCollapsed && (
-            <div
-              onPointerDown={(e) => {
-                e.preventDefault();
-                dragSidebarRef.current = {
-                  active: true,
-                  startX: e.clientX,
-                  startWidth: sidebarWidth,
-                };
-                document.body.style.cursor = 'col-resize';
-                document.body.style.userSelect = 'none';
-              }}
-              className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize z-30 group hover:bg-blue-500/20 transition-colors"
-              title="Arrastrar para redimensionar sidebar"
-            >
-              <div className="absolute inset-y-0 right-0 w-px bg-slate-800/80 group-hover:bg-blue-500/60 group-active:bg-blue-400 transition-colors" />
-              <div className="absolute top-1/2 right-[-3px] -translate-y-1/2 h-10 w-1.5 rounded-full bg-slate-700 group-hover:bg-blue-500 opacity-0 group-hover:opacity-100 transition-all" />
-            </div>
-          )}
-        </aside>
+            {!sidebarCollapsed && (
+              <div
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  dragSidebarRef.current = {
+                    active: true,
+                    startX: e.clientX,
+                    startWidth: sidebarWidth,
+                  };
+                  document.body.style.cursor = 'col-resize';
+                  document.body.style.userSelect = 'none';
+                }}
+                className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize z-30 group hover:bg-blue-500/20 transition-colors"
+                title="Arrastrar para redimensionar sidebar"
+              >
+                <div className="absolute inset-y-0 right-0 w-px bg-slate-800/80 group-hover:bg-blue-500/60 group-active:bg-blue-400 transition-colors" />
+                <div className="absolute top-1/2 right-[-3px] -translate-y-1/2 h-10 w-1.5 rounded-full bg-slate-700 group-hover:bg-blue-500 opacity-0 group-hover:opacity-100 transition-all" />
+              </div>
+            )}
+          </aside>
+        )}
 
         {/* Central Editor Area */}
         <main
@@ -2301,7 +3387,11 @@ export function IDEDashboard() {
           style={{ minHeight: 0 }}
         >
           {/* Tabs Bar */}
-          <div className="flex items-center border-b border-slate-800/80 bg-[#0B0F19] overflow-x-auto custom-scrollbar">
+          <div
+            className={`flex items-center border-b border-slate-800/80 bg-[#0B0F19] overflow-x-auto custom-scrollbar transition-all duration-200 ${
+              workspaceDensity === 'compact' ? 'text-[10px]' : workspaceDensity === 'focus' ? 'text-[9px]' : ''
+            }`}
+          >
             {openTabs.map((tab) => {
               const isActive = selectedFile === tab.path;
               return (
@@ -2344,7 +3434,7 @@ export function IDEDashboard() {
             <div className="flex-1" />
 
             {selectedFile && (
-              <div className="flex items-center gap-2 pr-3">
+              <div className={`flex items-center gap-2 ${isCompact ? 'pr-2' : 'pr-3'}`}>
                 {hasUnsavedChanges && (
                   <span className="text-[10px] text-amber-300 font-medium">● Modificado</span>
                 )}
@@ -2456,7 +3546,11 @@ export function IDEDashboard() {
                     <div className="flex-1 overflow-hidden flex flex-col">
                       {secondaryFile ? (
                         <>
-                          <div className="flex items-center gap-1 px-3 py-1.5 border-b border-slate-800/60 bg-[#0B0F19] text-xs text-slate-400">
+                          <div
+                  className={`flex items-center gap-1 border-b border-slate-800/60 bg-[#0B0F19] text-slate-400 ${
+                    isCompact ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-xs'
+                  }`}
+                >
                             {secondaryFile.split('/').map((part, idx, arr) => (
                               <React.Fragment key={idx}>
                                 <span
@@ -2579,7 +3673,11 @@ export function IDEDashboard() {
                 <div className="absolute left-1/2 top-[-3px] -translate-x-1/2 w-10 h-1.5 rounded-full bg-slate-700 group-hover:bg-blue-500 opacity-0 group-hover:opacity-100 transition-all" />
               </div>
             )}
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-800/60 bg-[#0B0F19]">
+            <div
+              className={`flex items-center justify-between border-b border-slate-800/60 bg-[#0B0F19] ${
+                workspaceDensity === 'compact' ? 'px-2 py-1' : workspaceDensity === 'focus' ? 'px-2 py-0.5' : 'px-3 py-1.5'
+              }`}
+            >
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setTerminalCollapsed(!terminalCollapsed)}
@@ -2657,7 +3755,11 @@ export function IDEDashboard() {
             {!terminalCollapsed && (
               <>
                 {/* Terminal Output */}
-                <div className="flex-1 overflow-y-auto custom-scrollbar p-2.5 font-mono text-[11px] space-y-1">
+                <div
+                  className={`flex-1 overflow-y-auto custom-scrollbar font-mono space-y-1 ${
+                    workspaceDensity === 'compact' ? 'p-2 text-[10px]' : workspaceDensity === 'focus' ? 'p-1.5 text-[10px]' : 'p-2.5 text-[11px]'
+                  }`}
+                >
                   {terminalOutput.map((line, idx) => (
                     <div
                       key={idx}
@@ -2707,7 +3809,7 @@ export function IDEDashboard() {
         </main>
 
         {/* Right Side Agent Console — resizable, Cursor/Devin style */}
-        {showAgent && (
+        {showAgent && secondarySidebarVisible && (
           <aside
             style={{
               width: agentMaximized ? '100%' : agentWidth,

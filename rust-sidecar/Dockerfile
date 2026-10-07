@@ -6,18 +6,22 @@ FROM rust:1.82-slim as builder
 
 WORKDIR /app
 
-# Install build dependencies
+# Install build dependencies (including lld/clang for rapid link times)
 RUN apt-get update && apt-get install -y \
     build-essential \
     pkg-config \
     libssl-dev \
     libpq-dev \
+    clang \
+    lld \
+    mold \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy source
 COPY . .
 
-# Build release (optimized for production)
+# Build release (optimized for production with fast lld/mold linker)
+ENV RUSTFLAGS="-C link-arg=-fuse-ld=lld"
 RUN cargo build --release -p byebut-sidecar --bin byebut-sidecar
 
 # Runtime stage

@@ -1,4 +1,4 @@
-﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// BYEBUT PROPRIETARY - TRADE SECRET
 // Copyright (c) 2026 ByeBut. All rights reserved.
 // Unauthorized use, distribution, or modification is strictly prohibited.
 
@@ -203,6 +203,15 @@ async fn main() -> std::io::Result<()> {
         || env::var("NODE_ENV").unwrap_or_default() == "production"
         || !matches!(host.as_str(), "127.0.0.1" | "localhost" | "::1");
     let local_frontend_origins = ["http://localhost:3000", "http://127.0.0.1:3000"];
+    let is_loopback_origin = |origin: &str| {
+        origin
+            .strip_prefix("http://")
+            .and_then(|authority| authority.split_once(':'))
+            .is_some_and(|(hostname, port)| {
+                matches!(hostname, "localhost" | "127.0.0.1")
+                    && port.parse::<u16>().is_ok()
+            })
+    };
     let cors_allowed_origins = env::var("CORS_ALLOWED_ORIGINS")
         .map(|origins| {
             origins
@@ -211,7 +220,9 @@ async fn main() -> std::io::Result<()> {
                 .filter(|origin| {
                     !origin.is_empty()
                         && !origin.contains('*')
-                        && (is_production || local_frontend_origins.contains(origin))
+                        && (is_production
+                            || local_frontend_origins.contains(origin)
+                            || is_loopback_origin(origin))
                 })
                 .map(str::to_owned)
                 .collect::<Vec<_>>()
@@ -483,17 +494,18 @@ async fn main() -> std::io::Result<()> {
         automation_config.security_scan_interval_minutes
     );
 
-    // Initialize Self-Healing Orchestrator
-    let _self_healing_orchestrator = Arc::new(std::sync::Mutex::new(
+    // Initialize Self-Healing Orchestrator (conectado a console alerts)
+    let self_healing_orchestrator = Arc::new(std::sync::Mutex::new(
         SelfHealingOrchestrator::new(
             automation_config.auto_healing_max_retries,
             automation_config.auto_healing_rollback_on_failure,
-        )
+        ).with_console_alert_system(console_alert_system.clone())
     ));
     
-    // Initialize Continuous Learning System
-    let _continuous_learning = Arc::new(std::sync::Mutex::new(
+    // Initialize Continuous Learning System (conectado a console alerts)
+    let continuous_learning = Arc::new(std::sync::Mutex::new(
         ContinuousLearning::new()
+            .with_console_alert_system(console_alert_system.clone())
     ));
     
     tracing::info!("[Automation] Self-Healing Orchestrator initialized (max retries: {}, rollback: {})",
@@ -576,20 +588,29 @@ async fn main() -> std::io::Result<()> {
     
     // Start immune system background tasks
     let immune_system_clone = immune_system.clone();
-    tokio::spawn(async move {
-        tracing::info!("[Biological] Starting immune system background tasks...");
-        
-        // Hourly vulnerability scan
-        loop {
-            tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await;
-            if let Err(e) = immune_system_clone.scan_vulnerabilities().await {
-                tracing::error!("[Biological] Vulnerability scan failed: {}", e);
+    let autonomous_background_tasks_enabled = env::var("ENABLE_AUTONOMOUS_BACKGROUND_TASKS")
+        .map(|value| value.eq_ignore_ascii_case("true"))
+        .unwrap_or_else(|_| {
+            env::var("NODE_ENV").unwrap_or_default() == "production"
+                || env::var("RAILWAY_ENVIRONMENT").is_ok()
+        });
+    if autonomous_background_tasks_enabled {
+        tokio::spawn(async move {
+            tracing::info!("[Biological] Starting immune system background tasks...");
+
+            loop {
+                tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await;
+                if let Err(e) = immune_system_clone.scan_vulnerabilities().await {
+                    tracing::error!("[Biological] Vulnerability scan failed: {}", e);
+                }
+                if let Err(e) = immune_system_clone.heal_detected_issues().await {
+                    tracing::error!("[Biological] Auto-repair failed: {}", e);
+                }
             }
-            if let Err(e) = immune_system_clone.heal_detected_issues().await {
-                tracing::error!("[Biological] Auto-repair failed: {}", e);
-            }
-        }
-    });
+        });
+    } else {
+        tracing::info!("[Biological] Autonomous background tasks disabled for this development session");
+    }
 
     // Initialize Extraordinary Orchestrator for autonomous system management
     // TEMPORALMENTE COMENTADO - PANIC EN initialize_superpowers
@@ -885,6 +906,10 @@ async fn main() -> std::io::Result<()> {
     ).with_console_alert_system(console_alert_system.clone());
     subagent_orchestrator.register_subagent(Box::new(cicd_agent)).await;
 
+    // Store self-healing and learning for potential future use
+    let _healing_ref = self_healing_orchestrator.clone();
+    let _learning_ref = continuous_learning.clone();
+
     tracing::info!("[Automation] Registered 4 automation subagents: Documentation, Quality, Security, CI/CD Prediction");
 
     // Initialize Full Stack Orchestrator (2026-10-04)
@@ -900,6 +925,10 @@ async fn main() -> std::io::Result<()> {
     tokio::spawn(async move {
         orchestrator_worker.start().await;
     });
+
+    // Initialize Tech Radar Worker (2026-10-07)
+    let tech_radar_worker = byebut_sidecar::autonomous::TechRadarWorker::new();
+    tech_radar_worker.clone().start_background_worker();
 
     let _server = HttpServer::new(move || {
         let allowed_origins = cors_allowed_origins.clone();
@@ -1126,11 +1155,24 @@ async fn main() -> std::io::Result<()> {
                         web::scope("/v1")
                             .configure(api::esg_drp::configure_esg_drp_routes)
                     )
+                    .service(
+                        web::scope("/api/v1")
+                            .configure(api::esg_drp::configure_esg_drp_routes)
+                    )
                     // Generator Predictions API (2026-10-06)
                     .service(
                         web::scope("/api/v1/predictions")
                             .app_data(web::Data::new(subagent_orchestrator.clone()))
+                            .app_data(web::Data::new(tech_radar_worker.clone()))
                             .configure(api::generator_predictions::configure_predictions_routes)
+                    )
+                    // Automation Metrics API (2026-10-06)
+                    .service(
+                        web::scope("/api/v1/automation")
+                            .app_data(web::Data::new(continuous_learning.clone()))
+                            .app_data(web::Data::new(self_healing_orchestrator.clone()))
+                            .app_data(web::Data::new(console_alert_system.clone()))
+                            .configure(api::automation::configure_automation_routes)
                     )
                     // TODO: Configure autonomous development agent modules when they are stable
                     // .configure(byebut_sidecar::modules::web_browser::config)

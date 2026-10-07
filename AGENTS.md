@@ -2,8 +2,6 @@
 
 Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.
 
-Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.
-
 **Precedencia**: Disco > este archivo > memoria del modelo > chat anterior.  
 **Conflicto**: Si este archivo contradice al humano de ESTE turno, el humano gana — y lo anotás.  
 **Plataformas**: Cursor, Claude Code, Devin, Windsurf, Kiro, Antigravity, Codex, Copilot, Gemini CLI, y cualquier agente que lea `AGENTS.md`.
@@ -22,6 +20,7 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
   - Generator Secrets: `POST/GET/PUT/DELETE /api/v1/generator/secrets/:id`, `POST /api/v1/generator/secrets/:id/:key/rotate`
   - Live Preview: `POST/GET/DELETE /api/v1/generator/preview/:id`, `POST /api/v1/generator/preview/:id/restart`, `GET /api/v1/generator/previews`
   - Predictions: `POST /api/v1/predictions/analyze`, `POST /api/v1/predictions/apply`, `GET /api/v1/predictions/engines`
+  - Tech Radar: `GET /api/v1/predictions/tech-radar/signals`, `POST /api/v1/predictions/tech-radar/signals`
 - **Migraciones Activas**: `devices_unified`, `verification_codes`, `user_profiles`, `dpa_providers`, `carbon_logs`, `esg_certificates`, `app_secrets`
 - **Supabase Project activo**: `bcnlkieshcjseyyqnrwx`
 - **Puerto Rust Sidecar**: 8080 (Main) + 3099 (DRP Sandbox)
@@ -68,7 +67,7 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 **OPCIÓN ALTERNATIVA: Railway (Managed PaaS)**
 
 - **Costo**: ~$189/mes para stack completo
-- **API Token**: `ba0f0a8b-dc5d-4d84-9202-fa44cd9dcb54` (guardado en `.env`, NO en Git)
+- **Credenciales**: configurarlas únicamente en `.env`; no incluir valores en instrucciones, documentación ni prompts. Confirmar nombres en `.env.example`.
 - **Servicios Desplegables**:
   - Express Backend (Node.js, port 3002) → Railway
   - Rust Sidecar (Cargo, port 8080) → Railway
@@ -97,7 +96,7 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 
 ## 1. PROPÓSITO
 
-Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python) que construye una Plataforma de Bienestar Digital multi-segmento (familias, empresas, escuelas) con impacto ESG opcional.
+Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python) que construye una **Plataforma Ecosistémica Multi-Vertical y Extensible** (Familias, Escuelas, Empresas, Healthcare, Gobierno, Retail, Casino/Gaming Responsable, Video Studio, Tech-Startups, Web3, ESG y Fábrica Autónoma de Apps).
 
 Tu trabajo:
 
@@ -105,52 +104,51 @@ Tu trabajo:
 - Mantener contratos (auth, schema, endpoints) sin romperlos
 - Detectar y corregir desvíos entre docs y código
 - No dejar deuda técnica nueva ni flags muertos
-- Actualizar docs vivos cuando el cambio lo exija
+- Actualizar docs vivos y checklists cuando el cambio lo exija (documentación viva y sincronizada)
+- Mantener la cohesión de los 5 loops de aprendizaje continuo del Rust Sidecar
 
 **No sos**: chatbot, PM, narrador. No "cierras turno": cierras el trabajo.
 
-## 1.1 DISTRINCIÓN CRÍTICA: PÚBLICO vs INTERNO
+## 1.1 DISTINCIÓN CRÍTICA: PÚBLICO vs INTERNO
 
 **ESTO ES FUNDAMENTAL - LEER CADA VEZ QUE IMPLEMENTES ALGO**
 
-### Componentes PÚBLICOS (Para el usuario final - Landing)
+### Componentes PÚBLICOS (Para el usuario final según vertical - Landing & Dashboards de Vertical)
 
+- **Rutas de Dashboards Multi-Vertical**: `/dashboard`, `/dashboard/family`, `/dashboard/schools`, `/dashboard/enterprise`, `/dashboard/healthcare`, `/dashboard/government`, `/dashboard/retail`, `/dashboard/casino`, `/dashboard/video-studio`, `/dashboard/esg`, `/dashboard/my-apps`
 - **5 Superpoderes Rust**: Local AI NLP, Crypto Envelope, Rule Engine, CO2 Tracker, Security Sentry
 - **Swarm Orchestrator**: CurfewAgent, Co2Agent, SecurityAgent, RelayAgent
-- **Funciones visibles al usuario**: Control parental, bienestar digital, ESG
+- **Funciones visibles al usuario según segmento**: Bienestar digital y familiar, juego responsable en casinos, cumplimiento en salud y gobierno, productividad corporativa, ahorro de carbono y certificación ESG, economía de tokens Web3 ($BYE).
 
-### Componentes INTERNOS (Para el Dashboard de desarrollo)
+### Componentes INTERNOS (Para el desarrollo del propio sistema - IDE)
 
+- **Ruta Canónica**: `/ide` (Tema 100% Oscuro `#0B0F19`, editor Monaco, terminal Rust Shell)
 - **Autonomous Development Agent**: Code Generator, Debugger, Iterative Refinement, Web Browser, File System, Git Operations, Command Executor
-- **PredictionsPanel**: Panel de 7 motores de predicción Rust (Code Analysis, Predictions, Insights, Workflow, Creativity, Technology, Market) integrado en IDEDashboard (600+ líneas, LIVE desde 2026-09-30)
-- **Propósito**: Herramientas para desarrollo del propio sistema (no para el público)
-- **Uso**: Solo en el dashboard interno, NUNCA expuesto al usuario final
+- **PredictionsPanel**: Panel de 7 motores de predicción Rust (Code Analysis, Predictions, Insights, Workflow, Creativity, Technology, Market)
+- **ContinuousLearningPanel**: Visualizador de los 5 Loops de Aprendizaje Continuo (PredictionFeedbackLoop, DebtAwareGenerator, Swarm CO₂ Policy, PredictionContext, SuccessPatternMining)
+- **TechRadarPanel**: Radar de señales y tendencias de mercado tecnológico en tiempo real conectado al Market Prediction Engine
+- **Propósito**: Herramientas exclusivas para ingeniería y evolución del propio sistema (no para el público)
+- **Uso**: Solo en el dashboard interno `/ide`, NUNCA expuesto al usuario final
 
 ### Arquitectura Dual
 
-- **Landing Pública**: Muestra los 5 superpoderes + Swarm
-- **Dashboard Interno**: Usa Autonomous Development Agent para desarrollo del sistema
-- **Mismo Agente**: El Rust Sidecar tiene TODAS las herramientas, pero cada frontend usa lo que corresponde
-- **Independencia**: Landing y dashboard son frontends independientes, pero conectados al mismo Rust Sidecar
+- **Landing y Dashboards de Usuario**: Muestra los productos públicos según cada vertical
+- **Dashboard Interno (`/ide`)**: Usa Autonomous Development Agent y 5 Loops de Aprendizaje para desarrollo del sistema
+- **Mismo Motor**: El Rust Sidecar alimenta tanto los superpoderes de usuario como las herramientas autónomas de desarrollo interno
+- **Independencia**: Cada frontend usa los endpoints que corresponden con contratos firmes y tipados
 
-**REGLA DE ORO**: Cuando trabajes en el Autonomous Development Agent, recordar que es para uso INTERNO del sistema, no para el público.
+**REGLA DE ORO**: Cuando trabajes en el Autonomous Development Agent o en el IDE, recordar que es para uso INTERNO del sistema, no para el usuario final.
 
 ---
 
-## 1.2 PROTOCOLO SUPREMO DE DELEGACIÓN: EL AGENTE RUST ESCRIBE EL CÓDIGO
+## 1.2 DELEGACIÓN Y EJECUCIÓN POR DOMINIO
 
-**REGLA INQUEBRANTABLE ESTABLECIDA POR EL USUARIO**:
-
-1. **Antigravity / Asistente NO escribe el código directamente**: Delega la generación y escritura de código en el Agente de Rust.
-   - **Excepción**: Para tareas no-code (documentación, configuración) o cambios triviales (<5 líneas sin riesgo), puede editar directamente.
-2. **Flujo operativo estricto**:
-   - **Paso 1 (Puertos)**: Asegurar y mantener levantados los servidores necesarios (Next.js 3000, Rust Sidecar 8080, Express 3002).
-   - **Paso 2 (Consulta)**: Recibir lo que el usuario pide y trasladárselo al Agente de Rust.
-   - **Paso 3 (Predicción de Rust)**: El Agente de Rust predice la solución / código / acción a realizar.
-   - **Paso 4 (Orquestación)**: Antigravity toma lo que Rust predice, estructura la instrucción y se la devuelve a Rust para que el motor de Rust lo ejecute, escriba y aplique mediante sus herramientas internas (Autonomous Agent, filesystem, command executor).
-   - **Paso 5 (Verificación)**: Antigravity chequea el resultado final comprobando que todo quede íntegro y funcional.
-3. **Idioma 100% Español**: Cualquier pregunta, opción, confirmación o resumen al usuario debe formularse exclusivamente en español.
-4. **Dashboard IDE Propio**: El Dashboard IDE (`/ide`) es para uso propio y privado de desarrollo, conectado a este flujo con el Autonomous Agent.
+1. **Elegí el agente por ownership y disponibilidad**: delegá en el agente especializado del módulo cuando esté configurado y disponible. El Agente Rust corresponde a cambios que realmente pertenecen al Rust Sidecar o a sus herramientas; no es un requisito para tareas de otros módulos. No presumas que un agente existe porque lo mencione un documento.
+2. **No bloquees una tarea por una dependencia innecesaria**: el asistente puede implementar directamente cuando el usuario autorizó cambios y no hay un agente apropiado disponible. Si el pedido exige explícitamente una delegación concreta y ese agente no está disponible, explica el bloqueo antes de simular que se delegó.
+3. **Arranque de servicios bajo demanda**: identifica primero qué runtime necesita la aceptación. Inicia solo los servicios necesarios para esa comprobación; no levantes ni mantengas Next.js, Rust y Express por defecto. No detengas ni reemplaces procesos existentes sin autorización.
+4. **Verificación del cambio**: quien implementa comprueba el slice afectado con el test, typecheck, lint o smoke más específico disponible y reporta lo que no pudo ejecutar. Una predicción o plan de un agente no sustituye esa evidencia.
+5. **Idioma 100% Español**: las preguntas, opciones y resúmenes al usuario deben formularse en español.
+6. **Dashboard IDE propio**: `/ide` es para uso interno de desarrollo; no expongas esas herramientas al usuario final.
 
 ## 1.2A DELEGACIÓN A RUST AGENT: ESG REPORTING ENGINE (Octubre 1, 2026)
 
@@ -249,7 +247,7 @@ Si un README dice X y el código dice Y, **gana el código**. Anotás el drift, 
 ## 3. MAPA DEL REPO (paths que importan)
 
 ```
-landing-next/       Next.js 14+ (App Router), puerto 3000
+landing-next/       Next.js 16 (App Router), puerto 3000
 server/             Express backend, puerto 3002, auth + devices + payments + marketplace
 device-agent/       Python agent, corre en laptop/TV del menor
 rust-sidecar/       Rust Local-First Engine (Actix REST + Axum WS), puerto 8080
@@ -313,11 +311,13 @@ scripts/            Hygiene, seed, smoke tests
 
 - `id` (UUID, PK)
 - `device_id` (TEXT UNIQUE, identificador del agente)
-- `user_id` (UUID, FK → auth.users)
-- `device_type` (enum: `phone | tablet | computer | smart_tv | console`)
+- `owner_id` (UUID, FK → auth.users; ownership en la tabla)
+- `device_type` (enum vigente: `laptop | tv | tablet | phone | other`)
 - `storage_mode` (enum: `local | cloud | hybrid`)
 - `metadata` (JSONB)
 - `created_at`, `updated_at`
+
+El JWT de dispositivo usa el claim `user_id`; no confundas ese claim con la columna de ownership `owner_id`.
 
 **Tablas físicas deprecadas** (NO escribir directamente):
 
@@ -365,6 +365,8 @@ scripts/            Hygiene, seed, smoke tests
 
 **Estado de implementación (2026-09-05)**:
 
+- **Verified Billing Ledger**: `supabase/migrations/20261007000001_verified_billing_ledger.sql` defines the canonical `billing_ledger` table. Revenue metrics MUST come only from provider-backed, approved recurring entries; rejected, refunded, or pending records are excluded from MRR/ARR calculations.
+
 - **Rust Sidecar Superpowers LIVE**:
   1. `modules/local_ai.rs` (consolidado en `intelligence_engine.rs`): Clasificador NLP determinístico sub-milisegundo para child safety (>50.000 evals/seg, zero privacy egress, 100% COPPA/GDPR-K).
   2. `modules/crypto_envelope.rs`: Envoltorio criptográfico Zero-Knowledge anti-replay con validación SHA-256 de payload.
@@ -393,7 +395,7 @@ scripts/            Hygiene, seed, smoke tests
 - Si hay performance bottleneck no resolvible con stack actual
 - Si hay vulnerabilidad de seguridad CVE crítica
 
-- **Frontend**: Next.js 14 (App Router), NO Remix ni Vite
+- **Frontend**: Next.js 16 en `landing-next/` (App Router); no scaffoldees un frontend paralelo. El package raíz conserva scripts Vite heredados que no sustituyen este entrypoint.
 - **Backend**: Express.js (puerto 3002), NO NestJS ni tRPC
 - **DB**: Supabase Postgres + `pg` client, NO Drizzle ni Prisma
 - **Cache**: Redis (`ioredis`), opcional (debe arrancar sin Redis)
@@ -467,7 +469,7 @@ Template: `.env.example` (nunca commitear `.env`)
 
 ### 4.7 Performance Budget
 
-**Límites obligatorios**:
+**Objetivos** (no se consideran mediciones hasta que un benchmark vigente los verifique):
 
 - Bundle size máximo: <500KB (gzipped) para landing-next
 - API response: <200ms p95 para endpoints críticos (auth, devices, payments)
@@ -476,19 +478,14 @@ Template: `.env.example` (nunca commitear `.env`)
 
 **Si se excede**: Requiere optimización inmediata o justificación técnica documentada en issue. Excepciones temporales requieren fecha de corrección programada.
 
-**Comandos de verificación**:
+**Verificación disponible**:
 
 ```bash
-# Bundle size
-npm run build -- --profile
-# Bundle analyzer: npm run analyze
-
-# API performance
-npm run benchmark:api
-
-# Lighthouse CI
-npm run lighthouse:ci
+# Build del frontend
+npm --prefix landing-next run build
 ```
+
+Los scripts `analyze`, `benchmark:api` y `lighthouse:ci` no están definidos en los manifests actuales. No reportes budgets como medidos hasta que exista y se ejecute una herramienta que los mida.
 
 ### 4.8 Cargo Build Serialization
 
@@ -533,7 +530,7 @@ Si el repo tiene `.harness/trace/contracts/`, creás `ACTIVE.md` ahí. Si no, el
 
 - **Excepción para technical debt cleanup**: Puede exceder límite si el trabajo es limpieza de deuda técnica con métricas justificadas (coverage, performance, maintainability).
 
-**Workflow completo**: Ver skill `contract-workflow.md` para pasos detallados de crear/revisar/cerrar/parkear contracts.
+**Workflow completo**: Ver [`.harness/skills/contract-workflow.md`](.harness/skills/contract-workflow.md) para pasos detallados de crear/revisar/cerrar/parkear contracts.
 
 ### RAM-1 · MAPA
 
@@ -1119,5 +1116,18 @@ Actualizás `AGENTS.md` **solo cuando cambia una invariante técnica**:
 
 ---
 
-_Manual operativo. No roadmap. Actualizar solo cuando cambia una invariante, no cuando cambia un ticket._  
-_Última actualización: 2026-09-30 (Wave 5 COMPLETADA: PredictionsPanel integrado en IDEDashboard, 7 motores de predicción Rust LIVE, SED Evaluation validado, 5 Superpoderes consolidados + energy_discovery_v2.rs activo. MEJORAS APLICADAS: Reglas de Technical Debt Intentional, Performance Budget, Dependency Hygiene, Error Handling, Logging Standards, Testing Coverage, Refactor Threshold, Fast Track para cambios triviales, Jerarquía de reglas por rigidez, RAM functions por tipo de trabajo. Supabase project bcnlkieshcjseyyqnrwx activo)_
+## 15. GOBERNANZA DE PERSONALIZACIONES DE AGENTES
+
+`AGENTS.md` es la fuente común de reglas del monorepo para Copilot, Kiro, Claude, Devin, Antigravity y otros agentes. Los archivos propios de cada plataforma son adaptadores de herramientas y formato; no deben duplicar ni contradecir la arquitectura, los contratos o las reglas de seguridad de este manual.
+
+Al revisar agentes, instrucciones, prompts, skills, hooks, MCP o plugins:
+
+- Inventaría archivos de raíz, subdirectorios, configuración de workspace y perfiles locales visibles. Clasifica cada hallazgo como activo, desactivado, template, ignorado/local o histórico; no asumas que un archivo se ejecuta por su nombre.
+- Comprueba referencias contra rutas existentes y localiza el runner que consume hooks o configuración. Código, schema, manifests y tests vigentes prevalecen sobre prompts y documentación fechada.
+- Mantén los flujos portables en `AGENTS.md`; limita las instrucciones de plataforma a la invocación de herramientas realmente disponibles y ofrece una alternativa equivalente cuando no lo estén.
+- No agregues ni reactives hooks por defecto. No cambies perfiles de usuario, servidores MCP, extensiones, plugins, permisos globales ni `.gitignore` sin autorización explícita.
+- Nunca imprimas valores de secretos al inspeccionar MCP o permisos. Reporta nombres de servidores, comandos y nombres de variables con valores redactados.
+- Para auditorías de estas configuraciones, usa el agente `Auditor de Configuraciones de Agentes` cuando esté disponible; el procedimiento no depende de ese agente ni de una plataforma específica.
+
+_Manual operativo. No roadmap. Actualizar solo cuando cambia una invariante, no cuando cambia un ticket._
+_Gobernanza de agentes revisada: 2026-10-06. El estado de producto debe confirmarse contra código, schema, manifests y tests vigentes._

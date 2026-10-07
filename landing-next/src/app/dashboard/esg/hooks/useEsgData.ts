@@ -35,13 +35,23 @@ export function useEsgData(): UseEsgDataReturn {
     setError(null);
     try {
       const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
-      const response = await fetch(`${backendUrl}/api/v1/esg/report/demo`, {
+      const rustSidecarUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+      
+      let res = await fetch(`${backendUrl}/api/v1/esg/report/demo`, {
         headers: { 'Content-Type': 'application/json' },
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }).catch(() => null);
+
+      if (!res || !res.ok) {
+        // Fallback directo a Rust Sidecar
+        res = await fetch(`${rustSidecarUrl}/api/v1/esg/demo`, {
+          headers: { 'Content-Type': 'application/json' },
+        }).catch(() => null);
       }
-      const result: EsgReport = await response.json();
+
+      if (!res || !res.ok) {
+        throw new Error(`HTTP ${res?.status ?? 503}: No se pudo conectar al servicio ESG`);
+      }
+      const result: EsgReport = await res.json();
       setData(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
