@@ -73,7 +73,7 @@
     "viem": "^2.21.54",
     "wagmi": "^2.19.5",
     "zod": "^4.4.3",
-    "zustand": "^5.0.2"
+    "zustand": "^5.0.15"
   },
   "devDependencies": {
     "@axe-core/react": "^4.12.1",
