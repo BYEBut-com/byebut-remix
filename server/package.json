@@ -92,7 +92,7 @@
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
-    "@types/express-validator": "^2.20.33",
+    "@types/express-validator": "^3.0.2",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/moment-timezone": "^0.5.13",
     "@types/multer": "^2.2.0",
