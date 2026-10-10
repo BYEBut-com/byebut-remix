@@ -24,7 +24,6 @@
 
 use std::fs;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::time::Instant;
 use regex::Regex;
 use walkdir::WalkDir;
@@ -33,7 +32,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use tracing::info;
 
-use super::prediction_engine::{PredictionEngine, OptimizationPrediction, PredictionCategory};
+use super::prediction_engine::{OptimizationPrediction, PredictionCategory};
 
 /// Copyright header de trade secret
 const COPYRIGHT_HEADER: &str = r#"
@@ -178,7 +177,6 @@ impl Default for ScanOptions {
 pub struct ActivationReportGenerator {
     repo_root: PathBuf,
     scan_options: ScanOptions,
-    _prediction_engine: Arc<PredictionEngine>,
 }
 
 impl ActivationReportGenerator {
@@ -189,7 +187,6 @@ impl ActivationReportGenerator {
         Self {
             repo_root: repo_path,
             scan_options: ScanOptions::default(),
-            _prediction_engine: Arc::new(PredictionEngine::new()),
         }
     }
 
@@ -200,7 +197,6 @@ impl ActivationReportGenerator {
         Self {
             repo_root: repo_path,
             scan_options,
-            _prediction_engine: Arc::new(PredictionEngine::new()),
         }
     }
 
