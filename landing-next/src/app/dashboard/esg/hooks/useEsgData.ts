@@ -36,7 +36,7 @@ export function useEsgData(): UseEsgDataReturn {
     try {
       const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
       const rustSidecarUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
-      
+
       let res = await fetch(`${backendUrl}/api/v1/esg/report/demo`, {
         headers: { 'Content-Type': 'application/json' },
       }).catch(() => null);

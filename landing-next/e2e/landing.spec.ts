@@ -16,11 +16,76 @@ test.describe('Landing Page', () => {
     await page.goto('/');
 
     // Check main heading
-    await expect(page.locator('h1')).toContainText('Transforma tus hábitos');
+    await expect(page.locator('h1')).toContainText('Menos peleas por pantallas. Más tiempo juntos.');
 
     // Check for main sections
     await expect(page.locator('header')).toBeVisible();
-    await expect(page.locator('section:has-text("Funcionalidades")')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '¿Cuál es tu segmento?' })).toBeVisible();
+    await expect(
+      page.getByRole('radio', { name: 'Para padres y el bienestar digital de hijos' })
+    ).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('should apply the enterprise segment with keyboard navigation', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+
+    const segmentGroup = page.getByRole('radiogroup', { name: '¿Cuál es tu segmento?' });
+    const familyOption = segmentGroup.getByRole('radio', {
+      name: 'Para padres y el bienestar digital de hijos',
+    });
+    const enterpriseOption = segmentGroup.getByRole('radio', {
+      name: 'Para equipos y productividad digital',
+    });
+
+    await expect(familyOption).toHaveAttribute('tabindex', '0');
+    await familyOption.click();
+    await expect(familyOption).toHaveAttribute('aria-checked', 'true');
+    await familyOption.focus();
+    await expect(familyOption).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+
+    await expect(enterpriseOption).toBeFocused();
+    await expect(enterpriseOption).toHaveAttribute('aria-checked', 'true');
+    await expect(
+      page.getByRole('heading', { name: 'Bienestar corporativo que mejora productividad' })
+    ).toBeVisible();
+    await expect(page.locator('header')).toBeVisible();
+  });
+
+  test('should keep family prices and Premium checkout cycle in sync', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+
+    const pricing = page.locator('#planes');
+    await pricing.scrollIntoViewIfNeeded();
+
+    const annualOption = pricing.getByRole('button', { name: 'Anual · ahorra 17%' });
+    const monthlyOption = pricing.getByRole('button', { name: 'Mensual' });
+    const basicCard = pricing.locator('article[aria-labelledby="plan-family-basic"]');
+    const premiumCard = pricing.locator('article[aria-labelledby="plan-family-premium"]');
+    const basicCta = basicCard.getByRole('link', { name: 'Consultar plan Básico' });
+    const premiumCta = premiumCard.getByRole('link', { name: 'Probar 7 días gratis' });
+
+    await expect(annualOption).toHaveAttribute('aria-pressed', 'true');
+    await expect(basicCard).not.toContainText('prueba de 7 días sin cargo');
+    await expect(basicCta).toHaveAttribute(
+      'href',
+      '/contact?type=family&plan=family-basic&cycle=annual'
+    );
+    await expect(premiumCard.getByText('$8.33')).toBeVisible();
+    await expect(premiumCta).toHaveAttribute(
+      'href',
+      '/checkout?plan=family-premium&segment=family&cycle=annual'
+    );
+
+    await monthlyOption.click();
+    await expect(monthlyOption).toHaveAttribute('aria-pressed', 'true');
+    await expect(premiumCard.getByText('$9.99')).toBeVisible();
+    await expect(premiumCta).toHaveAttribute(
+      'href',
+      '/checkout?plan=family-premium&segment=family&cycle=monthly'
+    );
   });
 
   test('should navigate to different sections', async ({ page }) => {

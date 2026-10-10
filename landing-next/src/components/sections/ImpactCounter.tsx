@@ -1,9 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useLandingMetrics } from '@/hooks/useLandingMetrics';
+import type { LandingMetrics } from '@/hooks/useLandingMetrics';
 import { useScrollEffect } from '@/hooks/useScrollEffect';
-import { Leaf, Users, Clock, Zap } from 'lucide-react';
+
+interface ImpactCounterProps {
+  metrics: LandingMetrics | null;
+  isRealTime: boolean;
+  connectionError: string | null;
+}
 
 function useCounter(base: number, ratePerSecond: number, decimals = 0) {
   const [value, setValue] = useState(base);
@@ -27,7 +32,6 @@ function Counter({
   label,
   unit,
   color,
-  icon: Icon,
   decimals = 0,
 }: {
   base: number;
@@ -35,7 +39,6 @@ function Counter({
   label: string;
   unit: string;
   color: string;
-  icon?: any;
   decimals?: number;
 }) {
   const value = useCounter(base, rate, decimals);
@@ -69,15 +72,6 @@ function Counter({
         className={`absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-xl ${color.replace('text-', 'bg-').replace('[#', '/').replace(']', '')}/20`}
       />
 
-      {/* Icon */}
-      {Icon && (
-        <div
-          className={`mb-3 transition-transform duration-300 ${isHovered ? 'scale-110 -translate-y-1' : ''}`}
-        >
-          <Icon className={`w-6 h-6 ${color}`} />
-        </div>
-      )}
-
       {/* Value */}
       <div
         className={`text-3xl sm:text-4xl font-bold tabular-nums ${color} mb-1 transition-all duration-300 ${isHovered ? 'scale-110' : ''}`}
@@ -94,8 +88,7 @@ function Counter({
   );
 }
 
-export function ImpactCounter() {
-  const { metrics, isRealTime, connectionError } = useLandingMetrics();
+export function ImpactCounter({ metrics, isRealTime, connectionError }: ImpactCounterProps) {
   const { elementRef, isVisible } = useScrollEffect({ threshold: 0.2 });
 
   const hasMetrics = metrics !== null;
@@ -107,7 +100,7 @@ export function ImpactCounter() {
     <section
       id="impacto"
       ref={elementRef}
-      className="relative bg-[#0D1117] border-t border-white/5 border-b border-white/5 overflow-hidden"
+      className="relative bg-[#0D1117] border-t border-b border-white/5 overflow-hidden"
     >
       {/* Background effects with parallax */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -138,12 +131,12 @@ export function ImpactCounter() {
           )}
           {!isRealTime && (
             <div
-              className="flex items-center gap-2 bg-[#C9A227]/10 border border-[#C9A227]/20 px-4 py-2 rounded-full animate-fade-in"
+              className="flex items-center gap-2 bg-slate-100 border border-slate-200 px-4 py-2 rounded-full animate-fade-in"
               style={{ animationDelay: '0.2s' }}
             >
-              <span className="w-2 h-2 bg-[#C9A227] rounded-full" />
-              <span className="text-xs text-[#C9A227] font-medium">
-                Datos no disponibles — servidor no conectado
+              <span className="w-2 h-2 bg-slate-400 rounded-full" />
+              <span className="text-xs text-slate-600 font-medium">
+                Conectando con servidor
               </span>
             </div>
           )}
@@ -161,11 +154,6 @@ export function ImpactCounter() {
         <div className="mb-12 animate-fade-in" style={{ animationDelay: '0.1s' }}>
           <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-6 sm:p-8">
             <div className="flex flex-col md:flex-row items-center gap-6">
-              <div className="flex-shrink-0">
-                <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#10B981]/20 to-[#238636]/20 flex items-center justify-center">
-                  <Leaf className="w-8 h-8 text-[#10B981]" />
-                </div>
-              </div>
               <div className="flex-1 text-center md:text-left">
                 <h3 className="text-lg font-semibold text-white mb-2">
                   ¿Cómo calculamos el CO₂ evitado?
@@ -198,7 +186,6 @@ export function ImpactCounter() {
               label="kg de CO₂ evitados este mes"
               unit="kg"
               color="text-[#10B981]"
-              icon={Leaf}
               decimals={1}
             />
             <Counter
@@ -207,7 +194,6 @@ export function ImpactCounter() {
               label="familias conectadas"
               unit=""
               color="text-white"
-              icon={Users}
             />
             <Counter
               base={metrics.hours_off}
@@ -215,15 +201,13 @@ export function ImpactCounter() {
               label="horas desconectadas"
               unit="h"
               color="text-[#C9A227]"
-              icon={Clock}
             />
             <Counter
-              base={metrics.hours_off}
+              base={metrics.brotes}
               rate={0}
-              label="hábitos formados"
+              label="brotes de gamificación estimados"
               unit=""
               color="text-[#10B981]"
-              icon={Zap}
             />
           </div>
         ) : (
@@ -231,14 +215,9 @@ export function ImpactCounter() {
             className="rounded-2xl border border-white/10 bg-white/[0.03] px-8 py-12 text-center text-sm text-white/60 animate-fade-in"
             style={{ animationDelay: '0.3s' }}
           >
-            <div className="flex flex-col items-center gap-4">
-              <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center">
-                <Leaf className="w-6 h-6 text-white/40" />
-              </div>
-              <p className="text-white/50">
-                Conecta el servidor de métricas para ver el impacto real de la comunidad.
-              </p>
-            </div>
+            <p className="text-white/50">
+              Conecta el servidor de métricas para ver el impacto real de la comunidad.
+            </p>
           </div>
         )}
 

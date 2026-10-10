@@ -18,8 +18,10 @@ import type {
   AgentCapabilities,
 } from '@/components/ide/types';
 
-// Base URL: configurable vía env var, default localhost:8080
-const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+// Internal dev tooling must stay behind the authenticated API gateway.
+// Browsers are never allowed to call the loopback Rust sidecar directly.
+const RUST_SIDECAR_URL =
+  process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:3002';
 const TIMEOUT_MS = 30000; // 30 segundos timeout
 
 /**
@@ -91,7 +93,7 @@ async function parseCollection<T>(response: Response, fields: string[]): Promise
  */
 export async function scanCodebase(forceRescan: boolean = false): Promise<CodeScanResult> {
   try {
-    const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/imperial-intelligence/scan`, {
+    const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/scan`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -111,7 +113,7 @@ export async function scanCodebase(forceRescan: boolean = false): Promise<CodeSc
   } catch (error) {
     console.error('[RustAPI] Error scanning codebase:', error);
     throw new Error(
-      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/scan: ${
+      `Internal IDE gateway unavailable at ${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/scan: ${
         error instanceof Error ? error.message : 'Unknown error'
       }`
     );
@@ -124,13 +126,13 @@ export async function scanCodebase(forceRescan: boolean = false): Promise<CodeSc
 export async function getVulnerabilities(limit: number = 10): Promise<Vulnerability[]> {
   try {
     const res = await fetchWithRetry(
-      `${RUST_SIDECAR_URL}/api/imperial-intelligence/vulnerabilities?limit=${limit}`
+      `${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/vulnerabilities?limit=${limit}`
     );
     return await parseCollection<Vulnerability>(res, ['items']);
   } catch (error) {
     console.error('[RustAPI] Error fetching vulnerabilities:', error);
     throw new Error(
-      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/vulnerabilities: ${
+      `Internal IDE gateway unavailable at ${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/vulnerabilities: ${
         error instanceof Error ? error.message : 'Unknown error'
       }`
     );
@@ -143,13 +145,13 @@ export async function getVulnerabilities(limit: number = 10): Promise<Vulnerabil
 export async function getOpportunities(limit: number = 10): Promise<OptimizationOpportunity[]> {
   try {
     const res = await fetchWithRetry(
-      `${RUST_SIDECAR_URL}/api/imperial-intelligence/opportunities?limit=${limit}`
+      `${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/opportunities?limit=${limit}`
     );
     return await parseCollection<OptimizationOpportunity>(res, ['items']);
   } catch (error) {
     console.error('[RustAPI] Error fetching opportunities:', error);
     throw new Error(
-      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/opportunities: ${
+      `Internal IDE gateway unavailable at ${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/opportunities: ${
         error instanceof Error ? error.message : 'Unknown error'
       }`
     );
@@ -167,7 +169,7 @@ export async function generatePredictions(
 ): Promise<OptimizationPrediction[]> {
   try {
     const res = await fetchWithRetry(
-      `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/generate`,
+      `${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/predictions/generate`,
       {
         method: 'POST',
         body: JSON.stringify({ source, limit }),
@@ -177,7 +179,7 @@ export async function generatePredictions(
   } catch (error) {
     console.error('[RustAPI] Error generating predictions:', error);
     throw new Error(
-      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/generate: ${
+      `Internal IDE gateway unavailable at ${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/predictions/generate: ${
         error instanceof Error ? error.message : 'Unknown error'
       }`
     );
@@ -194,7 +196,7 @@ export async function generateComprehensivePredictions(
 ): Promise<any> {
   try {
     const res = await fetchWithRetry(
-      `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/comprehensive`,
+      `${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/predictions/comprehensive`,
       {
         method: 'POST',
         body: JSON.stringify({ scope, segment, limit }),
@@ -209,7 +211,7 @@ export async function generateComprehensivePredictions(
   } catch (error) {
     console.error('[RustAPI] Error generating comprehensive predictions:', error);
     throw new Error(
-      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/comprehensive: ${
+      `Internal IDE gateway unavailable at ${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/predictions/comprehensive: ${
         error instanceof Error ? error.message : 'Unknown error'
       }`
     );
@@ -224,13 +226,13 @@ export async function getPredictionsByPriority(
 ): Promise<OptimizationPrediction[]> {
   try {
     const res = await fetchWithRetry(
-      `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/priority?limit=${limit}`
+      `${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/predictions/priority?limit=${limit}`
     );
     return await parseCollection<OptimizationPrediction>(res, ['items', 'predictions']);
   } catch (error) {
     console.error('[RustAPI] Error fetching predictions by priority:', error);
     throw new Error(
-      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/priority: ${
+      `Internal IDE gateway unavailable at ${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/predictions/priority: ${
         error instanceof Error ? error.message : 'Unknown error'
       }`
     );
@@ -255,7 +257,7 @@ export async function getInsights(
   } catch (error) {
     console.error('[RustAPI] Error fetching insights:', error);
     throw new Error(
-      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/agent/insights: ${
+      `Internal IDE gateway unavailable at ${RUST_SIDECAR_URL}/api/agent/insights: ${
         error instanceof Error ? error.message : 'Unknown error'
       }`
     );
@@ -273,7 +275,7 @@ export async function analyzeFrontend(
 ): Promise<FrontendAnalysisResponse> {
   try {
     const res = await fetchWithRetry(
-      `${RUST_SIDECAR_URL}/api/imperial-intelligence/frontend/analyze`,
+      `${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/frontend/analyze`,
       {
         method: 'POST',
         body: JSON.stringify({ frontend_path: frontendPath, analysis_type: analysisType }),
@@ -284,7 +286,7 @@ export async function analyzeFrontend(
   } catch (error) {
     console.error('[RustAPI] Error analyzing frontend:', error);
     throw new Error(
-      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/frontend/analyze: ${
+      `Internal IDE gateway unavailable at ${RUST_SIDECAR_URL}/api/agent/imperial-intelligence/frontend/analyze: ${
         error instanceof Error ? error.message : 'Unknown error'
       }`
     );
@@ -304,7 +306,7 @@ export async function getAgentStatus(): Promise<AgentStatusResponse> {
   } catch (error) {
     console.error('[RustAPI] Error fetching agent status:', error);
     throw new Error(
-      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/agent/status: ${
+      `Internal IDE gateway unavailable at ${RUST_SIDECAR_URL}/api/agent/status: ${
         error instanceof Error ? error.message : 'Unknown error'
       }`
     );
@@ -322,7 +324,7 @@ export async function getAgentCapabilities(): Promise<AgentCapabilities> {
   } catch (error) {
     console.error('[RustAPI] Error fetching agent capabilities:', error);
     throw new Error(
-      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/agent/capabilities: ${
+      `Internal IDE gateway unavailable at ${RUST_SIDECAR_URL}/api/agent/capabilities: ${
         error instanceof Error ? error.message : 'Unknown error'
       }`
     );

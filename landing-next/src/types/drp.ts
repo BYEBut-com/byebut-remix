@@ -15,34 +15,32 @@ import { z } from 'zod';
 export type DRPHealthLevel = 'Nominal' | 'Warning' | 'Critical' | 'DisasterRecovery';
 
 /** Recovery phase under active execution */
-export type DRPTestPhase = 'Smoke' | 'Core' | 'Full';
+export type DRPTestPhase = 'Smoke' | 'Core' | 'Full' | 'Sandbox';
 
 // ── Response shapes ───────────────────────────────────────────────────────────
 
 /**
  * Response from GET /api/v1/drp/status.
  *
- * Maps directly to the Rust `DrpStatusResponse` struct.
+ * Maps directly to the Rust `RecoveryStatus` struct from drp_orchestrator.rs.
  */
 export interface DRPStatusResponse {
+  /** ISO-8601 timestamp when recovery started (or current time if nominal) */
+  started_at: string;
+  /** Active or most-recent recovery phase */
+  current_phase: DRPTestPhase;
   /** Overall health level of the DRP subsystem */
   health_level: DRPHealthLevel;
   /** Total number of registered failures since last reset */
   failure_count: number;
-  /** Whether the system has activated local-only mode */
-  local_mode_active: boolean;
-  /** Active or most-recent recovery phase */
-  current_phase: DRPTestPhase;
   /** Whether smoke-level tests have passed */
   smoke_passed: boolean;
   /** Whether core-level tests have passed */
   core_passed: boolean;
+  /** Whether the system has activated local-only mode */
+  local_mode_active: boolean;
   /** Estimated minutes until full recovery (0 when nominal) */
   estimated_recovery_minutes: number;
-  /** ISO-8601 timestamp of the last status evaluation */
-  timestamp: string;
-  /** Human-readable status message (Spanish) */
-  message: string;
 }
 
 /**
@@ -59,7 +57,7 @@ export interface DRPSmokeTestRequest {
 /**
  * Response from POST /api/v1/drp/smoke-test.
  *
- * Maps directly to the Rust `DrpSmokeTestResult` struct.
+ * Maps directly to the Rust `DrpTestResult` struct from drp_orchestrator.rs.
  */
 export interface DRPSmokeTestResponse {
   /** Whether all tests passed */
@@ -78,6 +76,10 @@ export interface DRPSmokeTestResponse {
   timestamp: string;
   /** Human-readable summary message */
   message: string;
+  /** Whether this is a sandbox test (not production) */
+  is_sandbox: boolean;
+  /** Data mode indicator */
+  data_mode: string;
 }
 
 // ── Zod Schemas ───────────────────────────────────────────────────────────────
@@ -87,15 +89,14 @@ export interface DRPSmokeTestResponse {
  * Use `DRPStatusResponseSchema.parse(json)` after fetching.
  */
 export const DRPStatusResponseSchema = z.object({
+  started_at: z.string(),
+  current_phase: z.enum(['Smoke', 'Core', 'Full']),
   health_level: z.enum(['Nominal', 'Warning', 'Critical', 'DisasterRecovery']),
   failure_count: z.number().int().nonnegative(),
-  local_mode_active: z.boolean(),
-  current_phase: z.enum(['Smoke', 'Core', 'Full']),
   smoke_passed: z.boolean(),
   core_passed: z.boolean(),
+  local_mode_active: z.boolean(),
   estimated_recovery_minutes: z.number().nonnegative(),
-  timestamp: z.string(),
-  message: z.string(),
 });
 
 /**
@@ -108,7 +109,9 @@ export const DRPSmokeTestResponseSchema = z.object({
   tests_failed: z.number().int().nonnegative(),
   duration_ms: z.number().nonnegative(),
   failures: z.array(z.string()),
-  phase: z.enum(['Smoke', 'Core', 'Full']),
+  phase: z.enum(['Smoke', 'Core', 'Full', 'Sandbox']),
   timestamp: z.string(),
   message: z.string(),
+  is_sandbox: z.boolean(),
+  data_mode: z.string(),
 });

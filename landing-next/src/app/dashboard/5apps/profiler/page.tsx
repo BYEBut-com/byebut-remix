@@ -17,7 +17,7 @@ export default function ProfilerDashboard() {
   useEffect(() => {
     const fetchMetrics = async () => {
       try {
-        const response = await fetch('http://localhost:8080/api/v1/apps/profiler/metrics');
+        const response = await fetch('/api/v1/apps/profiler/metrics');
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         setMetrics(data);

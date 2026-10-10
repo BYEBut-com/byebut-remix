@@ -20,7 +20,7 @@ export default function Dashboard5AppsOverview() {
   useEffect(() => {
     const fetchHealth = async () => {
       try {
-        const response = await fetch('http://localhost:8080/api/v1/apps/health');
+        const response = await fetch('/api/v1/apps/health');
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         setHealth(data);
@@ -53,7 +53,7 @@ export default function Dashboard5AppsOverview() {
         <div className="text-center py-12 text-gray-400">Loading...</div>
       ) : error ? (
         <div className="bg-red-900 border border-red-700 rounded-lg p-6 text-red-100">
-          <strong>Error:</strong> Failed to connect to Rust Sidecar at localhost:8080 - {error}
+          <strong>Error:</strong> Failed to connect to Rust Sidecar - {error}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -200,7 +200,9 @@ export default function Dashboard5AppsOverview() {
         <div className="text-gray-300 text-sm space-y-2">
           <p>
             <strong>URL:</strong>{' '}
-            <code className="bg-gray-900 px-2 py-1 rounded">http://localhost:8080</code>
+            <code className="bg-gray-900 px-2 py-1 rounded">
+              {process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080'}
+            </code>
           </p>
           <p>
             <strong>Status:</strong> {health ? '✅ Connected' : '❌ Disconnected'}

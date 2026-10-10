@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Volume2, VolumeX, Leaf } from 'lucide-react';
-import { useEffect, useState, useRef } from 'react';
-import Logo from '@/components/brand';
-import { COLORS, TYPOGRAPHY, SPACING, MOTION, getButtonClasses } from '@/lib/design-system-v2';
-import { useLandingMetrics } from '@/hooks/useLandingMetrics';
+import { useEffect, useState } from 'react';
+import { Logo } from '@/components/brand';
+import { COLORS, TYPOGRAPHY, SPACING, MOTION, getButtonClasses, getGlowShadow, GLASSMORPHISM, PREMIUM_SHADOWS, getStaggerDelay } from '@/lib/design-system-v2';
+import type { LandingMetrics } from '@/hooks/useLandingMetrics';
+import { type Segment } from '@/lib/segments';
 
 // Constants
 const SPEECH_TEXT =
@@ -15,26 +15,29 @@ const SPEECH_RATE = 0.96;
 const SPEECH_PITCH = 1;
 
 // Type definitions
-type SegmentType = 'families' | 'enterprise' | 'schools' | null;
+type SegmentType = Segment | null;
+type LandingSegment = Segment;
 
 interface HeroPremiumProps {
   segment?: SegmentType;
+  metrics: LandingMetrics | null;
+  isRealTime: boolean;
+  onSegmentSelect?: (segment: LandingSegment) => void;
 }
 
 // Segment-specific copy
 const SEGMENT_COPY = {
   families: {
-    headline: 'Cuida el bienestar digital de tu familia',
-    subtitle:
-      'Protege a tus hijos del exceso de pantalla con controles automáticos y reportes de bienestar. Tu privacidad, garantizada.',
-    cta: 'Proteger a mi familia',
-    badge: 'Privacidad + Bienestar',
+    headline: 'Menos peleas por pantallas. Más tiempo juntos.',
+    subtitle: 'Define horarios y límites de uso. Revisa cómo cambia la rutina desde un solo lugar.',
+    cta: 'Probar gratis 7 días',
+    badge: 'Para familias, hecho con cuidado',
     ctaHref: '/signup?plan=trial-7&segment=families',
   },
   enterprise: {
     headline: 'Bienestar corporativo que mejora productividad',
     subtitle:
-      'Control de uso + ESG reporting + compliance integrado. Herramienta empresarial para equipos que prospseran sin quemarse.',
+      'Control de uso + ESG reporting + compliance integrado. Herramienta empresarial para equipos que prosperan sin quemarse.',
     cta: 'Solicitar Demo',
     badge: 'Bienestar + ESG',
     ctaHref: '/contact?type=enterprise',
@@ -48,44 +51,22 @@ const SEGMENT_COPY = {
     ctaHref: '/contact?type=schools&plan=schools-pilot',
   },
   null: {
-    headline: 'Equilibrio digital donde sea que estés.',
+    headline: 'Bienestar digital, en todos los espacios.',
     subtitle:
-      'Soluciones adaptadas a tu contexto, beneficios que se multiplican con cada uso. ByeBut facilita el equilibrio digital que el planeta exige.',
-    cta: 'Probar ByeBut gratis 7 días',
-    badge: 'Bienestar Digital + Impacto ESG',
-    ctaHref: '/signup?plan=trial-7',
+      'Del hogar y el trabajo a la educación, la salud, el sector público, el comercio y la gestión energética.',
+    cta: 'Explorar soluciones',
+    badge: 'Una plataforma · ocho soluciones',
+    ctaHref: '#ecosistema',
   },
 } as const;
 
-export function HeroPremium({ segment }: HeroPremiumProps) {
+export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: HeroPremiumProps) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-  const heroRef = useRef<HTMLDivElement>(null);
 
   // Get copy for current segment
   const segmentKey = segment ?? ('null' as const);
   const copy = SEGMENT_COPY[segmentKey];
-
-  // Live metrics from Rust Sidecar
-  const { metrics, isRealTime } = useLandingMetrics();
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    if (heroRef.current) {
-      observer.observe(heroRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
 
   const toggleSpeech = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -123,63 +104,48 @@ export function HeroPremium({ segment }: HeroPremiumProps) {
 
   return (
     <section
-      ref={heroRef}
-      className="relative overflow-hidden py-16 sm:py-24 lg:py-32"
+      className="relative overflow-hidden py-20 sm:py-28 lg:py-40"
       style={{
-        background: COLORS.dark,
-        padding:
-          'var(--spacing-hero-mobile, 4rem) var(--spacing-hero-tablet, 6rem) var(--spacing-hero-desktop, 8rem)',
+        background: segment === 'enterprise'
+          ? 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 25%, #1e293b 50%, #0a0f1f 100%)'
+          : segment === 'schools'
+            ? 'linear-gradient(135deg, #1e40af 0%, #2563eb 25%, #1e293b 50%, #0f172a 100%)'
+            : 'linear-gradient(135deg, #059669 0%, #0d9488 25%, #1e293b 50%, #0f172a 100%)',
       }}
     >
-      {/* Mesh gradients oscuros para profundidad en dark mode */}
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        {/* Primary glow - esquina superior izquierda */}
-        <div
-          className="absolute top-0 left-0 w-[600px] h-[600px] rounded-full blur-[120px] opacity-20"
-          style={{
-            background: `radial-gradient(circle, ${COLORS.primary}40 0%, transparent 70%)`,
-            transform: isVisible ? 'scale(1)' : 'scale(0.8)',
-            transition: 'transform 1s ease-out',
-          }}
-        />
-        {/* Secondary glow - esquina inferior derecha */}
-        <div
-          className="absolute bottom-0 right-0 w-[500px] h-[500px] rounded-full blur-[100px] opacity-15"
-          style={{
-            background: `radial-gradient(circle, ${COLORS.accent}30 0%, transparent 70%)`,
-            transform: isVisible ? 'scale(1)' : 'scale(0.8)',
-            transition: 'transform 1s ease-out 0.2s',
-          }}
-        />
-        {/* Luxury accent glow - centro derecho */}
-        <div
-          className="absolute top-1/2 right-[10%] w-[400px] h-[400px] rounded-full blur-[80px] opacity-10"
-          style={{
-            background: `radial-gradient(circle, ${COLORS.luxury}25 0%, transparent 70%)`,
-            transform: isVisible ? 'scale(1)' : 'scale(0.8)',
-            transition: 'transform 1s ease-out 0.4s',
-          }}
-        />
-      </div>
-
-      {/* Grid pattern sutil */}
+      {/* Subtle grid pattern overlay */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-5 [background-image:linear-gradient(rgba(16,185,129,.05)_1px,transparent_1px),linear-gradient(90deg,rgba(16,185,129,.05)_1px,transparent_1px)] [background-size:64px_64px]"
-        aria-hidden="true"
-      />
-
-      {/* Top gradient line - subtle accent */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent"
+        className="absolute inset-0 pointer-events-none opacity-[0.03]"
         style={{
-          background: `linear-gradient(to right, transparent, ${COLORS.primary}33, transparent)`,
+          backgroundImage: `
+            linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px)
+          `,
+          backgroundSize: '40px 40px',
         }}
         aria-hidden="true"
       />
 
-      {/* INTENTIONAL ASYMMETRY: 60/40 split, not 50/50 */}
+      {/* Noise texture overlay */}
       <div
-        className={`relative mx-auto max-w-7xl grid items-center gap-12 px-4 sm:px-6 md:px-8 lg:grid-cols-[1.6fr_1fr] transition-all duration-1000 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}
+        className="absolute inset-0 pointer-events-none opacity-[0.02]"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Accent bar */}
+      <div
+        className="pointer-events-none absolute left-0 top-0 h-1.5 w-28 sm:w-40"
+        style={{
+          background: segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#f97316',
+        }}
+        aria-hidden="true"
+      />
+
+      <div
+        className={`relative mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 md:grid-cols-[1.05fr_0.95fr] md:gap-8 md:px-8 lg:gap-12 transition-all duration-700 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}
       >
         <div>
           {/* Badge — Segment-specific value proposition */}
@@ -211,69 +177,92 @@ export function HeroPremium({ segment }: HeroPremiumProps) {
           {/* Headline — Dynamic based on segment */}
           <div className="mb-8 max-w-3xl animate-fade-in" style={{ animationDelay: '0.4s' }}>
             <h1
-              className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-white"
+              className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white"
               style={{
-                letterSpacing: '-0.02em',
-                lineHeight: 1.2,
-                fontSize: TYPOGRAPHY.h1.desktop.fontSize,
+                letterSpacing: '-0.04em',
+                lineHeight: 1.08,
+                fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
               }}
             >
               {copy.headline}
-              {!segment && (
-                <>
-                  {' '}
-                  <span className="relative inline-block" style={{ color: COLORS.primary }}>
-                    en equilibrio.
-                    <span
-                      className="absolute -top-3 -right-5 h-2 w-2 rounded-full"
-                      style={{ backgroundColor: COLORS.luxury }}
-                      aria-hidden="true"
-                    />
-                  </span>
-                </>
-              )}
             </h1>
           </div>
 
           {/* Subtitle — Dynamic based on segment */}
           <p
-            className="mb-10 max-w-xl text-base sm:text-lg md:text-xl leading-relaxed animate-fade-in"
+            className="mb-8 max-w-xl text-base sm:text-lg leading-relaxed animate-fade-in"
             style={{
               animationDelay: '0.6s',
-              color: COLORS.textSecondary,
+              color: 'rgba(255, 255, 255, 0.85)',
               ...TYPOGRAPHY['body-lg'].desktop,
             }}
           >
             {copy.subtitle}
           </p>
 
-          {/* CTA — Dynamic based on segment */}
+          {/* CTA — Dynamic based on segment with premium glow */}
           <div
             className="mb-10 flex flex-col items-stretch animate-fade-in"
             style={{ animationDelay: '0.8s' }}
           >
             <Link
               href={copy.ctaHref}
-              className={`group w-full sm:w-auto text-white px-8 sm:px-10 py-4 sm:py-5 rounded-xl font-semibold text-base sm:text-lg transition-all duration-300 ease-out hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900`}
+              className={`group relative w-full sm:w-auto text-white px-8 sm:px-10 py-4 sm:py-5 rounded-xl font-semibold text-base sm:text-lg transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 overflow-hidden`}
               style={{
-                backgroundColor: '#EA580C',
-                boxShadow: `0 4px 20px rgba(234, 88, 12, 0.4)`,
-                outlineColor: '#EA580C',
+                background: segment === 'enterprise'
+                  ? 'linear-gradient(135deg, #fbbf24 0%, #b45309 100%)'
+                  : segment === 'schools'
+                    ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)'
+                    : 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+                boxShadow: getGlowShadow(segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#f97316', 'medium'),
               }}
               aria-label={copy.cta}
             >
-              {copy.cta}
-              <ArrowRight
-                className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300"
-                aria-hidden="true"
+              <span className="relative z-10">{copy.cta}</span>
+              {/* Shine effect */}
+              <span
+                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-600"
+                style={{
+                  background: 'linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent)',
+                }}
               />
             </Link>
-            <p className="mt-4 text-center text-sm" style={{ color: `${COLORS.white}66` }}>
+            <p className="mt-4 text-center text-sm" style={{ color: 'rgba(255, 255, 255, 0.7)' }}>
               {segment === 'enterprise'
                 ? 'Demora estimada: 2 horas'
                 : 'Sin tarjeta de crédito • Cancela cuando quieras'}
             </p>
           </div>
+
+          {/* Inline Segment Selector - only when no segment selected */}
+          {!segment && onSegmentSelect && (
+            <div className="mb-8 animate-fade-in" style={{ animationDelay: '1s' }}>
+              <p className="text-sm font-medium mb-3" style={{ color: 'rgba(255, 255, 255, 0.85)' }}>
+                ¿Cuál es tu espacio?
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {[
+                  { id: 'families' as const, label: 'Familia', color: '#059669' },
+                  { id: 'enterprise' as const, label: 'Empresa', color: '#fbbf24' },
+                  { id: 'schools' as const, label: 'Escuela', color: '#3b82f6' },
+                ].map((seg) => (
+                  <button
+                    key={seg.id}
+                    onClick={() => onSegmentSelect(seg.id)}
+                    className="px-4 py-2 rounded-lg border text-sm font-medium transition-all duration-300 hover:scale-105 hover:-translate-y-0.5 backdrop-blur-xl"
+                    style={{
+                      borderColor: `${seg.color}40`,
+                      backgroundColor: `${seg.color}10`,
+                      color: seg.color,
+                      boxShadow: `0 4px 20px ${seg.color}20`,
+                    }}
+                  >
+                    {seg.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Trust indicators - minimal, clean */}
           <div className="mb-8 flex justify-start animate-fade-in" style={{ animationDelay: '1s' }}>
@@ -281,62 +270,64 @@ export function HeroPremium({ segment }: HeroPremiumProps) {
               type="button"
               onClick={toggleSpeech}
               disabled={typeof window !== 'undefined' && !('speechSynthesis' in window)}
-              className="inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center justify-center rounded-full border px-4 py-2 text-xs font-medium transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-40 hover:scale-105 backdrop-blur-xl"
               style={{
-                borderColor: `${COLORS.white}1a`,
-                color: `${COLORS.white}8c`,
+                borderColor: 'rgba(255, 255, 255, 0.2)',
+                color: 'rgba(255, 255, 255, 0.9)',
+                backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                boxShadow: isSpeaking ? getGlowShadow(COLORS.primary, 'subtle') : 'none',
               }}
               aria-label={isSpeaking ? 'Detener explicación' : 'Escuchar explicación'}
             >
-              {isSpeaking ? (
-                <VolumeX className="w-4 h-4 animate-pulse" />
-              ) : (
-                <Volume2 className="w-4 h-4" />
-              )}
               {isSpeaking ? 'Detener explicación' : 'Escuchar explicación'}
             </button>
           </div>
 
           {/* Trust badges - specific, not generic */}
           <div
-            className="flex flex-wrap gap-x-8 gap-y-3 text-xs animate-fade-in"
-            style={{ animationDelay: '1.2s', color: `${COLORS.white}66` }}
+            className="flex flex-wrap gap-x-5 gap-y-3 text-xs animate-fade-in"
+            style={{ animationDelay: '1.2s', color: 'rgba(255, 255, 255, 0.7)' }}
           >
             <span className="flex items-center gap-2 transition-colors cursor-default">
               <span
-                className="w-2 h-2 rounded-full inline-block"
-                style={{ backgroundColor: COLORS.primary }}
+                className="w-2 h-2 rounded-full inline-block animate-pulse"
+                style={{ backgroundColor: segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#059669' }}
               />
-              Resultados desde la primera semana
+              Límites por horario
             </span>
             <span className="flex items-center gap-2 transition-colors cursor-default">
               <span
-                className="w-2 h-2 rounded-full inline-block"
-                style={{ backgroundColor: COLORS.primary }}
+                className="w-2 h-2 rounded-full inline-block animate-pulse"
+                style={{ backgroundColor: segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#059669' }}
               />
-              Funciona donde sea que estés
+              Pausa desde tu cuenta
             </span>
             <span className="flex items-center gap-2 transition-colors cursor-default">
               <span
-                className="w-2 h-2 rounded-full inline-block"
-                style={{ backgroundColor: COLORS.primary }}
+                className="w-2 h-2 rounded-full inline-block animate-pulse"
+                style={{ backgroundColor: segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#059669' }}
               />
-              Tu privacidad, protegida
+              Reportes de uso
             </span>
           </div>
         </div>
 
         {/* Product demo - PRODUCT-CENTRIC: Real UI, not illustrations */}
         <div
-          className="relative hidden lg:block min-h-[450px] animate-fade-in"
-          style={{ animationDelay: '1.4s', minHeight: '450px' }}
+          className="relative hidden min-h-[430px] animate-fade-in md:block"
+          style={{ animationDelay: '1.1s', minHeight: '430px' }}
           aria-label="Ejemplo de cómo ByeBut muestra tu progreso y equilibrio digital"
         >
           <div
-            className="absolute inset-0 rounded-[32px] border p-6 shadow-2xl shadow-black/40 backdrop-blur-xl transition-shadow duration-500"
+            className="absolute inset-0 rounded-[32px] border p-6 backdrop-blur-xl transition-all duration-500 hover:scale-[1.01]"
             style={{
-              borderColor: `${COLORS.white}1a`,
-              backgroundColor: `${COLORS.dark}f2`,
+              borderColor: 'rgba(255, 255, 255, 0.15)',
+              backgroundColor: 'rgba(15, 23, 42, 0.8)',
+              boxShadow: segment === 'enterprise'
+                ? getGlowShadow('#fbbf24', 'medium')
+                : segment === 'schools'
+                  ? getGlowShadow('#3b82f6', 'medium')
+                  : getGlowShadow('#059669', 'medium'),
             }}
           >
             <div
@@ -349,7 +340,7 @@ export function HeroPremium({ segment }: HeroPremiumProps) {
                     className="text-xs font-semibold uppercase tracking-[.18em]"
                     style={{ color: `${COLORS.white}66` }}
                   >
-                    Impacto en vivo
+                    Resumen de comunidad
                   </p>
                   {isRealTime ? (
                     <span
@@ -360,7 +351,7 @@ export function HeroPremium({ segment }: HeroPremiumProps) {
                         border: `1px solid ${COLORS.primary}33`,
                       }}
                     >
-                      RUST CONECTADO
+                      DATOS ACTUALIZADOS
                     </span>
                   ) : (
                     <span
@@ -371,7 +362,7 @@ export function HeroPremium({ segment }: HeroPremiumProps) {
                         border: `1px solid ${COLORS.luxury}33`,
                       }}
                     >
-                      SIN CONEXIÓN
+                      DATOS NO DISPONIBLES
                     </span>
                   )}
                 </div>
@@ -389,7 +380,7 @@ export function HeroPremium({ segment }: HeroPremiumProps) {
                   style={{ backgroundColor: COLORS.primary }}
                   aria-hidden="true"
                 />
-                Rust Sidecar
+                ByeBut
               </span>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-4">
@@ -402,11 +393,6 @@ export function HeroPremium({ segment }: HeroPremiumProps) {
                 }}
               >
                 <div className="flex items-center gap-1.5 mb-1">
-                  <Leaf
-                    className="w-3.5 h-3.5"
-                    style={{ color: COLORS.primary }}
-                    aria-hidden="true"
-                  />
                   <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>
                     CO₂ registrado
                   </p>

@@ -19,6 +19,8 @@ import {
 type Mode =
   'standard' | 'scientific' | 'programmer' | 'date' | 'graphing' | 'converter' | 'telemetry';
 
+const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+
 const CONVERTER_TYPES = [
   { id: 'length', label: 'Longitud', units: ['m', 'km', 'cm', 'mm', 'mi', 'yd', 'ft', 'in'] },
   { id: 'weight', label: 'Peso y Masa', units: ['kg', 'g', 'mg', 'lb', 'oz', 'ton'] },
@@ -65,7 +67,7 @@ export function ScientificCalculatorWidget() {
     speedup: '14.6x',
   });
 
-  // Execute Calculation against Rust Sidecar (8080)
+  // Execute Calculation against Rust Sidecar
   const calculate = useCallback(async () => {
     if (!expression.trim()) return;
     setLoading(true);
@@ -79,7 +81,7 @@ export function ScientificCalculatorWidget() {
       else if (mode === 'date') endpoint = 'date';
       else if (mode === 'graphing') endpoint = 'graph';
 
-      const res = await fetch(`http://localhost:8080/api/scientific-calculator/${endpoint}`, {
+      const res = await fetch(`${RUST_SIDECAR_URL}/api/scientific-calculator/${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -108,7 +110,7 @@ export function ScientificCalculatorWidget() {
         if (mode === 'programmer') {
           setResult('Calculado localmente');
         } else {
-          setResult('Conectando a Rust Sidecar (8080)...');
+          setResult('Conectando a Rust Sidecar...');
         }
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Error de sintaxis';
@@ -123,7 +125,7 @@ export function ScientificCalculatorWidget() {
   const convert = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:8080/api/scientific-calculator/convert', {
+      const res = await fetch(`${RUST_SIDECAR_URL}/api/scientific-calculator/convert`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -141,7 +143,7 @@ export function ScientificCalculatorWidget() {
         setConversionResult('Error en conversión');
       }
     } catch {
-      setConversionResult('Pendiente Sidecar (8080)');
+      setConversionResult('Pendiente Sidecar');
     } finally {
       setLoading(false);
     }
@@ -150,7 +152,7 @@ export function ScientificCalculatorWidget() {
   // Fetch Telemetry
   const fetchTelemetry = useCallback(async () => {
     try {
-      const res = await fetch('http://localhost:8080/api/scientific-calculator/performance');
+      const res = await fetch(`${RUST_SIDECAR_URL}/api/scientific-calculator/performance`);
       if (res.ok) {
         const data = await res.json();
         setMetrics({

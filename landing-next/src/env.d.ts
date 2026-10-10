@@ -9,6 +9,11 @@ declare global {
   namespace NodeJS {
     interface ProcessEnv {
       NEXT_PUBLIC_API_URL?: string;
+      NEXT_PUBLIC_BACKEND_URL?: string;
+      NEXT_PUBLIC_BACKEND_WS_URL?: string;
+      NEXT_PUBLIC_RUST_SIDECAR_URL?: string;
+      NEXT_PUBLIC_RUST_SIDECAR_WS_URL?: string;
+      NEXT_PUBLIC_SWARM_API_URL?: string;
       NEXT_PUBLIC_SUPABASE_URL?: string;
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?: string;
       NEXT_PUBLIC_SUPABASE_ANON_KEY?: string;
@@ -25,6 +30,11 @@ declare global {
 
   interface ImportMetaEnv {
     NEXT_PUBLIC_API_URL?: string;
+    NEXT_PUBLIC_BACKEND_URL?: string;
+    NEXT_PUBLIC_BACKEND_WS_URL?: string;
+    NEXT_PUBLIC_RUST_SIDECAR_URL?: string;
+    NEXT_PUBLIC_RUST_SIDECAR_WS_URL?: string;
+    NEXT_PUBLIC_SWARM_API_URL?: string;
     NEXT_PUBLIC_SUPABASE_URL?: string;
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?: string;
     NEXT_PUBLIC_SUPABASE_ANON_KEY?: string;

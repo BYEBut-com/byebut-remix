@@ -796,7 +796,9 @@ export function IDEDashboard() {
   const [secondarySidebarVisible, setSecondarySidebarVisible] = useState(true);
   const [layoutMode, setLayoutMode] = useState<'classic' | 'compact' | 'focus'>('classic');
   const [explorerMoreOpen, setExplorerMoreOpen] = useState(false);
-  const [gitViewFilter, setGitViewFilter] = useState<'all' | 'modified' | 'added' | 'branch'>('all');
+  const [gitViewFilter, setGitViewFilter] = useState<'all' | 'modified' | 'added' | 'branch'>(
+    'all'
+  );
   const normalizeGitHubRepoUrl = useCallback((rawRemote: string) => {
     if (!rawRemote) return '';
 
@@ -1118,7 +1120,11 @@ export function IDEDashboard() {
       items: [
         { label: 'Undo', action: () => setEditorContent((prev) => prev), shortcut: 'Ctrl+Z' },
         { label: 'Redo', action: () => setEditorContent((prev) => prev), shortcut: 'Ctrl+Y' },
-        { label: 'Find in Files', action: () => setActivePanel('search'), shortcut: 'Ctrl+Shift+F' },
+        {
+          label: 'Find in Files',
+          action: () => setActivePanel('search'),
+          shortcut: 'Ctrl+Shift+F',
+        },
         { label: 'Select All', action: () => setEditorContent((prev) => prev), shortcut: 'Ctrl+A' },
       ],
     },
@@ -1141,7 +1147,11 @@ export function IDEDashboard() {
         { label: 'Toggle Primary Sidebar', action: () => setPrimarySidebarVisible((v) => !v) },
         { label: 'Toggle Secondary Sidebar', action: () => setSecondarySidebarVisible((v) => !v) },
         { label: 'Toggle Panel', action: () => setShowAgent((v) => !v) },
-        { label: 'Toggle Terminal', action: () => setTerminalCollapsed((v) => !v), shortcut: 'Ctrl+`' },
+        {
+          label: 'Toggle Terminal',
+          action: () => setTerminalCollapsed((v) => !v),
+          shortcut: 'Ctrl+`',
+        },
       ],
     },
     {
@@ -1200,7 +1210,11 @@ export function IDEDashboard() {
       id: 'help',
       label: 'Help',
       items: [
-        { label: 'Open Command Palette', action: () => setCommandPaletteOpen(true), shortcut: 'Ctrl+Shift+P' },
+        {
+          label: 'Open Command Palette',
+          action: () => setCommandPaletteOpen(true),
+          shortcut: 'Ctrl+Shift+P',
+        },
         { label: 'Quick Open', action: () => setQuickOpenOpen(true), shortcut: 'Ctrl+P' },
         { label: 'About ByeBut IDE', action: () => setActivePanel('activity') },
       ],
@@ -1647,56 +1661,53 @@ export function IDEDashboard() {
     [selectedFile, selectFile]
   );
 
-  const runShellCommand = useCallback(
-    async (command: string, workingDirectory = '.') => {
-      if (!command.trim()) {
+  const runShellCommand = useCallback(async (command: string, workingDirectory = '.') => {
+    if (!command.trim()) {
+      return {
+        success: false,
+        stdout: '',
+        stderr: 'Comando vacío',
+        execution_time_ms: 0,
+      };
+    }
+
+    try {
+      const res = await fetch(`${IDE_GATEWAY_URL}/api/agent/shell/execute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          command,
+          working_directory: workingDirectory,
+          timeout_ms: 60000,
+        }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
         return {
           success: false,
           stdout: '',
-          stderr: 'Comando vacío',
+          stderr: errData.error || `HTTP ${res.status}`,
           execution_time_ms: 0,
         };
       }
 
-      try {
-        const res = await fetch(`${IDE_GATEWAY_URL}/api/agent/shell/execute`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            command,
-            working_directory: workingDirectory,
-            timeout_ms: 60000,
-          }),
-        });
-
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          return {
-            success: false,
-            stdout: '',
-            stderr: errData.error || `HTTP ${res.status}`,
-            execution_time_ms: 0,
-          };
-        }
-
-        const result = await res.json();
-        return {
-          success: !!result.success,
-          stdout: result.stdout || '',
-          stderr: result.stderr || '',
-          execution_time_ms: result.execution_time_ms ?? 0,
-        };
-      } catch {
-        return {
-          success: false,
-          stdout: '',
-          stderr: 'No se pudo contactar con Rust Sidecar (8080)',
-          execution_time_ms: 0,
-        };
-      }
-    },
-    []
-  );
+      const result = await res.json();
+      return {
+        success: !!result.success,
+        stdout: result.stdout || '',
+        stderr: result.stderr || '',
+        execution_time_ms: result.execution_time_ms ?? 0,
+      };
+    } catch {
+      return {
+        success: false,
+        stdout: '',
+        stderr: 'No se pudo contactar con Rust Sidecar (8080)',
+        execution_time_ms: 0,
+      };
+    }
+  }, []);
 
   // Ejecutar comando en terminal (vía Rust Sidecar)
   const executeCommand = useCallback(
@@ -1864,7 +1875,10 @@ export function IDEDashboard() {
     for (const check of checks) {
       const result = await runShellCommand(check.command, check.workingDirectory);
       const status = result.success ? 'pass' : 'fail';
-      const duration = result.execution_time_ms > 0 ? `${String(Math.floor(result.execution_time_ms / 1000)).padStart(2, '0')}:${String(result.execution_time_ms % 60).padStart(2, '0')}` : 'running';
+      const duration =
+        result.execution_time_ms > 0
+          ? `${String(Math.floor(result.execution_time_ms / 1000)).padStart(2, '0')}:${String(result.execution_time_ms % 60).padStart(2, '0')}`
+          : 'running';
 
       setSuiteResults((prev) =>
         prev.map((suite) =>
@@ -1891,9 +1905,12 @@ export function IDEDashboard() {
 
     try {
       const repoPath = repoMeta.githubRepoUrl.replace(/^https?:\/\/github\.com\//i, '');
-      const workflowRes = await fetch(`https://api.github.com/repos/${repoPath}/actions/workflows`, {
-        headers: { Accept: 'application/vnd.github+json' },
-      });
+      const workflowRes = await fetch(
+        `https://api.github.com/repos/${repoPath}/actions/workflows`,
+        {
+          headers: { Accept: 'application/vnd.github+json' },
+        }
+      );
 
       if (!workflowRes.ok) {
         setWorkflowRuns([]);
@@ -1908,9 +1925,12 @@ export function IDEDashboard() {
         return;
       }
 
-      const runsRes = await fetch(`https://api.github.com/repos/${repoPath}/actions/runs?per_page=10`, {
-        headers: { Accept: 'application/vnd.github+json' },
-      });
+      const runsRes = await fetch(
+        `https://api.github.com/repos/${repoPath}/actions/runs?per_page=10`,
+        {
+          headers: { Accept: 'application/vnd.github+json' },
+        }
+      );
 
       if (!runsRes.ok) {
         setWorkflowRuns([]);
@@ -1920,16 +1940,19 @@ export function IDEDashboard() {
       const runsData = await runsRes.json();
       const runs = Array.isArray(runsData?.workflow_runs) ? runsData.workflow_runs : [];
       const mappedRuns = workflows.slice(0, 5).map((workflow: any) => {
-        const run = runs.find((item: any) => item.name === workflow.name || item.path === workflow.path);
-        const status = run?.conclusion === 'success'
-          ? 'success'
-          : run?.conclusion === 'failure'
-            ? 'failure'
-            : run?.status === 'in_progress'
-              ? 'in_progress'
-              : run?.status === 'queued'
-                ? 'queued'
-                : 'unknown';
+        const run = runs.find(
+          (item: any) => item.name === workflow.name || item.path === workflow.path
+        );
+        const status =
+          run?.conclusion === 'success'
+            ? 'success'
+            : run?.conclusion === 'failure'
+              ? 'failure'
+              : run?.status === 'in_progress'
+                ? 'in_progress'
+                : run?.status === 'queued'
+                  ? 'queued'
+                  : 'unknown';
 
         return {
           id: String(run?.id ?? workflow.id ?? workflow.name),
@@ -1953,7 +1976,10 @@ export function IDEDashboard() {
         runShellCommand('git branch --show-current', '.'),
         runShellCommand('git remote get-url origin || git remote -v | head -n 1', '.'),
         runShellCommand('git status --short', '.'),
-        runShellCommand('git remote show origin 2>nul | findstr /R /C:"HEAD branch:" 2>nul || git symbolic-ref --short refs/remotes/origin/HEAD 2>nul', '.'),
+        runShellCommand(
+          'git remote show origin 2>nul | findstr /R /C:"HEAD branch:" 2>nul || git symbolic-ref --short refs/remotes/origin/HEAD 2>nul',
+          '.'
+        ),
       ]);
 
       const branchName = branchResult.stdout.trim() || 'main';
@@ -1966,7 +1992,10 @@ export function IDEDashboard() {
         defaultBranchResult.stdout
           .split(/\r?\n/)
           .map((line: string) => line.trim())
-          .find((line: string) => line.toLowerCase().includes('head branch:') || line.includes('origin/'))
+          .find(
+            (line: string) =>
+              line.toLowerCase().includes('head branch:') || line.includes('origin/')
+          )
           ?.replace(/^.*HEAD branch:\s*/i, '')
           ?.replace(/^.*origin\//, '')
           ?.trim() || 'main';
@@ -2116,38 +2145,57 @@ export function IDEDashboard() {
   const changeSummary = getChangeSummary(originalContent, editorContent);
   const diffLines = getDiffLines(originalContent, editorContent);
 
-  const visibleTree = useCallback((nodes: FileNode[]): FileNode[] => {
-    if (gitViewFilter === 'all') return nodes;
+  const visibleTree = useCallback(
+    (nodes: FileNode[]): FileNode[] => {
+      if (gitViewFilter === 'all') return nodes;
 
-    return nodes
-      .map((node) => {
-        if (node.type === 'folder') {
-          const filteredChildren = visibleTree(node.children ?? []);
-          if (filteredChildren.length > 0 || gitViewFilter === 'branch') {
-            return { ...node, children: filteredChildren };
+      return nodes
+        .map((node) => {
+          if (node.type === 'folder') {
+            const filteredChildren = visibleTree(node.children ?? []);
+            if (filteredChildren.length > 0 || gitViewFilter === 'branch') {
+              return { ...node, children: filteredChildren };
+            }
+            return null;
           }
+
+          const keyedPath = node.path.toLowerCase();
+          const matches = gitChanges.some((change) => change.file.toLowerCase() === keyedPath);
+
+          if (
+            gitViewFilter === 'modified' &&
+            matches &&
+            gitChanges.some(
+              (change) => change.file.toLowerCase() === keyedPath && change.status === 'modified'
+            )
+          ) {
+            return node;
+          }
+
+          if (
+            gitViewFilter === 'added' &&
+            matches &&
+            gitChanges.some(
+              (change) => change.file.toLowerCase() === keyedPath && change.status === 'added'
+            )
+          ) {
+            return node;
+          }
+
+          if (gitViewFilter === 'branch') {
+            return node.path.includes('landing-next') ||
+              node.path.includes('rust-sidecar') ||
+              node.path.includes('server')
+              ? node
+              : null;
+          }
+
           return null;
-        }
-
-        const keyedPath = node.path.toLowerCase();
-        const matches = gitChanges.some((change) => change.file.toLowerCase() === keyedPath);
-
-        if (gitViewFilter === 'modified' && matches && gitChanges.some((change) => change.file.toLowerCase() === keyedPath && change.status === 'modified')) {
-          return node;
-        }
-
-        if (gitViewFilter === 'added' && matches && gitChanges.some((change) => change.file.toLowerCase() === keyedPath && change.status === 'added')) {
-          return node;
-        }
-
-        if (gitViewFilter === 'branch') {
-          return node.path.includes('landing-next') || node.path.includes('rust-sidecar') || node.path.includes('server') ? node : null;
-        }
-
-        return null;
-      })
-      .filter(Boolean) as FileNode[];
-  }, [gitChanges, gitViewFilter]);
+        })
+        .filter(Boolean) as FileNode[];
+    },
+    [gitChanges, gitViewFilter]
+  );
 
   // Renderizador recursivo de carpetas y archivos
   const renderTreeNodes = (nodes: FileNode[], depth = 0) => {
@@ -2230,7 +2278,11 @@ export function IDEDashboard() {
       {/* Top Bar Header */}
       <header
         className={`flex shrink-0 items-center justify-between border-b border-slate-800/80 bg-[#0B0F19]/95 backdrop-blur z-20 transition-all duration-200 ${
-          workspaceDensity === 'compact' ? 'h-10 px-3' : workspaceDensity === 'focus' ? 'h-9 px-2' : 'h-11 px-4'
+          workspaceDensity === 'compact'
+            ? 'h-10 px-3'
+            : workspaceDensity === 'focus'
+              ? 'h-9 px-2'
+              : 'h-11 px-4'
         }`}
       >
         <div className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
@@ -2255,7 +2307,10 @@ export function IDEDashboard() {
           </div>
 
           <nav className="flex min-w-0 flex-1 items-center overflow-x-auto custom-scrollbar">
-            <div className={`flex items-center gap-1 ${isCompact ? 'text-[10px]' : ''}`} data-menu-root>
+            <div
+              className={`flex items-center gap-1 ${isCompact ? 'text-[10px]' : ''}`}
+              data-menu-root
+            >
               {menuGroups.map((menu) => (
                 <div key={menu.id} className="relative" data-menu-root>
                   <button
@@ -2314,7 +2369,9 @@ export function IDEDashboard() {
           </div>
 
           <button
-            onClick={() => setLayoutMode((current) => (current === 'compact' ? 'classic' : 'compact'))}
+            onClick={() =>
+              setLayoutMode((current) => (current === 'compact' ? 'classic' : 'compact'))
+            }
             className="rounded-md border border-slate-700 bg-slate-900/60 px-2 py-0.5 text-[10px] text-slate-300 hover:text-white"
           >
             {workspaceDensity === 'compact' ? 'Comfort' : 'Dense'}
@@ -2417,948 +2474,989 @@ export function IDEDashboard() {
               sidebarCollapsed ? 'items-center' : ''
             } ${workspaceDensity === 'compact' ? 'text-[10px]' : workspaceDensity === 'focus' ? 'text-[9px]' : ''}`}
           >
-          {sidebarCollapsed ? (
-            // Icon-only view when collapsed
-            <div className="flex flex-col items-center gap-3 py-4">
-              <button
-                onClick={() => {
-                  setSidebarCollapsed(false);
-                  setActivePanel('explorer');
-                }}
-                className={`p-2 rounded-lg transition-colors ${activePanel === 'explorer' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                title="Explorador"
-              >
-                <Folder size={16} />
-              </button>
-              <button
-                onClick={() => {
-                  setSidebarCollapsed(false);
-                  setActivePanel('search');
-                }}
-                className={`p-2 rounded-lg transition-colors ${activePanel === 'search' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                title="Buscar"
-              >
-                <Search size={16} />
-              </button>
-              <button
-                onClick={() => {
-                  setSidebarCollapsed(false);
-                  setActivePanel('problems');
-                }}
-                className={`p-2 rounded-lg transition-colors ${activePanel === 'problems' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                title="Diagnósticos"
-              >
-                <AlertCircle size={16} />
-              </button>
-              <button
-                onClick={() => {
-                  setSidebarCollapsed(false);
-                  setActivePanel('activity');
-                }}
-                className={`p-2 rounded-lg transition-colors ${activePanel === 'activity' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                title="Actividad"
-              >
-                <Activity size={16} />
-              </button>
-              <button
-                onClick={() => {
-                  setSidebarCollapsed(false);
-                  setActivePanel('predictions');
-                }}
-                className={`p-2 rounded-lg transition-colors ${activePanel === 'predictions' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                title="Predictions"
-              >
-                <Sparkles size={16} />
-              </button>
-              <button
-                onClick={() => {
-                  setSidebarCollapsed(false);
-                  setActivePanel('app-generator');
-                }}
-                className={`p-2 rounded-lg transition-colors ${activePanel === 'app-generator' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                title="App Generator"
-              >
-                <Play size={16} />
-              </button>
-              <button
-                onClick={() => {
-                  setSidebarCollapsed(false);
-                  setActivePanel('auto-discovery');
-                }}
-                className={`p-2 rounded-lg transition-colors ${activePanel === 'auto-discovery' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                title="Auto Discovery"
-              >
-                <Search size={16} />
-              </button>
-              <button
-                onClick={() => {
-                  setSidebarCollapsed(false);
-                  setActivePanel('technical-debt');
-                }}
-                className={`p-2 rounded-lg transition-colors ${activePanel === 'technical-debt' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                title="Technical Debt"
-              >
-                <AlertCircle size={16} />
-              </button>
-              <button
-                onClick={() => {
-                  setSidebarCollapsed(false);
-                  setActivePanel('local-rust');
-                }}
-                className={`p-2 rounded-lg transition-colors ${activePanel === 'local-rust' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                title="Local Rust"
-              >
-                <ShieldCheck size={16} />
-              </button>
-              <button
-                onClick={() => {
-                  setSidebarCollapsed(false);
-                  setActivePanel('full-stack');
-                }}
-                className={`p-2 rounded-lg transition-colors ${activePanel === 'full-stack' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                title="Full Stack"
-              >
-                <Activity size={16} />
-              </button>
-              <button
-                onClick={() => {
-                  setSidebarCollapsed(false);
-                  setActivePanel('continuous-learning');
-                }}
-                className={`p-2 rounded-lg transition-colors ${activePanel === 'continuous-learning' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                title="5 Loops de Aprendizaje Rust"
-              >
-                <BrainIcon size={16} />
-              </button>
-              <button
-                onClick={() => {
-                  setSidebarCollapsed(false);
-                  setActivePanel('tech-radar');
-                }}
-                className={`p-2 rounded-lg transition-colors ${activePanel === 'tech-radar' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                title="Tech Radar — Señales de Mercado"
-              >
-                <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92Z" />
-                </svg>
-              </button>
-            </div>
-          ) : (
-            // Full panel content when expanded
-            <>
-              {activePanel === 'explorer' && (
-                <div className="flex flex-col h-full overflow-hidden">
-                  <div className="flex items-center justify-between border-b border-slate-800/60 px-2 py-1.5">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">
-                        Explorer
-                      </span>
-                      <span className="rounded bg-slate-800 px-1 py-0.5 text-[9px] text-slate-400 font-mono">
-                        {fileTree.length}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1" data-menu-root>
-                      {explorerQuickActions.map(({ label, action, icon: Icon }) => (
-                        <button
-                          key={label}
-                          onClick={action}
-                          className="inline-flex items-center justify-center rounded-md border border-slate-700/80 bg-slate-900/70 px-1.5 py-1 text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
-                          title={label}
-                        >
-                          <Icon size={11} />
-                        </button>
-                      ))}
-
-                      <div className="relative">
-                        <button
-                          onClick={() => setExplorerMoreOpen((v) => !v)}
-                          className="inline-flex items-center justify-center rounded-md border border-slate-700/80 bg-slate-900/70 px-1.5 py-1 text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
-                          title="Más acciones"
-                        >
-                          <ChevronDown size={11} />
-                        </button>
-
-                        {explorerMoreOpen && (
-                          <div className="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-slate-700 bg-[#111827] p-1 shadow-2xl">
-                            {explorerMoreGroups.map((group) => (
-                              <div key={group.label} className="py-1 first:pt-0 last:pb-0">
-                                <div className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">
-                                  {group.label}
-                                </div>
-                                {group.items.map((item) => (
-                                  <button
-                                    key={item.label}
-                                    onClick={() => {
-                                      item.action();
-                                      setExplorerMoreOpen(false);
-                                    }}
-                                    className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-[10px] text-slate-200 transition-colors hover:bg-slate-800"
-                                  >
-                                    <span>{item.label}</span>
-                                  </button>
-                                ))}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="border-b border-slate-800/60 bg-gradient-to-r from-slate-900/80 to-slate-900/40 p-2">
-                    <div className="mb-2 flex items-center justify-between rounded-lg border border-slate-800 bg-[#0B0F19]/80 px-2 py-1.5">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="flex h-5 w-5 items-center justify-center rounded bg-blue-500/15 text-[10px] font-bold text-blue-300">
-                          B
-                        </div>
-                        <div className="min-w-0">
-                          <div className="truncate text-[10px] font-semibold text-slate-200">
-                            ByeBut Remix
-                          </div>
-                          <div className="truncate text-[9px] text-slate-500">
-                            Workspace · internal IDE
-                          </div>
-                        </div>
-                      </div>
-                      <div className="rounded-full border border-emerald-800/60 bg-emerald-950/40 px-1.5 py-0.5 text-[9px] text-emerald-300">
-                        live
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {workspaceSummaryCards.map((card) => (
-                        <div
-                          key={card.label}
-                          className={`rounded-md border px-1.5 py-1.5 ${
-                            card.tone === 'cyan'
-                              ? 'border-cyan-900/60 bg-cyan-950/20'
-                              : card.tone === 'amber'
-                                ? 'border-amber-900/60 bg-amber-950/20'
-                                : card.tone === 'red'
-                                  ? 'border-red-900/60 bg-red-950/20'
-                                  : card.tone === 'emerald'
-                                    ? 'border-emerald-900/60 bg-emerald-950/20'
-                                    : 'border-blue-900/60 bg-blue-950/20'
-                          }`}
-                        >
-                          <div className="text-[8px] uppercase tracking-wider text-slate-500">
-                            {card.label}
-                          </div>
-                          <div className="mt-0.5 text-[10px] font-semibold text-slate-200 truncate">
-                            {card.value}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex-1 overflow-y-auto custom-scrollbar p-2">
-                    {treeLoading ? (
-                      <div className="flex items-center gap-2 p-3 text-xs text-slate-500">
-                        <RefreshCw size={12} className="animate-spin text-blue-400" />
-                        <span>Cargando repositorio completo...</span>
-                      </div>
-                    ) : fileTree.length > 0 ? (
-                      renderTreeNodes(fileTree)
-                    ) : (
-                      <div className="p-3 text-xs text-slate-500 text-center">
-                        No se encontraron elementos en el workspace
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {activePanel === 'git' && (
-                <div className="flex flex-col h-full overflow-hidden p-3">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Source Control & GitHub
-                    </span>
-                    <button
-                      onClick={() => void syncRepositoryStatus()}
-                      className="rounded border border-slate-700 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-300 hover:text-white"
-                    >
-                      Refresh
-                    </button>
-                  </div>
-
-                  <div className="mb-3 grid grid-cols-2 gap-2">
-                    <div className="rounded-lg border border-cyan-900/60 bg-cyan-950/20 p-2.5">
-                      <div className="text-[8px] uppercase tracking-wider text-cyan-400">Branch</div>
-                      <div className="mt-1 text-[11px] font-semibold text-white">{repoMeta.branch}</div>
-                    </div>
-                    <div className="rounded-lg border border-emerald-900/60 bg-emerald-950/20 p-2.5">
-                      <div className="text-[8px] uppercase tracking-wider text-emerald-400">PR status</div>
-                      <div className="mt-1 text-[11px] font-semibold text-white">
-                        {repoMeta.readyForPr ? 'ready' : repoMeta.remoteUrl ? 'on main' : 'local-only'}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
-                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Actions / CI
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {githubWorkflowNames.slice(0, 5).map((workflow) => (
-                        <span
-                          key={workflow}
-                          className={`rounded-full border px-2 py-0.5 text-[9px] ${repoMeta.githubRepoUrl ? 'border-blue-900/50 bg-blue-950/20 text-blue-300' : 'border-slate-700 bg-slate-800/60 text-slate-400'}`}
-                        >
-                          {workflow}
+            {sidebarCollapsed ? (
+              // Icon-only view when collapsed
+              <div className="flex flex-col items-center gap-3 py-4">
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('explorer');
+                  }}
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'explorer' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                  title="Explorador"
+                >
+                  <Folder size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('search');
+                  }}
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'search' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                  title="Buscar"
+                >
+                  <Search size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('problems');
+                  }}
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'problems' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                  title="Diagnósticos"
+                >
+                  <AlertCircle size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('activity');
+                  }}
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'activity' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                  title="Actividad"
+                >
+                  <Activity size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('predictions');
+                  }}
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'predictions' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                  title="Predictions"
+                >
+                  <Sparkles size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('app-generator');
+                  }}
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'app-generator' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                  title="App Generator"
+                >
+                  <Play size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('auto-discovery');
+                  }}
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'auto-discovery' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                  title="Auto Discovery"
+                >
+                  <Search size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('technical-debt');
+                  }}
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'technical-debt' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                  title="Technical Debt"
+                >
+                  <AlertCircle size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('local-rust');
+                  }}
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'local-rust' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                  title="Local Rust"
+                >
+                  <ShieldCheck size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('full-stack');
+                  }}
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'full-stack' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                  title="Full Stack"
+                >
+                  <Activity size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('continuous-learning');
+                  }}
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'continuous-learning' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                  title="5 Loops de Aprendizaje Rust"
+                >
+                  <BrainIcon size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('tech-radar');
+                  }}
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'tech-radar' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
+                  title="Tech Radar — Señales de Mercado"
+                >
+                  <svg
+                    width={16}
+                    height={16}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92Z" />
+                  </svg>
+                </button>
+              </div>
+            ) : (
+              // Full panel content when expanded
+              <>
+                {activePanel === 'explorer' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-slate-800/60 px-2 py-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">
+                          Explorer
                         </span>
-                      ))}
-                      <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2 py-0.5 text-[9px] text-slate-300">
-                        +{Math.max(repoMeta.workflowCount - 5, 0)} more
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
-                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Quick repository actions
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        { label: 'Status', cmd: 'git status --short' },
-                        { label: 'Diff', cmd: 'git diff --stat' },
-                        { label: 'Test', cmd: 'npm --prefix landing-next run type-check' },
-                        { label: 'Rust', cmd: 'cargo check --bin byebut-sidecar' },
-                      ].map((item) => (
-                        <button
-                          key={item.label}
-                          onClick={() => void executeCommand(item.cmd, '.')}
-                          className="rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-[10px] text-slate-200 hover:border-slate-500 hover:text-white"
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        PR details
-                      </span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[9px] ${
-                          repoMeta.readyForPr
-                            ? workflowRuns.length === 0 || workflowRuns.every((run) => run.status === 'success')
-                              ? 'border-emerald-700 bg-emerald-900/40 text-emerald-200'
-                              : 'border-amber-700 bg-amber-900/30 text-amber-200'
-                            : 'border-slate-700 bg-slate-800/60 text-slate-300'
-                        }`}
-                      >
-                        {repoMeta.readyForPr
-                          ? workflowRuns.length === 0
-                            ? 'ready'
-                            : workflowRuns.every((run) => run.status === 'success')
-                              ? 'ready'
-                              : 'checks'
-                          : 'local'}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2 overflow-hidden rounded border border-slate-800 bg-[#0B1018] px-2 py-1.5 text-[9px]">
-                      <span className="rounded bg-emerald-950/70 px-1 py-0.5 font-semibold text-emerald-300">
-                        {workflowSummary.success}
-                      </span>
-                      <span className="rounded bg-red-950/70 px-1 py-0.5 font-semibold text-red-300">
-                        {workflowSummary.failed}
-                      </span>
-                      <span className="ml-auto truncate text-slate-400">
-                        {workflowSummary.lastRunAt
-                          ? `last ${new Date(workflowSummary.lastRunAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                          : 'no runs'}
-                      </span>
-                    </div>
-
-                    <div className="mt-2 space-y-1.5 text-[10px] text-slate-300">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-slate-500">Branch</span>
-                        <span className="font-mono text-slate-100">{repoMeta.branch}</span>
+                        <span className="rounded bg-slate-800 px-1 py-0.5 text-[9px] text-slate-400 font-mono">
+                          {fileTree.length}
+                        </span>
                       </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-slate-500">Base</span>
-                        <span className="font-mono text-slate-100">{repoMeta.baseBranch}</span>
-                      </div>
-                    </div>
-                  </div>
 
-                  <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
-                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Live workflow status
-                    </div>
-                    <div className="space-y-1.5">
-                      {workflowRuns.length > 0 ? (
-                        workflowRuns.map((run) => (
+                      <div className="flex items-center gap-1" data-menu-root>
+                        {explorerQuickActions.map(({ label, action, icon: Icon }) => (
                           <button
-                            key={run.id}
-                            onClick={() => run.url && window.open(run.url, '_blank', 'noopener,noreferrer')}
-                            className="flex w-full items-center justify-between gap-2 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-left text-[10px] text-slate-200 hover:border-slate-500 hover:text-white"
+                            key={label}
+                            onClick={action}
+                            className="inline-flex items-center justify-center rounded-md border border-slate-700/80 bg-slate-900/70 px-1.5 py-1 text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
+                            title={label}
                           >
-                            <span className="truncate">{run.name}</span>
-                            <span
-                              className={`rounded-full px-1.5 py-0.5 text-[8px] uppercase ${
-                                run.status === 'success'
-                                  ? 'bg-emerald-900/40 text-emerald-200'
-                                  : run.status === 'failure'
-                                    ? 'bg-red-900/40 text-red-200'
-                                    : run.status === 'in_progress'
-                                      ? 'bg-amber-900/40 text-amber-200'
-                                      : 'bg-slate-700 text-slate-200'
-                              }`}
-                            >
-                              {run.status === 'in_progress' ? 'running' : run.status}
-                            </span>
+                            <Icon size={11} />
                           </button>
-                        ))
-                      ) : (
-                        <div className="text-[10px] text-slate-400">
-                          {repoMeta.githubRepoUrl ? 'Fetching live GitHub workflow runs…' : 'Repository remoto no detectado'}
+                        ))}
+
+                        <div className="relative">
+                          <button
+                            onClick={() => setExplorerMoreOpen((v) => !v)}
+                            className="inline-flex items-center justify-center rounded-md border border-slate-700/80 bg-slate-900/70 px-1.5 py-1 text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
+                            title="Más acciones"
+                          >
+                            <ChevronDown size={11} />
+                          </button>
+
+                          {explorerMoreOpen && (
+                            <div className="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-slate-700 bg-[#111827] p-1 shadow-2xl">
+                              {explorerMoreGroups.map((group) => (
+                                <div key={group.label} className="py-1 first:pt-0 last:pb-0">
+                                  <div className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                                    {group.label}
+                                  </div>
+                                  {group.items.map((item) => (
+                                    <button
+                                      key={item.label}
+                                      onClick={() => {
+                                        item.action();
+                                        setExplorerMoreOpen(false);
+                                      }}
+                                      className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-[10px] text-slate-200 transition-colors hover:bg-slate-800"
+                                    >
+                                      <span>{item.label}</span>
+                                    </button>
+                                  ))}
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="mb-2 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
-                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Repository snapshot
-                    </div>
-                    <div className="space-y-1.5 text-[10px] text-slate-300">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-slate-500">Branch</span>
-                        <span className="font-mono text-slate-100">{repoMeta.branch}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-slate-500">Remote</span>
-                        <span
-                          className="max-w-[120px] truncate font-mono text-slate-100"
-                          title={repoMeta.remoteLabel}
-                        >
-                          {repoMeta.remoteLabel}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-slate-500">Workflows</span>
-                        <span className="font-mono text-slate-100">{repoMeta.workflowCount}</span>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <button
-                      onClick={() => repoMeta.githubRepoUrl && window.open(repoMeta.githubRepoUrl, '_blank', 'noopener,noreferrer')}
-                      disabled={!repoMeta.githubRepoUrl}
-                      className="rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-[10px] text-slate-200 hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      Open repo
-                    </button>
-                    <button
-                      onClick={() => repoMeta.compareUrl && window.open(repoMeta.compareUrl, '_blank', 'noopener,noreferrer')}
-                      disabled={!repoMeta.compareUrl}
-                      className="rounded border border-blue-700 bg-blue-900/30 px-2 py-1 text-[10px] text-blue-200 hover:border-blue-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      View PR
-                    </button>
-                    <button
-                      onClick={() => repoMeta.actionsUrl && window.open(repoMeta.actionsUrl, '_blank', 'noopener,noreferrer')}
-                      disabled={!repoMeta.actionsUrl}
-                      className="rounded border border-emerald-700 bg-emerald-900/30 px-2 py-1 text-[10px] text-emerald-200 hover:border-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      Review checks
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {activePanel === 'search' && (
-                <div className="flex flex-col h-full overflow-hidden p-3">
-                  <div className="mb-3">
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Search
-                      </span>
-                      <div className="flex gap-1">
-                        <button
-                          onClick={() => setSearchFilter('all')}
-                          className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
-                        >
-                          Todo
-                        </button>
-                        <button
-                          onClick={() => setSearchFilter('files')}
-                          className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'files' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
-                        >
-                          Archivos
-                        </button>
-                        <button
-                          onClick={() => setSearchFilter('content')}
-                          className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'content' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
-                        >
-                          Contenido
-                        </button>
-                      </div>
-                    </div>
-                    <div className="relative">
-                      <input
-                        id="ide-search-input"
-                        name="ide-search-input"
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => void handleSearch(e.target.value)}
-                        placeholder={
-                          searchFilter === 'files'
-                            ? 'Buscar archivos...'
-                            : searchFilter === 'content'
-                              ? 'Buscar contenido...'
-                              : 'Buscar archivo o texto...'
-                        }
-                        className="w-full rounded bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-500"
-                      />
-                      {isSearching && (
-                        <RefreshCw
-                          size={12}
-                          className="absolute right-2.5 top-2.5 animate-spin text-blue-400"
-                        />
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1">
-                    {searchResults.map((item, idx) => (
-                      <div
-                        key={`${item.file}-${idx}`}
-                        onClick={() => void selectFile(item.file)}
-                        className="p-2 rounded bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 cursor-pointer text-xs transition-colors"
-                      >
-                        <div className="font-medium text-blue-300 truncate">{item.file}</div>
-                        {item.line && (
-                          <div className="text-[10px] text-slate-500 mt-0.5">Línea {item.line}</div>
-                        )}
-                        {item.snippet && (
-                          <div className="text-[11px] text-slate-400 font-mono mt-1 truncate">
-                            {item.snippet}
+                    <div className="border-b border-slate-800/60 bg-gradient-to-r from-slate-900/80 to-slate-900/40 p-2">
+                      <div className="mb-2 flex items-center justify-between rounded-lg border border-slate-800 bg-[#0B0F19]/80 px-2 py-1.5">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex h-5 w-5 items-center justify-center rounded bg-blue-500/15 text-[10px] font-bold text-blue-300">
+                            B
                           </div>
-                        )}
-                      </div>
-                    ))}
-                    {searchQuery && !isSearching && searchResults.length === 0 && (
-                      <div className="text-xs text-slate-500 text-center py-4">
-                        Sin coincidencias para &ldquo;{searchQuery}&rdquo;
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {activePanel === 'testing' && (
-                <div className="flex flex-col h-full overflow-hidden p-3">
-                  <div className="mb-3 flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Testing & validation
-                    </span>
-                    <button
-                      onClick={() => void refreshSuiteResults()}
-                      className="rounded border border-slate-700 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-300 hover:text-white"
-                    >
-                      Run checks
-                    </button>
-                  </div>
-
-                  <div className="space-y-2">
-                    {suiteResults.map((suite) => (
-                      <div
-                        key={suite.name}
-                        className="rounded-lg border border-slate-800 bg-slate-900/50 p-2.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="text-[11px] font-semibold text-slate-100 truncate">
-                              {suite.name}
+                            <div className="truncate text-[10px] font-semibold text-slate-200">
+                              ByeBut Remix
                             </div>
-                            <div className="mt-0.5 text-[9px] text-slate-500 font-mono truncate">
-                              {suite.command}
+                            <div className="truncate text-[9px] text-slate-500">
+                              Workspace · internal IDE
                             </div>
                           </div>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[9px] font-medium ${
-                              suite.status === 'pass'
-                                ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60'
-                                : suite.status === 'fail'
-                                  ? 'bg-red-950/60 text-red-300 border border-red-800/60'
-                                  : suite.status === 'running'
-                                    ? 'bg-blue-950/60 text-blue-300 border border-blue-800/60'
-                                    : 'bg-amber-950/60 text-amber-300 border border-amber-800/60'
+                        </div>
+                        <div className="rounded-full border border-emerald-800/60 bg-emerald-950/40 px-1.5 py-0.5 text-[9px] text-emerald-300">
+                          live
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {workspaceSummaryCards.map((card) => (
+                          <div
+                            key={card.label}
+                            className={`rounded-md border px-1.5 py-1.5 ${
+                              card.tone === 'cyan'
+                                ? 'border-cyan-900/60 bg-cyan-950/20'
+                                : card.tone === 'amber'
+                                  ? 'border-amber-900/60 bg-amber-950/20'
+                                  : card.tone === 'red'
+                                    ? 'border-red-900/60 bg-red-950/20'
+                                    : card.tone === 'emerald'
+                                      ? 'border-emerald-900/60 bg-emerald-950/20'
+                                      : 'border-blue-900/60 bg-blue-950/20'
                             }`}
                           >
-                            {suite.status === 'pass' ? 'pass' : suite.status === 'fail' ? 'fail' : suite.status === 'running' ? 'running' : 'queued'}
-                          </span>
-                        </div>
-                        <div className="mt-2 flex items-center justify-between text-[9px] text-slate-500">
-                          <span>Duration</span>
-                          <span className="font-mono text-slate-400">{suite.duration}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {activePanel === 'problems' && (
-                <div className="flex flex-col h-full overflow-hidden p-3">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Diagnósticos Rust
-                    </span>
-                    <button
-                      onClick={() => void runCodeInspection()}
-                      disabled={isInspecting}
-                      className="flex items-center gap-1 px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-medium transition-colors disabled:opacity-50"
-                    >
-                      <Play size={10} />
-                      <span>{isInspecting ? 'Escaneando...' : 'Escanear Repo'}</span>
-                    </button>
-                  </div>
-
-                  <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 mt-1">
-                    {problems.length === 0 ? (
-                      <div className="p-4 rounded-lg bg-slate-900/50 border border-slate-800/80 text-center">
-                        <CheckCircle
-                          size={20}
-                          className="mx-auto text-emerald-400 mb-2 opacity-80"
-                        />
-                        <p className="text-xs text-slate-400">No hay problemas reportados</p>
-                        <p className="text-[11px] text-slate-600 mt-1">
-                          Presiona &ldquo;Escanear Repo&rdquo; para que el Rust Code Inspector
-                          examine el código.
-                        </p>
-                      </div>
-                    ) : (
-                      problems.map((prob) => (
-                        <div
-                          key={prob.id}
-                          onClick={() => void selectFile(prob.file)}
-                          className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-all hover:brightness-110 ${
-                            prob.severity === 'error'
-                              ? 'border-red-900/60 bg-red-950/20 text-red-200'
-                              : prob.severity === 'warning'
-                                ? 'border-amber-900/60 bg-amber-950/20 text-amber-200'
-                                : 'border-blue-900/60 bg-blue-950/20 text-blue-200'
-                          }`}
-                        >
-                          <div className="flex items-center gap-1.5 font-semibold text-[11px]">
-                            <AlertCircle
-                              size={12}
-                              className={
-                                prob.severity === 'error' ? 'text-red-400' : 'text-amber-400'
-                              }
-                            />
-                            <span className="uppercase tracking-wider">{prob.severity}</span>
-                            {prob.category && (
-                              <span className="text-[10px] text-slate-500 font-normal">
-                                · {prob.category}
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-1 text-slate-300 font-medium">{prob.message}</p>
-                          <div className="mt-1 text-[10px] text-slate-500 font-mono truncate">
-                            {prob.file}:{prob.line}
-                          </div>
-                          {prob.suggestedFix && (
-                            <div className="mt-2 p-1.5 rounded bg-black/40 text-[10px] font-mono text-emerald-300 border border-emerald-900/40">
-                              Sugerencia: {prob.suggestedFix}
+                            <div className="text-[8px] uppercase tracking-wider text-slate-500">
+                              {card.label}
                             </div>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {activePanel === 'activity' && (
-                <div className="flex flex-col h-full overflow-hidden p-3">
-                  <div className="flex items-center justify-between mb-2 pb-1 border-b border-slate-800">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Historial de Actividad
-                    </span>
-                    <button
-                      onClick={() => setActivity([])}
-                      className="text-[10px] text-slate-500 hover:text-white px-1.5 py-0.5 rounded hover:bg-slate-800"
-                    >
-                      Limpiar
-                    </button>
-                  </div>
-
-                  {/* ── Rust Sidecar status + capabilities ── */}
-                  <div
-                    className={`mb-3 rounded-lg border p-2 text-xs transition-all ${
-                      rustAgent.status === 'offline'
-                        ? 'border-red-900/60 bg-red-950/30'
-                        : 'border-emerald-900/50 bg-emerald-950/20'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}`}
-                        />
-                        Rust Sidecar :8080
-                      </span>
-                      <span
-                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                          rustAgent.status === 'offline'
-                            ? 'text-red-400 bg-red-950/60'
-                            : 'text-emerald-400 bg-emerald-950/60'
-                        }`}
-                      >
-                        {rustAgent.status}
-                        {rustAgent.version ? ` v${rustAgent.version}` : ''}
-                      </span>
-                    </div>
-                    {rustAgent.status === 'offline' ? (
-                      <p className="text-[10px] text-red-400/80">
-                        Sidecar desconectado — ejecutá{' '}
-                        <span className="font-mono bg-slate-900 px-1 rounded">cargo run</span> en{' '}
-                        <span className="font-mono">rust-sidecar/</span>
-                      </p>
-                    ) : rustAgent.capabilities.length === 0 ? (
-                      <p className="text-[10px] text-slate-500">Cargando capacidades…</p>
-                    ) : (
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {rustAgent.capabilities.map((cap, idx) => (
-                          <span
-                            key={`${cap}-${idx}`}
-                            title={cap}
-                            className="inline-block max-w-[120px] truncate rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[9px] text-slate-300 font-medium"
-                          >
-                            {cap}
-                          </span>
+                            <div className="mt-0.5 text-[10px] font-semibold text-slate-200 truncate">
+                              {card.value}
+                            </div>
+                          </div>
                         ))}
                       </div>
-                    )}
-                  </div>
+                    </div>
 
-                  <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2">
-                    {activity.map((entry) => (
-                      <article
-                        key={entry.id}
-                        className="rounded border border-slate-800/80 bg-slate-900/50 p-2 text-xs"
+                    <div className="flex-1 overflow-y-auto custom-scrollbar p-2">
+                      {treeLoading ? (
+                        <div className="flex items-center gap-2 p-3 text-xs text-slate-500">
+                          <RefreshCw size={12} className="animate-spin text-blue-400" />
+                          <span>Cargando repositorio completo...</span>
+                        </div>
+                      ) : fileTree.length > 0 ? (
+                        renderTreeNodes(fileTree)
+                      ) : (
+                        <div className="p-3 text-xs text-slate-500 text-center">
+                          No se encontraron elementos en el workspace
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {activePanel === 'git' && (
+                  <div className="flex flex-col h-full overflow-hidden p-3">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Source Control & GitHub
+                      </span>
+                      <button
+                        onClick={() => void syncRepositoryStatus()}
+                        className="rounded border border-slate-700 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-300 hover:text-white"
                       >
-                        <div className="flex items-start gap-1.5">
-                          {entry.status === 'success' ? (
-                            <CheckCircle size={13} className="text-emerald-400 mt-0.5 shrink-0" />
-                          ) : entry.status === 'error' ? (
-                            <AlertCircle size={13} className="text-red-400 mt-0.5 shrink-0" />
-                          ) : (
-                            <Clock size={13} className="text-blue-400 mt-0.5 shrink-0" />
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between">
-                              <strong className="text-slate-200 text-[11px] truncate">
-                                {entry.title}
-                              </strong>
-                              <span className="text-[9px] text-slate-600">{entry.timestamp}</span>
-                            </div>
-                            <p className="text-[11px] text-slate-400 mt-0.5">{entry.detail}</p>
-                            {entry.file && (
-                              <button
-                                onClick={() => void selectFile(entry.file!)}
-                                className="mt-1 flex items-center gap-1 text-[10px] text-blue-400 hover:underline"
+                        Refresh
+                      </button>
+                    </div>
+
+                    <div className="mb-3 grid grid-cols-2 gap-2">
+                      <div className="rounded-lg border border-cyan-900/60 bg-cyan-950/20 p-2.5">
+                        <div className="text-[8px] uppercase tracking-wider text-cyan-400">
+                          Branch
+                        </div>
+                        <div className="mt-1 text-[11px] font-semibold text-white">
+                          {repoMeta.branch}
+                        </div>
+                      </div>
+                      <div className="rounded-lg border border-emerald-900/60 bg-emerald-950/20 p-2.5">
+                        <div className="text-[8px] uppercase tracking-wider text-emerald-400">
+                          PR status
+                        </div>
+                        <div className="mt-1 text-[11px] font-semibold text-white">
+                          {repoMeta.readyForPr
+                            ? 'ready'
+                            : repoMeta.remoteUrl
+                              ? 'on main'
+                              : 'local-only'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
+                      <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Actions / CI
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {githubWorkflowNames.slice(0, 5).map((workflow) => (
+                          <span
+                            key={workflow}
+                            className={`rounded-full border px-2 py-0.5 text-[9px] ${repoMeta.githubRepoUrl ? 'border-blue-900/50 bg-blue-950/20 text-blue-300' : 'border-slate-700 bg-slate-800/60 text-slate-400'}`}
+                          >
+                            {workflow}
+                          </span>
+                        ))}
+                        <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2 py-0.5 text-[9px] text-slate-300">
+                          +{Math.max(repoMeta.workflowCount - 5, 0)} more
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
+                      <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Quick repository actions
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { label: 'Status', cmd: 'git status --short' },
+                          { label: 'Diff', cmd: 'git diff --stat' },
+                          { label: 'Test', cmd: 'npm --prefix landing-next run type-check' },
+                          { label: 'Rust', cmd: 'cargo check --bin byebut-sidecar' },
+                        ].map((item) => (
+                          <button
+                            key={item.label}
+                            onClick={() => void executeCommand(item.cmd, '.')}
+                            className="rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-[10px] text-slate-200 hover:border-slate-500 hover:text-white"
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          PR details
+                        </span>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[9px] ${
+                            repoMeta.readyForPr
+                              ? workflowRuns.length === 0 ||
+                                workflowRuns.every((run) => run.status === 'success')
+                                ? 'border-emerald-700 bg-emerald-900/40 text-emerald-200'
+                                : 'border-amber-700 bg-amber-900/30 text-amber-200'
+                              : 'border-slate-700 bg-slate-800/60 text-slate-300'
+                          }`}
+                        >
+                          {repoMeta.readyForPr
+                            ? workflowRuns.length === 0
+                              ? 'ready'
+                              : workflowRuns.every((run) => run.status === 'success')
+                                ? 'ready'
+                                : 'checks'
+                            : 'local'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 overflow-hidden rounded border border-slate-800 bg-[#0B1018] px-2 py-1.5 text-[9px]">
+                        <span className="rounded bg-emerald-950/70 px-1 py-0.5 font-semibold text-emerald-300">
+                          {workflowSummary.success}
+                        </span>
+                        <span className="rounded bg-red-950/70 px-1 py-0.5 font-semibold text-red-300">
+                          {workflowSummary.failed}
+                        </span>
+                        <span className="ml-auto truncate text-slate-400">
+                          {workflowSummary.lastRunAt
+                            ? `last ${new Date(workflowSummary.lastRunAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                            : 'no runs'}
+                        </span>
+                      </div>
+
+                      <div className="mt-2 space-y-1.5 text-[10px] text-slate-300">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-500">Branch</span>
+                          <span className="font-mono text-slate-100">{repoMeta.branch}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-500">Base</span>
+                          <span className="font-mono text-slate-100">{repoMeta.baseBranch}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
+                      <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Live workflow status
+                      </div>
+                      <div className="space-y-1.5">
+                        {workflowRuns.length > 0 ? (
+                          workflowRuns.map((run) => (
+                            <button
+                              key={run.id}
+                              onClick={() =>
+                                run.url && window.open(run.url, '_blank', 'noopener,noreferrer')
+                              }
+                              className="flex w-full items-center justify-between gap-2 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-left text-[10px] text-slate-200 hover:border-slate-500 hover:text-white"
+                            >
+                              <span className="truncate">{run.name}</span>
+                              <span
+                                className={`rounded-full px-1.5 py-0.5 text-[8px] uppercase ${
+                                  run.status === 'success'
+                                    ? 'bg-emerald-900/40 text-emerald-200'
+                                    : run.status === 'failure'
+                                      ? 'bg-red-900/40 text-red-200'
+                                      : run.status === 'in_progress'
+                                        ? 'bg-amber-900/40 text-amber-200'
+                                        : 'bg-slate-700 text-slate-200'
+                                }`}
                               >
-                                <ExternalLink size={10} />
-                                <span className="truncate">{entry.file}</span>
-                              </button>
-                            )}
-                            {entry.command && (
-                              <div className="mt-1 font-mono text-[9px] text-slate-500 bg-slate-950 p-1 rounded truncate">
-                                $ {entry.command}
+                                {run.status === 'in_progress' ? 'running' : run.status}
+                              </span>
+                            </button>
+                          ))
+                        ) : (
+                          <div className="text-[10px] text-slate-400">
+                            {repoMeta.githubRepoUrl
+                              ? 'Fetching live GitHub workflow runs…'
+                              : 'Repository remoto no detectado'}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mb-2 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
+                      <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Repository snapshot
+                      </div>
+                      <div className="space-y-1.5 text-[10px] text-slate-300">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-500">Branch</span>
+                          <span className="font-mono text-slate-100">{repoMeta.branch}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-500">Remote</span>
+                          <span
+                            className="max-w-[120px] truncate font-mono text-slate-100"
+                            title={repoMeta.remoteLabel}
+                          >
+                            {repoMeta.remoteLabel}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-500">Workflows</span>
+                          <span className="font-mono text-slate-100">{repoMeta.workflowCount}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <button
+                        onClick={() =>
+                          repoMeta.githubRepoUrl &&
+                          window.open(repoMeta.githubRepoUrl, '_blank', 'noopener,noreferrer')
+                        }
+                        disabled={!repoMeta.githubRepoUrl}
+                        className="rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-[10px] text-slate-200 hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Open repo
+                      </button>
+                      <button
+                        onClick={() =>
+                          repoMeta.compareUrl &&
+                          window.open(repoMeta.compareUrl, '_blank', 'noopener,noreferrer')
+                        }
+                        disabled={!repoMeta.compareUrl}
+                        className="rounded border border-blue-700 bg-blue-900/30 px-2 py-1 text-[10px] text-blue-200 hover:border-blue-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        View PR
+                      </button>
+                      <button
+                        onClick={() =>
+                          repoMeta.actionsUrl &&
+                          window.open(repoMeta.actionsUrl, '_blank', 'noopener,noreferrer')
+                        }
+                        disabled={!repoMeta.actionsUrl}
+                        className="rounded border border-emerald-700 bg-emerald-900/30 px-2 py-1 text-[10px] text-emerald-200 hover:border-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Review checks
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {activePanel === 'search' && (
+                  <div className="flex flex-col h-full overflow-hidden p-3">
+                    <div className="mb-3">
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Search
+                        </span>
+                        <div className="flex gap-1">
+                          <button
+                            onClick={() => setSearchFilter('all')}
+                            className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
+                          >
+                            Todo
+                          </button>
+                          <button
+                            onClick={() => setSearchFilter('files')}
+                            className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'files' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
+                          >
+                            Archivos
+                          </button>
+                          <button
+                            onClick={() => setSearchFilter('content')}
+                            className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'content' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
+                          >
+                            Contenido
+                          </button>
+                        </div>
+                      </div>
+                      <div className="relative">
+                        <input
+                          id="ide-search-input"
+                          name="ide-search-input"
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => void handleSearch(e.target.value)}
+                          placeholder={
+                            searchFilter === 'files'
+                              ? 'Buscar archivos...'
+                              : searchFilter === 'content'
+                                ? 'Buscar contenido...'
+                                : 'Buscar archivo o texto...'
+                          }
+                          className="w-full rounded bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-500"
+                        />
+                        {isSearching && (
+                          <RefreshCw
+                            size={12}
+                            className="absolute right-2.5 top-2.5 animate-spin text-blue-400"
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1">
+                      {searchResults.map((item, idx) => (
+                        <div
+                          key={`${item.file}-${idx}`}
+                          onClick={() => void selectFile(item.file)}
+                          className="p-2 rounded bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 cursor-pointer text-xs transition-colors"
+                        >
+                          <div className="font-medium text-blue-300 truncate">{item.file}</div>
+                          {item.line && (
+                            <div className="text-[10px] text-slate-500 mt-0.5">
+                              Línea {item.line}
+                            </div>
+                          )}
+                          {item.snippet && (
+                            <div className="text-[11px] text-slate-400 font-mono mt-1 truncate">
+                              {item.snippet}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                      {searchQuery && !isSearching && searchResults.length === 0 && (
+                        <div className="text-xs text-slate-500 text-center py-4">
+                          Sin coincidencias para &ldquo;{searchQuery}&rdquo;
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {activePanel === 'testing' && (
+                  <div className="flex flex-col h-full overflow-hidden p-3">
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Testing & validation
+                      </span>
+                      <button
+                        onClick={() => void refreshSuiteResults()}
+                        className="rounded border border-slate-700 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-300 hover:text-white"
+                      >
+                        Run checks
+                      </button>
+                    </div>
+
+                    <div className="space-y-2">
+                      {suiteResults.map((suite) => (
+                        <div
+                          key={suite.name}
+                          className="rounded-lg border border-slate-800 bg-slate-900/50 p-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-[11px] font-semibold text-slate-100 truncate">
+                                {suite.name}
+                              </div>
+                              <div className="mt-0.5 text-[9px] text-slate-500 font-mono truncate">
+                                {suite.command}
+                              </div>
+                            </div>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[9px] font-medium ${
+                                suite.status === 'pass'
+                                  ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60'
+                                  : suite.status === 'fail'
+                                    ? 'bg-red-950/60 text-red-300 border border-red-800/60'
+                                    : suite.status === 'running'
+                                      ? 'bg-blue-950/60 text-blue-300 border border-blue-800/60'
+                                      : 'bg-amber-950/60 text-amber-300 border border-amber-800/60'
+                              }`}
+                            >
+                              {suite.status === 'pass'
+                                ? 'pass'
+                                : suite.status === 'fail'
+                                  ? 'fail'
+                                  : suite.status === 'running'
+                                    ? 'running'
+                                    : 'queued'}
+                            </span>
+                          </div>
+                          <div className="mt-2 flex items-center justify-between text-[9px] text-slate-500">
+                            <span>Duration</span>
+                            <span className="font-mono text-slate-400">{suite.duration}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {activePanel === 'problems' && (
+                  <div className="flex flex-col h-full overflow-hidden p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Diagnósticos Rust
+                      </span>
+                      <button
+                        onClick={() => void runCodeInspection()}
+                        disabled={isInspecting}
+                        className="flex items-center gap-1 px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-medium transition-colors disabled:opacity-50"
+                      >
+                        <Play size={10} />
+                        <span>{isInspecting ? 'Escaneando...' : 'Escanear Repo'}</span>
+                      </button>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 mt-1">
+                      {problems.length === 0 ? (
+                        <div className="p-4 rounded-lg bg-slate-900/50 border border-slate-800/80 text-center">
+                          <CheckCircle
+                            size={20}
+                            className="mx-auto text-emerald-400 mb-2 opacity-80"
+                          />
+                          <p className="text-xs text-slate-400">No hay problemas reportados</p>
+                          <p className="text-[11px] text-slate-600 mt-1">
+                            Presiona &ldquo;Escanear Repo&rdquo; para que el Rust Code Inspector
+                            examine el código.
+                          </p>
+                        </div>
+                      ) : (
+                        problems.map((prob) => (
+                          <div
+                            key={prob.id}
+                            onClick={() => void selectFile(prob.file)}
+                            className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-all hover:brightness-110 ${
+                              prob.severity === 'error'
+                                ? 'border-red-900/60 bg-red-950/20 text-red-200'
+                                : prob.severity === 'warning'
+                                  ? 'border-amber-900/60 bg-amber-950/20 text-amber-200'
+                                  : 'border-blue-900/60 bg-blue-950/20 text-blue-200'
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5 font-semibold text-[11px]">
+                              <AlertCircle
+                                size={12}
+                                className={
+                                  prob.severity === 'error' ? 'text-red-400' : 'text-amber-400'
+                                }
+                              />
+                              <span className="uppercase tracking-wider">{prob.severity}</span>
+                              {prob.category && (
+                                <span className="text-[10px] text-slate-500 font-normal">
+                                  · {prob.category}
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1 text-slate-300 font-medium">{prob.message}</p>
+                            <div className="mt-1 text-[10px] text-slate-500 font-mono truncate">
+                              {prob.file}:{prob.line}
+                            </div>
+                            {prob.suggestedFix && (
+                              <div className="mt-2 p-1.5 rounded bg-black/40 text-[10px] font-mono text-emerald-300 border border-emerald-900/40">
+                                Sugerencia: {prob.suggestedFix}
                               </div>
                             )}
                           </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {activePanel === 'activity' && (
+                  <div className="flex flex-col h-full overflow-hidden p-3">
+                    <div className="flex items-center justify-between mb-2 pb-1 border-b border-slate-800">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Historial de Actividad
+                      </span>
+                      <button
+                        onClick={() => setActivity([])}
+                        className="text-[10px] text-slate-500 hover:text-white px-1.5 py-0.5 rounded hover:bg-slate-800"
+                      >
+                        Limpiar
+                      </button>
+                    </div>
+
+                    {/* ── Rust Sidecar status + capabilities ── */}
+                    <div
+                      className={`mb-3 rounded-lg border p-2 text-xs transition-all ${
+                        rustAgent.status === 'offline'
+                          ? 'border-red-900/60 bg-red-950/30'
+                          : 'border-emerald-900/50 bg-emerald-950/20'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="font-semibold text-slate-300 flex items-center gap-1.5">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}`}
+                          />
+                          Rust Sidecar :8080
+                        </span>
+                        <span
+                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                            rustAgent.status === 'offline'
+                              ? 'text-red-400 bg-red-950/60'
+                              : 'text-emerald-400 bg-emerald-950/60'
+                          }`}
+                        >
+                          {rustAgent.status}
+                          {rustAgent.version ? ` v${rustAgent.version}` : ''}
+                        </span>
+                      </div>
+                      {rustAgent.status === 'offline' ? (
+                        <p className="text-[10px] text-red-400/80">
+                          Sidecar desconectado — ejecutá{' '}
+                          <span className="font-mono bg-slate-900 px-1 rounded">cargo run</span> en{' '}
+                          <span className="font-mono">rust-sidecar/</span>
+                        </p>
+                      ) : rustAgent.capabilities.length === 0 ? (
+                        <p className="text-[10px] text-slate-500">Cargando capacidades…</p>
+                      ) : (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {rustAgent.capabilities.map((cap, idx) => (
+                            <span
+                              key={`${cap}-${idx}`}
+                              title={cap}
+                              className="inline-block max-w-[120px] truncate rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[9px] text-slate-300 font-medium"
+                            >
+                              {cap}
+                            </span>
+                          ))}
                         </div>
-                      </article>
-                    ))}
-                  </div>
-                </div>
-              )}
+                      )}
+                    </div>
 
-              {activePanel === 'predictions' && (
-                <div className="flex flex-col h-full overflow-hidden">
-                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Predictions
-                    </span>
-                    <button
-                      onClick={() => setActivePanel('explorer')}
-                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                      title="Cerrar panel"
-                    >
-                      <X size={12} />
-                    </button>
+                    <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2">
+                      {activity.map((entry) => (
+                        <article
+                          key={entry.id}
+                          className="rounded border border-slate-800/80 bg-slate-900/50 p-2 text-xs"
+                        >
+                          <div className="flex items-start gap-1.5">
+                            {entry.status === 'success' ? (
+                              <CheckCircle size={13} className="text-emerald-400 mt-0.5 shrink-0" />
+                            ) : entry.status === 'error' ? (
+                              <AlertCircle size={13} className="text-red-400 mt-0.5 shrink-0" />
+                            ) : (
+                              <Clock size={13} className="text-blue-400 mt-0.5 shrink-0" />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between">
+                                <strong className="text-slate-200 text-[11px] truncate">
+                                  {entry.title}
+                                </strong>
+                                <span className="text-[9px] text-slate-600">{entry.timestamp}</span>
+                              </div>
+                              <p className="text-[11px] text-slate-400 mt-0.5">{entry.detail}</p>
+                              {entry.file && (
+                                <button
+                                  onClick={() => void selectFile(entry.file!)}
+                                  className="mt-1 flex items-center gap-1 text-[10px] text-blue-400 hover:underline"
+                                >
+                                  <ExternalLink size={10} />
+                                  <span className="truncate">{entry.file}</span>
+                                </button>
+                              )}
+                              {entry.command && (
+                                <div className="mt-1 font-mono text-[9px] text-slate-500 bg-slate-950 p-1 rounded truncate">
+                                  $ {entry.command}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex-1 overflow-hidden">
-                    <PredictionsPanel compact={predictionsPanelCompact} />
-                  </div>
-                  <div className="absolute top-2 right-2">
-                    <button
-                      onClick={() => setPredictionsPanelCompact(!predictionsPanelCompact)}
-                      className="text-xs text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 px-2 py-1 rounded transition-colors"
-                      title={predictionsPanelCompact ? 'Vista completa' : 'Vista compacta'}
-                    >
-                      {predictionsPanelCompact ? 'Expandir' : 'Compactar'}
-                    </button>
-                  </div>
-                </div>
-              )}
+                )}
 
-              {activePanel === 'app-generator' && (
-                <div className="flex flex-col h-full overflow-hidden">
-                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      App Generator
-                    </span>
-                    <button
-                      onClick={() => setActivePanel('explorer')}
-                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                      title="Cerrar panel"
-                    >
-                      <X size={12} />
-                    </button>
+                {activePanel === 'predictions' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Predictions
+                      </span>
+                      <button
+                        onClick={() => setActivePanel('explorer')}
+                        className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                        title="Cerrar panel"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                      <PredictionsPanel compact={predictionsPanelCompact} />
+                    </div>
+                    <div className="absolute top-2 right-2">
+                      <button
+                        onClick={() => setPredictionsPanelCompact(!predictionsPanelCompact)}
+                        className="text-xs text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 px-2 py-1 rounded transition-colors"
+                        title={predictionsPanelCompact ? 'Vista completa' : 'Vista compacta'}
+                      >
+                        {predictionsPanelCompact ? 'Expandir' : 'Compactar'}
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex-1 overflow-hidden">
-                    <AppGeneratorPanel />
-                  </div>
-                </div>
-              )}
+                )}
 
-              {activePanel === 'auto-discovery' && (
-                <div className="flex flex-col h-full overflow-hidden">
-                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Auto Discovery
-                    </span>
-                    <button
-                      onClick={() => setActivePanel('explorer')}
-                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                      title="Cerrar panel"
-                    >
-                      <X size={12} />
-                    </button>
+                {activePanel === 'app-generator' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        App Generator
+                      </span>
+                      <button
+                        onClick={() => setActivePanel('explorer')}
+                        className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                        title="Cerrar panel"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                      <AppGeneratorPanel />
+                    </div>
                   </div>
-                  <div className="flex-1 overflow-hidden">
-                    <AutoDiscoveryPanel />
-                  </div>
-                </div>
-              )}
+                )}
 
-              {activePanel === 'technical-debt' && (
-                <div className="flex flex-col h-full overflow-hidden">
-                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Technical Debt
-                    </span>
-                    <button
-                      onClick={() => setActivePanel('explorer')}
-                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                      title="Cerrar panel"
-                    >
-                      <X size={12} />
-                    </button>
+                {activePanel === 'auto-discovery' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Auto Discovery
+                      </span>
+                      <button
+                        onClick={() => setActivePanel('explorer')}
+                        className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                        title="Cerrar panel"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                      <AutoDiscoveryPanel />
+                    </div>
                   </div>
-                  <div className="flex-1 overflow-hidden">
-                    <TechnicalDebtPanel />
-                  </div>
-                </div>
-              )}
+                )}
 
-              {activePanel === 'local-rust' && (
-                <div className="flex flex-col h-full overflow-hidden">
-                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Local Rust
-                    </span>
-                    <button
-                      onClick={() => setActivePanel('explorer')}
-                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                      title="Cerrar panel"
-                    >
-                      <X size={12} />
-                    </button>
+                {activePanel === 'technical-debt' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Technical Debt
+                      </span>
+                      <button
+                        onClick={() => setActivePanel('explorer')}
+                        className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                        title="Cerrar panel"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                      <TechnicalDebtPanel />
+                    </div>
                   </div>
-                  <div className="flex-1 overflow-hidden">
-                    <LocalRustPanel />
-                  </div>
-                </div>
-              )}
+                )}
 
-              {activePanel === 'full-stack' && (
-                <div className="flex flex-col h-full overflow-hidden">
-                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Full Stack
-                    </span>
-                    <button
-                      onClick={() => setActivePanel('explorer')}
-                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                      title="Cerrar panel"
-                    >
-                      <X size={12} />
-                    </button>
+                {activePanel === 'local-rust' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Local Rust
+                      </span>
+                      <button
+                        onClick={() => setActivePanel('explorer')}
+                        className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                        title="Cerrar panel"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                      <LocalRustPanel />
+                    </div>
                   </div>
-                  <div className="flex-1 overflow-hidden">
-                    <FullStackPanel />
-                  </div>
-                </div>
-              )}
+                )}
 
-              {activePanel === 'continuous-learning' && (
-                <div className="flex flex-col h-full overflow-hidden">
-                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      5 Loops de Aprendizaje Rust
-                    </span>
-                    <button
-                      onClick={() => setActivePanel('explorer')}
-                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                      title="Cerrar panel"
-                    >
-                      <X size={12} />
-                    </button>
+                {activePanel === 'full-stack' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Full Stack
+                      </span>
+                      <button
+                        onClick={() => setActivePanel('explorer')}
+                        className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                        title="Cerrar panel"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                      <FullStackPanel />
+                    </div>
                   </div>
-                  <div className="flex-1 overflow-hidden">
-                    <ContinuousLearningPanel />
-                  </div>
-                </div>
-              )}
+                )}
 
-              {activePanel === 'tech-radar' && (
-                <div className="flex flex-col h-full overflow-hidden">
-                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      📡 Tech Radar
-                    </span>
-                    <button
-                      onClick={() => setActivePanel('explorer')}
-                      className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                      title="Cerrar panel"
-                    >
-                      <X size={12} />
-                    </button>
+                {activePanel === 'continuous-learning' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        5 Loops de Aprendizaje Rust
+                      </span>
+                      <button
+                        onClick={() => setActivePanel('explorer')}
+                        className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                        title="Cerrar panel"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                      <ContinuousLearningPanel />
+                    </div>
                   </div>
-                  <div className="flex-1 overflow-hidden">
-                    <TechRadarPanel />
-                  </div>
-                </div>
-              )}
-            </>
-          )}
+                )}
 
-          {/* Sidebar resize handle - only when expanded */}
+                {activePanel === 'tech-radar' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/60">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        📡 Tech Radar
+                      </span>
+                      <button
+                        onClick={() => setActivePanel('explorer')}
+                        className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
+                        title="Cerrar panel"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                      <TechRadarPanel />
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Sidebar resize handle - only when expanded */}
             {!sidebarCollapsed && (
               <div
                 onPointerDown={(e) => {
@@ -3389,7 +3487,11 @@ export function IDEDashboard() {
           {/* Tabs Bar */}
           <div
             className={`flex items-center border-b border-slate-800/80 bg-[#0B0F19] overflow-x-auto custom-scrollbar transition-all duration-200 ${
-              workspaceDensity === 'compact' ? 'text-[10px]' : workspaceDensity === 'focus' ? 'text-[9px]' : ''
+              workspaceDensity === 'compact'
+                ? 'text-[10px]'
+                : workspaceDensity === 'focus'
+                  ? 'text-[9px]'
+                  : ''
             }`}
           >
             {openTabs.map((tab) => {
@@ -3547,10 +3649,10 @@ export function IDEDashboard() {
                       {secondaryFile ? (
                         <>
                           <div
-                  className={`flex items-center gap-1 border-b border-slate-800/60 bg-[#0B0F19] text-slate-400 ${
-                    isCompact ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-xs'
-                  }`}
-                >
+                            className={`flex items-center gap-1 border-b border-slate-800/60 bg-[#0B0F19] text-slate-400 ${
+                              isCompact ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-xs'
+                            }`}
+                          >
                             {secondaryFile.split('/').map((part, idx, arr) => (
                               <React.Fragment key={idx}>
                                 <span
@@ -3675,7 +3777,11 @@ export function IDEDashboard() {
             )}
             <div
               className={`flex items-center justify-between border-b border-slate-800/60 bg-[#0B0F19] ${
-                workspaceDensity === 'compact' ? 'px-2 py-1' : workspaceDensity === 'focus' ? 'px-2 py-0.5' : 'px-3 py-1.5'
+                workspaceDensity === 'compact'
+                  ? 'px-2 py-1'
+                  : workspaceDensity === 'focus'
+                    ? 'px-2 py-0.5'
+                    : 'px-3 py-1.5'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -3757,7 +3863,11 @@ export function IDEDashboard() {
                 {/* Terminal Output */}
                 <div
                   className={`flex-1 overflow-y-auto custom-scrollbar font-mono space-y-1 ${
-                    workspaceDensity === 'compact' ? 'p-2 text-[10px]' : workspaceDensity === 'focus' ? 'p-1.5 text-[10px]' : 'p-2.5 text-[11px]'
+                    workspaceDensity === 'compact'
+                      ? 'p-2 text-[10px]'
+                      : workspaceDensity === 'focus'
+                        ? 'p-1.5 text-[10px]'
+                        : 'p-2.5 text-[11px]'
                   }`}
                 >
                   {terminalOutput.map((line, idx) => (

@@ -22,6 +22,7 @@ import {
   LogOut,
   CreditCard,
   Film,
+  Dices,
   type LucideProps,
 } from 'lucide-react';
 import {
@@ -46,6 +47,7 @@ const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> =
   BookOpen: (p: LucideProps) => <BookOpen {...p} />,
   CreditCard: (p: LucideProps) => <CreditCard {...p} />,
   Film: (p: LucideProps) => <Film {...p} />,
+  Dices: (p: LucideProps) => <Dices {...p} />,
 };
 
 /**
@@ -79,6 +81,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       'navigation.billing': 'Suscripción',
       'header.settings': 'Settings',
       'navigation.esg': 'ESG Dashboard',
+      'dashboard.casino': 'Casino Eco-Dimming',
     };
     return map[key] ?? key;
   };

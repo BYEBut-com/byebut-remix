@@ -668,6 +668,102 @@ export const PRESETS = {
 } as const;
 
 // ============================================================
+// STRIPE/LINEAR STYLE PATTERNS & GLOW EFFECTS
+// ============================================================
+
+export const PATTERNS = {
+  // Grid pattern for subtle texture
+  grid: {
+    css: `
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 40px 40px;
+    `,
+    tailwind: 'bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[length:40px_40px]',
+  },
+
+  // Dot pattern for subtle texture
+  dots: {
+    css: `
+      background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+      background-size: 20px 20px;
+    `,
+    tailwind: 'bg-[radial-gradient(rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[length:20px_20px]',
+  },
+
+  // Noise texture for organic feel
+  noise: {
+    css: `
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      opacity: 0.03;
+    `,
+    tailwind: 'opacity-[0.03]',
+  },
+} as const;
+
+// Multi-layer glow effect function
+export function getGlowShadow(
+  color: string,
+  intensity: 'subtle' | 'medium' | 'strong' = 'medium'
+): string {
+  const intensityMap = {
+    subtle: { spread: 10, opacity: 0.15, ambient: 0.1 },
+    medium: { spread: 20, opacity: 0.3, ambient: 0.2 },
+    strong: { spread: 30, opacity: 0.5, ambient: 0.3 },
+  };
+
+  const config = intensityMap[intensity];
+  return `
+    0 1px 3px rgba(0, 0, 0, 0.12),
+    0 ${config.spread}px 40px -10px ${color}${Math.round(config.opacity * 255).toString(16).padStart(2, '0')},
+    0 0 20px ${color}${Math.round(config.ambient * 255).toString(16).padStart(2, '0')}
+  `;
+}
+
+// Glassmorphism utility
+export const GLASSMORPHISM = {
+  light: 'backdrop-blur-xl bg-white/80 border border-white/20',
+  dark: 'backdrop-blur-xl bg-black/40 border border-white/10',
+  accent: (color: string) => `backdrop-blur-xl bg-${color}/10 border border-${color}/20`,
+} as const;
+
+// Shine effect for buttons
+export const SHINE_EFFECT = {
+  base: 'relative overflow-hidden',
+  shine: `
+    &::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+      transform: translateX(-100%);
+      transition: transform 0.6s;
+    }
+    &:hover::after {
+      transform: translateX(100%);
+    }
+  `,
+} as const;
+
+// Staggered animation delay
+export function getStaggerDelay(index: number, baseDelay: number = 100): string {
+  return `${index * baseDelay}ms`;
+}
+
+// Ultra-premium shadows (Stripe/Linear style)
+export const PREMIUM_SHADOWS = {
+  subtle: '0 1px 2px rgba(0, 0, 0, 0.05), 0 0 20px rgba(0, 0, 0, 0.02)',
+  base: '0 4px 6px rgba(0, 0, 0, 0.07), 0 0 20px rgba(0, 0, 0, 0.04)',
+  elevated: '0 10px 15px rgba(0, 0, 0, 0.1), 0 0 30px rgba(0, 0, 0, 0.06)',
+  premium: '0 20px 25px rgba(0, 0, 0, 0.12), 0 0 40px rgba(0, 0, 0, 0.08)',
+  glow: (color: string) => `0 0 20px 5px ${color}20, 0 10px 30px rgba(0, 0, 0, 0.1)`,
+} as const;
+
+// ============================================================
 // EXPORT SUMMARY
 // ============================================================
 
@@ -688,6 +784,9 @@ export const PRESETS = {
  * - GRADIENTS: Hero, light, accent, luxury gradients
  * - PRESETS: Common style combinations
  * - KEYFRAMES: CSS animation definitions
+ * - PATTERNS: Grid, dots, noise textures (Stripe/Linear style)
+ * - GLASSMORPHISM: Backdrop blur utilities
+ * - PREMIUM_SHADOWS: Ultra-premium shadow system
  *
  * Utility functions:
  * - getTypography(), getSpacing(), getMotionSpeed()
@@ -695,4 +794,6 @@ export const PRESETS = {
  * - getBreakpoint(), getGradient(), getColor()
  * - isMobileBreakpoint(), isDesktopBreakpoint()
  * - getButtonClasses()
+ * - getGlowShadow(): Multi-layer glow effect
+ * - getStaggerDelay(): Staggered animation delay
  */

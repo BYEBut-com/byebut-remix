@@ -28,12 +28,17 @@ import { useState, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
 import { HeroPremium } from '@/components/sections/HeroPremium';
+import { EcosystemShowcase } from '@/components/sections/EcosystemShowcase';
 import { SmartQuiz } from '@/components/sections/SmartQuiz';
 import { ImpactCounter } from '@/components/sections/ImpactCounter';
 import { SocialProofReal } from '@/components/sections/SocialProofReal';
 import { BenefitsPremium } from '@/components/sections/BenefitsPremium';
 import { PricingReal } from '@/components/sections/PricingReal';
 import { FooterPremium } from '@/components/sections/FooterPremium';
+import { useLandingMetrics } from '@/hooks/useLandingMetrics';
+import { ALL_SEGMENTS, SEGMENT_METADATA, type Segment } from '@/lib/segments';
+
+type LandingSegment = Segment;
 
 // E1.1: Lazy-load EsgCalculatorSection with loading skeleton
 const EsgCalculatorSection = dynamic(
@@ -66,45 +71,40 @@ function EsgCalculatorSkeleton() {
 }
 
 // E1.2: Segment selector with WCAG AA keyboard navigation and ARIA support
-function SegmentSelector({ onSelect }: { onSelect: (segment: string | null) => void }) {
-  const [selected, setSelected] = useState<string | null>(null);
+function SegmentSelector({
+  selected,
+  onSelect,
+}: {
+  selected: LandingSegment | null;
+  onSelect: (segment: LandingSegment) => void;
+}) {
   const segmentRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const segments = [
-    {
-      id: 'families',
-      label: '👨‍👩‍👧‍👦 Familia',
-      description: 'Para padres y el bienestar digital de hijos',
-    },
-    { id: 'companies', label: '🏢 Empresa', description: 'Para equipos y productividad digital' },
-    {
-      id: 'schools',
-      label: '🏫 Escuela',
-      description: 'Para docentes y seguridad digital estudiantil',
-    },
-  ];
+  const segments = ALL_SEGMENTS.map((segment) => ({
+    id: segment,
+    label: SEGMENT_METADATA[segment].label,
+    description: SEGMENT_METADATA[segment].description,
+  }));
 
-  const handleSelect = (segmentId: string) => {
-    setSelected(segmentId);
+  const handleSelect = (segmentId: LandingSegment) => {
     onSelect(segmentId);
   };
 
   // E1.2: Keyboard navigation handler
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    const currentIndex = segmentRefs.current.findIndex((ref) => ref === document.activeElement);
+    const currentIndex = segmentRefs.current.findIndex((ref) => ref?.contains(e.target as Node));
     if (currentIndex === -1) return;
 
     if (['ArrowRight', 'ArrowDown'].includes(e.key)) {
       e.preventDefault();
       const nextIndex = (currentIndex + 1) % segments.length;
       segmentRefs.current[nextIndex]?.focus();
+      handleSelect(segments[nextIndex].id);
     } else if (['ArrowLeft', 'ArrowUp'].includes(e.key)) {
       e.preventDefault();
       const prevIndex = (currentIndex - 1 + segments.length) % segments.length;
       segmentRefs.current[prevIndex]?.focus();
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      handleSelect(segments[currentIndex].id);
+      handleSelect(segments[prevIndex].id);
     }
   };
 
@@ -136,7 +136,7 @@ function SegmentSelector({ onSelect }: { onSelect: (segment: string | null) => v
               role="radio"
               aria-checked={selected === segment.id}
               aria-label={segment.description}
-              tabIndex={selected === segment.id ? 0 : -1}
+              tabIndex={selected === segment.id || (!selected && idx === 0) ? 0 : -1}
               className={`p-6 rounded-2xl border-2 transition-all duration-300 text-left focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
                 selected === segment.id
                   ? 'border-blue-600 bg-blue-50'
@@ -157,29 +157,54 @@ function SegmentSelector({ onSelect }: { onSelect: (segment: string | null) => v
 }
 
 export default function LandingPage() {
-  const [selectedSegment, setSelectedSegment] = useState<string | undefined>(undefined);
+  const [selectedSegment, setSelectedSegment] = useState<LandingSegment | null>(null);
   const [showEsgOptional, setShowEsgOptional] = useState(false);
+  const landingMetrics = useLandingMetrics();
 
   return (
     <main className="public-page antialiased">
-      <HeaderSegmentedTheme segment={selectedSegment as any} />
-      <HeroPremium />
-      <SegmentSelector onSelect={(seg) => setSelectedSegment(seg || undefined)} />
+      <HeaderSegmentedTheme segment={selectedSegment ?? undefined} />
+      <HeroPremium
+        segment={selectedSegment}
+        metrics={landingMetrics.metrics}
+        isRealTime={landingMetrics.isRealTime}
+        onSegmentSelect={setSelectedSegment}
+      />
+      {selectedSegment && (
+        <>
+          <BenefitsPremium segment={selectedSegment} />
+          <SocialProofReal segment={selectedSegment} />
+          <PricingReal segment={selectedSegment} />
+        </>
+      )}
+      {!selectedSegment && (
+        <>
+          <SegmentSelector selected={selectedSegment} onSelect={setSelectedSegment} />
+          <BenefitsPremium segment={null} />
+          <EcosystemShowcase
+            segment={null}
+            metrics={landingMetrics.metrics}
+            isRealTime={landingMetrics.isRealTime}
+          />
+          <ImpactCounter
+            metrics={landingMetrics.metrics}
+            isRealTime={landingMetrics.isRealTime}
+            connectionError={landingMetrics.connectionError}
+          />
+        </>
+      )}
       <SmartQuiz />
-      <ImpactCounter />
-      {selectedSegment && <SocialProofReal segment={selectedSegment as any} />}
-      <BenefitsPremium />
 
-      {/* ESG Optional Section */}
-      <section className="relative py-12 sm:py-16 bg-slate-50">
+      {/* ESG Optional Section - moved to end as add-on */}
+      <section className="relative py-16 sm:py-20 md:py-28 bg-slate-50">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-8">
           <div className="flex items-center justify-between mb-8">
             <div>
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-                Opcional: Mide Impacto Ambiental
+                Mide Impacto Ambiental
               </h2>
               <p className="text-slate-600 mt-2">
-                Diferenciador empresarial o bonus familiar (Roadmap Q4 2026)
+                Diferenciador empresarial o bonus familiar
               </p>
             </div>
             <button
@@ -199,8 +224,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <PricingReal segment={selectedSegment as any} />
-      <FooterPremium segment={selectedSegment as any} />
+      <FooterPremium segment={selectedSegment ?? undefined} />
     </main>
   );
 }

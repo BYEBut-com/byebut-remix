@@ -93,7 +93,8 @@ export default function ContinuousLearningPanel() {
                 </span>
               </h2>
               <p className="text-[11px] text-slate-400">
-                Sistema cerrado de retroalimentación continua, prevención de deuda y coordinación Swarm
+                Sistema cerrado de retroalimentación continua, prevención de deuda y coordinación
+                Swarm
               </p>
             </div>
           </div>
@@ -152,42 +153,59 @@ export default function ContinuousLearningPanel() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Consume registros históricos de ejecuciones reales (tiempo, costo, impacto) y calibra dinámicamente los umbrales de confianza para evitar alucinaciones y subestimaciones.
+                Consume registros históricos de ejecuciones reales (tiempo, costo, impacto) y
+                calibra dinámicamente los umbrales de confianza para evitar alucinaciones y
+                subestimaciones.
               </p>
               <div className="grid grid-cols-3 gap-2 pt-1">
                 <div className="p-2.5 bg-slate-950/60 border border-slate-800/60 rounded">
-                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Precisión Global</span>
-                  <span className="text-base font-bold text-indigo-400">{metrics.predictionAccuracy}%</span>
+                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
+                    Precisión Global
+                  </span>
+                  <span className="text-base font-bold text-indigo-400">
+                    {metrics.predictionAccuracy}%
+                  </span>
                 </div>
                 <div className="p-2.5 bg-slate-950/60 border border-slate-800/60 rounded">
-                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Precisión Costos</span>
+                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
+                    Precisión Costos
+                  </span>
                   <span className="text-base font-bold text-sky-400">{metrics.costAccuracy}%</span>
                 </div>
                 <div className="p-2.5 bg-slate-950/60 border border-slate-800/60 rounded">
-                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Umbral Dinámico</span>
-                  <span className="text-base font-bold text-amber-400">{metrics.activeThreshold}</span>
+                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
+                    Umbral Dinámico
+                  </span>
+                  <span className="text-base font-bold text-amber-400">
+                    {metrics.activeThreshold}
+                  </span>
                 </div>
               </div>
 
               {/* Gráfico Visual: Evolución de Calibración de Predicciones */}
               <div className="p-3 bg-slate-950/80 border border-slate-800/80 rounded-lg space-y-2 mt-2">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 font-medium">Historial de Precisión por Iteración (Loop 1)</span>
+                  <span className="text-slate-400 font-medium">
+                    Historial de Precisión por Iteración (Loop 1)
+                  </span>
                   <span className="text-emerald-400 font-mono text-[10px] flex items-center gap-1">
                     <ArrowUpRight className="w-3 h-3" /> +4.2% ganancia neta
                   </span>
                 </div>
                 <div className="h-16 flex items-end gap-1.5 pt-2 px-1">
                   {[
-                    { iter: 'E1', val: 78, tuned: 0.70 },
+                    { iter: 'E1', val: 78, tuned: 0.7 },
                     { iter: 'E2', val: 82, tuned: 0.72 },
                     { iter: 'E3', val: 81, tuned: 0.75 },
-                    { iter: 'E4', val: 87, tuned: 0.80 },
+                    { iter: 'E4', val: 87, tuned: 0.8 },
                     { iter: 'E5', val: 89, tuned: 0.82 },
                     { iter: 'E6', val: 92, tuned: 0.84 },
                     { iter: 'E7', val: 94.2, tuned: 0.85 },
                   ].map((bar, i) => (
-                    <div key={i} className="flex-1 flex flex-col items-center gap-1 h-full justify-end group relative">
+                    <div
+                      key={i}
+                      className="flex-1 flex flex-col items-center gap-1 h-full justify-end group relative"
+                    >
                       <div
                         className="w-full bg-gradient-to-t from-indigo-600 to-indigo-400 rounded-t transition-all duration-500 group-hover:from-indigo-500 group-hover:to-sky-300"
                         style={{ height: `${(bar.val / 100) * 100}%` }}
@@ -218,16 +236,26 @@ export default function ContinuousLearningPanel() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Escaneo obligatorio posterior a cada generación de código mediante <code>DebtTrackerAgent</code>. Si detecta deuda técnica, delega de inmediato al <code>SelfHealingOrchestrator</code> para corregirla en el acto.
+                Escaneo obligatorio posterior a cada generación de código mediante{' '}
+                <code>DebtTrackerAgent</code>. Si detecta deuda técnica, delega de inmediato al{' '}
+                <code>SelfHealingOrchestrator</code> para corregirla en el acto.
               </p>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <div className="p-2.5 bg-slate-950/60 border border-slate-800/60 rounded">
-                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Debt Score Promedio</span>
-                  <span className="text-base font-bold text-emerald-400">{metrics.debtScoreAvg}</span>
+                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
+                    Debt Score Promedio
+                  </span>
+                  <span className="text-base font-bold text-emerald-400">
+                    {metrics.debtScoreAvg}
+                  </span>
                 </div>
                 <div className="p-2.5 bg-slate-950/60 border border-slate-800/60 rounded">
-                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Éxito en Auto-Fix</span>
-                  <span className="text-base font-bold text-emerald-400">{metrics.autoFixSuccessRate}%</span>
+                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
+                    Éxito en Auto-Fix
+                  </span>
+                  <span className="text-base font-bold text-emerald-400">
+                    {metrics.autoFixSuccessRate}%
+                  </span>
                 </div>
               </div>
             </div>
@@ -248,19 +276,31 @@ export default function ContinuousLearningPanel() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Al agotarse el presupuesto diario de carbono de un dispositivo, el Swarm emite la acción <code>enforce_screen_curfew_co2</code> a través de <code>CurfewAgent</code>, bloqueando preventivamente y nudging de forma empática en español.
+                Al agotarse el presupuesto diario de carbono de un dispositivo, el Swarm emite la
+                acción <code>enforce_screen_curfew_co2</code> a través de <code>CurfewAgent</code>,
+                bloqueando preventivamente y nudging de forma empática en español.
               </p>
               <div className="grid grid-cols-3 gap-2 pt-1">
                 <div className="p-2.5 bg-slate-950/60 border border-slate-800/60 rounded">
-                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Uso Diario CO₂</span>
-                  <span className="text-base font-bold text-sky-400">{metrics.co2CurrentUsageKg} kg</span>
+                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
+                    Uso Diario CO₂
+                  </span>
+                  <span className="text-base font-bold text-sky-400">
+                    {metrics.co2CurrentUsageKg} kg
+                  </span>
                 </div>
                 <div className="p-2.5 bg-slate-950/60 border border-slate-800/60 rounded">
-                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Decisiones Curfew CO₂</span>
-                  <span className="text-base font-bold text-amber-400">{metrics.co2CurfewDecisions}</span>
+                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
+                    Decisiones Curfew CO₂
+                  </span>
+                  <span className="text-base font-bold text-amber-400">
+                    {metrics.co2CurfewDecisions}
+                  </span>
                 </div>
                 <div className="p-2.5 bg-slate-950/60 border border-slate-800/60 rounded">
-                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Explicabilidad</span>
+                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
+                    Explicabilidad
+                  </span>
                   <span className="text-base font-bold text-emerald-400">100% Español</span>
                 </div>
               </div>
@@ -282,11 +322,15 @@ export default function ContinuousLearningPanel() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Inyección de riesgos predichos, SLAs requeridos y patrones de arquitectura directamente en las tareas de <code>FullStackOrchestrator</code>, permitiendo que el código nazca preparado para su carga de trabajo.
+                Inyección de riesgos predichos, SLAs requeridos y patrones de arquitectura
+                directamente en las tareas de <code>FullStackOrchestrator</code>, permitiendo que el
+                código nazca preparado para su carga de trabajo.
               </p>
               <div className="p-2.5 bg-slate-950/60 border border-slate-800/60 rounded flex items-center justify-between">
                 <span className="text-[11px] text-slate-300">Canal de Inyección</span>
-                <span className="text-[11px] font-mono text-purple-300">Frontend / Backend / Scaffold</span>
+                <span className="text-[11px] font-mono text-purple-300">
+                  Frontend / Backend / Scaffold
+                </span>
               </div>
             </div>
           </div>
@@ -306,16 +350,26 @@ export default function ContinuousLearningPanel() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Aprendizaje basado en éxitos: captura componentes y soluciones que pasaron todos los tests a la primera y los versiona en <code>PatternRepository</code> para reutilización inmediata.
+                Aprendizaje basado en éxitos: captura componentes y soluciones que pasaron todos los
+                tests a la primera y los versiona en <code>PatternRepository</code> para
+                reutilización inmediata.
               </p>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <div className="p-2.5 bg-slate-950/60 border border-slate-800/60 rounded">
-                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Patrones Minados</span>
-                  <span className="text-base font-bold text-amber-400">{metrics.minedSuccessPatternsCount}</span>
+                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
+                    Patrones Minados
+                  </span>
+                  <span className="text-base font-bold text-amber-400">
+                    {metrics.minedSuccessPatternsCount}
+                  </span>
                 </div>
                 <div className="p-2.5 bg-slate-950/60 border border-slate-800/60 rounded">
-                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Tasa de Reutilización</span>
-                  <span className="text-base font-bold text-emerald-400">{metrics.avgPatternSuccessRate}%</span>
+                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
+                    Tasa de Reutilización
+                  </span>
+                  <span className="text-base font-bold text-emerald-400">
+                    {metrics.avgPatternSuccessRate}%
+                  </span>
                 </div>
               </div>
             </div>
@@ -329,7 +383,9 @@ export default function ContinuousLearningPanel() {
             Estado Global de Aprendizaje
           </span>
           <p className="text-[10px] text-slate-400 leading-relaxed">
-            Todos los loops operan en tiempo de ejecución acoplados al Rust Sidecar (puerto 8080). Garantizan que ninguna app generada sufra regresiones de arquitectura ni violaciones de contratos.
+            Todos los loops operan en tiempo de ejecución acoplados al Rust Sidecar (puerto 8080).
+            Garantizan que ninguna app generada sufra regresiones de arquitectura ni violaciones de
+            contratos.
           </p>
         </div>
       </div>

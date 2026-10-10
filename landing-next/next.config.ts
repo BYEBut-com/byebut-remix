@@ -121,34 +121,50 @@ const nextConfig: NextConfig = {
 
   // Proxies hacia el motor Rust Sidecar
   async rewrites() {
+    const configuredBackendUrl = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL;
+    const backendUrl = configuredBackendUrl?.match(/^https?:\/\//i)
+      ? configuredBackendUrl.replace(/\/$/, '')
+      : process.env.NODE_ENV === 'production'
+        ? 'https://byebut-remix-production.up.railway.app'
+        : 'http://localhost:3002';
+    const rustSidecarUrl = (
+      process.env.RUST_SIDECAR_URL ||
+      process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ||
+      'http://127.0.0.1:8080'
+    ).replace(/\/$/, '');
+
     return [
       {
+        source: '/api/agent/control-plane',
+        destination: `${backendUrl}/api/agent/control-plane`,
+      },
+      {
         source: '/api/agent/:path*',
-        destination: 'http://127.0.0.1:8080/api/agent/:path*',
+        destination: `${rustSidecarUrl}/api/agent/:path*`,
       },
       {
         source: '/api/v1/:path*',
-        destination: 'http://127.0.0.1:8080/api/v1/:path*',
+        destination: `${rustSidecarUrl}/api/v1/:path*`,
       },
       {
         source: '/api/speech/:path*',
-        destination: 'http://127.0.0.1:8080/api/speech/:path*',
+        destination: `${rustSidecarUrl}/api/speech/:path*`,
       },
       {
         source: '/api/media/:path*',
-        destination: 'http://127.0.0.1:8080/api/v1/media/:path*',
+        destination: `${rustSidecarUrl}/api/v1/media/:path*`,
       },
       {
         source: '/api/analyze/:path*',
-        destination: 'http://127.0.0.1:8080/api/v1/analyze/:path*',
+        destination: `${rustSidecarUrl}/api/v1/analyze/:path*`,
       },
       {
         source: '/api/screen/:path*',
-        destination: 'http://127.0.0.1:8080/api/v1/screen/:path*',
+        destination: `${rustSidecarUrl}/api/v1/screen/:path*`,
       },
       {
         source: '/health',
-        destination: 'http://127.0.0.1:8080/health',
+        destination: `${rustSidecarUrl}/health`,
       },
     ];
   },

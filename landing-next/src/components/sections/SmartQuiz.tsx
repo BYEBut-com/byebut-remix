@@ -30,7 +30,7 @@ const MAX_QUESTIONS = 5;
  * Objetivo: 3-5 preguntas que entienden tu situación y te guían a la solución perfecta
  * Lógica: Respuestas condicionales → Recomendación personalizada → Beneficios específicos para ti
  * Tiempo: <60 segundos para completar
- * Enfoque: 100% beneficios del usuario, sin tecnología interna
+ * Enfoque: 100% beneficios del usuario
  */
 
 interface QuizOption {

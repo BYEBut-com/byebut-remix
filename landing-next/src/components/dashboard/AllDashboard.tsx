@@ -119,7 +119,7 @@ import AIInsightsPanel from '@/components/dashboard/dashboard/AIInsightsPanel';
 import PrivacyConsentManager from '@/components/dashboard/dashboard/PrivacyConsentManager';
 import DataAnalyticsDashboard from '@/components/dashboard/dashboard/DataAnalyticsDashboard';
 
-import Logo from '@/components/brand';
+import { Logo } from '@/components/brand';
 import EnforcementLevelIndicator, {
   type EnforcementLevel,
 } from '@/components/dashboard/EnforcementLevelIndicator';

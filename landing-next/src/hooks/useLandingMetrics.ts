@@ -26,11 +26,9 @@ export interface GamificationPreview {
 }
 
 /**
- * Hook para conectar landing al Rust sidecar vía HTTP polling
+ * Hook para conectar landing al endpoint público de métricas vía HTTP polling
  *
- * Obtiene métricas en tiempo real del sistema:
- * - Contadores de impacto (CO₂, familias, horas, brotes)
- * - Vista previa de gamificación (XP, levels, streaks)
+ * Obtiene métricas comunitarias y solicita gamificación solo cuando se pide.
  *
  * Si HTTP falla, conserva el estado vacío para no presentar métricas ficticias.
  */
@@ -40,8 +38,10 @@ export function useLandingMetrics() {
   const [isRealTime, setIsRealTime] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
 
-  const configuredSidecarUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL;
-  const API_URL = configuredSidecarUrl ? `${configuredSidecarUrl}/api/landing` : null;
+  const configuredBackendUrl = process.env.NEXT_PUBLIC_API_URL;
+  const backendUrl = configuredBackendUrl ||
+    (process.env.NODE_ENV === 'development' ? 'http://localhost:3002' : null);
+  const API_URL = backendUrl ? `${backendUrl.replace(/\/$/, '')}/api/v1/landing` : null;
 
   /**
    * Fetch metrics from Rust sidecar
@@ -50,7 +50,7 @@ export function useLandingMetrics() {
     if (!API_URL) {
       setMetrics(null);
       setIsRealTime(false);
-      setConnectionError('Métricas no disponibles');
+      setConnectionError('Conexión no configurada');
       return;
     }
 
@@ -62,10 +62,10 @@ export function useLandingMetrics() {
       setIsRealTime(true);
       setConnectionError(null);
     } catch (error) {
-      console.warn('[useLandingMetrics] Sidecar unavailable; metrics unavailable');
+      console.warn('[useLandingMetrics] Sidecar unavailable; no metrics displayed');
       setMetrics(null);
       setIsRealTime(false);
-      setConnectionError('Métricas no disponibles');
+      setConnectionError('Servidor no disponible');
     }
   }, [API_URL]);
 
@@ -97,20 +97,6 @@ export function useLandingMetrics() {
   }, [API_URL]);
 
   /**
-   * Calcular potencial de ahorro de CO₂ para visitante
-   */
-  const calculatePotentialSavings = useCallback(() => {
-    const avgScreenHoursPerDay = 2;
-    const familySize = 4;
-    const hoursPerMonth = avgScreenHoursPerDay * 30 * familySize;
-    const kwhPerHour = 0.005;
-    const co2PerKwh = 0.28;
-
-    const potentialKg = hoursPerMonth * kwhPerHour * co2PerKwh;
-    return potentialKg;
-  }, []);
-
-  /**
    * Solicitar vista previa de gamificación
    */
   const requestGamificationPreview = useCallback(() => {
@@ -120,7 +106,6 @@ export function useLandingMetrics() {
   // Fetch initial data and set up polling
   useEffect(() => {
     fetchMetrics();
-    fetchGamification();
 
     // Poll every 5 seconds for real-time updates
     const interval = setInterval(() => {
@@ -128,7 +113,7 @@ export function useLandingMetrics() {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [fetchMetrics, fetchGamification]);
+  }, [fetchMetrics]);
 
   return {
     metrics,

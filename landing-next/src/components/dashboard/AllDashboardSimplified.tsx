@@ -35,7 +35,7 @@ import ChildrenSection from '@/components/dashboard/dashboard/ChildrenSection';
 import ActivitySection from '@/components/dashboard/dashboard/ActivitySection';
 import SwarmSection from '@/components/dashboard/dashboard/SwarmSection';
 
-import Logo from '@/components/brand';
+import { Logo } from '@/components/brand';
 import DashboardHeader from '@/components/dashboard/dashboard/DashboardHeader';
 import ConnectivityAlerts from '@/components/dashboard/dashboard/ConnectivityAlerts';
 import QuickActions from '@/components/dashboard/dashboard/QuickActions';

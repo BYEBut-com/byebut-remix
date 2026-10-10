@@ -40,7 +40,7 @@ import {
   Brain,
   type LucideIcon,
 } from 'lucide-react';
-import Logo from '@/components/brand';
+import { Logo } from '@/components/brand';
 import { COLORS } from '@/lib/design-constants';
 
 type Segment =

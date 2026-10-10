@@ -57,8 +57,7 @@ interface MarketPulse {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const RUST_SIDECAR_URL =
-  process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
 
 const CATEGORY_CONFIG: Record<
   TechCategory,
@@ -116,9 +115,15 @@ const CATEGORY_CONFIG: Record<
 
 const ENGINE_CONFIG: Record<PredictionEngine, { label: string; color: string }> = {
   'code-analysis': { label: 'Código', color: 'bg-blue-900/60 text-blue-300 border-blue-800/60' },
-  predictions: { label: 'Predicciones', color: 'bg-purple-900/60 text-purple-300 border-purple-800/60' },
+  predictions: {
+    label: 'Predicciones',
+    color: 'bg-purple-900/60 text-purple-300 border-purple-800/60',
+  },
   insights: { label: 'Insights', color: 'bg-amber-900/60 text-amber-300 border-amber-800/60' },
-  workflow: { label: 'Workflow', color: 'bg-emerald-900/60 text-emerald-300 border-emerald-800/60' },
+  workflow: {
+    label: 'Workflow',
+    color: 'bg-emerald-900/60 text-emerald-300 border-emerald-800/60',
+  },
   creativity: { label: 'Creatividad', color: 'bg-pink-900/60 text-pink-300 border-pink-800/60' },
   technology: { label: 'Tecnología', color: 'bg-sky-900/60 text-sky-300 border-sky-800/60' },
   market: { label: 'Mercado', color: 'bg-orange-900/60 text-orange-300 border-orange-800/60' },
@@ -293,8 +298,8 @@ function computeMarketPulse(signals: TechSignal[]): MarketPulse {
         ? Math.round(
             cryptoSignals.reduce(
               (a, s) => a + (s.sentiment === 'bullish' ? s.relevance : 100 - s.relevance),
-              0,
-            ) / cryptoSignals.length,
+              0
+            ) / cryptoSignals.length
           )
         : 50,
     regulatoryRisk:
@@ -339,13 +344,7 @@ function formatTimeAgo(date: Date): string {
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function RelevanceMeter({
-  value,
-  urgency,
-}: {
-  value: number;
-  urgency: TechSignal['urgency'];
-}) {
+function RelevanceMeter({ value, urgency }: { value: number; urgency: TechSignal['urgency'] }) {
   const color =
     urgency === 'critical'
       ? 'bg-red-500'
@@ -474,22 +473,24 @@ export default function TechRadarPanel() {
       if (res.ok) {
         const data = await res.json();
         if (data.signals && Array.isArray(data.signals) && data.signals.length > 0) {
-          const mappedSignals: TechSignal[] = data.signals.map((s: {
-            id: string;
-            title: string;
-            source: string;
-            category: TechCategory;
-            relevance: number;
-            sentiment: 'bullish' | 'bearish' | 'neutral';
-            engines: PredictionEngine[];
-            timestamp: string;
-            summary: string;
-            tags: string[];
-            urgency: 'low' | 'medium' | 'high' | 'critical';
-          }) => ({
-            ...s,
-            timestamp: new Date(s.timestamp),
-          }));
+          const mappedSignals: TechSignal[] = data.signals.map(
+            (s: {
+              id: string;
+              title: string;
+              source: string;
+              category: TechCategory;
+              relevance: number;
+              sentiment: 'bullish' | 'bearish' | 'neutral';
+              engines: PredictionEngine[];
+              timestamp: string;
+              summary: string;
+              tags: string[];
+              urgency: 'low' | 'medium' | 'high' | 'critical';
+            }) => ({
+              ...s,
+              timestamp: new Date(s.timestamp),
+            })
+          );
           setSignals(mappedSignals);
           if (data.pulse) {
             setPulse({
@@ -532,7 +533,7 @@ export default function TechRadarPanel() {
         () => {
           void loadSignals();
         },
-        5 * 60 * 1000,
+        5 * 60 * 1000
       );
     }
     return () => {
@@ -649,12 +650,8 @@ export default function TechRadarPanel() {
                 {CATEGORY_CONFIG[sector.id].icon}
                 {sector.label}
                 <span className="text-slate-600 ml-0.5">({sector.signalCount})</span>
-                {sector.trend === 'rising' && (
-                  <span className="text-emerald-400">↑</span>
-                )}
-                {sector.trend === 'falling' && (
-                  <span className="text-red-400">↓</span>
-                )}
+                {sector.trend === 'rising' && <span className="text-emerald-400">↑</span>}
+                {sector.trend === 'falling' && <span className="text-red-400">↓</span>}
               </button>
             ))}
         </div>
@@ -668,7 +665,9 @@ export default function TechRadarPanel() {
             key={f}
             onClick={() => setFilterUrgency(f)}
             className={`px-1.5 py-0.5 rounded transition-colors ${
-              filterUrgency === f ? 'bg-slate-700 text-white' : 'text-slate-500 hover:text-slate-300'
+              filterUrgency === f
+                ? 'bg-slate-700 text-white'
+                : 'text-slate-500 hover:text-slate-300'
             }`}
           >
             {f === 'all' ? 'Todos' : f === 'high' ? '⚠ Alta' : '🔴 Críticos'}
@@ -712,7 +711,9 @@ export default function TechRadarPanel() {
               ✕
             </button>
           </div>
-          <p className="text-[10px] text-slate-300 leading-relaxed mb-2">{selectedSignal.summary}</p>
+          <p className="text-[10px] text-slate-300 leading-relaxed mb-2">
+            {selectedSignal.summary}
+          </p>
           <div className="flex flex-wrap gap-1 mb-1.5">
             {selectedSignal.engines.map((eng) => (
               <span
@@ -752,9 +753,7 @@ export default function TechRadarPanel() {
           filteredSignals.map((signal) => (
             <button
               key={signal.id}
-              onClick={() =>
-                setSelectedSignal(selectedSignal?.id === signal.id ? null : signal)
-              }
+              onClick={() => setSelectedSignal(selectedSignal?.id === signal.id ? null : signal)}
               className={`w-full text-left p-2 rounded-lg border transition-all hover:brightness-110 bg-gradient-to-r ${CATEGORY_CONFIG[signal.category].gradient} ${
                 selectedSignal?.id === signal.id
                   ? 'border-slate-600 bg-slate-800/80'
@@ -817,9 +816,15 @@ export default function TechRadarPanel() {
           {filteredSignals.length} señal{filteredSignals.length !== 1 ? 'es' : ''} · 7 motores Rust
         </span>
         <div className="flex items-center gap-1.5 text-[9px]">
-          <span className="text-red-400">⬤ {signals.filter((s) => s.urgency === 'critical').length}</span>
-          <span className="text-orange-400">⬤ {signals.filter((s) => s.urgency === 'high').length}</span>
-          <span className="text-amber-400">⬤ {signals.filter((s) => s.urgency === 'medium').length}</span>
+          <span className="text-red-400">
+            ⬤ {signals.filter((s) => s.urgency === 'critical').length}
+          </span>
+          <span className="text-orange-400">
+            ⬤ {signals.filter((s) => s.urgency === 'high').length}
+          </span>
+          <span className="text-amber-400">
+            ⬤ {signals.filter((s) => s.urgency === 'medium').length}
+          </span>
         </div>
       </div>
     </div>

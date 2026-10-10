@@ -10,7 +10,8 @@
 
 import { useState, useCallback } from 'react';
 
-const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:3002';
 
 export interface CodeScanResult {
   scan_id: string;
@@ -63,7 +64,7 @@ export function useImperialIntelligence() {
     setError(null);
 
     try {
-      const response = await fetch(`${RUST_SIDECAR_URL}/api/imperial-intelligence/scan`, {
+      const response = await fetch(`${API_BASE_URL}/api/agent/imperial-intelligence/scan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ force_rescan: forceRescan }), // Use snake_case for Rust
@@ -92,7 +93,7 @@ export function useImperialIntelligence() {
 
     try {
       const response = await fetch(
-        `${RUST_SIDECAR_URL}/api/imperial-intelligence/vulnerabilities?limit=${limit}`
+        `${API_BASE_URL}/api/agent/imperial-intelligence/vulnerabilities?limit=${limit}`
       );
 
       if (!response.ok) {
@@ -118,7 +119,7 @@ export function useImperialIntelligence() {
 
     try {
       const response = await fetch(
-        `${RUST_SIDECAR_URL}/api/imperial-intelligence/opportunities?limit=${limit}`
+        `${API_BASE_URL}/api/agent/imperial-intelligence/opportunities?limit=${limit}`
       );
 
       if (!response.ok) {
@@ -144,7 +145,7 @@ export function useImperialIntelligence() {
 
     try {
       const response = await fetch(
-        `${RUST_SIDECAR_URL}/api/imperial-intelligence/market/research`,
+        `${API_BASE_URL}/api/agent/imperial-intelligence/market/research`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -175,7 +176,7 @@ export function useImperialIntelligence() {
 
     try {
       const response = await fetch(
-        `${RUST_SIDECAR_URL}/api/imperial-intelligence/market/competitor`,
+        `${API_BASE_URL}/api/agent/imperial-intelligence/market/competitor`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -207,7 +208,7 @@ export function useImperialIntelligence() {
 
       try {
         const response = await fetch(
-          `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/generate`,
+          `${API_BASE_URL}/api/agent/imperial-intelligence/predictions/generate`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -241,7 +242,7 @@ export function useImperialIntelligence() {
 
       try {
         const response = await fetch(
-          `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/batch`,
+          `${API_BASE_URL}/api/agent/imperial-intelligence/predictions/batch`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -274,7 +275,7 @@ export function useImperialIntelligence() {
 
     try {
       const response = await fetch(
-        `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/execute`,
+        `${API_BASE_URL}/api/agent/imperial-intelligence/predictions/execute`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -306,7 +307,7 @@ export function useImperialIntelligence() {
 
       try {
         const response = await fetch(
-          `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/priority?limit=${limit}`
+          `${API_BASE_URL}/api/agent/imperial-intelligence/predictions/priority?limit=${limit}`
         );
 
         if (!response.ok) {

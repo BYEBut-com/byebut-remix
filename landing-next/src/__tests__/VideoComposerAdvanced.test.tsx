@@ -17,7 +17,7 @@ describe('VideoComposerAdvanced', () => {
     render(<VideoComposerAdvanced />);
 
     expect(screen.getByText('Clips')).toBeInTheDocument();
-    expect(screen.getByText('No hay clips')).toBeInTheDocument();
+    expect(screen.getByText('No hay clips. Crea o carga un clip para empezar.')).toBeInTheDocument();
   });
 
   it('selects aspect ratio when clicked', () => {

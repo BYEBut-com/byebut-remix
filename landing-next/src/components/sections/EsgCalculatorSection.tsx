@@ -42,7 +42,10 @@ interface EsgCalculatorResult {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const RUST_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL;
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === 'development' ? 'http://localhost:3002' : undefined)
+)?.replace(/\/$/, '');
 
 const SEGMENTS = [
   { id: 'enterprise', label: 'Empresa / Startup', icon: Building2 },
@@ -141,8 +144,8 @@ export function EsgCalculatorSection() {
       setLoading(true);
       setCalculationError(false);
       try {
-        if (!RUST_URL) throw new Error('Rust Sidecar URL is not configured');
-        const res = await fetch(`${RUST_URL}/api/landing/esg-calculator`, {
+        if (!API_URL) throw new Error('Backend URL is not configured');
+        const res = await fetch(`${API_URL}/api/v1/landing/esg-calculator`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -313,7 +316,7 @@ export function EsgCalculatorSection() {
               {loading && (
                 <div className="flex items-center gap-2 text-xs text-white/40">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#10B981]" />
-                  Calculando con Rust Sidecar…
+                  Calculando impacto…
                 </div>
               )}
             </div>

@@ -1,16 +1,10 @@
-const DEFAULT_PRODUCTION_BACKEND_URL = 'https://byebut-remix-production.up.railway.app';
-const LOCAL_BACKEND_URL = 'http://localhost:3002';
-
-function isAbsoluteUrl(value: string): boolean {
-  return /^https?:\/\//i.test(value);
-}
-
+// Backend URL utility - placeholder implementation
 export function getBackendBaseUrl(): string {
-  const configuredUrl = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL;
-
-  if (configuredUrl && isAbsoluteUrl(configuredUrl)) {
-    return configuredUrl.replace(/\/$/, '');
+  if (typeof window !== 'undefined') {
+    return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002'
+      : '';
   }
 
-  return process.env.NODE_ENV === 'production' ? DEFAULT_PRODUCTION_BACKEND_URL : LOCAL_BACKEND_URL;
+  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 }

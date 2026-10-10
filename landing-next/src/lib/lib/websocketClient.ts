@@ -56,7 +56,9 @@ export class WebSocketClient {
   private isAuthenticated: boolean = false;
   private reconnectTimer: NodeJS.Timeout | null = null;
 
-  constructor(url: string = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws') {
+  constructor(
+    url: string = `${process.env.NEXT_PUBLIC_RUST_SIDECAR_WS_URL || 'ws://localhost:8080'}/ws`
+  ) {
     this.url = url;
   }
 

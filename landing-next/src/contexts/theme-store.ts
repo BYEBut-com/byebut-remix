@@ -54,3 +54,8 @@ export function useEffectiveTheme() {
 
   return theme;
 }
+
+// Alias for backward compatibility
+export function useContextTheme() {
+  return useThemeStore();
+}

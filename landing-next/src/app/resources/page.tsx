@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import Link from 'next/link';
-
-type Segment = 'families' | 'enterprise' | 'schools';
+import { type Segment } from '@/lib/segments';
 
 const SEGMENT_RESOURCES: Record<
   Segment,
@@ -185,11 +184,11 @@ export default function ResourcesPage() {
       <div className="max-w-6xl mx-auto px-5 py-20">
         {/* Segment Selector */}
         <div className="flex justify-center gap-3 mb-16 flex-wrap">
-          {(['families', 'enterprise', 'schools'] as Segment[]).map((seg) => (
+          {(['families', 'enterprise', 'schools', 'government', 'healthcare', 'casino', 'retail', 'office', 'video-studio', 'tech-startups', 'web3', 'esg'] as Segment[]).map((seg) => (
             <button
               key={seg}
               onClick={() => setSegment(seg)}
-              className={`px-6 py-2 rounded-full font-medium transition-all ${
+              className={`px-4 py-2 rounded-full font-medium transition-all text-sm ${
                 segment === seg
                   ? 'bg-black text-white shadow-lg'
                   : 'bg-white text-[#4B5563] border border-[#E2E8F0] hover:border-[#0D1117]'
@@ -198,6 +197,15 @@ export default function ResourcesPage() {
               {seg === 'families' && '👨‍👩‍👧‍👦 Familias'}
               {seg === 'enterprise' && '🏢 Empresas'}
               {seg === 'schools' && '🎓 Escuelas'}
+              {seg === 'government' && '🏛️ Gobierno'}
+              {seg === 'healthcare' && '🏥 Salud'}
+              {seg === 'casino' && '🎰 Casino'}
+              {seg === 'retail' && '🛍️ Retail'}
+              {seg === 'office' && '🏢 Oficina'}
+              {seg === 'video-studio' && '🎬 Video Studio'}
+              {seg === 'tech-startups' && '🚀 Startups'}
+              {seg === 'web3' && '⛓️ Web3'}
+              {seg === 'esg' && '🌱 ESG'}
             </button>
           ))}
         </div>

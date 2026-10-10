@@ -2,26 +2,13 @@
 
 import Link from 'next/link';
 import { useState, useEffect, useRef, memo } from 'react';
-import {
-  ArrowRight,
-  Building2,
-  GraduationCap,
-  Building,
-  Shield,
-  Sparkles,
-  Store,
-  Briefcase,
-  Leaf,
-  ChevronRight,
-  Globe,
-  Users,
-  Zap,
-} from 'lucide-react';
 import { GRADIENTS, SPACING, CTA_STYLES, A11Y, COLORS } from '@/lib/design-constants';
-import { useLandingMetrics } from '@/hooks/useLandingMetrics';
+import { PREMIUM_SHADOWS, getGlowShadow } from '@/lib/design-system-v2';
+import type { LandingMetrics } from '@/hooks/useLandingMetrics';
+import { type Segment } from '@/lib/segments';
 
 // Type definitions
-type SegmentType = 'families' | 'enterprise' | 'schools' | null;
+type SegmentType = Segment | null;
 type ProductCategory =
   | 'Para Familias'
   | 'Para Empresas'
@@ -32,11 +19,21 @@ type ProductCategory =
   | 'Impacto Medible'
   | 'Enterprise & ESG';
 
+const ALL_PRODUCT_CATEGORIES: ProductCategory[] = [
+  'Para Familias',
+  'Para Empresas',
+  'Para Escuelas',
+  'Diferenciadores',
+  'Bienestar Digital',
+  'Sostenibilidad',
+  'Impacto Medible',
+  'Enterprise & ESG',
+];
+
 interface Product {
   id: string;
   name: string;
   description: string;
-  icon: any;
   gradient: string;
   subdomain: string;
   route: string;
@@ -46,6 +43,8 @@ interface Product {
 
 interface EcosystemShowcaseProps {
   segment?: SegmentType;
+  metrics: LandingMetrics | null;
+  isRealTime: boolean;
 }
 
 // Helper function to get categories based on segment
@@ -59,7 +58,7 @@ function getCategoriesBySegment(segment: SegmentType): ProductCategory[] {
       return ['Para Escuelas', 'Diferenciadores'] as const;
     case null:
     default:
-      return ['Bienestar Digital', 'Sostenibilidad', 'Impacto Medible'] as const;
+      return ALL_PRODUCT_CATEGORIES;
   }
 }
 
@@ -79,7 +78,7 @@ const ALL_PRODUCTS: Product[] = [
     id: 'familydigital',
     name: 'Familias',
     description: 'Control parental y bienestar digital para el hogar',
-    icon: Users,
+
     gradient: 'from-emerald-500 to-teal-600',
     subdomain: 'familydigital.byebut.com',
     route: '/families',
@@ -91,7 +90,7 @@ const ALL_PRODUCTS: Product[] = [
     id: 'enterprise',
     name: 'Enterprise',
     description: 'Bienestar corporativo + ESG Reporting + Carbon Footprint',
-    icon: Building2,
+
     gradient: 'from-slate-700 to-teal-600',
     subdomain: 'enterprise.byebut.com',
     route: '/enterprise',
@@ -102,7 +101,7 @@ const ALL_PRODUCTS: Product[] = [
     id: 'office',
     name: 'Productividad Office',
     description: 'Prevención de burnout y productividad corporativa',
-    icon: Briefcase,
+
     gradient: 'from-indigo-500 to-blue-600',
     subdomain: 'office.byebut.com',
     route: '/office',
@@ -114,7 +113,7 @@ const ALL_PRODUCTS: Product[] = [
     id: 'school',
     name: 'Educación',
     description: 'Aulas productivas con bienestar estudiantil',
-    icon: GraduationCap,
+
     gradient: 'from-blue-500 to-indigo-600',
     subdomain: 'school.byebut.com',
     route: '/schools',
@@ -125,8 +124,8 @@ const ALL_PRODUCTS: Product[] = [
   {
     id: 'esg-carbon',
     name: 'ESG & Carbon Reporting',
-    description: 'Medición de huella de carbono y reportes ESG certificados',
-    icon: Leaf,
+    description: 'Calculadora de escenarios de energía y huella de carbono para organizaciones',
+
     gradient: 'from-amber-500 to-yellow-600',
     subdomain: 'esg.byebut.com',
     route: '/enterprise',
@@ -138,7 +137,7 @@ const ALL_PRODUCTS: Product[] = [
     id: 'government',
     name: 'Gobierno',
     description: 'Compliance digital y bienestar público',
-    icon: Building,
+
     gradient: 'from-red-500 to-orange-600',
     subdomain: 'government.byebut.com',
     route: '/government',
@@ -149,7 +148,7 @@ const ALL_PRODUCTS: Product[] = [
     id: 'healthcare',
     name: 'Healthcare',
     description: 'Burnout detection y bienestar médico',
-    icon: Shield,
+
     gradient: 'from-pink-500 to-rose-600',
     subdomain: 'healthcare.byebut.com',
     route: '/healthcare',
@@ -160,7 +159,7 @@ const ALL_PRODUCTS: Product[] = [
     id: 'casino',
     name: 'Casino Eco-Dimming',
     description: 'Gestión energética de displays 4K',
-    icon: Sparkles,
+
     gradient: 'from-cyan-500 to-blue-600',
     subdomain: 'casino.byebut.com',
     route: '/casino',
@@ -171,7 +170,7 @@ const ALL_PRODUCTS: Product[] = [
     id: 'retail',
     name: 'Retail',
     description: 'Eficiencia operativa y bienestar comercial',
-    icon: Store,
+
     gradient: 'from-green-500 to-emerald-600',
     subdomain: 'retail.byebut.com',
     route: '/retail',
@@ -180,49 +179,46 @@ const ALL_PRODUCTS: Product[] = [
   },
 ];
 
-const CARBON_ESG_HIGHLIGHT = {
-  title: 'Nuestro impacto ambiental y reportes ESG',
-  description:
-    'ByeBut mide y certifica la huella de carbono de cada desconexión. Tu uso diario se transforma en impacto ambiental positivo y reportes ESG automatizados.',
-  benefits: [
-    'Cada pausa de pantalla se convierte en CO₂ evitado medible',
-    'Reportes ESG automáticos listos para compartir con stakeholders',
-    'Certificados de sostenibilidad auditables para compliance regulatorio',
-    'El impacto ambiental se calcula automáticamente, sin configuración',
-  ],
-  route: '/enterprise',
-  subdomain: 'enterprise.byebut.com',
-  useRealTimeData: true, // Flag para usar datos reales de Rust Sidecar
-};
-
 // Memoized component for individual product cards to prevent unnecessary re-renders
 const ProductCard = memo(
   ({ product, index }: { product: (typeof ALL_PRODUCTS)[0]; index: number }) => (
     <Link
       key={product.id}
       href={product.route}
-      className={`group relative bg-[#161B22] border border-white/5 hover:border-white/10 rounded-xl p-6 transition-all duration-300 hover:-translate-y-1 ${
+      className={`group relative bg-[#161B22] border backdrop-blur-xl rounded-2xl p-6 transition-all duration-300 hover:-translate-y-1 hover:scale-[1.02] ${
         product.featured ? 'ring-2 ring-[#10B981]/30' : ''
       }`}
+      style={{
+        borderColor: 'rgba(255, 255, 255, 0.08)',
+        boxShadow: PREMIUM_SHADOWS.base,
+      }}
     >
       {product.featured && (
         <div className="absolute top-3 right-3">
-          <div className="bg-[#10B981]/20 text-[#10B981] text-xs font-semibold px-2 py-1 rounded-full">
+          <div
+            className="bg-[#10B981]/20 text-[#10B981] text-xs font-semibold px-2 py-1 rounded-full backdrop-blur-xl"
+            style={{ boxShadow: getGlowShadow('#10B981', 'subtle') }}
+          >
             Destacado
           </div>
         </div>
       )}
 
-      <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${product.gradient} p-3 mb-4`}>
-        <product.icon className="w-6 h-6 text-white" />
-      </div>
-
-      <h3 className="text-lg font-bold text-white mb-2">{product.name}</h3>
-      <p className="text-white/60 text-sm mb-4 leading-relaxed">{product.description}</p>
+      <h3
+        className="text-lg font-bold text-white mb-2"
+        style={{ fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" }}
+      >
+        {product.name}
+      </h3>
+      <p
+        className="text-white/60 text-sm mb-4 leading-relaxed"
+        style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif", lineHeight: 1.6 }}
+      >
+        {product.description}
+      </p>
 
       <div className="flex items-center gap-2 text-[#10B981] text-sm font-medium">
-        <span className="text-white/40 text-xs">{product.subdomain}</span>
-        <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+        <span>Explorar solución</span>
       </div>
 
       <div className="mt-4 pt-4 border-t border-white/5">
@@ -234,11 +230,10 @@ const ProductCard = memo(
 
 ProductCard.displayName = 'ProductCard';
 
-export function EcosystemShowcase({ segment }: EcosystemShowcaseProps) {
+export function EcosystemShowcase({ segment, metrics, isRealTime }: EcosystemShowcaseProps) {
   const [visible, setVisible] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const sectionRef = useRef<HTMLDivElement>(null);
-  const { metrics, isRealTime } = useLandingMetrics();
 
   // Get categories for current segment
   const categories = getCategoriesBySegment(segment ?? null);
@@ -285,11 +280,23 @@ export function EcosystemShowcase({ segment }: EcosystemShowcaseProps) {
 
   return (
     <section
+      id="ecosistema"
       ref={sectionRef}
       className="relative overflow-hidden bg-gradient-to-b from-[#0D1117] via-[#161B22] to-[#0D1117] py-20 sm:py-24"
     >
       {/* Glowing background effects */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {/* Subtle grid pattern */}
+        <div
+          className="absolute inset-0 opacity-[0.02]"
+          style={{
+            backgroundImage: `
+              linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px)
+            `,
+            backgroundSize: '40px 40px',
+          }}
+        />
         <div
           className="absolute top-0 right-[10%] w-[500px] h-[500px] rounded-full blur-[150px]"
           style={{ backgroundColor: `${COLORS.families.primary}15` }}
@@ -306,25 +313,27 @@ export function EcosystemShowcase({ segment }: EcosystemShowcaseProps) {
           className={`text-center mb-16 transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}
         >
           <div
-            className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-6"
+            className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-6 backdrop-blur-xl"
             style={{
               backgroundColor: `${COLORS.families.primary}20`,
               borderColor: `${COLORS.families.primary}40`,
               border: '1px solid',
             }}
           >
-            <Globe className="w-3.5 h-3.5" style={{ color: COLORS.families.primary }} />
             <span
               className="text-xs font-semibold tracking-wide"
-              style={{ color: COLORS.families.primary }}
+              style={{ color: COLORS.families.primary, fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" }}
             >
               {segment
                 ? `Soluciones para ${segment === 'families' ? 'Familias' : segment === 'schools' ? 'Escuelas' : 'Empresas'}`
-                : 'Soluciones para cualquier tipo de proyecto'}
+                : 'Soluciones para distintos espacios y sectores'}
             </span>
           </div>
 
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-6 leading-tight">
+          <h2
+            className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-6 leading-tight"
+            style={{ letterSpacing: '-0.04em', fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" }}
+          >
             {segment ? (
               <>
                 {segment === 'families' && 'Control parental + Sostenibilidad Familiar.'}
@@ -333,129 +342,31 @@ export function EcosystemShowcase({ segment }: EcosystemShowcaseProps) {
               </>
             ) : (
               <>
-                Una plataforma, infinitas posibilidades.
+                Una plataforma. Distintas formas de bienestar digital.
                 <span className="block mt-2" style={{ color: COLORS.families.primary }}>
-                  Impacto que se mide en cualquier contexto.
+                  Empieza por el espacio que quieres cuidar.
                 </span>
               </>
             )}
           </h2>
 
-          <p className="text-white/60 text-lg max-w-3xl mx-auto leading-relaxed">
+          <p
+            className="text-white/60 text-lg max-w-3xl mx-auto leading-relaxed"
+            style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif", lineHeight: 1.7 }}
+          >
             {segment ? (
               <>
                 {segment === 'families' &&
-                  'ByeBut controla los dispositivos del hogar con impacto ESG opcional para familias conscientes del ambiente.'}
+                  'Herramientas de límites y hábitos para acompañar el bienestar digital en casa.'}
                 {segment === 'enterprise' &&
-                  'ByeBut se adapta a tu infraestructura corporativa con reportes ESG automáticos y compliance integrado.'}
+                  'Explora opciones de bienestar digital y estimación de impacto para organizaciones.'}
                 {segment === 'schools' &&
-                  'ByeBut gestiona dispositivos de aula y mide el bienestar estudiantil con impacto certificado.'}
+                  'Soluciones de bienestar digital orientadas a aulas y comunidades educativas.'}
               </>
             ) : (
-              'ByeBut se adapta a cualquier proyecto, sin límites de segmento. Bienestar digital inteligente con impacto ambiental medible para cualquier necesidad, cualquier escala.'
+              'Explora soluciones para familias, equipos, educación, salud, sector público, comercios y gestión energética.'
             )}
           </p>
-        </div>
-
-        {/* Carbon Footprint & ESG Highlight - Always visible */}
-        <div
-          className={`mb-16 transition-all duration-700 delay-150 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}
-        >
-          <div className="relative bg-gradient-to-br from-[#1A5F1A]/20 to-[#C9A227]/10 border border-[#238636]/30 rounded-2xl p-8 sm:p-10 overflow-hidden">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-[#10B981]/10 rounded-full blur-3xl" />
-
-            <div className="relative grid md:grid-cols-2 gap-8 items-center">
-              <div>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 bg-[#10B981]/20 rounded-xl">
-                    <Leaf className="w-6 h-6 text-[#10B981]" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-white">
-                    Nuestro impacto ambiental y reportes ESG
-                  </h3>
-                </div>
-
-                <p className="text-white/70 mb-6 leading-relaxed">
-                  ByeBut mide y certifica la huella de carbono de cada desconexión. Tu uso diario se
-                  transforma en impacto ambiental positivo y reportes ESG automatizados.
-                </p>
-
-                <ul className="space-y-3 mb-8">
-                  <li className="flex items-start gap-3">
-                    <div className="mt-1 w-1.5 h-1.5 bg-[#10B981] rounded-full flex-shrink-0" />
-                    <span className="text-white/80 text-sm">
-                      Cada pausa de pantalla se convierte en CO₂ evitado medible
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="mt-1 w-1.5 h-1.5 bg-[#10B981] rounded-full flex-shrink-0" />
-                    <span className="text-white/80 text-sm">
-                      Reportes ESG automáticos listos para compartir con stakeholders
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="mt-1 w-1.5 h-1.5 bg-[#10B981] rounded-full flex-shrink-0" />
-                    <span className="text-white/80 text-sm">
-                      Certificados de sostenibilidad auditables para compliance regulatorio
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="mt-1 w-1.5 h-1.5 bg-[#10B981] rounded-full flex-shrink-0" />
-                    <span className="text-white/80 text-sm">
-                      El impacto ambiental se calcula automáticamente, sin configuración
-                    </span>
-                  </li>
-                </ul>
-
-                <Link
-                  href="/enterprise"
-                  className={`inline-flex items-center gap-2 bg-[#10B981] hover:bg-[#238636] text-white px-6 py-3 rounded-lg font-semibold text-sm transition-all duration-150 ${A11Y.focusRing}`}
-                >
-                  Explorar Enterprise ESG
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-
-              <div className="relative">
-                <div className="bg-[#0D1117] border border-white/10 rounded-xl p-6">
-                  {isRealTime && metrics ? (
-                    <>
-                      <div className="text-center mb-4">
-                        <div className="text-4xl font-bold text-[#10B981] mb-1">
-                          {metrics.co2_kg.toFixed(1)} kg
-                        </div>
-                        <div className="text-white/50 text-sm">CO₂ evitado este mes</div>
-                      </div>
-                      <div className="space-y-3">
-                        <div className="flex justify-between items-center">
-                          <span className="text-white/60 text-sm">Familias conectadas</span>
-                          <span className="text-white font-semibold">{metrics.families}</span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-white/60 text-sm">Horas desconectadas</span>
-                          <span className="text-white font-semibold">{metrics.hours_off}h</span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-white/60 text-sm">Hábitos formados</span>
-                          <span className="text-white font-semibold">{metrics.hours_off}</span>
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="text-center py-8">
-                      <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Leaf className="w-6 h-6 text-white/40" />
-                      </div>
-                      <p className="text-white/50 text-sm">Datos en tiempo real no disponibles</p>
-                      <p className="text-white/30 text-xs mt-2">
-                        Conecta el servidor de métricas para ver el impacto real
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Category Filter - Dynamic based on segment */}
@@ -466,12 +377,13 @@ export function EcosystemShowcase({ segment }: EcosystemShowcaseProps) {
             <button
               key={category}
               onClick={() => setActiveCategory(category)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150 hover:scale-105 ${
                 activeCategory === category ? 'text-white' : 'text-white/70 hover:bg-white/10'
               }`}
               style={{
                 backgroundColor:
                   activeCategory === category ? COLORS.families.primary : 'rgba(255,255,255,0.05)',
+                fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
               }}
             >
               {category === 'all' ? 'Todos' : category}
@@ -500,10 +412,8 @@ export function EcosystemShowcase({ segment }: EcosystemShowcaseProps) {
               border: '1px solid',
             }}
           >
-            <Zap className="w-4 h-4" style={{ color: COLORS.families.primary }} />
             <span className="text-xs font-semibold" style={{ color: COLORS.families.primary }}>
-              Tecnología que protege nuestra privacidad • Cumple con COPPA/GDPR-K • Datos 100%
-              seguros
+              Ocho verticales de producto y un módulo ambiental opcional. Explora el alcance de cada solución.
             </span>
           </div>
         </div>

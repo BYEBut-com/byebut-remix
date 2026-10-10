@@ -30,7 +30,7 @@ import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
 import { useReferralCapture } from '@/hooks/useReferralCapture';
 import GoogleOAuthButton from './google-oauth-button';
 import FacebookOAuthButton from './facebook-oauth-button';
-import Logo from '@/components/brand';
+import { Logo } from '@/components/brand';
 
 type AuthMode = 'login' | 'register' | 'forgot';
 type UserType = 'family' | 'school' | 'enterprise' | 'casino';

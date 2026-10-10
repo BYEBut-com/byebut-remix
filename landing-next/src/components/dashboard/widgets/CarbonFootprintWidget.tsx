@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Leaf, TrendingUp } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRealtime } from '@/hooks/useRealtime';
+import { useAuth } from '@/contexts/AuthContext';
 import type { RealtimeEvent } from '@/types/realtime';
 
 interface CarbonData {
@@ -31,38 +32,61 @@ interface CarbonData {
 export function CarbonFootprintWidget({ accountId }: { accountId?: string }) {
   const [data, setData] = useState<CarbonData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const { session } = useAuth();
+  const accessToken = session?.access_token;
+
+  const refreshCarbonData = useCallback(async () => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+    if (!apiUrl || !accountId || !accessToken) {
+      setLoadError(true);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${apiUrl}/api/dashboard/config/stats?account_id=${encodeURIComponent(accountId)}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      if (!response.ok) {
+        setLoadError(true);
+        return;
+      }
+
+      const result = await response.json();
+      if (
+        typeof result?.carbon?.weekKg === 'number' &&
+        Number.isFinite(result.carbon.weekKg) &&
+        typeof result.carbon.monthKg === 'number' &&
+        Number.isFinite(result.carbon.monthKg)
+      ) {
+        setData(result.carbon);
+        setLoadError(false);
+      } else {
+        setLoadError(true);
+      }
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [accountId, accessToken]);
 
   // Subscribe to real-time carbon update events (Requirement 7.5)
   const { isConnected } = useRealtime({
     accountId: accountId || '',
     onEvent: (event: RealtimeEvent) => {
-      // Handle carbon_update events
-      if (event.type === 'carbon_update') {
-        const { weekKg, monthKg } = event.data;
-
-        // Update carbon data in local state immediately
-        if (typeof weekKg === 'number' && typeof monthKg === 'number') {
-          setData({ weekKg, monthKg });
-        }
+      if (event.type === 'carbon_update' || (event.type as string) === 'CarbonUpdate') {
+        void refreshCarbonData();
       }
     },
   });
 
   // Initial fetch of carbon data (Requirement 6.9: Initial load)
   useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-    if (!apiUrl || !accountId) {
-      setLoading(false);
-      return;
-    }
-    fetch(`${apiUrl}/api/dashboard/stats?account_id=${accountId}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.carbon) setData(d.carbon);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [accountId]);
+    void refreshCarbonData();
+  }, [refreshCarbonData]);
 
   return (
     <div className="space-y-4">
@@ -72,7 +96,7 @@ export function CarbonFootprintWidget({ accountId }: { accountId?: string }) {
         </div>
         <div className="flex-1">
           <p className="text-2xl font-bold text-[#0D1117]">
-            {data?.weekKg?.toFixed(2) ?? 0}{' '}
+            {data?.weekKg?.toFixed(2) ?? '—'}{' '}
             <span className="text-base font-normal text-[#6B7280]">kg</span>
           </p>
           <p className="text-xs text-[#6B7280]">CO₂ ahorrado esta semana</p>
@@ -86,13 +110,13 @@ export function CarbonFootprintWidget({ accountId }: { accountId?: string }) {
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-md bg-[#F3F4F6] p-3 text-center border border-[#E2E8F0]">
           <p className="text-lg font-bold text-[#0D1117]">
-            {((data?.weekKg ?? 0) * 48).toFixed(1)}
+            {data ? (data.weekKg * 48).toFixed(1) : '—'}
           </p>
           <p className="text-xs text-[#6B7280]">días·árbol equiv.</p>
         </div>
         <div className="rounded-md bg-[#F3F4F6] p-3 text-center border border-[#E2E8F0]">
           <p className="text-lg font-bold text-[#0D1117]">
-            {((data?.weekKg ?? 0) * 6.3).toFixed(1)}
+            {data ? (data.weekKg * 6.3).toFixed(1) : '—'}
           </p>
           <p className="text-xs text-[#6B7280]">km no conducidos</p>
         </div>
@@ -101,9 +125,14 @@ export function CarbonFootprintWidget({ accountId }: { accountId?: string }) {
         <TrendingUp className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
         <span>
           Total mensual:{' '}
-          <span className="font-medium text-[#0D1117]">{data?.monthKg?.toFixed(2) ?? 0} kg</span>
+          <span className="font-medium text-[#0D1117]">{data?.monthKg?.toFixed(2) ?? '—'} kg</span>
         </span>
       </div>
+      {!loading && loadError && (
+        <p role="status" className="text-xs text-[#6B7280]">
+          Métricas no disponibles
+        </p>
+      )}
     </div>
   );
 }

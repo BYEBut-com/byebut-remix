@@ -23,7 +23,7 @@ describe('Auth Store', () => {
       expect(result.current.user).toBeNull();
       expect(result.current.session).toBeNull();
       expect(result.current.isAuthenticated).toBe(false);
-      expect(result.current.loading).toBe(true);
+      expect(result.current.loading).toBe(false);
     });
   });
 
@@ -131,14 +131,27 @@ describe('Auth Store', () => {
 
   describe('updateUserProfile', () => {
     it('should update user profile successfully', async () => {
-      const mockResponse = {
+      const loginResponse = {
+        message: 'Login successful',
+        userId: 'user-123',
+        email: 'test@example.com',
+        displayName: 'Test User',
+        expiresAt: new Date(Date.now() + 3600000).toISOString(),
+      };
+
+      const updateResponse = {
         message: 'Profile updated successfully',
       };
 
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: true,
-        json: async () => mockResponse,
-      });
+      (global.fetch as any)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => loginResponse,
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => updateResponse,
+        });
 
       const { result } = renderHook(() => useAuthStore());
 

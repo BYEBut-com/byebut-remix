@@ -280,13 +280,31 @@ export async function middleware(request: NextRequest) {
 
   // En desarrollo, agregar permisos para localhost
   if (isDev) {
+    const configuredOrigin = (value: string | undefined, fallback: string) => {
+      try {
+        return new URL(value || fallback).origin;
+      } catch {
+        return fallback;
+      }
+    };
+    const backendOrigin = configuredOrigin(process.env.NEXT_PUBLIC_API_URL, 'http://localhost:3002');
+    const rustOrigin = configuredOrigin(
+      process.env.NEXT_PUBLIC_RUST_SIDECAR_URL,
+      'http://127.0.0.1:8080'
+    );
+    const websocketOrigins = [
+      configuredOrigin(process.env.NEXT_PUBLIC_WS_URL, 'ws://localhost:8080'),
+      configuredOrigin(process.env.NEXT_PUBLIC_BACKEND_WS_URL, 'ws://localhost:3002'),
+      configuredOrigin(process.env.NEXT_PUBLIC_RUST_SIDECAR_WS_URL, 'ws://localhost:8080'),
+    ].join(' ');
+
     cspValue = cspValue.replace(
       "connect-src 'self' https: wss:",
-      "connect-src 'self' https: wss: http://localhost:3002 http://127.0.0.1:8080 http://localhost:3000 ws://localhost:3002 ws://127.0.0.1:8080"
+      `connect-src 'self' https: wss: ${backendOrigin} ${rustOrigin} ${websocketOrigins}`
     );
     cspValue = cspValue.replace(
       "script-src 'self'",
-      "script-src 'self' http://localhost:3002 http://127.0.0.1:8080"
+      `script-src 'self' ${backendOrigin} ${rustOrigin}`
     );
   }
 

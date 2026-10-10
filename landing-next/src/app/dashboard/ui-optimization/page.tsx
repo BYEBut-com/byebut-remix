@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Sparkles, TrendingUp, AlertCircle, CheckCircle, Clock, BarChart3 } from 'lucide-react';
 
+const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+
 interface UIPrediction {
   prediction_id: string;
   timestamp: string;
@@ -64,7 +66,7 @@ export default function UIOptimizationDashboard() {
 
   const fetchPredictions = async () => {
     try {
-      const response = await fetch('http://localhost:8080/api/ui-optimization/status');
+      const response = await fetch(`${RUST_SIDECAR_URL}/api/ui-optimization/status`);
       const data = await response.json();
       setPredictions(data.active_predictions || []);
     } catch (error) {
@@ -96,7 +98,7 @@ export default function UIOptimizationDashboard() {
   const generateNewPrediction = async () => {
     setGeneratingPrediction(true);
     try {
-      const response = await fetch('http://localhost:8080/api/ui-optimization/predict', {
+      const response = await fetch(`${RUST_SIDECAR_URL}/api/ui-optimization/predict`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -117,7 +119,7 @@ export default function UIOptimizationDashboard() {
 
   const executeUIChanges = async (predictionId: string) => {
     try {
-      const response = await fetch('http://localhost:8080/api/ui-optimization/execute', {
+      const response = await fetch(`${RUST_SIDECAR_URL}/api/ui-optimization/execute`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

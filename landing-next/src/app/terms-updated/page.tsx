@@ -26,7 +26,7 @@ export default function TermsPage() {
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
               <li>Screen time tracking and management</li>
               <li>Digital wellness insights and recommendations</li>
-              <li>Device management for families, enterprises, schools, and government</li>
+              <li>Device management for families, enterprises, schools, government, healthcare, casino, retail, office, video studio, tech startups, Web3, and ESG</li>
               <li>Aggregated analytics and benchmarking (with consent)</li>
             </ul>
           </section>

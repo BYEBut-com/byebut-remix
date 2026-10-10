@@ -29,7 +29,7 @@ export default function AutoDiscoveryPanel() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>('all');
 
-  const apiUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 
   const runAutoDiscovery = async () => {
     setLoading(true);

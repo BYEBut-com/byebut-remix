@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import Link from 'next/link';
-
-type Segment = 'families' | 'enterprise' | 'schools';
+import { type Segment } from '@/lib/segments';
 
 const SEGMENT_COMMUNITY: Record<
   Segment,
@@ -85,7 +84,7 @@ export default function CommunityPage() {
 
         {/* Segment Selector */}
         <div className="flex gap-3 mb-12 flex-wrap">
-          {(['families', 'enterprise', 'schools'] as Segment[]).map((seg) => (
+          {(['families', 'enterprise', 'schools', 'government', 'healthcare', 'casino', 'retail', 'office', 'video-studio', 'tech-startups', 'web3', 'esg'] as Segment[]).map((seg) => (
             <button
               key={seg}
               onClick={() => setSegment(seg)}
@@ -98,6 +97,15 @@ export default function CommunityPage() {
               {seg === 'families' && '👨‍👩‍👧‍👦 Familias'}
               {seg === 'enterprise' && '🏢 Empresas'}
               {seg === 'schools' && '🎓 Escuelas'}
+              {seg === 'government' && '🏛️ Gobierno'}
+              {seg === 'healthcare' && '🏥 Salud'}
+              {seg === 'casino' && '🎰 Casino'}
+              {seg === 'retail' && '🛍️ Retail'}
+              {seg === 'office' && '🏢 Oficina'}
+              {seg === 'video-studio' && '🎬 Video Studio'}
+              {seg === 'tech-startups' && '🚀 Startups'}
+              {seg === 'web3' && '⛓️ Web3'}
+              {seg === 'esg' && '🌱 ESG'}
             </button>
           ))}
         </div>

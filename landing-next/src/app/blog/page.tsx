@@ -7,8 +7,9 @@ import { BlogListContainer } from '@/components/sections/BlogListContainer';
 import { BLOG_POSTS } from '@/data/blogPosts';
 import { generateMetadata as seoGenerateMetadata } from '@/lib/seo';
 import { Metadata } from 'next';
+import { type Segment as BaseSegment, ALL_SEGMENTS } from '@/lib/segments';
 
-type Segment = 'families' | 'enterprise' | 'schools' | 'all';
+type Segment = BaseSegment | 'all';
 
 // Note: generateMetadata is moved outside of component since this is now a client component
 export async function generateMetadata(): Promise<Metadata> {
@@ -83,7 +84,7 @@ export default function BlogPage() {
 
           {/* Segment Filter */}
           <div className="flex justify-center gap-2 mb-12 flex-wrap">
-            {(['all', 'families', 'enterprise', 'schools'] as Segment[]).map((seg) => (
+            {(['all', ...ALL_SEGMENTS] as Segment[]).map((seg) => (
               <button
                 key={seg}
                 onClick={() => setSegment(seg)}

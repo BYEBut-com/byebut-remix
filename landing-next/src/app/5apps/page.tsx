@@ -20,7 +20,7 @@ export default function Dashboard5AppsOverview() {
   useEffect(() => {
     const fetchHealth = async () => {
       try {
-        const response = await fetch('http://localhost:8080/api/v1/apps/health');
+        const response = await fetch('/api/v1/apps/health');
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         setHealth(data);
@@ -200,7 +200,9 @@ export default function Dashboard5AppsOverview() {
         <div className="text-gray-300 text-sm space-y-2">
           <p>
             <strong>URL:</strong>{' '}
-            <code className="bg-gray-900 px-2 py-1 rounded">http://localhost:8080</code>
+            <code className="bg-gray-900 px-2 py-1 rounded">
+              {process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080'}
+            </code>
           </p>
           <p>
             <strong>Status:</strong> {health ? '✅ Connected' : '❌ Disconnected'}

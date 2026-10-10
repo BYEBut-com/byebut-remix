@@ -31,8 +31,8 @@ function computeMarketPulse(signals: TechSignal[]) {
         ? Math.round(
             cryptoSignals.reduce(
               (a, s) => a + (s.sentiment === 'bullish' ? s.relevance : 100 - s.relevance),
-              0,
-            ) / cryptoSignals.length,
+              0
+            ) / cryptoSignals.length
           )
         : 50,
     regulatoryRisk:
@@ -42,7 +42,10 @@ function computeMarketPulse(signals: TechSignal[]) {
   };
 }
 
-function computeConvergenceIndex(signals: TechSignal[], pulse: ReturnType<typeof computeMarketPulse>): number {
+function computeConvergenceIndex(
+  signals: TechSignal[],
+  pulse: ReturnType<typeof computeMarketPulse>
+): number {
   if (signals.length === 0) return 0;
   const avgRelevance = signals.reduce((acc, s) => acc + s.relevance, 0) / signals.length;
   const pulseFactor = (pulse.techIndex + pulse.aiAdoption) / 2;

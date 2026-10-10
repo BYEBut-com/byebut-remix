@@ -99,7 +99,7 @@ import ChildrenSection from '@/components/dashboard/dashboard/ChildrenSection';
 import ActivitySection from '@/components/dashboard/dashboard/ActivitySection';
 import SwarmSection from '@/components/dashboard/dashboard/SwarmSection';
 
-import Logo from '@/components/brand';
+import { Logo } from '@/components/brand';
 import EnforcementLevelIndicator, {
   type EnforcementLevel,
 } from '@/components/dashboard/EnforcementLevelIndicator';

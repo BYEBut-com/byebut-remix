@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/contexts/auth-store';
 import { useToast } from '@/hooks/use-toast';
-import { Download, CheckCircle } from 'lucide-react';
+import { Download, CheckCircle, Loader2 } from 'lucide-react';
+import { pdf } from '@react-pdf/renderer';
+import { ESGReportDocument } from '@/components/esg/ESGReportDocument';
+import type { ESGReportData } from '@/components/esg/ESGReportDocument';
 
 interface EsgCertificate {
   id: string;
@@ -26,6 +29,69 @@ export default function EsgCertificatesPage() {
   const [certificates, setCertificates] = useState<EsgCertificate[]>([]);
   const [loading, setLoading] = useState(true);
   const [claimingPeriod, setClaimingPeriod] = useState<string | null>(null);
+  const [downloadingCertId, setDownloadingCertId] = useState<string | null>(null);
+
+  const handleDownloadPdf = async (cert: EsgCertificate) => {
+    try {
+      setDownloadingCertId(cert.id);
+      toast({
+        title: 'Generando PDF',
+        description: `Preparando certificado ${cert.period}...`,
+      });
+
+      const reportData: ESGReportData = {
+        companyName: session?.user?.email?.split('@')[0] || 'ByeBut Verified Organization',
+        reportPeriod: cert.period,
+        generatedAt: cert.issued_date,
+        totalCO2AvoidedKg: cert.co2_claimed_kg,
+        totalEnergySavedKWh: cert.co2_claimed_kg * 2.2, // ~0.45 kg CO2/kWh factor
+        equivalentTreesPlanted: cert.co2_claimed_kg / 21,
+        totalMiners: cert.records_sampled || 1,
+        totalYieldEarnedUSD: Number((cert.co2_claimed_kg * 0.15).toFixed(2)),
+        miners: [
+          {
+            tokenId: cert.id.slice(0, 8),
+            name: `Carbon Ledger - ${cert.period}`,
+            rarity: 'Genesis',
+            co2Kg: cert.co2_claimed_kg,
+            dailyYieldUSD: 0.05,
+            totalEarnedUSD: Number((cert.co2_claimed_kg * 0.15).toFixed(2)),
+            certificationLevel: 'Verified Sovereign',
+            status: 'certified',
+          },
+        ],
+        reportHash: cert.merkle_proof ? cert.merkle_proof.slice(0, 64) : `sha256-${cert.id}`,
+        merkleProof: cert.merkle_proof,
+        certificateId: cert.id,
+        verificationUrl: `https://byebut.com/api/v1/esg/certificates/${cert.id}/audit`,
+      };
+
+      const doc = <ESGReportDocument data={reportData} />;
+      const blob = await pdf(doc).toBlob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ByeBut-ESG-Certificate-${cert.period}-${cert.id.slice(0, 8)}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast({
+        title: 'Descarga completa',
+        description: `Certificado ${cert.period} descargado con éxito`,
+      });
+    } catch (err) {
+      console.error('Error generating PDF:', err);
+      toast({
+        title: 'Error al exportar PDF',
+        description: 'No se pudo compilar el documento del certificado',
+        variant: 'destructive',
+      });
+    } finally {
+      setDownloadingCertId(null);
+    }
+  };
 
   useEffect(() => {
     setIsMounted(true);
@@ -203,17 +269,16 @@ export default function EsgCertificatesPage() {
                   </p>
                 </div>
                 <button
-                  onClick={() => {
-                    // In a real app, would generate PDF here
-                    toast({
-                      title: 'Descargando...',
-                      description: 'PDF export feature en desarrollo',
-                    });
-                  }}
-                  className="flex items-center gap-2 px-3 py-2 text-sm bg-gray-100 hover:bg-gray-200 rounded transition-colors"
+                  onClick={() => handleDownloadPdf(cert)}
+                  disabled={downloadingCertId === cert.id}
+                  className="flex items-center gap-2 px-3 py-2 text-sm bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded transition-colors disabled:opacity-50"
                 >
-                  <Download className="w-4 h-4" />
-                  PDF
+                  {downloadingCertId === cert.id ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Download className="w-4 h-4" />
+                  )}
+                  {downloadingCertId === cert.id ? 'Generando...' : 'Descargar PDF'}
                 </button>
               </div>
 

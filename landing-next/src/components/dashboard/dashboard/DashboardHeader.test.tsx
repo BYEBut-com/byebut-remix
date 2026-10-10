@@ -2,6 +2,26 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import DashboardHeader from './DashboardHeader';
 
+// Mock theme context
+vi.mock('@/contexts/context-theme', () => ({
+  useContextTheme: vi.fn(() => ({
+    config: {
+      terminology: 'parental',
+      option: {
+        palette: 'blue',
+        icon: 'Shield',
+        label: 'Parental',
+      },
+    },
+    setConfig: vi.fn(),
+  })),
+}));
+
+// Mock next-intl
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}));
+
 describe('DashboardHeader', () => {
   const mockProps = {
     userName: 'Test User',

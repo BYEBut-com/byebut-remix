@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useAuthStore } from '@/contexts/auth-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui';
 import { Input } from '@/components/ui/input';
@@ -40,7 +41,10 @@ interface Transaction {
 }
 
 export default function WalletPage() {
-  const { user } = useAuth();
+  const { user: legacyUser } = useAuth();
+  const { user: storeUser, session } = useAuthStore();
+  const user = storeUser || legacyUser;
+
   const [wallet, setWallet] = useState<WalletData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -66,15 +70,29 @@ export default function WalletPage() {
       setLoading(true);
       setError(null);
 
-      const response = await fetch('/api/v1/layer2/wallet/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
+      }
+
+      // First try fetching existing wallet, fallback to create
+      let response = await fetch(`${backendUrl}/api/v1/layer2/wallet`, {
+        method: 'GET',
+        headers,
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        response = await fetch(`${backendUrl}/api/v1/layer2/wallet/create`, {
+          method: 'POST',
+          headers,
+        });
+      }
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || 'Failed to load wallet');
       }
 
@@ -101,12 +119,19 @@ export default function WalletPage() {
 
     try {
       setTransferring(true);
+      setError(null);
 
-      const response = await fetch('/api/v1/layer2/transfer', {
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
+      }
+
+      const response = await fetch(`${backendUrl}/api/v1/layer2/transfer`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify({
           to_address: transferTo,
           amount: parseFloat(transferAmount),
@@ -114,7 +139,7 @@ export default function WalletPage() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || 'Transfer failed');
       }
 
@@ -139,19 +164,26 @@ export default function WalletPage() {
 
     try {
       setStaking(true);
+      setError(null);
 
-      const response = await fetch('/api/v1/layer2/stake', {
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
+      }
+
+      const response = await fetch(`${backendUrl}/api/v1/layer2/stake`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify({
           amount: parseFloat(stakeAmount),
         }),
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || 'Staking failed');
       }
 
@@ -195,19 +227,40 @@ export default function WalletPage() {
       setBridging(true);
       setError(null);
       const userId = user?.id || '00000000-0000-0000-0000-000000000001';
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
       const rustSidecarUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
 
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
+      }
+
       let receipt = '';
+      // Intentar primero a través de la ruta autenticada del backend Express
       try {
-        const response = await fetch(`${rustSidecarUrl}/api/v1/layer2/bridge/${userId}`, {
+        const response = await fetch(`${backendUrl}/api/v1/layer2/bridge/${userId}`, {
           method: 'POST',
+          headers,
         });
         if (response.ok) {
           const data = await response.json();
           receipt = data.receipt;
         }
-      } catch {
-        // Fallback a generación de recibo SHA-256 local
+      } catch {}
+
+      // Si falla Express, intentar directo contra Rust Sidecar
+      if (!receipt) {
+        try {
+          const response = await fetch(`${rustSidecarUrl}/api/v1/layer2/bridge/${userId}`, {
+            method: 'POST',
+          });
+          if (response.ok) {
+            const data = await response.json();
+            receipt = data.receipt;
+          }
+        } catch {}
       }
 
       if (!receipt) {
@@ -543,7 +596,10 @@ export default function WalletPage() {
             <CardHeader>
               <CardTitle className="text-base flex items-center justify-between">
                 <span>Historial de Transacciones Layer 2</span>
-                <Badge variant="outline" className="font-mono text-xs text-indigo-400 border-indigo-500/30">
+                <Badge
+                  variant="outline"
+                  className="font-mono text-xs text-indigo-400 border-indigo-500/30"
+                >
                   SHA-256 Receipts
                 </Badge>
               </CardTitle>
@@ -569,13 +625,18 @@ export default function WalletPage() {
                         )}
                       </div>
                       <div>
-                        <p className="font-medium capitalize">{tx.type} {tx.from ? `(${tx.from})` : tx.to ? `(${tx.to})` : ''}</p>
-                        <p className="text-xs text-muted-foreground">{new Date(tx.timestamp).toLocaleString()}</p>
+                        <p className="font-medium capitalize">
+                          {tx.type} {tx.from ? `(${tx.from})` : tx.to ? `(${tx.to})` : ''}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(tx.timestamp).toLocaleString()}
+                        </p>
                       </div>
                     </div>
                     <div className="text-right">
                       <p className="font-bold font-mono">
-                        {tx.type === 'reward' ? '+' : '-'}{tx.amount.toFixed(2)} $BYE
+                        {tx.type === 'reward' ? '+' : '-'}
+                        {tx.amount.toFixed(2)} $BYE
                       </p>
                       <Badge variant="secondary" className="text-[10px] uppercase font-mono">
                         {tx.status}
@@ -605,7 +666,8 @@ export default function WalletPage() {
                     {receiptModal}
                   </div>
                   <p className="text-xs text-slate-400">
-                    Este recibo SHA-256 garantiza matemáticamente el estado del balance custodial y puede auditarse de forma descentralizada.
+                    Este recibo SHA-256 garantiza matemáticamente el estado del balance custodial y
+                    puede auditarse de forma descentralizada.
                   </p>
                   <Button onClick={() => setReceiptModal(null)} className="w-full">
                     Aceptar y Cerrar

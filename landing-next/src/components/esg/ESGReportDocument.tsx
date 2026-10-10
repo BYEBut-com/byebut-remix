@@ -51,6 +51,8 @@ export interface ESGReportData {
   miners: ESGMinerData[];
   reportHash: string;
   verificationUrl: string;
+  merkleProof?: string;
+  certificateId?: string;
 }
 
 // ─── Paleta de colores ────────────────────────────────────────────────────────
@@ -469,10 +471,15 @@ export function ESGReportDocument({ data }: { data: ESGReportData }) {
         <View style={styles.footer}>
           <Text style={styles.footerTitle}>🔐 Verificación de Autenticidad</Text>
           <Text style={styles.footerHash}>SHA-256: {data.reportHash}</Text>
+          {data.merkleProof && (
+            <Text style={[styles.footerHash, { fontSize: 8, marginTop: 2, color: COLORS.green }]}>
+              Merkle Root / Proof: {data.merkleProof}
+            </Text>
+          )}
           <Text style={styles.footerUrl}>Verificar en: {data.verificationUrl}</Text>
           <Text style={[styles.footerUrl, { marginTop: 4, color: COLORS.textMuted }]}>
             Este certificado fue generado automáticamente por ByeBut Carbon Platform.{'\n'}
-            El hash SHA-256 garantiza que el reporte no ha sido modificado desde su emisión.
+            El hash SHA-256 y Merkle Tree garantizan que el reporte no ha sido modificado desde su emisión.
           </Text>
         </View>
 

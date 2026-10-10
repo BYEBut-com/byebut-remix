@@ -21,7 +21,8 @@ export type NavIconName =
   | 'Building2'
   | 'BookOpen'
   | 'CreditCard'
-  | 'Film';
+  | 'Film'
+  | 'Dices';
 
 export interface NavItem {
   href: string;
@@ -61,6 +62,13 @@ export const NAV_ITEMS: NavItem[] = [
     href: '/dashboard/esg',
     label: 'navigation.esg',
     icon: 'BarChart3',
+    accountTypes: ['family', 'enterprise', 'school', 'government'],
+    roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee'],
+  },
+  {
+    href: '/dashboard/casino',
+    label: 'dashboard.casino',
+    icon: 'Dices',
     accountTypes: ['family', 'enterprise', 'school', 'government'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee'],
   },
