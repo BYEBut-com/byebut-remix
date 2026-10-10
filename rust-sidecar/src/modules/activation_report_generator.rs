@@ -23,7 +23,7 @@
 //! - Audit Report (verificación de copyright, secrets, compliance)
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 use regex::Regex;
@@ -34,7 +34,6 @@ use uuid::Uuid;
 use tracing::info;
 
 use super::prediction_engine::{PredictionEngine, OptimizationPrediction, PredictionCategory};
-use super::documentation_generator::{DocumentationGenerator, DocumentationStatus};
 
 /// Copyright header de trade secret
 const COPYRIGHT_HEADER: &str = r#"
@@ -116,6 +115,25 @@ pub struct FeatureStatus {
     pub web3_wallet_integration: bool,
 }
 
+/// Estado de documentación
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DocumentationStatus {
+    pub documented_modules: usize,
+    pub total_modules: usize,
+    pub outdated_modules: usize,
+    pub missing_docs: Vec<String>,
+}
+
+impl DocumentationStatus {
+    pub fn documentation_percentage(&self) -> f64 {
+        if self.total_modules == 0 {
+            0.0
+        } else {
+            (self.documented_modules as f64 / self.total_modules as f64) * 100.0
+        }
+    }
+}
+
 /// Estado completo del repositorio
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RepoState {
@@ -160,40 +178,29 @@ impl Default for ScanOptions {
 pub struct ActivationReportGenerator {
     repo_root: PathBuf,
     scan_options: ScanOptions,
-    prediction_engine: Arc<PredictionEngine>,
-    documentation_generator: DocumentationGenerator,
+    _prediction_engine: Arc<PredictionEngine>,
 }
 
 impl ActivationReportGenerator {
     /// Crear nuevo Activation Report Generator
     pub fn new(repo_root: String) -> Self {
         let repo_path = PathBuf::from(repo_root);
-        let docs_path = repo_path.join("docs");
-        
+
         Self {
             repo_root: repo_path,
             scan_options: ScanOptions::default(),
-            prediction_engine: Arc::new(PredictionEngine::new()),
-            documentation_generator: DocumentationGenerator::new(
-                repo_root.clone(),
-                docs_path.to_string_lossy().to_string(),
-            ),
+            _prediction_engine: Arc::new(PredictionEngine::new()),
         }
     }
 
     /// Crear con opciones personalizadas
     pub fn with_options(repo_root: String, scan_options: ScanOptions) -> Self {
         let repo_path = PathBuf::from(repo_root);
-        let docs_path = repo_path.join("docs");
-        
+
         Self {
             repo_root: repo_path,
             scan_options,
-            prediction_engine: Arc::new(PredictionEngine::new()),
-            documentation_generator: DocumentationGenerator::new(
-                repo_root.clone(),
-                docs_path.to_string_lossy().to_string(),
-            ),
+            _prediction_engine: Arc::new(PredictionEngine::new()),
         }
     }
 
@@ -230,11 +237,11 @@ impl ActivationReportGenerator {
         for entry in entries {
             total += 1;
             let filename = entry.file_name().to_string_lossy().to_string();
-            
+
             if filename.contains(".disabled") {
                 disabled += 1;
-                disabled_names.push(filename);
-                
+                disabled_names.push(filename.clone());
+
                 if filename.contains("god-mode") {
                     god_mode_disabled += 1;
                 }
@@ -326,10 +333,10 @@ impl ActivationReportGenerator {
     /// Escanear features implementadas vs activadas
     pub fn scan_features(&self) -> Result<FeatureStatus, String> {
         info!("Scanning feature status...");
-        
+
         let server_routes = self.repo_root.join("server/routes");
         let landing_app = self.repo_root.join("landing-next/src/app");
-        
+
         let mut stripe_checkout = false;
         let mut pix_brazil = false;
         let mut solana_pay = false;
@@ -382,6 +389,48 @@ impl ActivationReportGenerator {
         })
     }
 
+    /// Escanear estado de documentación
+    pub fn scan_documentation(&self) -> Result<DocumentationStatus, String> {
+        info!("Scanning documentation status...");
+
+        let docs_dir = self.repo_root.join("docs");
+        let rust_modules_dir = self.repo_root.join("rust-sidecar/src/modules");
+
+        let mut documented_modules = 0;
+        let mut total_modules = 0;
+        let mut missing_docs = Vec::new();
+
+        // Contar módulos Rust
+        if rust_modules_dir.exists() {
+            for entry in WalkDir::new(&rust_modules_dir)
+                .max_depth(1)
+                .into_iter()
+                .filter_map(|e| e.ok())
+            {
+                if entry.path().extension().map_or(false, |ext| ext == "rs") {
+                    total_modules += 1;
+                    let module_name = entry.file_name().to_string_lossy().to_string();
+                    let module_name = module_name.replace(".rs", "");
+
+                    // Verificar si existe documentación correspondiente
+                    let doc_file = docs_dir.join(format!("{}.md", module_name));
+                    if doc_file.exists() {
+                        documented_modules += 1;
+                    } else {
+                        missing_docs.push(module_name);
+                    }
+                }
+            }
+        }
+
+        Ok(DocumentationStatus {
+            documented_modules,
+            total_modules,
+            outdated_modules: 0,
+            missing_docs,
+        })
+    }
+
     /// Escaneo completo del repositorio (paralelo optimizado)
     pub async fn scan_all(&self) -> Result<RepoState, String> {
         let start = Instant::now();
@@ -391,7 +440,7 @@ impl ActivationReportGenerator {
         let workflows = self.scan_workflows()?;
         let env_vars = self.scan_env_vars()?;
         let features = self.scan_features()?;
-        let documentation = self.documentation_generator.generate_status_report()?;
+        let documentation = self.scan_documentation()?;
 
         // Generar predicciones usando PredictionEngine
         let predictions = self.generate_predictions_from_scan(&workflows, &env_vars, &features)?;
@@ -414,7 +463,7 @@ impl ActivationReportGenerator {
         &self,
         workflows: &WorkflowStatus,
         env_vars: &EnvVarStatus,
-        features: &FeatureStatus,
+        _features: &FeatureStatus,
     ) -> Result<Vec<OptimizationPrediction>, String> {
         // Crear oportunidades de optimización basadas en el escaneo
         let mut predictions = Vec::new();
@@ -731,18 +780,18 @@ impl ActivationReportGenerator {
         report.push_str("   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n");
 
         report.push_str("🎯 HALLAZGOS PRINCIPALES:\n\n");
-        
+
         // Gaps críticos
         let mut gaps = Vec::new();
-        
+
         if !state.env_vars.web3_enabled_production {
-            gaps.push("Web3 deshabilitado en producción");
+            gaps.push("Web3 deshabilitado en producción".to_string());
         }
         if state.workflows.disabled_workflows > 0 {
-            gaps.push(&format!("{} workflows deshabilitados", state.workflows.disabled_workflows));
+            gaps.push(format!("{} workflows deshabilitados", state.workflows.disabled_workflows));
         }
         if !state.env_vars.missing_vars.is_empty() {
-            gaps.push(&format!("{} variables de entorno faltantes", state.env_vars.missing_vars.len()));
+            gaps.push(format!("{} variables de entorno faltantes", state.env_vars.missing_vars.len()));
         }
         
         if gaps.is_empty() {

@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use tracing::{info, warn, debug};
+use tracing::{info, debug};
 
 // ─── Core Types ────────────────────────────────────────────────────────────
 
@@ -580,34 +580,30 @@ impl SwarmConsensusEngine {
             feedback,
         };
 
-        if let Ok(mut history) = self.history.write().await {
-            history.push(outcome);
+        let mut history = self.history.write().await;
+        history.push(outcome);
 
-            // Keep only last 1000 outcomes to bound memory
-            if history.len() > 1000 {
-                let drain_count = history.len() - 1000;
-                history.drain(..drain_count);
-            }
+        // Keep only last 1000 outcomes to bound memory
+        if history.len() > 1000 {
+            let drain_count = history.len() - 1000;
+            history.drain(..drain_count);
         }
     }
 
     /// Get historical accuracy rate
     pub async fn accuracy_rate(&self) -> f64 {
-        if let Ok(history) = self.history.read().await {
-            let verified: Vec<&ConsensusOutcome> = history
-                .iter()
-                .filter(|o| o.verified_correct.is_some())
-                .collect();
+        let history = self.history.read().await;
+        let verified: Vec<&ConsensusOutcome> = history
+            .iter()
+            .filter(|o| o.verified_correct.is_some())
+            .collect();
 
-            if verified.is_empty() {
-                return 0.0;
-            }
-
-            let correct = verified.iter().filter(|o| o.verified_correct == Some(true)).count();
-            correct as f64 / verified.len() as f64
-        } else {
-            0.0
+        if verified.is_empty() {
+            return 0.0;
         }
+
+        let correct = verified.iter().filter(|o| o.verified_correct == Some(true)).count();
+        correct as f64 / verified.len() as f64
     }
 
     /// Get number of registered scouts

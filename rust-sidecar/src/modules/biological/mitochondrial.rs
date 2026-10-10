@@ -16,7 +16,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
-use tracing::{info, warn, error};
+use tracing::{info, warn};
 
 // ─── Core Types ────────────────────────────────────────────────────────────
 

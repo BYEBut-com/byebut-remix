@@ -83,7 +83,7 @@ pub async fn run() -> Result<()> {
                 for command in response.commands {
                     info!("Received command: {} ({})", command.id, command.command_type);
                     
-                    // TODO: Implementar procesamiento de comandos
+                    // TODO [2026-10-11][devin]: Implementar procesamiento de comandos (BLOCK_NETWORK, UNBLOCK_NETWORK, UPDATE_POLICY)
                     // match command.command_type.as_str() {
                     //     "BLOCK_NETWORK" => { /* ... */ }
                     //     "UNBLOCK_NETWORK" => { /* ... */ }
@@ -102,7 +102,7 @@ pub async fn run() -> Result<()> {
             }
             Err(e) => {
                 error!("Heartbeat failed: {}", e);
-                // TODO: Implementar lógica de fail-closed
+                // TODO [2026-10-11][devin]: Implementar lógica de fail-closed en heartbeat
             }
         }
         

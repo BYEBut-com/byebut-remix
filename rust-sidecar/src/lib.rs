@@ -1,4 +1,4 @@
-﻿//! BYEBUT PROPRIETARY - TRADE SECRET
+//! BYEBUT PROPRIETARY - TRADE SECRET
 //! Copyright (c) 2026 ByeBut. All rights reserved.
 //! Unauthorized use, distribution, or modification is strictly prohibited.
 
@@ -38,6 +38,7 @@ pub mod optimization;  // PHASE 2-7: Lock contention, async I/O, profiling, load
 pub mod tick_scheduler;  // Unreal Engine Tick Groups Pattern
 pub mod byebut_notebook;  // ByeBut Notebook Engine - Local-First Research Assistant
 pub mod ml;  // ML Module - Topic modeling, summarization, relation extraction, TTS
+pub mod health_check;  // Health check trait for autonomous modules
 
 // Re-export key modules for easier access
 pub use modules::blind_relay;
@@ -54,7 +55,8 @@ pub use modules::co2_tracker;
 pub use modules::policy_validator;
 pub use modules::drp_orchestrator::{DrpOrchestrator, SystemHealth, RecoveryStatus, DrpTestResult, TestPhase};
 pub use modules::esg_reporting_engine::{EsgReportingEngine, Gri305Report, SasbReport, TcfdReport, ConsolidatedEsgReport, ReportStandard, ReportPeriod};
-// pub use modules::activation_report_generator::{ActivationReportGenerator, ReportType, ReportConfig, RepoState, WorkflowStatus, EnvVarStatus, FeatureStatus}; // TEMPORALMENTE DESACTIVADO
+pub use modules::biological;
+// pub use modules::activation_report_generator::{ActivationReportGenerator, ReportType, ReportConfig, RepoState, WorkflowStatus, EnvVarStatus, FeatureStatus, DocumentationStatus};
 pub use tick_scheduler::{TickGroup, TickResult, TickScheduler, TickTask, TickMetrics};
 
 // PHASE 2-7 Optimizations

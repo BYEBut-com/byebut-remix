@@ -367,7 +367,7 @@ impl SwarmOrchestrator {
                     tenant_id = %tenant_id,
                     "SwarmOrchestrator: Dispatch requires approval (assisted autonomy)"
                 );
-                // TODO: Implement approval workflow
+                // TODO [2026-10-11][devin]: Implement ApprovalStrategy enum (Auto/Manual/Hybrid) for swarm execution
                 return Vec::new();
             }
             GateDecision::RecordOnly => {

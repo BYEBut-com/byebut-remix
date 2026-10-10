@@ -15,6 +15,7 @@ use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tracing::{info, warn, error, debug};
+use sqlx::PgPool;
 use crate::modules::prediction_learning::{
     PredictionLearningEngine, PredictionFeedbackLoop, PredictionTuner,
     PredictionExecutionRecord, PredictionAccuracyMetrics, LearnedThresholds,
@@ -82,7 +83,19 @@ impl PredictionFeedbackState {
         let learning_engine = Arc::new(PredictionLearningEngine::new());
         let feedback_loop = Arc::new(PredictionFeedbackLoop::new(Arc::clone(&learning_engine)));
         let tuner = Arc::new(PredictionTuner::new(Arc::clone(&feedback_loop)));
-        
+
+        Self {
+            learning_engine,
+            feedback_loop,
+            tuner,
+        }
+    }
+
+    pub fn with_database(pool: Arc<PgPool>) -> Self {
+        let learning_engine = Arc::new(PredictionLearningEngine::with_database(pool.clone()));
+        let feedback_loop = Arc::new(PredictionFeedbackLoop::new(Arc::clone(&learning_engine)));
+        let tuner = Arc::new(PredictionTuner::with_database(Arc::clone(&feedback_loop), pool));
+
         Self {
             learning_engine,
             feedback_loop,
@@ -268,9 +281,9 @@ pub async fn get_thresholds(
 /// Configurar rutas de predictions
 pub fn configure_predictions(cfg: &mut web::ServiceConfig) {
     let state = Arc::new(PredictionFeedbackState::new());
-    
-    info!("[Predictions API] Configuring prediction feedback loop endpoints");
-    
+
+    info!("[Predictions API] Configuring prediction feedback loop endpoints (without persistence)");
+
     cfg.app_data(web::Data::new(state))
         .service(
             web::resource("/feedback")
@@ -288,6 +301,33 @@ pub fn configure_predictions(cfg: &mut web::ServiceConfig) {
             web::resource("/thresholds")
                 .route(web::get().to(get_thresholds))
         );
-    
+
     info!("[Predictions API] Prediction feedback loop endpoints configured successfully");
+}
+
+/// Configurar rutas de predictions con persistencia
+pub fn configure_predictions_with_db(cfg: &mut web::ServiceConfig, pool: Arc<PgPool>) {
+    let state = Arc::new(PredictionFeedbackState::with_database(pool));
+
+    info!("[Predictions API] Configuring prediction feedback loop endpoints (with persistence)");
+
+    cfg.app_data(web::Data::new(state))
+        .service(
+            web::resource("/feedback")
+                .route(web::post().to(register_feedback))
+        )
+        .service(
+            web::resource("/metrics")
+                .route(web::get().to(get_metrics))
+        )
+        .service(
+            web::resource("/tune")
+                .route(web::post().to(auto_tune))
+        )
+        .service(
+            web::resource("/thresholds")
+                .route(web::get().to(get_thresholds))
+        );
+
+    info!("[Predictions API] Prediction feedback loop endpoints configured successfully with persistence");
 }

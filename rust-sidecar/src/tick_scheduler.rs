@@ -18,6 +18,7 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tokio::sync::RwLock;
@@ -123,6 +124,8 @@ pub struct TickScheduler {
     tasks: Arc<RwLock<Vec<Arc<dyn TickTask>>>>,
     metrics: Arc<RwLock<TickMetrics>>,
     frame_interval_ms: u64,
+    running: Arc<AtomicBool>,
+    active_tasks: Arc<AtomicUsize>,
 }
 
 impl TickScheduler {
@@ -132,6 +135,8 @@ impl TickScheduler {
             tasks: Arc::new(RwLock::new(Vec::new())),
             metrics: Arc::new(RwLock::new(TickMetrics::default())),
             frame_interval_ms: 100,
+            running: Arc::new(AtomicBool::new(true)),
+            active_tasks: Arc::new(AtomicUsize::new(0)),
         }
     }
 
@@ -141,6 +146,8 @@ impl TickScheduler {
             tasks: Arc::new(RwLock::new(Vec::new())),
             metrics: Arc::new(RwLock::new(TickMetrics::default())),
             frame_interval_ms,
+            running: Arc::new(AtomicBool::new(true)),
+            active_tasks: Arc::new(AtomicUsize::new(0)),
         }
     }
 
@@ -158,9 +165,14 @@ impl TickScheduler {
     pub async fn run_loop(&self) {
         info!("TickScheduler: Starting tick loop with interval {}ms", self.frame_interval_ms);
 
-        loop {
+        // Verify running flag is true at startup
+        self.running.store(true, Ordering::SeqCst);
+
+        while self.running.load(Ordering::SeqCst) {
             let frame_start = Instant::now();
             let mut frame_metrics = HashMap::new();
+
+            self.active_tasks.fetch_add(1, Ordering::SeqCst);
 
             // Get tasks snapshot
             let tasks_snapshot = {
@@ -272,6 +284,13 @@ impl TickScheduler {
                 }
             }
 
+            self.active_tasks.fetch_sub(1, Ordering::SeqCst);
+
+            // Check if we should stop
+            if !self.running.load(Ordering::SeqCst) {
+                break;
+            }
+
             // Sleep until next frame
             let frame_duration = frame_start.elapsed();
             let frame_duration_ms = frame_duration.as_millis() as u64;
@@ -294,6 +313,30 @@ impl TickScheduler {
     pub async fn get_metrics(&self) -> TickMetrics {
         let metrics = self.metrics.read().await;
         metrics.clone()
+    }
+
+    /// Stop the tick loop gracefully and wait for active tasks to complete
+    pub async fn stop(&self) {
+        info!("TickScheduler: Stopping tick loop...");
+        
+        // Signal loop to stop
+        self.running.store(false, Ordering::SeqCst);
+        
+        // Wait for active tasks to drain with timeout
+        let max_wait_secs = 10;
+        let start = Instant::now();
+        while self.active_tasks.load(Ordering::SeqCst) > 0 {
+            if start.elapsed().as_secs() >= max_wait_secs {
+                warn!(
+                    "TickScheduler: Timeout waiting for {} active tasks to complete",
+                    self.active_tasks.load(Ordering::SeqCst)
+                );
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        
+        info!("TickScheduler: Graceful shutdown completed");
     }
 }
 
@@ -471,5 +514,34 @@ mod tests {
 
         let tasks = scheduler.tasks.read().await;
         assert_eq!(tasks.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn test_scheduler_graceful_stop() {
+        let scheduler = Arc::new(TickScheduler::new());
+        let task = Arc::new(MockTask {
+            id: "stop_test".to_string(),
+            group: TickGroup::Nervio { budget_ms: 1 },
+            can_defer: false,
+            duration_ms: 0,
+        });
+        scheduler.register_task(task).await;
+
+        // Start loop in background
+        let scheduler_clone = scheduler.clone();
+        let handle = tokio::spawn(async move {
+            scheduler_clone.run_loop().await;
+        });
+
+        // Let it run for a bit
+        tokio::time::sleep(Duration::from_millis(250)).await;
+
+        // Stop it
+        scheduler.stop().await;
+
+        // Verify it stops (timeout 2s)
+        tokio::time::timeout(Duration::from_secs(2), handle)
+            .await
+            .expect("Scheduler should stop within 2 seconds");
     }
 }

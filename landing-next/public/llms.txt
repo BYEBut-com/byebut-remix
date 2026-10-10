@@ -1,0 +1,25 @@
+# ByeBut Remix - Digital Wellness Ecosystem & Autonomous Engineering Suite
+
+> ByeBut Remix is an ecosystem platform designed for digital wellness, screen-time moderation, and multi-vertical governance (Families, Schools, Enterprise, Healthcare, Government, Retail, Casino, ESG). It features an internal autonomous engineering IDE powered by a local-first Rust sidecar.
+
+## Overview
+- **Platform**: Multi-vertical digital wellness, telemetry processing, local-first rule engine, and verifiable ESG carbon tracking.
+- **Architecture**: Next.js 16 (App Router) + Express API Gateway (Port 3002) + Local Rust Sidecar (Port 8080).
+- **Core Principles**: Zero privacy egress for sensitive child-safety telemetry, verifiable carbon accounting, and high-cohesion autonomous agent loops.
+
+## Main Navigation & Vertical Dashboards
+- `/dashboard/family`: Parental control, screen-time scheduling, healthy habit formation.
+- `/dashboard/schools`: Classroom device orchestration and student focus metrics.
+- `/dashboard/enterprise`: Corporate productivity and digital wellness telemetry.
+- `/dashboard/healthcare`: Patient screen-time limits and clinical wellness tracking.
+- `/dashboard/government`: Compliance-first workstation screen-time auditing.
+- `/dashboard/retail`: Kiosk device management and automated store displays.
+- `/dashboard/casino`: Responsible gaming sessions and voluntary timeout tracking.
+- `/dashboard/esg`: Real-time carbon tracking, kWh avoidance, and GRI 305 / SASB reporting.
+- `/ide`: Internal autonomous developer IDE (Monaco editor, Rust terminal, 7 prediction engines).
+
+## Key APIs & Endpoints
+- `GET /api/v1/health`: System health and service status check.
+- `GET /api/v1/esg/demo`: Real-time carbon savings telemetry and Merkle tree root certificate.
+- `POST /api/v1/predictions/analyze`: Rust-sidecar code analysis and static vulnerability detection.
+- `GET /api/v1/predictions/tech-radar/signals`: Technological radar signals and market trends.

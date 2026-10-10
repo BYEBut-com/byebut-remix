@@ -257,6 +257,27 @@ path = "src/bin/load_test.rs"
 name = "headless-generator"
 path = "src/bin/headless-generator.rs"
 
+[features]
+default = []
+# Autonomous development modules - enable gradually when stable
+llm-client = []
+training-engine = []
+lexicon-updater = []
+feedback-system = []
+documentation-automation = []
+broadcaster = []
+learning-engine = []
+# Meta feature: all autonomous modules
+all-autonomous = [
+    "llm-client",
+    "training-engine",
+    "lexicon-updater",
+    "feedback-system",
+    "documentation-automation",
+    "broadcaster",
+    "learning-engine",
+]
+
 [profile.release]
 opt-level = 3
 lto = true

@@ -6,19 +6,10 @@
 //! Landing, Onboarding, and Dashboard all consume from this same router
 
 use actix_web::{web, HttpResponse, Responder};
-use crate::api::dashboard::{
-    family_dashboard_handler,
-    enterprise_dashboard_handler,
-    school_dashboard_handler,
-    government_dashboard_handler,
-    healthcare_dashboard_handler,
-    casino_dashboard_handler,
-    retail_dashboard_handler,
-    office_dashboard_handler,
-};
+use crate::api::dashboard::DashboardHandler;
 
 /// Unified API structure - single source of truth for all endpoints
-pub fn unified_routes() -> actix_web::Scope {
+pub fn unified_routes(dashboard_handler: web::Data<DashboardHandler>) -> actix_web::Scope {
     web::scope("/api")
         // User & Authentication (all frontends)
         .service(auth_routes())
@@ -48,7 +39,7 @@ pub fn unified_routes() -> actix_web::Scope {
         .service(websocket_routes())
 
         // Dashboard (dashboard)
-        .service(dashboard_routes())
+        .service(dashboard_routes(dashboard_handler))
 }
 
 // Domain-specific route groups
@@ -129,8 +120,20 @@ fn websocket_routes() -> actix_web::Scope {
         .route("/{user_id}", web::get().to(websocket_connection))
 }
 
-fn dashboard_routes() -> actix_web::Scope {
+fn dashboard_routes(dashboard_handler: web::Data<DashboardHandler>) -> actix_web::Scope {
+    use crate::api::dashboard::{
+        family_dashboard_handler,
+        enterprise_dashboard_handler,
+        school_dashboard_handler,
+        government_dashboard_handler,
+        healthcare_dashboard_handler,
+        casino_dashboard_handler,
+        retail_dashboard_handler,
+        office_dashboard_handler,
+    };
+
     web::scope("/dashboard")
+        .app_data(dashboard_handler.clone())
         .route("/family/{user_id}", web::get().to(family_dashboard_handler))
         .route("/enterprise/{organization_id}", web::get().to(enterprise_dashboard_handler))
         .route("/school/{school_id}", web::get().to(school_dashboard_handler))

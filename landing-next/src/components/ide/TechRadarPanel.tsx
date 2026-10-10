@@ -558,9 +558,9 @@ export default function TechRadarPanel() {
   const criticalCount = signals.filter((s) => s.urgency === 'critical').length;
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-[#0B0F19] text-white select-none">
-      {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/80 bg-[#090D16] shrink-0">
+    <div className="flex flex-col h-full overflow-hidden bg-[#090D16] text-white select-none">
+      {/* Header (Golden Viewport 32px h-8) */}
+      <div className="flex items-center justify-between h-8 px-3 border-b border-white/[0.08] bg-[#0F1422] shrink-0">
         <div className="flex items-center gap-2">
           <span className="text-sm">📡</span>
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
@@ -583,6 +583,11 @@ export default function TechRadarPanel() {
           </span>
           <button
             onClick={() => setAutoRefresh((v) => !v)}
+            aria-label={
+              autoRefresh
+                ? 'Desactivar actualización automática'
+                : 'Activar actualización automática'
+            }
             className={`text-[9px] px-1.5 py-0.5 rounded border transition-colors ${
               autoRefresh
                 ? 'border-emerald-800 text-emerald-400 bg-emerald-950/40'
@@ -594,6 +599,7 @@ export default function TechRadarPanel() {
           <button
             onClick={() => void loadSignals()}
             disabled={isLoading}
+            aria-label="Actualizar señales de radar"
             className="text-[9px] px-1.5 py-0.5 rounded border border-slate-700 text-slate-400 hover:text-white disabled:opacity-50 transition-colors"
           >
             {isLoading ? '···' : 'Refresh'}
@@ -706,7 +712,8 @@ export default function TechRadarPanel() {
             </div>
             <button
               onClick={() => setSelectedSignal(null)}
-              className="text-slate-500 hover:text-white text-[11px] shrink-0"
+              className="text-slate-500 hover:text-white text-[11px] shrink-0 p-1 rounded hover:bg-slate-800"
+              aria-label="Cerrar detalle de señal"
             >
               ✕
             </button>

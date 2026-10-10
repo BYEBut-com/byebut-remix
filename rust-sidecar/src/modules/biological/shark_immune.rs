@@ -15,7 +15,7 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use tracing::{info, warn, debug};
+use tracing::{info, warn};
 
 // ─── Core Types ────────────────────────────────────────────────────────────
 
@@ -182,7 +182,7 @@ pub fn universal_antibodies() -> Vec<DebtAntibody> {
         DebtAntibody {
             name: "todo-without-date".to_string(),
             description: "TODO comment without date or owner".to_string(),
-            pattern: r"//\s*TODO(?!\s*\[\d{4}-\d{2}-\d{2})".to_string(),
+            pattern: r"//\s*TODO(?:\s*:[^\n]*|\s+[^\[\s][^\n]*|\s*$)".to_string(),
             severity: DebtSeverity::Warning,
             fix: FixStrategy::Refactor {
                 replacement: "// TODO [YYYY-MM-DD][owner]: description".to_string(),
@@ -193,7 +193,7 @@ pub fn universal_antibodies() -> Vec<DebtAntibody> {
         DebtAntibody {
             name: "magic-number".to_string(),
             description: "Magic number without explanation (>= 3 digits)".to_string(),
-            pattern: r"(?<!=\s*)\b[1-9]\d{2,}\b(?!\s*[;,\]])".to_string(),
+            pattern: r"\b\d{3,}\b".to_string(),
             severity: DebtSeverity::Warning,
             fix: FixStrategy::Refactor {
                 replacement: "CONST_NAME".to_string(),
@@ -217,7 +217,7 @@ pub fn universal_antibodies() -> Vec<DebtAntibody> {
         DebtAntibody {
             name: "commented-out-code".to_string(),
             description: "Large block of commented-out code".to_string(),
-            pattern: r"(?m)^(\s*//.*\n){5,}".to_string(),
+            pattern: r"^\s*//\s*(?:const|let|var|function|import|export|class)\b".to_string(),
             severity: DebtSeverity::Info,
             fix: FixStrategy::Delete,
             energy_cost: 2,
@@ -226,7 +226,7 @@ pub fn universal_antibodies() -> Vec<DebtAntibody> {
         DebtAntibody {
             name: "missing-pub-doc-rust".to_string(),
             description: "Public function without documentation in Rust".to_string(),
-            pattern: r"(?m)^(?!\s*///)\s*pub\s+(fn|struct|enum|trait)\s+".to_string(),
+            pattern: r"^\s*pub\s+(?:fn|struct|enum|trait)\s+".to_string(),
             severity: DebtSeverity::Info,
             fix: FixStrategy::AddDocumentation {
                 template: "/// Brief description of this item".to_string(),

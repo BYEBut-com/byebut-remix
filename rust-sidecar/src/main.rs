@@ -279,15 +279,17 @@ async fn main() -> std::io::Result<()> {
     let mut chat_interface = ChatInterface::new().with_system_bridge(system_bridge.clone());
     if let Some(llm) = llm_client.clone() {
         chat_interface = chat_interface.with_llm_client(llm.clone());
-        
-        // TODO: Initialize LLM client for autonomous development agent modules when they are stable
+    }
+    let chat_interface = Arc::new(tokio::sync::Mutex::new(chat_interface));
+    
+    #[cfg(feature = "llm-client")]
+    {
+        // TODO [2026-10-11][devin]: Initialize LLM client for autonomous development agent modules (debugger, iterative_refinement)
         byebut_sidecar::modules::code_generator::set_llm_client(llm.clone());
         // byebut_sidecar::modules::debugger::set_llm_client(llm.clone());
         // byebut_sidecar::modules::iterative_refinement::set_llm_client(llm.clone());
-        
-        // tracing::info!("LLM client initialized for autonomous development agent modules");
+        tracing::info!("LLM client initialized for autonomous modules (feature: llm-client)");
     }
-    let chat_interface = Arc::new(tokio::sync::Mutex::new(chat_interface));
     
     let code_inspector = Arc::new(tokio::sync::Mutex::new(CodeInspector::new()));
     let security_sentry = Arc::new(SecuritySentry::new());
@@ -345,128 +347,143 @@ async fn main() -> std::io::Result<()> {
     let layer2_engine = Arc::new(Layer2TokenEngine::new(layer2_config, layer2_master_seed));
     tracing::info!("Layer 2 Token Engine initialized for $BYE token with Merkle tree state");
 
-    // TODO: Initialize Training Engine when autonomous development modules are stable
-    // let training_config = TrainingConfig {
-    //     enabled: env::var("TRAINING_ENABLED").unwrap_or_else(|_| "false".to_string()) == "true",
-    //     llm_provider: if env::var("GROQ_API_KEY").is_ok() {
-    //         LLMProvider::Groq
-    //     } else if env::var("OPENAI_API_KEY").is_ok() {
-    //         LLMProvider::OpenAI
-    //     } else {
-    //         LLMProvider::Groq // Default
-    //     },
-    //     llm_api_key: env::var("GROQ_API_KEY")
-    //         .or_else(|_| env::var("OPENAI_API_KEY"))
-    //         .unwrap_or_else(|_| "".to_string()),
-    //     llm_model: if env::var("GROQ_API_KEY").is_ok() {
-    //         "openai/gpt-oss-120b".to_string()
-    //     } else {
-    //         "gpt-4o-mini".to_string()
-    //     },
-    //     training_interval_hours: 24,
-    //     min_confidence_threshold: 0.7,
-    //     max_patterns_per_training: 100,
-    //     auto_deploy: false, // Start with manual deployment
-    // };
-    // let training_engine = Arc::new(TrainingEngine::new(training_config));
-    // tracing::info!("Training Engine initialized with LLM integration");
+    // TODO [2026-10-11][devin]: Initialize Training Engine when autonomous development modules are stable
+    #[cfg(feature = "training-engine")]
+    {
+        let training_config = TrainingConfig {
+        enabled: env::var("TRAINING_ENABLED").unwrap_or_else(|_| "false".to_string()) == "true",
+        llm_provider: if env::var("GROQ_API_KEY").is_ok() {
+            LLMProvider::Groq
+        } else if env::var("OPENAI_API_KEY").is_ok() {
+            LLMProvider::OpenAI
+        } else {
+            LLMProvider::Groq // Default
+        },
+        llm_api_key: env::var("GROQ_API_KEY")
+            .or_else(|_| env::var("OPENAI_API_KEY"))
+            .unwrap_or_else(|_| "".to_string()),
+        llm_model: if env::var("GROQ_API_KEY").is_ok() {
+            "openai/gpt-oss-120b".to_string()
+        } else {
+            "gpt-4o-mini".to_string()
+        },
+        training_interval_hours: 24,
+        min_confidence_threshold: 0.7,
+        max_patterns_per_training: 100,
+        auto_deploy: false, // Start with manual deployment
+    };
+    let training_engine = Arc::new(TrainingEngine::new(training_config));
+    tracing::info!("Training Engine initialized with LLM integration");
+    }
 
-    // TODO: Initialize Lexicon Updater when autonomous development modules are stable
-    // let lexicon_updater_config = LexiconUpdaterConfig {
-    //     auto_update_enabled: env::var("AUTO_UPDATE_LEXICONS").unwrap_or_else(|_| "false".to_string()) == "true",
-    //     update_interval_hours: 24,
-    //     validation_threshold: 0.7,
-    //     ab_testing_enabled: false,
-    //     ab_test_duration_hours: 168,
-    //     rollback_on_failure: true,
-    //     backup_lexicons: true,
-    // };
-    // let lexicon_updater = Arc::new(LexiconUpdater::new(
-    //     lexicon_updater_config,
-    //     scrapping_engine.clone(),
-    //     training_engine.clone(),
-    // ));
-    // tracing::info!("Lexicon Updater initialized for automatic lexicon updates");
+    // TODO [2026-10-11][devin]: Initialize Lexicon Updater when autonomous development modules are stable
+    #[cfg(feature = "lexicon-updater")]
+    {
+        let lexicon_updater_config = LexiconUpdaterConfig {
+        auto_update_enabled: env::var("AUTO_UPDATE_LEXICONS").unwrap_or_else(|_| "false".to_string()) == "true",
+        update_interval_hours: 24,
+        validation_threshold: 0.7,
+        ab_testing_enabled: false,
+        ab_test_duration_hours: 168,
+        rollback_on_failure: true,
+        backup_lexicons: true,
+    };
+    let lexicon_updater = Arc::new(LexiconUpdater::new(
+        lexicon_updater_config,
+        scrapping_engine.clone(),
+        training_engine.clone(),
+    ));
+    tracing::info!("Lexicon Updater initialized for automatic lexicon updates");
+    }
 
     // Initialize Feedback System for user feedback loop
-    // TODO: Initialize feedback system when autonomous development modules are stable
-    // let feedback_config = FeedbackConfig {
-    //     feedback_enabled: true,
-    //     auto_validate_threshold: 10,
-    //     auto_remove_threshold: 5,
-    //     feedback_retention_days: 30,
-    //     user_weight: 0.7,
-    // };
-    // let feedback_system = Arc::new(FeedbackSystem::new(feedback_config, lexicon_updater.clone()));
-    // tracing::info!("Feedback System initialized for continuous improvement");
+    // TODO [2026-10-11][devin]: Initialize feedback system when autonomous development modules are stable
+    #[cfg(feature = "feedback-system")]
+    {
+        let feedback_config = FeedbackConfig {
+        feedback_enabled: true,
+        auto_validate_threshold: 10,
+        auto_remove_threshold: 5,
+        feedback_retention_days: 30,
+        user_weight: 0.7,
+    };
+    let feedback_system = Arc::new(FeedbackSystem::new(feedback_config, lexicon_updater.clone()));
+    tracing::info!("Feedback System initialized for continuous improvement");
+    }
 
-    // TODO: Start background task for auto-training when autonomous development modules are stable
-    // if training_engine.config.enabled {
-    //     let lexicon_updater_clone = lexicon_updater.clone();
-    //     tokio::spawn(async move {
-    //         loop {
-    //             tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await; // Check every hour
-    //             if lexicon_updater_clone.config.auto_update_enabled {
-    //                 match lexicon_updater_clone.start_auto_update_cycle().await {
-    //                     Ok(result) => {
-    //                         tracing::info!("Auto-update cycle completed: v{} -> v{}, patterns added: {}",
-    //                             result.previous_version, result.new_version, result.patterns_added);
-    //                     }
-    //                     Err(e) => {
-    //                         tracing::warn!("Auto-update cycle failed: {}", e);
-    //                     }
-    //                 }
-    //             }
-    //         }
-    //     });
-    //     tracing::info!("Auto-training background task started");
-    // }
+    // TODO [2026-10-11][devin]: Start background task for auto-training when autonomous development modules are stable
+    #[cfg(feature = "training-engine")]
+    {
+        if training_engine.config.enabled {
+        let lexicon_updater_clone = lexicon_updater.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await; // Check every hour
+                if lexicon_updater_clone.config.auto_update_enabled {
+                    match lexicon_updater_clone.start_auto_update_cycle().await {
+                        Ok(result) => {
+                            tracing::info!("Auto-update cycle completed: v{} -> v{}, patterns added: {}",
+                                result.previous_version, result.new_version, result.patterns_added);
+                        }
+                        Err(e) => {
+                            tracing::warn!("Auto-update cycle failed: {}", e);
+                        }
+                    }
+                }
+            }
+        });
+        tracing::info!("Auto-training background task started");
+    }
+    }
 
-    // TODO: Initialize Documentation Automation System when autonomous development modules are stable
-    // let project_root = env::var("CARGO_MANIFEST_DIR")
-    //     .unwrap_or_else(|_| ".".to_string());
-    // let docs_path = format!("{}/docs", project_root);
-    // 
-    // let documentation_generator = Arc::new(DocumentationGenerator::new(
-    //     project_root.clone(),
-    //     docs_path.clone(),
-    // ));
-    // let state_tracker = Arc::new(StateTracker::new(project_root.clone()));
-    // let file_organizer = Arc::new(FileOrganizer::new(project_root.clone()));
-    // 
-    // tracing::info!("Documentation Automation System initialized");
+    // TODO [2026-10-11][devin]: Initialize Documentation Automation System when autonomous development modules are stable
+    #[cfg(feature = "documentation-automation")]
+    {
+        let project_root = env::var("CARGO_MANIFEST_DIR")
+        .unwrap_or_else(|_| ".".to_string());
+    let docs_path = format!("{}/docs", project_root);
+    
+    let documentation_generator = Arc::new(DocumentationGenerator::new(
+        project_root.clone(),
+        docs_path.clone(),
+    ));
+    let state_tracker = Arc::new(StateTracker::new(project_root.clone()));
+    let file_organizer = Arc::new(FileOrganizer::new(project_root.clone()));
+    
+    tracing::info!("Documentation Automation System initialized");
 
-    // TODO: Start background task for automatic documentation updates (daily) when autonomous development modules are stable
-    // let doc_generator_clone = documentation_generator.clone();
-    // let state_tracker_clone = state_tracker.clone();
-    // tokio::spawn(async move {
-    //     loop {
-    //         tokio::time::sleep(tokio::time::Duration::from_secs(86400)).await; // Every 24 hours
-    //         
-    //         tracing::info!("Starting automatic documentation update cycle");
-    //         
-    //         // Scan modules for state
-    //         match state_tracker_clone.scan_modules() {
-    //             Ok(states) => {
-    //                 tracing::info!("State tracker scan completed: {} modules scanned", states.len());
-    //             }
-    //             Err(e) => {
-    //                 tracing::warn!("State tracker scan failed: {}", e);
-    //             }
-    //         }
-    //         
-    //         // Update documentation for all modules
-    //         match doc_generator_clone.update_all_docs() {
-    //             Ok(_) => {
-    //                 tracing::info!("Documentation update cycle completed successfully");
-    //             }
-    //             Err(e) => {
-    //                 tracing::warn!("Documentation update cycle failed: {}", e);
-    //             }
-    //         }
-    //     }
-    // });
-    // tracing::info!("Automatic documentation update background task started (daily)");
+    // TODO [2026-10-11][devin]: Start background task for automatic documentation updates (daily) when autonomous development modules are stable
+    let doc_generator_clone = documentation_generator.clone();
+    let state_tracker_clone = state_tracker.clone();
+    tokio::spawn(async move {
+        loop {
+            tokio::time::sleep(tokio::time::Duration::from_secs(86400)).await; // Every 24 hours
+            
+            tracing::info!("Starting automatic documentation update cycle");
+            
+            // Scan modules for state
+            match state_tracker_clone.scan_modules() {
+                Ok(states) => {
+                    tracing::info!("State tracker scan completed: {} modules scanned", states.len());
+                }
+                Err(e) => {
+                    tracing::warn!("State tracker scan failed: {}", e);
+                }
+            }
+            
+            // Update documentation for all modules
+            match doc_generator_clone.update_all_docs() {
+                Ok(_) => {
+                    tracing::info!("Documentation update cycle completed successfully");
+                }
+                Err(e) => {
+                    tracing::warn!("Documentation update cycle failed: {}", e);
+                }
+            }
+        }
+    });
+    tracing::info!("Automatic documentation update background task started (daily)");
+    }
 
     
     // Initialize CurfewDatabase for real curfew rules
@@ -530,8 +547,9 @@ async fn main() -> std::io::Result<()> {
     let dashboard_handler = Arc::new(DashboardHandler::new(Arc::new(db_pool.clone())));
 
     let orchestrator = Arc::new(UserFlowOrchestrator::new());
-    // TODO: Initialize Broadcaster when autonomous development modules are stable
-    // let broadcaster = Arc::new(Broadcaster::new());
+    // TODO [2026-10-11][devin]: Initialize Broadcaster when autonomous development modules are stable
+    #[cfg(feature = "broadcaster")]
+    let broadcaster = Arc::new(Broadcaster::new());
     
     // Initialize Multi-Product Pricing Engine for 8 products
     let pricing_engine = Arc::new(MultiProductPricingEngine::new());
@@ -580,8 +598,9 @@ async fn main() -> std::io::Result<()> {
     let apps_5_container = web::Data::new(Apps5Container::new());
     tracing::info!("5 Rust Sidecar Apps initialized: Cache, Profiler, Metrics, Tasks, Analyzer");
     
-    // TODO: Initialize Learning Engine when autonomous development modules are stable
-    // let learning_engine = Arc::new(LearningEngine::new());
+    // TODO [2026-10-11][devin]: Initialize Learning Engine when autonomous development modules are stable
+    #[cfg(feature = "learning-engine")]
+    let learning_engine = Arc::new(LearningEngine::new());
 
     // Initialize Biological Immune System for auto-repair and adaptive defense
     let immune_system = Arc::new(BiologicalImmuneSystem::new());
@@ -976,7 +995,8 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(orchestrator.clone()))
             .app_data(web::Data::new(tick_scheduler.clone()))
             .app_data(web::Data::new(drp_orchestrator.clone()))
-            // TODO: Add broadcaster when autonomous development modules are stable
+            // TODO [2026-10-11][devin]: Add broadcaster when autonomous development modules are stable
+            // #[cfg(feature = "broadcaster")]
             // .app_data(web::Data::new(broadcaster.clone()))
             .app_data(web::Data::new(pricing_engine.clone()))
             .app_data(web::Data::new(tenant_router.clone()))
@@ -991,7 +1011,8 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(technology_fusion.clone()))
             .app_data(web::Data::new(intelligence_core.clone()))
             .app_data(web::Data::new(frontend_executor.clone()))
-            // TODO: Add learning_engine when autonomous development modules are stable
+            // TODO [2026-10-11][devin]: Add learning_engine when autonomous development modules are stable
+            // #[cfg(feature = "learning-engine")]
             // .app_data(web::Data::new(learning_engine.clone()))
             .app_data(local_ai_state.clone())
             .app_data(crypto_relay_state.clone())
@@ -1045,6 +1066,10 @@ async fn main() -> std::io::Result<()> {
                     .service(api::rules::rule_routes())
                     .service(api::landing::landing_routes())
                     .service(api::evolution::evolution_routes())
+                    // Dashboard routes (multi-vertical metrics)
+                    .service(web::scope("/dashboard").app_data(dashboard_handler.clone()).configure(|cfg| {
+                        api::dashboard::configure_dashboard_routes(cfg, dashboard_handler.clone())
+                    }))
                     .service(api::onboarding::onboarding_routes())
                     .service(api::orchestrator::orchestrator_routes())
                     .service(api::multi_product::multi_product_routes())
@@ -1177,9 +1202,9 @@ async fn main() -> std::io::Result<()> {
                     // Prediction Feedback Loop API (Loop 1 - Cohesión/Disgregación/Intuición)
                     .service(
                         web::scope("/api/v1/predictions")
-                            .configure(api::predictions::configure_predictions)
+                            .configure(|cfg| api::predictions::configure_predictions_with_db(cfg, Arc::new(db_pool.clone())))
                     )
-                    // TODO: Configure autonomous development agent modules when they are stable
+                    // TODO [2026-10-11][devin]: Configure autonomous development agent modules when they are stable
                     // .configure(byebut_sidecar::modules::web_browser::config)
                     // .configure(byebut_sidecar::modules::file_system::config)
                     // .configure(byebut_sidecar::modules::git_operations::config)
@@ -1216,7 +1241,7 @@ async fn main() -> std::io::Result<()> {
 async fn graceful_shutdown(
     db_pool: PgPool,
     sqlite_pool: Arc<sqlx::SqlitePool>,
-    _tick_scheduler: Arc<TickScheduler>,
+    tick_scheduler: Arc<TickScheduler>,
 ) {
     #[cfg(unix)]
     {
@@ -1264,16 +1289,16 @@ async fn graceful_shutdown(
 
     // 1. Detener Tick Scheduler
     info!("Stopping tick scheduler");
-    // tick_scheduler.stop().await; // TODO: Implementar método stop() en TickScheduler
+    tick_scheduler.stop().await;
 
     // 2. Cerrar conexiones de base de datos
     info!("Closing database connections");
     db_pool.close().await;
     sqlite_pool.close().await;
 
-    // 3. TODO: Detener background tasks (subagent_orchestrator, etc.)
-    // TODO: Cerrar conexiones WebSocket
-    // TODO: Guardar estado en caché
+    // 3. TODO [2026-10-11][devin]: Detener background tasks (subagent_orchestrator, etc.)
+    // TODO [2026-10-11][devin]: Cerrar conexiones WebSocket
+    // TODO [2026-10-11][devin]: Guardar estado en caché
 
     info!("Graceful shutdown completed");
 }

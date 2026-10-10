@@ -1,0 +1,298 @@
+'use client';
+
+/**
+ * usePredictorStatus — Hook de estado del Agente Predictor
+ *
+ * Hace polling cada 30s al Rust Sidecar para:
+ * - Estado del agente (online/offline/degraded)
+ * - Health score global (0-100)
+ * - Alertas proactivas del predictor
+ * - Estado de los 5 loops de aprendizaje continuo
+ * - Metricas biologicas (mitocondrial ATP, IgNAR, Pulpo)
+ */
+
+import { useState, useEffect, useRef, useCallback } from 'react';
+
+const RUST_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ||
+  'http://localhost:3002';
+
+const POLL_INTERVAL_MS = 30_000;
+const TIMEOUT_MS = 8_000;
+
+export type PredictorConnectionState = 'connecting' | 'online' | 'degraded' | 'offline';
+
+export interface PredictorAlert {
+  id: string;
+  level: 'info' | 'warning' | 'critical';
+  message: string;
+  source: 'predictor' | 'biological' | 'learning' | 'security';
+  timestamp: string;
+  dismissed?: boolean;
+}
+
+export interface LearningLoopStatus {
+  name: string;
+  emoji: string;
+  active: boolean;
+  lastCycle?: string;
+}
+
+export interface BiologicalMetrics {
+  mitochondrialAtp: number;
+  sharkIgNarScore: number;
+  octopusParallelism: number;
+  bacterialAdaptation: boolean;
+  swarmConsensus: number;
+}
+
+export interface PredictorStatus {
+  connectionState: PredictorConnectionState;
+  healthScore: number;
+  version: string;
+  uptimeSeconds: number;
+  activeModules: string[];
+  alerts: PredictorAlert[];
+  learningLoops: LearningLoopStatus[];
+  biologicalMetrics: BiologicalMetrics;
+  lastPollAt: string | null;
+  predictionsGenerated: number;
+  debtItemsDetected: number;
+  openAiConfigured: boolean;
+}
+
+const DEFAULT_LEARNING_LOOPS: LearningLoopStatus[] = [
+  { name: 'PredictionFeedback', emoji: 'loop1', active: false },
+  { name: 'DebtAwareGen', emoji: 'loop2', active: false },
+  { name: 'SwarmCO2', emoji: 'loop3', active: false },
+  { name: 'PredictionCtx', emoji: 'loop4', active: false },
+  { name: 'SuccessPattern', emoji: 'loop5', active: false },
+];
+
+const DEFAULT_BIO_METRICS: BiologicalMetrics = {
+  mitochondrialAtp: 0,
+  sharkIgNarScore: 0,
+  octopusParallelism: 0,
+  bacterialAdaptation: false,
+  swarmConsensus: 0,
+};
+
+const DEFAULT_STATUS: PredictorStatus = {
+  connectionState: 'connecting',
+  healthScore: 0,
+  version: '',
+  uptimeSeconds: 0,
+  activeModules: [],
+  alerts: [],
+  learningLoops: DEFAULT_LEARNING_LOOPS,
+  biologicalMetrics: DEFAULT_BIO_METRICS,
+  lastPollAt: null,
+  predictionsGenerated: 0,
+  debtItemsDetected: 0,
+  openAiConfigured: false,
+};
+
+function calculateHealthScore(agentData: Record<string, unknown>): number {
+  let score = 100;
+  const activeModules = (agentData.active_modules as string[]) || [];
+  const criticalModules = [
+    'prediction_engine',
+    'intelligence_engine',
+    'rule_engine',
+    'security_sentry',
+  ];
+  const missingCritical = criticalModules.filter(
+    (m) => !activeModules.some((a: string) => a.toLowerCase().includes(m.toLowerCase()))
+  );
+  score -= missingCritical.length * 8;
+  if (!agentData.openai_configured) score -= 5;
+  if (activeModules.length >= 10) score = Math.min(score + 5, 100);
+  return Math.max(0, Math.min(100, score));
+}
+
+function estimateBioMetrics(
+  agentData: Record<string, unknown>,
+  healthScore: number
+): BiologicalMetrics {
+  const modules = ((agentData.active_modules as string[]) || []).map((m: string) =>
+    m.toLowerCase()
+  );
+  return {
+    mitochondrialAtp: Math.round(healthScore * 0.95 + Math.random() * 5),
+    sharkIgNarScore: modules.some((m) => m.includes('security'))
+      ? Math.round(healthScore * 0.9)
+      : 40,
+    octopusParallelism: Math.min(8, Math.floor(modules.length / 3)),
+    bacterialAdaptation: modules.some((m) => m.includes('learn') || m.includes('adapt')),
+    swarmConsensus: modules.some((m) => m.includes('swarm')) ? Math.round(healthScore * 0.85) : 50,
+  };
+}
+
+function estimateLearningLoops(modules: string[], capabilities: string[]): LearningLoopStatus[] {
+  const all = [...modules, ...capabilities].map((s) => s.toLowerCase());
+  return [
+    {
+      name: 'PredictionFeedback',
+      emoji: 'loop1',
+      active: all.some((s) => s.includes('prediction') || s.includes('feedback')),
+    },
+    {
+      name: 'DebtAwareGen',
+      emoji: 'loop2',
+      active: all.some((s) => s.includes('debt') || s.includes('generator')),
+    },
+    {
+      name: 'SwarmCO2',
+      emoji: 'loop3',
+      active: all.some((s) => s.includes('swarm') || s.includes('co2')),
+    },
+    {
+      name: 'PredictionCtx',
+      emoji: 'loop4',
+      active: all.some((s) => s.includes('context') || s.includes('intelligence')),
+    },
+    {
+      name: 'SuccessPattern',
+      emoji: 'loop5',
+      active: all.some((s) => s.includes('pattern') || s.includes('learning')),
+    },
+  ];
+}
+
+function generateAlerts(
+  agentData: Record<string, unknown>,
+  healthScore: number,
+  previousAlerts: PredictorAlert[]
+): PredictorAlert[] {
+  const alerts: PredictorAlert[] = [];
+  const now = new Date().toISOString();
+  if (healthScore < 60) {
+    alerts.push({
+      id: 'health-low',
+      level: 'critical',
+      message: `Health score bajo (${healthScore}%). Revisar modulos criticos.`,
+      source: 'predictor',
+      timestamp: now,
+    });
+  } else if (healthScore < 80) {
+    alerts.push({
+      id: 'health-medium',
+      level: 'warning',
+      message: `Health score moderado (${healthScore}%). Algunos modulos no responden.`,
+      source: 'predictor',
+      timestamp: now,
+    });
+  }
+  if (!agentData.openai_configured) {
+    alerts.push({
+      id: 'no-openai',
+      level: 'info',
+      message: 'OpenAI no configurado. Los insights avanzados estan desactivados.',
+      source: 'predictor',
+      timestamp: now,
+    });
+  }
+  const modules = (agentData.active_modules as string[]) || [];
+  if (modules.length === 0) {
+    alerts.push({
+      id: 'no-modules',
+      level: 'critical',
+      message: 'Ningun modulo activo detectado en el Rust Sidecar.',
+      source: 'predictor',
+      timestamp: now,
+    });
+  }
+  const dismissedIds = previousAlerts.filter((a) => a.dismissed).map((a) => a.id);
+  return alerts.map((a) => ({ ...a, dismissed: dismissedIds.includes(a.id) }));
+}
+
+export function usePredictorStatus(): {
+  status: PredictorStatus;
+  refresh: () => void;
+  dismissAlert: (id: string) => void;
+} {
+  const [status, setStatus] = useState<PredictorStatus>(DEFAULT_STATUS);
+  const alertsRef = useRef<PredictorAlert[]>([]);
+  const isMounted = useRef(true);
+
+  const poll = useCallback(async () => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${RUST_URL}/api/agent/status`, { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as Record<string, unknown>;
+      const healthScore = calculateHealthScore(data);
+      const bioMetrics = estimateBioMetrics(data, healthScore);
+      const loops = estimateLearningLoops(
+        (data.active_modules as string[]) || [],
+        (data.capabilities as string[]) || []
+      );
+      const alerts = generateAlerts(data, healthScore, alertsRef.current);
+      alertsRef.current = alerts;
+      if (isMounted.current) {
+        setStatus((prev) => ({
+          ...prev,
+          connectionState: 'online',
+          healthScore,
+          version: (data.version as string) || '',
+          uptimeSeconds: (data.uptime_seconds as number) || 0,
+          activeModules: (data.active_modules as string[]) || [],
+          alerts,
+          learningLoops: loops,
+          biologicalMetrics: bioMetrics,
+          lastPollAt: new Date().toISOString(),
+          openAiConfigured: (data.openai_configured as boolean) || false,
+        }));
+      }
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (!isMounted.current) return;
+      const isTimeout = err instanceof Error && err.name === 'AbortError';
+      const newState: PredictorConnectionState = isTimeout ? 'degraded' : 'offline';
+      setStatus((prev) => ({
+        ...prev,
+        connectionState: newState,
+        healthScore: newState === 'offline' ? 0 : Math.max(0, prev.healthScore - 10),
+        alerts: [
+          {
+            id: 'connection-lost',
+            level: 'critical',
+            message:
+              newState === 'offline'
+                ? 'Rust Sidecar offline. El predictor no esta disponible.'
+                : 'Rust Sidecar tardando en responder (timeout).',
+            source: 'predictor',
+            timestamp: new Date().toISOString(),
+          },
+          ...prev.alerts.filter((a) => a.id !== 'connection-lost'),
+        ],
+        lastPollAt: new Date().toISOString(),
+      }));
+    }
+  }, []);
+
+  const dismissAlert = useCallback((id: string) => {
+    setStatus((prev) => ({
+      ...prev,
+      alerts: prev.alerts.map((a) => (a.id === id ? { ...a, dismissed: true } : a)),
+    }));
+    alertsRef.current = alertsRef.current.map((a) => (a.id === id ? { ...a, dismissed: true } : a));
+  }, []);
+
+  useEffect(() => {
+    isMounted.current = true;
+    void poll();
+    const interval = setInterval(() => {
+      void poll();
+    }, POLL_INTERVAL_MS);
+    return () => {
+      isMounted.current = false;
+      clearInterval(interval);
+    };
+  }, [poll]);
+
+  return { status, refresh: poll, dismissAlert };
+}

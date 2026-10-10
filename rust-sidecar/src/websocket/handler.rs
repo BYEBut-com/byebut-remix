@@ -174,7 +174,7 @@ fn handle_auth(
 fn handle_curfew_status_request(user_id: String, client_id: &str) -> WebSocketMessage {
     let engine = CurfewEngine::new();
 
-    // TODO: Fetch actual config from database
+    // TODO [2026-10-11][devin]: Fetch actual config from database for per-user WebSocket config
     let config = CurfewConfig {
         id: "test-curfew".to_string(),
         user_id: user_id.clone(),

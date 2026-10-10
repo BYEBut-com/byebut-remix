@@ -10,7 +10,7 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 
 ## 🚨 ESTADO DEL SCHEMA Y MÓDULOS (2026-10-09)
 
-**WAVE 6 - DRP + ESG COMPLETADA (LIVE)** + **RAILWAY INTEGRATION INICIADA** + **TECHNICAL DEBT RESUELTA** + **IDE UX MEJORADA (LIVE)** + **ADVANCED GENERATOR FEATURES COMPLETADAS (LIVE)** + **LANDING INTELLIGENCE ENGINE COMPLETADA (LIVE)**
+**WAVE 6 - DRP + ESG COMPLETADA (LIVE)** + **RAILWAY INTEGRATION INICIADA** + **TECHNICAL DEBT RESUELTA** + **IDE UX MEJORADA (LIVE)** + **ADVANCED GENERATOR FEATURES COMPLETADAS (LIVE)** + **LANDING INTELLIGENCE ENGINE COMPLETADA (LIVE)** + **ACTIVATION REPORT GENERATOR REACTIVADO (LIVE)**
 
 - **Módulos Compilados**: `DrpOrchestrator` (700 líneas) + `EsgReportingEngine` (500 líneas)
 - **Endpoints Montados**:
@@ -103,6 +103,7 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 ### Principio Fundamental
 
 **COHESIÓN**: Toda implementación, tarea, objetivo, meta y plan debe tener congruencia entre:
+
 - Lo que se dice (documentación, planes, specs)
 - Lo que se genera (código, tests, cambios)
 - Lo que se verifica (métricas, resultados, observables)
@@ -110,6 +111,7 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 **DISREGACIÓN**: Cuando sea necesario para evitar deuda técnica o acoplamiento indeseado, disgregar componentes modularmente sin romper la cohesión del sistema.
 
 **INTUICIÓN**: Entrenar y desarrollar alto grado de intuición técnica mediante:
+
 - Pattern recognition automatizado
 - Learning de éxitos y fallos (Success Pattern Mining)
 - Prediction con verification sin ruido
@@ -118,6 +120,7 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 ### Mecanismo de Verificación de Cohesión
 
 Antes de cualquier implementación:
+
 1. **Documentación Coherente**: Lo que se documenta debe reflejar lo que el código hace
 2. **Implementación Congruente**: El código debe cumplir exactamente lo documentado
 3. **Verificación Sin Ruido**: Tests deben usar datos reales, no mocks
@@ -130,6 +133,7 @@ Antes de cualquier implementación:
 ### Disgregación Estratégica
 
 Disgregar cuando:
+
 - Acoplamiento crea fragilidad
 - Componente puede operar independientemente
 - Testing aislado es necesario

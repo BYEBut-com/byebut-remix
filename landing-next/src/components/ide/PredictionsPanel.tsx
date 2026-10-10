@@ -259,7 +259,7 @@ function SummaryCard({
   title,
   value,
   subtext,
-  color = 'bg-slate-800',
+  color = 'bg-[#151B2E]',
 }: {
   title: string;
   value: string | number;
@@ -267,10 +267,12 @@ function SummaryCard({
   color?: string;
 }) {
   return (
-    <div className={`${color} rounded-lg p-4 border border-slate-700`}>
-      <div className="text-sm text-slate-400 mb-1">{title}</div>
-      <div className="text-2xl font-bold text-white">{value}</div>
-      {subtext && <div className="text-xs text-slate-500 mt-1">{subtext}</div>}
+    <div className={`${color} rounded-lg p-3 border border-white/[0.08]`}>
+      <div className="text-[10px] uppercase font-semibold tracking-wider text-slate-500 mb-0.5">
+        {title}
+      </div>
+      <div className="text-xl font-bold font-mono text-slate-100 tabular-nums">{value}</div>
+      {subtext && <div className="text-[10px] font-mono text-slate-400 mt-0.5">{subtext}</div>}
     </div>
   );
 }
@@ -278,7 +280,9 @@ function SummaryCard({
 // Severity Badge
 function SeverityBadge({ severity }: { severity: SeverityLevel }) {
   return (
-    <span className={`px-2 py-1 rounded text-xs font-medium border ${SEVERITY_COLORS[severity]}`}>
+    <span
+      className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium border ${SEVERITY_COLORS[severity]}`}
+    >
       {severity.toUpperCase()}
     </span>
   );
@@ -287,12 +291,14 @@ function SeverityBadge({ severity }: { severity: SeverityLevel }) {
 // Priority Badge
 function PriorityBadge({ priority }: { priority: number }) {
   const getColor = () => {
-    if (priority >= 8) return 'bg-green-500';
-    if (priority >= 5) return 'bg-yellow-500';
-    return 'bg-orange-500';
+    if (priority >= 8) return 'bg-emerald-600';
+    if (priority >= 5) return 'bg-amber-600';
+    return 'bg-rose-600';
   };
   return (
-    <span className={`px-2 py-1 rounded text-xs font-medium ${getColor()} text-white`}>
+    <span
+      className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${getColor()} text-white`}
+    >
       {priority}/10
     </span>
   );
@@ -302,7 +308,7 @@ function PriorityBadge({ priority }: { priority: number }) {
 function LoadingSpinner() {
   return (
     <div className="flex items-center justify-center p-4">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-500 border-t-transparent" />
     </div>
   );
 }
@@ -310,14 +316,14 @@ function LoadingSpinner() {
 // Error Alert
 function ErrorAlert({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="bg-red-900/30 border border-red-700 rounded-lg p-4 flex items-start gap-3">
-      <AlertCircle className="text-red-500 shrink-0 mt-0.5" size={20} />
-      <div className="flex-1">
-        <p className="text-red-200 text-sm">{message}</p>
+    <div className="bg-red-950/30 border border-red-800/60 rounded-lg p-3 flex items-start gap-2.5">
+      <AlertCircle className="text-red-400 shrink-0 mt-0.5" size={16} />
+      <div className="flex-1 min-w-0">
+        <p className="text-red-200 text-xs font-medium">{message}</p>
         {onRetry && (
           <button
             onClick={onRetry}
-            className="mt-2 px-3 py-1 bg-red-700 hover:bg-red-600 text-white rounded text-xs"
+            className="mt-2 px-2.5 py-1 bg-red-700/80 hover:bg-red-600 text-white rounded text-[11px] font-medium transition active:scale-[0.98]"
           >
             Reintentar
           </button>
@@ -1107,44 +1113,68 @@ export default function PredictionsPanel({ compact = false }: PredictionsPanelPr
   }, []);
 
   return (
-    <div className="flex flex-col h-full bg-slate-900 text-white">
+    <div className="flex flex-col h-full bg-[#090D16] text-slate-100 font-sans select-none overflow-hidden">
       {/* Quick Access to New Panels - Only in full mode */}
       {!compact && (
-        <div className="flex items-center gap-2 p-3 border-b border-slate-700 bg-slate-800">
-          <span className="text-sm font-semibold text-slate-400">Quick Access:</span>
+        <div
+          className="flex items-center h-7 px-2.5 gap-1.5 border-b border-white/[0.08] bg-[#0F1422] shrink-0 overflow-x-auto"
+          style={{ scrollbarWidth: 'none' }}
+        >
+          <span className="text-[9px] uppercase font-bold tracking-wider text-slate-500 shrink-0">
+            Vistas:
+          </span>
           <button
-            onClick={() => (window.location.href = '/ide/app-generator')}
-            className="flex items-center gap-2 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium transition"
+            onClick={() => setActiveTab('code_analysis')}
+            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium transition shrink-0 ${
+              activeTab === 'code_analysis'
+                ? 'bg-blue-600/30 text-blue-300 border border-blue-500/40'
+                : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
+            }`}
           >
-            <Bot size={16} />
-            App Generator
+            <Bot size={11} />
+            Code Analysis
           </button>
           <button
-            onClick={() => (window.location.href = '/ide/auto-discovery')}
-            className="flex items-center gap-2 px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-sm font-medium transition"
+            onClick={() => setActiveTab('predictions')}
+            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium transition shrink-0 ${
+              activeTab === 'predictions'
+                ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40'
+                : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
+            }`}
           >
-            <Search size={16} />
-            Auto-Discovery
+            <Search size={11} />
+            Predicciones
           </button>
           <button
-            onClick={() => (window.location.href = '/ide/technical-debt')}
-            className="flex items-center gap-2 px-3 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-sm font-medium transition"
+            onClick={() => setActiveTab('insights')}
+            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium transition shrink-0 ${
+              activeTab === 'insights'
+                ? 'bg-amber-600/30 text-amber-300 border border-amber-500/40'
+                : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
+            }`}
           >
-            <TrendingUp size={16} />
-            Technical Debt
+            <TrendingUp size={11} />
+            Insights
           </button>
           <button
-            onClick={() => (window.location.href = '/ide/full-stack')}
-            className="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition"
+            onClick={() => setActiveTab('workflow')}
+            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium transition shrink-0 ${
+              activeTab === 'workflow'
+                ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/40'
+                : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
+            }`}
           >
-            <Rocket size={16} />
-            Full Stack
+            <Rocket size={11} />
+            Workflow
           </button>
         </div>
       )}
 
-      {/* Tab Bar */}
-      <div className="flex items-center overflow-x-auto border-b border-slate-700 bg-slate-800">
+      {/* Tab Bar - Fixed 32px (h-8) */}
+      <div
+        className="flex items-center h-8 px-2 gap-1 border-b border-white/[0.08] bg-[#0F1422] overflow-x-auto shrink-0"
+        style={{ scrollbarWidth: 'none' }}
+      >
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -1152,36 +1182,48 @@ export default function PredictionsPanel({ compact = false }: PredictionsPanelPr
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 min-w-max transition border-r border-slate-700 ${
+              className={`relative flex items-center gap-1.5 px-3 h-full text-[11px] font-medium transition-colors duration-100 shrink-0 select-none ${
                 isActive
-                  ? 'bg-slate-900 text-blue-400 border-b-2 border-blue-500'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                  ? 'text-white'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
               }`}
             >
-              <Icon size={16} />
-              <span className="text-sm font-medium">{tab.label}</span>
+              <Icon size={13} strokeWidth={1.5} />
+              <span>{tab.label}</span>
+              {isActive && (
+                <span className="absolute bottom-0 left-1 right-1 h-[2px] rounded-full border-b-2 border-blue-400" />
+              )}
             </button>
           );
         })}
       </div>
 
-      {/* Status Bar */}
-      <div className="flex items-center justify-between px-4 py-2 text-xs text-slate-500 border-b border-slate-700 bg-slate-800">
+      {/* Status Bar - Fixed 28px (h-7) */}
+      <div className="flex items-center justify-between h-7 px-3 text-[11px] font-mono text-slate-400 border-b border-white/[0.08] bg-[#090D16] shrink-0">
         <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1">
-            <div
+          <span className="flex items-center gap-1.5">
+            <span
               className={`w-2 h-2 rounded-full ${
-                state.agentStatus.status === 'connected' ? 'bg-green-500' : 'bg-yellow-500'
+                state.agentStatus.status === 'connected'
+                  ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.4)]'
+                  : 'bg-amber-400'
               }`}
             />
-            Rust Sidecar: {state.agentStatus.status}
+            <span className="text-slate-300">Rust Sidecar:</span>
+            <span
+              className={
+                state.agentStatus.status === 'connected' ? 'text-emerald-400' : 'text-amber-400'
+              }
+            >
+              {state.agentStatus.status}
+            </span>
           </span>
-          <span>•</span>
-          <span>Version: {state.agentStatus.version || 'N/A'}</span>
+          <span className="text-slate-600">•</span>
+          <span className="text-slate-500">v{state.agentStatus.version || '0.1.0'}</span>
         </div>
         {Object.keys(state.lastUpdate).length > 0 && (
-          <div className="text-right">
-            Última actualización: {Object.values(state.lastUpdate).pop() || 'N/A'}
+          <div className="text-right text-slate-500 text-[10px]">
+            Sync: {Object.values(state.lastUpdate).pop() || 'N/A'}
           </div>
         )}
       </div>

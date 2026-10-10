@@ -3,12 +3,12 @@
 
 [build]
 # Use sccache for distributed compilation caching (requires: cargo install sccache)
-# Uncomment to enable:
+# Temporarily disabled due to OOM during compilation
 # rustc-wrapper = "sccache"
 
 # Max number of compiler jobs (default: logical cores)
-# Reducing this can help on systems with limited RAM
-jobs = 4
+# Increased for better parallelism on Windows with sufficient RAM
+jobs = 8
 
 [profile.dev]
 # Incremental compilation for faster rebuilds
@@ -19,6 +19,9 @@ codegen-units = 256
 
 # Optimize for compile time (0 = no optimization)
 opt-level = 0
+
+# Reduce debug info for faster compilation (trade-off: less debug info)
+debug = 0
 
 # Faster linking with fewer checks
 [profile.dev.package."*"]
@@ -46,6 +49,12 @@ inherits = "release"
 
 # No incremental for clean releases
 incremental = false
+
+# Windows-specific linker optimization with LLD
+[target.'cfg(windows)']
+# LLD linker is faster than MSVC linker on Windows
+# Requires: Rust already includes LLD, no extra installation needed
+rustflags = ["-C", "link-arg=-fuse-ld=lld"]
 
 # Linux-specific linker optimization (for Linux builds)
 [target.'cfg(target_os = "linux")']

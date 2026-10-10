@@ -119,6 +119,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
             onClick={onClose}
             className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
             title="Cerrar"
+            aria-label="Cerrar configuración"
           >
             <X size={16} />
           </button>

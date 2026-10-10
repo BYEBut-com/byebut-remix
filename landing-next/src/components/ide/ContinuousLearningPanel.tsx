@@ -77,22 +77,22 @@ export default function ContinuousLearningPanel() {
   }, []);
 
   return (
-    <div className="flex flex-col h-full bg-[#0B0F19] text-slate-100 overflow-y-auto select-none">
+    <div className="flex flex-col h-full bg-[#090D16] text-slate-100 overflow-y-auto select-none">
       {/* Header */}
-      <div className="p-4 border-b border-slate-800/80 bg-slate-950/60 sticky top-0 z-10 backdrop-blur">
+      <div className="p-3 border-b border-white/[0.08] bg-[#0F1422] sticky top-0 z-10 backdrop-blur">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-indigo-500/10 border border-indigo-500/20 rounded-lg text-indigo-400">
-              <BrainCircuit className="w-5 h-5" />
+            <div className="p-1.5 bg-indigo-500/10 border border-indigo-500/20 rounded-md text-indigo-400">
+              <BrainCircuit className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold tracking-wide text-white flex items-center gap-2">
+              <h2 className="text-xs font-semibold tracking-wide text-white flex items-center gap-2">
                 5 Loops de Aprendizaje y Autonomía Rust
-                <span className="text-[10px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-2 py-0.5 rounded-full font-mono">
+                <span className="text-[9px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-1.5 py-0.5 rounded-full font-mono">
                   ACTIVO 2026
                 </span>
               </h2>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[10px] text-slate-400">
                 Sistema cerrado de retroalimentación continua, prevención de deuda y coordinación
                 Swarm
               </p>
@@ -101,15 +101,16 @@ export default function ContinuousLearningPanel() {
           <button
             onClick={refreshLearningData}
             disabled={loading}
-            className="p-1.5 text-slate-400 hover:text-white bg-slate-900 border border-slate-800 rounded-md hover:bg-slate-800 transition-colors"
+            className="p-1.5 text-slate-400 hover:text-white bg-slate-900 border border-white/[0.08] rounded-md hover:bg-slate-800 transition-colors"
             title="Actualizar estado de loops"
+            aria-label="Actualizar estado de loops"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-sky-400' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-sky-400' : ''}`} />
           </button>
         </div>
 
-        {/* Loop Selector Tabs */}
-        <div className="flex items-center gap-1.5 mt-3 overflow-x-auto pb-1 scrollbar-none">
+        {/* Loop Selector Tabs (Fixed h-8) */}
+        <div className="flex items-center gap-1 mt-2.5 overflow-x-auto pb-0.5 scrollbar-none h-8">
           {[
             { id: 1, label: 'L1: Predicciones', icon: BrainCircuit },
             { id: 2, label: 'L2: Deuda Cero', icon: ShieldCheck },
@@ -123,10 +124,11 @@ export default function ContinuousLearningPanel() {
               <button
                 key={tab.id}
                 onClick={() => setActiveLoop(tab.id)}
-                className={`flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-md font-medium transition-all whitespace-nowrap ${
+                aria-label={`Ver loop ${tab.label}`}
+                className={`flex items-center gap-1.5 text-[11px] px-2.5 h-7 rounded-md font-medium transition-all whitespace-nowrap ${
                   isSelected
                     ? 'bg-indigo-600/30 border border-indigo-500/50 text-indigo-200'
-                    : 'bg-slate-900/60 border border-slate-800/60 text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                    : 'bg-white/[0.03] border border-white/[0.06] text-slate-400 hover:text-slate-200 hover:bg-white/[0.06]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />

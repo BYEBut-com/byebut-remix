@@ -405,7 +405,7 @@ impl FullStackOrchestrator {
         }
 
         // Step 5: Technical Debt Analysis
-        let step5_result = Self::execute_step(
+        let _step5_result = Self::execute_step(
             &execution_id,
             &executions,
             "debt_analysis",
