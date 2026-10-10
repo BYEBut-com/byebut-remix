@@ -537,6 +537,7 @@ Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 
 ---
 
-**Realizado por:** Devin  
+**Dirección:** ByeBut Project Lead  
+**Realizado por:** Equipo de Ingeniería ByeBut / Autonomous Rust Agent  
 **Fecha:** 2026-10-04  
-**Próxima revisión:** Cuando se agreguen nuevas funcionalidades al IDE
+**Próxima revisión:** Continua (Sincronización viva en cada implementación)

@@ -15,6 +15,15 @@ ByeBut es plataforma **multi-segmento** (no one-product-fits-all):
 - **Familias (PRIMARY)**: Control parental + bienestar digital familiar
 - **Empresas (SECONDARY)**: Productividad corporativa + wellness laboral + ESG reporting
 - **Escuelas (TERTIARY)**: Gestión de aulas + seguridad digital estudiantil + ahorro energético
+- **Government**: Cumplimiento y seguridad gubernamental
+- **Healthcare**: Bienestar digital en salud
+- **Casino**: Juego responsable y monitoreo
+- **Retail**: Productividad en comercio
+- **Office**: Productividad de oficina
+- **Video Studio**: Generación de contenido multimedia
+- **Tech Startups**: Startups tecnológicas en crecimiento
+- **Web3**: Economía de tokens y blockchain
+- **ESG**: Impacto ambiental y certificación
 
 **ESG como módulo opcional**:
 

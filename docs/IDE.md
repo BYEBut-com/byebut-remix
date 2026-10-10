@@ -11,14 +11,14 @@ Para evitar cualquier inconsistencia o confusión entre las interfaces del siste
 
 ### 🌓 Tabla Comparativa: /ide vs /dashboard
 
-| Aspecto | `/ide` (IDE Dashboard Interno) | `/dashboard` (Dashboard Multi-Vertical de Usuario) |
-| :--- | :--- | :--- |
-| **Audiencia** | **Exclusivamente Desarrolladores e Ingeniería Interna** | **Usuarios Finales y Clientes Multi-Vertical** (Familias, Escuelas, Empresas, Healthcare, Gobierno, Retail, Casino/Gaming, Video Studio, Tech Startups, Web3, ESG) |
-| **Tema Visual** | **Tema Oscuro / Negro** (`#0B0F19`, estilo VS Code / JetBrains) | **Tema Claro / Blanco / Multi-vertical adaptable** |
-| **Componente Core** | `landing-next/src/components/ide/IDEDashboard.tsx` | `landing-next/src/app/(dashboard)/page.tsx` + `WidgetGrid.tsx` |
-| **Rutas Asociadas** | `/ide` *(Ruta canónica)*<br>`/dashboard/ide` *(Alias de compatibilidad que monta el mismo `IDEDashboard`)* | `/dashboard`<br>`/dashboard/family`<br>`/dashboard/schools`<br>`/dashboard/enterprise`<br>`/dashboard/healthcare`<br>`/dashboard/government`<br>`/dashboard/retail`<br>`/dashboard/casino`<br>`/dashboard/video-studio`<br>`/dashboard/esg`<br>`/dashboard/my-apps` |
-| **Funcionalidades** | - Explorador de archivos del monorepo<br>- Editor de código Monaco<br>- Terminal integrada Rust Shell<br>- Agente Autónomo de Desarrollo (App Generator, Auto Discovery)<br>- Paneles de Predicción (7 motores Rust)<br>- 5 Loops de Aprendizaje Continuo (ContinuousLearningPanel)<br>- DRP y Auditoría de Deuda Técnica | - Métricas específicas de vertical (bienestar, telemetría, gaming responsable, operaciones corporativas)<br>- Seguimiento de huella de carbono (CO₂) y certificados ESG<br>- Gamificación, EcoPoints y hábitos<br>- Gestión de dispositivos unificados (`devices_unified`)<br>- Portafolio de apps generadas y micro-servicios |
-| **Seguridad / Exposición** | **NUNCA exponer al público ni al usuario final** | **Público y autenticado para clientes según vertical** |
+| Aspecto                    | `/ide` (IDE Dashboard Interno)                                                                                                                                                                                                                                                                                            | `/dashboard` (Dashboard Multi-Vertical de Usuario)                                                                                                                                                                                                                                                                             |
+| :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Audiencia**              | **Exclusivamente Desarrolladores e Ingeniería Interna**                                                                                                                                                                                                                                                                   | **Usuarios Finales y Clientes Multi-Vertical** (Familias, Escuelas, Empresas, Healthcare, Gobierno, Retail, Casino/Gaming, Video Studio, Tech Startups, Web3, ESG)                                                                                                                                                             |
+| **Tema Visual**            | **Tema Oscuro / Negro** (`#0B0F19`, estilo VS Code / JetBrains)                                                                                                                                                                                                                                                           | **Tema Claro / Blanco / Multi-vertical adaptable**                                                                                                                                                                                                                                                                             |
+| **Componente Core**        | `landing-next/src/components/ide/IDEDashboard.tsx`                                                                                                                                                                                                                                                                        | `landing-next/src/app/(dashboard)/page.tsx` + `WidgetGrid.tsx`                                                                                                                                                                                                                                                                 |
+| **Rutas Asociadas**        | `/ide` _(Ruta canónica)_<br>`/dashboard/ide` _(Alias de compatibilidad que monta el mismo `IDEDashboard`)_                                                                                                                                                                                                                | `/dashboard`<br>`/dashboard/family`<br>`/dashboard/schools`<br>`/dashboard/enterprise`<br>`/dashboard/healthcare`<br>`/dashboard/government`<br>`/dashboard/retail`<br>`/dashboard/casino`<br>`/dashboard/video-studio`<br>`/dashboard/esg`<br>`/dashboard/my-apps`                                                            |
+| **Funcionalidades**        | - Explorador de archivos del monorepo<br>- Editor de código Monaco<br>- Terminal integrada Rust Shell<br>- Agente Autónomo de Desarrollo (App Generator, Auto Discovery)<br>- Paneles de Predicción (7 motores Rust)<br>- 5 Loops de Aprendizaje Continuo (ContinuousLearningPanel)<br>- DRP y Auditoría de Deuda Técnica | - Métricas específicas de vertical (bienestar, telemetría, gaming responsable, operaciones corporativas)<br>- Seguimiento de huella de carbono (CO₂) y certificados ESG<br>- Gamificación, EcoPoints y hábitos<br>- Gestión de dispositivos unificados (`devices_unified`)<br>- Portafolio de apps generadas y micro-servicios |
+| **Seguridad / Exposición** | **NUNCA exponer al público ni al usuario final**                                                                                                                                                                                                                                                                          | **Público y autenticado para clientes según vertical**                                                                                                                                                                                                                                                                         |
 
 > ⚠️ **Aclaración sobre la ruta `/dashboard/ide`**:
 > En versiones previas se creó la ruta `/dashboard/ide` como submódulo. Ambas rutas (`/ide` y `/dashboard/ide`) renderizan el mismo componente `IDEDashboard.tsx`. **La ruta canónica, recomendada y oficial de desarrollo interno es `http://localhost:3000/ide`**.
@@ -228,21 +228,21 @@ Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 
 ## 📊 MAPA DE CONEXIONES END-TO-END
 
-| Panel                    | Endpoint                               | Método | Servicio     | Estado       |
-| ------------------------ | -------------------------------------- | ------ | ------------ | ------------ |
-| Explorer                 | `/api/ide/tree`                        | GET    | Next.js 3000 | ✅ 200       |
-| Predictions              | `/api/imperial-intelligence/scan`      | POST   | Rust 8080    | ✅ Funciona  |
-| Auto Discovery           | `/api/v1/autonomous/auto-discover`     | POST   | Rust 8080    | ✅ Conectado |
-| Technical Debt           | `/api/agent/integrity-audit`           | POST   | Rust 8080    | Manual, local y solo lectura |
-| Full Stack               | `/api/v1/autonomous/full-stack-create` | POST   | Rust 8080    | ✅ Conectado |
-| App Generator            | `/api/v1/autonomous/apps`              | GET    | Rust 8080    | ✅ Conectado |
-| App Generator (Delete)   | `/api/v1/autonomous/apps/:id`          | DELETE | Rust 8080    | ✅ Conectado |
-| App Generator (Download) | `/api/v1/autonomous/apps/:id/download` | GET    | Rust 8080    | ✅ Conectado |
-| DRP Status               | `/api/v1/drp/status`                   | GET    | Rust 8080    | ✅ Conectado |
-| DRP Smoke Test           | `/api/v1/drp/smoke-test`               | POST   | Rust 8080    | ✅ Conectado |
-| Rust Health              | `/health`                              | GET    | Rust 8080    | ✅ Funciona  |
-| Tech Radar Signals       | `/api/v1/predictions/tech-radar/signals`| GET/POST| Rust 8080    | ✅ Conectado |
-| Agent Capabilities       | `/api/agent/capabilities`              | GET    | Express 3002 | ✅ Funciona  |
+| Panel                    | Endpoint                                 | Método   | Servicio     | Estado                       |
+| ------------------------ | ---------------------------------------- | -------- | ------------ | ---------------------------- |
+| Explorer                 | `/api/ide/tree`                          | GET      | Next.js 3000 | ✅ 200                       |
+| Predictions              | `/api/imperial-intelligence/scan`        | POST     | Rust 8080    | ✅ Funciona                  |
+| Auto Discovery           | `/api/v1/autonomous/auto-discover`       | POST     | Rust 8080    | ✅ Conectado                 |
+| Technical Debt           | `/api/agent/integrity-audit`             | POST     | Rust 8080    | Manual, local y solo lectura |
+| Full Stack               | `/api/v1/autonomous/full-stack-create`   | POST     | Rust 8080    | ✅ Conectado                 |
+| App Generator            | `/api/v1/autonomous/apps`                | GET      | Rust 8080    | ✅ Conectado                 |
+| App Generator (Delete)   | `/api/v1/autonomous/apps/:id`            | DELETE   | Rust 8080    | ✅ Conectado                 |
+| App Generator (Download) | `/api/v1/autonomous/apps/:id/download`   | GET      | Rust 8080    | ✅ Conectado                 |
+| DRP Status               | `/api/v1/drp/status`                     | GET      | Rust 8080    | ✅ Conectado                 |
+| DRP Smoke Test           | `/api/v1/drp/smoke-test`                 | POST     | Rust 8080    | ✅ Conectado                 |
+| Rust Health              | `/health`                                | GET      | Rust 8080    | ✅ Funciona                  |
+| Tech Radar Signals       | `/api/v1/predictions/tech-radar/signals` | GET/POST | Rust 8080    | ✅ Conectado                 |
+| Agent Capabilities       | `/api/agent/capabilities`                | GET      | Express 3002 | ✅ Funciona                  |
 
 ---
 

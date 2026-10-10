@@ -1,4 +1,17 @@
-# Landing-Next Architecture - August 2026
+# Landing-Next Architecture - Verified 2026-10-08
+
+## Current Verified State
+
+- The repository-root `vercel.json` builds from `landing-next/` and serves the Next.js `.next` output. `next.config.ts` does not enable static export.
+- The local Next.js development and production scripts use port 3000; Express uses port 3002.
+- The public home page composes the segmented header, hero, segment selector, quiz, impact metrics, benefits, optional ESG calculator, pricing, and footer.
+- **The supported public segments are `families`, `enterprise`, `schools`, `government`, `healthcare`, `casino`, `retail`, `office`, `video-studio`, `tech-startups`, `web3`, and `esg`** (12+ verticales completas). Selecting one updates the header, hero, social proof, pricing, and footer.
+- Public metrics and ESG calculations use `NEXT_PUBLIC_API_URL` and the Express `/api/v1/landing` routes. Express proxies to Rust at `/api/landing`; unavailable services return `503` rather than simulated community metrics.
+- Pricing and marketing copy remain code-defined. Dynamic impact metrics and ESG calculations come from the backend.
+
+The material below is an August 2026 snapshot and is retained only as history. Use the verified state above for current implementation and deployment decisions.
+
+## Historical Snapshot (Superseded)
 
 ## Overview
 

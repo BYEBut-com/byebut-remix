@@ -10,7 +10,7 @@
 
 ### Cuenta Hetzner
 
-- [ ] Crear cuenta en https://console.hetzner.com
+- [ ] Crear cuenta en <https://console.hetzner.com>
 - [ ] Verificar identidad (KYC)
 - [ ] Agregar método de pago (PayPal/tarjeta)
 - [ ] Generar API Token (opcional, para CLI)
@@ -46,9 +46,11 @@ ssh root@<SERVER_IP>
 
 - [ ] Conexión SSH exitosa
 - [ ] Correr script de setup:
+
   ```bash
   curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash
   ```
+
 - [ ] Docker instalado y corriendo
 - [ ] Firewall configurado (ufw)
 - [ ] Coolify instalado en /data/coolify
@@ -107,9 +109,10 @@ ssh root@<SERVER_IP>
   - [ ] PORT=3002
   - [ ] DATABASE_URL=<PostgreSQL URL>
   - [ ] REDIS_URL=<Redis URL>
-  - [ ] SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
+  - [ ] SUPABASE_URL=<https://bcnlkieshcjseyyqnrwx.supabase.co>
   - [ ] SUPABASE_SERVICE_ROLE_KEY=<from .env>
   - [ ] DEVICE_JWT_SECRET=<32+ chars>
+
 - [ ] Domain: api.byebut.com
 - [ ] Deploy
 - [ ] Esperar build + deploy (5-10 min)
@@ -130,6 +133,7 @@ ssh root@<SERVER_IP>
 - [ ] Environment Variables:
   - [ ] RUST_SIDECAR_PORT=8080
   - [ ] DATABASE_URL=<PostgreSQL URL>
+
 - [ ] Domain: rust.byebut.com
 - [ ] Deploy
 - [ ] Esperar build (cargo build toma tiempo)
@@ -145,10 +149,11 @@ ssh root@<SERVER_IP>
 - [ ] Port: 3000
 - [ ] Environment Variables:
   - [ ] NODE_ENV=production
-  - [ ] NEXT_PUBLIC_API_URL=https://api.byebut.com
-  - [ ] NEXT_PUBLIC_SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
+  - [ ] NEXT_PUBLIC_API_URL=<https://api.byebut.com>
+  - [ ] NEXT_PUBLIC_SUPABASE_URL=<https://bcnlkieshcjseyyqnrwx.supabase.co>
   - [ ] NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<from .env>
   - [ ] NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
+
 - [ ] Domain: www.byebut.com
 - [ ] Deploy
 - [ ] Esperar build
@@ -168,13 +173,17 @@ ssh root@<SERVER_IP>
 ### Migration de Datos (opcional)
 
 - [ ] Export desde Railway PostgreSQL:
+
   ```bash
   pg_dump $RAILWAY_DATABASE_URL > backup.sql
   ```
+
 - [ ] Import a Coolify PostgreSQL:
+
   ```bash
   psql $COOLIFY_POSTGRES_URL < backup.sql
   ```
+
 - [ ] Verificar datos migrados
 
 ### DNS Cutover

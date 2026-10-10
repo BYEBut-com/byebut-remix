@@ -42,7 +42,7 @@
 | Coolify (self-hosted)                | GRATIS          | $0            |
 | **TOTAL**                            |                 | **~$21/mes**  |
 
-**Ahorro: ~$168.50/mes (89% menos)**
+### Ahorro: ~$168.50/mes (89% menos)
 
 ---
 
@@ -50,7 +50,7 @@
 
 ### Servicios en un solo VPS
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │  Hetzner CPX22 (2 vCPU, 4 GB RAM, 80 GB NVMe)          │
 │                                                          │
@@ -93,7 +93,7 @@
 
 #### 1.1 Crear cuenta Hetzner
 
-1. Ve a https://console.hetzner.com
+1. Ve a <https://console.hetzner.com>
 2. Sign up con email
 3. Verifica identidad (KYC requerido)
 4. Agregar método de pago (PayPal o tarjeta)
@@ -139,7 +139,7 @@ curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash
 
 **En Cloudflare (u otro proveedor DNS)**:
 
-```
+```text
 A records:
 api.byebut.com → <SERVER_IP>
 rust.byebut.com → <SERVER_IP>

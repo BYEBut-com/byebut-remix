@@ -1,4 +1,16 @@
-# Landing Pages Strategy - August 2026 (Updated)
+# Landing Pages Strategy - Verified 2026-10-08
+
+## Current Verified State
+
+- The repository-root `vercel.json` selects `landing-next/` for install and build, with Next.js `.next` output.
+- `landing-next/` uses the Next.js server runtime, not static export. Its local scripts use port 3000; the Express backend uses port 3002.
+- The active root page is `landing-next/src/app/page.tsx`. Its public data flow is `NEXT_PUBLIC_API_URL` → Express `/api/v1/landing` → Rust `/api/landing`.
+- **Segment ids are `families`, `enterprise`, `schools`, `government`, `healthcare`, `casino`, `retail`, `office`, `video-studio`, `tech-startups`, `web3`, and `esg`** (12+ verticales completas); the home-page hero and header react to the selected segment.
+- `src/components/FamilyLanding.tsx` remains in the repository, but it is not selected by the root Vercel configuration.
+
+The following August 2026 plan is preserved as historical context and is superseded by the verified state above.
+
+## Historical Snapshot (Superseded)
 
 ## Current State
 
