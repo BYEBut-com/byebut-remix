@@ -8,12 +8,12 @@
 //! - Blocking commits if score < threshold
 
 use super::{Subagent, Task, SubagentResult};
+use super::source_snapshot::load_target_files;
 use async_trait::async_trait;
 use crate::modules::console_alert_system::{ConsoleAlertSystem, AlertType, AlertSeverity};
 use crate::modules::code_quality::{CodeQualityConfig, CodeQualityResult, validate_code};
 use crate::modules::dead_code_detector::{DeadCodeDetector, DeadCodeDetectorConfig};
 use std::collections::HashMap;
-use std::fs;
 use std::sync::Arc;
 
 /// Code quality subagent
@@ -45,18 +45,14 @@ impl CodeQualityAgent {
     }
 
     /// Validate code quality
-    async fn validate_quality(&self, files: &HashMap<String, String>) -> QualityValidationResult {
+    async fn validate_quality(&self, files: &HashMap<String, String>, target_path: &str) -> QualityValidationResult {
         let config = CodeQualityConfig::default();
         let quality_result = validate_code(files, &config).await;
 
         let dead_code_detector = DeadCodeDetector::new(DeadCodeDetectorConfig::default());
-        let dead_code_result = dead_code_detector.scan_directory(".");
+        let dead_code_result = dead_code_detector.scan_directory(target_path);
 
-        let overall_score = (quality_result.score * 0.7) + (if dead_code_result.total_items > 0 {
-            100.0 - (dead_code_result.total_items as f64 * 5.0)
-        } else {
-            100.0
-        }) * 0.3;
+        let overall_score = weighted_quality_score(quality_result.score, dead_code_result.total_items);
 
         let passed = overall_score >= self.min_score;
 
@@ -95,21 +91,20 @@ impl Subagent for CodeQualityAgent {
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
-        // Load files
-        let mut files = HashMap::new();
-        if let Ok(entries) = fs::read_dir(target_path) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if let Some(path_str) = path.to_str() {
-                    if let Ok(content) = fs::read_to_string(path_str) {
-                        files.insert(path_str.to_string(), content);
-                    }
-                }
+        let files = match load_target_files(target_path) {
+            Ok(files) => files,
+            Err(error) => {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    error,
+                    start.elapsed().as_millis() as u64,
+                );
             }
-        }
+        };
 
         // Validate quality
-        let validation_result = self.validate_quality(&files).await;
+        let validation_result = self.validate_quality(&files, target_path).await;
 
         let mut details = Vec::new();
         details.push(format!("Overall score: {:.1}/100", validation_result.overall_score));
@@ -210,6 +205,12 @@ struct QualityValidationResult {
     dead_code_items: Vec<crate::modules::dead_code_detector::DeadCodeItem>,
 }
 
+fn weighted_quality_score(code_quality_score: f64, dead_code_count: usize) -> f64 {
+    let code_quality_percent = code_quality_score.clamp(0.0, 1.0) * 100.0;
+    let dead_code_score = (100.0 - dead_code_count as f64 * 5.0).clamp(0.0, 100.0);
+    code_quality_percent * 0.7 + dead_code_score * 0.3
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -227,5 +228,12 @@ mod tests {
         let agent = CodeQualityAgent::new(90.0, false);
         assert_eq!(agent.min_score, 90.0);
         assert!(!agent.block_commit);
+    }
+
+    #[test]
+    fn test_weighted_quality_score_uses_percent_scale() {
+        assert_eq!(weighted_quality_score(1.0, 0), 100.0);
+        assert_eq!(weighted_quality_score(0.0, 0), 30.0);
+        assert_eq!(weighted_quality_score(1.0, 100), 70.0);
     }
 }

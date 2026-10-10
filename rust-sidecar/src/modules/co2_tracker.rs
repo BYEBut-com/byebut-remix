@@ -150,6 +150,36 @@ pub struct BatchEsgResult {
     pub certificate: EsgAuditCertificate,
 }
 
+/// Co2PolicyEngine (Loop 5)
+/// Motor de políticas que define acciones para el Swarm basado en el presupuesto de CO2.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Co2PolicyEngine {
+    pub daily_co2_budget_kg: f64,
+}
+
+impl Co2PolicyEngine {
+    pub fn new(daily_co2_budget_kg: f64) -> Self {
+        Self { daily_co2_budget_kg }
+    }
+    
+    pub fn evaluate_policy(&self, current_co2_kg: f64) -> Co2PolicyDecision {
+        if current_co2_kg >= self.daily_co2_budget_kg {
+            Co2PolicyDecision::EnforceCurfew
+        } else if current_co2_kg >= self.daily_co2_budget_kg * 0.8 {
+            Co2PolicyDecision::WarnUser
+        } else {
+            Co2PolicyDecision::Allow
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum Co2PolicyDecision {
+    Allow,
+    WarnUser,
+    EnforceCurfew, // Dispara el CurfewAgent en el SwarmOrchestrator
+}
+
 /// Computes a verifiable binary Merkle root from a list of SHA-256 leaf hashes
 pub fn compute_merkle_root(hashes: &[String]) -> String {
     if hashes.is_empty() {
@@ -2516,5 +2546,79 @@ mod tests {
             Some("NIIF S1/S2 - ESG LATAM Standard".to_string())
         );
         assert!(!forecast.regulatory_compliance.audit_trail_hash.is_empty());
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Tests unitarios — Co2PolicyEngine (Loop 5)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    #[test]
+    fn test_co2_policy_allow_below_80_percent() {
+        let engine = Co2PolicyEngine::new(1.0); // presupuesto: 1 kg
+        // 0.79 kg → 79% del presupuesto → Allow
+        assert_eq!(engine.evaluate_policy(0.79), Co2PolicyDecision::Allow);
+    }
+
+    #[test]
+    fn test_co2_policy_warn_at_80_percent() {
+        let engine = Co2PolicyEngine::new(1.0);
+        // Exactamente 80% → WarnUser
+        assert_eq!(engine.evaluate_policy(0.80), Co2PolicyDecision::WarnUser);
+    }
+
+    #[test]
+    fn test_co2_policy_warn_between_80_and_100_percent() {
+        let engine = Co2PolicyEngine::new(1.0);
+        // 90% → WarnUser (entre 80% y 100%)
+        assert_eq!(engine.evaluate_policy(0.90), Co2PolicyDecision::WarnUser);
+    }
+
+    #[test]
+    fn test_co2_policy_enforce_curfew_at_100_percent() {
+        let engine = Co2PolicyEngine::new(1.0);
+        // Exactamente 100% → EnforceCurfew
+        assert_eq!(engine.evaluate_policy(1.0), Co2PolicyDecision::EnforceCurfew);
+    }
+
+    #[test]
+    fn test_co2_policy_enforce_curfew_above_budget() {
+        let engine = Co2PolicyEngine::new(1.0);
+        // 150% del presupuesto → EnforceCurfew
+        assert_eq!(engine.evaluate_policy(1.5), Co2PolicyDecision::EnforceCurfew);
+    }
+
+    #[test]
+    fn test_co2_policy_zero_consumption_is_allow() {
+        let engine = Co2PolicyEngine::new(1.0);
+        assert_eq!(engine.evaluate_policy(0.0), Co2PolicyDecision::Allow);
+    }
+
+    #[test]
+    fn test_co2_policy_custom_large_budget() {
+        let engine = Co2PolicyEngine::new(100.0); // presupuesto: 100 kg
+        // 70 kg → 70% → Allow
+        assert_eq!(engine.evaluate_policy(70.0), Co2PolicyDecision::Allow);
+        // 85 kg → 85% → WarnUser
+        assert_eq!(engine.evaluate_policy(85.0), Co2PolicyDecision::WarnUser);
+        // 100 kg → 100% → EnforceCurfew
+        assert_eq!(engine.evaluate_policy(100.0), Co2PolicyDecision::EnforceCurfew);
+    }
+
+    #[test]
+    fn test_co2_policy_decision_is_clone_and_debug() {
+        // Verificar que Co2PolicyDecision implementa Clone y Debug correctamente
+        let d = Co2PolicyDecision::WarnUser;
+        let d2 = d.clone();
+        assert_eq!(d, d2);
+        let dbg = format!("{:?}", d);
+        assert!(dbg.contains("WarnUser"));
+    }
+
+    #[test]
+    fn test_co2_policy_engine_serialization() {
+        let engine = Co2PolicyEngine::new(2.5);
+        let json = serde_json::to_string(&engine).expect("debe serializar");
+        let engine2: Co2PolicyEngine = serde_json::from_str(&json).expect("debe deserializar");
+        assert_eq!(engine2.daily_co2_budget_kg, engine.daily_co2_budget_kg);
     }
 }

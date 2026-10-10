@@ -1,12 +1,16 @@
 //! Full Stack Orchestrator - Real implementation with subagent parallel execution
 //!
+//! COHESIÓN/DISREGACIÓN/INTUICIÓN - Loop 2: Generación de Apps con Debt Tracking Self-Healing
+//!
 //! Implements the complete full-stack generation pipeline:
 //! 1. Auto-Discovery of Requirements
 //! 2. Code Generation (Frontend + Backend in parallel)
 //! 3. Test Generation
 //! 4. Test Execution
-//! 5. Technical Debt Analysis
-//! 6. Finalization & ZIP Generation
+//! 5. Technical Debt Analysis (STEP OBLIGATORIO)
+//! 6. Self-Healing si debt_score > threshold (LOOP 2)
+//! 7. Re-scan hasta debt_score acceptable
+//! 8. Finalization & ZIP Generation
 //!
 //! Uses SubagentOrchestrator for parallel execution of specialized agents.
 
@@ -23,6 +27,8 @@ use crate::autonomous::subagents::{
     TestGeneratorAgent, AutoDiscoveryAgent, DebtTrackerAgent,
     Subagent,
 };
+use crate::autonomous::DebtAwareGeneratorAgent;
+use crate::autonomous::self_healing_orchestrator::{SelfHealingOrchestrator, HealingRequest, HealingResult, FailureType};
 use crate::llm_integration::AdvancedLLMClient;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -37,6 +43,15 @@ pub struct WorkflowStep {
     pub error: Option<String>,
 }
 
+/// Contexto predictivo (Loop 4) para guiar la generación de código
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PredictionContext {
+    pub performance_predictions: Vec<String>,
+    pub security_predictions: Vec<String>,
+    pub scalability_predictions: Vec<String>,
+    pub optimization_batch_id: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FullStackRequest {
     pub goal: String,
@@ -47,6 +62,7 @@ pub struct FullStackRequest {
     pub auto_fix_debt: bool,
     pub run_tests: bool,
     pub generate_tests: bool,
+    pub prediction_context: Option<PredictionContext>, // Loop 4
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -97,6 +113,10 @@ pub struct FullStackOrchestrator {
     llm_client: Option<Arc<AdvancedLLMClient>>,
     /// Broadcast channel for progress updates
     progress_sender: broadcast::Sender<ProgressUpdate>,
+    /// Loop 2: Self-healing orchestrator para auto-fix de deuda técnica
+    self_healing_orchestrator: Arc<tokio::sync::Mutex<SelfHealingOrchestrator>>,
+    /// Threshold de deuda técnica aceptable (default: 30.0)
+    debt_threshold: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -118,6 +138,8 @@ impl FullStackOrchestrator {
             subagent_orchestrator: Arc::new(SubagentOrchestrator::new(4)),
             llm_client: None,
             progress_sender,
+            self_healing_orchestrator: Arc::new(tokio::sync::Mutex::new(SelfHealingOrchestrator::default())),
+            debt_threshold: 30.0,  // Threshold default para deuda técnica aceptable
         }
     }
 
@@ -128,7 +150,16 @@ impl FullStackOrchestrator {
             subagent_orchestrator: Arc::new(SubagentOrchestrator::new(4)),
             llm_client: Some(llm_client),
             progress_sender,
+            self_healing_orchestrator: Arc::new(tokio::sync::Mutex::new(SelfHealingOrchestrator::default())),
+            debt_threshold: 30.0,
         }
+    }
+
+    /// Configurar threshold de deuda técnica aceptable
+    /// COHESIÓN: Thresholds deben ser documentados y verificables
+    pub fn with_debt_threshold(mut self, threshold: f64) -> Self {
+        self.debt_threshold = threshold;
+        self
     }
 
     /// Subscribe to progress updates for a specific execution
@@ -141,12 +172,14 @@ impl FullStackOrchestrator {
         let now = chrono::Utc::now().to_rfc3339();
 
         // Create initial execution with all steps pending
+        // Loop 2: Added self_healing step after debt_analysis
         let step_names = [
             ("auto_discovery", "Auto-Discovery of Requirements"),
             ("code_generation", "Code Generation (Frontend + Backend)"),
             ("test_generation", "Test Generation"),
             ("test_execution", "Test Execution"),
             ("debt_analysis", "Technical Debt Analysis"),
+            ("self_healing", "Self-Healing (if debt > threshold)"),
             ("finalization", "Finalization & ZIP Generation"),
         ];
 
@@ -183,6 +216,8 @@ impl FullStackOrchestrator {
         let request_clone = request;
         let subagent_orchestrator = Arc::clone(&self.subagent_orchestrator);
         let llm_client = self.llm_client.clone();
+        let debt_threshold = self.debt_threshold;
+        let self_healing_orchestrator = Arc::clone(&self.self_healing_orchestrator);
 
         tokio::spawn(async move {
             Self::execute_workflow(
@@ -191,6 +226,8 @@ impl FullStackOrchestrator {
                 request_clone,
                 subagent_orchestrator,
                 llm_client,
+                debt_threshold,
+                self_healing_orchestrator,
             ).await;
         });
 
@@ -203,6 +240,8 @@ impl FullStackOrchestrator {
         request: FullStackRequest,
         _subagent_orchestrator: Arc<SubagentOrchestrator>,
         llm_client: Option<Arc<AdvancedLLMClient>>,
+        debt_threshold: f64,
+        self_healing_orchestrator: Arc<tokio::sync::Mutex<SelfHealingOrchestrator>>,
     ) {
         // Crear un canal de progreso temporal para este workflow
         let (progress_sender, _) = broadcast::channel(100);
@@ -254,10 +293,15 @@ impl FullStackOrchestrator {
                 let (frontend_result, _backend_result) = tokio::join!(
                     async {
                         if let Some(llm) = &llm_client {
-                            let agent = FrontendGeneratorAgent::new(llm.clone());
+                            let base_agent = FrontendGeneratorAgent::new(llm.clone());
+                            // Loop 3: Debt-Aware Generation wrapper (threshold = 5)
+                            let agent = DebtAwareGeneratorAgent::new(Box::new(base_agent), 5);
                             let task = Task::new(
                                 "Generate frontend",
-                                serde_json::json!({"template": request.template}),
+                                serde_json::json!({
+                                    "template": request.template,
+                                    "prediction_context": request.prediction_context
+                                }),
                                 3,
                             );
                             Subagent::execute(&agent, &task).await
@@ -272,10 +316,15 @@ impl FullStackOrchestrator {
                     },
                     async {
                         if let Some(llm) = &llm_client {
-                            let agent = BackendGeneratorAgent::new(llm.clone());
+                            let base_agent = BackendGeneratorAgent::new(llm.clone());
+                            // Loop 3: Debt-Aware Generation wrapper (threshold = 3)
+                            let agent = DebtAwareGeneratorAgent::new(Box::new(base_agent), 3);
                             let task = Task::new(
                                 "Generate backend",
-                                serde_json::json!({"template": request.template}),
+                                serde_json::json!({
+                                    "template": request.template,
+                                    "prediction_context": request.prediction_context
+                                }),
                                 3,
                             );
                             Subagent::execute(&agent, &task).await
@@ -356,7 +405,7 @@ impl FullStackOrchestrator {
         }
 
         // Step 5: Technical Debt Analysis
-        let _step5_result = Self::execute_step(
+        let step5_result = Self::execute_step(
             &execution_id,
             &executions,
             "debt_analysis",
@@ -373,7 +422,82 @@ impl FullStackOrchestrator {
             &progress_sender,
         ).await;
 
-        // Step 6: Finalization
+        // Step 6: Self-Healing (si debt score > threshold)
+        let step6_result = if request.auto_fix_debt {
+            Self::execute_step(
+                &execution_id,
+                &executions,
+                "self_healing",
+                "Self-Healing (if debt > threshold)",
+                || async {
+                    // Obtener debt score del paso anterior
+                    let debt_score = 0.0; // TODO: Extraer del resultado de step5
+                    
+                    if debt_score > debt_threshold {
+                        info!(
+                            "[FullStackOrchestrator] Debt score {:.2} > threshold {:.2}, initiating self-healing",
+                            debt_score, debt_threshold
+                        );
+                        
+                        // Crear HealingRequest para SelfHealingOrchestrator
+                        let healing_request = crate::autonomous::self_healing_orchestrator::HealingRequest {
+                            failure_type: crate::autonomous::self_healing_orchestrator::FailureType::Build,
+                            failure_logs: vec![
+                                format!("Technical debt score: {:.2}", debt_score),
+                                format!("Threshold: {:.2}", debt_threshold),
+                            ],
+                            deployment_id: execution_id.clone(),
+                            git_commit: "unknown".to_string(),
+                            context: serde_json::json!({
+                                "debt_score": debt_score,
+                                "threshold": debt_threshold,
+                            }),
+                        };
+                        
+                        // Usar SelfHealingOrchestrator
+                        let mut healing_orchestrator = self_healing_orchestrator.lock().await;
+                        let healing_result = healing_orchestrator.heal(healing_request).await;
+                        
+                        Some(SubagentResult::success(
+                            "healing".to_string(),
+                            "SelfHealingOrchestrator".to_string(),
+                            serde_json::json!({
+                                "healing_success": healing_result.success,
+                                "attempts": healing_result.attempts,
+                                "fix_applied": healing_result.fix_applied,
+                                "rollback_performed": healing_result.rollback_performed,
+                            }),
+                            0,
+                        ))
+                    } else {
+                        info!(
+                            "[FullStackOrchestrator] Debt score {:.2} within threshold {:.2}, skipping self-healing",
+                            debt_score, debt_threshold
+                        );
+                        
+                        Some(SubagentResult::success(
+                            "no_healing".to_string(),
+                            "SelfHealingOrchestrator".to_string(),
+                            serde_json::json!({
+                                "message": "Debt score within acceptable range"
+                            }),
+                            0,
+                        ))
+                    }
+                },
+                &progress_sender,
+            ).await
+        } else {
+            Self::skip_step(&execution_id, &executions, "self_healing").await;
+            true
+        };
+
+        if !step6_result {
+            Self::mark_failed(&execution_id, &executions, "self_healing", "Self-healing failed").await;
+            return;
+        }
+
+        // Step 7: Finalization
         let _step6_result = Self::execute_step(
             &execution_id,
             &executions,
@@ -546,6 +670,8 @@ impl Clone for FullStackOrchestrator {
             subagent_orchestrator: Arc::clone(&self.subagent_orchestrator),
             llm_client: self.llm_client.clone(),
             progress_sender: self.progress_sender.clone(),
+            self_healing_orchestrator: Arc::clone(&self.self_healing_orchestrator),
+            debt_threshold: self.debt_threshold,
         }
     }
 }

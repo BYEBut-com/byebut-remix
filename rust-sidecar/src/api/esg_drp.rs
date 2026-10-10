@@ -13,11 +13,12 @@
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use tracing::info;
+use std::sync::Arc;
 
 use crate::modules::esg_reporting_engine::{
     EsgReportingEngine, ReportPeriod,
 };
-use crate::modules::drp_orchestrator::SandboxTestExecutor;
+use crate::modules::drp_orchestrator::{DrpOrchestrator, SandboxTestExecutor};
 use chrono::Utc;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -180,15 +181,17 @@ pub async fn get_esg_demo() -> impl Responder {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// GET /api/v1/drp/status — Estado del sistema de recuperación
-pub async fn get_drp_status() -> impl Responder {
-    HttpResponse::ServiceUnavailable().json(serde_json::json!({
-        "code": "NOT_IMPLEMENTED",
-        "message": "El endpoint DRP todavía no está conectado al orquestador de recuperación activo; no puede confirmar salud ni pruebas."
-    }))
+pub async fn get_drp_status(
+    drp_orchestrator: web::Data<Arc<DrpOrchestrator>>,
+) -> impl Responder {
+    let status = drp_orchestrator.status();
+    HttpResponse::Ok().json(status)
 }
 
 /// POST /api/v1/drp/smoke-test — Ejecutar smoke tests del sandbox (no valida salud de producción)
-pub async fn run_drp_smoke_tests() -> impl Responder {
+pub async fn run_drp_smoke_tests(
+    _drp_orchestrator: web::Data<Arc<DrpOrchestrator>>,
+) -> impl Responder {
     info!("DRP API: ejecutando smoke tests manualmente");
     let executor = SandboxTestExecutor::new();
     let result = executor.run_smoke_tests().await;

@@ -1174,6 +1174,11 @@ async fn main() -> std::io::Result<()> {
                             .app_data(web::Data::new(console_alert_system.clone()))
                             .configure(api::automation::configure_automation_routes)
                     )
+                    // Prediction Feedback Loop API (Loop 1 - Cohesión/Disgregación/Intuición)
+                    .service(
+                        web::scope("/api/v1/predictions")
+                            .configure(api::predictions::configure_predictions)
+                    )
                     // TODO: Configure autonomous development agent modules when they are stable
                     // .configure(byebut_sidecar::modules::web_browser::config)
                     // .configure(byebut_sidecar::modules::file_system::config)

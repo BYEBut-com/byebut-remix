@@ -317,6 +317,46 @@ pub enum ExecutionStatus {
     Cancelled,
 }
 
+/// Auto-Tuner de hyperparámetros para el motor de predicciones
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PredictionTuner {
+    pub base_confidence_threshold: f64,
+    pub priority_weight: f64,
+    pub risk_tolerance: f64,
+}
+
+impl Default for PredictionTuner {
+    fn default() -> Self {
+        Self {
+            base_confidence_threshold: 70.0,
+            priority_weight: 1.0,
+            risk_tolerance: 50.0,
+        }
+    }
+}
+
+impl PredictionTuner {
+    pub fn tune_hyperparameters(&mut self, metrics: &super::prediction_learning::PredictionAccuracyMetrics) {
+        if metrics.total_predictions_executed < 5 {
+            return; // Not enough data yet
+        }
+        
+        // Si el motor falla mucho en confianza (overconfident), ser más estrictos
+        if metrics.confidence_calibration > 0.1 {
+            self.base_confidence_threshold = (self.base_confidence_threshold + 5.0).min(90.0);
+        } else if metrics.confidence_calibration < -0.1 {
+            self.base_confidence_threshold = (self.base_confidence_threshold - 5.0).max(50.0);
+        }
+        
+        // Ajustar pesos de prioridad según si los impactos se subestiman o sobrestiman
+        if metrics.impact_estimate_accuracy_pct < 60.0 {
+            self.priority_weight = 0.8; // Menos peso al impacto si no es preciso
+        } else {
+            self.priority_weight = 1.0;
+        }
+    }
+}
+
 /// Prediction Engine
 pub struct PredictionEngine {
     predictions: Arc<RwLock<HashMap<Uuid, OptimizationPrediction>>>,
@@ -327,35 +367,52 @@ pub struct PredictionEngine {
     general_knowledge: Arc<GeneralKnowledgeEngine>,
     business_context: Option<BusinessContext>,
     learning_engine: Arc<PredictionLearningEngine>,
+    feedback_loop: Arc<super::prediction_learning::PredictionFeedbackLoop>,
+    tuner: Arc<RwLock<PredictionTuner>>,
 }
 
 impl PredictionEngine {
     pub fn new() -> Self {
+        let learning_engine = Arc::new(PredictionLearningEngine::new());
         Self {
             predictions: Arc::new(RwLock::new(HashMap::new())),
             execution_history: Arc::new(RwLock::new(HashMap::new())),
             batches: Arc::new(RwLock::new(HashMap::new())),
             general_knowledge: Arc::new(GeneralKnowledgeEngine::new()),
             business_context: None,
-            learning_engine: Arc::new(PredictionLearningEngine::new()),
+            feedback_loop: Arc::new(super::prediction_learning::PredictionFeedbackLoop::new(learning_engine.clone())),
+            learning_engine,
+            tuner: Arc::new(RwLock::new(PredictionTuner::default())),
         }
     }
     
     pub fn with_knowledge_integration(
         business_context: Option<BusinessContext>,
     ) -> Self {
+        let learning_engine = Arc::new(PredictionLearningEngine::new());
         Self {
             predictions: Arc::new(RwLock::new(HashMap::new())),
             execution_history: Arc::new(RwLock::new(HashMap::new())),
             batches: Arc::new(RwLock::new(HashMap::new())),
             general_knowledge: Arc::new(GeneralKnowledgeEngine::new()),
             business_context,
-            learning_engine: Arc::new(PredictionLearningEngine::new()),
+            feedback_loop: Arc::new(super::prediction_learning::PredictionFeedbackLoop::new(learning_engine.clone())),
+            learning_engine,
+            tuner: Arc::new(RwLock::new(PredictionTuner::default())),
         }
     }
     
     pub fn set_business_context(&mut self, context: BusinessContext) {
         self.business_context = Some(context);
+    }
+    
+    pub fn process_feedback(&self, record: super::prediction_learning::PredictionExecutionRecord) {
+        self.feedback_loop.process_feedback(record);
+        
+        let metrics = self.learning_engine.get_metrics();
+        if let Ok(mut tuner) = self.tuner.write() {
+            tuner.tune_hyperparameters(&metrics);
+        }
     }
 
     /// Generar predicciones desde oportunidades de código

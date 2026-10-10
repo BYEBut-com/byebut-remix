@@ -1471,6 +1471,7 @@ pub fn agent_routes() -> actix_web::Scope {
         .route("/status", web::get().to(get_agent_status))
         .route("/capabilities", web::get().to(get_agent_capabilities))
         .route("/control-plane", web::get().to(get_control_plane))
+        .route("/integrity-audit", web::post().to(crate::api::integrity_audit::integrity_audit_handler))
         .route("/inspect", web::post().to(inspect_handler))
         .route("/sentry/status", web::get().to(sentry_status_handler))
         .route("/sentry/kill-switch", web::post().to(sentry_kill_switch_handler))

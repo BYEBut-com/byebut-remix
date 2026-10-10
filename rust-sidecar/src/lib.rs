@@ -49,6 +49,7 @@ pub use modules::energy_discovery_v2; // Revolutionary energy discovery system -
 pub use modules::decision_fabric::{DecisionFabric, DecisionFabricAssessment, DecisionFabricInput, InterventionType, RiskLevel, SelfNeedSignal};
 pub use modules::xp_calculator;
 pub use modules::prediction_orchestrator::{PredictionOrchestrator, PredictionScope, ComprehensivePredictionBatch};
+pub use modules::prediction_learning::{PredictionLearningEngine, PredictionFeedbackLoop, PredictionTuner, LearnedThresholds, PredictionExecutionRecord, PredictionAccuracyMetrics};
 pub use modules::co2_tracker;
 pub use modules::policy_validator;
 pub use modules::drp_orchestrator::{DrpOrchestrator, SystemHealth, RecoveryStatus, DrpTestResult, TestPhase};

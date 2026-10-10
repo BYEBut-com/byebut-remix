@@ -55,6 +55,7 @@ pub mod documentation_agent;  // Documentation automation subagent
 pub mod code_quality_agent;   // Code quality automation subagent
 pub mod security_agent;       // Security automation subagent
 pub mod cicd_prediction_agent;  // CI/CD prediction automation subagent
+mod source_snapshot;
 
 pub use review::{ReviewLocalStateAgent, ReviewSecondContractAgent};
 pub use autodiscovery::AutoDiscoveryAgent;

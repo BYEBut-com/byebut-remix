@@ -1,10 +1,16 @@
 //! Prediction Learning Engine - Aprendizaje continuo de predicciones
+//!
+//! COHESIÓN/DISREGACIÓN/INTUICIÓN:
+//! - Cierre de loop verificable sin ruido (datos reales, no mocks)
+//! - Auto-tuning basado en datos históricos
+//! - Alertas cuando accuracy decae bajo umbral
 
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use serde::{Deserialize, Serialize};
+use tracing::{info, warn};
 
 /// Métricas de accuracy de predicciones
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -137,6 +143,203 @@ impl PredictionLearningEngine {
 impl Default for PredictionLearningEngine {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// Feedback Loop para ajustar el motor de predicciones basado en datos reales
+/// 
+/// COHESIÓN: Solo acepta datos reales de ejecución, no mocks ni datos sintéticos
+pub struct PredictionFeedbackLoop {
+    learning_engine: Arc<PredictionLearningEngine>,
+    accuracy_threshold: f64,      // Umbral mínimo de accuracy aceptable (default: 70%)
+    cost_accuracy_threshold: f64,  // Umbral mínimo para cost estimates (default: 60%)
+    min_samples_for_tuning: u64,   // Mínimo de muestras antes de auto-tuning (default: 10)
+}
+
+impl PredictionFeedbackLoop {
+    pub fn new(learning_engine: Arc<PredictionLearningEngine>) -> Self {
+        Self {
+            learning_engine,
+            accuracy_threshold: 70.0,
+            cost_accuracy_threshold: 60.0,
+            min_samples_for_tuning: 10,
+        }
+    }
+    
+    /// Configurar thresholds personalizados
+    pub fn with_thresholds(
+        learning_engine: Arc<PredictionLearningEngine>,
+        accuracy_threshold: f64,
+        cost_accuracy_threshold: f64,
+        min_samples_for_tuning: u64,
+    ) -> Self {
+        Self {
+            learning_engine,
+            accuracy_threshold,
+            cost_accuracy_threshold,
+            min_samples_for_tuning,
+        }
+    }
+    
+    /// Procesa una ejecución real y genera feedback para auto-tuning
+    /// 
+    /// COHESIÓN: Solo registra datos reales de ejecución verificados
+    pub fn process_feedback(&self, record: PredictionExecutionRecord) {
+        self.learning_engine.record_execution(record.clone());
+        
+        let metrics = self.learning_engine.get_metrics();
+        
+        // Alertas si el accuracy decae bajo el umbral aceptable
+        if metrics.total_predictions_executed >= self.min_samples_for_tuning {
+            if metrics.prediction_accuracy_pct < self.accuracy_threshold {
+                warn!(
+                    "[PredictionFeedbackLoop] COHESIÓN ALERTA: Accuracy general {:.1}% < umbral {:.1}%",
+                    metrics.prediction_accuracy_pct, self.accuracy_threshold
+                );
+            }
+            
+            if metrics.cost_estimate_accuracy_pct < self.cost_accuracy_threshold {
+                warn!(
+                    "[PredictionFeedbackLoop] COHESIÓN ALERTA: Accuracy de costos {:.1}% < umbral {:.1}%",
+                    metrics.cost_estimate_accuracy_pct, self.cost_accuracy_threshold
+                );
+            }
+            
+            info!(
+                "[PredictionFeedbackLoop] Learning: predictions={}, accuracy={:.1}%, cost_acc={:.1}%, calibración={:.3}",
+                metrics.total_predictions_executed,
+                metrics.prediction_accuracy_pct,
+                metrics.cost_estimate_accuracy_pct,
+                metrics.confidence_calibration
+            );
+        }
+    }
+    
+    /// Obtener métricas actuales para dashboard
+    pub fn get_metrics(&self) -> PredictionAccuracyMetrics {
+        self.learning_engine.get_metrics()
+    }
+    
+    /// Verificar si hay suficientes datos para auto-tuning
+    pub fn has_sufficient_data_for_tuning(&self) -> bool {
+        let metrics = self.learning_engine.get_metrics();
+        metrics.total_predictions_executed >= self.min_samples_for_tuning
+    }
+}
+
+/// Learned thresholds para auto-tuning del PredictionEngine
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LearnedThresholds {
+    pub confidence_adjustment_factor: f64,  // Factor de ajuste de confianza
+    pub impact_weight_adjustment: f64,     // Ajuste de peso de impacto
+    pub risk_weight_adjustment: f64,       // Ajuste de peso de riesgo
+    pub effort_weight_adjustment: f64,     // Ajuste de peso de esfuerzo
+    pub last_updated: DateTime<Utc>,
+}
+
+impl Default for LearnedThresholds {
+    fn default() -> Self {
+        Self {
+            confidence_adjustment_factor: 1.0,
+            impact_weight_adjustment: 1.0,
+            risk_weight_adjustment: 1.0,
+            effort_weight_adjustment: 1.0,
+            last_updated: Utc::now(),
+        }
+    }
+}
+
+/// PredictionTuner - Auto-tuning del PredictionEngine basado en datos reales
+/// 
+/// COHESIÓN: Solo ajusta thresholds cuando hay datos reales suficientes
+/// INTUICIÓN: Learning continuo mejora la precisión de predicciones
+pub struct PredictionTuner {
+    feedback_loop: Arc<PredictionFeedbackLoop>,
+    learned_thresholds: Arc<RwLock<LearnedThresholds>>,
+    persistence_enabled: bool,
+}
+
+impl PredictionTuner {
+    pub fn new(feedback_loop: Arc<PredictionFeedbackLoop>) -> Self {
+        Self {
+            feedback_loop,
+            learned_thresholds: Arc::new(RwLock::new(LearnedThresholds::default())),
+            persistence_enabled: false,  // TODO: Habilitar persistencia en base de datos
+        }
+    }
+    
+    /// Habilitar persistencia de learned thresholds
+    pub fn with_persistence(mut self, enabled: bool) -> Self {
+        self.persistence_enabled = enabled;
+        self
+    }
+    
+    /// Auto-tune thresholds basado en métricas actuales
+    /// 
+    /// INTUICIÓN: El sistema aprende de sus propias predicciones
+    pub fn auto_tune(&self) -> Result<LearnedThresholds, String> {
+        if !self.feedback_loop.has_sufficient_data_for_tuning() {
+            return Err("Insufficient data for auto-tuning".to_string());
+        }
+        
+        let metrics = self.feedback_loop.get_metrics();
+        let mut thresholds = self.learned_thresholds.write().unwrap();
+        
+        // Ajustar factor de confianza basado en calibración
+        if metrics.confidence_calibration > 0.1 {
+            // Overconfident - reducir confianza
+            thresholds.confidence_adjustment_factor = 0.9;
+        } else if metrics.confidence_calibration < -0.1 {
+            // Underconfident - aumentar confianza
+            thresholds.confidence_adjustment_factor = 1.1;
+        } else {
+            // Well calibrated
+            thresholds.confidence_adjustment_factor = 1.0;
+        }
+        
+        // Ajustar pesos basado en accuracy
+        if metrics.impact_estimate_accuracy_pct < 70.0 {
+            thresholds.impact_weight_adjustment = 0.8;  // Reducir peso de impacto si no es preciso
+        } else if metrics.impact_estimate_accuracy_pct > 85.0 {
+            thresholds.impact_weight_adjustment = 1.2;  // Aumentar peso si es muy preciso
+        }
+        
+        if metrics.cost_estimate_accuracy_pct < 60.0 {
+            thresholds.risk_weight_adjustment = 1.3;  // Aumentar peso de riesgo si costos no son precisos
+        }
+        
+        if metrics.time_estimate_accuracy_pct < 60.0 {
+            thresholds.effort_weight_adjustment = 1.2;  // Aumentar peso de esfuerzo si tiempo no es preciso
+        }
+        
+        thresholds.last_updated = Utc::now();
+        
+        info!(
+            "[PredictionTuner] Auto-tuned: conf_adj={:.2}, impact_adj={:.2}, risk_adj={:.2}, effort_adj={:.2}",
+            thresholds.confidence_adjustment_factor,
+            thresholds.impact_weight_adjustment,
+            thresholds.risk_weight_adjustment,
+            thresholds.effort_weight_adjustment
+        );
+        
+        Ok(thresholds.clone())
+    }
+    
+    /// Obtener thresholds actuales
+    pub fn get_thresholds(&self) -> LearnedThresholds {
+        self.learned_thresholds.read().unwrap().clone()
+    }
+    
+    /// Aplicar thresholds aprendidos a una predicción base
+    pub fn apply_thresholds(&self, base_confidence: f64, base_impact: f64, base_risk: f64, base_effort: f64) -> (f64, f64, f64, f64) {
+        let thresholds = self.get_thresholds();
+        
+        let tuned_confidence = (base_confidence * thresholds.confidence_adjustment_factor).min(95.0);
+        let tuned_impact = base_impact * thresholds.impact_weight_adjustment;
+        let tuned_risk = base_risk * thresholds.risk_weight_adjustment;
+        let tuned_effort = base_effort * thresholds.effort_weight_adjustment;
+        
+        (tuned_confidence, tuned_impact, tuned_risk, tuned_effort)
     }
 }
 

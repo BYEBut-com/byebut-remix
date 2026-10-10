@@ -363,9 +363,13 @@ pub async fn validate_code(
             CodeQualityResult {
                 lint_errors: vec![],
                 type_errors: vec![],
-                warnings: vec![],
-                score: 1.0,
-                passed: true,
+                warnings: vec![Warning {
+                    file: String::new(),
+                    line: None,
+                    message: format!("No quality validator is configured for language: {language}"),
+                }],
+                score: 0.0,
+                passed: false,
             }
         }
     }
@@ -392,4 +396,19 @@ fn detect_language(files: &HashMap<String, String>) -> String {
         return "java".to_string();
     }
     "unknown".to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn unsupported_language_is_not_reported_as_passed() {
+        let files = HashMap::from([("src/main.rs".to_string(), "fn main() {}".to_string())]);
+        let result = validate_code(&files, &CodeQualityConfig::default()).await;
+
+        assert!(!result.passed);
+        assert_eq!(result.score, 0.0);
+        assert!(result.warnings[0].message.contains("No quality validator"));
+    }
 }

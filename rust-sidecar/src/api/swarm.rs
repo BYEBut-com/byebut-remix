@@ -190,6 +190,7 @@ pub async fn dispatch_swarm_event(
             device_id: req.device_id.clone().unwrap_or_else(|| "device-001".to_string()),
             co2_kg: req.co2_kg.unwrap_or(1.45),
             recommendation: "Reduce HD streaming quality during peak hours".to_string(),
+            decision_context: None,
         },
         "security_anomaly" => SwarmMessagePayload::SecurityAnomaly {
             source_ip: req.source_ip.clone().unwrap_or_else(|| "192.168.1.100".to_string()),

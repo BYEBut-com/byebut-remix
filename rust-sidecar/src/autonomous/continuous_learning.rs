@@ -1,14 +1,20 @@
 //! Continuous Learning - Learn from executions and improve predictions
 //!
+//! COHESIÓN/DISREGACIÓN/INTUICIÓN - Learning Completo para Intuición de Alto Grado
+//!
 //! This module implements continuous learning:
 //! - Track prediction accuracy
 //! - Track healing success rate
 //! - Record lessons learned
 //! - Optimize thresholds based on data
+//! - Auto-tune parameters for better predictions
+//! - ✨ NEW: Learn from ambiguities, inconsistencies, trade-offs, edge cases
 
 use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
 use std::sync::Arc;
+use std::sync::RwLock;
+use uuid::Uuid;
 use crate::modules::console_alert_system::{ConsoleAlertSystem, AlertType, AlertSeverity};
 
 /// Accuracy record for prediction tracking
@@ -45,12 +51,148 @@ pub struct LessonLearned {
     pub timestamp: DateTime<Utc>,
 }
 
+/// Ambiguity record - Casos donde la decisión correcta no es clara
+/// INTUICIÓN: Aprender de ambigüedades mejora la toma de decisiones en situaciones complejas
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AmbiguityRecord {
+    pub ambiguity_id: String,
+    pub context: String,              // Contexto donde ocurrió la ambigüedad
+    pub ambiguity_type: AmbiguityType, // Tipo de ambigüedad
+    pub resolution: String,           // Cómo se resolvió (si se resolvió)
+    pub resolution_confidence: f64,   // Confianza en la resolución (0-1)
+    pub human_intervention: bool,     // Si requirió intervención humana
+    pub timestamp: DateTime<Utc>,
+}
+
+/// Tipos de ambigüedades
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AmbiguityType {
+    MultipleValidOptions,     // Múltiples opciones válidas disponibles
+    ConflictingSignals,       // Señales contradictorias entre módulos
+    InsufficientContext,      // Contexto insuficiente para decidir
+    UnclearRequirements,     // Requisitos ambiguos o contradictorios
+    TradeoffConflict,         // Trade-off entre factores en conflicto
+    EdgeCaseBehavior,         // Comportamiento en edge case inesperado
+}
+
+/// Inconsistency record - Situaciones donde datos/código contradicen lo esperado
+/// INTUICIÓN: Detectar inconsistencias revela bugs o deuda técnica oculta
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct InconsistencyRecord {
+    pub inconsistency_id: String,
+    pub inconsistency_type: InconsistencyType,
+    pub expected: String,              // Lo que se esperaba
+    pub actual: String,                // Lo que se encontró
+    pub severity: InconsistencySeverity,
+    pub detected_by: String,           // Qué módulo detectó la inconsistencia
+    pub resolved: bool,               // Si se resolvió
+    pub resolution: Option<String>,   // Cómo se resolvió
+    pub timestamp: DateTime<Utc>,
+}
+
+/// Tipos de inconsistencias
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InconsistencyType {
+    SchemaMismatch,          // Schema de base de datos vs código
+    DocumentationDrift,     // Documentación vs implementación
+    DataInvariantViolation, // Violación de invariante de datos
+    StateMismatch,          // Estado inconsistente entre componentes
+    ContractViolation,      // Violación de contrato entre módulos
+    TypeMismatch,           // Tipo de dato incorrecto
+}
+
+/// Severidad de inconsistencia
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InconsistencySeverity {
+    Info,      // Informativo, probablemente no problemático
+    Warning,   // Puede causar problemas
+    Error,     // Debe corregirse
+    Critical,  // Rompe el sistema
+}
+
+/// Trade-off record - Decisiones con múltiples factores en conflicto
+/// INTUICIÓN: Aprender de trade-offs ayuda a tomar mejores decisiones en el futuro
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TradeoffRecord {
+    pub tradeoff_id: String,
+    pub decision_context: String,      // Contexto de la decisión
+    pub factors: Vec<TradeoffFactor>, // Factores en conflicto
+    pub decision: String,              // Decisión tomada
+    pub decision_rationale: String,    // Razonamiento de la decisión
+    pub outcome: TradeoffOutcome,      // Resultado de la decisión
+    pub outcome_confidence: f64,       // Confianza en que fue la decisión correcta
+    pub timestamp: DateTime<Utc>,
+}
+
+/// Factor en un trade-off
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TradeoffFactor {
+    pub factor_name: String,
+    pub factor_value: f64,      // Valor numérico del factor
+    pub factor_weight: f64,     // Peso relativo del factor (0-1)
+    pub factor_type: String,     // Tipo de factor (cost, quality, speed, etc.)
+}
+
+/// Resultado de un trade-off
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TradeoffOutcome {
+    Positive,   // La decisión fue correcta
+    Negative,   // La decisión fue incorrecta
+    Mixed,      // Resultado mixto
+    Unknown,     // Aún no se puede evaluar
+}
+
+/// Uncertainty record - Casos con baja confianza pero se debe actuar
+/// INTUICIÓN: Aprender a manejar incertidumbre mejora la robustez
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UncertaintyRecord {
+    pub uncertainty_id: String,
+    pub uncertainty_source: String,  // Fuente de incertidumbre
+    pub uncertainty_level: f64,      // Nivel de incertidumbre (0-1)
+    pub action_taken: String,        // Acción tomada a pesar de la incertidumbre
+    pub action_rationale: String,    // Razonamiento de la acción
+    pub result_correct: bool,        // Si la acción fue correcta
+    pub timestamp: DateTime<Utc>,
+}
+
+/// Estadísticas de aprendizaje complejo
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ComplexLearningStatistics {
+    pub total_ambiguities: usize,
+    pub ambiguities_resolved: usize,
+    pub total_inconsistencies: usize,
+    pub inconsistencies_resolved: usize,
+    pub total_tradeoffs: usize,
+    pub tradeoffs_positive: usize,
+    pub total_uncertainties: usize,
+    pub uncertainties_correct: usize,
+}
+
 /// Continuous Learning System
 pub struct ContinuousLearning {
     console_alert_system: Option<Arc<ConsoleAlertSystem>>,
     prediction_accuracy: Vec<AccuracyRecord>,
     healing_success_rate: Vec<HealingRecord>,
     lessons_learned: Vec<LessonLearned>,
+    // Thresholds for auto-tuning
+    current_failure_threshold: f64,
+    current_quality_threshold: f64,
+    // Learning parameters
+    _learning_rate: f64, // Reserved for future use
+    min_samples_for_learning: usize,
+    
+    // INTUICIÓN: Learning complejo para alto grado de intuición
+    ambiguities: Vec<AmbiguityRecord>,
+    inconsistencies: Vec<InconsistencyRecord>,
+    tradeoffs: Vec<TradeoffRecord>,
+    uncertainties: Vec<UncertaintyRecord>,
+    
+    // Pattern repository for Loop 2
+    pub pattern_repository: Arc<crate::autonomous::pattern_repository::PatternRepository>,
 }
 
 impl ContinuousLearning {
@@ -61,6 +203,16 @@ impl ContinuousLearning {
             prediction_accuracy: Vec::new(),
             healing_success_rate: Vec::new(),
             lessons_learned: Vec::new(),
+            current_failure_threshold: 0.7, // Default threshold
+            current_quality_threshold: 80.0, // Default threshold
+            _learning_rate: 0.1, // Conservative learning rate (reserved for future use)
+            min_samples_for_learning: 10, // Minimum samples before auto-tuning
+            // INTUICIÓN: Inicializar vectores de aprendizaje complejo
+            ambiguities: Vec::new(),
+            inconsistencies: Vec::new(),
+            tradeoffs: Vec::new(),
+            uncertainties: Vec::new(),
+            pattern_repository: Arc::new(crate::autonomous::pattern_repository::PatternRepository::new()),
         }
     }
 
@@ -122,6 +274,12 @@ impl ContinuousLearning {
                     format!("Rollback performed: {}", rollback_performed),
                 ],
             );
+            
+            // Si hay un patrón asociado (simplificado: usamos el tipo de falla como ID), registrar falla
+            self.pattern_repository.record_failure(&failure_type_clone);
+        } else {
+            // Si el healing fue exitoso, podríamos querer registrarlo, 
+            // pero para eso necesitamos la solución. Esto se maneja mejor en record_lesson.
         }
     }
 
@@ -131,17 +289,22 @@ impl ContinuousLearning {
         let failure_type_clone = failure_type.clone();
         let root_cause_clone = root_cause.clone();
         let prevention_strategy_clone = prevention_strategy.clone();
-        
+        let fix_applied_clone = fix_applied.clone();
+        let fix_applied_for_pattern = fix_applied.clone();
+
         let lesson = LessonLearned {
             lesson_id,
             failure_type,
             root_cause,
-            fix_applied,
+            fix_applied: fix_applied_clone,
             prevention_strategy,
             timestamp: Utc::now(),
         };
 
         self.lessons_learned.push(lesson.clone());
+
+        // Registrar como patrón de éxito (Loop 2)
+        self.pattern_repository.record_success(&failure_type_clone, &root_cause_clone, fix_applied_for_pattern.as_str());
 
         self.alert(
             format!("New lesson learned: {}", lesson_id_clone),
@@ -241,6 +404,330 @@ impl ContinuousLearning {
         self.lessons_learned.clone()
     }
 
+    /// Optimize thresholds based on historical data
+    pub fn optimize_thresholds(&mut self) -> ThresholdOptimizationResult {
+        if self.prediction_accuracy.len() < self.min_samples_for_learning {
+            return ThresholdOptimizationResult {
+                failure_threshold_changed: false,
+                quality_threshold_changed: false,
+                new_failure_threshold: self.current_failure_threshold,
+                new_quality_threshold: self.current_quality_threshold,
+                reason: format!(
+                    "Insufficient data for optimization (need {}, have {})",
+                    self.min_samples_for_learning,
+                    self.prediction_accuracy.len()
+                ),
+            };
+        }
+
+        let mut failure_threshold_changed = false;
+        let mut quality_threshold_changed = false;
+        let mut reasons = Vec::new();
+
+        // Optimize failure threshold based on prediction accuracy
+        let accuracy_stats = self.get_prediction_accuracy();
+        if accuracy_stats.accuracy < 0.8 {
+            // If accuracy is low, lower threshold to be more conservative
+            let new_threshold = (self.current_failure_threshold - 0.05).max(0.5);
+            if new_threshold != self.current_failure_threshold {
+                self.current_failure_threshold = new_threshold;
+                failure_threshold_changed = true;
+                reasons.push(format!(
+                    "Lowered failure threshold to {:.2} due to low accuracy ({:.2})",
+                    new_threshold, accuracy_stats.accuracy
+                ));
+            }
+        } else if accuracy_stats.accuracy > 0.95 {
+            // If accuracy is very high, can be more aggressive
+            let new_threshold = (self.current_failure_threshold + 0.05).min(0.9);
+            if new_threshold != self.current_failure_threshold {
+                self.current_failure_threshold = new_threshold;
+                failure_threshold_changed = true;
+                reasons.push(format!(
+                    "Raised failure threshold to {:.2} due to high accuracy ({:.2})",
+                    new_threshold, accuracy_stats.accuracy
+                ));
+            }
+        }
+
+        // Optimize quality threshold based on healing success rate
+        let healing_stats = self.get_healing_success_rate();
+        if healing_stats.success_rate < 0.7 {
+            // If healing success is low, lower quality threshold to catch more issues
+            let new_threshold = (self.current_quality_threshold - 5.0).max(60.0);
+            if new_threshold != self.current_quality_threshold {
+                self.current_quality_threshold = new_threshold;
+                quality_threshold_changed = true;
+                reasons.push(format!(
+                    "Lowered quality threshold to {:.1} due to low healing success ({:.2})",
+                    new_threshold, healing_stats.success_rate
+                ));
+            }
+        } else if healing_stats.success_rate > 0.9 {
+            // If healing success is high, can raise quality threshold
+            let new_threshold = (self.current_quality_threshold + 5.0).min(95.0);
+            if new_threshold != self.current_quality_threshold {
+                self.current_quality_threshold = new_threshold;
+                quality_threshold_changed = true;
+                reasons.push(format!(
+                    "Raised quality threshold to {:.1} due to high healing success ({:.2})",
+                    new_threshold, healing_stats.success_rate
+                ));
+            }
+        }
+
+        let reason = if reasons.is_empty() {
+            "Thresholds are optimal based on current data".to_string()
+        } else {
+            reasons.join("; ")
+        };
+
+        let result = ThresholdOptimizationResult {
+            failure_threshold_changed,
+            quality_threshold_changed,
+            new_failure_threshold: self.current_failure_threshold,
+            new_quality_threshold: self.current_quality_threshold,
+            reason,
+        };
+
+        if failure_threshold_changed || quality_threshold_changed {
+            self.alert(
+                format!("Thresholds optimized: {}", result.reason),
+                AlertSeverity::Info,
+                vec![
+                    format!("Failure threshold: {:.2}", result.new_failure_threshold),
+                    format!("Quality threshold: {:.1}", result.new_quality_threshold),
+                ],
+            );
+        }
+
+        result
+    }
+
+    /// Get current thresholds
+    pub fn get_current_thresholds(&self) -> CurrentThresholds {
+        CurrentThresholds {
+            failure_threshold: self.current_failure_threshold,
+            quality_threshold: self.current_quality_threshold,
+        }
+    }
+
+    /// Manually set thresholds (for override)
+    pub fn set_thresholds(&mut self, failure_threshold: f64, quality_threshold: f64) {
+        self.current_failure_threshold = failure_threshold.clamp(0.5, 0.9);
+        self.current_quality_threshold = quality_threshold.clamp(60.0, 95.0);
+
+        self.alert(
+            format!("Thresholds manually set: failure={:.2}, quality={:.1}",
+                self.current_failure_threshold, self.current_quality_threshold),
+            AlertSeverity::Medium,
+            vec![],
+        );
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════════
+    // INTUICIÓN: Métodos para aprendizaje complejo (ambigüedades, inconsistencias, etc.)
+    // ═════════════════════════════════════════════════════════════════════════════
+
+    /// Registrar ambigüedad - Casos donde la decisión correcta no es clara
+    /// INTUICIÓN: Aprender de ambigüedades mejora la toma de decisiones en situaciones complejas
+    pub fn record_ambiguity(
+        &mut self,
+        context: String,
+        ambiguity_type: AmbiguityType,
+        resolution: String,
+        resolution_confidence: f64,
+        human_intervention: bool,
+    ) {
+        let record = AmbiguityRecord {
+            ambiguity_id: uuid::Uuid::new_v4().to_string(),
+            context,
+            ambiguity_type,
+            resolution,
+            resolution_confidence,
+            human_intervention,
+            timestamp: Utc::now(),
+        };
+
+        self.ambiguities.push(record.clone());
+
+        // Alertar si requiere intervención humana frecuentemente
+        if human_intervention {
+            self.alert(
+                format!("Ambiguity required human intervention: {}", record.ambiguity_id),
+                AlertSeverity::Medium,
+                vec![
+                    format!("Type: {:?}", record.ambiguity_type),
+                    format!("Context: {}", record.context),
+                ],
+            );
+        }
+    }
+
+    /// Registrar inconsistencia - Situaciones donde datos/código contradicen lo esperado
+    /// INTUICIÓN: Detectar inconsistencias revela bugs o deuda técnica oculta
+    pub fn record_inconsistency(
+        &mut self,
+        inconsistency_type: InconsistencyType,
+        expected: String,
+        actual: String,
+        severity: InconsistencySeverity,
+        detected_by: String,
+    ) {
+        let inconsistency_type_clone = inconsistency_type.clone();
+        let severity_clone = severity.clone();
+
+        let record = InconsistencyRecord {
+            inconsistency_id: uuid::Uuid::new_v4().to_string(),
+            inconsistency_type,
+            expected,
+            actual,
+            severity: severity_clone,
+            detected_by,
+            resolved: false,
+            resolution: None,
+            timestamp: Utc::now(),
+        };
+
+        self.inconsistencies.push(record.clone());
+
+        // Alertar según severidad
+        let alert_severity = match severity {
+            InconsistencySeverity::Critical => AlertSeverity::Critical,
+            InconsistencySeverity::Error => AlertSeverity::High,
+            InconsistencySeverity::Warning => AlertSeverity::Medium,
+            InconsistencySeverity::Info => AlertSeverity::Low,
+        };
+
+        self.alert(
+            format!("Inconsistency detected: {:?}", inconsistency_type_clone),
+            alert_severity,
+            vec![
+                format!("Expected: {}", record.expected),
+                format!("Actual: {}", record.actual),
+                format!("Detected by: {}", record.detected_by),
+            ],
+        );
+    }
+
+    /// Resolver una inconsistencia registrada
+    pub fn resolve_inconsistency(&mut self, inconsistency_id: String, resolution: String) {
+        if let Some(record) = self.inconsistencies.iter_mut().find(|r| r.inconsistency_id == inconsistency_id) {
+            record.resolved = true;
+            record.resolution = Some(resolution.clone());
+            
+            self.alert(
+                format!("Inconsistency resolved: {}", inconsistency_id),
+                AlertSeverity::Info,
+                vec![format!("Resolution: {}", resolution)],
+            );
+        }
+    }
+
+    /// Registrar trade-off - Decisiones con múltiples factores en conflicto
+    /// INTUICIÓN: Aprender de trade-offs ayuda a tomar mejores decisiones en el futuro
+    pub fn record_tradeoff(
+        &mut self,
+        decision_context: String,
+        factors: Vec<TradeoffFactor>,
+        decision: String,
+        decision_rationale: String,
+        outcome: TradeoffOutcome,
+        outcome_confidence: f64,
+    ) {
+        let outcome_clone = outcome.clone();
+
+        let record = TradeoffRecord {
+            tradeoff_id: uuid::Uuid::new_v4().to_string(),
+            decision_context,
+            factors,
+            decision,
+            decision_rationale,
+            outcome,
+            outcome_confidence,
+            timestamp: Utc::now(),
+        };
+
+        self.tradeoffs.push(record.clone());
+
+        // Si el outcome fue negativo, registrar como lesson learned
+        if matches!(outcome_clone, TradeoffOutcome::Negative) {
+            self.alert(
+                format!("Trade-off with negative outcome: {}", record.tradeoff_id),
+                AlertSeverity::Medium,
+                vec![
+                    format!("Decision: {}", record.decision),
+                    format!("Rationale: {}", record.decision_rationale),
+                ],
+            );
+        }
+    }
+
+    /// Registrar incertidumbre - Casos con baja confianza pero se debe actuar
+    /// INTUICIÓN: Aprender a manejar incertidumbre mejora la robustez
+    pub fn record_uncertainty(
+        &mut self,
+        uncertainty_source: String,
+        uncertainty_level: f64,
+        action_taken: String,
+        action_rationale: String,
+        result_correct: bool,
+    ) {
+        let record = UncertaintyRecord {
+            uncertainty_id: uuid::Uuid::new_v4().to_string(),
+            uncertainty_source,
+            uncertainty_level,
+            action_taken,
+            action_rationale,
+            result_correct,
+            timestamp: Utc::now(),
+        };
+
+        self.uncertainties.push(record.clone());
+
+        // Si la acción fue incorrecta con alta incertidumbre, alertar
+        if !result_correct && uncertainty_level > 0.7 {
+            self.alert(
+                format!("Action incorrect under high uncertainty: {}", record.uncertainty_id),
+                AlertSeverity::High,
+                vec![
+                    format!("Uncertainty level: {:.2}", record.uncertainty_level),
+                    format!("Action: {}", record.action_taken),
+                ],
+            );
+        }
+    }
+
+    /// Obtener estadísticas de aprendizaje complejo
+    pub fn get_complex_learning_stats(&self) -> ComplexLearningStatistics {
+        let ambiguities_resolved = self.ambiguities.iter()
+            .filter(|a| !a.resolution.is_empty())
+            .count();
+        
+        let inconsistencies_resolved = self.inconsistencies.iter()
+            .filter(|i| i.resolved)
+            .count();
+        
+        let tradeoffs_positive = self.tradeoffs.iter()
+            .filter(|t| matches!(t.outcome, TradeoffOutcome::Positive))
+            .count();
+        
+        let uncertainties_correct = self.uncertainties.iter()
+            .filter(|u| u.result_correct)
+            .count();
+
+        ComplexLearningStatistics {
+            total_ambiguities: self.ambiguities.len(),
+            ambiguities_resolved,
+            total_inconsistencies: self.inconsistencies.len(),
+            inconsistencies_resolved,
+            total_tradeoffs: self.tradeoffs.len(),
+            tradeoffs_positive,
+            total_uncertainties: self.uncertainties.len(),
+            uncertainties_correct,
+        }
+    }
+
     /// Alert about learning events
     fn alert(&self, message: String, severity: AlertSeverity, details: Vec<String>) {
         if let Some(alert_system) = &self.console_alert_system {
@@ -274,6 +761,23 @@ pub struct HealingStatistics {
     pub success_rate: f64,
     pub average_attempts: f64,
     pub rollback_rate: f64,
+}
+
+/// Result of threshold optimization
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ThresholdOptimizationResult {
+    pub failure_threshold_changed: bool,
+    pub quality_threshold_changed: bool,
+    pub new_failure_threshold: f64,
+    pub new_quality_threshold: f64,
+    pub reason: String,
+}
+
+/// Current threshold values
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CurrentThresholds {
+    pub failure_threshold: f64,
+    pub quality_threshold: f64,
 }
 
 impl Default for ContinuousLearning {
@@ -313,5 +817,28 @@ mod tests {
             "Use Option type".to_string(),
         );
         assert_eq!(learning.lessons_learned.len(), 1);
+    }
+}
+
+/// Success Pattern Mining (Loop 2)
+/// 
+/// Analiza el historial de aprendizaje continuo y extrae patrones que
+/// tienen alta tasa de éxito para aplicarlos proactivamente.
+pub struct SuccessPatternMining {
+    learning_system: Arc<RwLock<ContinuousLearning>>,
+}
+
+impl SuccessPatternMining {
+    pub fn new(learning_system: Arc<RwLock<ContinuousLearning>>) -> Self {
+        Self { learning_system }
+    }
+
+    /// Obtiene patrones exitosos para un dominio/tipo de falla específico
+    pub fn get_patterns_for_domain(&self, domain: &str) -> Vec<crate::autonomous::pattern_repository::SuccessPattern> {
+        if let Ok(system) = self.learning_system.read() {
+            system.pattern_repository.get_active_patterns(domain)
+        } else {
+            Vec::new()
+        }
     }
 }

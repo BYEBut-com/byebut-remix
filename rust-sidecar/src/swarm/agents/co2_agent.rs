@@ -68,6 +68,7 @@ impl SwarmAgent for Co2Agent {
                     device_id,
                     co2_kg,
                     recommendation,
+                    ..
                 } => {
                     info!(
                         "Co2Agent: Processing carbon alert for device {}: {:.3} kg CO2 (threshold: {:.1} kg)",

@@ -38,6 +38,11 @@ echo -e "${GREEN}Coverage report generated at: target/coverage/esg/index.html${N
 if [ -f "target/coverage/esg/index.html" ]; then
     coverage_pct=$(grep -o 'Coverage: [0-9.]*%' target/coverage/esg/index.html | grep -o '[0-9.]*' | head -1)
     echo "Coverage: ${coverage_pct}%"
+
+    if [[ ! "$coverage_pct" =~ ^[0-9]+([.][0-9]+)?$ ]] || ! awk -v coverage="$coverage_pct" 'BEGIN { exit !(coverage >= 0 && coverage <= 100) }'; then
+        echo -e "${RED}ERROR: Coverage percentage is missing or invalid${NC}"
+        exit 1
+    fi
     
     # Check if coverage meets 80% threshold
     if (( $(echo "$coverage_pct < 80" | bc -l) )); then

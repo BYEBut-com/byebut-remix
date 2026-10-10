@@ -408,7 +408,64 @@ impl SwarmOrchestrator {
         );
         let _enter = span.enter();
 
-        // 3. Publish to message bus
+        // 4. Loop 5 — Co2PolicyEngine: evaluar política CO₂ si es un CarbonAlert
+        // Si la política decide EnforceCurfew, el dispatch ya se hizo vía Co2PolicyEngine;
+        // para Allow/WarnUser seguimos con el flujo normal.
+        if let super::types::SwarmMessagePayload::CarbonAlert { co2_kg, ref recommendation, .. } = msg.payload {
+            use crate::modules::co2_tracker::{Co2PolicyEngine, Co2PolicyDecision};
+            // Presupuesto diario configurable: 1.0 kg CO₂ por tenant (default)
+            let budget = std::env::var("CO2_DAILY_BUDGET_KG")
+                .ok()
+                .and_then(|v| v.parse::<f64>().ok())
+                .unwrap_or(1.0);
+            let engine = Co2PolicyEngine::new(budget);
+            let decision = engine.evaluate_policy(co2_kg);
+            match &decision {
+                Co2PolicyDecision::Allow => {
+                    debug!(
+                        co2_kg = co2_kg,
+                        "SwarmOrchestrator: Co2Policy → Allow (presupuesto disponible)"
+                    );
+                }
+                Co2PolicyDecision::WarnUser => {
+                    warn!(
+                        co2_kg = co2_kg,
+                        recommendation = %recommendation,
+                        "SwarmOrchestrator: Co2Policy → WarnUser (80% del presupuesto alcanzado)"
+                    );
+                }
+                Co2PolicyDecision::EnforceCurfew => {
+                    warn!(
+                        co2_kg = co2_kg,
+                        "SwarmOrchestrator: Co2Policy → EnforceCurfew — disparando CurfewAgent"
+                    );
+                    // Emitir un CurfewCheck automático para el CurfewAgent
+                    let curfew_msg = super::types::SwarmMessage {
+                        correlation_id: msg.correlation_id.clone(),
+                        tenant_id: tenant_id.clone(),
+                        sender: AgentRole::CO2,
+                        recipient: Some(AgentRole::Curfew),
+                        priority: super::types::MessagePriority::High,
+                        timestamp_ms: std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .unwrap_or_default()
+                            .as_millis() as u64,
+                        payload: super::types::SwarmMessagePayload::CurfewCheck {
+                            user_id: tenant_id.clone(),
+                            device_id: "co2-policy-trigger".to_string(),
+                            timestamp: chrono::Utc::now().to_rfc3339(),
+                            requested_action: "enforce_screen_curfew_co2".to_string(),
+                        },
+                    };
+                    if let Err(e) = self.bus.publish(curfew_msg).await {
+                        warn!("SwarmOrchestrator: Error publicando CurfewCheck desde Co2Policy: {}", e);
+                    }
+                    self.metrics.record_message_processed(0);
+                }
+            }
+        }
+
+        // 5. Publish to message bus
         if let Err(e) = self.bus.publish(msg.clone()).await {
             warn!("SwarmOrchestrator: MessageBus publish warning: {}", e);
         }

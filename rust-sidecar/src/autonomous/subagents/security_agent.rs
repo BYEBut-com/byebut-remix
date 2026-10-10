@@ -8,11 +8,11 @@
 //! - Blocking commits/deployments if critical issues found
 
 use super::{Subagent, Task, SubagentResult};
+use super::source_snapshot::load_target_files;
 use async_trait::async_trait;
 use crate::modules::console_alert_system::{ConsoleAlertSystem, AlertType, AlertSeverity};
 use crate::modules::security_scanner::{SecurityConfig, SecurityResult, security_scan};
 use std::collections::HashMap;
-use std::fs;
 use std::sync::Arc;
 
 /// Security subagent
@@ -75,18 +75,17 @@ impl Subagent for SecurityAgent {
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
-        // Load files
-        let mut files = HashMap::new();
-        if let Ok(entries) = fs::read_dir(target_path) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if let Some(path_str) = path.to_str() {
-                    if let Ok(content) = fs::read_to_string(path_str) {
-                        files.insert(path_str.to_string(), content);
-                    }
-                }
+        let files = match load_target_files(target_path) {
+            Ok(files) => files,
+            Err(error) => {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    error,
+                    start.elapsed().as_millis() as u64,
+                );
             }
-        }
+        };
 
         // Scan for security issues
         let security_result = self.scan_security(&files).await;

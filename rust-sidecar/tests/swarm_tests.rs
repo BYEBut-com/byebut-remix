@@ -173,6 +173,7 @@ async fn test_swarm_metrics_tracking() {
         device_id: "dev-co2-999".to_string(),
         co2_kg: 2.1,
         recommendation: "Reduce resolution".to_string(),
+        decision_context: None,
     };
 
     let msg = SwarmMessage::new(AgentRole::Orchestrator, payload);

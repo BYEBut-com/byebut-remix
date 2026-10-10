@@ -42,6 +42,12 @@ pub enum SystemHealth {
     DisasterRecovery,
 }
 
+impl std::fmt::Display for SystemHealth {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.label())
+    }
+}
+
 impl SystemHealth {
     pub fn from_failure_count(count: u32) -> Self {
         match count {
@@ -79,8 +85,18 @@ pub enum TestPhase {
     Smoke,
     /// Auth + Devices + CurfewEngine — 8 tests, máximo 2 minutos
     Core,
-    /// Suite completa (728 archivos) — SOLO en entorno sandbox efímero ya estabilizado  
+    /// Suite completa (728 archivos) — SOLO en entorno sandbox efímero ya estabilizado
     Full,
+}
+
+impl std::fmt::Display for TestPhase {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Smoke => write!(f, "Smoke"),
+            Self::Core => write!(f, "Core"),
+            Self::Full => write!(f, "Full"),
+        }
+    }
 }
 
 /// Estado del proceso de recuperación

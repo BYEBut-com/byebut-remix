@@ -183,6 +183,55 @@ impl SwarmAgent for CurfewAgent {
                     );
                     self.decision_count.fetch_add(1, Ordering::Relaxed);
 
+                    // Loop 5 integration: Ecological / Carbon Budget Curfew Enforcement
+                    if requested_action == "enforce_screen_curfew_co2" {
+                        info!("CurfewAgent: Enforcing ecological curfew triggered by Co2PolicyEngine for device {}", device_id);
+                        let action = format!("LOCK_DEVICE: {}", requested_action);
+                        let explanation = DecisionExplanation {
+                            summary: format!(
+                                "Se ha activado el bloqueo preventivo del dispositivo {} para el usuario {} \
+                                 debido a que se ha superado el presupuesto diario de carbono permitido. Se recomienda descanso de pantalla.",
+                                device_id, user_id
+                            ),
+                            reasoning_steps: vec![
+                                format!("1. Acción solicitada: '{}'", requested_action),
+                                format!("2. Dispositivo: {}", device_id),
+                                format!("3. Usuario: {}", user_id),
+                                "4. Causa: Presupuesto diario de carbono excedido (Co2PolicyEngine).".to_string(),
+                                "5. Medida: Toque de queda ecológico temporal para reducir huella de CO2.".to_string(),
+                                "6. Resultado: Bloqueo empático de pantalla aplicado.".to_string(),
+                            ],
+                            threshold_used: 1.0,
+                            threshold_source: "co2_policy_engine".to_string(),
+                            threshold_last_adjusted: None,
+                            autonomy_mode: AutonomyLevel::Off,
+                            requires_approval: false,
+                        };
+
+                        let decision = AgentDecision {
+                            decision_id: uuid::Uuid::new_v4().to_string(),
+                            tenant_id: msg.tenant_id.clone(),
+                            agent_role: AgentRole::Curfew,
+                            correlation_id: msg.correlation_id.clone(),
+                            action_proposed: action,
+                            rationale: format!(
+                                "Ecological screen curfew enforced for user {}. Device {} locked due to carbon budget exhaustion.",
+                                user_id, device_id
+                            ),
+                            confidence: 0.99,
+                            explanation: Some(explanation),
+                            autonomy_level: AutonomyLevel::Off,
+                            was_executed: false,
+                            pending_approval: false,
+                            expires_at_ms: None,
+                            requires_user_approval: false,
+                            approved: true,
+                            created_at_ms: Self::now_ms(),
+                        };
+
+                        return Some(decision);
+                    }
+
                     // Try to get curfew config from database (with graceful degradation)
                     let curfew_config = match self.database.get_curfew_config_by_device(device_id).await {
                         Ok(Some(config)) => {
