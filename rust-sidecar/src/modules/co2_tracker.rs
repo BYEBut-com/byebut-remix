@@ -51,8 +51,11 @@ const TARGET_ANNUAL_SAVINGS_KG: f64 = 1000.0;
 use crate::error::Result;
 use crate::tick_scheduler::{TickGroup, TickResult, TickTask};
 use chrono::{DateTime, Datelike, Utc};
+use lru::LruCache;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::VecDeque;
+use std::num::NonZeroUsize;
 use std::time::Instant;
 use tracing::{debug, info, warn};
 use uuid::Uuid;
@@ -412,16 +415,19 @@ pub struct EnvironmentalDashboard {
 pub struct Co2Tracker {
     // In-memory thread-safe storage for carbon credits
     credits: std::sync::Mutex<Vec<CarbonCredit>>,
-    // Thread-safe storage for user savings data
-    user_savings: std::sync::Mutex<std::collections::HashMap<String, Vec<Co2Savings>>>,
+    // Thread-safe LRU cache for user savings data (max 1000 users)
+    user_savings: std::sync::Mutex<LruCache<String, Vec<Co2Savings>>>,
     // 🐉 Dragon Powers - Advanced storage
-    real_time_events: std::sync::Mutex<Vec<RealTimeCo2Event>>,
+    // Using VecDeque for O(1) removal from front instead of Vec's O(n) remove(0)
+    real_time_events: std::sync::Mutex<VecDeque<RealTimeCo2Event>>,
     carbon_goals: std::sync::Mutex<std::collections::HashMap<String, CarbonGoal>>,
     user_rewards: std::sync::Mutex<std::collections::HashMap<String, Vec<CarbonReward>>>,
-    efficiency_metrics: std::sync::Mutex<std::collections::HashMap<String, EfficiencyMetrics>>,
+    // Efficiency metrics with TTL tracking (timestamp added to detect stale entries)
+    efficiency_metrics: std::sync::Mutex<std::collections::HashMap<String, (EfficiencyMetrics, Instant)>>,
     #[allow(dead_code)]
     regional_impact: std::sync::Mutex<std::collections::HashMap<String, RegionalImpactAnalysis>>,
-    compliance_alerts: std::sync::Mutex<Vec<EsgComplianceAlert>>,
+    // Using VecDeque for O(1) removal from front instead of Vec's O(n) remove(0)
+    compliance_alerts: std::sync::Mutex<VecDeque<EsgComplianceAlert>>,
     #[allow(dead_code)]
     predictive_models: std::sync::Mutex<std::collections::HashMap<String, f64>>, // Simple ML weights
 }
@@ -429,16 +435,21 @@ pub struct Co2Tracker {
 impl Co2Tracker {
     /// Create a new CO2 tracker instance with Dragon Powers
     pub fn new() -> Self {
+        const MAX_USERS_IN_CACHE: usize = 1000;
+        
         Self {
             credits: std::sync::Mutex::new(Vec::new()),
-            user_savings: std::sync::Mutex::new(std::collections::HashMap::new()),
+            // LRU cache with max 1000 users
+            user_savings: std::sync::Mutex::new(
+                LruCache::new(NonZeroUsize::new(MAX_USERS_IN_CACHE).unwrap())
+            ),
             // 🐉 Dragon Powers initialization
-            real_time_events: std::sync::Mutex::new(Vec::new()),
+            real_time_events: std::sync::Mutex::new(VecDeque::new()),
             carbon_goals: std::sync::Mutex::new(std::collections::HashMap::new()),
             user_rewards: std::sync::Mutex::new(std::collections::HashMap::new()),
             efficiency_metrics: std::sync::Mutex::new(std::collections::HashMap::new()),
             regional_impact: std::sync::Mutex::new(std::collections::HashMap::new()),
-            compliance_alerts: std::sync::Mutex::new(Vec::new()),
+            compliance_alerts: std::sync::Mutex::new(VecDeque::new()),
             predictive_models: std::sync::Mutex::new(std::collections::HashMap::new()),
         }
     }
@@ -461,11 +472,14 @@ impl Co2Tracker {
             "Recording CO2 savings for user {}: {:.2} kg",
             user_id, savings.avoided_kg
         );
-        let mut user_savings = self.user_savings.lock().unwrap();
-        user_savings
-            .entry(user_id)
-            .or_insert_with(Vec::new)
-            .push(savings);
+        let mut user_savings_cache = self.user_savings.lock().unwrap();
+        
+        // LRU cache: get_mut or create new entry
+        if let Some(savings_vec) = user_savings_cache.get_mut(&user_id) {
+            savings_vec.push(savings);
+        } else {
+            user_savings_cache.put(user_id, vec![savings]);
+        }
         Ok(())
     }
 
@@ -541,9 +555,13 @@ impl Co2Tracker {
         }
 
         {
-            let mut user_savings_guard = self.user_savings.lock().unwrap();
+            let mut user_savings_cache = self.user_savings.lock().unwrap();
             for (uid, s) in user_savings_to_record {
-                user_savings_guard.entry(uid).or_default().push(s);
+                if let Some(savings_vec) = user_savings_cache.get_mut(&uid) {
+                    savings_vec.push(s);
+                } else {
+                    user_savings_cache.put(uid, vec![s]);
+                }
             }
         }
 
@@ -662,11 +680,13 @@ impl Co2Tracker {
     pub fn calculate_esg_metrics(&self, organization_id: &str) -> Result<EsgMetrics> {
         let user_savings_guard = self.user_savings.lock().unwrap();
         // Calculate total CO2 saved across all users
-        let total_co2_saved_kg: f64 = user_savings_guard
-            .values()
-            .flat_map(|savings| savings.iter())
-            .map(|s| s.avoided_kg)
-            .sum();
+        // LRU cache doesn't have .values(), so we iterate manually
+        let mut total_co2_saved_kg = 0.0;
+        for (_user_id, savings_vec) in user_savings_guard.iter() {
+            for savings in savings_vec {
+                total_co2_saved_kg += savings.avoided_kg;
+            }
+        }
 
         let total_co2_saved_tons = total_co2_saved_kg / 1000.0;
 
@@ -799,12 +819,14 @@ Valid Credits: {}
             event.event_id, event.user_id
         );
 
+        // Use VecDeque with O(1) pop_front() instead of Vec's O(n) remove(0)
+        const MAX_REAL_TIME_EVENTS: usize = 10_000;
         let mut events = self.real_time_events.lock().unwrap();
-        events.push(event.clone());
+        events.push_back(event.clone());
 
-        // Keep only last 10,000 events
-        if events.len() > 10_000 {
-            events.remove(0);
+        // Keep only last 10,000 events with efficient removal
+        while events.len() > MAX_REAL_TIME_EVENTS {
+            events.pop_front();
         }
 
         // Record savings automatically
@@ -816,11 +838,12 @@ Valid Credits: {}
             calculation_method: format!("Real-time processing - Region {:?}", event.region),
         };
 
-        let mut user_savings = self.user_savings.lock().unwrap();
-        user_savings
-            .entry(event.user_id.clone())
-            .or_insert_with(Vec::new)
-            .push(savings);
+        let mut user_savings_cache = self.user_savings.lock().unwrap();
+        if let Some(savings_vec) = user_savings_cache.get_mut(&event.user_id) {
+            savings_vec.push(savings);
+        } else {
+            user_savings_cache.put(event.user_id.clone(), vec![savings]);
+        }
 
         // Update efficiency metrics
         self.update_efficiency_metrics(&event);
@@ -833,13 +856,31 @@ Valid Credits: {}
 
     /// 📊 Actualizar métricas de eficiencia
     fn update_efficiency_metrics(&self, event: &RealTimeCo2Event) {
+        const EFFICIENCY_METRICS_TTL_SECS: u64 = 7 * 86400; // 7 days
+        let now = Instant::now();
         let mut metrics = self.efficiency_metrics.lock().unwrap();
-        let user_id = event.user_id.clone();
 
+        // Clean up metrics older than 7 days
+        metrics.retain(|_, (_, last_update)| {
+            now.duration_since(*last_update).as_secs() < EFFICIENCY_METRICS_TTL_SECS
+        });
+
+        let user_id = event.user_id.clone();
         let device_efficiency = event.device_type.average_power_kwh_per_hour();
-        let current_metrics = metrics
-            .entry(user_id.clone())
-            .or_insert_with(|| EfficiencyMetrics {
+
+        if let Some((current_metrics, _)) = metrics.get_mut(&user_id) {
+            // Update existing entry
+            let efficiency_score = (event.screen_time_reduction_minutes / 60.0).min(1.0);
+            current_metrics.energy_efficiency_score =
+                (current_metrics.energy_efficiency_score * 0.9 + efficiency_score * 0.1).min(1.0);
+            current_metrics.last_updated = Utc::now();
+            // Update timestamp
+            if let Some((_, timestamp)) = metrics.get_mut(&user_id) {
+                *timestamp = now;
+            }
+        } else {
+            // Create new entry
+            let new_metric = EfficiencyMetrics {
                 user_id: user_id.clone(),
                 device_type: event.device_type.clone(),
                 energy_efficiency_score: 0.0,
@@ -847,13 +888,9 @@ Valid Credits: {}
                 screen_time_optimization: 0.0,
                 benchmark_comparison: 0.0,
                 last_updated: Utc::now(),
-            });
-
-        // Update efficiency score based on recent performance
-        let efficiency_score = (event.screen_time_reduction_minutes / 60.0).min(1.0);
-        current_metrics.energy_efficiency_score =
-            (current_metrics.energy_efficiency_score * 0.9 + efficiency_score * 0.1).min(1.0);
-        current_metrics.last_updated = Utc::now();
+            };
+            metrics.insert(user_id, (new_metric, now));
+        }
     }
 
     /// 🎯 Verificar milestones de objetivos
@@ -926,7 +963,7 @@ Valid Credits: {}
 
     /// 🔮 Análisis predictivo de CO2
     pub fn predict_co2_savings(&self, user_id: &str, days: u32) -> PredictiveCo2Analysis {
-        let user_savings = self.user_savings.lock().unwrap();
+        let mut user_savings = self.user_savings.lock().unwrap();
         let savings_history = user_savings.get(user_id).cloned().unwrap_or_default();
 
         // Simple linear prediction based on historical data
@@ -1030,7 +1067,7 @@ Valid Credits: {}
 
     /// 📊 Obtener dashboard ambiental
     pub fn get_environmental_dashboard(&self, user_id: &str) -> EnvironmentalDashboard {
-        let user_savings = self.user_savings.lock().unwrap();
+        let mut user_savings = self.user_savings.lock().unwrap();
         let savings_history = user_savings.get(user_id).cloned().unwrap_or_default();
 
         let total_co2_saved: f64 = savings_history.iter().map(|s| s.avoided_kg).sum();
@@ -1126,14 +1163,16 @@ Valid Credits: {}
 
     /// 🌍 Análisis de impacto regional
     pub fn analyze_regional_impact(&self, region: RegionalGridIntensity) -> RegionalImpactAnalysis {
-        let user_savings = self.user_savings.lock().unwrap();
+        let mut user_savings = self.user_savings.lock().unwrap();
         let total_users = user_savings.len() as u32;
 
-        let total_co2_saved: f64 = user_savings
-            .values()
-            .flat_map(|savings| savings.iter())
-            .map(|s| s.avoided_kg)
-            .sum();
+        // LRU cache doesn't have .values(), so we iterate manually
+        let mut total_co2_saved = 0.0;
+        for (_user_id, savings_vec) in user_savings.iter() {
+            for savings in savings_vec {
+                total_co2_saved += savings.avoided_kg;
+            }
+        }
 
         let avg_savings_per_user = if total_users > 0 {
             total_co2_saved / total_users as f64
@@ -1169,18 +1208,20 @@ Valid Credits: {}
     }
 
     /// ⚠️ Crear alerta de compliance
+    /// ⚠️ Crear alerta de compliance
     pub fn create_compliance_alert(&self, alert: EsgComplianceAlert) -> Result<()> {
         warn!(
             "Creating compliance alert {} for organization {}",
             alert.alert_id, alert.organization_id
         );
 
+        const MAX_COMPLIANCE_ALERTS: usize = 1000;
         let mut alerts = self.compliance_alerts.lock().unwrap();
-        alerts.push(alert);
+        alerts.push_back(alert);
 
-        // Keep only last 1000 alerts
-        if alerts.len() > 1000 {
-            alerts.remove(0);
+        // Keep only last 1000 alerts with efficient removal
+        while alerts.len() > MAX_COMPLIANCE_ALERTS {
+            alerts.pop_front();
         }
 
         Ok(())
@@ -1198,7 +1239,7 @@ Valid Credits: {}
 
     /// 📈 Análisis de tendencias de consumo
     pub fn analyze_consumption_trends(&self, user_id: &str, days: u32) -> ConsumptionTrendAnalysis {
-        let user_savings = self.user_savings.lock().unwrap();
+        let mut user_savings = self.user_savings.lock().unwrap();
         let savings_history = user_savings.get(user_id).cloned().unwrap_or_default();
 
         let _cutoff_date = Utc::now() - chrono::Duration::days(days as i64);
@@ -1339,12 +1380,14 @@ Valid Credits: {}
         &self,
         organization_id: &str,
     ) -> AdvancedSustainabilityMetrics {
-        let user_savings = self.user_savings.lock().unwrap();
-        let total_co2_saved: f64 = user_savings
-            .values()
-            .flat_map(|savings| savings.iter())
-            .map(|s| s.avoided_kg)
-            .sum();
+        let mut user_savings = self.user_savings.lock().unwrap();
+        // LRU cache doesn't have .values(), so we iterate manually
+        let mut total_co2_saved = 0.0;
+        for (_user_id, savings_vec) in user_savings.iter() {
+            for savings in savings_vec {
+                total_co2_saved += savings.avoided_kg;
+            }
+        }
 
         let total_users = user_savings.len() as u32;
         let avg_efficiency = self.calculate_average_efficiency();
@@ -1392,7 +1435,7 @@ Valid Credits: {}
             return 0.0;
         }
 
-        let total_score: f64 = metrics.values().map(|m| m.energy_efficiency_score).sum();
+        let total_score: f64 = metrics.values().map(|(m, _)| m.energy_efficiency_score).sum();
         total_score / metrics.len() as f64
     }
 
@@ -2011,7 +2054,7 @@ impl Co2Tracker {
         user_id: &str,
         _region: RegionalGridIntensity,
     ) -> EsgScopeClassification {
-        let user_savings = self.user_savings.lock().unwrap();
+        let mut user_savings = self.user_savings.lock().unwrap();
         let savings = user_savings.get(user_id).cloned().unwrap_or_default();
         
         let total_co2_kg: f64 = savings.iter().map(|s| s.avoided_kg).sum();
@@ -2046,7 +2089,7 @@ impl Co2Tracker {
     
     /// 🎮 Calcular gamificación Eco-Hero
     pub fn calculate_eco_hero_gamification(&self, user_id: &str) -> EcoHeroGamification {
-        let user_savings = self.user_savings.lock().unwrap();
+        let mut user_savings = self.user_savings.lock().unwrap();
         let rewards = self.user_rewards.lock().unwrap();
         let savings = user_savings.get(user_id).cloned().unwrap_or_default();
         let user_rewards = rewards.get(user_id).cloned().unwrap_or_default();
@@ -2241,13 +2284,15 @@ impl Co2Tracker {
         report_type: ReportType,
         period: ReportingPeriod,
     ) -> RegulatoryReport {
-        let user_savings = self.user_savings.lock().unwrap();
+        let mut user_savings = self.user_savings.lock().unwrap();
         
-        let total_co2_kg: f64 = user_savings
-            .values()
-            .flat_map(|savings| savings.iter())
-            .map(|s| s.avoided_kg)
-            .sum();
+        // LRU cache doesn't have .values(), so we iterate manually
+        let mut total_co2_kg = 0.0;
+        for (_user_id, savings_vec) in user_savings.iter() {
+            for savings in savings_vec {
+                total_co2_kg += savings.avoided_kg;
+            }
+        }
         
         let scope_classification = EsgScopeClassification {
             scope_1_direct_emissions: total_co2_kg * 0.7,
@@ -2307,7 +2352,15 @@ impl TickTask for Co2Tracker {
             // Process up to N events based on budget (heuristic: 1ms per 100 events)
             let max_events = (budget_ms as u64 * 100) as usize;
             let count = events.len().min(max_events);
-            events.drain(..count).collect::<Vec<_>>()
+            let mut batch = Vec::with_capacity(count);
+            for _ in 0..count {
+                if let Some(event) = events.pop_front() {
+                    batch.push(event);
+                } else {
+                    break;
+                }
+            }
+            batch
         };
 
         // Process events
@@ -2324,11 +2377,12 @@ impl TickTask for Co2Tracker {
                 calculation_method: format!("Real-time Tick Processing - {:?}", event.region),
             };
 
-            let mut user_savings = self.user_savings.lock().unwrap();
-            user_savings
-                .entry(event.user_id.clone())
-                .or_default()
-                .push(savings);
+            let mut user_savings_cache = self.user_savings.lock().unwrap();
+            if let Some(savings_vec) = user_savings_cache.get_mut(&event.user_id) {
+                savings_vec.push(savings);
+            } else {
+                user_savings_cache.put(event.user_id.clone(), vec![savings]);
+            }
         }
 
         let duration = start.elapsed().as_millis() as u64;

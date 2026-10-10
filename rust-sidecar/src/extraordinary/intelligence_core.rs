@@ -295,26 +295,26 @@ impl IntelligenceCore {
 
         let mut prediction_engine = self.prediction_engine.lock().await;
         if let Ok(prediction) = prediction_engine.predict_next_action(&prediction_context) {
-            insights.push(ComprehensiveInsight {
-                insight_id: uuid::Uuid::new_v4().to_string(),
-                insight_type: InsightType::Opportunity,
-                title: "Anticipated Need".to_string(),
-                description: prediction.predicted_action,
-                actionable_items: prediction.suggested_actions.into_iter().map(|sa| ActionableItem {
-                    item_id: sa.action_id,
-                    description: sa.description,
-                    effort: format!("{:?}", sa.effort),
-                    expected_benefit: format!("{:.0}%", sa.expected_benefit * 100.0),
-                }).collect(),
-                confidence: prediction.confidence,
-                urgency: match prediction.time_horizon {
-                    super::prediction_engine::TimeHorizon::Immediate => Urgency::Immediate,
-                    super::prediction_engine::TimeHorizon::ShortTerm => Urgency::Soon,
-                    _ => Urgency::Eventually,
-                },
-                source_engine: "PredictionEngine-Heuristic".to_string(),
-            });
-        }
+                insights.push(ComprehensiveInsight {
+                    insight_id: uuid::Uuid::new_v4().to_string(),
+                    insight_type: InsightType::Opportunity,
+                    title: "Anticipated Need".to_string(),
+                    description: prediction.predicted_action,
+                    actionable_items: prediction.suggested_actions.into_iter().map(|sa| ActionableItem {
+                        item_id: sa.action_id,
+                        description: sa.description,
+                        effort: format!("{:?}", sa.effort),
+                        expected_benefit: format!("{:.0}%", sa.expected_benefit * 100.0),
+                    }).collect(),
+                    confidence: prediction.confidence,
+                    urgency: match prediction.time_horizon {
+                        super::prediction_engine::TimeHorizon::Immediate => Urgency::Immediate,
+                        super::prediction_engine::TimeHorizon::ShortTerm => Urgency::Soon,
+                        _ => Urgency::Eventually,
+                    },
+                    source_engine: "PredictionEngine-Heuristic".to_string(),
+                });
+            }
 
         // Use technology researcher to find opportunities
         let mut tech_researcher = self.technology_researcher.lock().await;

@@ -91,6 +91,9 @@ validator = { version = "0.16", features = ["derive"] }
 # Caching (future)
 redis = { version = "0.24", features = ["tokio-comp", "connection-manager"] }
 
+# LRU cache for bounded memory in CO2 tracker
+lru = "0.12"
+
 # Concurrent data structures (5 new apps)
 dashmap = "5.5"
 
