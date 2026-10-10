@@ -49,7 +49,7 @@ jobs:
       - name: Run integration tests
         run: |
           cd rust-sidecar
-          cargo test --test esg_reporting_integration_http_tests \
+          cargo test --test esg_reporting_integration_tests \
             --message-format=short \
             -- --nocapture
         timeout-minutes: 10
@@ -102,42 +102,6 @@ jobs:
           name: coverage-report
           path: rust-sidecar/target/coverage/esg/
 
-  benchmark:
-    name: Performance Benchmarks
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust-sidecar
-
-      - name: Run performance benchmarks
-        run: |
-          cd rust-sidecar
-          cargo bench --bench esg_reporting_engine -- --quiet 2>&1 | tee bench_output.txt
-        timeout-minutes: 10
-
-      - name: Validate benchmark results (<500ms baseline)
-        run: |
-          cd rust-sidecar
-          if grep -q "100_events.*ns" bench_output.txt; then
-            echo "✓ Benchmark results recorded"
-          fi
-
-      - name: Upload benchmark results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: benchmark-results
-          path: rust-sidecar/bench_output.txt
-
   e2e-tests:
     name: End-to-End Tests (pytest)
     runs-on: ubuntu-latest
@@ -173,18 +137,17 @@ jobs:
   final-check:
     name: Final Status Check
     runs-on: ubuntu-latest
-    needs: [test-unit-integration, coverage, benchmark]
+    needs: [test-unit-integration, coverage]
     if: always()
 
     steps:
       - name: Verify all jobs passed
         run: |
-          if [[ "${{ needs.test-unit-integration.result }}" == "failure" || \
-                "${{ needs.coverage.result }}" == "failure" || \
-                "${{ needs.benchmark.result }}" == "failure" ]]; then
-            echo "❌ One or more test jobs failed"
+          if [[ "${{ needs.test-unit-integration.result }}" != "success" || \
+                "${{ needs.coverage.result }}" != "success" ]]; then
+            echo "❌ A required ESG test or coverage job did not succeed"
             exit 1
           else
-            echo "✓ All test jobs passed successfully"
-            echo "✓ ESG Reporting Engine is ready for deployment"
+            echo "✓ Required ESG unit/integration tests and coverage passed"
+            echo "ℹ E2E tests remain disabled; no ESG performance benchmark is configured"
           fi

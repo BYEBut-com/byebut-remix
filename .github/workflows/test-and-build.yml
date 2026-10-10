@@ -23,23 +23,25 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'npm'
+          cache-dependency-path: ${{ matrix.workspace }}/package-lock.json
 
       - name: Install dependencies (${{ matrix.workspace }})
         run: cd ${{ matrix.workspace }} && npm ci
 
       - name: Type check (${{ matrix.workspace }})
-        run: cd ${{ matrix.workspace }} && npm run type-check 2>&1 | tee type-check.log
-        continue-on-error: false
+        run: |
+          set -o pipefail
+          cd ${{ matrix.workspace }}
+          npm run type-check 2>&1 | tee type-check.log
 
       - name: Lint (${{ matrix.workspace }})
-        run: cd ${{ matrix.workspace }} && npm run lint 2>&1 || echo "Lint warnings (non-blocking)"
-        continue-on-error: true
+        run: cd ${{ matrix.workspace }} && npm run lint
 
       - name: Upload type-check logs
         if: always()
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: type-check-logs-${{ matrix.workspace }}
           path: ${{ matrix.workspace }}/type-check.log
@@ -58,8 +60,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'npm'
+          cache-dependency-path: ${{ matrix.workspace }}/package-lock.json
 
       - name: Install dependencies (${{ matrix.workspace }})
         run: cd ${{ matrix.workspace }} && npm ci
@@ -74,8 +77,8 @@ jobs:
         uses: actions/upload-artifact@v3
         with:
           name: build-${{ matrix.workspace }}
-          path: ${{ matrix.workspace }}/build
-          if-no-files-found: ignore
+          path: ${{ matrix.workspace == 'landing-next' && 'landing-next/.next' || 'server/dist' }}
+          if-no-files-found: error
 
   # Job 3: E2E Tests
   e2e-tests:
@@ -89,22 +92,19 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'npm'
-
-      - name: Install Playwright
-        run: cd landing-next && npx playwright install --with-deps
+          cache-dependency-path: |
+            landing-next/package-lock.json
+            server/package-lock.json
 
       - name: Install dependencies
         run: |
           cd landing-next && npm ci
           cd ../server && npm ci
 
-      - name: Start servers (background)
-        run: |
-          cd landing-next && npm run dev > frontend.log 2>&1 &
-          cd server && npm run dev > backend.log 2>&1 &
-          sleep 10
+      - name: Install Playwright
+        run: cd landing-next && npx playwright install --with-deps
 
       - name: Run E2E tests
         run: cd landing-next && npm run test:e2e
@@ -113,19 +113,10 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: e2e-results
           path: landing-next/test-results/
-
-      - name: Upload server logs on failure
-        if: failure()
-        uses: actions/upload-artifact@v3
-        with:
-          name: server-logs
-          path: |
-            landing-next/frontend.log
-            server/backend.log
 
   # Job 4: Deploy to Vercel (Next.js)
   deploy-vercel:

@@ -25,6 +25,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Validate strategy portfolio
+        run: npm run validate:strategy
+
       - name: Type check
         run: npm run type-check
 
@@ -35,6 +38,9 @@ jobs:
     
     steps:
       - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -70,7 +76,7 @@ jobs:
 
       - name: Verify build artifacts
         run: |
-          if [ ! -d "landing-next/dist" ]; then
+          if [ ! -d "landing-next/.next" ]; then
             echo "Frontend build failed"
             exit 1
           fi

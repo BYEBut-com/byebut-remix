@@ -48,7 +48,7 @@ env:
   # ── History retention ────────────────────────────────────────────────────
   VALUATION_MAX_HISTORY: "50"
   # ── Valuation project path (relative to repo root) ───────────────────────
-  VALUATION_DIR: ".kiro/specs/byebut-technical-financial-valuation"
+  VALUATION_DIR: ".harness/specs/byebut-technical-financial-valuation"
 
 jobs:
   # ────────────────────────────────────────────────────────────────────────────
@@ -137,11 +137,8 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "chore(valuation): update history [skip ci]
-
-Automated by the Valuation CI workflow.
-Commit: ${{ github.sha }}
-Branch: ${{ github.ref_name }}"
+            git commit -m "chore(valuation): update history [skip ci]" \
+              -m "Automated by the Valuation CI workflow. Commit: ${GITHUB_SHA}. Branch: ${GITHUB_REF_NAME}."
             git push
           fi
 

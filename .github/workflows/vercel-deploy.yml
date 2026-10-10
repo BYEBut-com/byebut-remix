@@ -34,7 +34,7 @@ jobs:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          vercel-args: '${{ github.event.inputs.environment == 'preview' && '' || '--prod' }}'
+          vercel-args: ${{ github.event.inputs.environment == 'preview' && '' || '--prod' }}
           working-directory: ./landing-next
 
       - name: Get Vercel URL
@@ -48,13 +48,19 @@ jobs:
           echo "url=$URL" >> $GITHUB_OUTPUT
           echo "Deployed to: $URL"
 
-      - name: Run E2E Tests
-        run: |
-          cd landing-next
-          npm install
-          npx playwright test --project=chromium
+      - name: Smoke deployed frontend
         env:
-          CI: true
+          DEPLOYED_URL: ${{ steps.vercel-url.outputs.url }}
+        run: |
+          if [ -z "$DEPLOYED_URL" ] || [ "$DEPLOYED_URL" = "null" ]; then
+            echo "Deployment URL is missing"
+            exit 1
+          fi
+          case "$DEPLOYED_URL" in
+            http://*|https://*) ;;
+            *) DEPLOYED_URL="https://$DEPLOYED_URL" ;;
+          esac
+          curl --fail --location --retry 5 --retry-delay 2 "$DEPLOYED_URL/"
 
       - name: Notify Deployment
         run: |
