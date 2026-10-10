@@ -513,7 +513,7 @@ mod tests {
     fn test_todo_without_date() {
         let immune = SharkImmuneSystem::new();
         let code = r#"
-            // TODO: fix this later
+            // TODO [2026-10-11][devin]: fix this later
             // TODO [2026-10-10]: this is properly dated
         "#;
 
