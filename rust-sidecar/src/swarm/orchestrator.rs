@@ -12,7 +12,7 @@ use super::message_bus::MessageBus;
 use super::metrics::{SwarmMetricsSnapshot, SwarmMetricsTracker};
 use super::persistence::SwarmPersistenceStore;
 use super::types::{
-    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, CorrelationId, LearnedThresholds, SwarmAutonomyConfig, SwarmMessage,
+    AgentDecision, AgentRole, AgentStatusInfo, ApprovalStrategy, AutonomyLevel, CorrelationId, LearnedThresholds, SwarmAutonomyConfig, SwarmMessage,
     DEFAULT_TENANT_ID,
 };
 use swarm_harness::{DispatchInput, GateDecision, SwarmHarness, MemorySink};
@@ -45,6 +45,8 @@ pub struct SwarmOrchestrator {
     circuit_breakers: CircuitBreakerRegistry,
     /// Swarm Harness for safety guarantees (8 invariant checks)
     harness: Arc<RwLock<SwarmHarness>>,
+    /// Strategy for handling decisions that require approval (AutonomyLevel::Assisted)
+    approval_strategy: ApprovalStrategy,
 }
 
 impl SwarmOrchestrator {
@@ -89,6 +91,7 @@ impl SwarmOrchestrator {
             tenant_rate_limits: Arc::new(RwLock::new(HashMap::new())),
             circuit_breakers,
             harness,
+            approval_strategy: ApprovalStrategy::Manual,
         }
     }
 
@@ -106,6 +109,21 @@ impl SwarmOrchestrator {
         self.circuit_breakers.register(role).await;
         
         info!("SwarmOrchestrator: Registered agent [{}] with circuit breaker", role);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Approval Strategy
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// Set the approval strategy for decisions requiring human approval (AutonomyLevel::Assisted)
+    pub fn set_approval_strategy(&mut self, strategy: ApprovalStrategy) {
+        self.approval_strategy = strategy;
+        info!("SwarmOrchestrator: ApprovalStrategy set to {:?}", strategy);
+    }
+
+    /// Get the current approval strategy
+    pub fn get_approval_strategy(&self) -> ApprovalStrategy {
+        self.approval_strategy
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -335,7 +353,7 @@ impl SwarmOrchestrator {
                     _ => swarm_harness::SwarmAgent::Curfew, // Default fallback
                 }
             }),
-            action,
+            action: action.clone(),
             meta: HashMap::new(), // Could extract from payload if needed
             payload_bytes_len: 0, // Calculate if needed
             learning_delta: None,
@@ -367,8 +385,48 @@ impl SwarmOrchestrator {
                     tenant_id = %tenant_id,
                     "SwarmOrchestrator: Dispatch requires approval (assisted autonomy)"
                 );
-                // TODO [2026-10-11][devin]: Implement ApprovalStrategy enum (Auto/Manual/Hybrid) for swarm execution
-                return Vec::new();
+                match self.approval_strategy {
+                    ApprovalStrategy::Auto => {
+                        // En modo Auto, ejecutar sin aprobación (development mode)
+                        info!(
+                            "[SwarmOrchestrator] NeedsApproval + Auto strategy → ejecutando sin aprobación (dev mode)"
+                        );
+                        // Fall-through: continúa al dispatch normal debajo
+                    }
+                    ApprovalStrategy::Manual | ApprovalStrategy::Hybrid => {
+                        // Construir decisión pendiente y persistir para que /approve pueda encontrarla
+                        let now_ms = std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .unwrap_or_default()
+                            .as_millis() as u64;
+                        let pending = AgentDecision {
+                            decision_id: format!("pending-{}", uuid::Uuid::new_v4()),
+                            tenant_id: tenant_id.clone(),
+                            agent_role: AgentRole::Orchestrator,
+                            correlation_id: CorrelationId(correlation_id.clone()),
+                            action_proposed: action.clone(),
+                            rationale: "Decisión en espera de aprobación humana (AutonomyLevel::Assisted)".to_string(),
+                            confidence: 0.0,
+                            explanation: None,
+                            autonomy_level: AutonomyLevel::Assisted,
+                            was_executed: false,
+                            pending_approval: true,
+                            expires_at_ms: Some(now_ms + AgentDecision::ASSISTED_TTL_MS),
+                            requires_user_approval: true,
+                            approved: false,
+                            created_at_ms: now_ms,
+                        };
+                        let mut all_logs = self.tenant_decisions.write().await;
+                        all_logs.entry(tenant_id.clone()).or_default().push(pending.clone());
+                        drop(all_logs);
+                        self.metrics.record_decision();
+                        info!(
+                            "[SwarmOrchestrator] Decisión pendiente de aprobación registrada: {}",
+                            pending.decision_id
+                        );
+                        return vec![pending];
+                    }
+                }
             }
             GateDecision::RecordOnly => {
                 info!(

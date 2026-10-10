@@ -422,6 +422,24 @@ impl FullStackOrchestrator {
             &progress_sender,
         ).await;
 
+        // Extraer debt score real del resultado del step5
+        let step5_debt_score: f64 = {
+            let exec = executions.read().await;
+            exec.get(&execution_id)
+                .and_then(|e| e.steps.iter().find(|s| s.step_id == "debt_analysis"))
+                .and_then(|s| s.output.as_ref())
+                .and_then(|o| o.get("by_module"))
+                .and_then(|m| m.as_object())
+                .map(|modules| {
+                    let scores: Vec<f64> = modules.values()
+                        .filter_map(|v| v.get("debt_score").and_then(|s| s.as_f64()))
+                        .collect();
+                    if scores.is_empty() { 0.0 }
+                    else { scores.iter().sum::<f64>() / scores.len() as f64 }
+                })
+                .unwrap_or(0.0)
+        };
+
         // Step 6: Self-Healing (si debt score > threshold)
         let step6_result = if request.auto_fix_debt {
             Self::execute_step(
@@ -431,7 +449,7 @@ impl FullStackOrchestrator {
                 "Self-Healing (if debt > threshold)",
                 || async {
                     // Obtener debt score del paso anterior
-                    let debt_score = 0.0; // TODO: Extraer del resultado de step5
+                    let debt_score = step5_debt_score;
                     
                     if debt_score > debt_threshold {
                         info!(
@@ -529,7 +547,7 @@ impl FullStackOrchestrator {
                     tests_generated: 10,
                     tests_passed: 10,
                     tests_failed: 0,
-                    debt_score: 0.15,
+                    debt_score: step5_debt_score,
                     download_url: format!("/api/v1/generator/apps/{}/download", execution_id),
                     report: "Full-stack generation completed successfully".to_string(),
                 });

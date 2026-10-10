@@ -22,7 +22,7 @@
 //! - Fallback automático con circuit breakers
 //! - Integración perfecta con tu arquitectura existente
 
-use crate::modules::local_ai::{LocalAiClassifier, LocalAiEvaluation, RiskSeverity};
+use crate::modules::intelligence_engine::{LocalAiClassifier, LocalAiEvaluation, RiskSeverity};
 use crate::modules::local_knowledge::{LocalKnowledgeBase, SearchResult};
 use crate::llm_integration::{AdvancedLLMClient, ChatMessage, MessageRole, GenerationParams};
 use crate::error::Result;

@@ -29,6 +29,14 @@ pub use crate::modules::local_ai::RiskSeverity;
 #[allow(deprecated)]
 pub use crate::modules::rule_engine::RuleEngine;
 
+// Re-export LocalAiEvaluation for compatibility (usado en hybrid_rag.rs)
+#[allow(deprecated)]
+pub use crate::modules::local_ai::LocalAiEvaluation;
+
+// Re-export DpiPatternDatabase for compatibility (usado en data_loss_prevention.rs)
+#[allow(deprecated)]
+pub use crate::modules::rule_engine::DpiPatternDatabase;
+
 // ============================================================================
 // LOCAL AI COMPONENT
 // ============================================================================

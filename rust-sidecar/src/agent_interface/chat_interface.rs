@@ -313,12 +313,12 @@ impl ChatInterface {
             metadata: Some(MessageMetadata {
                 command_type: None,
                 confidence: Some(risk_analysis.detected_risks.iter().map(|r| r.confidence).next().unwrap_or(0.0) as f64),
-                requires_approval: Some(risk_analysis.highest_severity >= crate::modules::local_ai::RiskSeverity::High),
+                requires_approval: Some(risk_analysis.highest_severity >= crate::modules::intelligence_engine::RiskSeverity::High),
                 auto_executed: Some(false),
                 reasoning_trace: Some(risk_analysis.detected_risks.iter().map(|r| r.explanation.clone()).collect()),
                 decision_confidence: Some(risk_analysis.detected_risks.iter().map(|r| r.confidence).next().unwrap_or(0.0) as f64),
                 token_metering: None,
-                action_suggested: if risk_analysis.highest_severity >= crate::modules::local_ai::RiskSeverity::High {
+                action_suggested: if risk_analysis.highest_severity >= crate::modules::intelligence_engine::RiskSeverity::High {
                     Some(serde_json::json!({
                         "type": "risk_alert",
                         "severity": format!("{:?}", risk_analysis.highest_severity),

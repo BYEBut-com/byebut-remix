@@ -532,6 +532,22 @@ impl AgentDecision {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Approval Strategy
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Strategy for handling decisions that require approval (AutonomyLevel::Assisted)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum ApprovalStrategy {
+    /// Decisions are auto-executed without approval (dev mode / AutonomyLevel::Full)
+    Auto,
+    /// Decisions are queued with pending_approval=true; require explicit POST /decisions/{id}/approve
+    #[default]
+    Manual,
+    /// Manual approval for destructive actions, Auto for read-only/low-risk
+    Hybrid,
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Agent Status Info
 // ─────────────────────────────────────────────────────────────────────────────
 

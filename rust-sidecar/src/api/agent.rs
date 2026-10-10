@@ -1250,9 +1250,9 @@ pub async fn local_ai_analyze_handler(
     // Set strictness if provided
     if let Some(strictness) = &req.strictness {
         config.strictness_level = match strictness.as_str() {
-            "low" => crate::modules::local_ai::RiskSeverity::Low,
-            "high" => crate::modules::local_ai::RiskSeverity::High,
-            _ => crate::modules::local_ai::RiskSeverity::Moderate,
+            "low" => crate::modules::intelligence_engine::RiskSeverity::Low,
+            "high" => crate::modules::intelligence_engine::RiskSeverity::High,
+            _ => crate::modules::intelligence_engine::RiskSeverity::Moderate,
         };
     }
     
