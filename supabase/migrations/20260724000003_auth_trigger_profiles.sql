@@ -39,13 +39,19 @@ $$;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 
-CREATE TRIGGER on_auth_user_created
-  AFTER INSERT ON auth.users
-  FOR EACH ROW
-  EXECUTE FUNCTION public.handle_new_user();
+-- Solo crear trigger y permisos si la tabla profiles existe
+DO $$
+BEGIN
+  IF EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'profiles' AND table_schema = 'public') THEN
+    CREATE TRIGGER on_auth_user_created
+      AFTER INSERT ON auth.users
+      FOR EACH ROW
+      EXECUTE FUNCTION public.handle_new_user();
 
-GRANT EXECUTE ON FUNCTION public.handle_new_user() TO service_role;
-GRANT INSERT ON public.profiles TO service_role;
+    GRANT EXECUTE ON FUNCTION public.handle_new_user() TO service_role;
+    GRANT INSERT ON public.profiles TO service_role;
+  END IF;
+END $$;
 
 COMMENT ON FUNCTION public.handle_new_user() IS
   'Auto-crea public.profiles al registrarse. SECURITY DEFINER bypassa RLS. ON CONFLICT idempotente. EXCEPTION no bloquea signup.';

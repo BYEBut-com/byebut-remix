@@ -44,7 +44,7 @@ Este directorio contiene todas las migraciones de base de datos para el proyecto
 
 Todas las migraciones están en orden cronológico:
 
-```
+```text
 migrations/
 ├── 20260724000001_unify_schemas.sql                    # Base inicial
 ├── 20260802000001_consolidated_schema.sql              # Schema consolidado
@@ -158,4 +158,5 @@ Necesitas ser owner o admin del proyecto en Supabase. Verifica que estás usando
 **Última Actualización**: 2026-09-01  
 **Próxima Revisión**: Después de ejecutar migraciones críticas
 
-_Generado por: ByeBut Engineering Team_
+---
+Generado por: ByeBut Engineering Team

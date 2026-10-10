@@ -114,36 +114,58 @@
 -- Objetivo: queries de las 5 rutas más pesadas < 50ms
 -- ============================================================================
 
--- audit_log: búsquedas por usuario y por timestamp son las más frecuentes
-CREATE INDEX IF NOT EXISTS idx_audit_log_user_id
-  ON audit_log(user_id);
+-- Solo crear índices si las tablas existen (para evitar errores en baseline limpio)
 
-CREATE INDEX IF NOT EXISTS idx_audit_log_event_timestamp_desc
-  ON audit_log(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_audit_log_user_timestamp
-  ON audit_log(user_id, created_at DESC);
+-- audit_log: búsquedas por usuario y por timestamp son las más frecuentes
+DO $$
+BEGIN
+  IF EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'audit_log' AND table_schema = 'public') THEN
+    CREATE INDEX IF NOT EXISTS idx_audit_log_user_id ON audit_log(user_id);
+    CREATE INDEX IF NOT EXISTS idx_audit_log_event_timestamp_desc ON audit_log(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_audit_log_user_timestamp ON audit_log(user_id, created_at DESC);
+  END IF;
+END $$;
 
 -- relay_sessions: cleanup de sesiones expiradas
--- CREATE INDEX IF NOT EXISTS idx_relay_sessions_expires_at
---   ON relay_sessions(expires_at)
---   WHERE expires_at IS NOT NULL AND is_active = TRUE;
+DO $$
+BEGIN
+  IF EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'relay_sessions' AND table_schema = 'public') THEN
+    CREATE INDEX IF NOT EXISTS idx_relay_sessions_expires_at
+      ON relay_sessions(expires_at)
+      WHERE expires_at IS NOT NULL AND is_active = TRUE;
+  END IF;
+END $$;
 
 -- devices: búsqueda por created_at para auditoría
--- CREATE INDEX IF NOT EXISTS idx_devices_created_at
---   ON devices(registered_at DESC);
+DO $$
+BEGIN
+  IF EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'devices' AND table_schema = 'public') THEN
+    CREATE INDEX IF NOT EXISTS idx_devices_created_at ON devices(registered_at DESC);
+  END IF;
+END $$;
 
 -- subscriptions: status es clave para facturación
--- CREATE INDEX IF NOT EXISTS idx_subscriptions_status_active
---   ON subscriptions(status)
---   WHERE status = 'active';
+DO $$
+BEGIN
+  IF EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'subscriptions' AND table_schema = 'public') THEN
+    CREATE INDEX IF NOT EXISTS idx_subscriptions_status_active
+      ON subscriptions(status)
+      WHERE status = 'active';
+  END IF;
+END $$;
 
 -- ============================================================================
 -- SECCIÓN 4: Comentarios de data retention (cumplimiento)
 -- La política completa está en docs/DATA_RETENTION_POLICY.md
 -- ============================================================================
-COMMENT ON TABLE audit_log IS
-  'Security and compliance events. Retention: 7 años (audit trail). '
-  'GDPR Art.5(e) / Uruguay Ley 18.331. Does NOT log sensitive minor data.';
+DO $$
+BEGIN
+  IF EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'audit_log' AND table_schema = 'public') THEN
+    COMMENT ON TABLE audit_log IS
+      'Security and compliance events. Retention: 7 años (audit trail). '
+      'GDPR Art.5(e) / Uruguay Ley 18.331. Does NOT log sensitive minor data.';
+  END IF;
+END $$;
 
 -- COMMENT ON TABLE activity_logs IS
 --   'Activity metadata. Retention: 90 días para logs de actividad de menores. '
