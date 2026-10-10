@@ -19,6 +19,8 @@ export default defineConfig({
       'server/scripts/**/*.test.ts',
       'server/utils/**/*.test.ts',
       'server/tests/unit/**/*.test.ts',
+      'landing-next/src/**/*.test.ts',
+      'landing-next/src/**/*.test.tsx',
     ],
     exclude: [
       'node_modules/**',
@@ -74,7 +76,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, '.'),
+      '@': path.resolve(__dirname, './landing-next/src'),
     },
   },
 });

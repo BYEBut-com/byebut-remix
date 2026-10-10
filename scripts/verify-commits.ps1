@@ -453,30 +453,17 @@ function Test-Pila9 {
     $Errors = 0
     $Warnings = 0
     
-    # Check 1: .kiro/hooks/
-    Write-Info "Verificando .kiro/hooks/..."
-    $HookFiles = @(Get-ChildItem ".kiro/hooks/*.json" -ErrorAction SilentlyContinue).Count
-    if ($HookFiles -ge 5) {
-        Write-Success "Se encontraron $HookFiles hook files"
+    # Check 1: harness smoke
+    Write-Info "Ejecutando smoke del harness..."
+    & python ".harness/harness/sensors/bench.py" --suite smoke
+    if ($LASTEXITCODE -eq 0) {
+        Write-Success "Harness smoke PASS"
     } else {
-        Write-Warning "Solo $HookFiles hooks (esperados 5+)"
+        Write-Warning "Harness smoke FAIL"
         $Warnings++
     }
     
-    # Check 2: .kiro/skills/
-    Write-Info "Verificando .kiro/skills/..."
-    $SkillFiles = @(Get-ChildItem ".kiro/skills/*.md" -ErrorAction SilentlyContinue).Count
-    if ($SkillFiles -ge 3) {
-        Write-Success "Se encontraron $SkillFiles skill files"
-    }
-    
-    # Check 3: .kiro/agents/
-    Write-Info "Verificando .kiro/agents/..."
-    if (Test-Path ".kiro/agents/reviewer.json") {
-        Write-Success ".kiro/agents/reviewer.json existe"
-    }
-    
-    # Check 4: SWARM_HARNESS/
+    # Check 2: SWARM_HARNESS/
     Write-Info "Verificando SWARM_HARNESS/..."
     if (Test-Path "SWARM_HARNESS/crates/swarm-harness") {
         Write-Success "SWARM_HARNESS Rust crate existe"

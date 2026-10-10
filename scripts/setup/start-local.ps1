@@ -2,17 +2,11 @@ $ErrorActionPreference = 'Stop'
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $runtimeDir = Join-Path $root '.local-runtime'
-$statePath = Join-Path $runtimeDir 'services.json'
-$lockPath = Join-Path $runtimeDir 'supervisor.lock'
+$sessionId = [guid]::NewGuid().ToString('N')
+$statePath = Join-Path $runtimeDir "services-$sessionId.json"
+$lockPath = Join-Path $runtimeDir "supervisor-$sessionId.lock"
 New-Item -ItemType Directory -Path $runtimeDir -Force | Out-Null
 
-if (Test-Path $lockPath) {
-  $existingSupervisorId = [int](Get-Content $lockPath -Raw)
-  if (Get-Process -Id $existingSupervisorId -ErrorAction SilentlyContinue) {
-    throw "Ya existe un supervisor ByeBut activo (PID $existingSupervisorId). Usá npm run local:stop:win antes de iniciar otro."
-  }
-  Remove-Item $lockPath -Force
-}
 New-Item -ItemType File -Path $lockPath -Force -ErrorAction Stop | Out-Null
 Set-Content -Path $lockPath -Value $PID -Encoding ASCII
 
@@ -34,18 +28,36 @@ function Wait-ForHttp($url, $name, $timeoutSeconds = 900) {
   throw "$name no estuvo disponible en $url dentro de ${timeoutSeconds}s"
 }
 
-function Start-LocalService($name, $filePath, $arguments, $workingDirectory) {
-  $stdout = Join-Path $runtimeDir "$name.out.log"
-  $stderr = Join-Path $runtimeDir "$name.err.log"
-  $process = Start-Process -FilePath $filePath -ArgumentList $arguments `
-    -WorkingDirectory $workingDirectory -NoNewWindow -PassThru `
-    -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+function Start-LocalService($name, $filePath, $arguments, $workingDirectory, $environment) {
+  $stdout = Join-Path $runtimeDir "$name-$sessionId.out.log"
+  $stderr = Join-Path $runtimeDir "$name-$sessionId.err.log"
+  $previousEnvironment = @{}
 
-  return [pscustomobject]@{
-    name = $name
-    pid = $process.Id
-    stdout = $stdout
-    stderr = $stderr
+  foreach ($key in $environment.Keys) {
+    $previousEnvironment[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
+    if ($null -eq $environment[$key]) {
+      [Environment]::SetEnvironmentVariable($key, $null, 'Process')
+    } else {
+      [Environment]::SetEnvironmentVariable($key, [string]$environment[$key], 'Process')
+    }
+  }
+
+  try {
+    $process = Start-Process -FilePath $filePath -ArgumentList $arguments `
+      -WorkingDirectory $workingDirectory -NoNewWindow -PassThru `
+      -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+
+    return [pscustomobject]@{
+      name = $name
+      pid = $process.Id
+      startedAtUtcTicks = $process.StartTime.ToUniversalTime().Ticks
+      stdout = $stdout
+      stderr = $stderr
+    }
+  } finally {
+    foreach ($key in $previousEnvironment.Keys) {
+      [Environment]::SetEnvironmentVariable($key, $previousEnvironment[$key], 'Process')
+    }
   }
 }
 
@@ -55,38 +67,79 @@ function Save-ServiceState {
   }
 }
 
-& (Join-Path $PSScriptRoot 'stop-local.ps1') -Quiet
-
 $services = @()
 try {
-  Write-Host 'Iniciando ByeBut local con supervisor de procesos...' -ForegroundColor Cyan
+  $portPlan = (& node (Join-Path $PSScriptRoot 'local-ports.mjs')) | ConvertFrom-Json
+  if ($LASTEXITCODE -ne 0) { throw 'No se pudo asignar puertos loopback para el entorno local.' }
+
+  $frontendPort = [int]$portPlan.frontend
+  $backendPort = [int]$portPlan.backend
+  $rustPort = [int]$portPlan.rust
+  $backendUrl = "http://127.0.0.1:$backendPort"
+  $rustUrl = "http://127.0.0.1:$rustPort"
+  $frontendOrigins = "http://localhost:$frontendPort,http://127.0.0.1:$frontendPort"
+
+  Write-Host "Iniciando ByeBut en puertos aislados: frontend=$frontendPort backend=$backendPort rust=$rustPort" -ForegroundColor Cyan
 
   $rustDirectory = Join-Path $root 'rust-sidecar'
-  $rustRelease = Join-Path $rustDirectory 'target/release/byebut-sidecar.exe'
-  if (Test-Path $rustRelease) {
-    $services += Start-LocalService 'rust-sidecar' $rustRelease @() $rustDirectory
-  } else {
-    Write-Host 'No existe el binario release del sidecar; compilando Rust por primera vez...' -ForegroundColor Yellow
-    $services += Start-LocalService 'rust-sidecar' 'cargo.exe' @('run', '--release') $rustDirectory
+  $cargoWrapper = Join-Path $env:USERPROFILE '.cargo/bin/cargo-serial.ps1'
+  if (-not (Test-Path $cargoWrapper)) { throw "No se encontró el wrapper serial de Cargo: $cargoWrapper" }
+  Push-Location $rustDirectory
+  & $cargoWrapper -CargoArguments @('build', '--bin', 'byebut-sidecar')
+  $cargoExitCode = $LASTEXITCODE
+  Pop-Location
+  if ($cargoExitCode -ne 0) { throw "La compilación del Rust Sidecar falló con código $cargoExitCode." }
+
+  $rustBinary = Join-Path $rustDirectory 'target/debug/byebut-sidecar.exe'
+  $services += Start-LocalService 'rust-sidecar' $rustBinary @() $rustDirectory @{
+    NODE_ENV = 'development'
+    RAILWAY_ENVIRONMENT = $null
+    HOST = '127.0.0.1'
+    PORT = [string]$rustPort
+    CORS_ALLOWED_ORIGINS = $frontendOrigins
+    ENABLE_AUTONOMOUS_BACKGROUND_TASKS = 'false'
   }
   Save-ServiceState
-  Wait-ForHttp 'http://localhost:8080/health' 'Rust sidecar'
+  Wait-ForHttp "$rustUrl/health" 'Rust sidecar'
 
-  $services += Start-LocalService 'backend' 'npm.cmd' @('run', 'dev:server') $root
+  $services += Start-LocalService 'backend' 'npm.cmd' @('run', 'dev:server') $root @{
+    NODE_ENV = 'development'
+    RAILWAY_ENVIRONMENT = $null
+    HOST = '127.0.0.1'
+    PORT = [string]$backendPort
+    RUST_SIDECAR_URL = $rustUrl
+    ENABLE_BACKGROUND_JOBS = 'false'
+    ENABLE_AUXILIARY_JOBS = 'false'
+  }
   Save-ServiceState
-  Wait-ForHttp 'http://localhost:3002/api/ping' 'Backend'
+  Wait-ForHttp "$backendUrl/api/ping" 'Backend'
 
-  $services += Start-LocalService 'frontend' 'npm.cmd' @('run', 'dev') $root
+  $services += Start-LocalService 'frontend' 'npm.cmd' @('run', 'dev') $root @{
+    NODE_ENV = 'development'
+    RAILWAY_ENVIRONMENT = $null
+    PORT = [string]$frontendPort
+    HOSTNAME = '127.0.0.1'
+    BACKEND_URL = $backendUrl
+    NEXT_PUBLIC_API_URL = $backendUrl
+    NEXT_PUBLIC_BACKEND_URL = $backendUrl
+    NEXT_PUBLIC_BACKEND_WS_URL = "ws://127.0.0.1:$backendPort"
+    RUST_SIDECAR_URL = $rustUrl
+    NEXT_PUBLIC_RUST_SIDECAR_URL = $rustUrl
+    NEXT_PUBLIC_SWARM_API_URL = "$rustUrl/api/swarm"
+    NEXT_PUBLIC_RUST_SIDECAR_WS_URL = "ws://127.0.0.1:$rustPort"
+    NEXT_PUBLIC_WS_URL = "ws://127.0.0.1:$rustPort/ws"
+    FRONTEND_URL = "http://127.0.0.1:$frontendPort"
+  }
   Save-ServiceState
-  Wait-ForHttp 'http://localhost:3000' 'Frontend'
+  Wait-ForHttp "http://127.0.0.1:$frontendPort" 'Frontend'
 
   Save-ServiceState
 
   Write-Host ''
   Write-Host 'ByeBut local listo.' -ForegroundColor Green
-  Write-Host '  Frontend:    http://localhost:3000'
-  Write-Host '  Backend API: http://localhost:3002'
-  Write-Host '  Rust:        http://localhost:8080/health'
+  Write-Host "  Frontend:    http://127.0.0.1:$frontendPort"
+  Write-Host "  Backend API: $backendUrl"
+  Write-Host "  Rust:        $rustUrl/health"
   Write-Host ''
   Write-Host 'Mantené esta terminal abierta. Ctrl+C detiene solo estos tres procesos.' -ForegroundColor Yellow
 
@@ -94,7 +147,7 @@ try {
     Wait-Event -Timeout 2 | Remove-Event -ErrorAction SilentlyContinue
   }
 } finally {
-  & (Join-Path $PSScriptRoot 'stop-local.ps1') -Quiet
+  & (Join-Path $PSScriptRoot 'stop-local.ps1') -Quiet -StateFile $statePath
   if ((Test-Path $lockPath) -and ((Get-Content $lockPath -Raw).Trim() -eq [string]$PID)) {
     Remove-Item $lockPath -Force
   }

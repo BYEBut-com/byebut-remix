@@ -1,88 +1,75 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-# ByeBut Remix - Local Development Script (No Docker)
-# Starts all services locally without Docker
+set -Eeuo pipefail
 
-set -e
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
 
-echo "🚀 Starting ByeBut Local Development (No Docker)..."
+PORT_PLAN="$(node scripts/setup/local-ports.mjs --tsv)"
+IFS=$'\t' read -r FRONTEND_PORT BACKEND_PORT RUST_PORT <<< "$PORT_PLAN"
+BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}"
+RUST_URL="http://127.0.0.1:${RUST_PORT}"
+FRONTEND_ORIGINS="http://localhost:${FRONTEND_PORT},http://127.0.0.1:${FRONTEND_PORT}"
+SERVICE_PIDS=()
 
-# Check if PostgreSQL is running
-echo "🔍 Checking PostgreSQL..."
-if ! pg_isready -h localhost -p 5432 > /dev/null 2>&1; then
-    echo "⚠️  PostgreSQL is not running. Please start PostgreSQL first."
-    echo "   On macOS: brew services start postgresql@15"
-    echo "   On Linux: sudo systemctl start postgresql"
-    exit 1
-fi
-
-# Load environment variables
-if [ -f .env ]; then
-    echo "📝 Loading environment variables from .env..."
-    export $(cat .env | grep -v '^#' | xargs)
-else
-    echo "⚠️  Warning: .env not found. Using default values."
-fi
-
-# Run database migrations if needed
-echo "🗄️  Running database migrations..."
-npm run migrate:db || echo "Migrations may already be applied"
-
-# Start Rust sidecar in background
-echo "🦀 Starting Rust sidecar..."
-cd rust-sidecar
-cargo run > ../rust-sidecar.log 2>&1 &
-RUST_PID=$!
-cd ..
-echo "   Rust sidecar started with PID: $RUST_PID"
-
-# Wait for Rust sidecar to be ready
-echo "⏳ Waiting for Rust sidecar to be ready..."
-sleep 5
-
-# Start Node.js server in background
-echo "🟢 Starting Node.js server..."
-node --import tsx server/index.ts > server.log 2>&1 &
-SERVER_PID=$!
-echo "   Node.js server started with PID: $SERVER_PID"
-
-# Wait for server to be ready
-echo "⏳ Waiting for Node.js server to be ready..."
-sleep 5
-
-# Start Vite frontend
-echo "🔵 Starting Vite frontend..."
-npm run dev &
-FRONTEND_PID=$!
-echo "   Vite frontend started with PID: $FRONTEND_PID"
-
-echo ""
-echo "✅ All services started successfully!"
-echo ""
-echo "📍 Frontend: http://localhost:3000"
-echo "📍 Backend API: http://localhost:3002"
-echo "📍 Rust Sidecar: http://localhost:8080"
-echo "📍 Database: localhost:5432"
-echo ""
-echo "📋 Logs:"
-echo "   Rust sidecar: rust-sidecar.log"
-echo "   Node.js server: server.log"
-echo ""
-echo "Press Ctrl+C to stop all services"
-
-# Function to cleanup on exit
 cleanup() {
-    echo ""
-    echo "🛑 Stopping all services..."
-    kill $RUST_PID 2>/dev/null || true
-    kill $SERVER_PID 2>/dev/null || true
-    kill $FRONTEND_PID 2>/dev/null || true
-    echo "✅ All services stopped"
-    exit 0
+    trap - EXIT INT TERM
+    for pid in "${SERVICE_PIDS[@]}"; do
+        kill "$pid" 2>/dev/null || true
+    done
+    for pid in "${SERVICE_PIDS[@]}"; do
+        wait "$pid" 2>/dev/null || true
+    done
+}
+trap cleanup EXIT INT TERM
+
+wait_for_http() {
+    local url="$1"
+    local name="$2"
+    for _ in $(seq 1 900); do
+        if curl --silent --show-error --fail "$url" >/dev/null 2>&1; then
+            printf '%s ready: %s\n' "$name" "$url"
+            return 0
+        fi
+        sleep 1
+    done
+    printf '%s did not become ready: %s\n' "$name" "$url" >&2
+    return 1
 }
 
-# Trap signals
-trap cleanup SIGINT SIGTERM
+printf 'Starting isolated ByeBut development ports: frontend=%s backend=%s rust=%s\n' \
+    "$FRONTEND_PORT" "$BACKEND_PORT" "$RUST_PORT"
 
-# Wait for all background processes
+(
+    cd rust-sidecar
+    env -u RAILWAY_ENVIRONMENT NODE_ENV=development HOST=127.0.0.1 PORT="$RUST_PORT" \
+        CORS_ALLOWED_ORIGINS="$FRONTEND_ORIGINS" \
+        ENABLE_AUTONOMOUS_BACKGROUND_TASKS=false \
+        cargo run --bin byebut-sidecar
+) &
+SERVICE_PIDS+=("$!")
+wait_for_http "$RUST_URL/health" 'Rust sidecar'
+
+env -u RAILWAY_ENVIRONMENT NODE_ENV=development HOST=127.0.0.1 PORT="$BACKEND_PORT" \
+    RUST_SIDECAR_URL="$RUST_URL" ENABLE_BACKGROUND_JOBS=false ENABLE_AUXILIARY_JOBS=false \
+    npm run dev:server &
+SERVICE_PIDS+=("$!")
+wait_for_http "$BACKEND_URL/api/ping" 'Express backend'
+
+env -u RAILWAY_ENVIRONMENT NODE_ENV=development PORT="$FRONTEND_PORT" HOSTNAME=127.0.0.1 \
+    BACKEND_URL="$BACKEND_URL" NEXT_PUBLIC_API_URL="$BACKEND_URL" \
+    NEXT_PUBLIC_BACKEND_URL="$BACKEND_URL" \
+    NEXT_PUBLIC_BACKEND_WS_URL="ws://127.0.0.1:${BACKEND_PORT}" \
+    RUST_SIDECAR_URL="$RUST_URL" NEXT_PUBLIC_RUST_SIDECAR_URL="$RUST_URL" \
+    NEXT_PUBLIC_SWARM_API_URL="$RUST_URL/api/swarm" \
+    NEXT_PUBLIC_RUST_SIDECAR_WS_URL="ws://127.0.0.1:${RUST_PORT}" \
+    NEXT_PUBLIC_WS_URL="ws://127.0.0.1:${RUST_PORT}/ws" \
+    FRONTEND_URL="http://127.0.0.1:${FRONTEND_PORT}" \
+    npm run dev &
+SERVICE_PIDS+=("$!")
+wait_for_http "http://127.0.0.1:${FRONTEND_PORT}" 'Next.js frontend'
+
+printf '\nByeBut local listo.\nFrontend: %s\nBackend:  %s\nRust:     %s\n' \
+    "http://127.0.0.1:${FRONTEND_PORT}" "$BACKEND_URL" "$RUST_URL"
+printf 'Ctrl+C detiene únicamente los procesos iniciados por esta sesión.\n'
 wait

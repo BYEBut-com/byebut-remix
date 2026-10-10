@@ -1,5 +1,5 @@
 [phases.build]
-cmds = ["npm install --production=false"]
+cmds = ["npm install --production=false", "npm ci --prefix server --include=dev"]
 
 [phases.start]
 cmd = "node --import tsx server/index.ts"
