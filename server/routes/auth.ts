@@ -641,7 +641,7 @@ router.get(
  * This endpoint generates a JWT token signed with DEVICE_JWT_SECRET
  * for device-to-server authentication (used by device-agent).
  *
- * If user_id is not provided, extracts it from the requireAuth middleware.
+ * The token subject always comes from requireAuth. If user_id is provided, it must match that subject.
  */
 router.post(
   '/device-token',
@@ -657,8 +657,24 @@ router.post(
       });
     }
 
-    // User ID comes from JWT (preferred) or body (fallback)
-    const userId = bodyUserId || req.user!.id;
+    const userId = req.user!.id;
+
+    if (bodyUserId && bodyUserId !== userId) {
+      await auditLog(supabaseAdmin, {
+        userId,
+        eventType: 'device_token_unauthorized',
+        ipAddress: extractIp(req),
+        userAgent: req.headers['user-agent'] ?? null,
+        success: false,
+        failureReason: 'AUTHENTICATED_USER_MISMATCH',
+        additionalMetadata: { device_id, requested_user_id: bodyUserId },
+      });
+
+      return res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'user_id must match the authenticated user',
+      });
+    }
 
     // Verify device exists and belongs to user
     const { data: device, error: deviceError } = await supabaseAdmin

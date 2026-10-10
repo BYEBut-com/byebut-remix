@@ -24,10 +24,19 @@ const parseDatabaseUrl = (): PoolConfig => {
   if (databaseUrl) {
     logger.info('Using DATABASE_URL for direct PostgreSQL pool');
     const connectionUrl = new URL(databaseUrl);
+    const sslmode = connectionUrl.searchParams.get('sslmode');
     connectionUrl.searchParams.delete('sslmode');
-    return {
+
+    const config: PoolConfig = {
       connectionString: connectionUrl.toString(),
     };
+
+    // Handle SSL mode - disable verification for self-signed certs in development
+    if (sslmode === 'no-verify' || sslmode === 'disable' || process.env.NODE_ENV === 'development') {
+      config.ssl = { rejectUnauthorized: false };
+    }
+
+    return config;
   }
 
   // Otherwise, construct from individual environment variables

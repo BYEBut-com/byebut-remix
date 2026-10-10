@@ -459,8 +459,8 @@ router.post(
         });
       }
 
-      // Always return 200 quickly to acknowledge receipt
-      res.status(200).json({
+      const statusCode = result.error ? 500 : 200;
+      res.status(statusCode).json({
         received: true,
         ...result,
         processingTimeMs: processingTime,

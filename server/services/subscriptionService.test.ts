@@ -84,23 +84,23 @@ describe('SubscriptionService', () => {
     it('should calculate basic prorating: annual to monthly', () => {
       const result = calculateProrating(
         10, // daysRemaining
-        49.99, // currentCyclePrice (annual)
-        5.99, // newCyclePrice (monthly)
+        99.99, // currentCyclePrice (annual)
+        9.99, // newCyclePrice (monthly)
         365 // totalDaysInPeriod
       );
 
       expect(result.credit).toBeGreaterThan(0);
-      expect(result.charge).toBe(5.99);
-      expect(result.net).toBeLessThanOrEqual(5.99);
+      expect(result.charge).toBe(9.99);
+      expect(result.net).toBeLessThanOrEqual(9.99);
       expect(result.net).toBeGreaterThanOrEqual(0);
     });
 
     it('should handle zero days remaining', () => {
-      const result = calculateProrating(0, 49.99, 5.99, 365);
+      const result = calculateProrating(0, 99.99, 9.99, 365);
 
       expect(result.credit).toBe(0);
-      expect(result.charge).toBe(5.99);
-      expect(result.net).toBe(5.99); // No credit, full charge
+      expect(result.charge).toBe(9.99);
+      expect(result.net).toBe(9.99); // No credit, full charge
     });
 
     it('should handle zero prices', () => {
@@ -112,30 +112,30 @@ describe('SubscriptionService', () => {
     });
 
     it('should handle full period remaining', () => {
-      const result = calculateProrating(365, 49.99, 5.99, 365);
+      const result = calculateProrating(365, 99.99, 9.99, 365);
 
-      // Credit should be ~49.99 (full period remaining)
-      expect(result.credit).toBeCloseTo(49.99, 1);
-      expect(result.charge).toBe(5.99);
+      // Credit should be ~99.99 (full period remaining)
+      expect(result.credit).toBeCloseTo(99.99, 1);
+      expect(result.charge).toBe(9.99);
       // net should be ~0 or very small (credit > charge)
       expect(result.net).toBe(0);
     });
 
     it('should handle monthly period (30 days)', () => {
-      const result = calculateProrating(15, 5.99, 49.99, 30);
+      const result = calculateProrating(15, 9.99, 99.99, 30);
 
-      const expectedCredit = (5.99 / 30) * 15;
+      const expectedCredit = (9.99 / 30) * 15;
       expect(result.credit).toBeCloseTo(expectedCredit, 1);
-      expect(result.charge).toBe(49.99);
+      expect(result.charge).toBe(99.99);
       expect(result.net).toBeGreaterThan(0);
     });
 
     it('should throw when totalDaysInPeriod is 0', () => {
-      expect(() => calculateProrating(10, 49.99, 5.99, 0)).toThrow('totalDaysInPeriod must be > 0');
+      expect(() => calculateProrating(10, 99.99, 9.99, 0)).toThrow('totalDaysInPeriod must be > 0');
     });
 
     it('should throw when totalDaysInPeriod is negative', () => {
-      expect(() => calculateProrating(10, 49.99, 5.99, -365)).toThrow(
+      expect(() => calculateProrating(10, 99.99, 9.99, -365)).toThrow(
         'totalDaysInPeriod must be > 0'
       );
     });
@@ -149,7 +149,7 @@ describe('SubscriptionService', () => {
     });
 
     it('should round to 2 decimal places (cents)', () => {
-      const result = calculateProrating(7, 49.99, 5.99, 365);
+      const result = calculateProrating(7, 99.99, 9.99, 365);
 
       // Verify all values are at most 2 decimal places (using toBeCloseTo)
       const toTwoDecimals = (n: number) => Math.round(n * 100) / 100;
@@ -179,14 +179,14 @@ describe('SubscriptionService', () => {
        */
 
       // Example 1: Annual to monthly downgrade
-      const result1 = calculateProrating(10, 49.99, 5.99, 365);
+      const result1 = calculateProrating(10, 99.99, 9.99, 365);
       expect(result1.credit).toBeGreaterThanOrEqual(0);
       expect(result1.charge).toBeGreaterThanOrEqual(0);
       expect(result1.net).toBeGreaterThanOrEqual(0);
       expect(result1.net).toBeLessThanOrEqual(result1.charge);
 
       // Example 2: Full period remaining
-      const result2 = calculateProrating(365, 49.99, 5.99, 365);
+      const result2 = calculateProrating(365, 99.99, 9.99, 365);
       expect(result2.credit).toBeGreaterThanOrEqual(0);
       expect(result2.charge).toBeGreaterThanOrEqual(0);
       expect(result2.net).toBeGreaterThanOrEqual(0);
@@ -227,7 +227,7 @@ describe('SubscriptionService', () => {
       vi.mocked(supabaseAdmin.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockResolvedValue({
-          count: 1,
+          count: 0,
           error: null,
           data: null,
         }),
@@ -236,15 +236,15 @@ describe('SubscriptionService', () => {
       const result = await checkDeviceLimit('user-123', 'free');
 
       expect(result.allowed).toBe(true);
-      expect(result.currentCount).toBe(1);
-      expect(result.maxAllowed).toBe(2); // free plan max
+      expect(result.currentCount).toBe(0);
+      expect(result.maxAllowed).toBe(1); // free plan max
     });
 
     it('should return allowed=false when at or over limit for free plan', async () => {
       vi.mocked(supabaseAdmin.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockResolvedValue({
-          count: 2,
+          count: 1,
           error: null,
           data: null,
         }),
@@ -253,8 +253,8 @@ describe('SubscriptionService', () => {
       const result = await checkDeviceLimit('user-123', 'free');
 
       expect(result.allowed).toBe(false);
-      expect(result.currentCount).toBe(2);
-      expect(result.maxAllowed).toBe(2);
+      expect(result.currentCount).toBe(1);
+      expect(result.maxAllowed).toBe(1);
     });
 
     it('should return allowed=true for premium plan (family) under limit', async () => {
@@ -334,19 +334,19 @@ describe('SubscriptionService', () => {
   // ═════════════════════════════════════════════════════════════════════════════
 
   describe('checkDeviceLimit — Property 2: Limit enforcement for all plans', () => {
-    it('P2: free tier enforces maxDevices=2', async () => {
+    it('P2: free tier enforces maxDevices=1', async () => {
       /**
        * Property 2 (from design §8.2):
        *   checkDeviceLimit(userId, planType='free')
-       *   - when currentCount >= 2 (maxDevices for free), returns allowed=false
-       *   - when currentCount < 2, returns allowed=true
+      *   - when currentCount >= 1 (maxDevices for free), returns allowed=false
+      *   - when currentCount < 1, returns allowed=true
        *
        * This test demonstrates the property through representative examples.
        *
        * **Validates: Requirements 1.2 (verificar límite de dispositivos free)**
        */
 
-      // Test: 0 devices < 2 → allowed
+      // Test: 0 devices < 1 → allowed
       vi.mocked(supabaseAdmin.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockResolvedValue({
@@ -359,7 +359,7 @@ describe('SubscriptionService', () => {
       expect(result.allowed).toBe(true);
       expect(result.currentCount).toBe(0);
 
-      // Test: 1 device < 2 → allowed
+      // Test: 1 device >= 1 → not allowed
       vi.mocked(supabaseAdmin.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockResolvedValue({
@@ -369,9 +369,9 @@ describe('SubscriptionService', () => {
         }),
       } as any);
       result = await checkDeviceLimit('user-123', 'free');
-      expect(result.allowed).toBe(true);
+      expect(result.allowed).toBe(false);
 
-      // Test: 2 devices >= 2 → not allowed
+      // Test: 2 devices >= 1 → not allowed
       vi.mocked(supabaseAdmin.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockResolvedValue({
@@ -383,7 +383,7 @@ describe('SubscriptionService', () => {
       result = await checkDeviceLimit('user-123', 'free');
       expect(result.allowed).toBe(false);
 
-      // Test: 10 devices >= 2 → not allowed
+      // Test: 10 devices >= 1 → not allowed
       vi.mocked(supabaseAdmin.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockResolvedValue({

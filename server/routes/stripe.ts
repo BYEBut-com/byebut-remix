@@ -17,6 +17,7 @@ import {
   processStripeWebhook,
   getStripeTierPricing,
   isStripeConfigured,
+  isStripeWebhookConfigured,
   isStripeSimulation,
 } from '../services/stripe.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
@@ -25,6 +26,7 @@ import { supabaseAdmin } from '../services/supabaseClient.js';
 import { CORPORATE_PRICING } from '../config/pricing.js';
 
 const router = express.Router();
+type StripeWebhookRequest = Request & { rawBody?: Buffer };
 
 // ─── Config ──────────────────────────────────────────────────────────────────
 
@@ -35,6 +37,7 @@ const router = express.Router();
 router.get('/config', (_req: Request, res: Response) => {
   res.json({
     configured: isStripeConfigured(),
+    webhookConfigured: isStripeWebhookConfigured(),
     simulationMode: isStripeSimulation(),
     publishableKey: process.env.STRIPE_PUBLISHABLE_KEY || '',
     currency: 'USD',
@@ -247,6 +250,13 @@ router.post(
   express.raw({ type: 'application/json' }),
   async (req: Request, res: Response) => {
     const startTime = Date.now();
+
+    if (!isStripeWebhookConfigured()) {
+      console.warn('[Stripe] Webhook unavailable because Stripe webhook configuration is incomplete');
+      res.status(503).json({ error: 'STRIPE_WEBHOOK_NOT_CONFIGURED', retryable: true });
+      return;
+    }
+
     const signatureHeader = req.headers['stripe-signature'] as string | undefined;
 
     if (!signatureHeader) {
@@ -255,8 +265,15 @@ router.post(
       return;
     }
 
-    // Verify signature — constructEvent requires the raw Buffer
-    const event = verifyStripeWebhookSignature(req.body as Buffer, signatureHeader);
+    // The app-level JSON parser preserves bytes before parsing this route body.
+    const rawBody =
+      (req as StripeWebhookRequest).rawBody ?? (Buffer.isBuffer(req.body) ? req.body : null);
+    if (!rawBody) {
+      res.status(400).json({ error: 'INVALID_BODY' });
+      return;
+    }
+
+    const event = verifyStripeWebhookSignature(rawBody, signatureHeader);
     if (!event) {
       res.status(401).json({ error: 'INVALID_SIGNATURE' });
       return;
@@ -269,8 +286,8 @@ router.post(
 
     console.log('[Stripe] Webhook processed:', { ...result, processingTimeMs });
 
-    // Always return 200 — Stripe retries on non-2xx
-    res.status(200).json({ received: true, ...result, processingTimeMs });
+    const statusCode = result.error ? 500 : 200;
+    res.status(statusCode).json({ received: true, ...result, processingTimeMs });
   }
 );
 

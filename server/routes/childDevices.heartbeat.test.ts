@@ -77,22 +77,31 @@ vi.mock('../services/dashboardAnalytics.js', () => ({
 function buildValidPayload(
   deviceId: string,
   publicKeyHex: string,
-  privateKey: Buffer
+  privateKey: Buffer,
+  activity?: { current_activity: string; screen_content_summary: string }
 ): {
   device_id: string;
   timestamp: number;
   nonce: string;
   signature: string;
-  telemetry: { status: string; agent_version: string; pending_commands: number };
+  telemetry: {
+    status: string;
+    agent_version: string;
+    pending_commands: string[];
+    current_activity?: string;
+    screen_content_summary?: string;
+  };
 } {
   const timestamp = Date.now();
   const nonce = crypto.randomBytes(32).toString('hex'); // 64 hex chars
-  const telemetry = { status: 'active', agent_version: '1.0.0', pending_commands: 0 };
-  const telemetryJson = JSON.stringify({
-    agent_version: telemetry.agent_version,
-    pending_commands: telemetry.pending_commands,
-    status: telemetry.status,
-  });
+  const telemetry = {
+    agent_version: '1.0.0',
+    ...(activity && { current_activity: activity.current_activity }),
+    pending_commands: [] as string[],
+    ...(activity && { screen_content_summary: activity.screen_content_summary }),
+    status: 'active',
+  };
+  const telemetryJson = JSON.stringify(telemetry);
   const telemetryHash = crypto.createHash('sha256').update(telemetryJson).digest('hex');
   const canonical = `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`;
   // Wrap DER buffer in KeyObject for Ed25519 signing
@@ -115,6 +124,9 @@ async function createDeviceAuthorization(deviceId: string): Promise<string> {
 // ── Supabase mock factory ─────────────────────────────────────────────────────
 
 function makeSupabaseMock(publicKeyHex: string, deviceId = 'test-device-001') {
+  const activityUpdateEq = vi.fn(() => Promise.resolve({ error: null }));
+  const update = vi.fn(() => ({ eq: activityUpdateEq }));
+
   return {
     from: vi.fn(() => ({
       select: vi.fn(() => ({
@@ -138,7 +150,10 @@ function makeSupabaseMock(publicKeyHex: string, deviceId = 'test-device-001') {
       insert: vi.fn(() => ({
         select: vi.fn(() => Promise.resolve({ data: null, error: null })),
       })),
+      update,
     })),
+    update,
+    activityUpdateEq,
     rpc: vi.fn(() => Promise.resolve({ data: true, error: null })),
     auth: { admin: { getUserById: vi.fn() } },
   };
@@ -193,6 +208,37 @@ describe('POST /api/child-devices/:device_id/heartbeat', () => {
       expect(response.body).toHaveProperty('token');
       expect(response.body).toHaveProperty('expires_at');
       expect(response.body).toHaveProperty('pending_commands');
+    });
+
+    it('accepts activity fields only when included in the signed telemetry', async () => {
+      const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519', {
+        publicKeyEncoding: { type: 'spki', format: 'der' },
+        privateKeyEncoding: { type: 'pkcs8', format: 'der' },
+      });
+      const publicKeyHex = publicKey.subarray(12).toString('hex');
+      const deviceId = 'test-device-activity';
+      const supabaseMock = makeSupabaseMock(publicKeyHex, deviceId);
+      const { supabaseAdmin } = await import('../services/supabaseClient.js');
+      Object.assign(supabaseAdmin as any, supabaseMock);
+
+      const payload = buildValidPayload(deviceId, publicKeyHex, privateKey, {
+        current_activity: 'browsing',
+        screen_content_summary: 'Web browsing',
+      });
+      const response = await request(app)
+        .post(`/api/child-devices/${deviceId}/heartbeat`)
+        .set('Authorization', await createDeviceAuthorization(deviceId))
+        .send(payload);
+
+      expect(response.status).toBe(200);
+      expect(supabaseMock.update).toHaveBeenCalledWith({
+        metadata: expect.objectContaining({
+          public_key: publicKeyHex,
+          current_activity: 'browsing',
+          screen_content_summary: 'Web browsing',
+        }),
+      });
+      expect(supabaseMock.activityUpdateEq).toHaveBeenCalledWith('device_id', deviceId);
     });
   });
 

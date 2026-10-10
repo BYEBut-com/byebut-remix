@@ -24,13 +24,16 @@ vi.mock('axios');
 describe('RustSidecarBridge - 5 Superpowers Contracts', () => {
   let bridge: RustSidecarBridge;
   let mockPost: ReturnType<typeof vi.fn>;
+  let mockRequest: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     vi.clearAllMocks();
     mockPost = vi.fn();
+    mockRequest = vi.fn();
     vi.mocked(axios.create).mockReturnValue({
       post: mockPost,
       get: vi.fn(),
+      request: mockRequest,
     } as any);
 
     bridge = new RustSidecarBridge('http://127.0.0.1:8080', {
@@ -38,6 +41,26 @@ describe('RustSidecarBridge - 5 Superpowers Contracts', () => {
       metricsEnabled: true,
       circuitBreakerEnabled: true,
     });
+  });
+
+  it('maps automation calls to existing Rust routes and rejects unknown functions', async () => {
+    mockRequest.mockResolvedValueOnce({ data: { lessons: [] } });
+
+    const lessons = await bridge.callRustFunction('get_lessons_learned', {
+      failure_type: 'timeout',
+    });
+
+    expect(lessons).toEqual({ lessons: [] });
+    expect(mockRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'GET',
+        url: '/api/v1/automation/lessons',
+        params: { failure_type: 'timeout' },
+      })
+    );
+    await expect(bridge.callRustFunction('arbitrary_function')).rejects.toThrow(
+      'Unsupported Rust automation function'
+    );
   });
 
   // --------------------------------------------------------------------------

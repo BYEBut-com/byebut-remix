@@ -309,7 +309,9 @@ export class WebhookIdempotencyService {
 
     const processing = (async () => {
       const result = await processor();
-      await this.markProcessed(eventId, topic, resource, result);
+      if (result.handled && !result.error) {
+        await this.markProcessed(eventId, topic, resource, result);
+      }
       return result;
     })();
     this.inFlight.set(key, processing);

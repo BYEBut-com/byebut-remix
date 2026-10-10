@@ -11,6 +11,7 @@ import { previewManager } from '../services/previewService.js';
 import { logger } from '../services/logger.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 import { requireAdmin } from '../middleware/adminAuth.js';
+import { getSingleRouteParam } from '../utils/routeParams.js';
 
 export const previewRouter = Router();
 
@@ -25,7 +26,8 @@ previewRouter.post('/preview/:id', requireAdmin, async (req: Request, res: Respo
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { id } = req.params;
+    const id = getSingleRouteParam(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Invalid app id' });
     const { port } = req.body;
 
     const session = await previewManager.createPreview({
@@ -60,7 +62,8 @@ previewRouter.get('/preview/:id/status', requireAdmin, async (req: Request, res:
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { id } = req.params;
+    const id = getSingleRouteParam(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Invalid app id' });
     const session = previewManager.getPreview(id);
 
     if (!session) {
@@ -95,7 +98,8 @@ previewRouter.delete('/preview/:id', requireAdmin, async (req: Request, res: Res
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { id } = req.params;
+    const id = getSingleRouteParam(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Invalid app id' });
     await previewManager.stopPreview(id);
 
     return res.json({ success: true, message: 'Preview stopped' });
@@ -119,7 +123,8 @@ previewRouter.put('/preview/:id/update', requireAdmin, async (req: Request, res:
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { id } = req.params;
+    const id = getSingleRouteParam(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Invalid app id' });
     const { files } = req.body;
 
     if (!files || typeof files !== 'object') {

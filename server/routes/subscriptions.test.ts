@@ -13,6 +13,7 @@ import request from 'supertest';
 import express, { Express } from 'express';
 import subscriptionsRouter from './subscriptions.js';
 import * as subscriptionService from '../services/subscriptionService.js';
+import { supabaseAdmin } from '../services/supabaseClient.js';
 import { errorHandler } from '../middleware/errorHandler.js';
 
 vi.mock('../services/supabaseClient.js', () => {
@@ -21,8 +22,7 @@ vi.mock('../services/supabaseClient.js', () => {
     user_id: 'test-user-123',
     plan_type: 'family',
     trial_ends_at: new Date(Date.now() + 7 * 86400000).toISOString(),
-    current_period_start: new Date(Date.now() - 10 * 86400000).toISOString(),
-    current_period_end: new Date(Date.now() + 20 * 86400000).toISOString(),
+    current_period_ends_at: new Date(Date.now() + 20 * 86400000).toISOString(),
     billing_cycle: 'monthly',
     status: 'active',
   };
@@ -152,27 +152,15 @@ describe('Subscriptions Router', () => {
   // ─────────────────────────────────────────────────────────────────────────
 
   describe('POST /subscriptions/change-cycle', () => {
-    it('debe retornar 200 con prorrateo válido al cambiar ciclo', async () => {
+    it('debe fallar cerrado sin leer ni modificar la suscripción mientras no haya cobro confirmado', async () => {
       const response = await request(app)
         .post('/subscriptions/change-cycle')
         .set('Authorization', 'Bearer test-jwt-token')
         .send({ newCycle: 'annual' })
-        .expect(200);
+        .expect(503);
 
-      // Validar estructura de respuesta
-      expect(response.body).toHaveProperty('newPlan');
-      expect(response.body).toHaveProperty('credit');
-      expect(response.body).toHaveProperty('charge');
-      expect(response.body).toHaveProperty('net');
-      expect(response.body).toHaveProperty('effectiveDate');
-
-      // Validar que los montos no son negativos
-      expect(response.body.credit).toBeGreaterThanOrEqual(0);
-      expect(response.body.charge).toBeGreaterThanOrEqual(0);
-      expect(response.body.net).toBeGreaterThanOrEqual(0);
-
-      // Validar invariante: net <= charge (no doble cobro)
-      expect(response.body.net).toBeLessThanOrEqual(response.body.charge);
+      expect(response.body.code).toBe('BILLING_CHANGE_UNAVAILABLE');
+      expect(supabaseAdmin.from).not.toHaveBeenCalled();
     });
 
     it('debe retornar 400 con body inválido', async () => {

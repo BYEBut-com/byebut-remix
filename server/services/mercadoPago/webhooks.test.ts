@@ -7,7 +7,10 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import crypto from 'crypto';
-import { verifyWebhookSignature, processWebhook } from './webhooks.js';
+import { verifyWebhookSignature, processWebhook, initializeWebhookModule } from './webhooks.js';
+import { recordBillingLedgerEntry } from '../revenueService.js';
+import { supabaseAdmin } from '../supabaseClient.js';
+import { initializeDunningState } from '../dunningService.js';
 import type { WebhookEvent } from './types.js';
 
 // Mock dependencies
@@ -15,10 +18,29 @@ vi.mock('../supabaseClient.js', () => ({
   supabaseAdmin: {
     from: vi.fn(() => ({
       insert: vi.fn(() => ({ error: null })),
-      select: vi.fn(() => ({ single: vi.fn(() => ({ data: null, error: null })) })),
-      update: vi.fn(() => ({ eq: vi.fn(() => ({ error: null })) })),
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn(() => ({
+            data: { id: 'subscription-123', user_id: 'user-123', status: 'active' },
+            error: null,
+          })),
+        })),
+        single: vi.fn(() => ({ data: null, error: null })),
+      })),
+      update: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          error: null,
+          select: vi.fn(() => ({
+            single: vi.fn(() => ({ data: { id: 'subscription-123' }, error: null })),
+          })),
+        })),
+      })),
     })),
   },
+}));
+
+vi.mock('../revenueService.js', () => ({
+  recordBillingLedgerEntry: vi.fn(),
 }));
 
 vi.mock('../webhookIdempotency.js', () => ({
@@ -151,6 +173,26 @@ describe('MercadoPago Webhooks - Signature Verification', () => {
 describe('MercadoPago Webhooks - Processing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    initializeWebhookModule({
+      paymentClient: {
+        get: vi.fn().mockResolvedValue({
+          id: 'payment-123',
+          status: 'approved',
+          transaction_amount: 9.99,
+          currency_id: 'USD',
+          external_reference: 'BB-FAM-test',
+          payer: { email: 'parent@example.com' },
+          payment_method_id: 'visa',
+        }),
+      } as any,
+      merchantOrderClient: {
+        get: vi.fn().mockResolvedValue({
+          id: 'order-123',
+          status: 'opened',
+          preference_id: 'preference-123',
+        }),
+      } as any,
+    });
   });
 
   it('should handle payment topic events', async () => {
@@ -166,6 +208,194 @@ describe('MercadoPago Webhooks - Processing', () => {
     const result = await processWebhook(event);
 
     expect(result).toBeDefined();
+  });
+
+  it('records approved renewal payments for an already active subscription', async () => {
+    initializeWebhookModule({
+      paymentClient: {
+        get: vi.fn().mockResolvedValue({
+          id: 'payment-renewal-123',
+          status: 'approved',
+          transaction_amount: 9.99,
+          currency_id: 'USD',
+          external_reference: 'BB-FAM-renewal',
+          payer: { email: 'parent@example.com' },
+          payment_method_id: 'visa',
+        }),
+      } as any,
+      merchantOrderClient: {} as any,
+    });
+
+    const result = await processWebhook({
+      id: 'event-renewal-123',
+      topic: 'payment',
+      action: 'payment.updated',
+      resource: '/payments/payment-renewal-123',
+      receivedAt: new Date().toISOString(),
+      data: {},
+    });
+
+    expect(result).toMatchObject({ handled: true, action: 'payment_processed' });
+    expect(recordBillingLedgerEntry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider_reference_id: 'payment-renewal-123',
+        subscription_id: 'subscription-123',
+        status: 'approved',
+      })
+    );
+  });
+
+  it('propagates ledger write failures so the webhook can be retried', async () => {
+    vi.mocked(recordBillingLedgerEntry).mockRejectedValueOnce(new Error('ledger unavailable'));
+    initializeWebhookModule({
+      paymentClient: {
+        get: vi.fn().mockResolvedValue({
+          id: 'payment-failed-ledger-123',
+          status: 'approved',
+          transaction_amount: 9.99,
+          currency_id: 'USD',
+          external_reference: 'BB-FAM-failed-ledger',
+          payer: { email: 'parent@example.com' },
+          payment_method_id: 'visa',
+        }),
+      } as any,
+      merchantOrderClient: {} as any,
+    });
+
+    await expect(
+      processWebhook({
+        id: 'event-failed-ledger-123',
+        topic: 'payment',
+        action: 'payment.updated',
+        resource: '/payments/payment-failed-ledger-123',
+        receivedAt: new Date().toISOString(),
+        data: {},
+      })
+    ).rejects.toThrow('ledger unavailable');
+  });
+
+  it('propagates subscription persistence failures so the webhook can be retried', async () => {
+    const fromSpy = vi.spyOn(supabaseAdmin, 'from').mockImplementation(((table: string) => {
+      if (table === 'subscriptions') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: { id: 'subscription-123', user_id: 'user-123', status: 'pending' },
+                error: null,
+              }),
+            }),
+          }),
+          upsert: async () => ({ error: { message: 'subscriptions unavailable' } }),
+        } as never;
+      }
+
+      return { insert: async () => ({ error: null }) } as never;
+    }) as never);
+
+    try {
+      await expect(
+        processWebhook({
+          id: 'event-failed-subscription-123',
+          topic: 'payment',
+          action: 'payment.updated',
+          resource: '/payments/payment-123',
+          receivedAt: new Date().toISOString(),
+          data: {},
+        })
+      ).rejects.toThrow('Subscription provisioning failed: subscriptions unavailable');
+    } finally {
+      fromSpy.mockRestore();
+    }
+  });
+
+  it('propagates rejected-payment dunning failures so the webhook can be retried', async () => {
+    vi.mocked(initializeDunningState).mockRejectedValueOnce(new Error('dunning unavailable'));
+    const fromSpy = vi.spyOn(supabaseAdmin, 'from').mockImplementation(((table: string) => {
+      if (table === 'subscriptions') {
+        return {
+          select: () => ({
+            eq: () => ({
+              single: async () => ({
+                data: { id: 'subscription-123', user_id: 'user-123' },
+                error: null,
+              }),
+            }),
+          }),
+          update: () => ({ eq: async () => ({ error: null }) }),
+        } as never;
+      }
+
+      return { insert: async () => ({ error: null }) } as never;
+    }) as never);
+
+    initializeWebhookModule({
+      paymentClient: {
+        get: vi.fn().mockResolvedValue({
+          id: 'payment-rejected-dunning-123',
+          status: 'rejected',
+          transaction_amount: 9.99,
+          currency_id: 'USD',
+          external_reference: 'BB-FAM-rejected-dunning',
+          payer: { email: 'parent@example.com' },
+          payment_method_id: 'visa',
+        }),
+      } as any,
+      merchantOrderClient: {} as any,
+    });
+
+    try {
+      await expect(
+        processWebhook({
+          id: 'event-rejected-dunning-123',
+          topic: 'payment',
+          action: 'payment.updated',
+          resource: '/payments/payment-rejected-dunning-123',
+          receivedAt: new Date().toISOString(),
+          data: {},
+        })
+      ).rejects.toThrow('dunning unavailable');
+    } finally {
+      fromSpy.mockRestore();
+    }
+  });
+
+  it.each([
+    { status: 'refunded', is_refunded: true },
+    { status: 'cancelled', is_refunded: false },
+  ])('records $status payment transitions in the billing ledger', async ({ status, is_refunded }) => {
+    initializeWebhookModule({
+      paymentClient: {
+        get: vi.fn().mockResolvedValue({
+          id: `payment-${status}-123`,
+          status,
+          transaction_amount: 9.99,
+          currency_id: 'USD',
+          external_reference: 'BB-FAM-status-transition',
+          payer: { email: 'parent@example.com' },
+          payment_method_id: 'visa',
+        }),
+      } as any,
+      merchantOrderClient: {} as any,
+    });
+
+    const result = await processWebhook({
+      id: `event-${status}-123`,
+      topic: 'payment',
+      action: 'payment.updated',
+      resource: `/payments/payment-${status}-123`,
+      receivedAt: new Date().toISOString(),
+      data: {},
+    });
+
+    expect(result).toMatchObject({ handled: true, action: 'payment_processed' });
+    expect(recordBillingLedgerEntry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider_reference_id: `payment-${status}-123`,
+        status,
+        is_refunded,
+      })
+    );
   });
 
   it('should handle preapproval topic events', async () => {

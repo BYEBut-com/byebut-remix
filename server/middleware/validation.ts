@@ -111,8 +111,7 @@ function rulesToZodSchema(rulesArray: ZodSchema[]): ZodSchema {
 
   for (const rule of rulesArray) {
     if (rule instanceof z.ZodObject) {
-      const shape = (rule as any)._shape;
-      Object.assign(fields, shape);
+      Object.assign(fields, rule.shape);
     }
   }
 

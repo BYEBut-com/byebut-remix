@@ -12,6 +12,9 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
+// Import testing-library matchers for frontend tests
+import '@testing-library/jest-dom';
+
 // Cargar .env.test para tests
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '.env.test') });

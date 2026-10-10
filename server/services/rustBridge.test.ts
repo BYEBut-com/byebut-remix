@@ -9,9 +9,12 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { spawn, ChildProcess } from 'node:child_process';
+import { spawn, ChildProcess, exec } from 'node:child_process';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { RustSidecarBridge } from './rustBridge.js';
+
+const execAsync = promisify(exec);
 
 describe('RustSidecarBridge Integration', () => {
   const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://127.0.0.1:8080';
@@ -31,14 +34,24 @@ describe('RustSidecarBridge Integration', () => {
       isSidecarAvailable = true;
       console.log('[Test Setup] Existing Rust sidecar detected at', RUST_SIDECAR_URL);
     } catch {
-      console.log('[Test Setup] Rust sidecar not running. Attempting auto-start via cargo run...');
+      console.log('[Test Setup] Rust sidecar not running. Checking if cargo is available...');
 
+      // Check if cargo is installed before attempting auto-start
       try {
+        await execAsync('cargo --version', { timeout: 5000 });
+        console.log('[Test Setup] Cargo detected. Attempting auto-start via cargo run...');
+
         const sidecarDir = path.resolve(process.cwd(), 'rust-sidecar');
         sidecarProcess = spawn('cargo', ['run'], {
           cwd: sidecarDir,
           stdio: 'ignore',
           detached: false,
+        });
+
+        // Handle spawn errors (e.g., cargo not found or path issues)
+        sidecarProcess.on('error', (err) => {
+          console.warn('[Test Setup] Failed to spawn cargo:', err.message);
+          sidecarProcess = null;
         });
 
         // Wait up to 15 seconds for sidecar to start
@@ -54,10 +67,9 @@ describe('RustSidecarBridge Integration', () => {
             // Still booting
           }
         }
-      } catch (err) {
+      } catch (cargoErr) {
         console.warn(
-          '[Test Setup] Failed to auto-start rust-sidecar (cargo may not be installed in environment):',
-          err
+          '[Test Setup] Cargo not available in environment. Skipping auto-start. Offline tests will run.'
         );
       }
     }

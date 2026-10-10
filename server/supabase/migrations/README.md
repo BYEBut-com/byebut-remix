@@ -25,7 +25,7 @@ This directory contains SQL migrations for the ByeBut Carbon Hashrate system, in
 2. **Copy the SQL output**
 
 3. **Go to Supabase Dashboard:**
-   - Navigate to your project at https://supabase.com
+   - Navigate to your project at <https://supabase.com>
    - Click on "SQL Editor" in the left sidebar
    - Click "New query"
    - Paste the migration SQL
@@ -74,7 +74,7 @@ All tables have Row Level Security (RLS) enabled with policies that ensure:
 
 ## 📊 Schema Diagram
 
-```
+```text
 organizations (existing)
     ├── carbon_credentials (1:1)
     ├── carbon_transactions (1:many)

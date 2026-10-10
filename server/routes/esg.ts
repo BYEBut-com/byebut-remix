@@ -17,6 +17,7 @@ import { validateBody, rules } from '../middleware/validation.js';
 import { extractJWT, authenticateUser } from '../middleware/auth.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { logger } from '../services/logger.js';
+import { auditLog, extractIp } from '../services/auditLogger.js';
 import crypto from 'crypto';
 import axios from 'axios';
 
@@ -41,6 +42,13 @@ const REGIONS = [
   'global',
 ] as const;
 type Region = (typeof REGIONS)[number];
+
+function utcMonthStart(year: number, monthIndex: number): Date {
+  const date = new Date(0);
+  date.setUTCFullYear(year, monthIndex, 1);
+  date.setUTCHours(0, 0, 0, 0);
+  return date;
+}
 
 /**
  * Merkle hash calculation for ESG certificate authenticity
@@ -97,23 +105,41 @@ router.post(
   authenticateUser(),
   validateBody([
     rules.string('user_id', false, 1, 128),
-    rules.string('period', true, 7, 20), // "2024-Q3" or "2024-09"
+    rules.string('period', true, 4, 20), // "2024", "2024-Q3" or "2024-09"
     rules.enum('region', [...REGIONS], true),
   ]),
   asyncHandler(async (req: Request, res: Response) => {
     const authUser = (req as any).user as { id?: string };
     const { user_id: bodyUserId, period, region } = req.body;
-    const user_id = bodyUserId || authUser?.id;
 
-    if (!user_id) {
+    if (!authUser?.id) {
       return res.status(401).json({
         error: 'Unauthorized',
-        message: 'user_id required (from auth or body)',
+        message: 'Authenticated user is required',
       });
     }
 
+    if (bodyUserId && bodyUserId !== authUser.id) {
+      await auditLog(supabaseAdmin, {
+        userId: authUser.id,
+        eventType: 'unauthorized_access',
+        ipAddress: extractIp(req),
+        userAgent: req.headers['user-agent'] ?? null,
+        success: false,
+        failureReason: 'AUTHENTICATED_USER_MISMATCH',
+        additionalMetadata: { route: 'esg.certificate-claim', requested_user_id: bodyUserId },
+      });
+
+      return res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'user_id must match the authenticated user',
+      });
+    }
+
+    const user_id = authUser.id;
+
     // Parse period to determine date range
-    const periodMatch = period.match(/^(\d{4})(?:-([Q1234]|\d{2}))?$/);
+    const periodMatch = period.match(/^(\d{4})(?:-(Q[1-4]|0[1-9]|1[0-2]))?$/);
     if (!periodMatch) {
       return res.status(400).json({
         error: 'Bad Request',
@@ -121,24 +147,27 @@ router.post(
       });
     }
 
-    const [, year, quarter_or_month] = periodMatch;
+    const [, year, quarterOrMonth] = periodMatch;
     let startDate: Date;
     let endDate: Date;
 
-    if (quarter_or_month?.startsWith('Q')) {
+    if (quarterOrMonth?.startsWith('Q')) {
       // Quarter format
-      const q = parseInt(quarter_or_month[1]);
-      startDate = new Date(`${year}-${(q - 1) * 3 + 1}-01`);
-      endDate = new Date(`${year}-${q * 3 + 1}-01`);
-    } else if (quarter_or_month) {
+      const quarter = Number(quarterOrMonth[1]);
+      const yearNumber = Number(year);
+      startDate = utcMonthStart(yearNumber, (quarter - 1) * 3);
+      endDate = utcMonthStart(yearNumber, quarter * 3);
+    } else if (quarterOrMonth) {
       // Month format
-      startDate = new Date(`${year}-${quarter_or_month}-01`);
-      endDate = new Date(startDate);
-      endDate.setMonth(endDate.getMonth() + 1);
+      const yearNumber = Number(year);
+      const monthIndex = Number(quarterOrMonth) - 1;
+      startDate = utcMonthStart(yearNumber, monthIndex);
+      endDate = utcMonthStart(yearNumber, monthIndex + 1);
     } else {
       // Year format
-      startDate = new Date(`${year}-01-01`);
-      endDate = new Date(`${Number(year) + 1}-01-01`);
+      const yearNumber = Number(year);
+      startDate = utcMonthStart(yearNumber, 0);
+      endDate = utcMonthStart(yearNumber + 1, 0);
     }
 
     // Query CO2 savings for this user in this period

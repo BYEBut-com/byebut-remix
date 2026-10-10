@@ -13,10 +13,10 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
+import { Readable } from 'stream';
 import { computeFileChecksum, verifyChecksum } from '../utils/cryptoUtils.js';
 import { getCachedChecksum, cacheChecksum } from '../utils/redis.js';
 import { createClient } from '@supabase/supabase-js';
-import { Readable } from 'stream';
 
 // Constants
 const SUPABASE_URL_ENV = 'SUPABASE_URL';
@@ -26,7 +26,7 @@ const supabaseUrl = process.env[SUPABASE_URL_ENV]!;
 const supabaseServiceKey = process.env[SUPABASE_SERVICE_KEY_ENV]!;
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-interface ChecksumRequest extends Request {
+type ChecksumRequest = Request & {
   body: {
     platform: string;
     architecture: string;
@@ -34,8 +34,8 @@ interface ChecksumRequest extends Request {
     checksum?: string;
     [key: string]: unknown;
   };
-  file?: Express.Multer.File;
-}
+  file?: Express.Multer.File & { stream?: Readable };
+};
 
 /**
  * Middleware: Validate binary checksum
@@ -95,7 +95,7 @@ export async function verifyUploadedChecksum(
 ): Promise<void> {
   try {
     const { checksum: providedChecksum } = req.body;
-    const fileStream = req.file?.stream;
+    const fileStream = req.file?.stream ?? (req.file?.buffer ? Readable.from(req.file.buffer) : undefined);
 
     if (!providedChecksum) {
       res.status(400).json({

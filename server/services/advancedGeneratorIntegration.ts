@@ -84,7 +84,9 @@ export class AdvancedGeneratorIntegration {
           result.total_issues += result.code_quality.total_issues;
         }
       } catch (error) {
-        logger.error('[AdvancedGenerator] Code quality check failed:', error);
+        logger.error('[AdvancedGenerator] Code quality check failed:', {
+          error: error instanceof Error ? error.message : String(error),
+        });
         result.failed_checks.push('code_quality');
       }
     }
@@ -155,7 +157,9 @@ export class AdvancedGeneratorIntegration {
         result.logging_config = await this.generateLoggingConfig(blueprint);
         result.passed_checks.push('logging_generation');
       } catch (error) {
-        logger.error('[AdvancedGenerator] Logging generation failed:', error);
+        logger.error('[AdvancedGenerator] Logging generation failed:', {
+          error: error instanceof Error ? error.message : String(error),
+        });
         result.failed_checks.push('logging_generation');
       }
     }
@@ -171,7 +175,7 @@ export class AdvancedGeneratorIntegration {
     } catch (error) {
       logger.warn(
         '[AdvancedGenerator] Predictions analysis failed (Rust sidecar may be unavailable):',
-        error
+        { error: error instanceof Error ? error.message : String(error) }
       );
       result.failed_checks.push('predictions_analysis');
     }
@@ -223,9 +227,9 @@ export class AdvancedGeneratorIntegration {
 
     // Check for secrets
     const secretPatterns = [
-      /api[_-]?key\s*[:=]\s*['\"][a-z0-9]{32,}/gi,
-      /password\s*[:=]\s*['\"][^\s'\"]{8,}/gi,
-      /secret\s*[:=]\s*['\"][a-z0-9]{32,}/gi,
+      /api[_-]?key\s*[:=]\s*['"][a-z0-9]{32,}/gi,
+      /password\s*[:=]\s*['"][^\s'"]{8,}/gi,
+      /secret\s*[:=]\s*['"][a-z0-9]{32,}/gi,
     ];
 
     for (const [filepath, content] of Object.entries(files)) {

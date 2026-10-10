@@ -165,6 +165,107 @@ router.get('/status', async (req: Request, res: Response) => {
   }
 });
 
+const proxyImperialRequest = async (
+  req: Request,
+  res: Response,
+  method: 'GET' | 'POST',
+  endpoint: string,
+  payload?: unknown
+) => {
+  try {
+    const result = await rustBridge.proxyAgentRequest(
+      method,
+      endpoint,
+      (req as AuthenticatedRequest).jwt!,
+      payload
+    );
+    return res.json(result);
+  } catch (error) {
+    console.error('Imperial intelligence proxy failed:', error);
+    return res.status(502).json({
+      error: 'Internal IDE gateway unavailable',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+};
+
+router.get('/imperial-intelligence/vulnerabilities', async (req: Request, res: Response) => {
+  const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
+  return proxyImperialRequest(
+    req,
+    res,
+    'GET',
+    `/api/imperial-intelligence/vulnerabilities${limit ? `?limit=${limit}` : ''}`
+  );
+});
+
+router.get('/imperial-intelligence/opportunities', async (req: Request, res: Response) => {
+  const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
+  return proxyImperialRequest(
+    req,
+    res,
+    'GET',
+    `/api/imperial-intelligence/opportunities${limit ? `?limit=${limit}` : ''}`
+  );
+});
+
+router.get('/imperial-intelligence/predictions/priority', async (req: Request, res: Response) => {
+  const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
+  return proxyImperialRequest(
+    req,
+    res,
+    'GET',
+    `/api/imperial-intelligence/predictions/priority${limit ? `?limit=${limit}` : ''}`
+  );
+});
+
+router.post('/imperial-intelligence/scan', async (req: Request, res: Response) => {
+  return proxyImperialRequest(req, res, 'POST', '/api/imperial-intelligence/scan', req.body);
+});
+
+router.post('/imperial-intelligence/predictions/generate', async (req: Request, res: Response) => {
+  return proxyImperialRequest(
+    req,
+    res,
+    'POST',
+    '/api/imperial-intelligence/predictions/generate',
+    req.body
+  );
+});
+
+router.post('/imperial-intelligence/predictions/comprehensive', async (req: Request, res: Response) => {
+  return proxyImperialRequest(
+    req,
+    res,
+    'POST',
+    '/api/imperial-intelligence/predictions/comprehensive',
+    req.body
+  );
+});
+
+router.post('/imperial-intelligence/frontend/analyze', async (req: Request, res: Response) => {
+  return proxyImperialRequest(
+    req,
+    res,
+    'POST',
+    '/api/imperial-intelligence/frontend/analyze',
+    req.body
+  );
+});
+
+router.get('/health', async (_req: Request, res: Response) => {
+  try {
+    const status = await rustBridge.healthCheck();
+    return res.json(status);
+  } catch (error) {
+    console.error('Agent health check failed:', error);
+    return res.status(502).json({
+      error: 'Internal IDE gateway unavailable',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
 /**
  * POST /api/agent/chat or /api/v1/agent/chat
  * Primary conversation endpoint for ByeBut AI Agent with Voice & Text

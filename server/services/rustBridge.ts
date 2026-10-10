@@ -20,6 +20,17 @@ const CIRCUIT_BREAKER_THRESHOLD = 5;
 const CIRCUIT_BREAKER_TIMEOUT = 60000;
 const CIRCUIT_BREAKER_HALF_OPEN_TIMEOUT = 30000;
 
+const RUST_AUTOMATION_FUNCTIONS = {
+  get_automation_metrics: { method: 'GET', path: '/api/v1/automation/metrics' },
+  get_current_thresholds: { method: 'GET', path: '/api/v1/automation/thresholds' },
+  optimize_thresholds: { method: 'POST', path: '/api/v1/automation/optimize' },
+  get_healing_history: { method: 'GET', path: '/api/v1/automation/healing/history' },
+  get_healing_statistics: { method: 'GET', path: '/api/v1/automation/healing/history' },
+  get_lessons_learned: { method: 'GET', path: '/api/v1/automation/lessons', failureTypeQuery: true },
+  get_all_lessons: { method: 'GET', path: '/api/v1/automation/lessons' },
+  get_console_alerts: { method: 'GET', path: '/api/v1/automation/alerts' },
+} as const;
+
 // ============================================================================
 // ERROR TYPES
 // ============================================================================
@@ -645,6 +656,39 @@ export class RustSidecarBridge {
       this.trackFailure();
       this.circuitBreaker.recordFailure();
       throw this.handleError(error, `Agent proxy request failed: ${endpoint}`);
+    }
+  }
+
+  async callRustFunction(
+    functionName: string,
+    parameters: Record<string, unknown> = {}
+  ): Promise<unknown> {
+    const route = RUST_AUTOMATION_FUNCTIONS[functionName as keyof typeof RUST_AUTOMATION_FUNCTIONS];
+    if (!route) throw new Error(`Unsupported Rust automation function: ${functionName}`);
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking automation request');
+    }
+
+    const startTime = Date.now();
+    try {
+      this.trackRequest();
+      const failureType = parameters.failure_type;
+      const response = await this.client.request({
+        method: route.method,
+        url: route.path,
+        params:
+          'failureTypeQuery' in route && route.failureTypeQuery && typeof failureType === 'string'
+            ? { failure_type: failureType }
+            : undefined,
+        data: route.method === 'POST' ? parameters : undefined,
+      });
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, `Rust automation request failed: ${functionName}`);
     }
   }
 

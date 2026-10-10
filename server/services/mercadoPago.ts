@@ -14,6 +14,7 @@
 
 import {
   MercadoPagoConfig,
+  PreApproval,
   PreApprovalPlan,
   Preference,
   Payment,
@@ -29,6 +30,7 @@ import {
   calculateMaxDevices as calcMaxDevicesCfg,
 } from '../config/pricing.js';
 import { initializeDunningState, updateDunningAfterRetry } from './dunningService.js';
+import { recordBillingLedgerEntry } from './revenueService.js';
 
 // Constants
 const MERCADOPAGO_ACCESS_TOKEN_ENV = 'MERCADOPAGO_ACCESS_TOKEN';
@@ -748,6 +750,7 @@ export function isSimulationMode(): boolean {
 }
 
 const preapprovalPlan = new PreApprovalPlan(client);
+const preapproval = new PreApproval(client);
 const preference = new Preference(client);
 const paymentClient = new Payment(client);
 const merchantOrderClient = new MerchantOrder(client);
@@ -835,6 +838,7 @@ export interface PaymentRecord {
   currency: string;
   payerEmail: string;
   paymentMethod: string;
+  subscriptionId?: string;
   processedAt: string;
 }
 
@@ -1829,9 +1833,10 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
       status: mapPaymentStatus(payment.status || 'pending'),
       externalReference: payment.external_reference || '',
       transactionAmount: payment.transaction_amount || 0,
-      currency: payment.currency_id || 'ARS',
+      currency: payment.currency_id || '',
       payerEmail: payment.payer?.email || '',
       paymentMethod: payment.payment_method_id || 'unknown',
+      subscriptionId: payment.point_of_interaction?.transaction_data?.subscription_id,
       processedAt: new Date().toISOString(),
     };
 
@@ -1841,6 +1846,7 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
 
     // Log payment event to activity log
     await logPaymentEvent(record, event);
+    await recordMercadoPagoBillingEntry(record, event);
 
     // Handle different payment statuses
     switch (record.status) {
@@ -1870,6 +1876,62 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
       error: error instanceof Error ? error.message : 'Unknown error',
     };
   }
+}
+
+function mapMercadoPagoBillingCycle(
+  frequency: number | undefined,
+  frequencyType: string | undefined
+): 'monthly' | 'quarterly' | 'annual' | null {
+  if (frequencyType !== 'months') return null;
+  if (frequency === 1) return 'monthly';
+  if (frequency === 3) return 'quarterly';
+  if (frequency === 12) return 'annual';
+  return null;
+}
+
+async function recordMercadoPagoBillingEntry(
+  record: PaymentRecord,
+  event: WebhookEvent
+): Promise<void> {
+  const contract = record.subscriptionId
+    ? await preapproval.get({ id: record.subscriptionId })
+    : null;
+  const { data: subscription, error: subscriptionError } = await supabaseAdmin
+    .from('subscriptions')
+    .select('id, user_id')
+    .eq('external_reference', record.externalReference)
+    .maybeSingle();
+
+  if (subscriptionError) {
+    throw new Error(`Mercado Pago subscription lookup failed: ${subscriptionError.message}`);
+  }
+
+  const currency = record.currency.toUpperCase();
+  const amountNative = Number(record.transactionAmount || 0);
+  await recordBillingLedgerEntry({
+    provider: 'mercadopago',
+    customer_id:
+      subscription?.user_id ??
+      record.payerEmail ??
+      record.externalReference ??
+      `mercadopago:${record.id}`,
+    provider_reference_id: record.id,
+    provider_event_id: event.id,
+    provider_event_type: `${event.topic}.${event.action}`,
+    subscription_id: subscription?.id ?? null,
+    amount_native: amountNative,
+    amount_usd: currency === 'USD' ? amountNative : null,
+    currency,
+    billing_cycle: mapMercadoPagoBillingCycle(
+      contract?.auto_recurring?.frequency,
+      contract?.auto_recurring?.frequency_type
+    ),
+    status: record.status,
+    is_recurring: Boolean(record.subscriptionId),
+    is_refunded: record.status === 'refunded',
+    approved_at: record.status === 'approved' ? record.processedAt : null,
+    created_at: event.receivedAt,
+  });
 }
 
 /**
@@ -1974,6 +2036,7 @@ async function handleApprovedPayment(record: PaymentRecord): Promise<void> {
 
   if (upsertErr) {
     console.error('[MercadoPago] Error provisioning subscription:', upsertErr.message);
+    throw new Error(`Subscription provisioning failed: ${upsertErr.message}`);
   } else {
     console.log(
       `[MercadoPago] ✅ Subscription activated for ref: ${record.externalReference}, plan: ${planType}`
@@ -2446,7 +2509,7 @@ async function handleRejectedPayment(record: PaymentRecord): Promise<void> {
 
     if (updateError) {
       console.warn('[MercadoPago] Error updating subscription to past_due:', updateError.message);
-      return;
+      throw new Error(`Subscription dunning status update failed: ${updateError.message}`);
     }
 
     console.log(
@@ -2466,6 +2529,7 @@ async function handleRejectedPayment(record: PaymentRecord): Promise<void> {
     });
   } catch (error) {
     console.error('[MercadoPago] Error in handleRejectedPayment:', error);
+    throw error;
   }
 }
 
@@ -2485,6 +2549,7 @@ async function handleRefundedPayment(record: PaymentRecord): Promise<void> {
 
   if (error) {
     console.warn('[MercadoPago] Error updating refunded payment status:', error.message);
+    throw new Error(`Refunded subscription status update failed: ${error.message}`);
   } else {
     console.log(`[MercadoPago] Payment refunded for ref: ${record.externalReference}`);
   }
@@ -2506,6 +2571,7 @@ async function handleCancelledPayment(record: PaymentRecord): Promise<void> {
 
   if (error) {
     console.warn('[MercadoPago] Error updating cancelled payment status:', error.message);
+    throw new Error(`Cancelled subscription status update failed: ${error.message}`);
   } else {
     console.log(`[MercadoPago] Payment cancelled for ref: ${record.externalReference}`);
   }
@@ -2533,6 +2599,7 @@ async function handlePendingPayment(record: PaymentRecord): Promise<void> {
 
   if (error) {
     console.warn('[MercadoPago] Error updating pending payment status:', error.message);
+    throw new Error(`Pending payment status update failed: ${error.message}`);
   } else {
     console.log(`[MercadoPago] Payment pending for ref: ${record.externalReference}`);
   }
@@ -2656,8 +2723,11 @@ export function verifyWebhookSignature(params: {
 
   const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
   const computedHash = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
-
-  const isValid = computedHash.toLowerCase() === v1.toLowerCase();
+  const expectedSignature = Buffer.from(computedHash, 'hex');
+  const receivedSignature = Buffer.from(v1, 'hex');
+  const isValid =
+    receivedSignature.length === expectedSignature.length &&
+    crypto.timingSafeEqual(receivedSignature, expectedSignature);
   return {
     isValid,
     reason: isValid ? 'VALID' : 'SIGNATURE_MISMATCH',

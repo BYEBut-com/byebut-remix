@@ -11,8 +11,66 @@ import { Router } from 'express';
 import { logger } from '../../services/logger';
 import { supabaseAdmin } from '../../lib/supabase-server';
 import { cacheGet, cacheSet, cacheDelete } from '../../lib/redis';
+import type { AuthenticatedRequest } from '../../middleware/auth';
 
 const router = Router();
+
+router.use(async (req, res, next) => {
+  const accountIdInput = req.method === 'PUT' ? req.body?.account_id : req.query.account_id;
+
+  if (accountIdInput === undefined || accountIdInput === null || accountIdInput === '') {
+    next();
+    return;
+  }
+  if (typeof accountIdInput !== 'string') {
+    res.status(400).json({ error: 'Bad Request', message: 'account_id must be a string' });
+    return;
+  }
+  const accountId = accountIdInput;
+
+  const userId = (req as AuthenticatedRequest).user?.id;
+  if (!userId) {
+    res.status(401).json({ error: 'Unauthorized', message: 'User not authenticated' });
+    return;
+  }
+
+  try {
+    const { data: membership, error } = await supabaseAdmin
+      .from('account_members')
+      .select('account_id')
+      .eq('account_id', accountId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle();
+
+    if (error) {
+      logger.error('Dashboard account access check failed:', error);
+      res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to verify account access',
+      });
+      return;
+    }
+
+    if (!membership) {
+      logger.warn(`User ${userId} does not have access to account ${accountId}`);
+      res.status(403).json({
+        error: 'Forbidden',
+        message: 'You do not have access to this account',
+      });
+      return;
+    }
+
+    (req as AuthenticatedRequest).accountId = accountId;
+    next();
+  } catch (error) {
+    logger.error('Dashboard account access check failed:', error);
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to verify account access',
+    });
+  }
+});
 
 // ============================================
 // GET DASHBOARD CONFIG
@@ -247,24 +305,38 @@ router.get('/stats', async (req, res) => {
     const online = devices?.filter((d: { status: string }) => d.status === 'online').length ?? 0;
 
     // 3. Carbon stats — latest weekly aggregate
-    const { data: carbonWeek } = await supabaseAdmin
+    const { data: carbonWeek, error: carbonWeekError } = await supabaseAdmin
       .from('carbon_stats')
-      .select('co2_saved_kg')
+      .select('total_co2_saved_kg')
       .eq('account_id', accountId)
       .eq('period_type', 'weekly')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (carbonWeekError) {
+      logger.error('Failed to query weekly carbon stats:', carbonWeekError);
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to retrieve carbon statistics',
+      });
+    }
 
     // 4. Carbon stats — latest monthly aggregate
-    const { data: carbonMonth } = await supabaseAdmin
+    const { data: carbonMonth, error: carbonMonthError } = await supabaseAdmin
       .from('carbon_stats')
-      .select('co2_saved_kg')
+      .select('total_co2_saved_kg')
       .eq('account_id', accountId)
       .eq('period_type', 'monthly')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (carbonMonthError) {
+      logger.error('Failed to query monthly carbon stats:', carbonMonthError);
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to retrieve carbon statistics',
+      });
+    }
 
     // 5. Eco points — latest balance
     const { data: ecoPointsRow } = await supabaseAdmin
@@ -281,8 +353,8 @@ router.get('/stats', async (req, res) => {
       // Will be populated when device telemetry is fully implemented
       screenTime: { todayMinutes: 0, weeklyAverageMinutes: 0 },
       carbon: {
-        weekKg: (carbonWeek as { co2_saved_kg: number } | null)?.co2_saved_kg ?? 0,
-        monthKg: (carbonMonth as { co2_saved_kg: number } | null)?.co2_saved_kg ?? 0,
+        weekKg: (carbonWeek as { total_co2_saved_kg: number } | null)?.total_co2_saved_kg ?? 0,
+        monthKg: (carbonMonth as { total_co2_saved_kg: number } | null)?.total_co2_saved_kg ?? 0,
       },
       ecoPoints: {
         balance: (ecoPointsRow as { balance_after: number } | null)?.balance_after ?? 0,

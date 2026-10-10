@@ -4,6 +4,16 @@
  * Mirror del frontend src/lib/pricing.ts para uso en el backend.
  * Mantener sincronizado manualmente con el frontend.
  *
+ * LEGACY PRICING - MIGRACIÓN EN PROGRESO
+ * ======================================
+ * Este archivo contiene pricing legacy para Families, Corporate y Schools.
+ * Nuevo pricing multi-model disponible en: pricingMultiModel.ts
+ *
+ * Migration Path:
+ * - Families: Migrar a FAMILY_PRICING_MULTI (Starter $19, Premium $35, Enterprise $75)
+ * - Corporate: Migrar a HYBRID_PRICING.enterprise ($300 base + $8/seat + performance share)
+ * - Schools: Migrar a HYBRID_PRICING.schools ($200 base + $3/student + energy share)
+ *
  * Performance optimization applied: Optimize maintainability
  * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
@@ -13,7 +23,7 @@ const FREE_PLAN_ID = 'family-free';
 const BASIC_PLAN_ID = 'family-basic';
 const PREMIUM_PLAN_ID = 'family-premium';
 const TRIAL_PLAN_ID = 'trial-7';
-const FREE_MAX_DEVICES = 2;
+const FREE_MAX_DEVICES = 1;
 const BASIC_MAX_DEVICES = 10;
 const PREMIUM_MAX_DEVICES = 20;
 const BASIC_MONTHLY_USD = 6.99;
@@ -23,19 +33,37 @@ const PREMIUM_ANNUAL_USD = 99.99;
 const TRIAL_DAYS = 7;
 const DEFAULT_DISCOUNT_PCT = 20;
 
+export const FREE_LIMITS = {
+  maxDevices: FREE_MAX_DEVICES,
+  historyDays: 7,
+  maxSchedules: 1,
+  reportFrequency: 'weekly',
+  contentFilter: 'basic',
+} as const;
+
+export const PREMIUM_UNLOCKS = {
+  maxDevices: Infinity,
+  historyDays: Infinity,
+  maxSchedules: Infinity,
+  reportFrequency: 'daily',
+  contentFilter: 'advanced',
+} as const;
+
 export const FAMILY_PRICING = {
   free: {
     id: FREE_PLAN_ID,
     monthlyUSD: 0,
     annualUSD: 0,
+    annualMonthlyEquivUSD: 0,
     trialDays: 0,
-    maxDevices: FREE_MAX_DEVICES,
+    maxDevices: FREE_LIMITS.maxDevices,
   },
   basic: {
     id: BASIC_PLAN_ID,
     monthlyUSD: BASIC_MONTHLY_USD,
     annualUSD: BASIC_ANNUAL_USD,
     annualMonthlyEquivUSD: 5.83,
+    annualSavingsPct: 17,
     trialDays: TRIAL_DAYS,
     maxDevices: BASIC_MAX_DEVICES,
     mpPlanReason: 'Suscripción ByeBut Basic Familiar',
@@ -45,9 +73,17 @@ export const FAMILY_PRICING = {
     monthlyUSD: PREMIUM_MONTHLY_USD,
     annualUSD: PREMIUM_ANNUAL_USD,
     annualMonthlyEquivUSD: 8.33,
+    annualSavingsPct: 17,
     trialDays: TRIAL_DAYS,
     maxDevices: PREMIUM_MAX_DEVICES,
     mpPlanReason: 'Suscripción ByeBut Premium Familiar',
+  },
+  lifetime: {
+    id: 'family-lifetime',
+    oneTimeUSD: 149.99,
+    trialDays: 0,
+    maxDevices: PREMIUM_UNLOCKS.maxDevices,
+    mpPlanReason: 'ByeBut Premium Familiar — Lifetime',
   },
 } as const;
 
@@ -64,6 +100,7 @@ export const CORPORATE_TIERS = [
     maxSeats: 50,
     monthlyPerSeatUSD: 10.0,
     annualPerSeatUSD: 8.0,
+    annualSavingsPct: DEFAULT_DISCOUNT_PCT,
     discountPct: DEFAULT_DISCOUNT_PCT,
   },
   {
@@ -72,6 +109,7 @@ export const CORPORATE_TIERS = [
     maxSeats: 250,
     monthlyPerSeatUSD: 8.0,
     annualPerSeatUSD: 6.4,
+    annualSavingsPct: DEFAULT_DISCOUNT_PCT,
     discountPct: DEFAULT_DISCOUNT_PCT,
   },
   {
@@ -80,6 +118,7 @@ export const CORPORATE_TIERS = [
     maxSeats: 1000,
     monthlyPerSeatUSD: 6.0,
     annualPerSeatUSD: 4.8,
+    annualSavingsPct: DEFAULT_DISCOUNT_PCT,
     discountPct: DEFAULT_DISCOUNT_PCT,
   },
   {
@@ -88,15 +127,21 @@ export const CORPORATE_TIERS = [
     maxSeats: Infinity,
     monthlyPerSeatUSD: 0,
     annualPerSeatUSD: 0,
+    annualSavingsPct: 0,
     discountPct: 0,
   },
 ] as const;
 
 export const SCHOOL_PRICING = {
-  pilot: { priceUSD: 1000, durationDays: 60, maxStudents: 100 },
-  basic: { pricePerStudentYearUSD: 25.0, minStudents: 50 },
+  pilot: { id: 'school-pilot', priceUSD: 1000, durationDays: 60, maxStudents: 100 },
+  basic: {
+    id: 'school-basic',
+    pricePerStudentYearUSD: 25.0,
+    minStudents: 50,
+    annualMinUSD: 1250,
+  },
   institutional: { pricePerStudentYearUSD: 35.0, minStudents: 100, checkoutEnabled: false },
-  onPremise: { priceUSD: null, checkoutEnabled: false },
+  onPremise: { id: 'school-onpremise', priceUSD: null, checkoutEnabled: false },
 } as const;
 
 export function getCorporateTier(seats: number) {
@@ -127,3 +172,16 @@ export function calculateMaxDevices(planType: 'free' | 'family' | 'enterprise' |
       return FAMILY_PRICING.free.maxDevices;
   }
 }
+
+export function formatUSD(amount: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+export type FamilyPlan = keyof typeof FAMILY_PRICING;
+export type SchoolPlan = keyof typeof SCHOOL_PRICING;
+export type BillingCycle = 'monthly' | 'annual';

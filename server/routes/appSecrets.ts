@@ -19,6 +19,7 @@ import {
 import { logger } from '../services/logger.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 import { requireAdmin } from '../middleware/adminAuth.js';
+import { getSingleRouteParam } from '../utils/routeParams.js';
 
 export const appSecretsRouter = Router();
 
@@ -33,7 +34,8 @@ appSecretsRouter.post('/secrets/:id', requireAdmin, async (req: Request, res: Re
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { id } = req.params;
+    const id = getSingleRouteParam(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Invalid app id' });
     const {
       secret_key,
       secret_value,
@@ -95,7 +97,8 @@ appSecretsRouter.get('/secrets/:id', requireAdmin, async (req: Request, res: Res
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { id } = req.params;
+    const id = getSingleRouteParam(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Invalid app id' });
     const secrets = await getAppSecrets(id, user.id);
 
     return res.json({ secrets });
@@ -119,7 +122,9 @@ appSecretsRouter.get('/secrets/:id/:key', requireAdmin, async (req: Request, res
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { id, key } = req.params;
+    const id = getSingleRouteParam(req.params.id);
+    const key = getSingleRouteParam(req.params.key);
+    if (!id || !key) return res.status(400).json({ error: 'Invalid app id or secret key' });
     const secret = await getSecret(id, key, user.id);
 
     return res.json(secret);
@@ -143,7 +148,9 @@ appSecretsRouter.put('/secrets/:id/:key', requireAdmin, async (req: Request, res
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { id, key } = req.params;
+    const id = getSingleRouteParam(req.params.id);
+    const key = getSingleRouteParam(req.params.key);
+    if (!id || !key) return res.status(400).json({ error: 'Invalid app id or secret key' });
     const { secret_value } = req.body;
 
     if (!secret_value || typeof secret_value !== 'string') {
@@ -173,7 +180,9 @@ appSecretsRouter.delete('/secrets/:id/:key', requireAdmin, async (req: Request, 
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { id, key } = req.params;
+    const id = getSingleRouteParam(req.params.id);
+    const key = getSingleRouteParam(req.params.key);
+    if (!id || !key) return res.status(400).json({ error: 'Invalid app id or secret key' });
     await deleteSecret(id, key, user.id);
 
     return res.json({ success: true, message: 'Secret deleted' });

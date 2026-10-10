@@ -5,7 +5,7 @@
  * Uses WebSocket for real-time hot-reload notifications.
  */
 
-import { exec } from 'child_process';
+import { exec, spawn } from 'child_process';
 import { promisify } from 'util';
 import { mkdir, rm, writeFile } from 'fs/promises';
 import { join } from 'path';
@@ -93,10 +93,13 @@ class PreviewManager {
 
     // Start Next.js dev server
     logger.info(`[Preview] Starting Next.js server for app ${app_id} on port ${previewPort}`);
-    const serverProcess = exec(`npm run dev -- -p ${previewPort}`, {
+    const serverProcess = spawn('npm', ['run', 'dev', '--', '-p', String(previewPort)], {
       cwd: workspacePath,
       detached: true,
+      stdio: 'ignore',
+      shell: process.platform === 'win32',
     });
+    serverProcess.unref();
 
     // Create session
     const session: PreviewSession = {
@@ -141,7 +144,9 @@ class PreviewManager {
       try {
         process.kill(session.pid);
       } catch (error) {
-        logger.warn(`[Preview] Failed to kill process ${session.pid}:`, error);
+        logger.warn(`[Preview] Failed to kill process ${session.pid}:`, {
+          error: error instanceof Error ? error.message : String(error),
+        });
       }
     }
 
@@ -149,7 +154,9 @@ class PreviewManager {
     try {
       await rm(session.workspace_path, { recursive: true, force: true });
     } catch (error) {
-      logger.warn(`[Preview] Failed to clean up workspace:`, error);
+      logger.warn('[Preview] Failed to clean up workspace', {
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
 
     this.sessions.delete(app_id);

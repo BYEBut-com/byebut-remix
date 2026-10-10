@@ -1,4 +1,4 @@
-﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// BYEBUT PROPRIETARY - TRADE SECRET
 // Copyright (c) 2026 ByeBut. All rights reserved.
 // Unauthorized use, distribution, or modification is strictly prohibited.
 
@@ -18,8 +18,8 @@
  * Port: 3002 (frontend on 3000, Rust on 8080, Go on 8081)
  */
 
+import 'dotenv/config';
 import express, { Request, Response } from 'express';
-import dotenv from 'dotenv';
 import helmet from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
@@ -34,6 +34,7 @@ import { startOAuthTokenRefreshCron } from './cron/oauthTokenRefresh.js';
 import { loadAccessTokenFromDatabase } from './services/mercadoPago.js';
 import { startDunningCron } from './scripts/dunningCronJob.js';
 import { startEmailCron } from './cron/emailCron.js';
+import { startStakingApyCron } from './cron/stakingApyCron.js';
 import { graphqlHandler } from './graphql/handler.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck, readinessCheck } from './routes/health.js';
@@ -57,8 +58,6 @@ const HEALTH_CHECK_PATH = '/health';
 const SWAGGER_TITLE = 'ByeBut API';
 const SWAGGER_DESCRIPTION = 'ByeBut Backend API Documentation';
 
-dotenv.config();
-
 // Initialize secret manager and validate all secrets
 if (!secretManager.initialize()) {
   logger.error('Failed to initialize Secret Manager. Server cannot start safely.');
@@ -68,6 +67,9 @@ if (!secretManager.initialize()) {
 
 const app = express();
 const PORT = process.env.PORT || 3002;
+const isProductionRuntime =
+  process.env.NODE_ENV === 'production' || Boolean(process.env.RAILWAY_ENVIRONMENT);
+const HOST = process.env.HOST || (isProductionRuntime ? '0.0.0.0' : '127.0.0.1');
 
 // ─── Trust Proxy (Railway/reverse proxy compatibility) ───────────────────────
 // Railway and other cloud providers use reverse proxies, so we need to trust
@@ -158,7 +160,16 @@ app.use(
 );
 
 // ─── Body parsers ──────────────────────────────────────────────────────────
-app.use(express.json());
+app.use(
+  express.json({
+    verify: (req, _res, buffer) => {
+      const requestPath = (req.url ?? '').split('?')[0];
+      if (requestPath === '/api/stripe/webhook' || requestPath === '/api/v1/stripe/webhook') {
+        (req as Request & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
+      }
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true }));
 
 // ─── Cookies (httpOnly session tokens) ──────────────────────────────────────
@@ -525,34 +536,47 @@ async function startServer() {
       );
     }
 
-    try {
-      await loadAccessTokenFromDatabase();
-      startOAuthTokenRefreshCron();
-      logger.info('🔐 OAuth token refresh cron job initialized');
-    } catch (oauthError) {
-      logger.warn(
-        '⚠️  OAuth token refresh initialization failed - continuing without automatic refresh'
-      );
-    }
+    const backgroundJobsEnabled =
+      isProductionRuntime || process.env.ENABLE_BACKGROUND_JOBS === 'true';
+    if (backgroundJobsEnabled) {
+      try {
+        await loadAccessTokenFromDatabase();
+        startOAuthTokenRefreshCron();
+        logger.info('🔐 OAuth token refresh cron job initialized');
+      } catch (oauthError) {
+        logger.warn(
+          '⚠️  OAuth token refresh initialization failed - continuing without automatic refresh'
+        );
+      }
 
-    // Initialize dunning cron job
-    try {
-      startDunningCron();
-      logger.info('💳 Dunning cron job initialized');
-    } catch (dunningError) {
-      logger.warn(
-        '⚠️  Dunning cron job initialization failed - continuing without automated payment retries'
-      );
-    }
+      try {
+        startDunningCron();
+        logger.info('💳 Dunning cron job initialized');
+      } catch (dunningError) {
+        logger.warn(
+          '⚠️  Dunning cron job initialization failed - continuing without automated payment retries'
+        );
+      }
 
-    // Initialize email cron job (trial-to-paid automation)
-    try {
-      startEmailCron();
-      logger.info('📧 Email cron job initialized (trial-to-paid automation)');
-    } catch (emailError) {
-      logger.warn(
-        '⚠️  Email cron job initialization failed - continuing without automated email notifications'
-      );
+      try {
+        startEmailCron();
+        logger.info('📧 Email cron job initialized (trial-to-paid automation)');
+      } catch (emailError) {
+        logger.warn(
+          '⚠️  Email cron job initialization failed - continuing without automated email notifications'
+        );
+      }
+
+      try {
+        startStakingApyCron();
+        logger.info('🏦 Staking APY distribution cron job initialized');
+      } catch (stakingError) {
+        logger.warn(
+          '⚠️  Staking APY cron job initialization failed - continuing without automated staking rewards'
+        );
+      }
+    } else {
+      logger.info('Background jobs disabled outside production; set ENABLE_BACKGROUND_JOBS=true to opt in.');
     }
 
     if (process.env.ENABLE_AUXILIARY_JOBS === 'true') {
@@ -579,8 +603,8 @@ async function startServer() {
       }
     }
 
-    const server = app.listen(Number(PORT), '0.0.0.0', () => {
-      logger.info(`🚀 ByeBut Backend running on http://0.0.0.0:${PORT}`);
+    const server = app.listen(Number(PORT), HOST, () => {
+      logger.info(`🚀 ByeBut Backend running on http://${HOST}:${PORT}`);
       logger.info(`📡 Rust sidecar expected at ${RUST_SIDECAR_URL}`);
       logger.info(`📖 API Docs: http://localhost:${PORT}/api/docs`);
     });

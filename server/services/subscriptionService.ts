@@ -18,16 +18,94 @@ import logger from './logger.js';
 import { FAMILY_PRICING, CORPORATE_TIERS, calculateMaxDevices } from '../config/pricing.js';
 import { detectUpsellOpportunities } from './upsellService.js';
 import { initializeDunningState, PaymentFailureEvent } from './dunningService.js';
+import {
+  calculatePerformanceBill,
+  type BillResult as PerformanceBillResult,
+} from './performanceBillingService.js';
+import {
+  calculateRevenueShare,
+  calculateESGROI,
+  type ESGCertification,
+} from './esgCertificationService.js';
+import {
+  calculateAnalyticsBillTotal,
+  type AnalyticsBillResult,
+} from './dataAnalyticsService.js';
+import {
+  calculateCostByHours,
+  type ConsultingProject,
+} from './consultingService.js';
+import {
+  type RevenueStream,
+  consolidateRevenueByStream,
+} from './multiModelRevenueService.js';
+import {
+  PERFORMANCE_PRICING,
+  ESG_PRICING,
+  DATA_PRICING,
+  CONSULTING_PRICING,
+  type PricingModel,
+} from '../config/pricingMultiModel.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Schema & Types
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export const PlanTypeSchema = z.enum(['free', 'family', 'enterprise', 'school']);
+export const PlanTypeSchema = z.enum(['free', 'family', 'enterprise', 'school', 'performance', 'esg', 'data_analytics', 'consulting']);
 export type PlanType = z.infer<typeof PlanTypeSchema>;
 
 export const BillingCycleSchema = z.enum(['monthly', 'annual']);
 export type BillingCycle = z.infer<typeof BillingCycleSchema>;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Multi-Model Billing Schema & Types
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const BillingModelSchema = z.enum([
+  'freemium',
+  'performance',
+  'hybrid',
+  'revenue_share',
+  'data_analytics',
+  'consulting',
+]);
+export type BillingModel = z.infer<typeof BillingModelSchema>;
+
+export const UnifiedSubscriptionSchema = z.object({
+  id: z.string().uuid(),
+  user_id: z.string().uuid(),
+  organization_id: z.string().uuid().nullable(),
+  billing_model: BillingModelSchema,
+  plan_type: PlanTypeSchema,
+  billing_cycle: BillingCycleSchema,
+  status: z.enum(['active', 'pending_cancellation', 'cancelled', 'expired', 'trial']),
+  current_period_ends_at: z.string().datetime().nullable(),
+  trial_ends_at: z.string().datetime().nullable(),
+  performance_contract_id: z.string().uuid().nullable(),
+  esg_certification_id: z.string().uuid().nullable(),
+  data_subscription_id: z.string().uuid().nullable(),
+  consulting_project_id: z.string().uuid().nullable(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+  created_at: z.string().datetime(),
+  updated_at: z.string().datetime(),
+});
+
+export type UnifiedSubscription = z.infer<typeof UnifiedSubscriptionSchema>;
+
+export const SubscriptionBillResultSchema = z.object({
+  subscription_id: z.string().uuid(),
+  billing_model: BillingModelSchema,
+  period_start: z.string().date(),
+  period_end: z.string().date(),
+  base_amount_usd: z.number().nonnegative(),
+  performance_amount_usd: z.number().nonnegative(),
+  total_amount_usd: z.number().nonnegative(),
+  client_savings_usd: z.number().nonnegative(),
+  roi_pct: z.number(),
+  calculated_at: z.string().datetime(),
+});
+
+export type SubscriptionBillResult = z.infer<typeof SubscriptionBillResultSchema>;
 
 export interface SubscriptionEvent {
   subscription_id: string;
@@ -78,12 +156,12 @@ export interface DeviceLimitCheckResult {
  *  - net <= newCyclePrice: no hay doble cobro (net nunca supera la nueva factura)
  *
  * Ejemplo:
- *  Usuario en plan anual (49.99 USD) con 10 días restantes de período de 365 días.
- *  Quiere cambiar a plan mensual (5.99 USD).
+ *  Usuario en plan anual (99.99 USD) con 10 días restantes de período de 365 días.
+ *  Quiere cambiar a plan mensual (9.99 USD).
  *
- *  credit = (49.99 / 365) * 10 = 1.37 USD (le debemos al usuario)
- *  charge = 5.99 USD (nueva factura)
- *  net = 5.99 - 1.37 = 4.62 USD (lo que le cobramos de diferencia)
+ *  credit = (99.99 / 365) * 10 = 2.74 USD (le debemos al usuario)
+ *  charge = 9.99 USD (nueva factura)
+ *  net = 9.99 - 2.74 = 7.25 USD (lo que le cobramos de diferencia)
  *
  * @param daysRemainingInPeriod Días que faltan en el período actual (>= 0)
  * @param currentCyclePrice Precio pagado del período actual en USD (>= 0)
@@ -145,7 +223,7 @@ export function calculateProrating(
  * configurados en `server/config/pricing.ts`.
  *
  * Invariantes (Property 2):
- *  - Para plan `free` con maxDevices=2: retorna allowed=false cuando currentCount >= 2
+ *  - Para plan `free` con maxDevices=1: retorna allowed=false cuando currentCount >= 1
  *  - Para plan `premium` con maxDevices=20: retorna allowed=true cuando currentCount < 20
  *  - currentCount nunca negativo
  *  - maxAllowed nunca negativo
@@ -186,7 +264,10 @@ export async function checkDeviceLimit(
   }
 
   // Obtener máximo permitido para el plan
-  const maxAllowed = calculateMaxDevices(planType);
+  // Para nuevos billing models, usamos un valor alto por defecto
+  const maxAllowed = ['performance', 'esg', 'data_analytics', 'consulting'].includes(planType)
+    ? 1000
+    : calculateMaxDevices(planType as 'free' | 'family' | 'enterprise' | 'school');
 
   const result: DeviceLimitCheckResult = {
     allowed: count < maxAllowed,
@@ -367,6 +448,598 @@ async function triggerDunningIfPaymentFailed(
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// Multi-Model Billing Functions
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Calcula factura unificada para cualquier billing model
+ *
+ * Responsabilidades:
+ *  - Dispatch al service correspondiente según billing_model
+ *  - Retorna resultado unificado con ROI del cliente
+ *  - Mantiene backward compatibility con legacy subscriptions
+ *
+ * Invariantes:
+ *  - Para legacy (freemium): usa lógica existente de prorrateo
+ *  - Para performance: delega a performanceBillingService
+ *  - Para ESG: delega a esgCertificationService
+ *  - Para data: delega a dataAnalyticsService
+ *  - Para consulting: delega a consultingService
+ */
+export async function calculateUnifiedBill(
+  subscriptionId: string,
+  periodStart: string,
+  periodEnd: string
+): Promise<SubscriptionBillResult> {
+  // Obtener suscripción unificada
+  const { data: subscription, error } = await supabaseAdmin
+    .from('subscriptions')
+    .select('*')
+    .eq('id', subscriptionId)
+    .single();
+
+  if (error || !subscription) {
+    logger.error('[SubscriptionService] Failed to get subscription for billing', error, {
+      subscriptionId,
+    });
+    throw new Error(`Failed to get subscription: ${error?.message || 'Not found'}`);
+  }
+
+  const billingModel = subscription.billing_model || 'freemium';
+
+  // Dispatch según billing model
+  switch (billingModel) {
+    case 'performance': {
+      if (!subscription.performance_contract_id) {
+        throw new Error('Performance contract ID required for performance billing');
+      }
+
+      const performanceBill = await calculatePerformanceBill({
+        contract_id: subscription.performance_contract_id,
+        period_start: periodStart,
+        period_end: periodEnd,
+        setup_fee_applied: false,
+      });
+
+      return SubscriptionBillResultSchema.parse({
+        subscription_id: subscriptionId,
+        billing_model: 'performance',
+        period_start: periodStart,
+        period_end: periodEnd,
+        base_amount_usd: performanceBill.monthly_base,
+        performance_amount_usd: performanceBill.performance_fee,
+        total_amount_usd: performanceBill.total_bill,
+        client_savings_usd: performanceBill.total_savings,
+        roi_pct: performanceBill.client_roi_pct,
+        calculated_at: performanceBill.calculated_at,
+      });
+    }
+
+    case 'revenue_share': {
+      if (!subscription.esg_certification_id) {
+        throw new Error('ESG certification ID required for revenue share billing');
+      }
+
+      const certification = await supabaseAdmin
+        .from('esg_certifications')
+        .select('*')
+        .eq('id', subscription.esg_certification_id)
+        .single();
+
+      if (!certification.data) {
+        throw new Error('ESG certification not found');
+      }
+
+      const roi = calculateESGROI(
+        certification.data.annual_savings_usd,
+        certification.data.certification_fee_usd,
+        certification.data.revenue_share_usd
+      );
+
+      return SubscriptionBillResultSchema.parse({
+        subscription_id: subscriptionId,
+        billing_model: 'revenue_share',
+        period_start: periodStart,
+        period_end: periodEnd,
+        base_amount_usd: certification.data.certification_fee_usd,
+        performance_amount_usd: certification.data.revenue_share_usd,
+        total_amount_usd: certification.data.certification_fee_usd + certification.data.revenue_share_usd,
+        client_savings_usd: certification.data.annual_savings_usd,
+        roi_pct: roi,
+        calculated_at: new Date().toISOString(),
+      });
+    }
+
+    case 'data_analytics': {
+      if (!subscription.data_subscription_id) {
+        throw new Error('Data subscription ID required for data analytics billing');
+      }
+
+      const dataBill = await supabaseAdmin
+        .from('data_analytics_subscriptions')
+        .select('*')
+        .eq('id', subscription.data_subscription_id)
+        .single();
+
+      if (!dataBill.data) {
+        throw new Error('Data subscription not found');
+      }
+
+      const overageCalls = Math.max(0, dataBill.data.api_calls_used - dataBill.data.api_calls_included);
+      const overageFee = overageCalls * dataBill.data.overage_per_call_usd;
+      const totalBill = dataBill.data.monthly_fee_usd + overageFee;
+
+      return SubscriptionBillResultSchema.parse({
+        subscription_id: subscriptionId,
+        billing_model: 'data_analytics',
+        period_start: periodStart,
+        period_end: periodEnd,
+        base_amount_usd: dataBill.data.monthly_fee_usd,
+        performance_amount_usd: overageFee,
+        total_amount_usd: totalBill,
+        client_savings_usd: 0, // Data analytics no tiene savings directos
+        roi_pct: 0,
+        calculated_at: new Date().toISOString(),
+      });
+    }
+
+    case 'consulting': {
+      if (!subscription.consulting_project_id) {
+        throw new Error('Consulting project ID required for consulting billing');
+      }
+
+      const project = await supabaseAdmin
+        .from('consulting_projects')
+        .select('*')
+        .eq('id', subscription.consulting_project_id)
+        .single();
+
+      if (!project.data) {
+        throw new Error('Consulting project not found');
+      }
+
+      const cost = calculateCostByHours(project.data.hours_delivered, project.data.hourly_rate_usd);
+
+      return SubscriptionBillResultSchema.parse({
+        subscription_id: subscriptionId,
+        billing_model: 'consulting',
+        period_start: periodStart,
+        period_end: periodEnd,
+        base_amount_usd: cost,
+        performance_amount_usd: 0,
+        total_amount_usd: cost,
+        client_savings_usd: 0, // Consulting no tiene savings directos
+        roi_pct: 0,
+        calculated_at: new Date().toISOString(),
+      });
+    }
+
+    case 'freemium':
+    default: {
+      // Legacy: usar lógica existente de subscription
+      // Placeholder - en implementación real integraría con billing ledger
+      return SubscriptionBillResultSchema.parse({
+        subscription_id: subscriptionId,
+        billing_model: 'freemium',
+        period_start: periodStart,
+        period_end: periodEnd,
+        base_amount_usd: 0,
+        performance_amount_usd: 0,
+        total_amount_usd: 0,
+        client_savings_usd: 0,
+        roi_pct: 0,
+        calculated_at: new Date().toISOString(),
+      });
+    }
+  }
+}
+
+/**
+ * Hook para performance billing: dispara cuando se crea un performance contract
+ *
+ * Lógica:
+ *  - Crea o actualiza suscripción unificada con billing_model = 'performance'
+ *  - Vincula performance_contract_id
+ *  - Registra evento de 'created' o 'upgraded'
+ */
+export async function hookPerformanceContractCreated(
+  userId: string,
+  contractId: string,
+  segment: string
+): Promise<void> {
+  // Verificar si ya existe suscripción unificada
+  const { data: existingSub } = await supabaseAdmin
+    .from('subscriptions')
+    .select('*')
+    .eq('user_id', userId)
+    .single();
+
+  if (existingSub) {
+    // Actualizar existente
+    const { error } = await supabaseAdmin
+      .from('subscriptions')
+      .update({
+        billing_model: 'performance',
+        performance_contract_id: contractId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', existingSub.id);
+
+    if (error) {
+      logger.error('[SubscriptionService] Failed to update subscription for performance', error, {
+        userId,
+        contractId,
+      });
+      throw new Error(`Failed to update subscription: ${error.message}`);
+    }
+
+    // Registrar evento de upgrade
+    await recordSubscriptionEvent({
+      subscription_id: existingSub.id,
+      user_id: userId,
+      event_type: 'upgraded',
+      plan_from: existingSub.plan_type,
+      plan_to: 'performance',
+      reason: 'performance_contract_created',
+      metadata: { contractId, segment },
+    });
+  } else {
+    // Crear nueva suscripción
+    const { data: newSub, error } = await supabaseAdmin
+      .from('subscriptions')
+      .insert({
+        user_id: userId,
+        billing_model: 'performance',
+        plan_type: 'enterprise', // Performance billing requiere enterprise
+        billing_cycle: 'monthly',
+        status: 'active',
+        performance_contract_id: contractId,
+        current_period_ends_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error || !newSub) {
+      logger.error('[SubscriptionService] Failed to create subscription for performance', error, {
+        userId,
+        contractId,
+      });
+      throw new Error(`Failed to create subscription: ${error?.message || 'Unknown error'}`);
+    }
+
+    // Registrar evento de creación
+    await recordSubscriptionEvent({
+      subscription_id: newSub.id,
+      user_id: userId,
+      event_type: 'created',
+      plan_to: 'performance',
+      reason: 'performance_contract_created',
+      metadata: { contractId, segment },
+    });
+  }
+
+  logger.info('[SubscriptionService] Performance contract hook executed', {
+    userId,
+    contractId,
+    segment,
+  });
+}
+
+/**
+ * Hook para ESG certification: dispara cuando se crea una certificación
+ *
+ * Lógica:
+ *  - Crea o actualiza suscripción unificada con billing_model = 'revenue_share'
+ *  - Vincula esg_certification_id
+ *  - Registra evento de 'created' o 'upgraded'
+ */
+export async function hookESGCertificationCreated(
+  userId: string,
+  certificationId: string,
+  certificationType: string
+): Promise<void> {
+  const { data: existingSub } = await supabaseAdmin
+    .from('subscriptions')
+    .select('*')
+    .eq('user_id', userId)
+    .single();
+
+  if (existingSub) {
+    const { error } = await supabaseAdmin
+      .from('subscriptions')
+      .update({
+        billing_model: 'revenue_share',
+        esg_certification_id: certificationId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', existingSub.id);
+
+    if (error) {
+      logger.error('[SubscriptionService] Failed to update subscription for ESG', error, {
+        userId,
+        certificationId,
+      });
+      throw new Error(`Failed to update subscription: ${error.message}`);
+    }
+
+    await recordSubscriptionEvent({
+      subscription_id: existingSub.id,
+      user_id: userId,
+      event_type: 'upgraded',
+      plan_from: existingSub.plan_type,
+      plan_to: 'esg',
+      reason: 'esg_certification_created',
+      metadata: { certificationId, certificationType },
+    });
+  } else {
+    const { data: newSub, error } = await supabaseAdmin
+      .from('subscriptions')
+      .insert({
+        user_id: userId,
+        billing_model: 'revenue_share',
+        plan_type: 'enterprise',
+        billing_cycle: 'annual',
+        status: 'active',
+        esg_certification_id: certificationId,
+        current_period_ends_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error || !newSub) {
+      logger.error('[SubscriptionService] Failed to create subscription for ESG', error, {
+        userId,
+        certificationId,
+      });
+      throw new Error(`Failed to create subscription: ${error?.message || 'Unknown error'}`);
+    }
+
+    await recordSubscriptionEvent({
+      subscription_id: newSub.id,
+      user_id: userId,
+      event_type: 'created',
+      plan_to: 'esg',
+      reason: 'esg_certification_created',
+      metadata: { certificationId, certificationType },
+    });
+  }
+
+  logger.info('[SubscriptionService] ESG certification hook executed', {
+    userId,
+    certificationId,
+    certificationType,
+  });
+}
+
+/**
+ * Hook para data analytics subscription: dispara cuando se crea una suscripción de datos
+ *
+ * Lógica:
+ *  - Crea o actualiza suscripción unificada con billing_model = 'data_analytics'
+ *  - Vincula data_subscription_id
+ *  - Registra evento de 'created' o 'upgraded'
+ */
+export async function hookDataSubscriptionCreated(
+  userId: string,
+  subscriptionId: string,
+  serviceType: string
+): Promise<void> {
+  const { data: existingSub } = await supabaseAdmin
+    .from('subscriptions')
+    .select('*')
+    .eq('user_id', userId)
+    .single();
+
+  if (existingSub) {
+    const { error } = await supabaseAdmin
+      .from('subscriptions')
+      .update({
+        billing_model: 'data_analytics',
+        data_subscription_id: subscriptionId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', existingSub.id);
+
+    if (error) {
+      logger.error('[SubscriptionService] Failed to update subscription for data', error, {
+        userId,
+        subscriptionId,
+      });
+      throw new Error(`Failed to update subscription: ${error.message}`);
+    }
+
+    await recordSubscriptionEvent({
+      subscription_id: existingSub.id,
+      user_id: userId,
+      event_type: 'upgraded',
+      plan_from: existingSub.plan_type,
+      plan_to: 'data_analytics',
+      reason: 'data_subscription_created',
+      metadata: { subscriptionId, serviceType },
+    });
+  } else {
+    const { data: newSub, error } = await supabaseAdmin
+      .from('subscriptions')
+      .insert({
+        user_id: userId,
+        billing_model: 'data_analytics',
+        plan_type: 'enterprise',
+        billing_cycle: 'monthly',
+        status: 'active',
+        data_subscription_id: subscriptionId,
+        current_period_ends_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error || !newSub) {
+      logger.error('[SubscriptionService] Failed to create subscription for data', error, {
+        userId,
+        subscriptionId,
+      });
+      throw new Error(`Failed to create subscription: ${error?.message || 'Unknown error'}`);
+    }
+
+    await recordSubscriptionEvent({
+      subscription_id: newSub.id,
+      user_id: userId,
+      event_type: 'created',
+      plan_to: 'data_analytics',
+      reason: 'data_subscription_created',
+      metadata: { subscriptionId, serviceType },
+    });
+  }
+
+  logger.info('[SubscriptionService] Data subscription hook executed', {
+    userId,
+    subscriptionId,
+    serviceType,
+  });
+}
+
+/**
+ * Hook para consulting project: dispara cuando se crea un proyecto de consulting
+ *
+ * Lógica:
+ *  - Crea o actualiza suscripción unificada con billing_model = 'consulting'
+ *  - Vincula consulting_project_id
+ *  - Registra evento de 'created' o 'upgraded'
+ */
+export async function hookConsultingProjectCreated(
+  userId: string,
+  projectId: string,
+  projectType: string
+): Promise<void> {
+  const { data: existingSub } = await supabaseAdmin
+    .from('subscriptions')
+    .select('*')
+    .eq('user_id', userId)
+    .single();
+
+  if (existingSub) {
+    const { error } = await supabaseAdmin
+      .from('subscriptions')
+      .update({
+        billing_model: 'consulting',
+        consulting_project_id: projectId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', existingSub.id);
+
+    if (error) {
+      logger.error('[SubscriptionService] Failed to update subscription for consulting', error, {
+        userId,
+        projectId,
+      });
+      throw new Error(`Failed to update subscription: ${error.message}`);
+    }
+
+    await recordSubscriptionEvent({
+      subscription_id: existingSub.id,
+      user_id: userId,
+      event_type: 'upgraded',
+      plan_from: existingSub.plan_type,
+      plan_to: 'consulting',
+      reason: 'consulting_project_created',
+      metadata: { projectId, projectType },
+    });
+  } else {
+    const { data: newSub, error } = await supabaseAdmin
+      .from('subscriptions')
+      .insert({
+        user_id: userId,
+        billing_model: 'consulting',
+        plan_type: 'enterprise',
+        billing_cycle: 'one_time',
+        status: 'active',
+        consulting_project_id: projectId,
+        current_period_ends_at: null, // Consulting es one-time
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error || !newSub) {
+      logger.error('[SubscriptionService] Failed to create subscription for consulting', error, {
+        userId,
+        projectId,
+      });
+      throw new Error(`Failed to create subscription: ${error?.message || 'Unknown error'}`);
+    }
+
+    await recordSubscriptionEvent({
+      subscription_id: newSub.id,
+      user_id: userId,
+      event_type: 'created',
+      plan_to: 'consulting',
+      reason: 'consulting_project_created',
+      metadata: { projectId, projectType },
+    });
+  }
+
+  logger.info('[SubscriptionService] Consulting project hook executed', {
+    userId,
+    projectId,
+    projectType,
+  });
+}
+
+/**
+ * Obtiene suscripción unificada por ID
+ */
+export async function getUnifiedSubscription(
+  subscriptionId: string
+): Promise<UnifiedSubscription> {
+  const { data, error } = await supabaseAdmin
+    .from('subscriptions')
+    .select('*')
+    .eq('id', subscriptionId)
+    .single();
+
+  if (error || !data) {
+    logger.error('[SubscriptionService] Failed to get unified subscription', error, {
+      subscriptionId,
+    });
+    throw new Error(`Failed to get subscription: ${error?.message || 'Not found'}`);
+  }
+
+  return UnifiedSubscriptionSchema.parse(data);
+}
+
+/**
+ * Obtiene suscripción unificada por usuario
+ */
+export async function getUnifiedSubscriptionByUser(
+  userId: string
+): Promise<UnifiedSubscription | null> {
+  const { data, error } = await supabaseAdmin
+    .from('subscriptions')
+    .select('*')
+    .eq('user_id', userId)
+    .single();
+
+  if (error) {
+    if (error.code === 'PGRST116') {
+      // No rows returned
+      return null;
+    }
+    logger.error('[SubscriptionService] Failed to get unified subscription by user', error, {
+      userId,
+    });
+    throw new Error(`Failed to get subscription: ${error.message}`);
+  }
+
+  return data ? UnifiedSubscriptionSchema.parse(data) : null;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // Exports para testing
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -376,4 +1049,11 @@ export default {
   recordSubscriptionEvent,
   triggerUpsellIfNeeded,
   triggerDunningIfPaymentFailed,
+  calculateUnifiedBill,
+  hookPerformanceContractCreated,
+  hookESGCertificationCreated,
+  hookDataSubscriptionCreated,
+  hookConsultingProjectCreated,
+  getUnifiedSubscription,
+  getUnifiedSubscriptionByUser,
 };

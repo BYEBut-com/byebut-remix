@@ -20,6 +20,23 @@ interface SecretConfig {
   validate?: (value: string) => boolean;
 }
 
+function isAllowedSupabaseUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:') return true;
+
+    const isProductionRuntime =
+      process.env.NODE_ENV === 'production' || Boolean(process.env.RAILWAY_ENVIRONMENT);
+    return (
+      !isProductionRuntime &&
+      url.protocol === 'http:' &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 const SECRET_CONFIGS: SecretConfig[] = [
   {
     name: 'JWT Secret',
@@ -41,7 +58,7 @@ const SECRET_CONFIGS: SecretConfig[] = [
     envVar: 'SUPABASE_URL',
     required: true,
     description: 'Supabase project URL',
-    validate: (value) => value.startsWith('https://'),
+    validate: isAllowedSupabaseUrl,
   },
   {
     name: 'Supabase Anon Key',

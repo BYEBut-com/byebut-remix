@@ -44,8 +44,12 @@ export interface PendingCommand {
 export interface HeartbeatTelemetry {
   /** Versión semántica del binario del agente en ejecución */
   agent_version: string;
+  /** Contexto opcional de actividad detectado localmente */
+  current_activity?: string;
   /** IDs de comandos que el dispositivo aún no ha podido ackear */
   pending_commands: string[];
+  /** Resumen opcional y acotado del contenido visible */
+  screen_content_summary?: string;
   /** EnforcementStatus en string: "Active" | "Paused" | "Locked" */
   status: string;
 }

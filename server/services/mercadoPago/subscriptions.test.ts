@@ -36,8 +36,8 @@ vi.mock('../supabaseClient.js', () => ({
 vi.mock('../../config/pricing.js', () => ({
   FAMILY_PRICING: {
     premium: {
-      monthlyUSD: 5.99,
-      annualUSD: 49.99,
+      monthlyUSD: 9.99,
+      annualUSD: 99.99,
       trialDays: 7,
       mpPlanReason: 'Suscripción ByeBut Premium Familiar',
     },
@@ -225,7 +225,7 @@ describe('MercadoPago Subscriptions Module', () => {
           reason: 'Suscripción ByeBut Premium Familiar',
           auto_recurring: expect.objectContaining({
             frequency: 1,
-            transaction_amount: 5.99,
+            transaction_amount: 9.99,
             free_trial: expect.objectContaining({
               frequency: 7,
             }),
@@ -257,7 +257,7 @@ describe('MercadoPago Subscriptions Module', () => {
         body: expect.objectContaining({
           auto_recurring: expect.objectContaining({
             frequency: 12,
-            transaction_amount: 49.99,
+            transaction_amount: 99.99,
           }),
         }),
       });

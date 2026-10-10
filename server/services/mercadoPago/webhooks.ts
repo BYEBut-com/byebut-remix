@@ -18,6 +18,7 @@ import { webhookIdempotency } from '../webhookIdempotency.js';
 import { initializeDunningState } from '../dunningService.js';
 import { determinePlanType, calculateMaxDevices, mapPaymentStatus } from './mappers.js';
 import type { WebhookEvent, WebhookProcessingResult, PaymentRecord } from './types.js';
+import { recordBillingLedgerEntry } from '../revenueService.js';
 
 // ─── Security Configuration ─────────────────────────────────────────────────────
 
@@ -181,26 +182,37 @@ export async function processWebhook(event: WebhookEvent): Promise<WebhookProces
     event.topic,
     event.resource,
     async () => {
-      // Actual webhook processing logic
+      let result: WebhookProcessingResult;
       switch (event.topic) {
         case 'payment': {
-          return await handlePaymentEvent(event);
+          result = await handlePaymentEvent(event);
+          break;
         }
         case 'preapproval': {
-          return await handlePreapprovalEvent(event);
+          result = await handlePreapprovalEvent(event);
+          break;
         }
         case 'preapproval_plan': {
-          return await handlePreapprovalPlanEvent(event);
+          result = await handlePreapprovalPlanEvent(event);
+          break;
         }
         case 'merchant_order': {
-          return await handleMerchantOrderEvent(event);
+          result = await handleMerchantOrderEvent(event);
+          break;
         }
         case 'automatic-payments': {
-          return await handleCardUpdaterEvent(event);
+          result = await handleCardUpdaterEvent(event);
+          break;
         }
         default:
-          return { handled: false, action: 'unhandled_topic' };
+          result = { handled: false, action: 'unhandled_topic' };
       }
+
+      if (!result.handled && result.error) {
+        throw new Error(result.error);
+      }
+
+      return result;
     }
   );
 }
@@ -283,11 +295,6 @@ async function handleApprovedPayment(record: PaymentRecord): Promise<void> {
     .eq('external_reference', record.externalReference)
     .maybeSingle();
 
-  if (existingSub && existingSub.status === 'active') {
-    console.log(`[MercadoPago] Subscription already active for ref: ${record.externalReference}`);
-    return;
-  }
-
   // Extract or resolve user_id from externalReference or existing subscription
   let userId: string | null = null;
   const userMatch =
@@ -341,12 +348,35 @@ async function handleApprovedPayment(record: PaymentRecord): Promise<void> {
     subscriptionPayload.user_id = userId;
   }
 
+  await recordBillingLedgerEntry({
+    provider: 'mercadopago',
+    customer_id: userId ?? record.payerEmail ?? record.externalReference,
+    provider_reference_id: record.id,
+    subscription_id: existingSub?.id ?? undefined,
+    amount_usd: Number(record.transactionAmount || 0),
+    currency: record.currency || 'USD',
+    billing_cycle: record.transactionAmount > 100 ? 'annual' : 'monthly',
+    status: 'approved',
+    is_recurring: true,
+    is_refunded: false,
+    period_start: record.processedAt ?? new Date().toISOString(),
+    period_end: currentPeriodEndsAt.toISOString(),
+    approved_at: record.processedAt ?? new Date().toISOString(),
+    created_at: new Date().toISOString(),
+  });
+
+  if (existingSub && existingSub.status === 'active') {
+    console.log(`[MercadoPago] Subscription already active for ref: ${record.externalReference}`);
+    return;
+  }
+
   const { error: upsertErr } = await supabaseAdmin
     .from('subscriptions')
     .upsert(subscriptionPayload, { onConflict: 'external_reference' });
 
   if (upsertErr) {
     console.error('[MercadoPago] Error provisioning subscription:', upsertErr.message);
+    throw new Error(`Subscription provisioning failed: ${upsertErr.message}`);
   } else {
     console.log(
       `[MercadoPago] ✅ Subscription activated for ref: ${record.externalReference}, plan: ${planType}, userId: ${userId || 'unassigned'}`
@@ -394,6 +424,26 @@ async function handleRejectedPayment(record: PaymentRecord): Promise<void> {
         '[MercadoPago] Subscription not found for rejected payment:',
         record.externalReference
       );
+    }
+
+    await recordBillingLedgerEntry({
+      provider: 'mercadopago',
+      customer_id: subscription?.user_id ?? record.payerEmail ?? record.externalReference,
+      provider_reference_id: record.id,
+      subscription_id: subscription?.id ?? undefined,
+      amount_usd: Number(record.transactionAmount || 0),
+      currency: record.currency || 'USD',
+      billing_cycle: record.transactionAmount > 100 ? 'annual' : 'monthly',
+      status: 'rejected',
+      is_recurring: true,
+      is_refunded: false,
+      period_start: record.processedAt ?? new Date().toISOString(),
+      period_end: null,
+      approved_at: null,
+      created_at: new Date().toISOString(),
+    });
+
+    if (subError || !subscription) {
       return;
     }
 
@@ -408,7 +458,7 @@ async function handleRejectedPayment(record: PaymentRecord): Promise<void> {
 
     if (updateError) {
       console.warn('[MercadoPago] Error updating subscription to past_due:', updateError.message);
-      return;
+      throw new Error(`Subscription dunning status update failed: ${updateError.message}`);
     }
 
     console.log(
@@ -428,6 +478,7 @@ async function handleRejectedPayment(record: PaymentRecord): Promise<void> {
     });
   } catch (error) {
     console.error('[MercadoPago] Error in handleRejectedPayment:', error);
+    throw error;
   }
 }
 
@@ -436,6 +487,8 @@ async function handleRejectedPayment(record: PaymentRecord): Promise<void> {
  */
 async function handleRefundedPayment(record: PaymentRecord): Promise<void> {
   if (!record.externalReference) return;
+
+  await recordPaymentLedgerStatus(record, 'refunded', true);
 
   const { error } = await supabaseAdmin
     .from('subscriptions')
@@ -458,6 +511,8 @@ async function handleRefundedPayment(record: PaymentRecord): Promise<void> {
 async function handleCancelledPayment(record: PaymentRecord): Promise<void> {
   if (!record.externalReference) return;
 
+  await recordPaymentLedgerStatus(record, 'cancelled', false);
+
   const { error } = await supabaseAdmin
     .from('subscriptions')
     .update({
@@ -471,6 +526,35 @@ async function handleCancelledPayment(record: PaymentRecord): Promise<void> {
   } else {
     console.log(`[MercadoPago] Payment cancelled for ref: ${record.externalReference}`);
   }
+}
+
+async function recordPaymentLedgerStatus(
+  record: PaymentRecord,
+  status: 'refunded' | 'cancelled',
+  isRefunded: boolean
+): Promise<void> {
+  const { data: subscription } = await supabaseAdmin
+    .from('subscriptions')
+    .select('id, user_id')
+    .eq('external_reference', record.externalReference)
+    .maybeSingle();
+
+  await recordBillingLedgerEntry({
+    provider: 'mercadopago',
+    customer_id: subscription?.user_id ?? record.payerEmail ?? record.externalReference,
+    provider_reference_id: record.id,
+    subscription_id: subscription?.id ?? undefined,
+    amount_usd: Number(record.transactionAmount || 0),
+    currency: record.currency || 'USD',
+    billing_cycle: record.transactionAmount > 100 ? 'annual' : 'monthly',
+    status,
+    is_recurring: true,
+    is_refunded: isRefunded,
+    period_start: record.processedAt ?? new Date().toISOString(),
+    period_end: null,
+    approved_at: null,
+    created_at: new Date().toISOString(),
+  });
 }
 
 /**

@@ -9,16 +9,203 @@
  * - P26: MRR decline alert triggers only when current < previous * 0.9, false when prev <= 0
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fc from 'fast-check';
+import { supabaseAdmin } from './supabaseClient.js';
 import {
   calculateMRR,
   calculateARR,
   checkMRRDeclineAlert,
+  generateRevenueMetricsReport,
   ActiveSubscription,
+  BillingLedgerEntry,
+  calculateMRRFromBillingLedger,
+  recordBillingLedgerEntry,
 } from './revenueService.js';
 
 describe('RevenueService - Pure Functions', () => {
+  it('marks metrics unavailable until billing and payment data are reliable', async () => {
+    await expect(generateRevenueMetricsReport()).resolves.toMatchObject({
+      data_status: 'unavailable',
+      reason_code: 'BILLING_AND_PAYMENT_LEDGER_INCOMPLETE',
+      revenue_collected_usd: null,
+      mrr_usd: null,
+      arr_usd: null,
+      churn_rate: null,
+      arpu_by_segment: null,
+    });
+  });
+
+  it('withholds the report when approved ledger rows use an unconverted currency', async () => {
+    const query = {
+      select: vi.fn(),
+      in: vi.fn(),
+      eq: vi.fn(),
+      order: vi.fn(),
+    };
+    query.select.mockReturnValue(query);
+    query.in.mockReturnValue(query);
+    query.eq.mockReturnValue(query);
+    query.order.mockResolvedValue({
+      data: [{ currency: 'ARS' }],
+      error: null,
+    });
+    const fromSpy = vi.spyOn(supabaseAdmin, 'from').mockReturnValue(query as never);
+
+    try {
+      await expect(generateRevenueMetricsReport()).resolves.toMatchObject({
+        data_status: 'unavailable',
+        reason_code: 'BILLING_CURRENCY_CONVERSION_UNVERIFIED',
+        revenue_collected_usd: null,
+        mrr_usd: null,
+        arr_usd: null,
+      });
+    } finally {
+      fromSpy.mockRestore();
+    }
+  });
+
+  it('calculates MRR only from approved recurring billing ledger entries', () => {
+    const entries: BillingLedgerEntry[] = [
+      {
+        provider: 'mercadopago',
+        customer_id: 'user-1',
+        provider_reference_id: 'mp-001',
+        amount_usd: 19.99,
+        currency: 'USD',
+        billing_cycle: 'monthly',
+        status: 'approved',
+        is_recurring: true,
+        is_refunded: false,
+        created_at: new Date().toISOString(),
+      },
+      {
+        provider: 'mercadopago',
+        customer_id: 'user-2',
+        provider_reference_id: 'mp-002',
+        amount_usd: 120,
+        currency: 'USD',
+        billing_cycle: 'annual',
+        status: 'approved',
+        is_recurring: true,
+        is_refunded: false,
+        created_at: new Date().toISOString(),
+      },
+      {
+        provider: 'mercadopago',
+        customer_id: 'user-3',
+        provider_reference_id: 'mp-003',
+        amount_usd: 10,
+        currency: 'USD',
+        billing_cycle: 'monthly',
+        status: 'refunded',
+        is_recurring: true,
+        is_refunded: true,
+        created_at: new Date().toISOString(),
+      },
+      {
+        provider: 'mercadopago',
+        customer_id: 'user-4',
+        provider_reference_id: 'mp-004',
+        amount_usd: 25,
+        currency: 'USD',
+        billing_cycle: 'monthly',
+        status: 'rejected',
+        is_recurring: true,
+        is_refunded: false,
+        created_at: new Date().toISOString(),
+      },
+    ];
+
+    const mrr = calculateMRRFromBillingLedger(entries);
+    expect(mrr).toBeCloseTo(29.99, 2); // 19.99 + 120/12
+  });
+
+  it('rejects approved recurring entries that have not been converted to USD', () => {
+    expect(() =>
+      calculateMRRFromBillingLedger([
+        {
+          provider: 'mercadopago',
+          customer_id: 'user-ars',
+          provider_reference_id: 'mp-ars',
+          amount_usd: 1000,
+          currency: 'ARS',
+          billing_cycle: 'monthly',
+          status: 'approved',
+          is_recurring: true,
+          is_refunded: false,
+          created_at: new Date().toISOString(),
+        },
+      ])
+    ).toThrow('currency must be converted to USD');
+  });
+
+  it('stores provider events idempotently and keeps USD/native amounts distinct', async () => {
+    const query = { upsert: vi.fn().mockResolvedValue({ error: null }) };
+    const fromSpy = vi.spyOn(supabaseAdmin, 'from').mockReturnValue(query as never);
+
+    try {
+      await recordBillingLedgerEntry({
+        provider: 'stripe',
+        customer_id: 'cus_test',
+        provider_reference_id: 'in_test',
+        provider_event_id: 'evt_test',
+        provider_event_type: 'invoice.payment_succeeded',
+        amount_native: 9.99,
+        amount_usd: 9.99,
+        currency: 'USD',
+        billing_cycle: 'monthly',
+        status: 'paid',
+        is_recurring: true,
+        is_refunded: false,
+      });
+
+      expect(fromSpy).toHaveBeenNthCalledWith(1, 'billing_provider_events');
+      expect(query.upsert).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ provider_event_id: 'evt_test', amount_native: 9.99 }),
+        { onConflict: 'provider,provider_event_id', ignoreDuplicates: true }
+      );
+      expect(fromSpy).toHaveBeenNthCalledWith(2, 'billing_ledger');
+      expect(query.upsert).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ amount_native: 9.99, amount_usd: 9.99, currency: 'USD' }),
+        { onConflict: 'provider,provider_reference_id' }
+      );
+    } finally {
+      fromSpy.mockRestore();
+    }
+  });
+
+  it('persists non-USD transactions as native currency without labeling them USD', async () => {
+    const query = { upsert: vi.fn().mockResolvedValue({ error: null }) };
+    const fromSpy = vi.spyOn(supabaseAdmin, 'from').mockReturnValue(query as never);
+
+    try {
+      await recordBillingLedgerEntry({
+        provider: 'mercadopago',
+        customer_id: 'payer_test',
+        provider_reference_id: 'mp_test',
+        provider_event_id: 'mp_evt_test',
+        amount_native: 400,
+        amount_usd: null,
+        currency: 'UYU',
+        billing_cycle: null,
+        status: 'approved',
+        is_recurring: false,
+        is_refunded: false,
+      });
+
+      expect(query.upsert).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ amount_native: 400, amount_usd: null, currency: 'UYU' }),
+        { onConflict: 'provider,provider_reference_id' }
+      );
+    } finally {
+      fromSpy.mockRestore();
+    }
+  });
+
   describe('calculateMRR - Property 25: MRR is exact sum of subscriptions', () => {
     /**
      * Property 25 (Requirements 11.2):

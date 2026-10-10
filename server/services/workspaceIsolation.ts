@@ -120,27 +120,31 @@ export class WorkspaceIsolationManager {
    * List all worktrees
    */
   async listWorktrees(): Promise<WorktreeInfo[]> {
-    const output = await this.runGitCommand(['worktree', 'list']);
-    const lines = output.trim().split('\n');
+    const output = await this.runGitCommand(['worktree', 'list', '--porcelain']);
+    const records = output.trim().split(/\r?\n\s*\r?\n/);
     const worktrees: WorktreeInfo[] = [];
 
-    for (const line of lines) {
-      const parts = line.split(/\s+/);
-      const worktreePath = parts[0];
-      const branch = parts[1];
+    const normalizedBase = path.resolve(this.worktreeBaseDir).toLowerCase() + path.sep;
+    for (const record of records) {
+      const lines = record.split(/\r?\n/);
+      const worktreeLine = lines.find((line) => line.startsWith('worktree '));
+      if (!worktreeLine) continue;
 
-      if (worktreePath.includes(this.worktreeBaseDir)) {
-        const app_id = path.basename(worktreePath);
-        const stats = await fs.stat(worktreePath);
+      const worktreePath = path.resolve(worktreeLine.slice('worktree '.length));
+      if (!worktreePath.toLowerCase().startsWith(normalizedBase)) continue;
 
-        worktrees.push({
-          app_id,
-          path: worktreePath,
-          branch: branch.replace('[', '').replace(']', ''),
-          created_at: stats.birthtime,
-          status: this.activeBuilds.has(app_id) ? 'building' : 'idle',
-        });
-      }
+      const app_id = path.basename(worktreePath);
+      const branchLine = lines.find((line) => line.startsWith('branch '));
+      const branch = branchLine?.slice('branch '.length).replace(/^refs\/heads\//, '') ?? '(detached)';
+      const stats = await fs.stat(worktreePath);
+
+      worktrees.push({
+        app_id,
+        path: worktreePath,
+        branch,
+        created_at: stats.birthtime,
+        status: this.activeBuilds.has(app_id) ? 'building' : 'idle',
+      });
     }
 
     return worktrees;

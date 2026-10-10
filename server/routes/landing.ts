@@ -7,10 +7,12 @@
 
 import { Router } from 'express';
 import axios from 'axios';
+import { logger } from '../services/logger.js';
 
 const router = Router();
 
-const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
+const RUST_SIDECAR_URL = (process.env.RUST_SIDECAR_URL || 'http://localhost:8080').replace(/\/$/, '');
+const RUST_LANDING_API_URL = `${RUST_SIDECAR_URL}/api/landing`;
 
 /**
  * GET /api/landing/metrics
@@ -18,27 +20,19 @@ const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080'
  * Public endpoint to fetch current landing metrics (CO₂, families, hours, brotes).
  * Serves as HTTP fallback when WebSocket connection fails.
  */
-router.get('/metrics', async (req, res) => {
+router.get('/metrics', async (_req, res) => {
   try {
-    const response = await axios.get(`${RUST_SIDECAR_URL}/landing/metrics`, {
+    const response = await axios.get(`${RUST_LANDING_API_URL}/metrics`, {
       timeout: 5000, // 5 second timeout
     });
 
     res.json(response.data);
   } catch (error) {
-    // Fallback to simulated data if Rust sidecar is unavailable
-    console.error('[Landing] Failed to fetch metrics from Rust sidecar:', error);
-
-    const fallbackMetrics = {
-      co2_kg: 18420.0,
-      families: 2418,
-      hours_off: 341200,
-      brotes: 89600,
-      timestamp: new Date().toISOString(),
-      _fallback: true,
-    };
-
-    res.json(fallbackMetrics);
+    logger.error('[Landing] Metrics unavailable', error);
+    res.status(503).json({
+      error: 'LANDING_METRICS_UNAVAILABLE',
+      message: 'Las métricas de impacto no están disponibles temporalmente.',
+    });
   }
 });
 
@@ -50,7 +44,7 @@ router.get('/metrics', async (req, res) => {
  */
 router.post('/gamification', async (req, res) => {
   try {
-    const response = await axios.post(`${RUST_SIDECAR_URL}/landing/gamification`, req.body, {
+    const response = await axios.post(`${RUST_LANDING_API_URL}/gamification`, req.body, {
       timeout: 5000,
       headers: {
         'Content-Type': 'application/json',
@@ -59,19 +53,28 @@ router.post('/gamification', async (req, res) => {
 
     res.json(response.data);
   } catch (error) {
-    console.error('[Landing] Failed to fetch gamification data from Rust sidecar:', error);
+    logger.error('[Landing] Gamification preview unavailable', error);
+    res.status(503).json({
+      error: 'LANDING_GAMIFICATION_UNAVAILABLE',
+      message: 'La vista previa no está disponible temporalmente.',
+    });
+  }
+});
 
-    // Fallback to simulated gamification data
-    const fallbackGamification = {
-      current_xp: 1250,
-      current_level: 3,
-      streak_days: 7,
-      habits_completed_today: 3,
-      potential_co2_savings: 0.34, // kg for 4-person family
-      _fallback: true,
-    };
+router.post('/esg-calculator', async (req, res) => {
+  try {
+    const response = await axios.post(`${RUST_LANDING_API_URL}/esg-calculator`, req.body, {
+      timeout: 5000,
+      headers: { 'Content-Type': 'application/json' },
+    });
 
-    res.json(fallbackGamification);
+    res.json(response.data);
+  } catch (error) {
+    logger.error('[Landing] ESG calculation unavailable', error);
+    res.status(503).json({
+      error: 'LANDING_ESG_CALCULATION_UNAVAILABLE',
+      message: 'La calculadora de impacto no está disponible temporalmente.',
+    });
   }
 });
 
@@ -81,9 +84,9 @@ router.post('/gamification', async (req, res) => {
  * Health check endpoint for landing services.
  * Returns status of Rust sidecar connection.
  */
-router.get('/health', async (req, res) => {
+router.get('/health', async (_req, res) => {
   try {
-    const response = await axios.get(`${RUST_SIDECAR_URL}/landing/metrics`, {
+    await axios.get(`${RUST_LANDING_API_URL}/health`, {
       timeout: 3000,
     });
 
@@ -93,11 +96,13 @@ router.get('/health', async (req, res) => {
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    res.json({
+    logger.warn('[Landing] Health check degraded', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    res.status(503).json({
       status: 'degraded',
       rust_sidecar: 'disconnected',
       timestamp: new Date().toISOString(),
-      using_fallback: true,
     });
   }
 });

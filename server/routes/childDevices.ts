@@ -146,11 +146,17 @@ function verifyHeartbeatSignature(
   if (!publicKeyHex) return 'MISSING_PUBLIC_KEY';
 
   try {
-    // Rebuild telemetry_json with sorted keys — must match Rust serde_json::json!({}) output
+    // Keep the canonical telemetry keys lexicographically ordered for Python and Rust clients.
     const { telemetry } = body;
     const telemetryJson = JSON.stringify({
       agent_version: telemetry.agent_version,
+      ...(telemetry.current_activity !== undefined && {
+        current_activity: telemetry.current_activity,
+      }),
       pending_commands: telemetry.pending_commands,
+      ...(telemetry.screen_content_summary !== undefined && {
+        screen_content_summary: telemetry.screen_content_summary,
+      }),
       status: telemetry.status,
     });
     const telemetryHash = crypto.createHash('sha256').update(telemetryJson).digest('hex');
@@ -549,6 +555,32 @@ router.post(
             ? 'Device has no public key registered. Re-register the device.'
             : 'Ed25519 signature verification failed.',
       });
+    }
+
+    if (
+      body.telemetry.current_activity !== undefined ||
+      body.telemetry.screen_content_summary !== undefined
+    ) {
+      const metadata = {
+        ...(device_record.metadata || {}),
+        ...(body.telemetry.current_activity !== undefined && {
+          current_activity: body.telemetry.current_activity,
+        }),
+        ...(body.telemetry.screen_content_summary !== undefined && {
+          screen_content_summary: body.telemetry.screen_content_summary,
+        }),
+      };
+      const { error: metadataError } = await supabaseAdmin
+        .from('devices_unified')
+        .update({ metadata })
+        .eq('device_id', device_id);
+
+      if (metadataError) {
+        logger.warn('[ChildDevices] Signed activity metadata update failed', {
+          deviceId: device_id,
+          error: metadataError.message,
+        });
+      }
     }
 
     // ── 6. Unlock token / lock decision ──────────────────────────────────

@@ -14,6 +14,7 @@ import { TRIAL_DAYS_CONST as TRIAL_DAYS } from '../config/pricing.js';
 import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
 import { supabaseAdmin } from './supabaseClient.js';
 import { webhookIdempotency } from './webhookIdempotency.js';
+import { recordBillingLedgerEntry } from './revenueService.js';
 
 // ─── Config ─────────────────────────────────────────────────────────────────
 
@@ -46,6 +47,10 @@ if (stripeSecretKey) {
 
 export function isStripeConfigured(): boolean {
   return !!stripe && !STRIPE_SIMULATION_MODE;
+}
+
+export function isStripeWebhookConfigured(): boolean {
+  return isStripeConfigured() && !!stripeWebhookSecret;
 }
 
 export function isStripeSimulation(): boolean {
@@ -308,16 +313,26 @@ export async function processStripeWebhook(event: Stripe.Event): Promise<StripeW
         result = await handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
         break;
       case 'invoice.payment_succeeded':
-        result = await handlePaymentSucceeded(event.data.object as Stripe.Invoice);
+        result = await handlePaymentSucceeded(
+          event.data.object as Stripe.Invoice,
+          event.id,
+          event.created
+        );
         break;
       case 'invoice.payment_failed':
-        result = await handlePaymentFailed(event.data.object as Stripe.Invoice);
+        result = await handlePaymentFailed(
+          event.data.object as Stripe.Invoice,
+          event.id,
+          event.created
+        );
         break;
       default:
         result = { handled: false, action: `unhandled_event_type:${event.type}` };
     }
     // Cache the result for idempotency
-    await webhookIdempotency.markProcessed(event.id, event.type, 'stripe', result);
+    if (result.handled && !result.error) {
+      await webhookIdempotency.markProcessed(event.id, event.type, 'stripe', result);
+    }
     return result;
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Unknown error';
@@ -334,6 +349,10 @@ async function handleCheckoutCompleted(
   const externalReference = session.metadata?.['byebut_reference'];
   if (!externalReference) {
     return { handled: false, action: 'no_external_reference' };
+  }
+
+  if (session.payment_status === 'unpaid') {
+    return { handled: true, action: 'checkout_waiting_for_payment' };
   }
 
   console.log(`[Stripe] ✅ Checkout completed — ref: ${externalReference}, session: ${session.id}`);
@@ -357,6 +376,7 @@ async function handleCheckoutCompleted(
 
   if (error) {
     console.error('[Stripe] Error upserting subscription on checkout:', error.message);
+    throw new Error(`Stripe subscription upsert failed: ${error.message}`);
   }
 
   return { handled: true, action: 'checkout_activated' };
@@ -383,7 +403,7 @@ async function handleSubscriptionUpdated(sub: Stripe.Subscription): Promise<Stri
     })
     .eq('external_reference', externalReference);
 
-  if (error) console.error('[Stripe] Error updating subscription:', error.message);
+  if (error) throw new Error(`Stripe subscription update failed: ${error.message}`);
 
   return { handled: true, action: `subscription_${status}` };
 }
@@ -397,23 +417,90 @@ async function handleSubscriptionDeleted(sub: Stripe.Subscription): Promise<Stri
     .update({ status: 'cancelled', updated_at: new Date().toISOString() })
     .eq('external_reference', externalReference);
 
-  if (error) console.error('[Stripe] Error cancelling subscription:', error.message);
+  if (error) throw new Error(`Stripe subscription cancellation failed: ${error.message}`);
 
   console.log(`[Stripe] Subscription cancelled — ref: ${externalReference}`);
   return { handled: true, action: 'subscription_cancelled' };
 }
 
-async function handlePaymentSucceeded(invoice: Stripe.Invoice): Promise<StripeWebhookResult> {
+async function handlePaymentSucceeded(
+  invoice: Stripe.Invoice,
+  eventId: string,
+  eventCreated: number
+): Promise<StripeWebhookResult> {
   console.log(
     `[Stripe] Payment succeeded — invoice: ${invoice.id}, amount: ${invoice.amount_paid / 100} ${invoice.currency}`
   );
-  return { handled: true, action: 'payment_succeeded' };
+  return recordStripeInvoice(invoice, eventId, eventCreated, 'paid');
 }
 
-async function handlePaymentFailed(invoice: Stripe.Invoice): Promise<StripeWebhookResult> {
+async function handlePaymentFailed(
+  invoice: Stripe.Invoice,
+  eventId: string,
+  eventCreated: number
+): Promise<StripeWebhookResult> {
   console.warn(`[Stripe] Payment failed — invoice: ${invoice.id}, customer: ${invoice.customer}`);
-  // Could send an email or deactivate access after grace period — left as extension point
-  return { handled: true, action: 'payment_failed' };
+  return recordStripeInvoice(invoice, eventId, eventCreated, 'rejected');
+}
+
+async function recordStripeInvoice(
+  invoice: Stripe.Invoice,
+  eventId: string,
+  eventCreated: number,
+  status: 'paid' | 'rejected'
+): Promise<StripeWebhookResult> {
+  const subscriptionDetails = invoice.parent?.subscription_details;
+  const externalReference = subscriptionDetails?.metadata?.['byebut_reference'];
+  if (!externalReference) {
+    return { handled: true, action: 'invoice_ignored_no_byebut_reference' };
+  }
+
+  const subscription = subscriptionDetails.subscription;
+  const providerSubscriptionId = typeof subscription === 'string' ? subscription : subscription.id;
+  const billingCycle = parseStripeBillingCycle(subscriptionDetails.metadata?.['billing_cycle']);
+  const currency = invoice.currency.toUpperCase();
+  const amountNative = (status === 'paid' ? invoice.amount_paid : invoice.amount_due) / 100;
+  const subscriptionLines = invoice.lines.data.filter(
+    (line) => line.parent?.subscription_item_details
+  );
+  const periodStart = subscriptionLines.length
+    ? Math.min(...subscriptionLines.map((line) => line.period.start))
+    : null;
+  const periodEnd = subscriptionLines.length
+    ? Math.max(...subscriptionLines.map((line) => line.period.end))
+    : null;
+  const customerId =
+    typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id ?? invoice.id;
+  const eventTime = new Date(eventCreated * 1000).toISOString();
+
+  await recordBillingLedgerEntry({
+    provider: 'stripe',
+    customer_id: customerId,
+    provider_reference_id: invoice.id,
+    provider_event_id: eventId,
+    provider_event_type: status === 'paid' ? 'invoice.payment_succeeded' : 'invoice.payment_failed',
+    provider_subscription_id: providerSubscriptionId,
+    amount_native: amountNative,
+    amount_usd: currency === 'USD' ? amountNative : null,
+    currency,
+    billing_cycle: billingCycle,
+    status,
+    is_recurring: true,
+    is_refunded: false,
+    period_start: periodStart == null ? null : new Date(periodStart * 1000).toISOString(),
+    period_end: periodEnd == null ? null : new Date(periodEnd * 1000).toISOString(),
+    approved_at: status === 'paid' ? eventTime : null,
+    created_at: eventTime,
+  });
+
+  return { handled: true, action: status === 'paid' ? 'payment_succeeded_recorded' : 'payment_failed_recorded' };
+}
+
+function parseStripeBillingCycle(
+  value: string | undefined
+): 'monthly' | 'quarterly' | 'annual' | null {
+  if (value === 'monthly' || value === 'quarterly' || value === 'annual') return value;
+  return null;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -446,5 +533,6 @@ export default {
   getOrCreateCustomer,
   getStripeTierPricing,
   isStripeConfigured,
+  isStripeWebhookConfigured,
   isStripeSimulation,
 };
