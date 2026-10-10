@@ -244,7 +244,7 @@ describe('Webhook Idempotency Service', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle result with error field', async () => {
+    it('should allow retry after a failed processing result', async () => {
       const eventId = 'evt-error-001';
       const topic = 'payment';
       const resource = '/payments/error-test';
@@ -265,15 +265,15 @@ describe('Webhook Idempotency Service', () => {
       expect(first.error).toBe('Payment declined');
       expect(first.idempotent).toBe(false);
 
-      // Duplicate should return same error
-      const second = await service.processWithIdempotency(eventId, topic, resource, async () => ({
-        handled: true,
-        action: 'should_not_process',
-      }));
+      let retryCount = 0;
+      const second = await service.processWithIdempotency(eventId, topic, resource, async () => {
+        retryCount++;
+        return { handled: true, action: 'payment_processed' };
+      });
 
-      expect(second.handled).toBe(false);
-      expect((second as any).error).toBe('Payment declined');
-      expect(second.idempotent).toBe(true);
+      expect(second).toMatchObject({ handled: true, action: 'payment_processed' });
+      expect(second.idempotent).toBe(false);
+      expect(retryCount).toBe(1);
     });
 
     it('should handle empty resource string', async () => {
