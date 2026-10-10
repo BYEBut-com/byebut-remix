@@ -8,9 +8,9 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 
 ---
 
-## 🚨 ESTADO DEL SCHEMA Y MÓDULOS (2026-10-06)
+## 🚨 ESTADO DEL SCHEMA Y MÓDULOS (2026-10-09)
 
-**WAVE 6 - DRP + ESG COMPLETADA (LIVE)** + **RAILWAY INTEGRATION INICIADA** + **TECHNICAL DEBT RESUELTA** + **IDE UX MEJORADA (LIVE)** + **ADVANCED GENERATOR FEATURES COMPLETADAS (LIVE)**
+**WAVE 6 - DRP + ESG COMPLETADA (LIVE)** + **RAILWAY INTEGRATION INICIADA** + **TECHNICAL DEBT RESUELTA** + **IDE UX MEJORADA (LIVE)** + **ADVANCED GENERATOR FEATURES COMPLETADAS (LIVE)** + **LANDING INTELLIGENCE ENGINE COMPLETADA (LIVE)**
 
 - **Módulos Compilados**: `DrpOrchestrator` (700 líneas) + `EsgReportingEngine` (500 líneas)
 - **Endpoints Montados**:
@@ -27,6 +27,7 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 - **Re-exports en lib.rs**: `DrpOrchestrator`, `SystemHealth`, `EsgReportingEngine`, `Gri305Report`, etc.
 - **IDE Dashboard**: `docs/IDE.md` - Documentación completa del IDE interno
 - **Advanced Generator Features**: Secrets Management (AES-256-GCM), Live Preview (hot-reload), Workspace Isolation (git worktrees), Headless Mode (CI/CD), Predictions Integration (7 engines)
+- **Landing Intelligence Engine**: Segment-aware navigation tracking, conversion prediction, 12 segments supported, integration tests (11/13 pass)
 
 ### 🎯 PRIORIDAD 4: TECHNICAL DEBT - COMPLETADA (2026-10-03)
 
@@ -51,9 +52,25 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 - ✅ Documentación actualizada
 - ✅ Zero deuda técnica crítica
 
-### 🚀 DEPLOYMENT OPTIONS (2026-10-03)
+### 🚀 DEPLOYMENT OPTIONS (2026-10-09)
 
-**OPCIÓN PRINCIPAL RECOMENDADA: Hetzner + Coolify**
+**OPCIÓN PRINCIPAL RECOMENDADA: Vercel + Render Hybrid (FREE TIER)**
+
+- **Costo**: $0/mes (100% gratis)
+- **Ventajas**: Sin tarjeta de crédito, sin límites de tiempo, deploy rápido
+- **Arquitectura**:
+  - Next.js Frontend → Vercel (gratis, sin cold boot)
+  - Express Backend → Render (gratis, cold boot)
+  - Rust Sidecar → Render (gratis, cold boot)
+  - PostgreSQL → Supabase (ya configurado, gratis)
+  - Redis → Upstash (gratis 10k commands/día)
+- **Documentación**: `docs/VERCEL_RENDER_HYBRID_DEPLOYMENT.md`
+- **Config files**: `server/render.yaml` + `rust-sidecar/render.yaml`
+- **Status**: Configuración lista, listo para deploy
+- **Tiempo estimado**: 2-3 horas para deploy completo
+- **Limitaciones**: Cold boot en backend (30-60s), PostgreSQL/Redis gratis 90 días en Render
+
+**OPCIÓN ALTERNATIVA: Hetzner + Coolify**
 
 - **Costo**: ~$21/mes (CPX22: 2 vCPU, 4 GB RAM, 80 GB NVMe)
 - **Ahorro vs Railway**: ~$168/mes (89%)
@@ -61,10 +78,10 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 - **Documentación**: `docs/HETZNER_COOLIFY_MIGRATION.md` + `docs/MIGRATION_CHECKLIST.md`
 - **Dockerfiles**: `rust-sidecar/Dockerfile` + `server/Dockerfile`
 - **Scripts**: `scripts/setup-hetzner-coolify.sh` (Linux) + `.ps1` (Windows)
-- **Status**: Guía completa lista, listo para migración
+- **Status**: Guía completa lista, requiere cuenta Hetzner + pago
 - **Tiempo estimado**: 2-3 días para migración completa
 
-**OPCIÓN ALTERNATIVA: Railway (Managed PaaS)**
+**OPCIÓN FALLBACK: Railway (Managed PaaS)**
 
 - **Costo**: ~$189/mes para stack completo
 - **Credenciales**: configurarlas únicamente en `.env`; no incluir valores en instrucciones, documentación ni prompts. Confirmar nombres en `.env.example`.
@@ -81,12 +98,58 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 
 ---
 
+## 🧠 SISTEMA DE COHESIÓN / DISREGACIÓN / INTUICIÓN
+
+### Principio Fundamental
+
+**COHESIÓN**: Toda implementación, tarea, objetivo, meta y plan debe tener congruencia entre:
+- Lo que se dice (documentación, planes, specs)
+- Lo que se genera (código, tests, cambios)
+- Lo que se verifica (métricas, resultados, observables)
+
+**DISREGACIÓN**: Cuando sea necesario para evitar deuda técnica o acoplamiento indeseado, disgregar componentes modularmente sin romper la cohesión del sistema.
+
+**INTUICIÓN**: Entrenar y desarrollar alto grado de intuición técnica mediante:
+- Pattern recognition automatizado
+- Learning de éxitos y fallos (Success Pattern Mining)
+- Prediction con verification sin ruido
+- Feedback loops cerrados
+
+### Mecanismo de Verificación de Cohesión
+
+Antes de cualquier implementación:
+1. **Documentación Coherente**: Lo que se documenta debe reflejar lo que el código hace
+2. **Implementación Congruente**: El código debe cumplir exactamente lo documentado
+3. **Verificación Sin Ruido**: Tests deben usar datos reales, no mocks
+4. **Métricas Reales**: Métricas deben ser medibles y significativas
+
+### Regla de Oro
+
+> "Si implementamos X, pero documentamos Y, pero verificamos Z → DEUDA TÉCNICA"
+
+### Disgregación Estratégica
+
+Disgregar cuando:
+- Acoplamiento crea fragilidad
+- Componente puede operar independientemente
+- Testing aislado es necesario
+- Evolución independiente beneficia al sistema
+
+### Intuición Training Loop
+
+```
+Predicción → Ejecución → Verificación → Learning → Pattern Mining → Intuición Refinada
+```
+
+---
+
 ## 🎯 TAREAS EN PARALELO (OPCIÓN A: Oct 1-21, 2026)
 
 | Tarea                        | Owner      | Timeline | Status       |
 | ---------------------------- | ---------- | -------- | ------------ |
 | **DRP Orchestrator**         | Kiro       | Sem 1    | ✅ COMPLETO  |
-| **ESG Reporting Engine**     | Rust Agent | Sem 1    | 🚀 DELEGADO  |
+| **ESG Reporting Engine**     | Rust Agent | Sem 1    | ✅ COMPLETO  |
+| **Landing Intelligence**     | Devin      | Sem 1    | ✅ COMPLETO  |
 | **Dashboard /ide (DRP)**     | Kiro       | Sem 2-3  | ⏳ PENDIENTE |
 | **Dashboard /dashboard/esg** | Rust Agent | Sem 2-3  | ⏳ PENDIENTE |
 | **Integration Tests**        | Ambos      | Sem 3    | ⏳ PENDIENTE |

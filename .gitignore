@@ -108,6 +108,7 @@ Thumbs.db
 *.db
 *.sqlite
 *.sqlite3
+/server/data/authStore.json
 
 # Certificates and keys (security)
 *.pem
