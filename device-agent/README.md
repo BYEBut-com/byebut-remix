@@ -1,6 +1,10 @@
-# ByeBut Device Agent - Production Ready
+# ByeBut Device Agent - Notas técnicas
 
-Python-based device agent for child devices with full enforcement capabilities.
+Este README contiene documentación histórica de implementación; no es una guía de instalación para familias ni una declaración de disponibilidad de producción. Varias instrucciones antiguas sobre el MSI, registro automático, puertos y plataformas no coinciden con el código actual.
+
+El procedimiento de prueba vigente en Windows debe documentarse antes de distribuir el agente. El instalador MSI/EXE no debe distribuirse a usuarios: no recibe el token de enrolamiento de un solo uso y su servicio de Windows no garantiza una sesión interactiva para la bandeja.
+
+Estado comprobado: agente Python para pruebas en Windows. El rastreo de tiempo y la aplicación de reglas dependen de módulos de Windows y permisos del sistema. macOS, Linux, Android e iOS no cuentan aquí con enforcement funcional.
 
 ## 🎯 Features - 100% Complete
 

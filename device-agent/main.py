@@ -549,34 +549,10 @@ class DeviceAgent:
                 return False
         
         # Cloud or hybrid mode: send to server (original behavior)
-        url = f"{self.backend_url}/api/v1/devices/heartbeat"
+        url = f"{self.backend_url}/api/child-devices/{self.device_id}/heartbeat"
         headers = {
             'Authorization': f'Bearer {self.device_token}'
         }
-
-        # Generate nonce (32 random bytes, hex encoded = 64 chars)
-        nonce = os.urandom(32).hex()
-
-        # Hash telemetry with SHA-256
-        telemetry_hash = hashlib.sha256(telemetry_json.encode('utf-8')).hexdigest()
-
-        # Build canonical message: device_id|timestamp|nonce|telemetry_hash
-        timestamp = int(time.time() * 1000)  # Unix epoch in milliseconds
-        canonical_message = f"{self.device_id}|{timestamp}|{nonce}|{telemetry_hash}"
-
-        # Sign with Ed25519 private key
-        try:
-            signing_key = SigningKey(bytes.fromhex(self.private_key_hex))
-            signature = signing_key.sign(canonical_message.encode('utf-8'))
-            signature_hex = signature.signature.hex()
-        except Exception as e:
-            logger.error(f"Failed to sign heartbeat: {e}")
-            return False
-
-        # Calculate current token hash
-        current_token_hash = ''
-        if self.current_unlock_token:
-            current_token_hash = self.hash_token(self.current_unlock_token)
 
         # Enrich payload with activity context for sentiment analysis
         # current_activity: what the device detects the user is doing
@@ -611,19 +587,41 @@ class DeviceAgent:
                     break
         except Exception as e:
             logger.debug(f"Could not infer activity: {e}")
-        
-        payload = {
-            'status': 'online',
+
+        telemetry = {
+            'agent_version': self.current_version,
             'current_activity': current_activity,
-            'screen_content_summary': screen_content_summary[:100],  # Max 100 chars
-            'metadata': {
-                'agent_version': self.current_version,
-                'pending_commands': [],
-                'timestamp': timestamp,
-                'nonce': nonce,
-                'signature': signature_hex,
-                'current_token_hash': current_token_hash,
-            },
+            'pending_commands': [],
+            'screen_content_summary': screen_content_summary[:100],
+            'status': 'online',
+        }
+        telemetry_json = json.dumps(telemetry, sort_keys=True, separators=(',', ':'))
+
+        # Generate nonce (32 random bytes, hex encoded = 64 chars)
+        nonce = os.urandom(32).hex()
+        timestamp = int(time.time() * 1000)
+        telemetry_hash = hashlib.sha256(telemetry_json.encode('utf-8')).hexdigest()
+        canonical_message = f"{self.device_id}|{timestamp}|{nonce}|{telemetry_hash}"
+
+        try:
+            signing_key = SigningKey(bytes.fromhex(self.private_key_hex))
+            signature = signing_key.sign(canonical_message.encode('utf-8'))
+            signature_hex = signature.signature.hex()
+        except Exception as e:
+            logger.error(f"Failed to sign heartbeat: {e}")
+            return False
+
+        current_token_hash = ''
+        if self.current_unlock_token:
+            current_token_hash = self.hash_token(self.current_unlock_token)
+
+        payload = {
+            'device_id': self.device_id,
+            'timestamp': timestamp,
+            'nonce': nonce,
+            'telemetry': telemetry,
+            'signature': signature_hex,
+            'current_token_hash': current_token_hash,
         }
         
         try:

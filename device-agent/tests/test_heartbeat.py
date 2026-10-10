@@ -10,12 +10,14 @@ Tests the send_heartbeat() flow including:
 """
 
 import json
+import hashlib
 import os
 import sys
 import time
 import pytest
 import responses
 from unittest.mock import Mock, patch, MagicMock, mock_open
+from nacl.signing import SigningKey, VerifyKey
 
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -86,6 +88,8 @@ class TestHeartbeat:
         - Network unblocked if it was blocked
         """
         device_id = registered_device_agent.device_id
+        signing_key = SigningKey(bytes.fromhex(registered_device_agent.private_key_hex))
+        registered_device_agent.public_key_hex = signing_key.verify_key.encode().hex()
         
         # Mock the HTTP response
         with responses.RequestsMock() as rsps:
@@ -93,9 +97,11 @@ class TestHeartbeat:
                 responses.POST,
                 f'http://localhost:3002/api/child-devices/{device_id}/heartbeat',
                 json={
+                    'ok': True,
                     'status': 'allowed',
                     'token': 'new-unlock-token-xyz',
-                    'expires_at': int((time.time() + 90) * 1000)
+                    'expires_at': int((time.time() + 90) * 1000),
+                    'pending_commands': [],
                 },
                 status=200
             )
@@ -127,12 +133,25 @@ class TestHeartbeat:
             # Validate telemetry structure
             assert request_body['telemetry']['agent_version'] == registered_device_agent.current_version
             assert request_body['telemetry']['status'] == 'online'
+            assert isinstance(request_body['telemetry']['current_activity'], str)
+            assert isinstance(request_body['telemetry']['screen_content_summary'], str)
             
             # Validate signature format (hex-encoded, should be 128 chars for Ed25519)
             assert len(request_body['signature']) == 128
             
             # Validate nonce format (32 bytes hex = 64 chars)
             assert len(request_body['nonce']) == 64
+
+            telemetry_json = json.dumps(
+                request_body['telemetry'], sort_keys=True, separators=(',', ':')
+            )
+            telemetry_hash = hashlib.sha256(telemetry_json.encode('utf-8')).hexdigest()
+            canonical = (
+                f"{device_id}|{request_body['timestamp']}|{request_body['nonce']}|{telemetry_hash}"
+            )
+            VerifyKey(bytes.fromhex(registered_device_agent.public_key_hex)).verify(
+                canonical.encode('utf-8'), bytes.fromhex(request_body['signature'])
+            )
             
             # Validate Authorization header
             assert rsps.calls[0].request.headers['Authorization'] == f'Bearer {registered_device_agent.device_token}'
@@ -433,13 +452,12 @@ class TestHeartbeatEdgeCases:
 
     def test_send_heartbeat_with_activity_sentiment(self, registered_device_agent):
         """
-        Test that heartbeat includes current_activity and screen_content_summary for sentiment analysis.
+        Test that activity context is included in signed heartbeat telemetry.
         
         Verifies:
         - Heartbeat payload includes current_activity (inferred from active apps)
         - Heartbeat payload includes screen_content_summary
-        - Both fields are sent to backend
-        - Sentiment analysis is triggered on server side
+        - Both fields are included in the signed telemetry
         """
         device_id = registered_device_agent.device_id
         
@@ -447,12 +465,11 @@ class TestHeartbeatEdgeCases:
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.POST,
-                f'http://localhost:3002/api/v1/devices/heartbeat',
+                f'http://localhost:3002/api/child-devices/{device_id}/heartbeat',
                 json={
-                    'status': 'ok',
-                    'next_heartbeat_seconds': 60,
-                    'commands': [],
-                    'sentiment_acknowledged': True
+                    'ok': True,
+                    'status': 'allowed',
+                    'pending_commands': [],
                 },
                 status=200
             )
@@ -468,10 +485,10 @@ class TestHeartbeatEdgeCases:
             request_body = json.loads(rsps.calls[-1].request.body)
             
             # Verify sentiment-related fields are present
-            assert 'current_activity' in request_body, "current_activity must be in payload"
-            assert 'screen_content_summary' in request_body, "screen_content_summary must be in payload"
-            assert isinstance(request_body['current_activity'], str)
-            assert isinstance(request_body['screen_content_summary'], str)
+            assert 'current_activity' in request_body['telemetry']
+            assert 'screen_content_summary' in request_body['telemetry']
+            assert isinstance(request_body['telemetry']['current_activity'], str)
+            assert isinstance(request_body['telemetry']['screen_content_summary'], str)
             
             # Verify screen_content_summary is max 100 chars
-            assert len(request_body['screen_content_summary']) <= 100, "screen_content_summary must be <= 100 chars"
+            assert len(request_body['telemetry']['screen_content_summary']) <= 100
