@@ -32,9 +32,37 @@ use crate::websocket::landing_handler::{LandingHandler, LandingMetrics, Gamifica
 
 // ─── Broadcast channel capacity ───────────────────────────────────────────────
 
+/// Configuración del servidor WebSocket.
+/// Valores configurables vía env vars; defaults seguros para producción.
+#[derive(Debug, Clone)]
+pub struct WebSocketConfig {
+    /// Capacidad del canal de eventos por cuenta (default: 100)
+    pub channel_capacity: usize,
+    /// Intervalo de ping en segundos (default: 30)
+    pub ping_interval_secs: u64,
+    /// Timeout de pong en segundos (default: 10)
+    pub pong_timeout_secs: u64,
+}
+
+impl Default for WebSocketConfig {
+    fn default() -> Self {
+        Self {
+            channel_capacity: std::env::var("WS_CHANNEL_CAPACITY")
+                .ok().and_then(|v| v.parse().ok()).unwrap_or(100),
+            ping_interval_secs: std::env::var("WS_PING_INTERVAL_SECS")
+                .ok().and_then(|v| v.parse().ok()).unwrap_or(30),
+            pong_timeout_secs: std::env::var("WS_PONG_TIMEOUT_SECS")
+                .ok().and_then(|v| v.parse().ok()).unwrap_or(10),
+        }
+    }
+}
+
 /// Maximum number of buffered events per account channel before old events are
 /// dropped for slow consumers.
-const CHANNEL_CAPACITY: usize = 100;
+/// Reads WS_CHANNEL_CAPACITY env var; defaults to 100.
+fn ws_channel_capacity() -> usize {
+    WebSocketConfig::default().channel_capacity
+}
 
 // ─── RealtimeEvent ────────────────────────────────────────────────────────────
 
@@ -128,7 +156,7 @@ impl AppState {
         if let Some(sender) = channels.get(account_id) {
             return sender.clone();
         }
-        let (sender, _) = broadcast::channel(CHANNEL_CAPACITY);
+        let (sender, _) = broadcast::channel(ws_channel_capacity());
         channels.insert(account_id.to_string(), sender.clone());
         info!(account_id = %account_id, "Created new broadcast channel");
         sender
@@ -328,10 +356,12 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>) {
     // sent after subscribe — they do not receive buffered history.
     let mut rx = sender.subscribe();
 
-    // Keepalive: send a Ping every 30 seconds and wait up to 10 seconds for
-    // the client's Pong response.  If no Pong arrives the connection is closed.
+    // Keepalive: send a Ping every N seconds (WS_PING_INTERVAL_SECS, default 30) and wait
+    // up to M seconds (WS_PONG_TIMEOUT_SECS, default 10) for the client's Pong response.
+    // If no Pong arrives the connection is closed.
     use tokio::time::{interval, timeout, Duration};
-    let mut ping_interval = interval(Duration::from_secs(30));
+    let ws_config = WebSocketConfig::default();
+    let mut ping_interval = interval(Duration::from_secs(ws_config.ping_interval_secs));
     // Skip the immediate first tick so we don't ping right on connect.
     ping_interval.tick().await;
 
@@ -348,7 +378,7 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>) {
                     // Write failed — client is gone.
                     break;
                 }
-                let pong_result = timeout(Duration::from_secs(10), async {
+                let pong_result = timeout(Duration::from_secs(ws_config.pong_timeout_secs), async {
                     loop {
                         match socket.recv().await {
                             Some(Ok(Message::Pong(_))) => return true,
@@ -923,5 +953,32 @@ mod tests {
         let j2 = serde_json::to_string(&event_null).unwrap();
         let rt: RealtimeEvent = serde_json::from_str(&j2).unwrap();
         assert!(matches!(rt, RealtimeEvent::WidgetDataUpdate { .. }));
+    }
+
+    #[test]
+    fn test_ws_config_defaults() {
+        // Limpiar posibles vars de CI
+        std::env::remove_var("WS_CHANNEL_CAPACITY");
+        std::env::remove_var("WS_PING_INTERVAL_SECS");
+        std::env::remove_var("WS_PONG_TIMEOUT_SECS");
+        let cfg = WebSocketConfig::default();
+        assert_eq!(cfg.channel_capacity, 100);
+        assert_eq!(cfg.ping_interval_secs, 30);
+        assert_eq!(cfg.pong_timeout_secs, 10);
+    }
+
+    #[test]
+    fn test_ws_config_override_from_env() {
+        std::env::set_var("WS_CHANNEL_CAPACITY", "50");
+        std::env::set_var("WS_PING_INTERVAL_SECS", "60");
+        std::env::set_var("WS_PONG_TIMEOUT_SECS", "5");
+        let cfg = WebSocketConfig::default();
+        assert_eq!(cfg.channel_capacity, 50);
+        assert_eq!(cfg.ping_interval_secs, 60);
+        assert_eq!(cfg.pong_timeout_secs, 5);
+        // Limpiar
+        std::env::remove_var("WS_CHANNEL_CAPACITY");
+        std::env::remove_var("WS_PING_INTERVAL_SECS");
+        std::env::remove_var("WS_PONG_TIMEOUT_SECS");
     }
 }

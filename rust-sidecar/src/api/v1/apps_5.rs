@@ -290,6 +290,18 @@ pub async fn metrics_health(container: web::Data<Apps5Container>) -> impl Respon
     }
 }
 
+/// `GET /metrics/export` — Exporta métricas en formato texto Prometheus.
+///
+/// Content-Type: `text/plain; version=0.0.4; charset=utf-8`
+/// Compatible con scrape de Prometheus sin dependencias externas.
+pub async fn metrics_export(container: web::Data<Apps5Container>) -> impl Responder {
+    let metrics = container.metrics.lock().await;
+    let body = metrics.export_prometheus().await;
+    HttpResponse::Ok()
+        .content_type("text/plain; version=0.0.4; charset=utf-8")
+        .body(body)
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // TASK EXECUTOR ENDPOINTS (6)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -582,6 +594,7 @@ pub fn configure_apps_5_routes(cfg: &mut web::ServiceConfig, container: web::Dat
                 .route("/health", web::get().to(metrics_health))
                 .route("/current", web::get().to(metrics_current))
                 .route("/record", web::post().to(metrics_record))
+                .route("/export", web::get().to(metrics_export))
         )
         // Task Executor routes
         .service(

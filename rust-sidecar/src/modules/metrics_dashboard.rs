@@ -99,6 +99,48 @@ impl MetricsDashboard {
             metrics_count: self.metrics.len(),
         })
     }
+
+    /// Exporta las métricas en formato texto Prometheus (sin crates externos).
+    ///
+    /// Expone:
+    /// - `byebut_requests_total` — total de requests registradas
+    /// - `byebut_errors_total` — total de errores registrados
+    /// - `byebut_error_rate_pct` — porcentaje de error (0–100)
+    /// - `byebut_custom{name="..."}` — métricas nombradas del DashMap
+    pub async fn export_prometheus(&self) -> String {
+        let requests = self.total_requests.load(Ordering::Relaxed);
+        let errors = self.total_errors.load(Ordering::Relaxed);
+        let error_rate = if requests > 0 {
+            errors as f64 / requests as f64 * 100.0
+        } else {
+            0.0
+        };
+
+        let mut output = String::new();
+        output.push_str("# HELP byebut_requests_total Total de requests registradas en MetricsDashboard\n");
+        output.push_str("# TYPE byebut_requests_total counter\n");
+        output.push_str(&format!("byebut_requests_total {}\n", requests));
+        output.push_str("# HELP byebut_errors_total Total de errores registrados en MetricsDashboard\n");
+        output.push_str("# TYPE byebut_errors_total counter\n");
+        output.push_str(&format!("byebut_errors_total {}\n", errors));
+        output.push_str("# HELP byebut_error_rate_pct Porcentaje de error (0-100)\n");
+        output.push_str("# TYPE byebut_error_rate_pct gauge\n");
+        output.push_str(&format!("byebut_error_rate_pct {:.2}\n", error_rate));
+
+        if !self.metrics.is_empty() {
+            output.push_str("# HELP byebut_custom Métricas dinámicas del dashboard\n");
+            output.push_str("# TYPE byebut_custom gauge\n");
+            for entry in self.metrics.iter() {
+                output.push_str(&format!(
+                    "byebut_custom{{name=\"{}\"}} {}\n",
+                    entry.key(),
+                    entry.value()
+                ));
+            }
+        }
+
+        output
+    }
 }
 
 impl Default for MetricsDashboard {
@@ -141,5 +183,21 @@ mod tests {
         assert_eq!(health.total_requests, 1);
         assert_eq!(health.total_errors, 1);
         assert!(health.error_rate > 0.0);
+    }
+
+    #[tokio::test]
+    async fn test_export_prometheus_format() {
+        let dashboard = MetricsDashboard::new();
+        dashboard.record("cpu_usage", 45.5).await.unwrap();
+        dashboard.record_error().await.unwrap();
+
+        let output = dashboard.export_prometheus().await;
+
+        assert!(output.contains("# TYPE byebut_requests_total counter"), "Falta header requests_total");
+        assert!(output.contains("byebut_requests_total 1"), "Falta metric requests_total con valor 1");
+        assert!(output.contains("# TYPE byebut_errors_total counter"), "Falta header errors_total");
+        assert!(output.contains("byebut_errors_total 1"), "Falta metric errors_total con valor 1");
+        assert!(output.contains("byebut_error_rate_pct"), "Falta metric error_rate_pct");
+        assert!(output.contains("byebut_custom{name=\"cpu_usage\"} 45.5"), "Falta métrica dinámica cpu_usage");
     }
 }

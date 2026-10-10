@@ -1,11 +1,32 @@
+//! # Estado de implementación — Whisper / Candle 0.11
+//!
+//! La implementación está **desactivada** (todo el código de inferencia está commentado).
+//! Candle 0.11 está declarado en Cargo.toml pero no se usa actualmente.
+//!
+//! ## Para reactivar
+//! 1. Descomentar los imports de `candle_core`, `candle_nn`, `candle_transformers`.
+//! 2. Usar la API de candle 0.11:
+//!    ```rust
+//!    use candle_transformers::models::whisper::{self, Config};
+//!    use candle_core::{Device, Tensor};
+//!    // El modelo se carga desde HuggingFace Hub o path local.
+//!    ```
+//! 3. Requiere modelo `openai/whisper-base` descargado vía `hf-hub` (ya en deps).
+//! 4. Habilitar feature flag `speech-recognition` en Cargo.toml (aún no existe).
+//!
+// TODO [2026-10-11][pending]: Implementar inferencia Whisper con candle 0.11
+//   Owner: asignar al módulo speech cuando se defina el modelo a usar
+//   Fecha revisión: 2026-11-01
+//   Prerrequisito: definir modelo (whisper-tiny, whisper-base) y política de descarga
+
 // Speech-to-Text module using Whisper with Candle (local, zero-egress)
 use anyhow::Result;
-// TODO: Update to candle 0.11 Whisper API when available
-// use candle_core::{Device, Tensor};
-// use candle_nn::VarBuilder;
-// use candle_transformers::models::whisper::{self, WhisperConfig};
-// use std::path::Path;
-// use tokenizers::Tokenizer;
+// Relevant types when implementing:
+//   use candle_core::{Device, Tensor};
+//   use candle_nn::VarBuilder;
+//   use candle_transformers::models::whisper::{self, Config as WhisperConfig};
+//   use std::path::Path;
+//   use tokenizers::Tokenizer;
 
 /// Audio data from frontend
 #[derive(Debug)]
@@ -34,12 +55,14 @@ impl WhisperEngine {
 
     /// Load Whisper model (lazy loading)
     pub async fn load_model(&mut self) -> Result<()> {
-        anyhow::bail!("Whisper inference is not implemented: no model is configured")
+        // TODO [2026-10-11][pending]: Implementar con candle 0.11 — ver docstring del módulo
+        anyhow::bail!("Whisper: implementación pendiente (ver TODO en speech_to_text.rs)")
     }
 
     /// Transcribe audio to text
     pub async fn transcribe(&mut self, _audio_data: &AudioData) -> Result<String> {
-        anyhow::bail!("Whisper inference is not implemented: no model is configured")
+        // TODO [2026-10-11][pending]: Implementar con candle 0.11 — ver docstring del módulo
+        anyhow::bail!("Whisper: implementación pendiente (ver TODO en speech_to_text.rs)")
     }
 
 }
