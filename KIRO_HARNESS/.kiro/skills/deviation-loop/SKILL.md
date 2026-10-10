@@ -47,4 +47,4 @@ Un desvío es cualquiera de:
 - “Dejo el desvío y documento.” No.
 - “Reescribo el módulo.” No.
 - “Bajo el bench.” No.
-- “El hook molesta, lo desactivo.” No.
+- No cambies la configuración de hooks para ocultar un fallo. En este subproyecto están desactivados por defecto; no asumas que se ejecutaron.

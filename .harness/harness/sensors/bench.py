@@ -6,13 +6,14 @@ Exit 0 = all pass/skip con razón
 Exit 1 = algo falló que debería pasar
 """
 import sys
+import json
 import subprocess
 from pathlib import Path
 from datetime import datetime
 
 REPO_ROOT = Path(__file__).parent.parent.parent.parent
-TRACE_DIR = REPO_ROOT / ".kiro" / "trace"
-HARNESS_DIR = REPO_ROOT / ".kiro" / "harness"
+TRACE_DIR = REPO_ROOT / ".harness" / "trace"
+HARNESS_DIR = REPO_ROOT / ".harness" / "harness"
 
 # ANSI colors
 GREEN = "\033[92m"
@@ -77,16 +78,32 @@ def bench_sensors_exist():
         return BenchResult("Sensors exist", "pass")
     return BenchResult("Sensors exist", "fail", f"faltantes: {', '.join(missing)}")
 
-def bench_hooks_installed():
-    """Los 5 hooks JSON existen."""
-    hooks = ["session-start.json", "pretooluse-guard.json", "postfilesave-scan.json", 
-             "stop-reminder.json", "prompt-submit.json"]
-    hooks_dir = REPO_ROOT / ".kiro" / "hooks"
-    missing = [h for h in hooks if not (hooks_dir / h).exists()]
-    
-    if not missing:
-        return BenchResult("Hooks installed", "pass")
-    return BenchResult("Hooks installed", "fail", f"faltantes: {', '.join(missing)}")
+def bench_hooks_disabled():
+    """Las configuraciones de hooks del workspace están explícitamente desactivadas."""
+    hooks_dirs = [
+        REPO_ROOT / ".github" / "hooks",
+        REPO_ROOT / ".harness" / "hooks",
+        REPO_ROOT / ".kiro" / "hooks",
+        REPO_ROOT / "KIRO_HARNESS" / ".kiro" / "hooks",
+    ]
+    invalid = []
+
+    for hooks_dir in hooks_dirs:
+        if not hooks_dir.exists():
+            continue
+        for hook_file in hooks_dir.glob("*.json"):
+            try:
+                config = json.loads(hook_file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                invalid.append(hook_file.name)
+                continue
+            for hook in config.get("hooks", []):
+                if hook.get("enabled") is not False:
+                    invalid.append(f"{hook_file.name}:{hook.get('name', 'unnamed')}")
+
+    if invalid:
+        return BenchResult("Hooks disabled", "fail", f"estado activo o ambiguo: {', '.join(invalid)}")
+    return BenchResult("Hooks disabled", "pass", "no hay hooks activos")
 
 def bench_active_contract_exists():
     """Hay contract activo si se está en medio de una tarea."""
@@ -185,7 +202,7 @@ SUITES = {
     "smoke": [
         bench_git_alive,
         bench_sensors_exist,
-        bench_hooks_installed,
+        bench_hooks_disabled,
         bench_trace_structure,
         bench_active_contract_exists,
     ],

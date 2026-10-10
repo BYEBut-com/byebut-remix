@@ -8,7 +8,7 @@
       "matcher": "(landing-next|README|docs/.*\\\\.md)",
       "action": {
         "type": "command",
-        "command": "python .kiro/harness/sensors/claim_scan.py",
+        "command": "python .harness/harness/sensors/claim_scan.py",
         "timeout": 5
       },
       "enabled": false

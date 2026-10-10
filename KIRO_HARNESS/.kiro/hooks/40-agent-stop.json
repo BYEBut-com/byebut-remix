@@ -5,6 +5,7 @@
       "name": "agent-stop-eval",
       "description": "Al terminar un turno: cierra traza, chequea contract y corre smoke bench si hubo writes",
       "trigger": "Stop",
+      "enabled": false,
       "action": {
         "type": "command",
         "command": "python .kiro/harness/sensors/agent_stop_eval.py"

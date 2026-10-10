@@ -10,7 +10,7 @@ from pathlib import Path
 from datetime import datetime, timedelta
 
 REPO_ROOT = Path(__file__).parent.parent.parent.parent
-TRACE_DIR = REPO_ROOT / ".kiro" / "trace"
+TRACE_DIR = REPO_ROOT / ".harness" / "trace"
 
 PRODUCT_PATHS = ["server/", "landing-next/", "device-agent/", "rust-sidecar/"]
 
@@ -85,11 +85,11 @@ def main():
         print("Esta sesión tocó código de producto pero NO hay decision log reciente.")
         print()
         print("Para cerrar correctamente:")
-        print("  1. Creá .kiro/trace/decisions/YYYY-MM-DD-descripcion.md")
+        print("  1. Creá .harness/trace/decisions/YYYY-MM-DD-descripcion.md")
         print("  2. Incluí: qué se hizo, por qué, qué quedó out-of-scope, bench result")
         print("  3. Si hubo reviewer FAIL, incluí el deviation loop")
         print()
-        print("Template: .kiro/harness/templates/DECISION.md")
+        print("Template: .harness/harness/templates/DECISION.md")
         print("=" * 60)
     
     # Exit 0 siempre (no bloquea Stop, solo avisa)

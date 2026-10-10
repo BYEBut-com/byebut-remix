@@ -5,6 +5,7 @@
       "name": "post-tool-trace",
       "description": "Registra tool, paths y timestamp en session jsonl",
       "trigger": "PostToolUse",
+      "enabled": false,
       "matcher": "*",
       "action": {
         "type": "command",

@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "portfolio_id": "byebut-strategy",
+  "updated_at": "2026-10-06",
+  "north_star": "Construir bienestar digital útil para familias, organizaciones y otras verticales validadas, manteniendo el control de datos, la claridad de la experiencia y la viabilidad del negocio. El producto público y las herramientas internas de desarrollo son superficies separadas.",
+  "invariants": [
+    "Las herramientas internas, nombres de agentes y detalles del repositorio no se presentan como capacidades públicas.",
+    "Los datos de menores se procesan localmente por defecto cuando la capacidad existe; toda sincronización cloud requiere propósito y consentimiento claros.",
+    "Una idea propuesta, una simulación o un endpoint existente no bastan para declarar una capacidad verificada.",
+    "Ningún cambio de secretos, migración destructiva, gasto adicional, cambio público o despliegue se ejecuta sin aprobación humana."
+  ],
+  "constraints": {
+    "monthly_budget_usd_max": 5,
+    "public_service_must_remain_available": true,
+    "internal_development_default": "local_first"
+  },
+  "decision_policy": {
+    "allow_branching": true,
+    "human_approval_for_promotion": true,
+    "preserve_decisions": true,
+    "replan_triggers": [
+      "Runtime, deployment, database, or dependency evidence changes.",
+      "A test or product-contract check confirms or disproves a capability.",
+      "A user decision, budget constraint, or privacy requirement changes.",
+      "Public research from an identified source suggests a testable alternative."
+    ]
+  },
+  "opportunities": [
+    {
+      "id": "versioned-strategy-portfolio",
+      "title": "Establecer un portfolio estratégico persistente y ramificable",
+      "audience": "internal",
+      "status": "in_progress",
+      "hypothesis": "Un ledger versionado con fuentes, alternativas y condiciones de promoción permitirá ampliar la estrategia sin perder su norte ni confundir hipótesis con capacidades reales.",
+      "evidence_level": "inferred",
+      "sources": [
+        { "kind": "repository", "reference": ".harness/trace/contracts/ACTIVE_AGENT_FACTORY.md", "observed_at": "2026-10-06", "claim": "El contract ya define replanificación basada en evidencia, límites de presupuesto y aprobación para promover exploraciones.", "evidence_level": "observed" },
+        { "kind": "repository", "reference": "rust-sidecar/src/autonomous/agent_runtime.rs", "observed_at": "2026-10-06", "claim": "Existe memoria JSON local, pero no un portfolio versionado de oportunidades y el contexto validado inicia vacío.", "evidence_level": "observed" }
+      ],
+      "options": [
+        { "id": "repo-ledger-first", "summary": "Guardar portfolio y decisiones versionados en el repo; añadir validación de schema en CI.", "benefits": ["Revisable por Git", "Sin nueva base de datos o servicio", "Portable para agente y persona"], "costs": ["Las actualizaciones concurrentes requieren revisión de merge"], "risks": ["El portfolio puede quedar desactualizado si no se vincula a verificaciones"], "reversibility": "easy" },
+        { "id": "runtime-database-first", "summary": "Persistir el portfolio en base de datos y construir una UI de estrategia antes de usarlo.", "benefits": ["Edición concurrente y consultas desde el IDE"], "costs": ["Migraciones, servicio y operación"], "risks": ["Más infraestructura antes de validar el modelo y permisos complejos"], "reversibility": "moderate" }
+      ],
+      "recommended_option_id": "repo-ledger-first",
+      "acceptance_checks": ["El portfolio y su schema están versionados y pasan el validador local y CI.", "El validador rechaza IDs duplicados, ramas huérfanas y estado verified sin evidencia validada.", "Editar el portfolio no dispara auto-merge, deploy, migraciones ni acciones de producto."],
+      "stop_condition": "Pausar si el schema fuerza una estrategia rígida o duplica sin beneficio el contract ACTIVE_AGENT_FACTORY.",
+      "human_approval_required": true,
+      "next_review_at": "2026-10-13"
+    },
+    {
+      "id": "railway-supabase-runtime-alignment",
+      "title": "Recuperar Sidecar sin perder continuidad pública",
+      "audience": "both",
+      "status": "proposed",
+      "hypothesis": "Alinear referencias PostgreSQL con el Supabase activo y corregir la instalación de dependencias permitirá recuperar servicios sin reactivar Postgres de Railway.",
+      "evidence_level": "observed",
+      "sources": [
+        { "kind": "runtime", "reference": "Railway production logs, rust-sidecar deployment inspected 2026-10-06", "observed_at": "2026-10-06", "claim": "Sidecar aborta al conectar DATABASE_URL a un tenant/ref antiguo; Supabase activo es bcnlkieshcjseyyqnrwx.", "evidence_level": "observed" },
+        { "kind": "human", "reference": "User decision in session 2026-10-06", "observed_at": "2026-10-06", "claim": "Supabase sigue como base gestionada y la app pública debe permanecer disponible.", "evidence_level": "observed" }
+      ],
+      "options": [
+        { "id": "active-supabase", "summary": "Alinear backend y Sidecar al Supabase activo; mantener Railway Postgres dormido.", "benefits": ["Usa la fuente confirmada", "Evita mantener una segunda base sin consumidor"], "costs": ["Requiere corregir variables de conexión"], "risks": ["Un valor incorrecto puede reiniciar servicios; requiere healthcheck posterior"], "reversibility": "moderate" },
+        { "id": "railway-postgres", "summary": "Despertar Railway Postgres y migrar los servicios a esa base.", "benefits": ["Mantiene el runtime de Railway dentro del proveedor"], "costs": ["Costo y migración/esquema adicional"], "risks": ["Duplica fuente canónica y puede divergir de Supabase Auth/RLS"], "reversibility": "hard" }
+      ],
+      "recommended_option_id": "active-supabase",
+      "acceptance_checks": ["Actualizar valores dentro de Railway sin copiar secretos al repo o al chat.", "Backend, Sidecar y Redis reportan readiness saludable; la app pública sigue disponible.", "Gasto proyectado de Railway dentro del límite acordado."],
+      "stop_condition": "No cambiar DATABASE_URL ni reiniciar servicios hasta confirmar que la credencial guardada corresponde al proyecto activo.",
+      "human_approval_required": true,
+      "next_review_at": "2026-10-07"
+    },
+    {
+      "id": "capability-evidence-catalog",
+      "title": "Alinear verticales, permisos, capacidades, código y documentación",
+      "audience": "both",
+      "status": "proposed",
+      "hypothesis": "Un catálogo de capabilities enlazado a rutas, autorización y pruebas evita que páginas o temas se confundan con productos listos.",
+      "evidence_level": "observed",
+      "sources": [
+        { "kind": "repository", "reference": "landing-next/src/components/sections/HeaderSegmentedTheme.tsx; SegmentSelectorPremium.tsx; landing-next/src/lib/navigation-config.ts", "observed_at": "2026-10-06", "claim": "Ocho temas/verticales, tres opciones del selector público y cuatro tipos de cuenta no coinciden.", "evidence_level": "observed" },
+        { "kind": "repository", "reference": "scripts/audit-doc-consistency.ps1", "observed_at": "2026-10-06", "claim": "El auditor vigente busca copy histórico de tres segmentos y no comprueba el contrato funcional completo.", "evidence_level": "observed" }
+      ],
+      "options": [
+        { "id": "contract-first", "summary": "Definir capability IDs y mapear cada uno a consumer, endpoint, auth, storage y pruebas existentes.", "benefits": ["Priorización auditable", "Reduce copy falso sin borrar oportunidades"], "costs": ["Reconciliar nombres y contratos dispersos"], "risks": ["Una matriz demasiado ambiciosa puede quedar obsoleta"], "reversibility": "easy" },
+        { "id": "vertical-pages-first", "summary": "Ampliar primero el selector público a las ocho páginas existentes.", "benefits": ["Hace visibles todas las rutas"], "costs": ["No resuelve permisos ni disponibilidad funcional"], "risks": ["Puede comunicar capacidades no validadas"], "reversibility": "moderate" }
+      ],
+      "recommended_option_id": "contract-first",
+      "acceptance_checks": ["Cada capability pública enlaza con código montado, política de acceso y prueba conductual.", "Vertical, account type, rol y permission están definidos por separado.", "Claims sin evidencia quedan como planned/partial, no implemented."],
+      "stop_condition": "No ampliar copy, promesas ni acceso público hasta completar el mapeo y sus pruebas.",
+      "human_approval_required": true,
+      "next_review_at": "2026-10-13"
+    },
+    {
+      "id": "internal-ide-adaptive-modes",
+      "title": "Conectar consulta, plan ramificable y ejecución aprobada en el IDE",
+      "audience": "internal",
+      "status": "candidate",
+      "hypothesis": "Separar proveedor, modo y permiso permitirá explorar oportunidades sin confundir una respuesta del agente con un cambio autorizado.",
+      "evidence_level": "inferred",
+      "sources": [
+        { "kind": "repository", "reference": "landing-next/src/components/ide/IDEDashboard.tsx; rust-sidecar/src/agent_interface/agent_plan.rs; agent_commands.rs", "observed_at": "2026-10-06", "claim": "Hay paneles y un tipo de plan con aprobación, pero no selector proveedor-modo conectado; application runs permanecen en memoria de proceso.", "evidence_level": "observed" },
+        { "kind": "human", "reference": "User decision in session 2026-10-06", "observed_at": "2026-10-06", "claim": "El IDE debe permitir elegir Rust, Copilot o Claude Code para consulta, plan o desarrollo interno.", "evidence_level": "observed" }
+      ],
+      "options": [
+        { "id": "one-executor-multiple-reviewers", "summary": "Un solo ejecutor seleccionado y consultores paralelos read-only; aprobación explícita para editar.", "benefits": ["Menos conflictos entre agentes", "Responsable de ejecución claro"], "costs": ["Adaptadores externos dependen de sesiones/licencias"], "risks": ["Requiere contrato único de run y persistencia segura"], "reversibility": "moderate" },
+        { "id": "free-form-agent-swarm", "summary": "Permitir que varios proveedores planifiquen y ejecuten modificaciones simultáneas.", "benefits": ["Explora alternativas en paralelo"], "costs": ["Mayor consumo y revisión"], "risks": ["Ediciones concurrentes, gasto y resultados divergentes"], "reversibility": "hard" }
+      ],
+      "recommended_option_id": "one-executor-multiple-reviewers",
+      "acceptance_checks": ["Consulta no puede escribir; la UI distingue plan propuesto de ejecución aprobada.", "Un run sobrevive reinicio local, registra proveedor/modo/evidencias y puede cancelarse.", "Proveedor no disponible aparece como tal, nunca como resultado simulado."],
+      "stop_condition": "No conectar proveedor remoto ni exponer herramientas internas al público sin auth, costo visible y sandbox validados.",
+      "human_approval_required": true,
+      "next_review_at": "2026-10-20"
+    },
+    {
+      "id": "safe-public-research",
+      "title": "Investigar prácticas públicas sin importar código ni confiar en URLs arbitrarias",
+      "audience": "internal",
+      "status": "parked",
+      "hypothesis": "La investigación de fuentes públicas seleccionadas puede generar patrones UX medibles sin importar contenido o código externo al runtime.",
+      "evidence_level": "observed",
+      "sources": [
+        { "kind": "repository", "reference": "rust-sidecar/src/modules/web_browser.rs; rust-sidecar/src/main.rs", "observed_at": "2026-10-06", "claim": "El browser solicita URLs recibidas y su router está desconectado; WebSearchAgent devuelve resultados fijos.", "evidence_level": "observed" },
+        { "kind": "human", "reference": "User concern about website security warnings, session 2026-10-06", "observed_at": "2026-10-06", "claim": "El usuario desea benchmarking, pero necesita entender y aprobar cada fuente antes de usarla.", "evidence_level": "observed" }
+      ],
+      "options": [
+        { "id": "human-curated-public-sources", "summary": "Consultar manualmente páginas oficiales públicas permitidas y registrar URL, fecha, propósito y patrón observado.", "benefits": ["Transparente", "No ejecuta contenido externo", "Fácil de detener"], "costs": ["Revisión humana por fuente"], "risks": ["Una fuente puede cambiar o bloquear la consulta"], "reversibility": "easy" },
+        { "id": "automated-arbitrary-scraping", "summary": "Habilitar scraping automático de URLs generales desde el IDE.", "benefits": ["Cobertura amplia"], "costs": ["Seguridad SSRF, mantenimiento, red y posible costo"], "risks": ["SSRF, prompt injection, términos de servicio, contenido malicioso o datos privados"], "reversibility": "hard" }
+      ],
+      "recommended_option_id": "human-curated-public-sources",
+      "acceptance_checks": ["No montar WebBrowser hasta resolver auth, allowlist y prevención SSRF.", "Cada observación externa guarda fuente, fecha, propósito y límite de uso.", "No se descargan ni ejecutan scripts, paquetes o archivos de páginas consultadas."],
+      "stop_condition": "Mantener parked si no se puede identificar la fuente, justificar su uso o prevenir solicitudes a redes internas.",
+      "human_approval_required": true,
+      "next_review_at": "2026-11-06"
+    },
+    {
+      "id": "calibrate-rust-code-inspector",
+      "title": "Calibrar el inspector Rust antes de usarlo para reordenar o promover trabajo",
+      "audience": "internal",
+      "status": "proposed",
+      "hypothesis": "Fixtures verificables por lenguaje y contexto reducirán falsos positivos y permitirán que los hallazgos del agente contribuyan al portfolio sin convertirse en hechos automáticamente.",
+      "evidence_level": "observed",
+      "sources": [
+        {
+          "kind": "runtime",
+          "reference": "Local Rust CodeInspector /api/agent/inspect, sampled 2026-10-06",
+          "observed_at": "2026-10-06",
+          "claim": "La inspección produjo 56 hallazgos Critical; una muestra llamó SQLInjection a validaciones de AgentPlan sin consultas SQL y usó original_code genérico como 'line 97'.",
+          "evidence_level": "observed"
+        },
+        {
+          "kind": "repository",
+          "reference": "rust-sidecar/src/agent_interface/code_inspector.rs; rust-sidecar/src/agent_interface/agent_plan.rs",
+          "observed_at": "2026-10-06",
+          "claim": "El inspector combina varios analizadores y devuelve findings con severidad/confianza; el caso muestreado no conserva snippet suficiente para verificar el diagnóstico.",
+          "evidence_level": "observed"
+        }
+      ],
+      "options": [
+        {
+          "id": "calibrate-with-fixtures",
+          "summary": "Agregar corpus positivo/negativo por categoría y exigir ubicación/snippet para reportar findings como accionables.",
+          "benefits": ["Mide falsos positivos por regla", "No agrega proveedor ni gasto", "Permite evolucionar el analizador con evidencia"],
+          "costs": ["Requiere fixtures representativos y mantenimiento por lenguaje"],
+          "risks": ["Cobertura de fixtures limitada puede ocultar otros falsos positivos"],
+          "reversibility": "easy"
+        },
+        {
+          "id": "replace-with-language-tools",
+          "summary": "Delegar análisis por lenguaje a herramientas determinísticas existentes y combinar sus diagnósticos con el inspector.",
+          "benefits": ["Usa diagnósticos con ubicación y regla identificable"],
+          "costs": ["Setup/tiempo CI y posibles dependencias externas"],
+          "risks": ["Más superficie de herramientas y falsos positivos de terceros"],
+          "reversibility": "moderate"
+        }
+      ],
+      "recommended_option_id": "calibrate-with-fixtures",
+      "acceptance_checks": [
+        "Fixtures de SQL injection real y validación no-SQL distinguen el hallazgo esperado.",
+        "Cada finding trae snippet real o se degrada a aviso no accionable.",
+        "Los resultados del inspector se guardan como observación y solo pasan a validated tras test reproducible y revisión."
+      ],
+      "stop_condition": "No conectar el score agregado a ranking ni a auto-fix mientras el corpus de falsos positivos no pase sus criterios.",
+      "human_approval_required": true,
+      "next_review_at": "2026-10-13"
+    },
+    {
+      "id": "secure-rust-agent-gateway",
+      "title": "Cerrar la frontera de autenticación entre el gateway Express y el Sidecar Rust",
+      "audience": "internal",
+      "status": "proposed",
+      "hypothesis": "Una identidad de servicio verificable entre Express y Rust permitirá integrar el IDE sin exponer comandos internos a clientes o redes no autorizadas.",
+      "evidence_level": "observed",
+      "sources": [
+        {
+          "kind": "repository",
+          "reference": "rust-sidecar/src/api/agent.rs::execute_command; rust-sidecar/src/main.rs HOST binding",
+          "observed_at": "2026-10-06",
+          "claim": "execute_command está montado sin AgentAuth mientras Sidecar puede enlazar 0.0.0.0 en producción.",
+          "evidence_level": "observed"
+        },
+        {
+          "kind": "repository",
+          "reference": "server/routes/agent.ts; server/services/rustBridge.ts::runAgentCommand",
+          "observed_at": "2026-10-06",
+          "claim": "Express autentica la ruta interna, pero la llamada de RustBridge a /api/agent/command no adjunta credencial de servicio visible en su contrato.",
+          "evidence_level": "observed"
+        }
+      ],
+      "options": [
+        {
+          "id": "service-auth-and-private-network",
+          "summary": "Exigir autenticación service-to-service en Rust y mantener el endpoint en la red privada; Express verifica al usuario y propaga identidad limitada.",
+          "benefits": ["Defensa en profundidad", "Permite IDE remoto sin abrir comandos al público"],
+          "costs": ["Definir, distribuir y rotar una credencial privada nueva"],
+          "risks": ["Fallo de configuración puede interrumpir rutas de agente"],
+          "reversibility": "moderate"
+        },
+        {
+          "id": "loopback-only-local-agent",
+          "summary": "Permitir comandos de agente solo en desarrollo local y desactivar esas rutas en Sidecar desplegado.",
+          "benefits": ["Reduce superficie pública y evita agregar credenciales remotas"],
+          "costs": ["No permite el IDE remoto mientras no exista otro gateway seguro"],
+          "risks": ["Capacidades internas remotas quedan temporalmente deshabilitadas"],
+          "reversibility": "easy"
+        }
+      ],
+      "recommended_option_id": "service-auth-and-private-network",
+      "acceptance_checks": [
+        "Una llamada sin identidad de servicio recibe 401/403 en redes loopback y remotas.",
+        "Express autenticado puede consultar capacidades; operaciones mutantes requieren aprobación vinculada al run/action hash.",
+        "El Sidecar desplegado no acepta rutas de agente desde el dominio público sin gateway autorizado."
+      ],
+      "stop_condition": "No exponer comandos Rust al IDE remoto ni habilitar escrituras hasta confirmar auth service-to-service y pruebas de rechazo sin credenciales.",
+      "human_approval_required": true,
+      "next_review_at": "2026-10-07"
+    }
+  ]
+}

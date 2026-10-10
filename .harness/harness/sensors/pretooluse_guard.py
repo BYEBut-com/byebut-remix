@@ -7,20 +7,20 @@ Exit 0 = ALLOW
 Reglas:
 1. BLOCK writes a .env* (siempre)
 2. BLOCK writes a producto sin contract activo (server/, landing-next/, device-agent/, rust-sidecar/)
-3. ALLOW writes a harness (.kiro/), docs/, scripts/
+3. ALLOW writes a harness (.harness/), docs/, scripts/
 """
 import sys
 import json
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).parent.parent.parent.parent
-TRACE_DIR = REPO_ROOT / ".kiro" / "trace"
+TRACE_DIR = REPO_ROOT / ".harness" / "trace"
 
 PRODUCT_PATHS = ["server/", "landing-next/", "device-agent/", "rust-sidecar/"]
-SAFE_PATHS = [".kiro/", "docs/", "scripts/", "tests/", "spec/"]
+SAFE_PATHS = [".harness/", "docs/", "scripts/", "tests/", "spec/"]
 
 def has_active_contract():
-    """Chequea si existe .kiro/trace/contracts/ACTIVE.md"""
+    """Chequea si existe .harness/trace/contracts/ACTIVE.md"""
     active = TRACE_DIR / "contracts" / "ACTIVE.md"
     return active.exists() and active.stat().st_size > 50  # mínimo 50 bytes
 
@@ -78,7 +78,7 @@ def main():
     # Regla 3: BLOCK producto sin contract
     if is_product_path(file_path):
         if not has_active_contract():
-            block(f"Write a {file_path} (producto) sin contract activo.\nCreá .kiro/trace/contracts/ACTIVE.md antes de tocar producto.")
+            block(f"Write a {file_path} (producto) sin contract activo.\nCreá .harness/trace/contracts/ACTIVE.md antes de tocar producto.")
         else:
             allow()  # hay contract, ok
     

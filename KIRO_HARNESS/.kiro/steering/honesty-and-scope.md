@@ -27,4 +27,4 @@ Excepción: el humano lo pide en el contract, con non-goals explícitos.
 
 ## Sensor
 
-`claim-guard` + hook PreToolUse avisan si un write toca landings/README/T&C con keywords de claim. El agente debe o bien bajar el claim o citar evidencia.
+La skill `claim-guard` y `claim_scan.py` permiten revisar manualmente landings/README/T&C con keywords de claim. El hook PreToolUse está desactivado en este workspace, así que estos archivos no garantizan un aviso automático antes de un write. El agente debe bajar el claim o citar evidencia en el contract.

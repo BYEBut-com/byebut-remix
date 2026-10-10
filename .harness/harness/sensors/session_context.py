@@ -10,10 +10,10 @@ from pathlib import Path
 from datetime import datetime
 
 REPO_ROOT = Path(__file__).parent.parent.parent.parent
-TRACE_DIR = REPO_ROOT / ".kiro" / "trace"
+TRACE_DIR = REPO_ROOT / ".harness" / "trace"
 
 def read_active_contract():
-    """Lee .kiro/trace/contracts/ACTIVE.md si existe."""
+    """Lee .harness/trace/contracts/ACTIVE.md si existe."""
     active = TRACE_DIR / "contracts" / "ACTIVE.md"
     if active.exists():
         return active.read_text(encoding="utf-8")
@@ -90,10 +90,10 @@ def main():
         print("\n📋 ACTIVE CONTRACT:")
         print(contract[:500])  # preview
         if len(contract) > 500:
-            print("\n[...truncado, ver .kiro/trace/contracts/ACTIVE.md]")
+            print("\n[...truncado, ver .harness/trace/contracts/ACTIVE.md]")
     else:
         print("\n⚠️  NO HAY CONTRACT ACTIVO")
-        print("Si esta sesión va a tocar producto, creá .kiro/trace/contracts/ACTIVE.md")
+        print("Si esta sesión va a tocar producto, creá .harness/trace/contracts/ACTIVE.md")
     
     if decisions:
         print(f"\n📝 ÚLTIMAS {len(decisions)} DECISIONS:")

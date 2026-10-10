@@ -78,6 +78,21 @@ def check_claims_strict(root: Path) -> dict:
     return {"status": "fail" if hits else "pass", "hits": len(hits), "sample": hits[:15]}
 
 
+def check_claim_tests(root: Path) -> dict:
+    tests = root / ".kiro" / "harness" / "tests"
+    if not tests.is_dir():
+        return {"status": "skip", "reason": "no hay tests del claim scanner"}
+    result = run(
+        [sys.executable, "-B", "-m", "unittest", "discover", "-s", ".kiro/harness/tests"],
+        root,
+        timeout=60,
+    )
+    return {
+        "status": "pass" if result["code"] == 0 else "fail",
+        "run": {"code": result["code"], "out": result["stdout"][-1000:], "err": result["stderr"][-1000:]},
+    }
+
+
 def check_harness(root: Path) -> dict:
     script = root / ".kiro" / "harness" / "sensors" / "session_start.py"
     r = run([sys.executable, str(script)], root)
@@ -112,6 +127,7 @@ CHECKERS = {
     "smoke": check_smoke,
     "claims": check_claims,
     "claims-strict": check_claims_strict,
+    "claim-tests": check_claim_tests,
     "harness": check_harness,
     "web": check_web,
     "agent": check_agent,

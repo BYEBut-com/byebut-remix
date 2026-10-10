@@ -1,69 +1,23 @@
-# Kiro Harness ByeBut — Instalación
+# KIRO_HARNESS - uso aislado
 
-Copia este pack **dentro del repo** `ByeBut Remix` (raíz del git).
+`KIRO_HARNESS/` es un subproyecto auxiliar. No copies su `AGENTS.md` ni su carpeta `.kiro/` sobre la raiz de ByeBut: la raiz tiene su propio `AGENTS.md`, `.harness/` y contratos.
 
-```powershell
-# Desde C:\Users\byebu\Desktop\ByeBut Remix
-# Si el pack está en Downloads o artifacts:
-xcopy /E /I /Y KIRO_HARNESS\.kiro .kiro
-copy /Y KIRO_HARNESS\AGENTS.md AGENTS.md
-```
+## Como usarlo
 
-Si ya existe `.kiro/`, **no pises** specs/hooks viejos a ciegas. Mergea:
+Abre `KIRO_HARNESS/` como workspace separado solo si necesitas probar sus agentes, skills o sensores Kiro. Las rutas `.kiro/` de este directorio son relativas a ese workspace y no aplican al producto desde la raiz.
 
-1. Steering nuevo → `.kiro/steering/`
-2. Hooks nuevos → `.kiro/hooks/`
-3. Agents nuevos → `.kiro/agents/`
-4. Skills nuevas → `.kiro/skills/`
-5. Harness/scripts → `.kiro/harness/`
-6. `AGENTS.md` en la raíz
+Antes de una tarea, sigue `KIRO_HARNESS/AGENTS.md`, que hereda la politica de `../AGENTS.md`. Si el trabajo afecta producto fuera de este subproyecto, trabaja desde la raiz y usa `.harness/trace/`.
 
-## Prerrequisitos
+## Hooks
 
-- Python 3.10+ en PATH (`python --version`)
-- Git
-- Kiro IDE o CLI actualizado (hooks v1 + custom agents markdown)
+Los archivos de `.kiro/hooks/` se conservan como configuracion local del subproyecto, pero estan explicitamente desactivados. No los actives ni instales hooks globales sin una solicitud expresa y una validacion del runtime.
 
-## Primera sesión
+## Validacion manual
 
-En Kiro:
-
-```
-Lee AGENTS.md y .kiro/steering/product.md.
-Crea un task-contract para: <TU TAREA>.
-No toques código hasta que el contract esté en .kiro/trace/contracts/.
-```
-
-O usa el agente `orchestrator`.
-
-## Qué queda commiteado vs local
-
-| Path                              | Git        |
-| --------------------------------- | ---------- |
-| `.kiro/steering/**`               | SÍ         |
-| `.kiro/hooks/**`                  | SÍ         |
-| `.kiro/agents/**`                 | SÍ         |
-| `.kiro/skills/**`                 | SÍ         |
-| `.kiro/harness/**`                | SÍ         |
-| `AGENTS.md`                       | SÍ         |
-| `.kiro/trace/contracts/**`        | SÍ         |
-| `.kiro/trace/decisions/**`        | SÍ         |
-| `.kiro/trace/deviations/**`       | SÍ         |
-| `.kiro/trace/benches/latest.json` | SÍ         |
-| `.kiro/trace/sessions/**`         | NO (ruido) |
-
-Añadí al `.gitignore` del repo:
-
-```
-.kiro/trace/sessions/
-.kiro/trace/tmp/
-```
-
-## Verificar que los sensores viven
+Desde la carpeta `KIRO_HARNESS/`, puedes ejecutar el bench propio del subproyecto:
 
 ```powershell
-echo '{"hook_event_name":"sessionStart","cwd":".","session_id":"test"}' | python .kiro/harness/sensors/session_start.py
 python .kiro/harness/sensors/bench.py --suite smoke
 ```
 
-Si `session_start.py` imprime un bloque `HARNESS CONTEXT` a stdout, Kiro lo va a inyectar al agente. Eso es el sensor funcionando.
+Este comando valida el harness local; no demuestra que sus hooks esten instalados ni activos. Para la raiz del monorepo, consulta `../.harness/harness/README.md`.

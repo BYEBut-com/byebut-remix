@@ -1,3 +1,24 @@
+# ACTIVE WAVE — Provider-neutral billing ingestion — 2026-10-07
+
+Contract detallado: [PAYMENT_PROVIDER_CONTRACT_2026-10-07.md](PAYMENT_PROVIDER_CONTRACT_2026-10-07.md).
+
+# ACTIVE WAVE — Monorepo CI audit — 2026-10-07
+
+Contract detallado: [MONOREPO_CI_AUDIT_WAVE1_2026-10-07.md](MONOREPO_CI_AUDIT_WAVE1_2026-10-07.md).
+El contenido preexistente de este archivo se conserva intacto; sus contratos y tareas anteriores no se consideran cerrados por esta ola.
+
+# ACTIVE WAVE — Validación del subagente CI/CD — 2026-10-07
+
+Contract detallado: [MONOREPO_AUTOMATION_AUDIT_WAVE2_2026-10-07.md](MONOREPO_AUTOMATION_AUDIT_WAVE2_2026-10-07.md).
+
+# ACTIVE WAVE — Predicción CI/CD con evidencia — 2026-10-07
+
+Contract detallado: [MONOREPO_PREDICTION_EVIDENCE_WAVE3_2026-10-07.md](MONOREPO_PREDICTION_EVIDENCE_WAVE3_2026-10-07.md).
+
+# ACTIVE WAVE — Escaneo de agentes de automatización — 2026-10-07
+
+Contract detallado: [MONOREPO_AUTOMATION_SCAN_WAVE4_2026-10-07.md](MONOREPO_AUTOMATION_SCAN_WAVE4_2026-10-07.md).
+
 # CONTRACT: Diagnostico funcional del IDE - 2026-10-04
 
 **Status**: COMPLETE_WITH_BLOCKERS — 2026-10-05
@@ -556,3 +577,7 @@ _Siguiente: Usuario decide si abordar Prioridad BAJA (no bloqueante)_
 _Contract iniciado: 2026-08-31_  
 _Agente: Kiro (AGENTS.md §7 autonomía)_  
 _Siguiente: Ejecutar FASE 1 (verificación)_
+
+# ACTIVE WAVE — Dashboard Carbon account ownership — 2026-10-07
+
+Contrato: [DASHBOARD_CARBON_OWNERSHIP_2026-10-07.md](DASHBOARD_CARBON_OWNERSHIP_2026-10-07.md).

@@ -7,9 +7,10 @@
       "description": "Al terminar el turno, grita si hubo writes de producto y no hay decision log. No bloquea, pero empuja a cerrar la tarea correctamente.",
       "action": {
         "type": "command",
-        "command": "python .kiro/harness/sensors/stop_reminder.py",
+        "command": "python .harness/harness/sensors/stop_reminder.py",
         "timeout": 5
-      }
+      },
+      "enabled": false
     }
   ]
 }

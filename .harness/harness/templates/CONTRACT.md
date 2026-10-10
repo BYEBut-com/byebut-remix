@@ -79,5 +79,5 @@
 
 ---
 
-_Este contract se copia a `.kiro/trace/contracts/ACTIVE.md` al empezar la tarea._  
+_Este contract se copia a `.harness/trace/contracts/ACTIVE.md` al empezar la tarea._
 _Al terminar, se mueve a `archive/YYYY-MM-DD-titulo.md` y se crea el decision log._

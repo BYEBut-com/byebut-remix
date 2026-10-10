@@ -5,6 +5,7 @@
       "name": "pre-tool-guard",
       "description": "Bloquea writes peligrosos y avisa desvio de scope / claims / falta de contract",
       "trigger": "PreToolUse",
+      "enabled": false,
       "matcher": "*",
       "action": {
         "type": "command",

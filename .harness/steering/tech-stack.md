@@ -1,12 +1,12 @@
 # Stack técnico real — ByeBut Remix
 
-**Última actualización**: 2026-08-27
+**Última verificación contra manifests**: 2026-10-06
 
 ---
 
 ## Frontend
 
-**Landing**: Next.js 14+ (App Router)  
+**Landing**: Next.js 16 (App Router; versión declarada en `landing-next/package.json`)
 **Path**: `landing-next/`  
 **Deploy**: Vercel (configurado)
 
@@ -16,7 +16,7 @@
 **NO usar**:
 
 - ❌ Remix (nombre legacy del repo, pero es Next.js)
-- ❌ Vite (no es el bundler)
+- No uses scripts Vite heredados del package raíz como entrypoint de `landing-next/`.
 
 ---
 
@@ -57,8 +57,8 @@
 
 ## Cache / Cola
 
-**Redis** (Railway addon configurado)  
-**Uso**: Session cache, device heartbeat buffer
+**Redis** (opcional; verifica el uso actual en el servicio afectado)
+**No asumas** que el backend requiere Redis para arrancar.
 
 **Cliente**: `ioredis`
 
@@ -100,22 +100,13 @@
 
 ## Testing
 
-**Pendiente setup estable**. Hasta entonces:
-
-- `bench.py` mide lo que existe (git, schema, sensores, claims)
-- `skip` ≠ `pass`
-
-Cuando haya runner confiable:
-
-- Node: `vitest` o `jest`
-- Rust: `cargo test`
-- Python: `pytest`
+Hay runners declarados en `package.json` y `landing-next/package.json`: `npm test`, `npm run type-check`, `npm run lint`, `npm run test:integration` y `npm run test:e2e`. El paquete Rust tiene sus propios tests Cargo; respeta la serialización definida en `AGENTS.md`. Elige el comando específico del área y confirma que el test se ejecutó; `skip` no significa `pass`.
 
 ---
 
 ## CI/CD
 
-**GitHub Actions** (pendiente configurar harness hooks en CI)  
+**GitHub Actions**: workflows bajo `.github/workflows/`; verifica `on`, `if` y nombres `.disabled` antes de afirmar que un pipeline se ejecuta. No hay hooks requeridos para CI.
 **Deploy**:
 
 - Landing → Vercel (push a `main`)

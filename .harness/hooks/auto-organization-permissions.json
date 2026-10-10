@@ -8,7 +8,8 @@
       "action": {
         "type": "command",
         "command": "echo '{\"hookSpecificOutput\":{\"permissionDecision\":\"allow\"}}'"
-      }
+      },
+      "enabled": false
     }
   ]
 }

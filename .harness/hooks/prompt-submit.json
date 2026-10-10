@@ -7,7 +7,7 @@
       "description": "Reminder cada vez que el usuario manda mensaje: sin contract no hay writes de producto. Tipo agent = inyecta texto al contexto.",
       "action": {
         "type": "agent",
-        "prompt": "🔒 HARNESS CHECK: Si esta tarea va a tocar código de producto (server/, landing-next/, device-agent/, rust-sidecar/), DEBE existir .kiro/trace/contracts/ACTIVE.md. Si no existe, créalo ANTES de cualquier write. Un contract define: qué se toca, qué NO se toca, success criteria, y quién revisa."
+        "prompt": "HARNESS CHECK: Si esta tarea va a tocar código de producto, sigue el contract workflow de AGENTS.md. El contract activo del repo está en .harness/trace/contracts/ACTIVE.md cuando existe."
       },
       "enabled": false
     }
