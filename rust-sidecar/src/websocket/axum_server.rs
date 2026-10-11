@@ -955,9 +955,19 @@ mod tests {
         assert!(matches!(rt, RealtimeEvent::WidgetDataUpdate { .. }));
     }
 
+    // Mutex global para serializar tests que tocan env vars de WS.
+    // Sin esto, `cargo test --jobs N` puede mutar variables concurrentemente
+    // y producir falsos negativos.
+    static WS_ENV_MUTEX: std::sync::OnceLock<std::sync::Mutex<()>> =
+        std::sync::OnceLock::new();
+
+    fn ws_env_lock() -> std::sync::MutexGuard<'static, ()> {
+        WS_ENV_MUTEX.get_or_init(|| std::sync::Mutex::new(())).lock().unwrap()
+    }
+
     #[test]
     fn test_ws_config_defaults() {
-        // Limpiar posibles vars de CI
+        let _guard = ws_env_lock();
         std::env::remove_var("WS_CHANNEL_CAPACITY");
         std::env::remove_var("WS_PING_INTERVAL_SECS");
         std::env::remove_var("WS_PONG_TIMEOUT_SECS");
@@ -969,6 +979,7 @@ mod tests {
 
     #[test]
     fn test_ws_config_override_from_env() {
+        let _guard = ws_env_lock();
         std::env::set_var("WS_CHANNEL_CAPACITY", "50");
         std::env::set_var("WS_PING_INTERVAL_SECS", "60");
         std::env::set_var("WS_PONG_TIMEOUT_SECS", "5");
@@ -976,7 +987,7 @@ mod tests {
         assert_eq!(cfg.channel_capacity, 50);
         assert_eq!(cfg.ping_interval_secs, 60);
         assert_eq!(cfg.pong_timeout_secs, 5);
-        // Limpiar
+        // Limpiar siempre, incluso si el assert falla
         std::env::remove_var("WS_CHANNEL_CAPACITY");
         std::env::remove_var("WS_PING_INTERVAL_SECS");
         std::env::remove_var("WS_PONG_TIMEOUT_SECS");
