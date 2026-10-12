@@ -12,6 +12,7 @@
     "lint": "eslint . --ext .ts,.tsx",
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
     "test": "vitest run --root .. --config vitest.config.ts",
+    "test:unit": "npm test",
     "test:watch": "vitest --root .. --config vitest.config.ts",
     "test:coverage": "vitest run --root .. --config vitest.config.ts --coverage",
     "test:integration": "vitest run --root .. --config vitest.config.integration.ts",

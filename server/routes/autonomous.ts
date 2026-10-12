@@ -38,6 +38,96 @@ autonomousRouter.use(requireAuth);
 // ENDPOINTS
 // ============================================================================
 
+autonomousRouter.post('/auto-discover', async (req: Request, res: Response) => {
+  const targetPath = req.body?.target_path ?? '.';
+  if (targetPath !== '.') {
+    return res.status(400).json({ error: 'target_path must be the IDE workspace root (.)' });
+  }
+
+  try {
+    const result = await autonomousBridge.autoDiscover('.');
+    return res.json(result);
+  } catch (error) {
+    logger.error('[Autonomous] Auto-discovery endpoint failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return res.status(502).json({
+      error: 'Auto-discovery failed',
+      message: error instanceof Error ? error.message : 'Rust sidecar unavailable',
+    });
+  }
+});
+
+autonomousRouter.post('/full-stack-create', async (req: Request, res: Response) => {
+  const {
+    goal,
+    template,
+    app_name,
+    description,
+    features,
+    auto_fix_debt,
+    run_tests,
+    generate_tests,
+  } = req.body ?? {};
+
+  if (
+    typeof goal !== 'string' ||
+    typeof template !== 'string' ||
+    typeof app_name !== 'string' ||
+    typeof description !== 'string' ||
+    !Array.isArray(features) ||
+    !features.every((feature: unknown) => typeof feature === 'string') ||
+    typeof auto_fix_debt !== 'boolean' ||
+    typeof run_tests !== 'boolean' ||
+    typeof generate_tests !== 'boolean'
+  ) {
+    return res.status(400).json({ error: 'Invalid full-stack execution request' });
+  }
+
+  try {
+    const result = await autonomousBridge.createFullStack({
+      goal,
+      template,
+      app_name,
+      description,
+      features,
+      auto_fix_debt,
+      run_tests,
+      generate_tests,
+    });
+    return res.status(202).json(result);
+  } catch (error) {
+    logger.error('[Autonomous] Full-stack execution request failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return res.status(502).json({
+      error: 'Full-stack execution failed',
+      message: error instanceof Error ? error.message : 'Rust sidecar unavailable',
+    });
+  }
+});
+
+autonomousRouter.get('/full-stack/:id', async (req: Request, res: Response) => {
+  const executionId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  if (!executionId) {
+    return res.status(400).json({ error: 'Missing execution id' });
+  }
+
+  try {
+    const status = await autonomousBridge.getFullStackStatus(executionId);
+    return res.json(status);
+  } catch (error) {
+    logger.error('[Autonomous] Full-stack status request failed', {
+      execution_id: executionId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return res.status(502).json({
+      error: 'Full-stack status unavailable',
+      message: error instanceof Error ? error.message : 'Rust sidecar unavailable',
+    });
+  }
+});
+
 /**
  * POST /api/v1/autonomous/anticipate
  *

@@ -88,6 +88,21 @@ router.post('/file/write', async (req: Request, res: Response) => {
   }
 });
 
+router.post('/integrity-audit', async (req: Request, res: Response) => {
+  try {
+    const result = await rustBridge.proxyAgentRequest(
+      'POST',
+      '/api/agent/integrity-audit',
+      (req as AuthenticatedRequest).jwt!,
+      req.body ?? {}
+    );
+    return res.json(result);
+  } catch (error) {
+    console.error('[Agent] Integrity audit failed:', error);
+    return res.status(502).json({ error: 'Agent sidecar unavailable' });
+  }
+});
+
 // Allowed workspace root — all file operations are sandboxed here
 const WORKSPACE_ROOT = path.resolve(
   process.env.BYEBUT_WORKSPACE_ROOT || path.join(__dirname, '..', '..')

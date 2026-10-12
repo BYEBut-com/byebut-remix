@@ -277,9 +277,9 @@ class LandingIntelligenceService {
     // Modelo simplificado - en producción usar ML real
     // Inicializar scores para todos los segmentos
     const scores: Record<Segment, number> = {
-      families: factors.familySignals * 0.7 + (factors.interactionRate > 0.5 ? 0.3 : 0),
-      enterprise: factors.enterpriseSignals * 0.7 + (factors.interactionRate > 0.3 ? 0.3 : 0),
-      schools: factors.schoolSignals * 0.7 + (factors.interactionRate > 0.4 ? 0.3 : 0),
+      families: (factors.familySignals ?? 0) * 0.7 + ((factors.interactionRate ?? 0) > 0.5 ? 0.3 : 0),
+      enterprise: (factors.enterpriseSignals ?? 0) * 0.7 + ((factors.interactionRate ?? 0) > 0.3 ? 0.3 : 0),
+      schools: (factors.schoolSignals ?? 0) * 0.7 + ((factors.interactionRate ?? 0) > 0.4 ? 0.3 : 0),
       government: 0, // Por ahora 0, se calcularía con signals específicos
       healthcare: 0,
       casino: 0,

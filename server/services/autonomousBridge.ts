@@ -124,7 +124,7 @@ export class AutonomousBridge {
   private sidecarUrl: string;
   private timeout: number = 30000; // 30 seconds default
 
-  constructor(sidecarUrl: string = 'http://localhost:8080') {
+  constructor(sidecarUrl: string = process.env.RUST_SIDECAR_URL || 'http://localhost:8080') {
     this.sidecarUrl = sidecarUrl;
   }
 
@@ -324,6 +324,77 @@ export class AutonomousBridge {
       });
 
       throw this.handleError(error, 'getExecutionStatus');
+    }
+  }
+
+  async autoDiscover(targetPath = '.'): Promise<{
+    task_id: string;
+    subagent: string;
+    success: boolean;
+    result: unknown;
+    error: string | null;
+    execution_time_ms: number;
+  }> {
+    try {
+      const response = await axios.post<{
+        task_id: string;
+        subagent: string;
+        success: boolean;
+        result: unknown;
+        error: string | null;
+        execution_time_ms: number;
+      }>(
+        `${this.sidecarUrl}/api/v1/autonomous/auto-discover`,
+        { target_path: targetPath },
+        { timeout: 60000 }
+      );
+      return response.data;
+    } catch (error) {
+      logger.error('[AutonomousBridge] Auto-discovery request failed', {
+        error: error instanceof AxiosError ? error.message : String(error),
+      });
+      throw this.handleError(error, 'autoDiscover');
+    }
+  }
+
+  async createFullStack(request: {
+    goal: string;
+    template: string;
+    app_name: string;
+    description: string;
+    features: string[];
+    auto_fix_debt: boolean;
+    run_tests: boolean;
+    generate_tests: boolean;
+  }): Promise<{ execution_id: string; status: string; message: string }> {
+    try {
+      const response = await axios.post<{ execution_id: string; status: string; message: string }>(
+        `${this.sidecarUrl}/api/v1/autonomous/full-stack-create`,
+        { ...request, prediction_context: null },
+        { timeout: this.timeout }
+      );
+      return response.data;
+    } catch (error) {
+      logger.error('[AutonomousBridge] Full-stack execution request failed', {
+        error: error instanceof AxiosError ? error.message : String(error),
+      });
+      throw this.handleError(error, 'createFullStack');
+    }
+  }
+
+  async getFullStackStatus(executionId: string): Promise<unknown> {
+    try {
+      const response = await axios.get<unknown>(
+        `${this.sidecarUrl}/api/v1/autonomous/full-stack/${encodeURIComponent(executionId)}`,
+        { timeout: this.timeout }
+      );
+      return response.data;
+    } catch (error) {
+      logger.error('[AutonomousBridge] Full-stack status request failed', {
+        execution_id: executionId,
+        error: error instanceof AxiosError ? error.message : String(error),
+      });
+      throw this.handleError(error, 'getFullStackStatus');
     }
   }
 

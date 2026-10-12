@@ -123,7 +123,7 @@ export function calculateExpiryDate(issueDate: string): string {
   const issue = new Date(issueDate);
   const expiry = new Date(issue);
   expiry.setFullYear(expiry.getFullYear() + 1);
-  return expiry.toISOString().split('T')[0];
+  return expiry.toISOString().slice(0, 10);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -158,7 +158,7 @@ export async function createESGCertification(
   );
 
   // Calcular issue y expiry dates
-  const issueDate = validated.issue_date || new Date().toISOString().split('T')[0];
+  const issueDate = validated.issue_date || new Date().toISOString().slice(0, 10);
   const expiryDate = calculateExpiryDate(issueDate);
 
   const { data, error } = await supabaseAdmin
@@ -263,7 +263,7 @@ export async function renewESGCertification(
   );
 
   // Calcular nuevas fechas
-  const issueDate = new Date().toISOString().split('T')[0];
+  const issueDate = new Date().toISOString().slice(0, 10);
   const expiryDate = calculateExpiryDate(issueDate);
 
   const { data, error } = await supabaseAdmin

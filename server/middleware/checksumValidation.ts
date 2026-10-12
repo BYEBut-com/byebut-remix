@@ -34,7 +34,7 @@ type ChecksumRequest = Request & {
     checksum?: string;
     [key: string]: unknown;
   };
-  file?: Express.Multer.File & { stream?: Readable };
+  file?: { stream?: Readable; buffer?: Buffer };
 };
 
 /**

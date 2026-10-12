@@ -232,7 +232,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/generator', /* extractJWT(), authenticateUser(), */ generatorRoutes);
   apiV1Router.use('/generator', /* extractJWT(), authenticateUser(), */ previewRouter);
   apiV1Router.use('/generator', /* extractJWT(), authenticateUser(), */ appSecretsRouter);
-  apiV1Router.use('/autonomous', autonomousRouter);
+  apiV1Router.use('/autonomous', extractJWT(), authenticateUser(), autonomousRouter);
   apiV1Router.use('/bybotbot', extractJWT(), authenticateUser(), bybotbotRoutes);
   // Automation Metrics API (2026-10-06)
   apiV1Router.use('/automation', automationRoutes);
