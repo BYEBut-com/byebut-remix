@@ -1,5 +1,5 @@
 //! Context Detection Module
-//! 
+//!
 //! Detects and manages context types for ByeBut platform:
 //! - Family context (web registration)
 //! - Enterprise context (B2B contact)
@@ -7,20 +7,20 @@
 //! - Device counting for pricing
 //! - Dashboard configuration based on context
 
-use serde::{Deserialize, Serialize};
 use anyhow::Result;
+use serde::{Deserialize, Serialize};
 
 /// Context types for ByeBut platform
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ContextType {
-    Family,              // Familias - web registration
-    EnterpriseSoftware,  // Empresas de software - B2B
-    EnterpriseRemote,    // Trabajo remoto - B2B
-    EnterpriseOffice,    // Oficinas corporativas - B2B
+    Family,               // Familias - web registration
+    EnterpriseSoftware,   // Empresas de software - B2B
+    EnterpriseRemote,     // Trabajo remoto - B2B
+    EnterpriseOffice,     // Oficinas corporativas - B2B
     EnterpriseCallCenter, // Call centers - B2B
-    EnterpriseFinancial, // Aseguradoras/financieras - B2B
-    School,              // Escuelas - B2B
-    Government,          // Gobierno - B2B
+    EnterpriseFinancial,  // Aseguradoras/financieras - B2B
+    School,               // Escuelas - B2B
+    Government,           // Gobierno - B2B
 }
 
 /// User context information
@@ -46,9 +46,9 @@ pub enum OrganizationSize {
 /// Registration method
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RegistrationMethod {
-    WebFamily,           // Web registration - families
-    B2BContact,          // B2B contact - enterprises/government
-    Trial,               // Trial period
+    WebFamily,  // Web registration - families
+    B2BContact, // B2B contact - enterprises/government
+    Trial,      // Trial period
 }
 
 /// Dashboard configuration based on context
@@ -73,9 +73,9 @@ pub struct PricingModel {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PricingType {
-    FamilySubscription,     // Monthly subscription
-    EnterpriseLicense,      // Annual license + setup fee
-    GovernmentContract,     // Custom contract
+    FamilySubscription, // Monthly subscription
+    EnterpriseLicense,  // Annual license + setup fee
+    GovernmentContract, // Custom contract
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -102,72 +102,138 @@ impl ContextDetectionEngine {
             context_rules: vec![
                 ContextRule {
                     context_type: ContextType::Family,
-                    keywords: vec!["familia".to_string(), "padres".to_string(), "niños".to_string(), "children".to_string(), "parents".to_string()],
+                    keywords: vec![
+                        "familia".to_string(),
+                        "padres".to_string(),
+                        "niños".to_string(),
+                        "children".to_string(),
+                        "parents".to_string(),
+                    ],
                     required_fields: vec!["family_size".to_string()],
                 },
                 ContextRule {
                     context_type: ContextType::EnterpriseSoftware,
-                    keywords: vec!["software".to_string(), "tech".to_string(), "development".to_string(), "programming".to_string(), "desarrollo".to_string()],
-                    required_fields: vec!["organization_name".to_string(), "device_count".to_string()],
+                    keywords: vec![
+                        "software".to_string(),
+                        "tech".to_string(),
+                        "development".to_string(),
+                        "programming".to_string(),
+                        "desarrollo".to_string(),
+                    ],
+                    required_fields: vec![
+                        "organization_name".to_string(),
+                        "device_count".to_string(),
+                    ],
                 },
                 ContextRule {
                     context_type: ContextType::EnterpriseRemote,
-                    keywords: vec!["remote".to_string(), "home office".to_string(), "teletrabajo".to_string(), "remoto".to_string()],
-                    required_fields: vec!["organization_name".to_string(), "device_count".to_string()],
+                    keywords: vec![
+                        "remote".to_string(),
+                        "home office".to_string(),
+                        "teletrabajo".to_string(),
+                        "remoto".to_string(),
+                    ],
+                    required_fields: vec![
+                        "organization_name".to_string(),
+                        "device_count".to_string(),
+                    ],
                 },
                 ContextRule {
                     context_type: ContextType::EnterpriseOffice,
-                    keywords: vec!["oficina".to_string(), "office".to_string(), "corporate".to_string(), "corporativo".to_string()],
-                    required_fields: vec!["organization_name".to_string(), "device_count".to_string()],
+                    keywords: vec![
+                        "oficina".to_string(),
+                        "office".to_string(),
+                        "corporate".to_string(),
+                        "corporativo".to_string(),
+                    ],
+                    required_fields: vec![
+                        "organization_name".to_string(),
+                        "device_count".to_string(),
+                    ],
                 },
                 ContextRule {
                     context_type: ContextType::EnterpriseCallCenter,
-                    keywords: vec!["call center".to_string(), "callcentre".to_string(), "atención".to_string(), "soporte".to_string()],
-                    required_fields: vec!["organization_name".to_string(), "device_count".to_string()],
+                    keywords: vec![
+                        "call center".to_string(),
+                        "callcentre".to_string(),
+                        "atención".to_string(),
+                        "soporte".to_string(),
+                    ],
+                    required_fields: vec![
+                        "organization_name".to_string(),
+                        "device_count".to_string(),
+                    ],
                 },
                 ContextRule {
                     context_type: ContextType::EnterpriseFinancial,
-                    keywords: vec!["banco".to_string(), "aseguradora".to_string(), "financiera".to_string(), "insurance".to_string(), "bank".to_string()],
-                    required_fields: vec!["organization_name".to_string(), "device_count".to_string()],
+                    keywords: vec![
+                        "banco".to_string(),
+                        "aseguradora".to_string(),
+                        "financiera".to_string(),
+                        "insurance".to_string(),
+                        "bank".to_string(),
+                    ],
+                    required_fields: vec![
+                        "organization_name".to_string(),
+                        "device_count".to_string(),
+                    ],
                 },
                 ContextRule {
                     context_type: ContextType::School,
-                    keywords: vec!["escuela".to_string(), "educación".to_string(), "colegio".to_string(), "school".to_string(), "education".to_string()],
+                    keywords: vec![
+                        "escuela".to_string(),
+                        "educación".to_string(),
+                        "colegio".to_string(),
+                        "school".to_string(),
+                        "education".to_string(),
+                    ],
                     required_fields: vec!["school_name".to_string(), "student_count".to_string()],
                 },
                 ContextRule {
                     context_type: ContextType::Government,
-                    keywords: vec!["gobierno".to_string(), "municipalidad".to_string(), "servicio público".to_string(), "government".to_string()],
-                    required_fields: vec!["government_entity".to_string(), "device_count".to_string()],
+                    keywords: vec![
+                        "gobierno".to_string(),
+                        "municipalidad".to_string(),
+                        "servicio público".to_string(),
+                        "government".to_string(),
+                    ],
+                    required_fields: vec![
+                        "government_entity".to_string(),
+                        "device_count".to_string(),
+                    ],
                 },
             ],
         }
     }
-    
+
     /// Detect context from registration information
     pub fn detect_context(&self, registration_info: &RegistrationInfo) -> Result<ContextType> {
         let description_lower = registration_info.description.to_lowercase();
-        
+
         for rule in &self.context_rules {
             // Check if keywords match
-            let keyword_match = rule.keywords.iter()
+            let keyword_match = rule
+                .keywords
+                .iter()
                 .any(|keyword| description_lower.contains(keyword));
-            
+
             if keyword_match {
                 // Check if required fields are present
-                let has_required_fields = rule.required_fields.iter()
+                let has_required_fields = rule
+                    .required_fields
+                    .iter()
                     .all(|field| registration_info.metadata.get(field).is_some());
-                
+
                 if has_required_fields {
                     return Ok(rule.context_type);
                 }
             }
         }
-        
+
         // Default to Family if no specific context detected
         Ok(ContextType::Family)
     }
-    
+
     /// Get dashboard configuration for context
     pub fn get_dashboard_config(&self, context_type: ContextType) -> DashboardConfig {
         match context_type {
@@ -183,7 +249,7 @@ impl ContextDetectionEngine {
                     ],
                     pricing_model: PricingModel {
                         model_type: PricingType::FamilySubscription,
-                        base_price: 9.99,  // $9.99/month base
+                        base_price: 9.99, // $9.99/month base
                         device_price: 0.0,
                         billing_cycle: BillingCycle::Monthly,
                         max_devices_included: 5,
@@ -211,8 +277,8 @@ impl ContextDetectionEngine {
                     ],
                     pricing_model: PricingModel {
                         model_type: PricingType::EnterpriseLicense,
-                        base_price: 5000.0,  // $5k setup fee
-                        device_price: 25.0,   // $25 per device/month
+                        base_price: 5000.0, // $5k setup fee
+                        device_price: 25.0, // $25 per device/month
                         billing_cycle: BillingCycle::Annual,
                         max_devices_included: 0,
                     },
@@ -238,8 +304,8 @@ impl ContextDetectionEngine {
                     ],
                     pricing_model: PricingModel {
                         model_type: PricingType::EnterpriseLicense,
-                        base_price: 3000.0,  // $3k setup fee
-                        device_price: 20.0,    // $20 per device/month
+                        base_price: 3000.0, // $3k setup fee
+                        device_price: 20.0, // $20 per device/month
                         billing_cycle: BillingCycle::Annual,
                         max_devices_included: 0,
                     },
@@ -263,8 +329,8 @@ impl ContextDetectionEngine {
                     ],
                     pricing_model: PricingModel {
                         model_type: PricingType::EnterpriseLicense,
-                        base_price: 4000.0,  // $4k setup fee
-                        device_price: 22.0,    // $22 per device/month
+                        base_price: 4000.0, // $4k setup fee
+                        device_price: 22.0, // $22 per device/month
                         billing_cycle: BillingCycle::Annual,
                         max_devices_included: 0,
                     },
@@ -287,8 +353,8 @@ impl ContextDetectionEngine {
                     ],
                     pricing_model: PricingModel {
                         model_type: PricingType::EnterpriseLicense,
-                        base_price: 2500.0,  // $2.5k setup fee
-                        device_price: 18.0,    // $18 per device/month
+                        base_price: 2500.0, // $2.5k setup fee
+                        device_price: 18.0, // $18 per device/month
                         billing_cycle: BillingCycle::Annual,
                         max_devices_included: 0,
                     },
@@ -312,8 +378,8 @@ impl ContextDetectionEngine {
                     ],
                     pricing_model: PricingModel {
                         model_type: PricingType::EnterpriseLicense,
-                        base_price: 6000.0,  // $6k setup fee
-                        device_price: 30.0,    // $30 per device/month
+                        base_price: 6000.0, // $6k setup fee
+                        device_price: 30.0, // $30 per device/month
                         billing_cycle: BillingCycle::Annual,
                         max_devices_included: 0,
                     },
@@ -337,8 +403,8 @@ impl ContextDetectionEngine {
                     ],
                     pricing_model: PricingModel {
                         model_type: PricingType::EnterpriseLicense,
-                        base_price: 1500.0,  // $1.5k setup fee
-                        device_price: 15.0,    // $15 per device/month
+                        base_price: 1500.0, // $1.5k setup fee
+                        device_price: 15.0, // $15 per device/month
                         billing_cycle: BillingCycle::Annual,
                         max_devices_included: 0,
                     },
@@ -362,7 +428,7 @@ impl ContextDetectionEngine {
                     pricing_model: PricingModel {
                         model_type: PricingType::GovernmentContract,
                         base_price: 10000.0, // $10k setup fee
-                        device_price: 35.0,    // $35 per device/month
+                        device_price: 35.0,  // $35 per device/month
                         billing_cycle: BillingCycle::Custom,
                         max_devices_included: 0,
                     },
@@ -377,17 +443,17 @@ impl ContextDetectionEngine {
             }
         }
     }
-    
+
     /// Calculate pricing based on context and device count (SIMPLE PRODUCT PRICING)
     pub fn calculate_pricing(&self, context_type: ContextType, device_count: u32) -> PricingQuote {
         let config = self.get_dashboard_config(context_type);
         let pricing = config.pricing_model;
-        
+
         let setup_fee = pricing.base_price;
         let monthly_device_cost = pricing.device_price * device_count as f64;
         let monthly_total_cost = monthly_device_cost; // No base monthly cost for enterprises
         let annual_total_cost = monthly_total_cost * 12.0;
-        
+
         PricingQuote {
             context_type,
             device_count,
@@ -436,7 +502,7 @@ mod tests {
             description: "Familia con 2 hijos que quiere controlar tiempo de pantallas".to_string(),
             metadata: serde_json::json!({"family_size": 4}),
         };
-        
+
         let context = engine.detect_context(&info).unwrap();
         assert_eq!(context, ContextType::Family);
     }
@@ -448,7 +514,7 @@ mod tests {
             description: "Empresa de software con 50 desarrolladores".to_string(),
             metadata: serde_json::json!({"organization_name": "TechCorp", "device_count": 50}),
         };
-        
+
         let context = engine.detect_context(&info).unwrap();
         assert_eq!(context, ContextType::EnterpriseSoftware);
     }
@@ -457,7 +523,7 @@ mod tests {
     fn test_pricing_calculation() {
         let engine = ContextDetectionEngine::new();
         let quote = engine.calculate_pricing(ContextType::EnterpriseSoftware, 100);
-        
+
         assert_eq!(quote.device_count, 100);
         assert_eq!(quote.setup_fee, 5000.0);
         assert_eq!(quote.monthly_device_cost, 2500.0); // 100 * $25

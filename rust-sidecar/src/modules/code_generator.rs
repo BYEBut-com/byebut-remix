@@ -8,16 +8,15 @@
 //! Providers: OpenAI, Groq, Anthropic, XAI (via AdvancedLLMClient).
 //! Usage: POST /api/v1/generator/generate | /refactor | /scaffold | /dependencies
 
-
+use crate::llm_integration::{AdvancedLLMClient, ChatMessage, GenerationParams, MessageRole};
 use actix_web::{post, web, HttpResponse, Responder};
+use once_cell::sync::OnceCell;
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
-use tracing::{info, error, warn};
-use crate::llm_integration::{AdvancedLLMClient, ChatMessage, MessageRole, GenerationParams};
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::Instant;
 use tokio::sync::RwLock;
-use once_cell::sync::OnceCell;
+use tracing::{error, info, warn};
 
 // ============================================================================
 // REQUEST/RESPONSE STRUCTURES
@@ -224,7 +223,10 @@ pub struct UICorrectionResult {
 
 /// Ultra-robust JSON parser for LLM responses
 /// Handles markdown code blocks, validates structure, provides fallback strategies
-fn parse_llm_json_response(content: &str, expected_fields: &[&str]) -> Result<serde_json::Value, String> {
+fn parse_llm_json_response(
+    content: &str,
+    expected_fields: &[&str],
+) -> Result<serde_json::Value, String> {
     // Strategy 1: Try to extract JSON from markdown code blocks
     let json_content = if content.contains("```json") {
         content
@@ -262,7 +264,10 @@ fn parse_llm_json_response(content: &str, expected_fields: &[&str]) -> Result<se
             return Ok(parsed);
         }
         Err(e) => {
-            warn!("Direct JSON parsing failed: {}, trying fallback strategies", e);
+            warn!(
+                "Direct JSON parsing failed: {}, trying fallback strategies",
+                e
+            );
         }
     }
 
@@ -279,8 +284,8 @@ fn parse_llm_json_response(content: &str, expected_fields: &[&str]) -> Result<se
 
     // Strategy 4: Try to fix common JSON errors
     let fixed_json = json_content
-        .replace("'", "\"")  // Replace single quotes with double quotes
-        .replace("True", "true")  // Fix Python booleans
+        .replace("'", "\"") // Replace single quotes with double quotes
+        .replace("True", "true") // Fix Python booleans
         .replace("False", "false")
         .replace("None", "null");
 
@@ -311,11 +316,13 @@ pub struct CodeGenerator {
 }
 
 /// Global singleton for CodeGenerator (for API access)
-static CODE_GENERATOR: once_cell::sync::OnceCell<Arc<CodeGenerator>> = once_cell::sync::OnceCell::new();
+static CODE_GENERATOR: once_cell::sync::OnceCell<Arc<CodeGenerator>> =
+    once_cell::sync::OnceCell::new();
 
 /// Initialize the global CodeGenerator singleton
 pub fn init_global_code_generator(generator: Arc<CodeGenerator>) -> Result<(), String> {
-    CODE_GENERATOR.set(generator)
+    CODE_GENERATOR
+        .set(generator)
         .map_err(|_| "CodeGenerator already initialized".to_string())
 }
 
@@ -349,7 +356,10 @@ impl CodeGenerator {
     pub async fn load_patterns_from_scrapping(&self, patterns: HashMap<String, Vec<String>>) {
         let mut learned = self.learned_patterns.write().await;
         learned.extend(patterns);
-        info!("Loaded {} language patterns from scrapping engine", learned.len());
+        info!(
+            "Loaded {} language patterns from scrapping engine",
+            learned.len()
+        );
     }
 
     /// Obtener patrones para un lenguaje específico
@@ -366,7 +376,10 @@ impl CodeGenerator {
         context: Option<&str>,
         max_tokens: Option<u32>,
     ) -> Result<GenerateResult, String> {
-        info!("🌌 Generating ultra-premium code for language: {:?}", language);
+        info!(
+            "🌌 Generating ultra-premium code for language: {:?}",
+            language
+        );
 
         let lang = language.unwrap_or("javascript");
         let start = Instant::now();
@@ -401,14 +414,21 @@ impl CodeGenerator {
             ..Default::default()
         };
 
-        let result = self.llm_client.generate(messages, params, None).await
+        let result = self
+            .llm_client
+            .generate(messages, params, None)
+            .await
             .map_err(|e| format!("LLM generation failed: {}", e))?;
 
         // Parse response with robust fallback
         let parsed = parse_llm_json_response(&result.content, &["code", "explanation"])?;
 
-        let code = parsed["code"].as_str().unwrap_or(&result.content).to_string();
-        let explanation = parsed["explanation"].as_str()
+        let code = parsed["code"]
+            .as_str()
+            .unwrap_or(&result.content)
+            .to_string();
+        let explanation = parsed["explanation"]
+            .as_str()
             .unwrap_or("Code generated based on your requirements")
             .to_string();
 
@@ -459,13 +479,14 @@ impl CodeGenerator {
         // Integrar patrones aprendidos de GitHub como few-shot examples
         let patterns = self.get_patterns_for_language(language).await;
         let patterns_context = if !patterns.is_empty() {
-            let examples = patterns.iter()
+            let examples = patterns
+                .iter()
                 .take(5) // Limitar a 5 ejemplos para no sobrecargar el prompt
                 .enumerate()
                 .map(|(i, pattern)| format!("Example {}:\n{}", i + 1, pattern))
                 .collect::<Vec<_>>()
                 .join("\n\n");
-            
+
             format!(
                 "\n\n=== REAL-WORLD PATTERNS FROM POPULAR GITHUB REPOS ===\n{}",
                 examples
@@ -499,15 +520,20 @@ impl CodeGenerator {
 
         // Analyze code patterns
         if code.lines().count() > 100 {
-            suggestions.push("Consider breaking this into smaller functions for better maintainability".to_string());
+            suggestions.push(
+                "Consider breaking this into smaller functions for better maintainability"
+                    .to_string(),
+            );
         }
 
         if !code.contains("///") && !code.contains("/**") {
-            suggestions.push("Add documentation comments for better code understanding".to_string());
+            suggestions
+                .push("Add documentation comments for better code understanding".to_string());
         }
 
         if code.contains("unwrap()") || code.contains("!") {
-            suggestions.push("Consider using proper error handling instead of unwrap/panic".to_string());
+            suggestions
+                .push("Consider using proper error handling instead of unwrap/panic".to_string());
         }
 
         if !code.contains("test") && !code.contains("spec") {
@@ -524,7 +550,10 @@ impl CodeGenerator {
         language: &str,
         instructions: Option<&str>,
     ) -> Result<RefactorResult, String> {
-        info!("🌌 Refactoring {} code with ultra-premium analysis", language);
+        info!(
+            "🌌 Refactoring {} code with ultra-premium analysis",
+            language
+        );
 
         let system_prompt = format!(
             "You are an elite {} code refactoring specialist with expertise in:
@@ -543,7 +572,10 @@ impl CodeGenerator {
         let user_prompt = if let Some(inst) = instructions {
             format!("Code:\n{}\n\nInstructions:\n{}", code, inst)
         } else {
-            format!("Code:\n{}\n\nRefactor this code for optimal quality, performance, and security.", code)
+            format!(
+                "Code:\n{}\n\nRefactor this code for optimal quality, performance, and security.",
+                code
+            )
         };
 
         let messages = vec![
@@ -567,29 +599,41 @@ impl CodeGenerator {
             ..Default::default()
         };
 
-        let result = self.llm_client.generate(messages, params, None).await
+        let result = self
+            .llm_client
+            .generate(messages, params, None)
+            .await
             .map_err(|e| format!("LLM generation failed: {}", e))?;
 
-        let parsed = parse_llm_json_response(&result.content, &["refactored_code", "changes", "explanation"])?;
+        let parsed = parse_llm_json_response(
+            &result.content,
+            &["refactored_code", "changes", "explanation"],
+        )?;
 
-        let refactored_code = parsed["refactored_code"].as_str()
+        let refactored_code = parsed["refactored_code"]
+            .as_str()
             .unwrap_or(&result.content)
             .to_string();
 
-        let changes: Vec<CodeChange> = parsed["changes"].as_array()
+        let changes: Vec<CodeChange> = parsed["changes"]
+            .as_array()
             .map(|arr| {
-                arr.iter().filter_map(|v| {
-                    Some(CodeChange {
-                        change_type: v["change_type"].as_str().unwrap_or("improvement").to_string(),
+                arr.iter()
+                    .map(|v| CodeChange {
+                        change_type: v["change_type"]
+                            .as_str()
+                            .unwrap_or("improvement")
+                            .to_string(),
                         description: v["description"].as_str().unwrap_or("").to_string(),
                         line_range: None,
                         impact: v["impact"].as_str().unwrap_or("medium").to_string(),
                     })
-                }).collect()
+                    .collect()
             })
             .unwrap_or_default();
 
-        let explanation = parsed["explanation"].as_str()
+        let explanation = parsed["explanation"]
+            .as_str()
             .unwrap_or("Code refactored according to best practices")
             .to_string();
 
@@ -615,7 +659,10 @@ impl CodeGenerator {
         project_name: &str,
         features: Option<&Vec<String>>,
     ) -> Result<ScaffoldResult, String> {
-        info!("🌌 Scaffolding ultra-premium {} project: {}", project_type, project_name);
+        info!(
+            "🌌 Scaffolding ultra-premium {} project: {}",
+            project_type, project_name
+        );
 
         let system_prompt = "You are an elite project architect with expertise in:
         - Modern software architecture
@@ -628,9 +675,7 @@ impl CodeGenerator {
         Respond with JSON containing 'files' (array with path, content, purpose, language), 
         'instructions', 'next_steps', 'dependencies', and 'estimated_complexity' fields.";
 
-        let features_str = features
-            .map(|f| f.join(", "))
-            .unwrap_or_default();
+        let features_str = features.map(|f| f.join(", ")).unwrap_or_default();
 
         let user_prompt = format!(
             "Create a {} project named '{}' with features: {}. 
@@ -659,28 +704,35 @@ impl CodeGenerator {
             ..Default::default()
         };
 
-        let result = self.llm_client.generate(messages, params, None).await
+        let result = self
+            .llm_client
+            .generate(messages, params, None)
+            .await
             .map_err(|e| format!("LLM generation failed: {}", e))?;
 
         let parsed = parse_llm_json_response(&result.content, &["files", "instructions"])?;
 
-        let files: Vec<ScaffoldFile> = parsed["files"].as_array()
+        let files: Vec<ScaffoldFile> = parsed["files"]
+            .as_array()
             .map(|arr| {
-                arr.iter().filter_map(|v| {
-                    Some(ScaffoldFile {
+                arr.iter()
+                    .map(|v| ScaffoldFile {
                         path: v["path"].as_str().unwrap_or("").to_string(),
                         content: v["content"].as_str().unwrap_or("").to_string(),
                         purpose: v["purpose"].as_str().unwrap_or("").to_string(),
                         language: v["language"].as_str().unwrap_or("text").to_string(),
                     })
-                }).collect()
+                    .collect()
             })
             .unwrap_or_else(|| {
                 // Fallback: generate basic structure
                 vec![
                     ScaffoldFile {
                         path: format!("{}/README.md", project_name),
-                        content: format!("# {}\n\nUltra-premium project scaffolded by ByeBut Agent", project_name),
+                        content: format!(
+                            "# {}\n\nUltra-premium project scaffolded by ByeBut Agent",
+                            project_name
+                        ),
                         purpose: "Project documentation".to_string(),
                         language: "markdown".to_string(),
                     },
@@ -693,31 +745,43 @@ impl CodeGenerator {
                 ]
             });
 
-        let instructions = parsed["instructions"].as_str()
+        let instructions = parsed["instructions"]
+            .as_str()
             .unwrap_or("Project scaffolded successfully")
             .to_string();
 
-        let next_steps: Vec<String> = parsed["next_steps"].as_array()
-            .map(|arr| arr.iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect())
-            .unwrap_or_else(|| vec![
-                format!("cd {}", project_name),
-                "Install dependencies".to_string(),
-                "Run initial setup".to_string(),
-            ]);
-
-        let _deps_list: Vec<DependencyInfo> = parsed["dependencies"].as_array()
+        let next_steps: Vec<String> = parsed["next_steps"]
+            .as_array()
             .map(|arr| {
-                arr.iter().filter_map(|v| {
-                    Some(DependencyInfo {
+                arr.iter()
+                    .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                    .collect()
+            })
+            .unwrap_or_else(|| {
+                vec![
+                    format!("cd {}", project_name),
+                    "Install dependencies".to_string(),
+                    "Run initial setup".to_string(),
+                ]
+            });
+
+        let _deps_list: Vec<DependencyInfo> = parsed["dependencies"]
+            .as_array()
+            .map(|arr| {
+                arr.iter()
+                    .map(|v| DependencyInfo {
                         name: v["name"].as_str().unwrap_or("").to_string(),
                         version: v["version"].as_str().unwrap_or("latest").to_string(),
                         description: v["description"].as_str().unwrap_or("").to_string(),
                         license: v["license"].as_str().unwrap_or("MIT").to_string(),
                         security_score: v["security_score"].as_f64().unwrap_or(0.8),
                         popularity_score: v["popularity_score"].as_f64().unwrap_or(0.7),
-                        maintenance_status: v["maintenance_status"].as_str().unwrap_or("active").to_string(),
+                        maintenance_status: v["maintenance_status"]
+                            .as_str()
+                            .unwrap_or("active")
+                            .to_string(),
                     })
-                }).collect()
+                    .collect()
             })
             .unwrap_or_default();
 
@@ -727,19 +791,23 @@ impl CodeGenerator {
             .to_string();
 
         // Parse dependencies from LLM response or use default
-        let deps_list_final: Vec<DependencyInfo> = parsed["dependencies"].as_array()
+        let deps_list_final: Vec<DependencyInfo> = parsed["dependencies"]
+            .as_array()
             .map(|arr| {
-                arr.iter().filter_map(|v| {
-                    Some(DependencyInfo {
+                arr.iter()
+                    .map(|v| DependencyInfo {
                         name: v["name"].as_str().unwrap_or("").to_string(),
                         version: v["version"].as_str().unwrap_or("latest").to_string(),
                         description: v["description"].as_str().unwrap_or("").to_string(),
                         license: v["license"].as_str().unwrap_or("MIT").to_string(),
                         security_score: v["security_score"].as_f64().unwrap_or(0.8),
                         popularity_score: v["popularity_score"].as_f64().unwrap_or(0.7),
-                        maintenance_status: v["maintenance_status"].as_str().unwrap_or("active").to_string(),
+                        maintenance_status: v["maintenance_status"]
+                            .as_str()
+                            .unwrap_or("active")
+                            .to_string(),
                     })
-                }).collect()
+                    .collect()
             })
             .unwrap_or_default();
 
@@ -803,7 +871,11 @@ impl CodeGenerator {
         requirements: &[String],
         file_type: Option<&str>,
     ) -> Result<UICorrectionResult, String> {
-        info!("🎨 Correcting UI file: {} with {} requirements", file_path, requirements.len());
+        info!(
+            "🎨 Correcting UI file: {} with {} requirements",
+            file_path,
+            requirements.len()
+        );
 
         let file_type = file_type.unwrap_or("html");
         let start = Instant::now();
@@ -860,25 +932,40 @@ Guidelines:
             ..Default::default()
         };
 
-        let result = self.llm_client.generate(messages, params, None).await
+        let result = self
+            .llm_client
+            .generate(messages, params, None)
+            .await
             .map_err(|e| format!("LLM generation failed: {}", e))?;
 
         // Parse response with robust fallback
-        let parsed = parse_llm_json_response(&result.content, &["corrected_content", "changes_made", "explanation", "validation_passed"])?;
+        let parsed = parse_llm_json_response(
+            &result.content,
+            &[
+                "corrected_content",
+                "changes_made",
+                "explanation",
+                "validation_passed",
+            ],
+        )?;
 
-        let corrected_content = parsed["corrected_content"].as_str()
-            .unwrap_or(&current_content)
+        let corrected_content = parsed["corrected_content"]
+            .as_str()
+            .unwrap_or(current_content)
             .to_string();
-        
+
         let changes_made: Vec<String> = parsed["changes_made"]
             .as_array()
-            .map(|arr| arr.iter()
-                .filter_map(|v| v.as_str())
-                .map(|s| s.to_string())
-                .collect())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str())
+                    .map(|s| s.to_string())
+                    .collect()
+            })
             .unwrap_or_default();
 
-        let explanation = parsed["explanation"].as_str()
+        let explanation = parsed["explanation"]
+            .as_str()
             .unwrap_or("UI corrected based on requirements")
             .to_string();
 
@@ -949,11 +1036,17 @@ impl SecurityScanner {
         for pattern in &self.vulnerability_patterns {
             // Simple pattern matching (in production, use proper AST analysis)
             // This is a simplified implementation
-            if code.to_lowercase().contains(&pattern.pattern.to_lowercase()) {
+            if code
+                .to_lowercase()
+                .contains(&pattern.pattern.to_lowercase())
+            {
                 issues.push(SecurityIssue {
                     severity: pattern.severity.clone(),
                     category: pattern.category.clone(),
-                    description: format!("Potential {}: {} detected", pattern.name, pattern.pattern),
+                    description: format!(
+                        "Potential {}: {} detected",
+                        pattern.name, pattern.pattern
+                    ),
                     line_number: None,
                     recommendation: pattern.recommendation.clone(),
                 });
@@ -1031,7 +1124,7 @@ impl QualityAnalyzer {
             score -= 0.1; // Length penalty
         }
 
-        score.min(1.0).max(0.0)
+        score.clamp(0.0, 1.0)
     }
 }
 
@@ -1046,7 +1139,8 @@ pub fn set_llm_client(client: Arc<AdvancedLLMClient>) {
 }
 
 fn get_llm_client() -> Result<Arc<AdvancedLLMClient>, String> {
-    LLM_CLIENT.get()
+    LLM_CLIENT
+        .get()
         .cloned()
         .ok_or_else(|| "LLM client not initialized".to_string())
 }
@@ -1072,7 +1166,10 @@ async fn generate(req: web::Json<GenerateRequest>) -> impl Responder {
     let context = req.context.as_deref();
     let max_tokens = req.max_tokens;
 
-    match generator.generate(&req.prompt, language, context, max_tokens).await {
+    match generator
+        .generate(&req.prompt, language, context, max_tokens)
+        .await
+    {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
             error!("Code generation failed: {}", e);
@@ -1099,7 +1196,10 @@ async fn refactor(req: web::Json<RefactorRequest>) -> impl Responder {
     let generator = CodeGenerator::new(llm_client);
     let instructions = req.instructions.as_deref();
 
-    match generator.refactor(&req.code, &req.language, instructions).await {
+    match generator
+        .refactor(&req.code, &req.language, instructions)
+        .await
+    {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
             error!("Refactoring failed: {}", e);
@@ -1125,7 +1225,10 @@ async fn scaffold(req: web::Json<ScaffoldRequest>) -> impl Responder {
     let generator = CodeGenerator::new(llm_client);
     let features = req.features.as_ref();
 
-    match generator.scaffold(&req.project_type, &req.project_name, features).await {
+    match generator
+        .scaffold(&req.project_type, &req.project_name, features)
+        .await
+    {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
             error!("Scaffolding failed: {}", e);
@@ -1177,12 +1280,15 @@ async fn correct_ui(req: web::Json<UICorrectionRequest>) -> impl Responder {
     let generator = CodeGenerator::new(llm_client);
     let file_type = req.file_type.as_deref();
 
-    match generator.correct_ui(
-        &req.file_path,
-        &req.current_content,
-        &req.requirements,
-        file_type,
-    ).await {
+    match generator
+        .correct_ui(
+            &req.file_path,
+            &req.current_content,
+            &req.requirements,
+            file_type,
+        )
+        .await
+    {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
             error!("UI correction failed: {}", e);
@@ -1200,6 +1306,6 @@ pub fn config(cfg: &mut web::ServiceConfig) {
             .service(refactor)
             .service(scaffold)
             .service(dependencies)
-            .service(correct_ui)
+            .service(correct_ui),
     );
 }

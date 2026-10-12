@@ -7,10 +7,10 @@
 //! - Runs security scans
 //! - Blocks push if checks fail
 
-use std::process::Command;
-use std::path::Path;
 use serde::{Deserialize, Serialize};
-use tracing::{info, warn, error};
+use std::path::Path;
+use std::process::Command;
+use tracing::{error, info, warn};
 
 /// Git hook configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -58,15 +58,13 @@ impl GitHook {
         Self { config }
     }
 
-    /// Create with default configuration
-    pub fn default() -> Self {
-        Self::new(GitHookConfig::default())
-    }
-
     /// Run pre-push validation
     pub fn run_pre_push(&self) -> GitHookResult {
         info!("[GitHook] Running pre-push validation...");
+        self.run_pre_push_for_files(self.get_changed_files())
+    }
 
+    fn run_pre_push_for_files(&self, changed_files: Vec<String>) -> GitHookResult {
         let mut cicd_passed = true;
         let mut quality_passed = true;
         let mut security_passed = true;
@@ -76,7 +74,6 @@ impl GitHook {
         let mut warnings = Vec::new();
 
         // Get list of changed files
-        let changed_files = self.get_changed_files();
         if changed_files.is_empty() {
             info!("[GitHook] No files changed, skipping validation");
             return GitHookResult {
@@ -235,10 +232,7 @@ exit 0
         // Make the hook executable
         #[cfg(unix)]
         {
-            if let Err(e) = Command::new("chmod")
-                .args(["+x", &hook_path])
-                .output()
-            {
+            if let Err(e) = Command::new("chmod").args(["+x", &hook_path]).output() {
                 return Err(format!("Failed to make hook executable: {}", e));
             }
         }
@@ -277,7 +271,7 @@ mod tests {
     #[test]
     fn test_run_pre_push_no_changes() {
         let hook = GitHook::default();
-        let result = hook.run_pre_push();
+        let result = hook.run_pre_push_for_files(Vec::new());
         assert!(result.overall_passed);
         assert_eq!(result.cicd_message, "No files changed");
     }
@@ -289,5 +283,11 @@ mod tests {
         assert!(config.enable_quality_check);
         assert!(config.enable_security_scan);
         assert!(config.block_on_failure);
+    }
+}
+
+impl Default for GitHook {
+    fn default() -> Self {
+        Self::new(GitHookConfig::default())
     }
 }

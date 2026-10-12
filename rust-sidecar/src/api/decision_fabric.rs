@@ -21,9 +21,7 @@ pub struct DecisionFabricRequest {
     pub is_parent_override_active: bool,
 }
 
-pub async fn decision_fabric_handler(
-    req: web::Json<DecisionFabricRequest>,
-) -> impl Responder {
+pub async fn decision_fabric_handler(req: web::Json<DecisionFabricRequest>) -> impl Responder {
     let engine = DecisionFabric::new();
 
     let input = DecisionFabricInput {
@@ -47,6 +45,5 @@ pub async fn decision_fabric_handler(
 }
 
 pub fn decision_fabric_routes() -> actix_web::Scope {
-    web::scope("/decision-fabric")
-        .route("", web::post().to(decision_fabric_handler))
+    web::scope("/decision-fabric").route("", web::post().to(decision_fabric_handler))
 }

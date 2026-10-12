@@ -2,10 +2,12 @@
 //!
 //! Tests invariants and properties of the token engine using proptest
 
+use byebut_sidecar::modules::layer2_token_engine::{
+    Layer2Config, Layer2TokenEngine, WalletAddress,
+};
 use proptest::prelude::*;
-use byebut_sidecar::modules::layer2_token_engine::{Layer2TokenEngine, Layer2Config, WalletAddress};
-use uuid::Uuid;
 use std::sync::Arc;
+use uuid::Uuid;
 
 proptest! {
     /// Test that token engine initialization does not panic

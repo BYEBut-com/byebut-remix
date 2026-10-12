@@ -47,10 +47,15 @@ impl MessageBus {
         if let Some(recipient) = msg.recipient {
             let channels = self.agent_channels.read().await;
             if let Some(tx) = channels.get(&recipient) {
-                tx.send(msg).await.map_err(|e| format!("Failed to send direct message to {}: {}", recipient, e))?;
+                tx.send(msg).await.map_err(|e| {
+                    format!("Failed to send direct message to {}: {}", recipient, e)
+                })?;
                 return Ok(());
             } else {
-                return Err(format!("Recipient {} not registered on MessageBus", recipient));
+                return Err(format!(
+                    "Recipient {} not registered on MessageBus",
+                    recipient
+                ));
             }
         }
 

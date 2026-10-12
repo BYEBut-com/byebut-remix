@@ -17,10 +17,10 @@
 //! Performance optimization applied: Optimize maintainability
 //! Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
 
+use crate::config::get_config;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::config::get_config;
 
 // Constants
 #[allow(dead_code)]
@@ -89,15 +89,39 @@ pub enum ConditionExpr {
 /// Action to execute when rule triggers
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum RuleAction {
-    BlockCategory { category: String, duration_minutes: u32 },
-    SendChildNudge { message: String },
-    NotifyParent { title: String, message: String, severity: String },
-    AwardBonusXp { points: u32, reason: String },
-    ActivateCurfew { strict_mode: bool },
+    BlockCategory {
+        category: String,
+        duration_minutes: u32,
+    },
+    SendChildNudge {
+        message: String,
+    },
+    NotifyParent {
+        title: String,
+        message: String,
+        severity: String,
+    },
+    AwardBonusXp {
+        points: u32,
+        reason: String,
+    },
+    ActivateCurfew {
+        strict_mode: bool,
+    },
     // DPI (Deep Packet Inspection) actions
-    BlockEgress { reason: String, port: u16, domain: String },
-    LogExfiltrationAttempt { pattern_detected: String, severity: String },
-    TriggerAlert { alert_type: String, details: String },
+    BlockEgress {
+        reason: String,
+        port: u16,
+        domain: String,
+    },
+    LogExfiltrationAttempt {
+        pattern_detected: String,
+        severity: String,
+    },
+    TriggerAlert {
+        alert_type: String,
+        details: String,
+    },
 }
 
 /// Automation Rule Definition
@@ -161,6 +185,12 @@ pub struct SensitiveDataPattern {
     pub severity: String,
 }
 
+impl Default for DpiPatternDatabase {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DpiPatternDatabase {
     pub fn new() -> Self {
         Self {
@@ -218,13 +248,14 @@ impl DpiPatternDatabase {
 
         let base_score = detected.len() as f64 * 0.25;
         // Weight severity: CRITICAL=0.5, HIGH=0.3, others=0.0
-        let severity_multiplier: f64 = detected.iter().map(|p| {
-            match p.severity.as_str() {
+        let severity_multiplier: f64 = detected
+            .iter()
+            .map(|p| match p.severity.as_str() {
                 "CRITICAL" => 0.5,
                 "HIGH" => 0.3,
                 _ => 0.0,
-            }
-        }).sum();
+            })
+            .sum();
 
         (base_score + severity_multiplier).min(1.0)
     }
@@ -252,11 +283,7 @@ impl RuleEngine {
         Self {
             rules: Vec::new(),
             execution_history: HashMap::new(),
-            dpi_patterns: if dpi_enabled {
-                DpiPatternDatabase::new()
-            } else {
-                DpiPatternDatabase::new() // Still create patterns but can be disabled
-            },
+            dpi_patterns: DpiPatternDatabase::new(),
         }
     }
 
@@ -281,8 +308,6 @@ impl RuleEngine {
         false
     }
 
-
-
     /// Register a rule
     pub fn register_rule(&mut self, rule: AutomationRule) {
         self.rules.retain(|r| r.id != rule.id);
@@ -300,130 +325,142 @@ impl RuleEngine {
             ConditionExpr::And(subs) => subs.iter().all(|sub| Self::evaluate_expr(sub, ctx)),
             ConditionExpr::Or(subs) => subs.iter().any(|sub| Self::evaluate_expr(sub, ctx)),
             ConditionExpr::Not(sub) => !Self::evaluate_expr(sub, ctx),
-            ConditionExpr::Predicate { field, operator, value } => {
-                match field {
-                    RuleField::ScreenTimeMinutesToday => {
-                        let actual = ctx.screen_time_minutes_today;
-                        if let RuleValue::Number(expected) = value {
-                            Self::compare_num(actual, *operator, *expected)
-                        } else {
-                            false
-                        }
+            ConditionExpr::Predicate {
+                field,
+                operator,
+                value,
+            } => match field {
+                RuleField::ScreenTimeMinutesToday => {
+                    let actual = ctx.screen_time_minutes_today;
+                    if let RuleValue::Number(expected) = value {
+                        Self::compare_num(actual, *operator, *expected)
+                    } else {
+                        false
                     }
-                    RuleField::AppCategory => {
-                        let actual = &ctx.current_app_category;
-                        match value {
-                            RuleValue::Text(expected) => match operator {
+                }
+                RuleField::AppCategory => {
+                    let actual = &ctx.current_app_category;
+                    match value {
+                        RuleValue::Text(expected) => match operator {
+                            RuleOperator::Equal => actual == expected,
+                            RuleOperator::NotEqual => actual != expected,
+                            RuleOperator::Contains => actual.contains(expected),
+                            _ => false,
+                        },
+                        RuleValue::List(list) => match operator {
+                            RuleOperator::InList => list.iter().any(|item| item == actual),
+                            _ => false,
+                        },
+                        _ => false,
+                    }
+                }
+                RuleField::CurrentHour => {
+                    let actual = ctx
+                        .current_time
+                        .format("%H")
+                        .to_string()
+                        .parse::<f64>()
+                        .unwrap_or(0.0);
+                    if let RuleValue::Number(expected) = value {
+                        Self::compare_num(actual, *operator, *expected)
+                    } else {
+                        false
+                    }
+                }
+                RuleField::DayOfWeek => {
+                    let actual = ctx
+                        .current_time
+                        .format("%u")
+                        .to_string()
+                        .parse::<f64>()
+                        .unwrap_or(1.0);
+                    if let RuleValue::Number(expected) = value {
+                        Self::compare_num(actual, *operator, *expected)
+                    } else {
+                        false
+                    }
+                }
+                RuleField::AiRiskSeverity => {
+                    let actual = ctx.ai_risk_severity as f64;
+                    if let RuleValue::Number(expected) = value {
+                        Self::compare_num(actual, *operator, *expected)
+                    } else {
+                        false
+                    }
+                }
+                RuleField::Co2SavedGrams => {
+                    let actual = ctx.co2_saved_grams;
+                    if let RuleValue::Number(expected) = value {
+                        Self::compare_num(actual, *operator, *expected)
+                    } else {
+                        false
+                    }
+                }
+                RuleField::HabitStreakDays => {
+                    let actual = ctx.habit_streak_days as f64;
+                    if let RuleValue::Number(expected) = value {
+                        Self::compare_num(actual, *operator, *expected)
+                    } else {
+                        false
+                    }
+                }
+                RuleField::PacketContentHash => {
+                    if let Some(actual) = &ctx.packet_content_hash {
+                        if let RuleValue::Text(expected) = value {
+                            match operator {
                                 RuleOperator::Equal => actual == expected,
                                 RuleOperator::NotEqual => actual != expected,
                                 RuleOperator::Contains => actual.contains(expected),
                                 _ => false,
-                            },
-                            RuleValue::List(list) => match operator {
-                                RuleOperator::InList => list.iter().any(|item| item == actual),
-                                _ => false,
-                            },
-                            _ => false,
-                        }
-                    }
-                    RuleField::CurrentHour => {
-                        let actual = ctx.current_time.format("%H").to_string().parse::<f64>().unwrap_or(0.0);
-                        if let RuleValue::Number(expected) = value {
-                            Self::compare_num(actual, *operator, *expected)
-                        } else {
-                            false
-                        }
-                    }
-                    RuleField::DayOfWeek => {
-                        let actual = ctx.current_time.format("%u").to_string().parse::<f64>().unwrap_or(1.0);
-                        if let RuleValue::Number(expected) = value {
-                            Self::compare_num(actual, *operator, *expected)
-                        } else {
-                            false
-                        }
-                    }
-                    RuleField::AiRiskSeverity => {
-                        let actual = ctx.ai_risk_severity as f64;
-                        if let RuleValue::Number(expected) = value {
-                            Self::compare_num(actual, *operator, *expected)
-                        } else {
-                            false
-                        }
-                    }
-                    RuleField::Co2SavedGrams => {
-                        let actual = ctx.co2_saved_grams;
-                        if let RuleValue::Number(expected) = value {
-                            Self::compare_num(actual, *operator, *expected)
-                        } else {
-                            false
-                        }
-                    }
-                    RuleField::HabitStreakDays => {
-                        let actual = ctx.habit_streak_days as f64;
-                        if let RuleValue::Number(expected) = value {
-                            Self::compare_num(actual, *operator, *expected)
-                        } else {
-                            false
-                        }
-                    }
-                    RuleField::PacketContentHash => {
-                        if let Some(actual) = &ctx.packet_content_hash {
-                            if let RuleValue::Text(expected) = value {
-                                match operator {
-                                    RuleOperator::Equal => actual == expected,
-                                    RuleOperator::NotEqual => actual != expected,
-                                    RuleOperator::Contains => actual.contains(expected),
-                                    _ => false,
-                                }
-                            } else {
-                                false
                             }
                         } else {
                             false
                         }
-                    }
-                    RuleField::SensitiveDataPatternDetected => {
-                        if let Some(actual) = &ctx.sensitive_data_pattern_detected {
-                            if let RuleValue::Text(expected) = value {
-                                match operator {
-                                    RuleOperator::Equal => actual == expected,
-                                    RuleOperator::NotEqual => actual != expected,
-                                    RuleOperator::Contains => actual.contains(expected),
-                                    _ => false,
-                                }
-                            } else {
-                                false
-                            }
-                        } else {
-                            false
-                        }
-                    }
-                    RuleField::ExfiltrationRiskScore => {
-                        let actual = ctx.exfiltration_risk_score;
-                        if let RuleValue::Number(expected) = value {
-                            Self::compare_num(actual, *operator, *expected)
-                        } else {
-                            false
-                        }
-                    }
-                    RuleField::DestinationDomain => {
-                        if let Some(actual) = &ctx.destination_domain {
-                            if let RuleValue::Text(expected) = value {
-                                match operator {
-                                    RuleOperator::Equal => actual == expected,
-                                    RuleOperator::NotEqual => actual != expected,
-                                    RuleOperator::Contains => actual.contains(expected),
-                                    _ => false,
-                                }
-                            } else {
-                                false
-                            }
-                        } else {
-                            false
-                        }
+                    } else {
+                        false
                     }
                 }
-            }
+                RuleField::SensitiveDataPatternDetected => {
+                    if let Some(actual) = &ctx.sensitive_data_pattern_detected {
+                        if let RuleValue::Text(expected) = value {
+                            match operator {
+                                RuleOperator::Equal => actual == expected,
+                                RuleOperator::NotEqual => actual != expected,
+                                RuleOperator::Contains => actual.contains(expected),
+                                _ => false,
+                            }
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    }
+                }
+                RuleField::ExfiltrationRiskScore => {
+                    let actual = ctx.exfiltration_risk_score;
+                    if let RuleValue::Number(expected) = value {
+                        Self::compare_num(actual, *operator, *expected)
+                    } else {
+                        false
+                    }
+                }
+                RuleField::DestinationDomain => {
+                    if let Some(actual) = &ctx.destination_domain {
+                        if let RuleValue::Text(expected) = value {
+                            match operator {
+                                RuleOperator::Equal => actual == expected,
+                                RuleOperator::NotEqual => actual != expected,
+                                RuleOperator::Contains => actual.contains(expected),
+                                _ => false,
+                            }
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    }
+                }
+            },
         }
     }
 
@@ -457,12 +494,13 @@ impl RuleEngine {
                 let idempotency_key = format!("{}:{}", ctx.user_id, rule.id);
 
                 // Check idempotency cooldown
-                let is_cooling_down = if let Some(last_fired) = self.execution_history.get(&idempotency_key) {
-                    let elapsed = (now - *last_fired).num_seconds();
-                    elapsed < rule.cooldown_seconds as i64
-                } else {
-                    false
-                };
+                let is_cooling_down =
+                    if let Some(last_fired) = self.execution_history.get(&idempotency_key) {
+                        let elapsed = (now - *last_fired).num_seconds();
+                        elapsed < rule.cooldown_seconds as i64
+                    } else {
+                        false
+                    };
 
                 if is_cooling_down {
                     actions_suppressed += 1;
@@ -527,13 +565,11 @@ impl RuleEngine {
 
     /// Check if domain is in allowed list (for payments, etc.)
     fn is_domain_allowed(&self, domain: &str) -> bool {
-        let allowed_domains = vec![
-            "api.mercadopago.com",
-            "api.stripe.com",
-            "paypal.com",
-        ];
+        let allowed_domains = ["api.mercadopago.com", "api.stripe.com", "paypal.com"];
 
-        allowed_domains.iter().any(|allowed| domain.contains(allowed))
+        allowed_domains
+            .iter()
+            .any(|allowed| domain.contains(allowed))
     }
 }
 

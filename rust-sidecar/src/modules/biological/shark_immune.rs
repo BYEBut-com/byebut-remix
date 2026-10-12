@@ -145,7 +145,8 @@ pub fn universal_antibodies() -> Vec<DebtAntibody> {
         DebtAntibody {
             name: "hardcoded-secret".to_string(),
             description: "Potential hardcoded secret or API key".to_string(),
-            pattern: r#"(?i)(api[_-]?key|secret|password|token)\s*[:=]\s*["'][A-Za-z0-9+/=]{16,}"#.to_string(),
+            pattern: r#"(?i)(api[_-]?key|secret|password|token)\s*[:=]\s*["'][A-Za-z0-9+/=]{16,}"#
+                .to_string(),
             severity: DebtSeverity::Critical,
             fix: FixStrategy::Refactor {
                 replacement: "process.env.SECRET_NAME".to_string(),
@@ -153,7 +154,6 @@ pub fn universal_antibodies() -> Vec<DebtAntibody> {
             energy_cost: 15,
             file_extensions: vec!["ts".into(), "js".into(), "rs".into(), "py".into()],
         },
-
         // ── Error (active degradation) ─────────────────────────────────
         DebtAntibody {
             name: "empty-catch-block".to_string(),
@@ -177,7 +177,6 @@ pub fn universal_antibodies() -> Vec<DebtAntibody> {
             energy_cost: 8,
             file_extensions: vec!["rs".into()],
         },
-
         // ── Warning (future problems) ──────────────────────────────────
         DebtAntibody {
             name: "todo-without-date".to_string(),
@@ -212,7 +211,6 @@ pub fn universal_antibodies() -> Vec<DebtAntibody> {
             energy_cost: 10,
             file_extensions: vec!["ts".into(), "tsx".into()],
         },
-
         // ── Info (cosmetic) ────────────────────────────────────────────
         DebtAntibody {
             name: "commented-out-code".to_string(),
@@ -252,6 +250,12 @@ pub struct SharkImmuneSystem {
     compiled_patterns: Vec<Option<regex::Regex>>,
 }
 
+impl Default for SharkImmuneSystem {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SharkImmuneSystem {
     /// Create with universal antibodies (innate immunity)
     pub fn new() -> Self {
@@ -289,11 +293,7 @@ impl SharkImmuneSystem {
 
     /// Scan a single code string and return immune responses
     pub fn scan_code(&self, code: &str, file_path: &str) -> Vec<ImmuneResponse> {
-        let file_ext = file_path
-            .rsplit('.')
-            .next()
-            .unwrap_or("")
-            .to_lowercase();
+        let file_ext = file_path.rsplit('.').next().unwrap_or("").to_lowercase();
 
         let mut responses = Vec::new();
         let now = Utc::now();
@@ -377,7 +377,10 @@ impl SharkImmuneSystem {
 
         info!(
             "🦈 Scan complete: {} files, {} lines, {} issues ({} critical)",
-            files_scanned, lines_scanned, all_responses.len(), breakdown.critical
+            files_scanned,
+            lines_scanned,
+            all_responses.len(),
+            breakdown.critical
         );
 
         ScanReport {
@@ -404,7 +407,10 @@ impl SharkImmuneSystem {
             if dir.is_dir() {
                 // Skip node_modules, target, .git
                 let dir_name = dir.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if matches!(dir_name, "node_modules" | "target" | ".git" | ".next" | "dist") {
+                if matches!(
+                    dir_name,
+                    "node_modules" | "target" | ".git" | ".next" | "dist"
+                ) {
                     return Ok(());
                 }
 
@@ -425,7 +431,11 @@ impl SharkImmuneSystem {
             Ok(())
         }
 
-        walk(std::path::Path::new(dir_path), &mut files, &supported_extensions)?;
+        walk(
+            std::path::Path::new(dir_path),
+            &mut files,
+            &supported_extensions,
+        )?;
         Ok(files)
     }
 
@@ -506,14 +516,17 @@ mod tests {
             .filter(|r| r.antibody_name == "console-log-in-production")
             .collect();
 
-        assert!(console_responses.is_empty(), "console.log should not match in .rs files");
+        assert!(
+            console_responses.is_empty(),
+            "console.log should not match in .rs files"
+        );
     }
 
     #[test]
     fn test_todo_without_date() {
         let immune = SharkImmuneSystem::new();
         let code = r#"
-            // TODO [2026-10-11][devin]: fix this later
+            // TODO: fix this later
             // TODO [2026-10-10]: this is properly dated
         "#;
 
@@ -524,7 +537,10 @@ mod tests {
             .collect();
 
         // Should detect the undated TODO
-        assert!(!todo_responses.is_empty(), "Should detect TODO without date");
+        assert!(
+            !todo_responses.is_empty(),
+            "Should detect TODO without date"
+        );
     }
 
     #[test]

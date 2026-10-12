@@ -12,13 +12,11 @@
 
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
-use tracing::info;
 use std::sync::Arc;
+use tracing::info;
 
-use crate::modules::esg_reporting_engine::{
-    EsgReportingEngine, ReportPeriod,
-};
 use crate::modules::drp_orchestrator::{DrpOrchestrator, SandboxTestExecutor};
+use crate::modules::esg_reporting_engine::{EsgReportingEngine, ReportPeriod};
 use chrono::Utc;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -28,9 +26,9 @@ use chrono::Utc;
 #[derive(Deserialize)]
 pub struct EsgReportRequest {
     pub organization_id: String,
-    pub standard: Option<String>,   // "gri305", "sasb", "tcfd", "consolidated"
-    pub period: Option<String>,     // "current_quarter" | "current_year"
-    pub events_count: Option<u32>,  // Para demo: número de eventos sintéticos
+    pub standard: Option<String>, // "gri305", "sasb", "tcfd", "consolidated"
+    pub period: Option<String>,   // "current_quarter" | "current_year"
+    pub events_count: Option<u32>, // Para demo: número de eventos sintéticos
 }
 
 #[derive(Deserialize)]
@@ -55,10 +53,11 @@ pub struct DrpStatusResponse {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// POST /api/v1/esg/report — Reporte ESG completo (consolidado)
-pub async fn generate_esg_report(
-    req: web::Json<EsgReportRequest>,
-) -> impl Responder {
-    info!("ESG API: generando reporte para org={}", req.organization_id);
+pub async fn generate_esg_report(req: web::Json<EsgReportRequest>) -> impl Responder {
+    info!(
+        "ESG API: generando reporte para org={}",
+        req.organization_id
+    );
 
     let engine = EsgReportingEngine::new();
     let period = match req.period.as_deref() {
@@ -83,11 +82,7 @@ pub async fn generate_esg_report(
             })
         }
         "sasb" => {
-            let report = engine.generate_sasb(
-                &req.organization_id,
-                period,
-                99.9, 0, 12.0,
-            );
+            let report = engine.generate_sasb(&req.organization_id, period, 99.9, 0, 12.0);
             serde_json::json!({
                 "standard": "SASB TC-SI",
                 "report": report
@@ -96,11 +91,8 @@ pub async fn generate_esg_report(
         "tcfd" => {
             // Calcular CO2 del batch primero
             let gri = engine.generate_gri_305(&req.organization_id, period.clone(), events);
-            let report = engine.generate_tcfd(
-                &req.organization_id,
-                period,
-                gri.total_co2_saved_tonnes,
-            );
+            let report =
+                engine.generate_tcfd(&req.organization_id, period, gri.total_co2_saved_tonnes);
             serde_json::json!({
                 "standard": "TCFD",
                 "report": report
@@ -108,11 +100,7 @@ pub async fn generate_esg_report(
         }
         _ => {
             // Consolidated (default)
-            let report = engine.generate_consolidated(
-                &req.organization_id,
-                period,
-                events,
-            );
+            let report = engine.generate_consolidated(&req.organization_id, period, events);
             serde_json::json!({
                 "standard": "Consolidated (GRI+SASB+TCFD)",
                 "esg_score": report.esg_score,
@@ -129,9 +117,7 @@ pub async fn generate_esg_report(
 }
 
 /// POST /api/v1/esg/report/sasb — Reporte SASB con parámetros reales de uptime/incidentes
-pub async fn generate_sasb_report(
-    req: web::Json<SasbReportRequest>,
-) -> impl Responder {
+pub async fn generate_sasb_report(req: web::Json<SasbReportRequest>) -> impl Responder {
     let engine = EsgReportingEngine::new();
     let report = engine.generate_sasb(
         &req.organization_id,
@@ -152,11 +138,8 @@ pub async fn generate_sasb_report(
 pub async fn get_esg_demo() -> impl Responder {
     let engine = EsgReportingEngine::new();
     let events = EsgReportingEngine::generate_demo_events(1000, 90); // 1k usuarios, 90 días
-    let report = engine.generate_consolidated(
-        "byebut-demo-org",
-        ReportPeriod::current_year(),
-        events,
-    );
+    let report =
+        engine.generate_consolidated("byebut-demo-org", ReportPeriod::current_year(), events);
 
     HttpResponse::Ok().json(serde_json::json!({
         "message": "ByeBut ESG Demo Report — Datos sintéticos para demostración",
@@ -181,9 +164,7 @@ pub async fn get_esg_demo() -> impl Responder {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// GET /api/v1/drp/status — Estado del sistema de recuperación
-pub async fn get_drp_status(
-    drp_orchestrator: web::Data<Arc<DrpOrchestrator>>,
-) -> impl Responder {
+pub async fn get_drp_status(drp_orchestrator: web::Data<Arc<DrpOrchestrator>>) -> impl Responder {
     let status = drp_orchestrator.status();
     HttpResponse::Ok().json(status)
 }
@@ -230,11 +211,11 @@ pub fn configure_esg_drp_routes(cfg: &mut web::ServiceConfig) {
         web::scope("/esg")
             .route("/report", web::post().to(generate_esg_report))
             .route("/report/sasb", web::post().to(generate_sasb_report))
-            .route("/demo", web::get().to(get_esg_demo))
+            .route("/demo", web::get().to(get_esg_demo)),
     )
     .service(
         web::scope("/drp")
             .route("/status", web::get().to(get_drp_status))
-            .route("/smoke-test", web::post().to(run_drp_smoke_tests))
+            .route("/smoke-test", web::post().to(run_drp_smoke_tests)),
     );
 }

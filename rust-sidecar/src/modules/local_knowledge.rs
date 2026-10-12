@@ -5,12 +5,12 @@
 //!
 //! This is the foundation for autonomous Rust agent operation.
 
+use crate::error::{Result, SidecarError};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use sqlx::{sqlite::SqlitePoolOptions, SqlitePool};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use sqlx::{SqlitePool, sqlite::SqlitePoolOptions};
-use crate::error::{Result, SidecarError};
 
 /// Configuration for Local Knowledge Base
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -48,6 +48,17 @@ pub struct SearchResult {
     pub similarity: f32,
 }
 
+pub struct ReasoningPatternInput {
+    pub id: String,
+    pub prompt: String,
+    pub response: String,
+    pub category: String,
+    pub reasoning_steps: Vec<String>,
+    pub confidence: f32,
+    pub created_at: DateTime<Utc>,
+    pub source: String,
+}
+
 /// Local Knowledge Base with SQLite storage
 pub struct LocalKnowledgeBase {
     pool: SqlitePool,
@@ -59,8 +70,7 @@ impl LocalKnowledgeBase {
     pub async fn new(config: KnowledgeBaseConfig) -> Result<Self> {
         // Create database directory if it doesn't exist
         if let Some(parent) = config.db_path.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| SidecarError::Io(e))?;
+            std::fs::create_dir_all(parent).map_err(SidecarError::Io)?;
         }
 
         // Create SQLite connection pool
@@ -68,13 +78,13 @@ impl LocalKnowledgeBase {
             .max_connections(5)
             .connect(&format!("sqlite:{}", config.db_path.display()))
             .await
-            .map_err(|e| SidecarError::Database(e))?;
+            .map_err(SidecarError::Database)?;
 
         let kb = Self { pool, config };
-        
+
         // Initialize schema
         kb.init_schema().await?;
-        
+
         Ok(kb)
     }
 
@@ -94,7 +104,7 @@ impl LocalKnowledgeBase {
         )
         .execute(&self.pool)
         .await
-        .map_err(|e| SidecarError::Database(e))?;
+        .map_err(SidecarError::Database)?;
 
         sqlx::query(
             r#"
@@ -112,18 +122,20 @@ impl LocalKnowledgeBase {
         )
         .execute(&self.pool)
         .await
-        .map_err(|e| SidecarError::Database(e))?;
+        .map_err(SidecarError::Database)?;
 
         // Create indexes for search
         sqlx::query("CREATE INDEX IF NOT EXISTS idx_chunk_type ON knowledge_chunks(chunk_type)")
             .execute(&self.pool)
             .await
-            .map_err(|e| SidecarError::Database(e))?;
+            .map_err(SidecarError::Database)?;
 
-        sqlx::query("CREATE INDEX IF NOT EXISTS idx_pattern_category ON knowledge_patterns(category)")
-            .execute(&self.pool)
-            .await
-            .map_err(|e| SidecarError::Database(e))?;
+        sqlx::query(
+            "CREATE INDEX IF NOT EXISTS idx_pattern_category ON knowledge_patterns(category)",
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(SidecarError::Database)?;
 
         tracing::info!("Knowledge base schema initialized");
         Ok(())
@@ -131,14 +143,13 @@ impl LocalKnowledgeBase {
 
     /// Store a knowledge chunk with optional embedding
     pub async fn store_chunk(&self, chunk: KnowledgeChunk) -> Result<()> {
-        let metadata_json = serde_json::to_string(&chunk.metadata)
-            .map_err(|e| SidecarError::Serialization(e))?;
+        let metadata_json =
+            serde_json::to_string(&chunk.metadata).map_err(SidecarError::Serialization)?;
 
-        let embedding_blob = if let Some(embedding) = &chunk.embedding {
-            Some(serialize_embedding(embedding))
-        } else {
-            None
-        };
+        let embedding_blob = chunk
+            .embedding
+            .as_ref()
+            .map(|embedding| serialize_embedding(embedding));
 
         sqlx::query(
             r#"
@@ -155,26 +166,17 @@ impl LocalKnowledgeBase {
         .bind(embedding_blob)
         .execute(&self.pool)
         .await
-        .map_err(|e| SidecarError::Database(e))?;
+        .map_err(SidecarError::Database)?;
 
         tracing::debug!("Stored chunk: {}", chunk.id);
         Ok(())
     }
 
     /// Store a reasoning pattern
-    pub async fn store_pattern(
-        &self,
-        id: &str,
-        prompt: &str,
-        response: &str,
-        category: &str,
-        reasoning_steps: &[String],
-        confidence: f32,
-        created_at: DateTime<Utc>,
-        source: &str,
-    ) -> Result<()> {
-        let steps_json = serde_json::to_string(reasoning_steps)
-            .map_err(|e| SidecarError::Serialization(e))?;
+    pub async fn store_pattern(&self, pattern: ReasoningPatternInput) -> Result<()> {
+        let pattern_id = pattern.id.clone();
+        let steps_json =
+            serde_json::to_string(&pattern.reasoning_steps).map_err(SidecarError::Serialization)?;
 
         sqlx::query(
             r#"
@@ -183,19 +185,19 @@ impl LocalKnowledgeBase {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             "#,
         )
-        .bind(id)
-        .bind(prompt)
-        .bind(response)
-        .bind(category)
+        .bind(pattern.id)
+        .bind(pattern.prompt)
+        .bind(pattern.response)
+        .bind(pattern.category)
         .bind(&steps_json)
-        .bind(confidence)
-        .bind(created_at.to_rfc3339())
-        .bind(source)
+        .bind(pattern.confidence)
+        .bind(pattern.created_at.to_rfc3339())
+        .bind(pattern.source)
         .execute(&self.pool)
         .await
-        .map_err(|e| SidecarError::Database(e))?;
+        .map_err(SidecarError::Database)?;
 
-        tracing::debug!("Stored pattern: {}", id);
+        tracing::debug!("Stored pattern: {}", pattern_id);
         Ok(())
     }
 
@@ -207,11 +209,12 @@ impl LocalKnowledgeBase {
         .bind(id)
         .fetch_optional(&self.pool)
         .await
-        .map_err(|e| SidecarError::Database(e))?;
+        .map_err(SidecarError::Database)?;
 
-        if let Some((id, content, chunk_type, metadata_json, created_at_str, embedding_blob)) = row {
-            let metadata: HashMap<String, String> = serde_json::from_str(&metadata_json)
-                .map_err(|e| SidecarError::Serialization(e))?;
+        if let Some((id, content, chunk_type, metadata_json, created_at_str, embedding_blob)) = row
+        {
+            let metadata: HashMap<String, String> =
+                serde_json::from_str(&metadata_json).map_err(SidecarError::Serialization)?;
 
             let created_at = DateTime::parse_from_rfc3339(&created_at_str)
                 .map_err(|e| SidecarError::validation(format!("Invalid datetime: {}", e)))?
@@ -242,22 +245,26 @@ impl LocalKnowledgeBase {
         .bind(category)
         .fetch_all(&self.pool)
         .await
-        .map_err(|e| SidecarError::Database(e))?;
+        .map_err(SidecarError::Database)?;
 
         Ok(rows)
     }
 
     /// Semantic search using cosine similarity
-    pub async fn semantic_search(&self, query_embedding: &[f32], top_k: usize) -> Result<Vec<SearchResult>> {
+    pub async fn semantic_search(
+        &self,
+        query_embedding: &[f32],
+        top_k: usize,
+    ) -> Result<Vec<SearchResult>> {
         // Fetch all chunks with embeddings
         let rows = sqlx::query_as::<_, (String, String, String, String, String, Vec<u8>)>(
             "SELECT id, content, chunk_type, metadata, created_at, embedding 
              FROM knowledge_chunks 
-             WHERE embedding IS NOT NULL"
+             WHERE embedding IS NOT NULL",
         )
         .fetch_all(&self.pool)
         .await
-        .map_err(|e| SidecarError::Database(e))?;
+        .map_err(SidecarError::Database)?;
 
         let mut results = Vec::new();
 
@@ -265,8 +272,8 @@ impl LocalKnowledgeBase {
             let embedding = deserialize_embedding(&embedding_blob);
             let similarity = cosine_similarity(query_embedding, &embedding);
 
-            let metadata: HashMap<String, String> = serde_json::from_str(&metadata_json)
-                .map_err(|e| SidecarError::Serialization(e))?;
+            let metadata: HashMap<String, String> =
+                serde_json::from_str(&metadata_json).map_err(SidecarError::Serialization)?;
 
             let created_at = DateTime::parse_from_rfc3339(&created_at_str)
                 .map_err(|e| SidecarError::validation(format!("Invalid datetime: {}", e)))?
@@ -286,7 +293,11 @@ impl LocalKnowledgeBase {
         }
 
         // Sort by similarity (descending)
-        results.sort_by(|a, b| b.similarity.partial_cmp(&a.similarity).unwrap_or(std::cmp::Ordering::Equal));
+        results.sort_by(|a, b| {
+            b.similarity
+                .partial_cmp(&a.similarity)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
 
         // Return top_k results
         results.truncate(top_k);
@@ -299,17 +310,18 @@ impl LocalKnowledgeBase {
         let chunk_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM knowledge_chunks")
             .fetch_one(&self.pool)
             .await
-            .map_err(|e| SidecarError::Database(e))?;
+            .map_err(SidecarError::Database)?;
 
         let pattern_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM knowledge_patterns")
             .fetch_one(&self.pool)
             .await
-            .map_err(|e| SidecarError::Database(e))?;
+            .map_err(SidecarError::Database)?;
 
-        let embedding_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM knowledge_chunks WHERE embedding IS NOT NULL")
-            .fetch_one(&self.pool)
-            .await
-            .map_err(|e| SidecarError::Database(e))?;
+        let embedding_count: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM knowledge_chunks WHERE embedding IS NOT NULL")
+                .fetch_one(&self.pool)
+                .await
+                .map_err(SidecarError::Database)?;
 
         Ok(KnowledgeBaseStats {
             total_chunks: chunk_count as usize,
@@ -326,19 +338,19 @@ impl LocalKnowledgeBase {
         )
         .fetch_all(&self.pool)
         .await
-        .map_err(|e| SidecarError::Database(e))?;
+        .map_err(SidecarError::Database)?;
 
         let patterns = sqlx::query_as::<_, PatternRecord>(
             "SELECT id, prompt, response, category, reasoning_steps, confidence, created_at, source FROM knowledge_patterns"
         )
         .fetch_all(&self.pool)
         .await
-        .map_err(|e| SidecarError::Database(e))?;
+        .map_err(SidecarError::Database)?;
 
         let mut knowledge_chunks = Vec::new();
         for (id, content, chunk_type, metadata_json, created_at_str, embedding_blob) in chunks {
-            let metadata: HashMap<String, String> = serde_json::from_str(&metadata_json)
-                .map_err(|e| SidecarError::Serialization(e))?;
+            let metadata: HashMap<String, String> =
+                serde_json::from_str(&metadata_json).map_err(SidecarError::Serialization)?;
 
             let created_at = DateTime::parse_from_rfc3339(&created_at_str)
                 .map_err(|e| SidecarError::validation(format!("Invalid datetime: {}", e)))?
@@ -440,10 +452,10 @@ mod tests {
             db_path: PathBuf::from(":memory:"), // In-memory for testing
             ..Default::default()
         };
-        
+
         let kb = LocalKnowledgeBase::new(config).await.unwrap();
         let stats = kb.get_stats().await.unwrap();
-        
+
         assert_eq!(stats.total_chunks, 0);
         assert_eq!(stats.total_patterns, 0);
     }
@@ -466,7 +478,7 @@ mod tests {
         let embedding = vec![1.0, 2.0, 3.0, 4.0];
         let bytes = serialize_embedding(&embedding);
         let deserialized = deserialize_embedding(&bytes);
-        
+
         assert_eq!(embedding, deserialized);
     }
 }

@@ -6,12 +6,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::modules::content_generation_engine::{
-    ContentGenerationEngine,
-    ContentIdea,
-    Platform,
-    ContentTone,
-    TargetAudience,
-    Trend,
+    ContentGenerationEngine, ContentIdea, ContentTone, Platform, TargetAudience, Trend,
 };
 
 /// Request para generar contenido
@@ -68,13 +63,15 @@ pub async fn generate_content(
     engine: web::Data<Arc<ContentGenerationEngine>>,
     request: web::Json<GenerateContentRequest>,
 ) -> impl Responder {
-    let result = engine.generate_content_idea(
-        request.platform.clone(),
-        request.topic.clone(),
-        request.target_audience.clone(),
-        request.tone.clone(),
-    ).await;
-    
+    let result = engine
+        .generate_content_idea(
+            request.platform,
+            request.topic.clone(),
+            request.target_audience.clone(),
+            request.tone.clone(),
+        )
+        .await;
+
     match result {
         Ok(content_idea) => HttpResponse::Ok().json(GenerateContentResponse {
             success: true,
@@ -94,8 +91,8 @@ pub async fn detect_trend(
     engine: web::Data<Arc<ContentGenerationEngine>>,
     request: web::Json<DetectTrendRequest>,
 ) -> impl Responder {
-    let result = engine.detect_trend(request.platform.clone(), request.trend_name.clone());
-    
+    let result = engine.detect_trend(request.platform, request.trend_name.clone());
+
     match result {
         Ok(trend) => HttpResponse::Ok().json(DetectTrendResponse {
             success: true,
@@ -115,12 +112,14 @@ pub async fn generate_trend_content(
     engine: web::Data<Arc<ContentGenerationEngine>>,
     request: web::Json<GenerateTrendContentRequest>,
 ) -> impl Responder {
-    let result = engine.generate_trend_content(
-        request.trend_id,
-        request.target_audience.clone(),
-        request.tone.clone(),
-    ).await;
-    
+    let result = engine
+        .generate_trend_content(
+            request.trend_id,
+            request.target_audience.clone(),
+            request.tone.clone(),
+        )
+        .await;
+
     match result {
         Ok(content_idea) => HttpResponse::Ok().json(GenerateContentResponse {
             success: true,
@@ -136,11 +135,9 @@ pub async fn generate_trend_content(
 }
 
 /// Obtener trends activos
-pub async fn get_active_trends(
-    engine: web::Data<Arc<ContentGenerationEngine>>,
-) -> impl Responder {
+pub async fn get_active_trends(engine: web::Data<Arc<ContentGenerationEngine>>) -> impl Responder {
     let result = engine.get_active_trends();
-    
+
     match result {
         Ok(trends) => HttpResponse::Ok().json(trends),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
@@ -160,7 +157,7 @@ pub async fn register_content_posted(
         request.actual_conversion,
         request.feedback.clone(),
     );
-    
+
     match result {
         Ok(_) => HttpResponse::Ok().json(serde_json::json!({
             "success": true
@@ -176,7 +173,7 @@ pub async fn get_content_history(
     engine: web::Data<Arc<ContentGenerationEngine>>,
 ) -> impl Responder {
     let result = engine.get_content_history();
-    
+
     match result {
         Ok(history) => HttpResponse::Ok().json(history),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
@@ -191,11 +188,9 @@ pub fn content_generation_routes() -> actix_web::Scope {
         // Content generation endpoints
         .route("/generate", web::post().to(generate_content))
         .route("/trend-content", web::post().to(generate_trend_content))
-        
         // Trend detection endpoints
         .route("/detect-trend", web::post().to(detect_trend))
         .route("/trends", web::get().to(get_active_trends))
-        
         // History and learning endpoints
         .route("/register-posted", web::post().to(register_content_posted))
         .route("/history", web::get().to(get_content_history))

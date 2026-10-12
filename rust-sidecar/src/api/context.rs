@@ -1,5 +1,5 @@
 //! Context Detection API
-//! 
+//!
 //! Endpoints for:
 //! - Detecting user context during registration
 //! - Getting dashboard configuration based on context
@@ -7,15 +7,11 @@
 //! - Context-specific feature configuration
 //! - RAG queries for AI insights
 
+use crate::modules::context_detection::{
+    BillingCycle, ContextDetectionEngine, ContextType, DashboardConfig, RegistrationInfo,
+};
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
-use crate::modules::context_detection::{
-    ContextDetectionEngine, 
-    ContextType, 
-    RegistrationInfo, 
-    DashboardConfig,
-    BillingCycle,
-};
 
 /// Context detection request
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -83,25 +79,26 @@ pub struct RAGDocumentResult {
 /// Detect context from registration information
 pub async fn detect_context(req: web::Json<ContextDetectionRequest>) -> impl Responder {
     let engine = ContextDetectionEngine::new();
-    
+
     let registration_info = RegistrationInfo {
         description: req.description.clone(),
         metadata: req.metadata.clone(),
     };
-    
+
     match engine.detect_context(&registration_info) {
         Ok(context_type) => {
             let dashboard_config = engine.get_dashboard_config(context_type);
-            let requires_b2b = matches!(context_type, 
-                ContextType::EnterpriseSoftware | 
-                ContextType::EnterpriseRemote |
-                ContextType::EnterpriseOffice |
-                ContextType::EnterpriseCallCenter |
-                ContextType::EnterpriseFinancial |
-                ContextType::School |
-                ContextType::Government
+            let requires_b2b = matches!(
+                context_type,
+                ContextType::EnterpriseSoftware
+                    | ContextType::EnterpriseRemote
+                    | ContextType::EnterpriseOffice
+                    | ContextType::EnterpriseCallCenter
+                    | ContextType::EnterpriseFinancial
+                    | ContextType::School
+                    | ContextType::Government
             );
-            
+
             let context_name = match context_type {
                 ContextType::Family => "Familia",
                 ContextType::EnterpriseSoftware => "Empresa de Software",
@@ -112,7 +109,7 @@ pub async fn detect_context(req: web::Json<ContextDetectionRequest>) -> impl Res
                 ContextType::School => "Escuela",
                 ContextType::Government => "Gobierno",
             };
-            
+
             HttpResponse::Ok().json(ContextDetectionResponse {
                 context_type: format!("{:?}", context_type),
                 context_name: context_name.to_string(),
@@ -120,18 +117,16 @@ pub async fn detect_context(req: web::Json<ContextDetectionRequest>) -> impl Res
                 dashboard_config,
             })
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": format!("Failed to detect context: {}", e)
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": format!("Failed to detect context: {}", e)
+        })),
     }
 }
 
 /// Get pricing for enterprise context
 pub async fn get_pricing(req: web::Json<PricingRequest>) -> impl Responder {
     let engine = ContextDetectionEngine::new();
-    
+
     let context_type = match req.context_type.as_str() {
         "Family" => ContextType::Family,
         "EnterpriseSoftware" => ContextType::EnterpriseSoftware,
@@ -143,15 +138,15 @@ pub async fn get_pricing(req: web::Json<PricingRequest>) -> impl Responder {
         "Government" => ContextType::Government,
         _ => ContextType::Family, // Default to Family
     };
-    
+
     let quote = engine.calculate_pricing(context_type, req.device_count);
-    
+
     let billing_cycle = match quote.billing_cycle {
         BillingCycle::Monthly => "Mensual",
         BillingCycle::Annual => "Anual",
         BillingCycle::Custom => "Personalizado",
     };
-    
+
     let summary = format!(
         "Setup Fee: ${:.2}, Costo Mensual por Dispositivo: ${:.2}, Costo Mensual Total: ${:.2}, Costo Anual Total: ${:.2}",
         quote.setup_fee,
@@ -159,7 +154,7 @@ pub async fn get_pricing(req: web::Json<PricingRequest>) -> impl Responder {
         quote.monthly_total_cost,
         quote.annual_total_cost
     );
-    
+
     HttpResponse::Ok().json(PricingResponse {
         context_type: format!("{:?}", quote.context_type),
         device_count: quote.device_count,
@@ -175,7 +170,7 @@ pub async fn get_pricing(req: web::Json<PricingRequest>) -> impl Responder {
 /// Get dashboard configuration for specific context
 pub async fn get_dashboard_config(context_type: web::Path<String>) -> impl Responder {
     let engine = ContextDetectionEngine::new();
-    
+
     let context_type = match context_type.as_str() {
         "Family" => ContextType::Family,
         "EnterpriseSoftware" => ContextType::EnterpriseSoftware,
@@ -187,21 +182,21 @@ pub async fn get_dashboard_config(context_type: web::Path<String>) -> impl Respo
         "Government" => ContextType::Government,
         _ => ContextType::Family,
     };
-    
+
     let config = engine.get_dashboard_config(context_type);
-    
+
     HttpResponse::Ok().json(config)
 }
 
 /// Query RAG system for insights
 pub async fn rag_query(req: web::Json<RAGQueryRequest>) -> impl Responder {
-    use crate::llm_integration::rag_system::RAGSystem;
     use crate::llm_integration::rag_system::RAGConfig;
+    use crate::llm_integration::rag_system::RAGSystem;
     use std::sync::Arc;
-    
+
     let config = RAGConfig::default();
     let rag_system = Arc::new(RAGSystem::new(config));
-    
+
     // Cargar knowledge base (en producción esto debería estar precargado)
     let kb_path = "src/llm_integration/knowledge_base.json";
     if let Err(e) = rag_system.load_knowledge_base(kb_path).await {
@@ -209,16 +204,19 @@ pub async fn rag_query(req: web::Json<RAGQueryRequest>) -> impl Responder {
             "error": format!("Failed to load knowledge base: {}", e)
         }));
     }
-    
+
     if let Err(e) = rag_system.index_documents().await {
         return HttpResponse::InternalServerError().json(serde_json::json!({
             "error": format!("Failed to index documents: {}", e)
         }));
     }
-    
+
     // Construir contexto para la query
     let max_context = req.max_results.unwrap_or(2000);
-    let context = match rag_system.build_context_for_query(&req.query, max_context).await {
+    let context = match rag_system
+        .build_context_for_query(&req.query, max_context)
+        .await
+    {
         Ok(ctx) => ctx,
         Err(e) => {
             return HttpResponse::InternalServerError().json(serde_json::json!({
@@ -226,7 +224,7 @@ pub async fn rag_query(req: web::Json<RAGQueryRequest>) -> impl Responder {
             }));
         }
     };
-    
+
     // Recuperar documentos relevantes
     let retrieval_results = match rag_system.retrieve(&req.query).await {
         Ok(results) => results,
@@ -236,18 +234,22 @@ pub async fn rag_query(req: web::Json<RAGQueryRequest>) -> impl Responder {
             }));
         }
     };
-    
+
     // Convertir a formato de respuesta
-    let documents: Vec<RAGDocumentResult> = retrieval_results.iter().take(req.max_results.unwrap_or(3)).map(|r| {
-        RAGDocumentResult {
-            id: r.doc_id.clone(),
-            title: r.content.chars().take(50).collect(), // Primeros 50 chars como título
-            content: r.content.clone(),
-            category: r.metadata.doc_category.clone(),
-            relevance_score: r.relevance_score,
-        }
-    }).collect();
-    
+    let documents: Vec<RAGDocumentResult> = retrieval_results
+        .iter()
+        .take(req.max_results.unwrap_or(3))
+        .map(|r| {
+            RAGDocumentResult {
+                id: r.doc_id.clone(),
+                title: r.content.chars().take(50).collect(), // Primeros 50 chars como título
+                content: r.content.clone(),
+                category: r.metadata.doc_category.clone(),
+                relevance_score: r.relevance_score,
+            }
+        })
+        .collect();
+
     // Generar insights básicos (en producción esto usaría OpenAI)
     let insights = format!(
         "Basado en {} documentos relevantes para '{}', aquí hay recomendaciones contextuales. {}",
@@ -255,7 +257,7 @@ pub async fn rag_query(req: web::Json<RAGQueryRequest>) -> impl Responder {
         req.query,
         context
     );
-    
+
     HttpResponse::Ok().json(RAGQueryResponse {
         query: req.query.clone(),
         context,
@@ -269,6 +271,9 @@ pub fn context_routes() -> actix_web::Scope {
     web::scope("/context")
         .route("/detect", web::post().to(detect_context))
         .route("/pricing", web::post().to(get_pricing))
-        .route("/dashboard/{context_type}", web::get().to(get_dashboard_config))
+        .route(
+            "/dashboard/{context_type}",
+            web::get().to(get_dashboard_config),
+        )
         .route("/rag-query", web::post().to(rag_query))
 }

@@ -14,7 +14,7 @@ use tracing::info;
 pub struct LoggingConfig {
     pub app_name: String,
     pub log_format: String, // "json", "console", "both"
-    pub log_level: String, // "debug", "info", "warn", "error"
+    pub log_level: String,  // "debug", "info", "warn", "error"
     pub enable_metrics: bool,
     pub metrics_backend: String, // "prometheus", "opentelemetry"
     pub enable_sentry: bool,
@@ -74,7 +74,7 @@ fn generate_logger_config(config: &LoggingConfig) -> String {
 /// Generate JSON logger configuration
 fn generate_json_logger(config: &LoggingConfig) -> String {
     format!(
-r#"// Structured JSON logging for {}
+        r#"// Structured JSON logging for {}
 const pino = require('pino');
 
 const logger = pino({{
@@ -92,16 +92,14 @@ const logger = pino({{
 
 module.exports = logger;
 "#,
-        config.app_name,
-        config.app_name,
-        config.log_level
+        config.app_name, config.app_name, config.log_level
     )
 }
 
 /// Generate console logger configuration
 fn generate_console_logger(config: &LoggingConfig) -> String {
     format!(
-r#"// Console logging for {}
+        r#"// Console logging for {}
 const winston = require('winston');
 
 const logger = winston.createLogger({{
@@ -119,15 +117,14 @@ const logger = winston.createLogger({{
 
 module.exports = logger;
 "#,
-        config.app_name,
-        config.log_level
+        config.app_name, config.log_level
     )
 }
 
 /// Generate both JSON and console logger
 fn generate_both_logger(config: &LoggingConfig) -> String {
     format!(
-r#"// Dual format logging for {}
+        r#"// Dual format logging for {}
 const pino = require('pino');
 
 const isDevelopment = process.env.NODE_ENV === 'development';
@@ -146,9 +143,7 @@ const logger = pino({{
 
 module.exports = logger;
 "#,
-        config.app_name,
-        config.app_name,
-        config.log_level
+        config.app_name, config.app_name, config.log_level
     )
 }
 
@@ -164,7 +159,7 @@ fn generate_metrics_config(config: &LoggingConfig) -> String {
 /// Generate Prometheus metrics configuration
 fn generate_prometheus_config(config: &LoggingConfig) -> String {
     format!(
-r#"// Prometheus metrics for {}
+        r#"// Prometheus metrics for {}
 const promClient = require('prom-client');
 
 const register = new promClient.Registry();
@@ -206,7 +201,7 @@ module.exports = {{ register, httpRequestDuration, httpRequestsTotal }};
 /// Generate OpenTelemetry configuration
 fn generate_opentelemetry_config(config: &LoggingConfig) -> String {
     format!(
-r#"// OpenTelemetry metrics for {}
+        r#"// OpenTelemetry metrics for {}
 const NodeTracerProvider = require('@opentelemetry/sdk-trace-node').NodeTracerProvider;
 const Resource = require('@opentelemetry/resources').Resource;
 const SemanticResourceAttributes = require('@opentelemetry/semantic-conventions').SemanticResourceAttributes;
@@ -228,15 +223,14 @@ provider.register();
 
 module.exports = provider;
 "#,
-        config.app_name,
-        config.app_name
+        config.app_name, config.app_name
     )
 }
 
 /// Generate README section for logging
 fn generate_readme_section(config: &LoggingConfig) -> String {
     format!(
-r#"
+        r#"
 ## Logging and Monitoring
 
 ### Logging
@@ -287,7 +281,11 @@ Recommended dashboards:
 "#,
         config.log_format,
         config.metrics_backend,
-        if config.enable_sentry { "Enabled" } else { "Disabled" }
+        if config.enable_sentry {
+            "Enabled"
+        } else {
+            "Disabled"
+        }
     )
 }
 

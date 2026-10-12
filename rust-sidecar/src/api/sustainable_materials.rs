@@ -2,8 +2,8 @@ use actix_web::{web, HttpResponse, Responder};
 use serde::Deserialize;
 
 use crate::modules::sustainable_materials::{
-    SustainableArchitectureEngine, ElementalData, ClimaticEventsData,
-    EcosystemData, PollutionSolutions, GrapheneSpec, SocioEconomicData
+    ClimaticEventsData, EcosystemData, ElementalData, GrapheneSpec, PollutionSolutions,
+    SocioEconomicData, SustainableArchitectureEngine,
 };
 
 #[derive(Debug, Deserialize)]

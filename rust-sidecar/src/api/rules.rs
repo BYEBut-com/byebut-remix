@@ -2,17 +2,11 @@
 //!
 //! Provides high-frequency rule evaluation with idempotency suppression.
 
-use actix_web::{web, HttpResponse, Responder, Scope};
 use crate::modules::intelligence_engine::{
-    DPIContext,
-    IntelligenceEngine,
-    Rule as EngineRule,
-    RuleAction as EngineRuleAction,
-    RuleCondition,
-    RuleEvaluationContext,
-    RuleField,
-    RuleOperator,
+    DPIContext, IntelligenceEngine, Rule as EngineRule, RuleAction as EngineRuleAction,
+    RuleCondition, RuleEvaluationContext, RuleField, RuleOperator,
 };
+use actix_web::{web, HttpResponse, Responder, Scope};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -118,14 +112,38 @@ pub enum RuleValueInput {
 
 #[derive(Debug, Clone, Deserialize)]
 pub enum RuleAction {
-    BlockCategory { category: String, duration_minutes: u32 },
-    SendChildNudge { message: String },
-    NotifyParent { title: String, message: String, severity: String },
-    AwardBonusXp { points: u32, reason: String },
-    ActivateCurfew { strict_mode: bool },
-    BlockEgress { reason: String, port: u16, domain: String },
-    LogExfiltrationAttempt { pattern_detected: String, severity: String },
-    TriggerAlert { alert_type: String, details: String },
+    BlockCategory {
+        category: String,
+        duration_minutes: u32,
+    },
+    SendChildNudge {
+        message: String,
+    },
+    NotifyParent {
+        title: String,
+        message: String,
+        severity: String,
+    },
+    AwardBonusXp {
+        points: u32,
+        reason: String,
+    },
+    ActivateCurfew {
+        strict_mode: bool,
+    },
+    BlockEgress {
+        reason: String,
+        port: u16,
+        domain: String,
+    },
+    LogExfiltrationAttempt {
+        pattern_detected: String,
+        severity: String,
+    },
+    TriggerAlert {
+        alert_type: String,
+        details: String,
+    },
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -189,23 +207,46 @@ fn map_value(value: RuleValueInput) -> serde_json::Value {
 
 fn map_action(action: RuleAction) -> EngineRuleAction {
     match action {
-        RuleAction::BlockCategory { category: _, duration_minutes: _ } =>
-            EngineRuleAction::BlockApp,
+        RuleAction::BlockCategory {
+            category: _,
+            duration_minutes: _,
+        } => EngineRuleAction::BlockApp,
         RuleAction::SendChildNudge { message: _ } => EngineRuleAction::SendNotification,
-        RuleAction::NotifyParent { title: _, message: _, severity: _ } => EngineRuleAction::TriggerAlert,
-        RuleAction::AwardBonusXp { points: _, reason: _ } => EngineRuleAction::RewardUser,
+        RuleAction::NotifyParent {
+            title: _,
+            message: _,
+            severity: _,
+        } => EngineRuleAction::TriggerAlert,
+        RuleAction::AwardBonusXp {
+            points: _,
+            reason: _,
+        } => EngineRuleAction::RewardUser,
         RuleAction::ActivateCurfew { strict_mode: _ } => EngineRuleAction::AdjustScreenTime,
-        RuleAction::BlockEgress { reason: _, port: _, domain: _ } => EngineRuleAction::BlockApp,
-        RuleAction::LogExfiltrationAttempt { pattern_detected: _, severity: _ } => EngineRuleAction::LogEvent,
-        RuleAction::TriggerAlert { alert_type: _, details: _ } => EngineRuleAction::TriggerAlert,
+        RuleAction::BlockEgress {
+            reason: _,
+            port: _,
+            domain: _,
+        } => EngineRuleAction::BlockApp,
+        RuleAction::LogExfiltrationAttempt {
+            pattern_detected: _,
+            severity: _,
+        } => EngineRuleAction::LogEvent,
+        RuleAction::TriggerAlert {
+            alert_type: _,
+            details: _,
+        } => EngineRuleAction::TriggerAlert,
     }
 }
 
 fn map_action_response(action: &RuleAction) -> RuleActionResponse {
     match action {
-        RuleAction::BlockCategory { .. } | RuleAction::BlockEgress { .. } => RuleActionResponse::BlockApp,
+        RuleAction::BlockCategory { .. } | RuleAction::BlockEgress { .. } => {
+            RuleActionResponse::BlockApp
+        }
         RuleAction::SendChildNudge { .. } => RuleActionResponse::SendNotification,
-        RuleAction::NotifyParent { .. } | RuleAction::TriggerAlert { .. } => RuleActionResponse::TriggerAlert,
+        RuleAction::NotifyParent { .. } | RuleAction::TriggerAlert { .. } => {
+            RuleActionResponse::TriggerAlert
+        }
         RuleAction::AwardBonusXp { .. } => RuleActionResponse::RewardUser,
         RuleAction::ActivateCurfew { .. } => RuleActionResponse::AdjustScreenTime,
         RuleAction::LogExfiltrationAttempt { .. } => RuleActionResponse::LogEvent,
@@ -214,18 +255,23 @@ fn map_action_response(action: &RuleAction) -> RuleActionResponse {
 
 fn map_conditions(condition: ConditionExpr) -> Result<Vec<RuleCondition>, String> {
     match condition {
-        ConditionExpr::Predicate { field, operator, value } => Ok(vec![RuleCondition {
+        ConditionExpr::Predicate {
+            field,
+            operator,
+            value,
+        } => Ok(vec![RuleCondition {
             field: map_field(&field),
             operator: map_operator(operator),
             value: map_value(value),
         }]),
-        ConditionExpr::And(conditions) => conditions.into_iter().try_fold(
-            Vec::new(),
-            |mut mapped, condition| {
-                mapped.extend(map_conditions(condition)?);
-                Ok(mapped)
-            },
-        ),
+        ConditionExpr::And(conditions) => {
+            conditions
+                .into_iter()
+                .try_fold(Vec::new(), |mut mapped, condition| {
+                    mapped.extend(map_conditions(condition)?);
+                    Ok(mapped)
+                })
+        }
         ConditionExpr::Or(_) | ConditionExpr::Not(_) => Err(
             "The consolidated rule engine supports predicate and AND conditions only".to_string(),
         ),
@@ -248,8 +294,18 @@ fn map_context(context: &EvaluationContext) -> RuleEvaluationContext {
     RuleEvaluationContext {
         screen_time_minutes_today: context.screen_time_minutes_today.max(0.0) as u32,
         app_category: context.current_app_category.clone(),
-        current_hour: context.current_time.format("%H").to_string().parse().unwrap_or(0),
-        day_of_week: context.current_time.format("%u").to_string().parse().unwrap_or(1),
+        current_hour: context
+            .current_time
+            .format("%H")
+            .to_string()
+            .parse()
+            .unwrap_or(0),
+        day_of_week: context
+            .current_time
+            .format("%u")
+            .to_string()
+            .parse()
+            .unwrap_or(1),
         ai_risk_severity: context.ai_risk_severity,
         co2_saved_grams: context.co2_saved_grams,
         habit_streak_days: context.habit_streak_days,
@@ -273,14 +329,17 @@ pub async fn evaluate_rules(
     let summary = RuleEvaluationSummary {
         rules_evaluated: results.len(),
         rules_matched: results.iter().filter(|result| result.matched).count(),
-        actions_triggered: results.iter()
+        actions_triggered: results
+            .iter()
             .filter(|result| result.action_triggered)
             .filter_map(|result| actions.get(&result.rule_id).cloned())
             .collect(),
-        actions_suppressed_by_idempotency: results.iter()
+        actions_suppressed_by_idempotency: results
+            .iter()
             .filter(|result| result.idempotency_prevented)
             .count(),
-        evaluation_micros: results.iter()
+        evaluation_micros: results
+            .iter()
             .map(|result| result.execution_time_microseconds)
             .max()
             .unwrap_or(0),
@@ -315,7 +374,11 @@ pub async fn register_rule(
             "error": error,
         }));
     }
-    state.actions.lock().unwrap().insert(rule_id.clone(), action_response);
+    state
+        .actions
+        .lock()
+        .unwrap()
+        .insert(rule_id.clone(), action_response);
 
     HttpResponse::Ok().json(serde_json::json!({
         "status": "registered",
@@ -348,7 +411,9 @@ mod tests {
             name: "Screen time limit".to_string(),
             enabled: true,
             condition: ConditionExpr::And(vec![predicate(), predicate()]),
-            action: RuleAction::SendChildNudge { message: "pause".to_string() },
+            action: RuleAction::SendChildNudge {
+                message: "pause".to_string(),
+            },
             cooldown_seconds: 60,
         };
 

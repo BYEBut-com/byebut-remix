@@ -3,13 +3,13 @@
 //! This module provides access to screen time and app usage data for burnout calculation.
 //! It implements caching to avoid hitting the database on every dispatch.
 
-use chrono::{Utc, Timelike};
+use chrono::{Timelike, Utc};
 use sqlx::{PgPool, Row};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
-use tracing::{info, warn, error};
+use tracing::{error, info, warn};
 
 use crate::error::{Result, SidecarError};
 
@@ -51,18 +51,18 @@ impl UsageDataRepository {
     /// Create a new usage data repository with caching
     pub async fn new(database_url: &str, cache_ttl_seconds: u64) -> Result<Self> {
         info!("Connecting to PostgreSQL database for usage data...");
-        
+
         let pool = PgPoolOptions::new()
             .max_connections(5)
             .connect(database_url)
             .await
-            .map_err(|e| SidecarError::Internal { 
-                message: format!("Failed to connect to database: {}", e), 
-                context: None 
+            .map_err(|e| SidecarError::Internal {
+                message: format!("Failed to connect to database: {}", e),
+                context: None,
             })?;
-        
+
         info!("Successfully connected to PostgreSQL database for usage data");
-        
+
         Ok(Self {
             pool,
             cache: Arc::new(RwLock::new(HashMap::new())),
@@ -73,7 +73,7 @@ impl UsageDataRepository {
     /// Get usage data for a device from the last N hours
     pub async fn get_usage_data(&self, device_id: &str, hours_back: u32) -> Result<UsageData> {
         let cache_key = format!("{}:{}", device_id, hours_back);
-        
+
         // Check cache first
         {
             let cache = self.cache.read().await;
@@ -87,25 +87,32 @@ impl UsageDataRepository {
 
         // Cache miss or expired, query database
         info!("Cache miss for device {}, querying database", device_id);
-        
+
         let data = self.fetch_usage_data_from_db(device_id, hours_back).await?;
-        
+
         // Update cache
         let mut cache = self.cache.write().await;
-        cache.insert(cache_key, CacheEntry {
-            data: data.clone(),
-            cached_at: Instant::now(),
-        });
+        cache.insert(
+            cache_key,
+            CacheEntry {
+                data: data.clone(),
+                cached_at: Instant::now(),
+            },
+        );
         info!("Cached usage data for device {}", device_id);
-        
+
         Ok(data)
     }
 
     /// Fetch usage data from database
-    async fn fetch_usage_data_from_db(&self, device_id: &str, hours_back: u32) -> Result<UsageData> {
+    async fn fetch_usage_data_from_db(
+        &self,
+        device_id: &str,
+        hours_back: u32,
+    ) -> Result<UsageData> {
         let now = Utc::now();
         let cutoff_time = now - chrono::Duration::hours(hours_back as i64);
-        
+
         let query = r#"
             SELECT 
                 COUNT(*) as session_count,
@@ -128,15 +135,16 @@ impl UsageDataRepository {
             Ok(Some(row)) => {
                 let session_count: i64 = row.try_get("session_count").unwrap_or(0);
                 let total_minutes: i64 = row.try_get("total_minutes").unwrap_or(0);
-                let max_consecutive_minutes: i64 = row.try_get("max_consecutive_minutes").unwrap_or(0);
+                let max_consecutive_minutes: i64 =
+                    row.try_get("max_consecutive_minutes").unwrap_or(0);
                 let app_names: Vec<String> = row.try_get("app_names").unwrap_or_default();
-                
+
                 // Categorize apps
                 let app_categories = self.categorize_apps(&app_names);
-                
+
                 // Get current hour
                 let hour_of_day = now.hour() as u8;
-                
+
                 let data = UsageData {
                     device_id: device_id.to_string(),
                     total_minutes: total_minutes as u32,
@@ -146,16 +154,22 @@ impl UsageDataRepository {
                     app_categories,
                     data_source: DataSource::Database,
                 };
-                
+
                 Ok(data)
             }
             Ok(None) => {
-                warn!("No usage data found for device {} in the last {} hours", device_id, hours_back);
+                warn!(
+                    "No usage data found for device {} in the last {} hours",
+                    device_id, hours_back
+                );
                 // Return fallback data
                 Ok(self.create_fallback_data(device_id, hours_back))
             }
             Err(e) => {
-                error!("Database error fetching usage data for device {}: {}", device_id, e);
+                error!(
+                    "Database error fetching usage data for device {}: {}",
+                    device_id, e
+                );
                 // Return fallback data on error
                 Ok(self.create_fallback_data(device_id, hours_back))
             }
@@ -164,10 +178,13 @@ impl UsageDataRepository {
 
     /// Create fallback usage data when database query fails or returns no data
     fn create_fallback_data(&self, device_id: &str, hours_back: u32) -> UsageData {
-        warn!("Using fallback data for device {} (last {} hours)", device_id, hours_back);
-        
+        warn!(
+            "Using fallback data for device {} (last {} hours)",
+            device_id, hours_back
+        );
+
         let now = Utc::now();
-        
+
         UsageData {
             device_id: device_id.to_string(),
             total_minutes: 0,
@@ -182,30 +199,43 @@ impl UsageDataRepository {
     /// Categorize apps based on their names
     fn categorize_apps(&self, app_names: &[String]) -> Vec<String> {
         let mut categories = Vec::new();
-        
+
         // Simple categorization based on common app patterns
         for app_name in app_names {
             let app_lower = app_name.to_lowercase();
-            
-            if app_lower.contains("instagram") || app_lower.contains("facebook") || app_lower.contains("twitter") || app_lower.contains("tiktok") {
+
+            if app_lower.contains("instagram")
+                || app_lower.contains("facebook")
+                || app_lower.contains("twitter")
+                || app_lower.contains("tiktok")
+            {
                 if !categories.contains(&"social".to_string()) {
                     categories.push("social".to_string());
                 }
-            } else if app_lower.contains("game") || app_lower.contains("play") || app_lower.contains("candy") {
+            } else if app_lower.contains("game")
+                || app_lower.contains("play")
+                || app_lower.contains("candy")
+            {
                 if !categories.contains(&"gaming".to_string()) {
                     categories.push("gaming".to_string());
                 }
-            } else if app_lower.contains("youtube") || app_lower.contains("netflix") || app_lower.contains("spotify") {
+            } else if app_lower.contains("youtube")
+                || app_lower.contains("netflix")
+                || app_lower.contains("spotify")
+            {
                 if !categories.contains(&"entertainment".to_string()) {
                     categories.push("entertainment".to_string());
                 }
-            } else if app_lower.contains("work") || app_lower.contains("office") || app_lower.contains("slack") || app_lower.contains("zoom") {
-                if !categories.contains(&"productivity".to_string()) {
-                    categories.push("productivity".to_string());
-                }
+            } else if (app_lower.contains("work")
+                || app_lower.contains("office")
+                || app_lower.contains("slack")
+                || app_lower.contains("zoom"))
+                && !categories.contains(&"productivity".to_string())
+            {
+                categories.push("productivity".to_string());
             }
         }
-        
+
         categories
     }
 
@@ -227,8 +257,11 @@ impl UsageDataRepository {
     pub async fn cache_stats(&self) -> (usize, usize) {
         let cache = self.cache.read().await;
         let total = cache.len();
-        let expired = cache.values()
-            .filter(|entry| entry.cached_at.elapsed() >= Duration::from_secs(self.cache_ttl_seconds))
+        let expired = cache
+            .values()
+            .filter(|entry| {
+                entry.cached_at.elapsed() >= Duration::from_secs(self.cache_ttl_seconds)
+            })
             .count();
         (total, expired)
     }

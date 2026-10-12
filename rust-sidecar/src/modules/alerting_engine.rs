@@ -9,10 +9,10 @@
 //! Applied by ByeBut Autonomous Agent - 2026-09-28 Week 6
 
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
 use std::collections::HashMap;
+use std::sync::Arc;
 
-use crate::modules::anomaly_detector::{AnomalyDetection};
+use crate::modules::anomaly_detector::AnomalyDetection;
 use crate::modules::performance_metrics::now_ms;
 
 // ============================================================================
@@ -23,12 +23,12 @@ use crate::modules::performance_metrics::now_ms;
 pub struct Alert {
     pub id: String,
     pub anomaly_id: String,
-    pub severity: String,  // low, medium, high
+    pub severity: String, // low, medium, high
     pub title: String,
     pub description: String,
     pub execution_id: String,
     pub created_at: u64,
-    pub sent_to: Vec<String>,  // destinations: "slack", "pagerduty", "webhook", etc
+    pub sent_to: Vec<String>, // destinations: "slack", "pagerduty", "webhook", etc
     pub acknowledged: bool,
     pub acknowledged_at: Option<u64>,
 }
@@ -38,8 +38,8 @@ pub struct AlertConfig {
     pub webhook_url: Option<String>,
     pub slack_channel: Option<String>,
     pub pagerduty_key: Option<String>,
-    pub min_severity_to_alert: String,  // low, medium, high
-    pub dedup_window_seconds: u64,       // Don't alert same anomaly within this window
+    pub min_severity_to_alert: String, // low, medium, high
+    pub dedup_window_seconds: u64,     // Don't alert same anomaly within this window
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -56,7 +56,7 @@ pub struct AlertStats {
 pub struct AlertingEngine {
     config: AlertConfig,
     alert_history: Arc<tokio::sync::Mutex<Vec<Alert>>>,
-    recent_anomalies: Arc<tokio::sync::Mutex<HashMap<String, u64>>>,  // anomaly_id → last_alert_time_ms
+    recent_anomalies: Arc<tokio::sync::Mutex<HashMap<String, u64>>>, // anomaly_id → last_alert_time_ms
     http_client: reqwest::Client,
     max_history: usize,
 }
@@ -85,7 +85,7 @@ impl AlertingEngine {
         let recent = self.recent_anomalies.lock().await;
         if let Some(last_alert_time) = recent.get(&anomaly.execution_id) {
             let elapsed_ms = now_ms() - last_alert_time;
-            let dedup_window_ms = (self.config.dedup_window_seconds * 1000) as u64;
+            let dedup_window_ms = self.config.dedup_window_seconds * 1000;
 
             if elapsed_ms < dedup_window_ms {
                 tracing::debug!(
@@ -234,12 +234,7 @@ impl AlertingEngine {
             *by_severity.entry(alert.severity.clone()).or_insert(0) += 1;
         }
 
-        let recent_alerts = history
-            .iter()
-            .rev()
-            .take(10)
-            .cloned()
-            .collect();
+        let recent_alerts = history.iter().rev().take(10).cloned().collect();
 
         AlertStats {
             total_alerts_sent: history.len() as u64,

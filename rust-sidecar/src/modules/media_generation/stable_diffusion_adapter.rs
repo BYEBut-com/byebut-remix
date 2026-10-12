@@ -1,5 +1,5 @@
 //! Stable Diffusion XL Adapter for Local Image Generation
-//! 
+//!
 //! This adapter uses Candle framework for local inference on SDXL models.
 //! Provides offline image generation without API costs.
 //!
@@ -66,12 +66,12 @@ impl StableDiffusionAdapter {
         // 2. Setting up the pipeline
         // 3. Running inference
         // 4. Converting output to bytes
-        
+
         tracing::warn!("Candle SDXL generation not yet implemented - using simulation");
-        
+
         // Simulate generation time
         tokio::time::sleep(Duration::from_millis(2000)).await;
-        
+
         // Return simulated image data
         Ok(self.create_simulated_image(width, height))
     }
@@ -80,10 +80,10 @@ impl StableDiffusionAdapter {
     fn create_simulated_image(&self, width: u32, height: u32) -> Vec<u8> {
         // Create a simple PNG-like structure
         let mut image_data = Vec::new();
-        
+
         // PNG signature
         image_data.extend_from_slice(&[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
-        
+
         // IHDR chunk
         let width_bytes = width.to_be_bytes();
         let height_bytes = height.to_be_bytes();
@@ -92,7 +92,7 @@ impl StableDiffusionAdapter {
         image_data.extend_from_slice(&width_bytes);
         image_data.extend_from_slice(&height_bytes);
         image_data.extend_from_slice(&[0x08, 0x02, 0x00, 0x00, 0x00]); // Bit depth, color type, compression, filter
-        
+
         // For MVP, return simple structure
         // In production, this would be actual generated image data
         image_data
@@ -124,7 +124,7 @@ impl ProviderAdapter for StableDiffusionAdapter {
     /// Generate media
     async fn generate(&self, request: &MediaGenerationRequest) -> Result<MediaGenerationResult, GenerationError> {
         let start_time = Instant::now();
-        
+
         // Validate media type
         if request.media_type != MediaType::Image {
             return Err(GenerationError::UnsupportedOperation(
@@ -134,7 +134,7 @@ impl ProviderAdapter for StableDiffusionAdapter {
 
         // Get dimensions
         let (width, height) = self.format_to_dimensions(&request.output_format, &request.quality);
-        
+
         // Get quality steps
         let steps = self.quality_to_steps(&request.quality);
 
@@ -149,7 +149,7 @@ impl ProviderAdapter for StableDiffusionAdapter {
         // Generate image
         #[cfg(feature = "candle")]
         let image_data = self.generate_with_candle(&enhanced_prompt, width, height, steps).await?;
-        
+
         #[cfg(not(feature = "candle"))]
         let image_data = {
             tracing::warn!("Candle feature not enabled - using simulation");
@@ -235,7 +235,7 @@ impl ProviderAdapter for StableDiffusionAdapter {
 
         let (max_width, max_height) = self.max_resolution;
         let (width, height) = self.format_to_dimensions(&request.output_format, &request.quality);
-        
+
         if width > max_width || height > max_height {
             return Err(GenerationError::ValidationError(
                 format!("Resolution exceeds maximum: {}x{}", max_width, max_height)

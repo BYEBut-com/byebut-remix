@@ -1,12 +1,12 @@
 //! Command Executor Module (INTERNAL - Dashboard only)
 //! Provides safe shell command execution with resource limits and security policies.
 
+use crate::api::agent::AgentAuth;
 use actix_web::{post, web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 use tokio::process::Command;
-use tracing::{info, warn, error};
-use crate::api::agent::AgentAuth;
+use tracing::{error, info, warn};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ExecRequest {
@@ -204,7 +204,7 @@ impl CommandExecutor {
         {
             use nix::sys::signal::{self, Signal};
             use nix::unistd::Pid;
-            
+
             signal::kill(Pid::from_raw(pid as i32), Signal::SIGTERM)
                 .map_err(|e| format!("Failed to kill process: {}", e))?;
         }
@@ -218,10 +218,7 @@ impl CommandExecutor {
                 .map_err(|e| format!("Failed to kill process: {}", e))?;
         }
 
-        Ok(KillResult {
-            pid,
-            success: true,
-        })
+        Ok(KillResult { pid, success: true })
     }
 
     /// Check process status
@@ -232,7 +229,7 @@ impl CommandExecutor {
         {
             use nix::sys::signal::{self, Signal};
             use nix::unistd::Pid;
-            
+
             match signal::kill(Pid::from_raw(pid as i32), None) {
                 Ok(_) => Ok(StatusResult {
                     pid,
@@ -256,7 +253,7 @@ impl CommandExecutor {
                 .map_err(|e| format!("Failed to check process status: {}", e))?;
 
             let running = String::from_utf8_lossy(&output.stdout).contains(&pid.to_string());
-            
+
             Ok(StatusResult {
                 pid,
                 running,
@@ -277,8 +274,11 @@ async fn exec(_auth: AgentAuth, req: web::Json<ExecRequest>) -> impl Responder {
     let executor = CommandExecutor::default();
     let timeout = req.timeout_ms;
     let working_dir = req.working_dir.as_deref();
-    
-    match executor.execute(&req.command, &req.args, timeout, working_dir).await {
+
+    match executor
+        .execute(&req.command, &req.args, timeout, working_dir)
+        .await
+    {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
             error!("Command execution failed: {}", e);
@@ -293,7 +293,7 @@ async fn exec(_auth: AgentAuth, req: web::Json<ExecRequest>) -> impl Responder {
 #[post("/kill")]
 async fn kill(_auth: AgentAuth, req: web::Json<KillRequest>) -> impl Responder {
     let executor = CommandExecutor::default();
-    
+
     match executor.kill(req.pid).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
@@ -309,7 +309,7 @@ async fn kill(_auth: AgentAuth, req: web::Json<KillRequest>) -> impl Responder {
 #[post("/status")]
 async fn status(_auth: AgentAuth, req: web::Json<StatusRequest>) -> impl Responder {
     let executor = CommandExecutor::default();
-    
+
     match executor.status(req.pid).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
@@ -323,7 +323,5 @@ async fn status(_auth: AgentAuth, req: web::Json<StatusRequest>) -> impl Respond
 }
 
 pub fn config(cfg: &mut web::ServiceConfig) {
-    cfg.service(exec)
-        .service(kill)
-        .service(status);
+    cfg.service(exec).service(kill).service(status);
 }

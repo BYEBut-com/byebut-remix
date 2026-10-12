@@ -3,8 +3,8 @@
 //! Extracts topics from text using TF-IDF and clustering algorithms.
 //! Used for mind map generation and content analysis.
 
-use serde::{Deserialize, Serialize};
 use anyhow::Result;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// A topic extracted from text
@@ -43,7 +43,11 @@ impl TopicModeler {
     }
 
     /// Extract topics from text using TF-IDF and keyword frequency
-    pub async fn extract_topics(&self, text: &str, config: TopicExtractionConfig) -> Result<Vec<Topic>> {
+    pub async fn extract_topics(
+        &self,
+        text: &str,
+        config: TopicExtractionConfig,
+    ) -> Result<Vec<Topic>> {
         // Tokenize and normalize text
         let words: Vec<String> = text
             .to_lowercase()
@@ -99,7 +103,11 @@ impl TopicModeler {
     }
 
     /// Extract topics from multiple documents
-    pub async fn extract_topics_from_docs(&self, texts: Vec<String>, config: TopicExtractionConfig) -> Result<Vec<Topic>> {
+    pub async fn extract_topics_from_docs(
+        &self,
+        texts: Vec<String>,
+        config: TopicExtractionConfig,
+    ) -> Result<Vec<Topic>> {
         // Combine all texts for frequency analysis
         let combined_text = texts.join("\n");
 
@@ -109,9 +117,13 @@ impl TopicModeler {
         // Adjust importance based on document frequency
         let doc_count = texts.len();
         for topic in &mut topics {
-            let doc_freq = texts.iter()
+            let doc_freq = texts
+                .iter()
                 .filter(|text| {
-                    topic.keywords.iter().any(|kw| text.to_lowercase().contains(kw))
+                    topic
+                        .keywords
+                        .iter()
+                        .any(|kw| text.to_lowercase().contains(kw))
                 })
                 .count();
 

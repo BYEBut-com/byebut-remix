@@ -20,7 +20,10 @@ fn autonomous_agent_reports_real_runtime_status() {
     assert!(insight.confidence > 0.0);
     assert!(!insight.actions.is_empty());
 
-    let plan = agent.build_plan("learning", "Persist runtime evidence and score the safest next action");
+    let plan = agent.build_plan(
+        "learning",
+        "Persist runtime evidence and score the safest next action",
+    );
     assert!(!plan.plan_id.is_empty());
     assert!(!plan.actions.is_empty());
     assert!(plan.confidence > 0.0);

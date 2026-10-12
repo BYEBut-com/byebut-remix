@@ -3,13 +3,13 @@
 //! Exposes DLP, egress monitoring, and DPI functionality via REST API.
 //! Integrates with data_sovereignty, data_loss_prevention, and rule_engine modules.
 
+use crate::modules::data_loss_prevention::{DlpEngine, DlpPolicy};
+use crate::modules::data_sovereignty::{DataSovereigntyLayer, SovereigntyConfig};
+#[allow(deprecated)]
+use crate::modules::rule_engine::RuleEngine;
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex};
-use crate::modules::data_sovereignty::{DataSovereigntyLayer, SovereigntyConfig};
-use crate::modules::data_loss_prevention::{DlpEngine, DlpPolicy};
-#[allow(deprecated)]
-use crate::modules::rule_engine::RuleEngine;
 
 /// Shared security state
 #[derive(Clone)]
@@ -24,7 +24,7 @@ impl SecurityState {
     pub fn new() -> Self {
         let dlp_policy = DlpPolicy::default();
         let dlp_engine = DlpEngine::new(dlp_policy);
-        // TODO: Migrate DPI patterns to IntelligenceEngine - currently using deprecated RuleEngine for DPI
+        // TODO [2026-10-10][devin]: Migrate DPI patterns to IntelligenceEngine - currently using deprecated RuleEngine for DPI
         #[allow(deprecated)]
         let rule_engine = RuleEngine::new();
         let sovereignty_config = SovereigntyConfig::default();
@@ -174,7 +174,11 @@ pub async fn validate_content_export(
     HttpResponse::Ok().json(ValidateContentResponse {
         allowed: !allowed, // Invert: should_block returns true if should block
         risk_score,
-        detected_patterns: if pattern_names.is_empty() { None } else { Some(pattern_names) },
+        detected_patterns: if pattern_names.is_empty() {
+            None
+        } else {
+            Some(pattern_names)
+        },
     })
 }
 
@@ -196,9 +200,7 @@ pub async fn log_egress_blocked(
 }
 
 /// Get egress monitoring status
-pub async fn get_egress_status(
-    state: web::Data<SecurityState>,
-) -> impl Responder {
+pub async fn get_egress_status(state: web::Data<SecurityState>) -> impl Responder {
     let sovereignty_layer = state.sovereignty_layer.lock().unwrap();
     let egress_monitor = &sovereignty_layer.egress_monitor;
 
@@ -216,14 +218,16 @@ pub async fn get_egress_status(
 
 /// Configure security routes
 pub fn configure_security_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .service(
-            web::scope("/api/security")
-                .route("/dlp/validate-s3", web::post().to(validate_s3_export))
-                .route("/dpi/validate-content", web::post().to(validate_content_export))
-                .route("/egress/log-blocked", web::post().to(log_egress_blocked))
-                .route("/egress/status", web::get().to(get_egress_status))
-        );
+    cfg.service(
+        web::scope("/api/security")
+            .route("/dlp/validate-s3", web::post().to(validate_s3_export))
+            .route(
+                "/dpi/validate-content",
+                web::post().to(validate_content_export),
+            )
+            .route("/egress/log-blocked", web::post().to(log_egress_blocked))
+            .route("/egress/status", web::get().to(get_egress_status)),
+    );
 }
 
 #[cfg(test)]

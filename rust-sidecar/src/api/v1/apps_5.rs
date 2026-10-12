@@ -6,19 +6,18 @@
 /// - Metrics Dashboard (real-time aggregation + Prometheus)
 /// - Task Executor (queue with priority + retries)
 /// - Document Analyzer (markdown, code, PDF extraction)
-
-use actix_web::{web, HttpResponse, Responder, middleware::Logger};
+use actix_web::{middleware::Logger, web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::Mutex;
 use tracing::{debug, info};
 
 use crate::modules::{
-    cache_manager::{CacheManager, EvictionPolicy, CacheStats},
-    perf_profiler::PerfProfiler,
-    metrics_dashboard::{MetricsDashboard, DashboardHealth},
-    task_executor::{TaskExecutor, Task, TaskStatus, ExecutorStats},
+    cache_manager::{CacheManager, CacheStats, EvictionPolicy},
     document_analyzer::DocumentAnalyzer,
+    metrics_dashboard::{DashboardHealth, MetricsDashboard},
+    perf_profiler::PerfProfiler,
+    task_executor::{ExecutorStats, Task, TaskExecutor, TaskStatus},
 };
 
 /// Container para los 5 apps
@@ -28,6 +27,12 @@ pub struct Apps5Container {
     pub metrics: Arc<Mutex<MetricsDashboard>>,
     pub executor: Arc<Mutex<TaskExecutor>>,
     pub analyzer: Arc<Mutex<DocumentAnalyzer>>,
+}
+
+impl Default for Apps5Container {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Apps5Container {
@@ -145,14 +150,15 @@ pub async fn cache_stats(container: web::Data<Apps5Container>) -> impl Responder
     let cache = container.cache.lock().await;
     match cache.stats().await {
         Ok(stats) => {
-            debug!("Cache STATS: {} entries, {:.2}% hit rate", stats.entries, stats.hit_rate);
+            debug!(
+                "Cache STATS: {} entries, {:.2}% hit rate",
+                stats.entries, stats.hit_rate
+            );
             HttpResponse::Ok().json(stats)
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -182,11 +188,9 @@ pub async fn cache_set_policy(
                 "status": "set"
             }))
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -201,11 +205,9 @@ pub async fn profiler_snapshot(container: web::Data<Apps5Container>) -> impl Res
             debug!("Profiler SNAPSHOT: ts={}", snapshot.timestamp);
             HttpResponse::Ok().json(snapshot)
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -218,11 +220,9 @@ pub async fn profiler_baseline(container: web::Data<Apps5Container>) -> impl Res
                 "status": "baseline_set"
             }))
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -250,11 +250,9 @@ pub async fn metrics_record(
                 "status": "recorded"
             }))
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -267,11 +265,9 @@ pub async fn metrics_current(container: web::Data<Apps5Container>) -> impl Respo
                 "metrics": current_metrics
             }))
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -282,11 +278,9 @@ pub async fn metrics_health(container: web::Data<Apps5Container>) -> impl Respon
             debug!("Metrics HEALTH: error_rate={:.2}%", health.error_rate);
             HttpResponse::Ok().json(health)
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -326,11 +320,9 @@ pub async fn task_submit(
                 "status": "pending"
             }))
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -344,16 +336,12 @@ pub async fn task_status(
             debug!("Task STATUS {}: {:?}", task_id, task.status);
             HttpResponse::Ok().json(task)
         }
-        Ok(None) => {
-            HttpResponse::NotFound().json(serde_json::json!({
-                "error": "Task not found"
-            }))
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Ok(None) => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "Task not found"
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -361,18 +349,19 @@ pub async fn task_queue(container: web::Data<Apps5Container>) -> impl Responder 
     let executor = container.executor.lock().await;
     match executor.queue().await {
         Ok(tasks) => {
-            let pending_count = tasks.iter().filter(|t| t.status == TaskStatus::Pending).count();
+            let pending_count = tasks
+                .iter()
+                .filter(|t| t.status == TaskStatus::Pending)
+                .count();
             debug!("Task QUEUE: {} pending tasks", pending_count);
             HttpResponse::Ok().json(serde_json::json!({
                 "tasks": tasks,
                 "pending_count": pending_count
             }))
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -389,11 +378,9 @@ pub async fn task_cancel(
                 "status": "cancelled"
             }))
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -401,14 +388,15 @@ pub async fn task_stats(container: web::Data<Apps5Container>) -> impl Responder 
     let executor = container.executor.lock().await;
     match executor.stats().await {
         Ok(stats) => {
-            debug!("Task STATS: {} pending, {} completed", stats.pending_tasks, stats.total_completed);
+            debug!(
+                "Task STATS: {} pending, {} completed",
+                stats.pending_tasks, stats.total_completed
+            );
             HttpResponse::Ok().json(stats)
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -437,14 +425,15 @@ pub async fn document_analyze(
         .await
     {
         Ok(analysis) => {
-            info!("Document ANALYZE: id={}, type={}", analysis.id, req.content_type);
+            info!(
+                "Document ANALYZE: id={}, type={}",
+                analysis.id, req.content_type
+            );
             HttpResponse::Created().json(analysis)
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -458,16 +447,12 @@ pub async fn document_get(
             debug!("Document GET {}: {}", doc_id, analysis.name);
             HttpResponse::Ok().json(analysis)
         }
-        Ok(None) => {
-            HttpResponse::NotFound().json(serde_json::json!({
-                "error": "Document not found"
-            }))
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Ok(None) => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "Document not found"
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -486,11 +471,9 @@ pub async fn document_search(
                 "count": results.len()
             }))
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -504,11 +487,9 @@ pub async fn document_delete(
             info!("Document DELETE: {}", doc_id);
             HttpResponse::NoContent().finish()
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -516,14 +497,15 @@ pub async fn document_stats(container: web::Data<Apps5Container>) -> impl Respon
     let analyzer = container.analyzer.lock().await;
     match analyzer.stats().await {
         Ok(stats) => {
-            debug!("Document STATS: {} analyzed", stats.total_documents_analyzed);
+            debug!(
+                "Document STATS: {} analyzed",
+                stats.total_documents_analyzed
+            );
             HttpResponse::Ok().json(stats)
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -544,7 +526,11 @@ pub async fn apps_5_health(container: web::Data<Apps5Container>) -> impl Respond
     let metrics = container.metrics.lock().await;
     let executor = container.executor.lock().await;
 
-    match (cache.stats().await, metrics.health().await, executor.stats().await) {
+    match (
+        cache.stats().await,
+        metrics.health().await,
+        executor.stats().await,
+    ) {
         (Ok(cache_stats), Ok(metrics_health), Ok(tasks_stats)) => {
             debug!("Apps5 HEALTH: all services operational");
             HttpResponse::Ok().json(serde_json::json!({
@@ -554,11 +540,9 @@ pub async fn apps_5_health(container: web::Data<Apps5Container>) -> impl Respond
                 "tasks": tasks_stats,
             }))
         }
-        _ => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "status": "degraded"
-            }))
-        }
+        _ => HttpResponse::InternalServerError().json(serde_json::json!({
+            "status": "degraded"
+        })),
     }
 }
 
@@ -578,14 +562,14 @@ pub fn configure_apps_5_routes(cfg: &mut web::ServiceConfig, container: web::Dat
                 .route("/{key}", web::post().to(cache_set))
                 .route("/{key}", web::delete().to(cache_delete))
                 .route("/flush", web::delete().to(cache_flush))
-                .route("/policy/{name}", web::post().to(cache_set_policy))
+                .route("/policy/{name}", web::post().to(cache_set_policy)),
         )
         // Performance Profiler routes
         .service(
             web::scope("/profiler")
                 .app_data(container.clone())
                 .route("/snapshot", web::get().to(profiler_snapshot))
-                .route("/baseline", web::post().to(profiler_baseline))
+                .route("/baseline", web::post().to(profiler_baseline)),
         )
         // Metrics Dashboard routes
         .service(
@@ -594,7 +578,7 @@ pub fn configure_apps_5_routes(cfg: &mut web::ServiceConfig, container: web::Dat
                 .route("/health", web::get().to(metrics_health))
                 .route("/current", web::get().to(metrics_current))
                 .route("/record", web::post().to(metrics_record))
-                .route("/export", web::get().to(metrics_export))
+                .route("/export", web::get().to(metrics_export)),
         )
         // Task Executor routes
         .service(
@@ -604,7 +588,7 @@ pub fn configure_apps_5_routes(cfg: &mut web::ServiceConfig, container: web::Dat
                 .route("/status/{id}", web::get().to(task_status))
                 .route("/queue", web::get().to(task_queue))
                 .route("/cancel/{id}", web::delete().to(task_cancel))
-                .route("/stats", web::get().to(task_stats))
+                .route("/stats", web::get().to(task_stats)),
         )
         // Document Analyzer routes
         .service(
@@ -614,8 +598,11 @@ pub fn configure_apps_5_routes(cfg: &mut web::ServiceConfig, container: web::Dat
                 .route("/search", web::get().to(document_search))
                 .route("/stats", web::get().to(document_stats))
                 .route("/{id}", web::get().to(document_get))
-                .route("/{id}", web::delete().to(document_delete))
+                .route("/{id}", web::delete().to(document_delete)),
         )
         // Global health check
-        .route("/health", web::get().to(apps_5_health).wrap(Logger::default()));
+        .route(
+            "/health",
+            web::get().to(apps_5_health).wrap(Logger::default()),
+        );
 }

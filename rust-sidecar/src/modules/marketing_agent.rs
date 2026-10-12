@@ -20,12 +20,12 @@
 //! Engagement Rate: >5% average, viral potential detection
 //! ROI Tracking: Real-time analytics with predictive modeling
 
-use chrono::{DateTime, Utc, Duration};
+use super::media_generation::provider_adapter::{GenerationMode, MediaType, OutputFormat, Quality};
+use super::media_generation::{ImageGenerator, MediaGenerationRequest};
+use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
-use super::media_generation::{ImageGenerator, MediaGenerationRequest};
-use super::media_generation::provider_adapter::{OutputFormat, Quality, MediaType, GenerationMode};
 
 /// Marketing platform configuration
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -296,7 +296,6 @@ struct AnalyticsEngine {
     predictions: HashMap<String, f64>,
 }
 #[allow(dead_code)]
-
 /// Viral Content Optimizer
 struct ViralOptimizer {
     viral_patterns: HashMap<String, f64>,
@@ -304,7 +303,6 @@ struct ViralOptimizer {
     timing_factors: HashMap<String, f64>,
 }
 #[allow(dead_code)]
-
 /// Campaign Manager
 struct CampaignManager {
     active_campaigns: Vec<MarketingCampaign>,
@@ -336,7 +334,10 @@ impl MarketingAgent {
     }
 
     /// Create new marketing agent with image generation capability
-    pub fn with_image_generator(config: MarketingAgentConfig, image_generator: Arc<ImageGenerator>) -> Self {
+    pub fn with_image_generator(
+        config: MarketingAgentConfig,
+        image_generator: Arc<ImageGenerator>,
+    ) -> Self {
         let content_generator = Arc::new(RwLock::new(ContentGenerator::new()));
         let post_scheduler = Arc::new(RwLock::new(PostScheduler::new()));
         let analytics_engine = Arc::new(RwLock::new(AnalyticsEngine::new()));
@@ -423,7 +424,7 @@ impl MarketingAgent {
 
         if let Some(post) = history.iter().find(|p| p.id == post_id) {
             let optimized = optimizer.optimize_post(post.clone())?;
-            
+
             // Update in history
             if let Some(index) = history.iter().position(|p| p.id == post_id) {
                 history[index] = optimized.clone();
@@ -458,9 +459,15 @@ impl MarketingAgent {
             // Enhance prompt based on campaign type
             let enhanced_prompt = match campaign_type {
                 CampaignType::BrandAwareness => format!("Professional branding image: {}", prompt),
-                CampaignType::LeadGeneration => format!("Conversion-focused marketing image: {}", prompt),
-                CampaignType::SalesConversion => format!("Sales-oriented product image: {}", prompt),
-                CampaignType::UserAcquisition => format!("Engaging user acquisition image: {}", prompt),
+                CampaignType::LeadGeneration => {
+                    format!("Conversion-focused marketing image: {}", prompt)
+                }
+                CampaignType::SalesConversion => {
+                    format!("Sales-oriented product image: {}", prompt)
+                }
+                CampaignType::UserAcquisition => {
+                    format!("Engaging user acquisition image: {}", prompt)
+                }
                 CampaignType::ViralCampaign => format!("Viral social media image: {}", prompt),
                 _ => prompt.to_string(),
             };
@@ -479,12 +486,17 @@ impl MarketingAgent {
                 num_variations: 1,
             };
 
-            let _result = image_generator.generate(&request).await
+            let _result = image_generator
+                .generate(&request)
+                .await
                 .map_err(|e| format!("Image generation failed: {}", e))?;
 
             // In production, this would upload to storage and return URL
             // For now, return a placeholder
-            Ok(format!("https://storage.byebut.com/marketing/{}.png", uuid::Uuid::new_v4()))
+            Ok(format!(
+                "https://storage.byebut.com/marketing/{}.png",
+                uuid::Uuid::new_v4()
+            ))
         } else {
             Err("Image generator not configured".to_string())
         }
@@ -499,10 +511,13 @@ impl MarketingAgent {
     ) -> Result<String, String> {
         // Generate marketing image
         let image_prompt = format!("Marketing image for: {}", product_description);
-        let image_url = self.generate_marketing_image(&image_prompt, platform.clone(), campaign_type.clone()).await?;
+        let image_url = self
+            .generate_marketing_image(&image_prompt, platform.clone(), campaign_type.clone())
+            .await?;
 
         // Generate content suggestion
-        let content_suggestion = self.generate_content_suggestion(campaign_type.clone(), platform.clone())?;
+        let content_suggestion =
+            self.generate_content_suggestion(campaign_type.clone(), platform.clone())?;
 
         // Create post with generated image
         let post_id = uuid::Uuid::new_v4().to_string();
@@ -576,9 +591,18 @@ impl MarketingAgent {
 impl ContentGenerator {
     fn new() -> Self {
         let mut templates = HashMap::new();
-        templates.insert("brand_awareness".to_string(), "🚀 {brand} is revolutionizing {industry}! {benefit}".to_string());
-        templates.insert("sales".to_string(), "🔥 Limited time offer! {product} at {price}. Don't miss out!".to_string());
-        templates.insert("engagement".to_string(), "❓ What do you think about {topic}? Let us know in the comments! 👇".to_string());
+        templates.insert(
+            "brand_awareness".to_string(),
+            "🚀 {brand} is revolutionizing {industry}! {benefit}".to_string(),
+        );
+        templates.insert(
+            "sales".to_string(),
+            "🔥 Limited time offer! {product} at {price}. Don't miss out!".to_string(),
+        );
+        templates.insert(
+            "engagement".to_string(),
+            "❓ What do you think about {topic}? Let us know in the comments! 👇".to_string(),
+        );
 
         let viral_patterns = vec![
             "controversial opinion".to_string(),
@@ -623,26 +647,38 @@ impl ContentGenerator {
             _ => "engagement",
         };
 
-        let template = self.templates.get(template_key)
+        let template = self
+            .templates
+            .get(template_key)
             .ok_or("Template not found")?;
 
-        let viral_pattern = self.viral_patterns.iter()
-            .next()
+        let viral_pattern = self
+            .viral_patterns
+            .first()
             .ok_or("No viral patterns available")?;
 
-        let _engagement_booster = self.engagement_boosters.iter()
-            .next()
+        let _engagement_booster = self
+            .engagement_boosters
+            .first()
             .ok_or("No engagement boosters available")?;
 
-        let _cta = self.call_to_actions.iter()
-            .next()
+        let _cta = self
+            .call_to_actions
+            .first()
             .ok_or("No call to actions available")?;
 
         Ok(ContentSuggestion {
             title: format!("Viral {} content for {:?}", viral_pattern, platform),
             body: template.to_string(),
-            hashtags: vec!["#viral".to_string(), "#trending".to_string(), "#marketing".to_string()],
-            image_prompt: format!("Professional marketing image for {:?} with viral elements", platform),
+            hashtags: vec![
+                "#viral".to_string(),
+                "#trending".to_string(),
+                "#marketing".to_string(),
+            ],
+            image_prompt: format!(
+                "Professional marketing image for {:?} with viral elements",
+                platform
+            ),
             predicted_engagement: 0.85,
             viral_potential: 0.92,
             platform_recommendations: vec![platform],
@@ -654,14 +690,20 @@ impl ContentGenerator {
 impl PostScheduler {
     fn new() -> Self {
         let mut optimal_times = HashMap::new();
-        optimal_times.insert(MarketingPlatform::Facebook, vec![
-            Utc::now() + Duration::hours(9),
-            Utc::now() + Duration::hours(15),
-        ]);
-        optimal_times.insert(MarketingPlatform::Instagram, vec![
-            Utc::now() + Duration::hours(11),
-            Utc::now() + Duration::hours(19),
-        ]);
+        optimal_times.insert(
+            MarketingPlatform::Facebook,
+            vec![
+                Utc::now() + Duration::hours(9),
+                Utc::now() + Duration::hours(15),
+            ],
+        );
+        optimal_times.insert(
+            MarketingPlatform::Instagram,
+            vec![
+                Utc::now() + Duration::hours(11),
+                Utc::now() + Duration::hours(19),
+            ],
+        );
 
         let mut platform_limits = HashMap::new();
         platform_limits.insert(MarketingPlatform::Facebook, 5);
@@ -680,7 +722,7 @@ impl PostScheduler {
         let mut scheduled_post = post;
         scheduled_post.id = post_id.clone();
         scheduled_post.status = PostStatus::Scheduled;
-        
+
         self.scheduled_posts.push(scheduled_post);
         Ok(post_id)
     }
@@ -690,7 +732,7 @@ impl PostScheduler {
             let mut post = self.scheduled_posts[index].clone();
             post.status = PostStatus::Published;
             post.published_at = Some(Utc::now());
-            
+
             // Simulate engagement metrics
             let metrics = EngagementMetrics {
                 impressions: 1000,
@@ -718,9 +760,13 @@ impl PostScheduler {
         }
     }
 
-    fn run_ab_test(&mut self, variations: Vec<MarketingPost>, _duration_hours: u32) -> Result<String, String> {
+    fn run_ab_test(
+        &mut self,
+        variations: Vec<MarketingPost>,
+        _duration_hours: u32,
+    ) -> Result<String, String> {
         let test_id = format!("ab-test-{}", uuid::Uuid::new_v4());
-        
+
         for variation in variations {
             let mut scheduled = variation;
             scheduled.id = format!("{}-{}", test_id, uuid::Uuid::new_v4());
@@ -752,7 +798,11 @@ impl AnalyticsEngine {
     fn generate_report(&self, _campaign_id: Option<String>) -> Result<MarketingAnalytics, String> {
         let total_posts = self.metrics.len() as u64;
         let total_impressions: u64 = self.metrics.values().map(|m| m.impressions).sum();
-        let total_engagement: u64 = self.metrics.values().map(|m| m.likes + m.comments + m.shares).sum();
+        let total_engagement: u64 = self
+            .metrics
+            .values()
+            .map(|m| m.likes + m.comments + m.shares)
+            .sum();
         let total_conversions: u64 = self.metrics.values().map(|m| m.conversions).sum();
 
         let average_engagement_rate = if total_impressions > 0 {
@@ -770,7 +820,10 @@ impl AnalyticsEngine {
             average_engagement_rate,
             roi: total_conversions as f64 * 10.0 / (total_impressions as f64 * 0.01),
             top_performing_posts: vec![],
-            best_performing_platforms: vec![MarketingPlatform::Facebook, MarketingPlatform::Instagram],
+            best_performing_platforms: vec![
+                MarketingPlatform::Facebook,
+                MarketingPlatform::Instagram,
+            ],
             optimal_posting_times: vec![Utc::now() + Duration::hours(9)],
             audience_insights: AudienceInsights {
                 demographics: HashMap::new(),
@@ -845,7 +898,8 @@ impl CampaignManager {
 
     fn create_campaign(&mut self, campaign: MarketingCampaign) -> Result<String, String> {
         let campaign_id = campaign.id.clone();
-        self.campaign_budgets.insert(campaign_id.clone(), campaign.budget);
+        self.campaign_budgets
+            .insert(campaign_id.clone(), campaign.budget);
         self.active_campaigns.push(campaign);
         Ok(campaign_id)
     }
@@ -880,10 +934,8 @@ mod tests {
     #[test]
     fn test_content_generation() {
         let generator = ContentGenerator::new();
-        let result = generator.generate_suggestion(
-            CampaignType::BrandAwareness,
-            MarketingPlatform::Facebook,
-        );
+        let result = generator
+            .generate_suggestion(CampaignType::BrandAwareness, MarketingPlatform::Facebook);
         assert!(result.is_ok());
     }
 }

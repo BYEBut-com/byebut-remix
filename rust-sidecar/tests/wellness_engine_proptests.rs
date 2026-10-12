@@ -2,9 +2,11 @@
 //!
 //! Tests invariants and properties of the wellness engine using proptest
 
+use byebut_sidecar::modules::wellness_engine::{
+    CurfewException, CurfewRule, Habit, WellnessEngine,
+};
+use chrono::{Duration, TimeZone, Utc};
 use proptest::prelude::*;
-use byebut_sidecar::modules::wellness_engine::{WellnessEngine, CurfewRule, Habit, CurfewException};
-use chrono::{Utc, TimeZone, Duration};
 
 proptest! {
     /// Test that adding curfew rules maintains invariants

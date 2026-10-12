@@ -6,7 +6,7 @@ use reqwest::Client;
 use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
-use tracing::{info, error};
+use tracing::{error, info};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct SearchRequest {
@@ -79,22 +79,29 @@ impl WebBrowser {
     /// Perform web search using DuckDuckGo (free, no API key required)
     pub async fn search(&self, query: &str, num_results: u32) -> Result<Vec<SearchResult>, String> {
         info!("Performing web search: {}", query);
-        
+
         let url = format!(
             "https://duckduckgo.com/html/?q={}&kl=us-en&df=",
             urlencoding::encode(query)
         );
 
-        let response = self.client
+        let response = self
+            .client
             .get(&url)
-            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+            .header(
+                "Accept",
+                "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            )
             .header("Accept-Language", "en-US,en;q=0.5")
             .send()
             .await
             .map_err(|e| format!("Failed to fetch search results: {}", e))?;
 
         if !response.status().is_success() {
-            return Err(format!("Search request failed with status: {}", response.status()));
+            return Err(format!(
+                "Search request failed with status: {}",
+                response.status()
+            ));
         }
 
         let html = response
@@ -108,7 +115,7 @@ impl WebBrowser {
         let snippet_selector = Selector::parse(".result__snippet").unwrap();
 
         let mut results = Vec::new();
-        
+
         for element in document.select(&result_selector).take(num_results as usize) {
             let title = element
                 .select(&title_selector)
@@ -141,9 +148,13 @@ impl WebBrowser {
         info!("Scraping URL: {}", url);
         let start = std::time::Instant::now();
 
-        let response = self.client
+        let response = self
+            .client
             .get(url)
-            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+            .header(
+                "Accept",
+                "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            )
             .header("Accept-Language", "en-US,en;q=0.5")
             .send()
             .await
@@ -191,19 +202,20 @@ impl WebBrowser {
     }
 
     /// Summarize content (basic implementation - can be enhanced with LLM)
-    pub async fn summarize(&self, url: &str, max_length: Option<usize>) -> Result<SummarizeResult, String> {
+    pub async fn summarize(
+        &self,
+        url: &str,
+        max_length: Option<usize>,
+    ) -> Result<SummarizeResult, String> {
         info!("Summarizing URL: {}", url);
-        
+
         let scrape_result = self.scrape(url, false).await?;
         let original_length = scrape_result.content.len();
-        
+
         // Basic extractive summarization (first N sentences)
         let max_len = max_length.unwrap_or(500);
         let summary = if scrape_result.content.len() > max_len {
-            let sentences: Vec<&str> = scrape_result.content
-                .split('.')
-                .take(5)
-                .collect();
+            let sentences: Vec<&str> = scrape_result.content.split('.').take(5).collect();
             sentences.join(".")
         } else {
             scrape_result.content.clone()
@@ -236,7 +248,7 @@ impl Default for WebBrowser {
 async fn search(req: web::Json<SearchRequest>) -> impl Responder {
     let browser = WebBrowser::new();
     let num_results = req.num_results.unwrap_or(10);
-    
+
     match browser.search(&req.query, num_results).await {
         Ok(results) => HttpResponse::Ok().json(results),
         Err(e) => {
@@ -253,7 +265,7 @@ async fn search(req: web::Json<SearchRequest>) -> impl Responder {
 async fn scrape(req: web::Json<ScrapeRequest>) -> impl Responder {
     let browser = WebBrowser::new();
     let include_js = req.include_js.unwrap_or(false);
-    
+
     match browser.scrape(&req.url, include_js).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
@@ -269,7 +281,7 @@ async fn scrape(req: web::Json<ScrapeRequest>) -> impl Responder {
 #[post("/summarize")]
 async fn summarize(req: web::Json<SummarizeRequest>) -> impl Responder {
     let browser = WebBrowser::new();
-    
+
     match browser.summarize(&req.url, req.max_length).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
@@ -283,8 +295,5 @@ async fn summarize(req: web::Json<SummarizeRequest>) -> impl Responder {
 }
 
 pub fn config(cfg: &mut web::ServiceConfig) {
-    cfg.service(search)
-        .service(scrape)
-        .service(summarize);
+    cfg.service(search).service(scrape).service(summarize);
 }
-

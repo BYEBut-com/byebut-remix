@@ -9,11 +9,11 @@
 //! - Unit conversion
 //! - Performance metrics
 
-use actix_web::{web, HttpResponse, Responder};
 use crate::modules::scientific_calculator::{
-    ScientificCalculator, CalculatorInput, ConversionOutput,
-    CalculationMode, ConverterType, PerformanceMetrics, GraphConfig, CalculatorOutput,
+    CalculationMode, CalculatorInput, CalculatorOutput, ConversionOutput, ConverterType,
+    GraphConfig, PerformanceMetrics, ScientificCalculator,
 };
+use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
@@ -83,8 +83,12 @@ pub async fn calculate_standard(
     // Set angle mode if provided
     if let Some(mode) = &req.angle_mode {
         match mode.as_str() {
-            "degrees" => calc.set_angle_mode(crate::modules::scientific_calculator::AngleMode::Degrees),
-            "radians" => calc.set_angle_mode(crate::modules::scientific_calculator::AngleMode::Radians),
+            "degrees" => {
+                calc.set_angle_mode(crate::modules::scientific_calculator::AngleMode::Degrees)
+            }
+            "radians" => {
+                calc.set_angle_mode(crate::modules::scientific_calculator::AngleMode::Radians)
+            }
             _ => {}
         }
     }
@@ -116,8 +120,12 @@ pub async fn calculate_scientific(
     // Set angle mode if provided
     if let Some(mode) = &req.angle_mode {
         match mode.as_str() {
-            "degrees" => calc.set_angle_mode(crate::modules::scientific_calculator::AngleMode::Degrees),
-            "radians" => calc.set_angle_mode(crate::modules::scientific_calculator::AngleMode::Radians),
+            "degrees" => {
+                calc.set_angle_mode(crate::modules::scientific_calculator::AngleMode::Degrees)
+            }
+            "radians" => {
+                calc.set_angle_mode(crate::modules::scientific_calculator::AngleMode::Radians)
+            }
             _ => {}
         }
     }
@@ -200,7 +208,6 @@ pub async fn calculate_graph(
         y_min: req.y_min.unwrap_or(-10.0),
         y_max: req.y_max.unwrap_or(10.0),
         resolution: req.resolution.unwrap_or(1000),
-        ..Default::default()
     };
 
     let input = CalculatorInput {
@@ -252,10 +259,10 @@ pub async fn get_performance_metrics(
     // Get available performance metrics
     let profiler = crate::modules::scientific_calculator::PerformanceProfiler::new();
     let metrics = profiler.get_metrics();
-    
+
     // Check GPU availability
     let gpu = crate::modules::scientific_calculator::GpuAccelerator::new();
-    
+
     HttpResponse::Ok().json(PerformanceResponse {
         metrics,
         gpu_available: gpu.is_available(),

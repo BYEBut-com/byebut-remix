@@ -6,25 +6,26 @@
 //! - Sin dependencias de APIs externas
 //! - Perfecto para fallback o demostración
 
-use std::time::Instant;
-use image::{ImageBuffer, Rgba, RgbaImage};
 use crate::modules::media_generation::provider_adapter::{
-    MediaGenerationRequest, MediaGenerationResult, GenerationError,
-    MediaType, OutputFormat,
+    GenerationError, MediaGenerationRequest, MediaGenerationResult, MediaType, OutputFormat,
 };
+use image::{ImageBuffer, Rgba, RgbaImage};
+use std::time::Instant;
 
 /// Generador de imágenes local
 pub struct LocalImageGenerator;
 
 impl LocalImageGenerator {
     /// Generar imagen PNG local basada en el prompt
-    pub async fn generate(request: &MediaGenerationRequest) -> Result<MediaGenerationResult, GenerationError> {
+    pub async fn generate(
+        request: &MediaGenerationRequest,
+    ) -> Result<MediaGenerationResult, GenerationError> {
         let start = Instant::now();
 
         // Validar que es una solicitud de imagen
         if !matches!(request.media_type, MediaType::Image) {
             return Err(GenerationError::UnsupportedOperation(
-                "LocalImageGenerator only supports image generation".to_string()
+                "LocalImageGenerator only supports image generation".to_string(),
             ));
         }
 
@@ -37,7 +38,11 @@ impl LocalImageGenerator {
         // Convertir a bytes PNG
         let mut bytes = Vec::new();
         let dynamic_img = image::DynamicImage::ImageRgba8(img);
-        dynamic_img.write_to(&mut std::io::Cursor::new(&mut bytes), image::ImageFormat::Png)
+        dynamic_img
+            .write_to(
+                &mut std::io::Cursor::new(&mut bytes),
+                image::ImageFormat::Png,
+            )
             .map_err(|e| GenerationError::ProviderError(format!("Failed to encode PNG: {}", e)))?;
 
         let elapsed = start.elapsed().as_millis() as u64;
@@ -76,19 +81,19 @@ impl LocalImageGenerator {
     /// Renderizar imagen basada en prompt
     fn render_image(prompt: &str, width: u32, height: u32) -> RgbaImage {
         // Hash del prompt para determinismo
-        let hash: u64 = prompt.bytes().fold(0u64, |acc, b| {
-            acc.wrapping_mul(31).wrapping_add(b as u64)
-        });
+        let hash: u64 = prompt
+            .bytes()
+            .fold(0u64, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u64));
 
         // Paleta de colores basada en hash
         let palettes: &[(u8, u8, u8, u8, u8, u8)] = &[
-            (15, 23, 42, 56, 189, 248),    // Deep blue / cyan
-            (17, 24, 39, 234, 179, 8),     // Dark / amber
-            (3, 7, 18, 139, 92, 246),      // Very dark / violet
-            (6, 78, 59, 52, 211, 153),     // Forest green / emerald
-            (88, 28, 135, 250, 204, 21),   // Purple / yellow
-            (7, 89, 133, 14, 165, 233),    // Ocean blue
-            (30, 27, 75, 251, 191, 36),    // Indigo / gold
+            (15, 23, 42, 56, 189, 248),  // Deep blue / cyan
+            (17, 24, 39, 234, 179, 8),   // Dark / amber
+            (3, 7, 18, 139, 92, 246),    // Very dark / violet
+            (6, 78, 59, 52, 211, 153),   // Forest green / emerald
+            (88, 28, 135, 250, 204, 21), // Purple / yellow
+            (7, 89, 133, 14, 165, 233),  // Ocean blue
+            (30, 27, 75, 251, 191, 36),  // Indigo / gold
         ];
 
         let idx = (hash % palettes.len() as u64) as usize;

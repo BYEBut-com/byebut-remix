@@ -9,11 +9,11 @@
 //!
 //! Integrates with rule_engine for DPI-based content analysis.
 
+use crate::error::Result;
+use crate::modules::rule_engine::DpiPatternDatabase;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
-use crate::error::Result;
-use crate::modules::rule_engine::DpiPatternDatabase;
 
 /// DLP Policy configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -79,7 +79,8 @@ pub struct DlpEngine {
 
 impl DlpEngine {
     pub fn new(policy: DlpPolicy) -> Self {
-        let allowed_destinations: HashSet<String> = policy.allowed_s3_buckets
+        let allowed_destinations: HashSet<String> = policy
+            .allowed_s3_buckets
             .iter()
             .map(|bucket| format!("{}.s3.amazonaws.com", bucket))
             .collect();
@@ -93,12 +94,19 @@ impl DlpEngine {
     }
 
     /// Validate email attachment
-    pub fn validate_email_attachment(&mut self, file_size_bytes: u64, file_type: &str) -> Result<bool> {
+    pub fn validate_email_attachment(
+        &mut self,
+        file_size_bytes: u64,
+        file_type: &str,
+    ) -> Result<bool> {
         if self.policy.block_email_attachments {
             self.log_violation(
                 DlpViolationType::EmailAttachment,
                 "HIGH",
-                format!("Email attachment blocked: {} ({} bytes)", file_type, file_size_bytes),
+                format!(
+                    "Email attachment blocked: {} ({} bytes)",
+                    file_type, file_size_bytes
+                ),
                 true,
             );
             return Ok(false);
@@ -110,14 +118,22 @@ impl DlpEngine {
             self.log_violation(
                 DlpViolationType::FileSizeExceeded,
                 "MEDIUM",
-                format!("File size exceeds limit: {}MB > {}MB", file_size_mb, self.policy.max_file_size_mb),
+                format!(
+                    "File size exceeds limit: {}MB > {}MB",
+                    file_size_mb, self.policy.max_file_size_mb
+                ),
                 true,
             );
             return Ok(false);
         }
 
         // Check blocked file types
-        if self.policy.blocked_file_types.iter().any(|blocked| file_type.ends_with(blocked)) {
+        if self
+            .policy
+            .blocked_file_types
+            .iter()
+            .any(|blocked| file_type.ends_with(blocked))
+        {
             self.log_violation(
                 DlpViolationType::BlockedFileType,
                 "HIGH",
@@ -162,7 +178,10 @@ impl DlpEngine {
                     self.log_violation(
                         DlpViolationType::SensitiveDataInContent,
                         "CRITICAL",
-                        format!("Sensitive data detected in S3 export (risk score: {:.2})", risk_score),
+                        format!(
+                            "Sensitive data detected in S3 export (risk score: {:.2})",
+                            risk_score
+                        ),
                         true,
                     );
                     return Ok(false);
@@ -174,13 +193,16 @@ impl DlpEngine {
     }
 
     /// Validate content for any export
-    pub fn validate_content_export(&mut self, content: &str, destination: Option<&str>) -> Result<bool> {
+    pub fn validate_content_export(
+        &mut self,
+        content: &str,
+        destination: Option<&str>,
+    ) -> Result<bool> {
         if self.policy.require_content_scan {
             let detected_patterns = self.dpi_patterns.scan_content(content);
             if !detected_patterns.is_empty() {
-                let pattern_names: Vec<String> = detected_patterns.iter()
-                    .map(|p| p.name.clone())
-                    .collect();
+                let pattern_names: Vec<String> =
+                    detected_patterns.iter().map(|p| p.name.clone()).collect();
 
                 self.log_violation(
                     DlpViolationType::SensitiveDataInContent,
@@ -211,18 +233,19 @@ impl DlpEngine {
     /// Check if destination is allowed
     fn is_destination_allowed(&self, destination: &str) -> bool {
         // Payment gateways are always allowed
-        let payment_domains = vec![
-            "api.mercadopago.com",
-            "api.stripe.com",
-            "paypal.com",
-        ];
+        let payment_domains = ["api.mercadopago.com", "api.stripe.com", "paypal.com"];
 
-        if payment_domains.iter().any(|domain| destination.contains(domain)) {
+        if payment_domains
+            .iter()
+            .any(|domain| destination.contains(domain))
+        {
             return true;
         }
 
         // Check S3 allowlist
-        self.allowed_destinations.iter().any(|allowed| destination.contains(allowed))
+        self.allowed_destinations
+            .iter()
+            .any(|allowed| destination.contains(allowed))
     }
 
     /// Add allowed S3 bucket
@@ -233,7 +256,13 @@ impl DlpEngine {
     }
 
     /// Log a DLP violation
-    fn log_violation(&mut self, violation_type: DlpViolationType, severity: &str, details: String, blocked: bool) {
+    fn log_violation(
+        &mut self,
+        violation_type: DlpViolationType,
+        severity: &str,
+        details: String,
+        blocked: bool,
+    ) {
         let violation = DlpViolation {
             violation_id: format!("dlp-violation-{}", uuid::Uuid::new_v4()),
             timestamp: Utc::now(),
@@ -325,7 +354,8 @@ mod tests {
         let mut engine = DlpEngine::new(policy);
 
         let content = "Hello world, this is safe content";
-        let result = engine.validate_content_export(content, Some("byebut-secure-backup.s3.amazonaws.com"));
+        let result =
+            engine.validate_content_export(content, Some("byebut-secure-backup.s3.amazonaws.com"));
         assert!(result.is_ok());
         assert!(result.unwrap()); // Should be allowed
     }

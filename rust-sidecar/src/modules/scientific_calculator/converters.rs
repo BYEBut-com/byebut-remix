@@ -497,7 +497,9 @@ fn to_radians(value: f64, unit: &str) -> Result<f64, String> {
         "rad" | "radian" | "radians" => Ok(value),
         "deg" | "degree" | "degrees" => Ok(value.to_radians()),
         "grad" | "gradian" | "gradians" => Ok(value * std::f64::consts::PI / 200.0),
-        "turn" | "turns" | "rev" | "revolution" | "revolutions" => Ok(value * 2.0 * std::f64::consts::PI),
+        "turn" | "turns" | "rev" | "revolution" | "revolutions" => {
+            Ok(value * 2.0 * std::f64::consts::PI)
+        }
         _ => Err(format!("Unknown angle unit: {}", unit)),
     }
 }
@@ -507,7 +509,9 @@ fn from_radians(value: f64, unit: &str) -> Result<f64, String> {
         "rad" | "radian" | "radians" => Ok(value),
         "deg" | "degree" | "degrees" => Ok(value.to_degrees()),
         "grad" | "gradian" | "gradians" => Ok(value * 200.0 / std::f64::consts::PI),
-        "turn" | "turns" | "rev" | "revolution" | "revolutions" => Ok(value / (2.0 * std::f64::consts::PI)),
+        "turn" | "turns" | "rev" | "revolution" | "revolutions" => {
+            Ok(value / (2.0 * std::f64::consts::PI))
+        }
         _ => Err(format!("Unknown angle unit: {}", unit)),
     }
 }

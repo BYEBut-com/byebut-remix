@@ -2,13 +2,13 @@
 //!
 //! Handles PostgreSQL connections and curfew config queries with caching and fallback.
 
-use chrono::{Utc, Datelike};
-use sqlx::{PgPool, postgres::PgPoolOptions, Row};
+use chrono::{Datelike, Utc};
+use sqlx::{postgres::PgPoolOptions, PgPool, Row};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
-use tracing::{info, error};
+use tracing::{error, info};
 
 use crate::error::{Result, SidecarError};
 use crate::modules::wellness_engine::CurfewConfig;
@@ -84,27 +84,33 @@ impl CurfewDatabase {
 
         // Cache miss or expired, query database
         info!("Cache miss for user {}, querying database", user_id);
-        
+
         let config = self.fetch_curfew_config_from_db(user_id).await?;
-        
+
         if let Some(ref config) = config {
             // Update cache
             let mut cache = self.cache.write().await;
-            cache.insert(user_id.to_string(), CacheEntry {
-                config: config.clone(),
-                cached_at: Instant::now(),
-            });
+            cache.insert(
+                user_id.to_string(),
+                CacheEntry {
+                    config: config.clone(),
+                    cached_at: Instant::now(),
+                },
+            );
             info!("Cached curfew config for user {}", user_id);
         }
-        
+
         Ok(config)
     }
 
     /// Get curfew config for a device from database with caching
-    pub async fn get_curfew_config_by_device(&self, device_id: &str) -> Result<Option<CurfewConfig>> {
+    pub async fn get_curfew_config_by_device(
+        &self,
+        device_id: &str,
+    ) -> Result<Option<CurfewConfig>> {
         // Check cache first (using device_id as key)
         let cache_key = format!("device:{}", device_id);
-        
+
         {
             let cache = self.cache.read().await;
             if let Some(entry) = cache.get(&cache_key) {
@@ -117,19 +123,24 @@ impl CurfewDatabase {
 
         // Cache miss or expired, query database
         info!("Cache miss for device {}, querying database", device_id);
-        
-        let config = self.fetch_curfew_config_by_device_from_db(device_id).await?;
-        
+
+        let config = self
+            .fetch_curfew_config_by_device_from_db(device_id)
+            .await?;
+
         if let Some(ref config) = config {
             // Update cache
             let mut cache = self.cache.write().await;
-            cache.insert(cache_key, CacheEntry {
-                config: config.clone(),
-                cached_at: Instant::now(),
-            });
+            cache.insert(
+                cache_key,
+                CacheEntry {
+                    config: config.clone(),
+                    cached_at: Instant::now(),
+                },
+            );
             info!("Cached curfew config for device {}", device_id);
         }
-        
+
         Ok(config)
     }
 
@@ -172,17 +183,23 @@ impl CurfewDatabase {
                 Ok(None)
             }
             Err(e) => {
-                error!("Database error fetching curfew config for user {}: {}", user_id, e);
-                Err(SidecarError::Internal { 
-                    message: format!("Failed to fetch curfew config: {}", e), 
-                    context: None 
+                error!(
+                    "Database error fetching curfew config for user {}: {}",
+                    user_id, e
+                );
+                Err(SidecarError::Internal {
+                    message: format!("Failed to fetch curfew config: {}", e),
+                    context: None,
                 })
             }
         }
     }
 
     /// Fetch curfew config from database by device_id
-    async fn fetch_curfew_config_by_device_from_db(&self, device_id: &str) -> Result<Option<CurfewConfig>> {
+    async fn fetch_curfew_config_by_device_from_db(
+        &self,
+        device_id: &str,
+    ) -> Result<Option<CurfewConfig>> {
         let query = r#"
             SELECT 
                 id,
@@ -220,10 +237,13 @@ impl CurfewDatabase {
                 Ok(None)
             }
             Err(e) => {
-                error!("Database error fetching curfew config for device {}: {}", device_id, e);
-                Err(SidecarError::Internal { 
-                    message: format!("Failed to fetch curfew config: {}", e), 
-                    context: None 
+                error!(
+                    "Database error fetching curfew config for device {}: {}",
+                    device_id, e
+                );
+                Err(SidecarError::Internal {
+                    message: format!("Failed to fetch curfew config: {}", e),
+                    context: None,
                 })
             }
         }
@@ -232,21 +252,22 @@ impl CurfewDatabase {
     /// Convert database row to CurfewConfig
     fn row_to_curfew_config(&self, row: sqlx::postgres::PgRow) -> Result<CurfewConfig> {
         let timezone: String = row.try_get("timezone")?;
-        
+
         // Determine current time-based schedule based on day of week
         let now = Utc::now();
-        let tz: chrono_tz::Tz = timezone.parse()
+        let tz: chrono_tz::Tz = timezone
+            .parse()
             .map_err(|_| SidecarError::validation(format!("Invalid timezone: {}", timezone)))?;
         let local_time = now.with_timezone(&tz);
-        
+
         let is_weekend = local_time.date_naive().weekday().num_days_from_monday() >= 5; // Saturday (5) or Sunday (6)
-        
+
         let start_time: String = if is_weekend {
             row.try_get("weekend_start")?
         } else {
             row.try_get("weekday_start")?
         };
-        
+
         let end_time: String = if is_weekend {
             row.try_get("weekend_end")?
         } else {
@@ -256,7 +277,10 @@ impl CurfewDatabase {
         let nudge_message = if row.try_get::<bool, _>("strict_mode").unwrap_or(false) {
             Some("Modo estricto: todas las aplicaciones están bloqueadas durante el horario de descanso.".to_string())
         } else {
-            Some("Modo flexible: llamadas de emergencia permitidas durante el horario de descanso.".to_string())
+            Some(
+                "Modo flexible: llamadas de emergencia permitidas durante el horario de descanso."
+                    .to_string(),
+            )
         };
 
         Ok(CurfewConfig {
@@ -291,8 +315,11 @@ impl CurfewDatabase {
     pub async fn cache_stats(&self) -> (usize, usize) {
         let cache = self.cache.read().await;
         let total_entries = cache.len();
-        let expired_entries = cache.values()
-            .filter(|entry| entry.cached_at.elapsed() >= Duration::from_secs(self.cache_ttl_seconds))
+        let expired_entries = cache
+            .values()
+            .filter(|entry| {
+                entry.cached_at.elapsed() >= Duration::from_secs(self.cache_ttl_seconds)
+            })
             .count();
         (total_entries, expired_entries)
     }

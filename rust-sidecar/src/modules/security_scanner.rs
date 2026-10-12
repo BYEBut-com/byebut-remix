@@ -6,9 +6,8 @@
 //! - Code security patterns (SQL injection, XSS, CSRF)
 //! - License compliance checking
 
-use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
-
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SecurityConfig {
@@ -59,7 +58,7 @@ pub async fn security_scan(
     config: &SecurityConfig,
 ) -> SecurityResult {
     let start = std::time::Instant::now();
-    
+
     let mut vulnerabilities = Vec::new();
     let mut secrets_found = Vec::new();
     let mut code_issues = Vec::new();
@@ -85,7 +84,8 @@ pub async fn security_scan(
         license_issues = check_licenses(files, config).await;
     }
 
-    let total_issues = vulnerabilities.len() + secrets_found.len() + code_issues.len() + license_issues.len();
+    let total_issues =
+        vulnerabilities.len() + secrets_found.len() + code_issues.len() + license_issues.len();
     let passed = is_passing(&vulnerabilities, &secrets_found, config);
 
     SecurityResult {
@@ -156,13 +156,31 @@ async fn detect_secrets(
 
     // Secret patterns to detect
     let secret_patterns = vec![
-        (r"(?i)api[_-]?key\s*[:=]\s*[a-z0-9]{32,}", "API key detected"),
-        (r"(?i)secret[_-]?key\s*[:=]\s*[a-z0-9]{32,}", "Secret key detected"),
-        (r"(?i)password\s*[:=]\s*[^\s]{8,}", "Hardcoded password detected"),
-        (r"(?i)aws[_-]?access[_-]?key[_-]?id\s*[:=]\s*[A-Z0-9]{20}", "AWS access key detected"),
-        (r"(?i)aws[_-]?secret[_-]?access[_-]?key\s*[:=]\s*[a-z0-9/+]{40}", "AWS secret key detected"),
-        (r"ghp_[a-zA-Z0-9]{36}", "GitHub personal access token detected"),
-        (r"skr-[a-zA-Z0-9]{32}", "Stripe API key detected"),
+        (
+            r"(?i)api[_-]?key\s*[:=]\s*[a-z0-9]{32,}",
+            "API key detected",
+        ),
+        (
+            r"(?i)secret[_-]?key\s*[:=]\s*[a-z0-9]{32,}",
+            "Secret key detected",
+        ),
+        (
+            r"(?i)password\s*[:=]\s*[^\s]{8,}",
+            "Hardcoded password detected",
+        ),
+        (
+            r"(?i)aws[_-]?access[_-]?key[_-]?id\s*[:=]\s*[A-Z0-9]{20}",
+            "AWS access key detected",
+        ),
+        (
+            r"(?i)aws[_-]?secret[_-]?access[_-]?key\s*[:=]\s*[a-z0-9/+]{40}",
+            "AWS secret key detected",
+        ),
+        (
+            r"ghp_[a-zA-Z0-9]{36}",
+            "GitHub personal access token detected",
+        ),
+        (r"skr[_-][a-zA-Z0-9]{32}", "Stripe API key detected"),
     ];
 
     for (file_path, content) in files {
@@ -176,7 +194,10 @@ async fn detect_secrets(
                             file: file_path.clone(),
                             line: Some(line_num as u32 + 1),
                             message: message.to_string(),
-                            suggestion: Some("Move secrets to environment variables or secret manager".to_string()),
+                            suggestion: Some(
+                                "Move secrets to environment variables or secret manager"
+                                    .to_string(),
+                            ),
                             rule_id: Some("SEC-001".to_string()),
                         });
                     }
@@ -247,7 +268,7 @@ async fn check_licenses(
     let mut issues = Vec::new();
 
     // Known problematic licenses
-    let problematic_licenses = vec!["GPL-3.0", "AGPL-3.0", "CC-BY-NC"];
+    let problematic_licenses = ["GPL-3.0", "AGPL-3.0", "CC-BY-NC"];
 
     if let Some(package_json) = files.get("package.json") {
         if let Ok(json) = serde_json::from_str::<serde_json::Value>(package_json) {
@@ -259,7 +280,9 @@ async fn check_licenses(
                         file: "package.json".to_string(),
                         line: None,
                         message: format!("License {} may have copyleft restrictions", license),
-                        suggestion: Some("Review license compatibility with your project".to_string()),
+                        suggestion: Some(
+                            "Review license compatibility with your project".to_string(),
+                        ),
                         rule_id: Some("LIC-001".to_string()),
                     });
                 }
@@ -273,19 +296,26 @@ async fn check_licenses(
 /// Check if package is known to be vulnerable (simulated)
 fn is_known_vulnerable(package_name: &str) -> bool {
     // Simulated vulnerable packages (would use real vulnerability database)
-    let vulnerable_packages = vec![
-        "lodash", "moment", "request", "axios", "react",
-    ];
+    let vulnerable_packages = ["lodash", "moment", "request", "axios", "react"];
     vulnerable_packages.iter().any(|v| package_name.contains(v))
 }
 
 /// Filter issues by severity threshold
-fn filter_by_severity(mut issues: Vec<SecurityIssue>, config: &SecurityConfig) -> Vec<SecurityIssue> {
-    let severity_order = vec!["critical", "high", "medium", "low"];
-    let threshold_index = severity_order.iter().position(|&s| s == config.severity_threshold).unwrap_or(2);
+fn filter_by_severity(
+    mut issues: Vec<SecurityIssue>,
+    config: &SecurityConfig,
+) -> Vec<SecurityIssue> {
+    let severity_order = ["critical", "high", "medium", "low"];
+    let threshold_index = severity_order
+        .iter()
+        .position(|&s| s == config.severity_threshold)
+        .unwrap_or(2);
 
     issues.retain(|issue| {
-        let issue_index = severity_order.iter().position(|&s| s == issue.severity).unwrap_or(3);
+        let issue_index = severity_order
+            .iter()
+            .position(|&s| s == issue.severity)
+            .unwrap_or(3);
         issue_index <= threshold_index
     });
 
@@ -293,17 +323,21 @@ fn filter_by_severity(mut issues: Vec<SecurityIssue>, config: &SecurityConfig) -
 }
 
 /// Check if security scan passes based on config
-fn is_passing(vulnerabilities: &[SecurityIssue], secrets: &[SecurityIssue], config: &SecurityConfig) -> bool {
+fn is_passing(
+    vulnerabilities: &[SecurityIssue],
+    secrets: &[SecurityIssue],
+    config: &SecurityConfig,
+) -> bool {
     let has_critical = secrets.iter().any(|s| s.severity == "critical");
-    let has_high_vuln = vulnerabilities.iter().any(|v| v.severity == "high" || v.severity == "critical");
+    let has_high_vuln = vulnerabilities
+        .iter()
+        .any(|v| v.severity == "high" || v.severity == "critical");
 
     if has_critical {
         return false;
     }
 
-    if config.severity_threshold == "low" {
-        !has_high_vuln
-    } else if config.severity_threshold == "medium" {
+    if config.severity_threshold == "low" || config.severity_threshold == "medium" {
         !has_high_vuln
     } else {
         true

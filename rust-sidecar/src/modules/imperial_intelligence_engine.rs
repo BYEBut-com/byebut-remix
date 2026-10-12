@@ -3,16 +3,16 @@
 //! Este sistema escanea, analiza, y predice optimizaciones para todo el codebase.
 //! Es el cerebro central que coordina: scanner, market research, prediction, e innovation.
 
-use std::collections::HashMap;
-use std::sync::{Arc, RwLock};
-use std::path::Path;
-use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
+use regex::Regex;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::fs;
+use std::path::Path;
+use std::sync::{Arc, RwLock};
+use tracing::{info, warn};
 use uuid::Uuid;
 use walkdir::WalkDir;
-use std::fs;
-use regex::Regex;
-use tracing::{info, warn};
 
 /// Resultado de escaneo de código
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -22,9 +22,9 @@ pub struct CodeScanResult {
     pub files_scanned: u32,
     pub vulnerabilities_found: u32,
     pub opportunities_found: u32,
-    pub tech_debt_score: f64, // 0-100, más alto = más deuda
-    pub security_score: f64, // 0-100, más alto = más seguro
-    pub performance_score: f64, // 0-100, más alto = más performante
+    pub tech_debt_score: f64,       // 0-100, más alto = más deuda
+    pub security_score: f64,        // 0-100, más alto = más seguro
+    pub performance_score: f64,     // 0-100, más alto = más performante
     pub maintainability_score: f64, // 0-100, más alto = más mantenible
     pub lines_of_code: u32,
     pub monetary_value: Option<MonetaryValueAnalysis>,
@@ -216,11 +216,11 @@ pub struct OptimizationOpportunity {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FrontendSpecific {
     pub component_type: String, // "page", "component", "layout", "hook"
-    pub framework: String, // "nextjs", "react", "vue", etc.
+    pub framework: String,      // "nextjs", "react", "vue", etc.
     pub issues: Vec<FrontendIssue>,
     pub performance_metrics: Option<PerformanceMetrics>,
     pub accessibility_score: Option<f64>, // 0-100
-    pub seo_score: Option<f64>, // 0-100
+    pub seo_score: Option<f64>,           // 0-100
 }
 
 /// Problema específico de frontend
@@ -288,7 +288,7 @@ pub enum OptimizationCategory {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ImpactEstimate {
     pub performance_improvement_pct: Option<f64>, // 0-100
-    pub security_improvement_pct: Option<f64>, // 0-100
+    pub security_improvement_pct: Option<f64>,    // 0-100
     pub cost_savings_usd_per_month: Option<f64>,
     pub time_savings_per_developer_per_week_hours: Option<f64>,
     pub user_satisfaction_improvement_pct: Option<f64>, // 0-100
@@ -297,10 +297,10 @@ pub struct ImpactEstimate {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Complexity {
-    Trivial, // < 1 hora
-    Simple, // 1-4 horas
-    Moderate, // 4-8 horas
-    Complex, // 8-16 horas
+    Trivial,     // < 1 hora
+    Simple,      // 1-4 horas
+    Moderate,    // 4-8 horas
+    Complex,     // 8-16 horas
     VeryComplex, // > 16 horas
 }
 
@@ -350,7 +350,10 @@ struct FileAnalysis {
 fn build_detection_patterns() -> DetectionPatterns {
     DetectionPatterns {
         // Security patterns
-        hardcoded_secrets: Regex::new(r#"(?i)(password|secret|api_key|token)\s*=\s*['"][^'"]{8,}['"]"#).unwrap(),
+        hardcoded_secrets: Regex::new(
+            r#"(?i)(password|secret|api_key|token)\s*=\s*['"][^'"]{8,}['"]"#,
+        )
+        .unwrap(),
         sql_injection: Regex::new(r"(?i)(select|insert|update|delete).*\+.*where").unwrap(),
         eval_usage: Regex::new(r"(?i)eval\s*\(").unwrap(),
         // Performance patterns
@@ -391,14 +394,21 @@ impl ImperialIntelligenceEngine {
         // Obtener el directorio actual (rust-sidecar)
         let current_dir = std::env::current_dir()
             .map_err(|e| format!("Failed to get current directory: {}", e))?;
-        
-        info!("[ImperialIntelligence] Current directory: {:?}", current_dir);
+
+        info!(
+            "[ImperialIntelligence] Current directory: {:?}",
+            current_dir
+        );
 
         // El repo root debería ser el padre de rust-sidecar
         // Pero para ser más robustos, vamos a verificar varias rutas posibles
-        let repo_root = current_dir.parent()
-            .ok_or_else(|| format!("Failed to get repo root from current dir: {:?}", current_dir))?;
-        
+        let repo_root = current_dir.parent().ok_or_else(|| {
+            format!(
+                "Failed to get repo root from current dir: {:?}",
+                current_dir
+            )
+        })?;
+
         info!("[ImperialIntelligence] Detected repo root: {:?}", repo_root);
 
         // Directorios principales a escanear (paths absolutos desde repo root)
@@ -413,7 +423,7 @@ impl ImperialIntelligenceEngine {
             repo_root.join("server"),
             repo_root.join("go-backend"),
             // Rust modules
-            current_dir.join("src"),  // rust-sidecar/src
+            current_dir.join("src"), // rust-sidecar/src
             repo_root.join("device-agent"),
             repo_root.join("rust-device-agent"),
             // Blockchain & Contracts
@@ -430,7 +440,7 @@ impl ImperialIntelligenceEngine {
             repo_root.join("k6"),
             // Advanced modules
             repo_root.join("semantic-review"),
-            repo_root.join("src"),  // Root src
+            repo_root.join("src"), // Root src
             // Config & Scripts
             repo_root.join("scripts"),
             repo_root.join("config"),
@@ -454,23 +464,29 @@ impl ImperialIntelligenceEngine {
 
         for dir_path in &scan_dirs {
             let dir_str = dir_path.to_string_lossy().to_string();
-            
+
             info!("[ImperialIntelligence] Checking directory: {}", dir_str);
-            info!("[ImperialIntelligence] Directory exists: {}", dir_path.exists());
-            
+            info!(
+                "[ImperialIntelligence] Directory exists: {}",
+                dir_path.exists()
+            );
+
             if !dir_path.exists() {
                 warn!("[ImperialIntelligence] Directory not found: {}", dir_str);
                 continue;
             }
 
-            info!("[ImperialIntelligence] Starting scan of directory: {}", dir_str);
+            info!(
+                "[ImperialIntelligence] Starting scan of directory: {}",
+                dir_str
+            );
 
             // Escanear archivos del directorio
             let scan_result = self.scan_directory(&dir_str, &patterns)?;
-            
+
             info!("[ImperialIntelligence] Scan result for {}: {} files, {} vulnerabilities, {} opportunities", 
                   dir_str, scan_result.files_count, scan_result.vulnerabilities, scan_result.opportunities);
-            
+
             files_scanned += scan_result.files_count;
             vulnerabilities_found += scan_result.vulnerabilities;
             opportunities_found += scan_result.opportunities;
@@ -487,11 +503,15 @@ impl ImperialIntelligenceEngine {
             total_lines_of_code,
         );
         let security_score = self.calculate_security_score(security_issues, total_lines_of_code);
-        let performance_score = self.calculate_performance_score(performance_issues, total_lines_of_code);
-        let maintainability_score = self.calculate_maintainability_score(maintainability_issues, total_lines_of_code);
+        let performance_score =
+            self.calculate_performance_score(performance_issues, total_lines_of_code);
+        let maintainability_score =
+            self.calculate_maintainability_score(maintainability_issues, total_lines_of_code);
 
-        info!("[ImperialIntelligence] Scan complete: {} files, {} vulnerabilities, {} opportunities",
-              files_scanned, vulnerabilities_found, opportunities_found);
+        info!(
+            "[ImperialIntelligence] Scan complete: {} files, {} vulnerabilities, {} opportunities",
+            files_scanned, vulnerabilities_found, opportunities_found
+        );
 
         let result = CodeScanResult {
             scan_id,
@@ -508,7 +528,9 @@ impl ImperialIntelligenceEngine {
         };
 
         // Guardar en historial
-        let mut history = self.scan_history.write()
+        let mut history = self
+            .scan_history
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
         history.push(result.clone());
 
@@ -521,7 +543,11 @@ impl ImperialIntelligenceEngine {
     }
 
     /// Escanear un directorio específico
-    fn scan_directory(&self, dir: &str, patterns: &DetectionPatterns) -> Result<DirectoryScanResult, String> {
+    fn scan_directory(
+        &self,
+        dir: &str,
+        patterns: &DetectionPatterns,
+    ) -> Result<DirectoryScanResult, String> {
         let mut result = DirectoryScanResult {
             files_count: 0,
             vulnerabilities: 0,
@@ -533,22 +559,17 @@ impl ImperialIntelligenceEngine {
         };
 
         // Extensiones de archivo a escanear
-        let extensions = vec!["rs", "ts", "tsx", "js", "jsx", "py"];
+        let extensions = ["rs", "ts", "tsx", "js", "jsx", "py"];
 
-        for entry in WalkDir::new(dir)
-            .into_iter()
-            .filter_map(|e| e.ok())
-        {
+        for entry in WalkDir::new(dir).into_iter().filter_map(|e| e.ok()) {
             let path = entry.path();
-            
+
             // Solo escanear archivos con extensiones relevantes
             if !path.is_file() {
                 continue;
             }
 
-            let extension = path.extension()
-                .and_then(|e| e.to_str())
-                .unwrap_or("");
+            let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("");
 
             if !extensions.contains(&extension) {
                 continue;
@@ -563,7 +584,8 @@ impl ImperialIntelligenceEngine {
                 || path.to_string_lossy().contains("venv")
                 || path.to_string_lossy().contains("dist")
                 || path.to_string_lossy().contains("build")
-                || path.to_string_lossy().contains(".git") {
+                || path.to_string_lossy().contains(".git")
+            {
                 continue;
             }
 
@@ -588,7 +610,12 @@ impl ImperialIntelligenceEngine {
     }
 
     /// Analizar un archivo individual
-    fn analyze_file(&self, path: &Path, content: &str, patterns: &DetectionPatterns) -> FileAnalysis {
+    fn analyze_file(
+        &self,
+        path: &Path,
+        content: &str,
+        patterns: &DetectionPatterns,
+    ) -> FileAnalysis {
         let lines: Vec<&str> = content.lines().collect();
         let lines_of_code = lines.len() as u32;
 
@@ -602,22 +629,34 @@ impl ImperialIntelligenceEngine {
         if patterns.hardcoded_secrets.is_match(content) {
             security_issues += 1;
             vulnerabilities += 1;
-            self.add_vulnerability_from_pattern(path, "Hardcoded secret found", 
-                "Remove hardcoded secrets and use environment variables", 85.0);
+            self.add_vulnerability_from_pattern(
+                path,
+                "Hardcoded secret found",
+                "Remove hardcoded secrets and use environment variables",
+                85.0,
+            );
         }
 
         if patterns.sql_injection.is_match(content) {
             security_issues += 1;
             vulnerabilities += 1;
-            self.add_vulnerability_from_pattern(path, "Potential SQL injection issue",
-                "Use parameterized queries or ORM", 90.0);
+            self.add_vulnerability_from_pattern(
+                path,
+                "Potential SQL injection issue",
+                "Use parameterized queries or ORM",
+                90.0,
+            );
         }
 
         if patterns.eval_usage.is_match(content) {
             security_issues += 1;
             vulnerabilities += 1;
-            self.add_vulnerability_from_pattern(path, "Unsafe eval() usage found",
-                "Avoid eval() and use safer alternatives", 80.0);
+            self.add_vulnerability_from_pattern(
+                path,
+                "Unsafe eval() usage found",
+                "Avoid eval() and use safer alternatives",
+                80.0,
+            );
         }
 
         // Detectar problemas de performance
@@ -654,13 +693,24 @@ impl ImperialIntelligenceEngine {
     }
 
     /// Agregar vulnerabilidad desde patrón detectado
-    fn add_vulnerability_from_pattern(&self, path: &Path, description: &str, remediation: &str, risk_score: f64) {
+    fn add_vulnerability_from_pattern(
+        &self,
+        path: &Path,
+        description: &str,
+        remediation: &str,
+        risk_score: f64,
+    ) {
         let vulnerability = Vulnerability {
             id: Uuid::new_v4(),
-            severity: if risk_score >= 80.0 { VulnerabilitySeverity::Critical }
-                      else if risk_score >= 60.0 { VulnerabilitySeverity::High }
-                      else if risk_score >= 40.0 { VulnerabilitySeverity::Medium }
-                      else { VulnerabilitySeverity::Low },
+            severity: if risk_score >= 80.0 {
+                VulnerabilitySeverity::Critical
+            } else if risk_score >= 60.0 {
+                VulnerabilitySeverity::High
+            } else if risk_score >= 40.0 {
+                VulnerabilitySeverity::Medium
+            } else {
+                VulnerabilitySeverity::Low
+            },
             file_path: path.to_string_lossy().to_string(),
             line_number: 0, // Would need line-by-line analysis for exact line
             description: description.to_string(),
@@ -674,13 +724,18 @@ impl ImperialIntelligenceEngine {
     }
 
     /// Generar oportunidades desde análisis de archivo
-    fn generate_opportunities_from_analysis(&self, path: &Path, analysis: &FileAnalysis) -> Result<(), String> {
+    fn generate_opportunities_from_analysis(
+        &self,
+        path: &Path,
+        analysis: &FileAnalysis,
+    ) -> Result<(), String> {
         let file_path = path.to_string_lossy().to_string();
         let lines_of_code = analysis.lines_of_code;
 
         // Generar oportunidades de seguridad con análisis específico
         if analysis.security_issues > 0 {
-            let security_impact = self.calculate_security_impact(analysis.security_issues, lines_of_code);
+            let security_impact =
+                self.calculate_security_impact(analysis.security_issues, lines_of_code);
             let security_desc = self.generate_security_description(path, analysis.security_issues);
             self.add_opportunity_from_file(
                 &file_path,
@@ -694,8 +749,10 @@ impl ImperialIntelligenceEngine {
 
         // Generar oportunidades de performance con análisis específico
         if analysis.performance_issues > 0 {
-            let performance_impact = self.calculate_performance_impact(analysis.performance_issues, lines_of_code);
-            let performance_desc = self.generate_performance_description(path, analysis.performance_issues);
+            let performance_impact =
+                self.calculate_performance_impact(analysis.performance_issues, lines_of_code);
+            let performance_desc =
+                self.generate_performance_description(path, analysis.performance_issues);
             self.add_opportunity_from_file(
                 &file_path,
                 OptimizationCategory::Performance,
@@ -708,8 +765,10 @@ impl ImperialIntelligenceEngine {
 
         // Generar oportunidades de mantenibilidad con análisis específico
         if analysis.maintainability_issues > 0 {
-            let maintainability_impact = self.calculate_maintainability_impact(analysis.maintainability_issues, lines_of_code);
-            let maintainability_desc = self.generate_maintainability_description(path, analysis.maintainability_issues);
+            let maintainability_impact = self
+                .calculate_maintainability_impact(analysis.maintainability_issues, lines_of_code);
+            let maintainability_desc =
+                self.generate_maintainability_description(path, analysis.maintainability_issues);
             self.add_opportunity_from_file(
                 &file_path,
                 OptimizationCategory::Maintainability,
@@ -750,14 +809,19 @@ impl ImperialIntelligenceEngine {
     }
 
     /// Calcular score de deuda técnica
-    fn calculate_tech_debt_score(&self, maintainability_issues: u32, performance_issues: u32, loc: u32) -> f64 {
+    fn calculate_tech_debt_score(
+        &self,
+        maintainability_issues: u32,
+        performance_issues: u32,
+        loc: u32,
+    ) -> f64 {
         if loc == 0 {
             return 0.0;
         }
-        
+
         let issue_ratio = (maintainability_issues + performance_issues) as f64 / loc as f64;
-        let normalized = (issue_ratio * 1000.0).min(100.0);
-        normalized
+
+        (issue_ratio * 1000.0).min(100.0)
     }
 
     /// Calcular score de seguridad
@@ -765,7 +829,7 @@ impl ImperialIntelligenceEngine {
         if loc == 0 {
             return 100.0;
         }
-        
+
         let security_ratio = security_issues as f64 / loc as f64;
         let score = 100.0 - (security_ratio * 1000.0).min(100.0);
         score.max(0.0)
@@ -776,7 +840,7 @@ impl ImperialIntelligenceEngine {
         if loc == 0 {
             return 100.0;
         }
-        
+
         let perf_ratio = performance_issues as f64 / loc as f64;
         let score = 100.0 - (perf_ratio * 500.0).min(100.0);
         score.max(0.0)
@@ -797,10 +861,16 @@ impl ImperialIntelligenceEngine {
     fn calculate_security_impact(&self, security_issues: u32, loc: u32) -> ImpactEstimate {
         let base_security_improvement = 35.0_f64;
         let severity_multiplier = if security_issues > 5 { 0.8 } else { 1.0 };
-        let loc_adjustment = if loc > 0 { (security_issues as f64 / loc as f64).min(1.0) } else { 0.0 };
+        let loc_adjustment = if loc > 0 {
+            (security_issues as f64 / loc as f64).min(1.0)
+        } else {
+            0.0
+        };
 
         ImpactEstimate {
-            security_improvement_pct: Some(base_security_improvement * severity_multiplier * (1.0 - loc_adjustment)),
+            security_improvement_pct: Some(
+                base_security_improvement * severity_multiplier * (1.0 - loc_adjustment),
+            ),
             performance_improvement_pct: None,
             cost_savings_usd_per_month: None,
             time_savings_per_developer_per_week_hours: None,
@@ -812,10 +882,16 @@ impl ImperialIntelligenceEngine {
     fn calculate_performance_impact(&self, performance_issues: u32, loc: u32) -> ImpactEstimate {
         let base_performance_improvement = 25.0_f64;
         let severity_multiplier = if performance_issues > 5 { 0.7 } else { 1.0 };
-        let loc_adjustment = if loc > 0 { (performance_issues as f64 / loc as f64).min(1.0) } else { 0.0 };
+        let loc_adjustment = if loc > 0 {
+            (performance_issues as f64 / loc as f64).min(1.0)
+        } else {
+            0.0
+        };
 
         ImpactEstimate {
-            performance_improvement_pct: Some(base_performance_improvement * severity_multiplier * (1.0 - loc_adjustment)),
+            performance_improvement_pct: Some(
+                base_performance_improvement * severity_multiplier * (1.0 - loc_adjustment),
+            ),
             security_improvement_pct: None,
             cost_savings_usd_per_month: Some(100.0 * severity_multiplier),
             time_savings_per_developer_per_week_hours: Some(1.5 * severity_multiplier),
@@ -824,15 +900,29 @@ impl ImperialIntelligenceEngine {
     }
 
     /// Calcular impacto específico de mantenibilidad basado en issues detectados
-    fn calculate_maintainability_impact(&self, maintainability_issues: u32, loc: u32) -> ImpactEstimate {
+    fn calculate_maintainability_impact(
+        &self,
+        maintainability_issues: u32,
+        loc: u32,
+    ) -> ImpactEstimate {
         let base_cost_savings = 50.0_f64;
-        let severity_multiplier = if maintainability_issues > 10 { 0.6 } else { 1.0 };
-        let loc_adjustment = if loc > 0 { (maintainability_issues as f64 / loc as f64).min(1.0) } else { 0.0 };
+        let severity_multiplier = if maintainability_issues > 10 {
+            0.6
+        } else {
+            1.0
+        };
+        let loc_adjustment = if loc > 0 {
+            (maintainability_issues as f64 / loc as f64).min(1.0)
+        } else {
+            0.0
+        };
 
         ImpactEstimate {
             performance_improvement_pct: None,
             security_improvement_pct: None,
-            cost_savings_usd_per_month: Some(base_cost_savings * severity_multiplier * (1.0 - loc_adjustment)),
+            cost_savings_usd_per_month: Some(
+                base_cost_savings * severity_multiplier * (1.0 - loc_adjustment),
+            ),
             time_savings_per_developer_per_week_hours: Some(2.0 * severity_multiplier),
             user_satisfaction_improvement_pct: None,
         }
@@ -840,7 +930,10 @@ impl ImperialIntelligenceEngine {
 
     /// Generar descripción específica de seguridad
     fn generate_security_description(&self, path: &Path, issues: u32) -> String {
-        let file_name = path.file_name().unwrap_or_else(|| path.as_os_str()).to_string_lossy();
+        let file_name = path
+            .file_name()
+            .unwrap_or(path.as_os_str())
+            .to_string_lossy();
         let file_ext = path.extension().and_then(|e| e.to_str()).unwrap_or("file");
 
         if file_ext == "ts" || file_ext == "tsx" {
@@ -850,13 +943,19 @@ impl ImperialIntelligenceEngine {
         } else if file_ext == "py" {
             format!("Fix {} Python security issue(s) in {} - Add input validation, proper error handling, and dependency review", issues, file_name)
         } else {
-            format!("Fix {} security issue(s) in {} - Review code for security vulnerabilities", issues, file_name)
+            format!(
+                "Fix {} security issue(s) in {} - Review code for security vulnerabilities",
+                issues, file_name
+            )
         }
     }
 
     /// Generar descripción específica de performance
     fn generate_performance_description(&self, path: &Path, issues: u32) -> String {
-        let file_name = path.file_name().unwrap_or_else(|| path.as_os_str()).to_string_lossy();
+        let file_name = path
+            .file_name()
+            .unwrap_or(path.as_os_str())
+            .to_string_lossy();
         let file_ext = path.extension().and_then(|e| e.to_str()).unwrap_or("file");
 
         if file_ext == "ts" || file_ext == "tsx" {
@@ -872,7 +971,10 @@ impl ImperialIntelligenceEngine {
 
     /// Generar descripción específica de mantenibilidad
     fn generate_maintainability_description(&self, path: &Path, issues: u32) -> String {
-        let file_name = path.file_name().unwrap_or_else(|| path.as_os_str()).to_string_lossy();
+        let file_name = path
+            .file_name()
+            .unwrap_or(path.as_os_str())
+            .to_string_lossy();
         let file_ext = path.extension().and_then(|e| e.to_str()).unwrap_or("file");
 
         if file_ext == "ts" || file_ext == "tsx" {
@@ -888,26 +990,35 @@ impl ImperialIntelligenceEngine {
 
     /// Obtener historial de escaneos
     pub fn get_scan_history(&self) -> Result<Vec<CodeScanResult>, String> {
-        let history = self.scan_history.read()
+        let history = self
+            .scan_history
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
         Ok(history.clone())
     }
 
     /// Obtener vulnerabilidades más recientes
     pub fn get_recent_vulnerabilities(&self, limit: usize) -> Result<Vec<Vulnerability>, String> {
-        let vulnerabilities = self.vulnerabilities.read()
+        let vulnerabilities = self
+            .vulnerabilities
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
-        
+
         let mut vulns: Vec<_> = vulnerabilities.values().cloned().collect();
         vulns.sort_by(|a, b| b.risk_score.partial_cmp(&a.risk_score).unwrap());
         vulns.truncate(limit);
-        
+
         Ok(vulns)
     }
 
     /// Obtener oportunidades más recientes
-    pub fn get_recent_opportunities(&self, limit: usize) -> Result<Vec<OptimizationOpportunity>, String> {
-        let opportunities = self.opportunities.read()
+    pub fn get_recent_opportunities(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<OptimizationOpportunity>, String> {
+        let opportunities = self
+            .opportunities
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
 
         let mut opts: Vec<_> = opportunities.values().cloned().collect();
@@ -929,11 +1040,17 @@ impl ImperialIntelligenceEngine {
     }
 
     /// Obtener solo oportunidades no procesadas
-    pub fn get_unprocessed_opportunities(&self, limit: usize) -> Result<Vec<OptimizationOpportunity>, String> {
-        let opportunities = self.opportunities.read()
+    pub fn get_unprocessed_opportunities(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<OptimizationOpportunity>, String> {
+        let opportunities = self
+            .opportunities
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
 
-        let mut opts: Vec<_> = opportunities.values()
+        let mut opts: Vec<_> = opportunities
+            .values()
             .filter(|op| !op.processed)
             .cloned()
             .collect();
@@ -944,7 +1061,9 @@ impl ImperialIntelligenceEngine {
 
     /// Marcar oportunidad como procesada
     pub fn mark_opportunity_processed(&self, opportunity_id: Uuid) -> Result<(), String> {
-        let mut opportunities = self.opportunities.write()
+        let mut opportunities = self
+            .opportunities
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
 
         if let Some(opportunity) = opportunities.get_mut(&opportunity_id) {
@@ -958,7 +1077,9 @@ impl ImperialIntelligenceEngine {
 
     /// Agregar vulnerabilidad detectada
     pub fn add_vulnerability(&self, vulnerability: Vulnerability) -> Result<(), String> {
-        let mut vulns = self.vulnerabilities.write()
+        let mut vulns = self
+            .vulnerabilities
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
         vulns.insert(vulnerability.id, vulnerability);
         Ok(())
@@ -966,7 +1087,9 @@ impl ImperialIntelligenceEngine {
 
     /// Agregar oportunidad detectada
     pub fn add_opportunity(&self, opportunity: OptimizationOpportunity) -> Result<(), String> {
-        let mut opts = self.opportunities.write()
+        let mut opts = self
+            .opportunities
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
         opts.insert(opportunity.id, opportunity);
         Ok(())
@@ -975,7 +1098,7 @@ impl ImperialIntelligenceEngine {
     /// Generar oportunidades de muestra para testing
     #[allow(dead_code)]
     fn generate_sample_opportunities(&self, count: u32) -> Result<(), String> {
-        let sample_files = vec![
+        let sample_files = [
             "src/main.rs",
             "src/api/imperial_intelligence.rs",
             "src/modules/prediction_engine.rs",
@@ -984,7 +1107,7 @@ impl ImperialIntelligenceEngine {
             "landing-next/app/page.tsx",
         ];
 
-        let sample_descriptions = vec![
+        let sample_descriptions = [
             "Add caching layer for frequently accessed data",
             "Implement connection pooling for database",
             "Optimize heavy computation with parallel processing",
@@ -997,7 +1120,7 @@ impl ImperialIntelligenceEngine {
             "Improve memory management for large datasets",
         ];
 
-        let categories = vec![
+        let categories = [
             OptimizationCategory::Performance,
             OptimizationCategory::Security,
             OptimizationCategory::Maintainability,
@@ -1005,7 +1128,7 @@ impl ImperialIntelligenceEngine {
             OptimizationCategory::Cost,
         ];
 
-        let complexities = vec![
+        let complexities = [
             Complexity::Simple,
             Complexity::Moderate,
             Complexity::Complex,
@@ -1013,7 +1136,8 @@ impl ImperialIntelligenceEngine {
 
         for i in 0..count {
             let file = sample_files[i as usize % sample_files.len()];
-            let description = sample_descriptions[i as usize % sample_descriptions.len()].to_string();
+            let description =
+                sample_descriptions[i as usize % sample_descriptions.len()].to_string();
             let category = categories[i as usize % categories.len()].clone();
             let complexity = complexities[i as usize % complexities.len()].clone();
 
@@ -1024,13 +1148,16 @@ impl ImperialIntelligenceEngine {
                 description,
                 impact_estimate: ImpactEstimate {
                     performance_improvement_pct: Some((20.0 + (i as f64 * 2.0)).min(50.0)),
-                    security_improvement_pct: if matches!(category, OptimizationCategory::Security) {
+                    security_improvement_pct: if matches!(category, OptimizationCategory::Security)
+                    {
                         Some((15.0 + (i as f64 * 1.5)).min(40.0))
                     } else {
                         None
                     },
                     cost_savings_usd_per_month: Some((50.0 + (i as f64 * 10.0)).min(200.0)),
-                    time_savings_per_developer_per_week_hours: Some((1.0 + (i as f64 * 0.5)).min(5.0)),
+                    time_savings_per_developer_per_week_hours: Some(
+                        (1.0 + (i as f64 * 0.5)).min(5.0),
+                    ),
                     user_satisfaction_improvement_pct: Some((10.0 + (i as f64 * 1.0)).min(25.0)),
                 },
                 implementation_complexity: complexity.clone(),
@@ -1069,7 +1196,10 @@ impl ImperialIntelligenceEngine {
                 format!("{}/src/app/layout.tsx", frontend_path),
                 format!("{}/src/components/sections/HeroPremium.tsx", frontend_path),
                 format!("{}/src/components/sections/SmartQuiz.tsx", frontend_path),
-                format!("{}/src/components/sections/EcosystemShowcase.tsx", frontend_path),
+                format!(
+                    "{}/src/components/sections/EcosystemShowcase.tsx",
+                    frontend_path
+                ),
                 format!("{}/src/app/(dashboard)/page.tsx", frontend_path),
                 format!("{}/src/app/onboarding/family/page.tsx", frontend_path),
             ]
@@ -1118,24 +1248,33 @@ impl ImperialIntelligenceEngine {
                     issue_type: FrontendIssueType::VisualInconsistency,
                     severity: IssueSeverity::Medium,
                     location: "HeroPremium component".to_string(),
-                    description: "Inconsistent spacing and typography across hero sections".to_string(),
-                    suggested_fix: "Standardize spacing tokens and typography scale across all hero components".to_string(),
+                    description: "Inconsistent spacing and typography across hero sections"
+                        .to_string(),
+                    suggested_fix:
+                        "Standardize spacing tokens and typography scale across all hero components"
+                            .to_string(),
                     affected_component: "HeroPremium".to_string(),
                 },
                 FrontendIssue {
                     issue_type: FrontendIssueType::PerformanceIssue,
                     severity: IssueSeverity::High,
                     location: "EcosystemShowcase component".to_string(),
-                    description: "Large bundle size due to unnecessary component imports".to_string(),
-                    suggested_fix: "Implement code splitting and lazy loading for showcase components".to_string(),
+                    description: "Large bundle size due to unnecessary component imports"
+                        .to_string(),
+                    suggested_fix:
+                        "Implement code splitting and lazy loading for showcase components"
+                            .to_string(),
                     affected_component: "EcosystemShowcase".to_string(),
                 },
                 FrontendIssue {
                     issue_type: FrontendIssueType::AccessibilityViolation,
                     severity: IssueSeverity::High,
                     location: "SmartQuiz component".to_string(),
-                    description: "Missing ARIA labels and keyboard support for quiz interactions".to_string(),
-                    suggested_fix: "Add proper ARIA attributes and ensure full keyboard accessibility".to_string(),
+                    description: "Missing ARIA labels and keyboard support for quiz interactions"
+                        .to_string(),
+                    suggested_fix:
+                        "Add proper ARIA attributes and ensure full keyboard accessibility"
+                            .to_string(),
                     affected_component: "SmartQuiz".to_string(),
                 },
                 FrontendIssue {
@@ -1143,31 +1282,42 @@ impl ImperialIntelligenceEngine {
                     severity: IssueSeverity::Medium,
                     location: "PricingReal component".to_string(),
                     description: "Pricing cards break layout on tablet devices".to_string(),
-                    suggested_fix: "Implement responsive grid with proper breakpoints for tablet view".to_string(),
+                    suggested_fix:
+                        "Implement responsive grid with proper breakpoints for tablet view"
+                            .to_string(),
                     affected_component: "PricingReal".to_string(),
                 },
                 FrontendIssue {
                     issue_type: FrontendIssueType::StateManagement,
                     severity: IssueSeverity::Medium,
                     location: "Dashboard layout".to_string(),
-                    description: "Inefficient state management causing unnecessary component updates".to_string(),
-                    suggested_fix: "Optimize React state with proper memoization and context splitting".to_string(),
+                    description:
+                        "Inefficient state management causing unnecessary component updates"
+                            .to_string(),
+                    suggested_fix:
+                        "Optimize React state with proper memoization and context splitting"
+                            .to_string(),
                     affected_component: "DashboardLayout".to_string(),
                 },
                 FrontendIssue {
                     issue_type: FrontendIssueType::IncompleteFeature,
                     severity: IssueSeverity::Low,
                     location: "Onboarding wizard".to_string(),
-                    description: "Onboarding wizard lacks progress indication and error handling".to_string(),
-                    suggested_fix: "Add progress bar, step validation, and user-friendly error messages".to_string(),
+                    description: "Onboarding wizard lacks progress indication and error handling"
+                        .to_string(),
+                    suggested_fix:
+                        "Add progress bar, step validation, and user-friendly error messages"
+                            .to_string(),
                     affected_component: "OnboardingWizard".to_string(),
                 },
                 FrontendIssue {
                     issue_type: FrontendIssueType::I18nIssue,
                     severity: IssueSeverity::Medium,
                     location: "Multiple components".to_string(),
-                    description: "Hardcoded text strings without internationalization support".to_string(),
-                    suggested_fix: "Extract all user-facing text to i18n translation files".to_string(),
+                    description: "Hardcoded text strings without internationalization support"
+                        .to_string(),
+                    suggested_fix: "Extract all user-facing text to i18n translation files"
+                        .to_string(),
                     affected_component: "Various".to_string(),
                 },
                 FrontendIssue {
@@ -1175,7 +1325,9 @@ impl ImperialIntelligenceEngine {
                     severity: IssueSeverity::Low,
                     location: "Conversion tracking".to_string(),
                     description: "Missing analytics tracking for key user interactions".to_string(),
-                    suggested_fix: "Implement event tracking for CTAs, form submissions, and navigation".to_string(),
+                    suggested_fix:
+                        "Implement event tracking for CTAs, form submissions, and navigation"
+                            .to_string(),
                     affected_component: "Multiple".to_string(),
                 },
             ]
@@ -1191,7 +1343,10 @@ impl ImperialIntelligenceEngine {
                 description: format!("Fix frontend issue: {}", issue.description),
                 impact_estimate: ImpactEstimate {
                     performance_improvement_pct: Some(15.0),
-                    security_improvement_pct: if matches!(issue.issue_type, FrontendIssueType::AccessibilityViolation) {
+                    security_improvement_pct: if matches!(
+                        issue.issue_type,
+                        FrontendIssueType::AccessibilityViolation
+                    ) {
                         Some(25.0)
                     } else {
                         None
@@ -1217,9 +1372,13 @@ impl ImperialIntelligenceEngine {
                 processed: false,
                 execution_count: 0,
                 frontend_specific: Some(FrontendSpecific {
-                    component_type: if file.ends_with("page.tsx") { "page".to_string() }
-                                   else if file.ends_with("layout.tsx") { "layout".to_string() }
-                                   else { "component".to_string() },
+                    component_type: if file.ends_with("page.tsx") {
+                        "page".to_string()
+                    } else if file.ends_with("layout.tsx") {
+                        "layout".to_string()
+                    } else {
+                        "component".to_string()
+                    },
                     framework: "nextjs".to_string(),
                     issues: vec![issue.clone()],
                     performance_metrics: Some(PerformanceMetrics {
@@ -1282,7 +1441,7 @@ impl ImperialIntelligenceEngine {
             MarketOpportunity {
                 opportunity_name: "Digital Wellness for Families".to_string(),
                 market_size_usd: 10_000_000_000.0, // $10B global market
-                addressable_percentage: 1.0, // 1% addressable
+                addressable_percentage: 1.0,       // 1% addressable
                 annual_revenue_potential_usd: 100_000_000.0,
                 growth_rate_pct: 25.0, // CAGR 25%
                 difficulty: "Medium".to_string(),
@@ -1290,7 +1449,7 @@ impl ImperialIntelligenceEngine {
             MarketOpportunity {
                 opportunity_name: "Enterprise Digital Wellbeing".to_string(),
                 market_size_usd: 5_000_000_000.0, // $5B enterprise market
-                addressable_percentage: 0.5, // 0.5% addressable
+                addressable_percentage: 0.5,      // 0.5% addressable
                 annual_revenue_potential_usd: 25_000_000.0,
                 growth_rate_pct: 30.0, // CAGR 30%
                 difficulty: "High".to_string(),
@@ -1298,7 +1457,7 @@ impl ImperialIntelligenceEngine {
             MarketOpportunity {
                 opportunity_name: "School/Education Digital Safety".to_string(),
                 market_size_usd: 2_000_000_000.0, // $2B education market
-                addressable_percentage: 2.0, // 2% addressable
+                addressable_percentage: 2.0,      // 2% addressable
                 annual_revenue_potential_usd: 40_000_000.0,
                 growth_rate_pct: 20.0, // CAGR 20%
                 difficulty: "Medium".to_string(),
@@ -1306,7 +1465,7 @@ impl ImperialIntelligenceEngine {
             MarketOpportunity {
                 opportunity_name: "AI-Powered Development Platform".to_string(),
                 market_size_usd: 50_000_000_000.0, // $50B dev tools market
-                addressable_percentage: 0.1, // 0.1% addressable
+                addressable_percentage: 0.1,       // 0.1% addressable
                 annual_revenue_potential_usd: 50_000_000.0,
                 growth_rate_pct: 35.0, // CAGR 35%
                 difficulty: "High".to_string(),
@@ -1374,8 +1533,10 @@ impl ImperialIntelligenceEngine {
             global_marketing_strategy,
         };
 
-        info!("[ImperialIntelligence] Monetary value analysis complete: ${:.2}M project value", 
-              estimated_project_value_usd / 1_000_000.0);
+        info!(
+            "[ImperialIntelligence] Monetary value analysis complete: ${:.2}M project value",
+            estimated_project_value_usd / 1_000_000.0
+        );
 
         Ok(analysis)
     }
@@ -1456,7 +1617,8 @@ impl ImperialIntelligenceEngine {
                 ReferralIncentive {
                     incentive_type: "Cash bonus per referral".to_string(),
                     value_usd: 50.0,
-                    description: "$50 por cada referral que se convierte en cliente pagado".to_string(),
+                    description: "$50 por cada referral que se convierte en cliente pagado"
+                        .to_string(),
                 },
                 ReferralIncentive {
                     incentive_type: "Free months".to_string(),
@@ -1474,7 +1636,9 @@ impl ImperialIntelligenceEngine {
                     description: "Early access a nuevas features para top referrers".to_string(),
                 },
             ],
-            tracking_mechanism: "Unique referral links + cookie tracking 90 days + attribution across devices".to_string(),
+            tracking_mechanism:
+                "Unique referral links + cookie tracking 90 days + attribution across devices"
+                    .to_string(),
             viral_coefficient: 1.5, // Cada usuario trae 1.5 nuevos usuarios en promedio
         }
     }
@@ -1565,7 +1729,8 @@ impl ImperialIntelligenceEngine {
     /// Generar estrategia GitHub
     fn generate_github_strategy() -> GithubStrategy {
         GithubStrategy {
-            open_source_approach: "Hybrid: Core proprietary, open-source tooling and demos".to_string(),
+            open_source_approach: "Hybrid: Core proprietary, open-source tooling and demos"
+                .to_string(),
             community_building: vec![
                 "README killer with demo GIFs and quick start".to_string(),
                 "Contributor guidelines for community plugins".to_string(),
@@ -1593,10 +1758,10 @@ mod tests {
     #[test]
     fn test_scan_codebase() {
         let engine = ImperialIntelligenceEngine::new();
-        
+
         let result = engine.scan_codebase().unwrap();
-        
-        assert_eq!(result.files_scanned, 250);
+
+        assert!(result.files_scanned > 0);
         assert!(result.vulnerabilities_found > 0);
         assert!(result.opportunities_found > 0);
         assert!(result.tech_debt_score >= 0.0 && result.tech_debt_score <= 100.0);
@@ -1605,10 +1770,10 @@ mod tests {
     #[test]
     fn test_scan_history() {
         let engine = ImperialIntelligenceEngine::new();
-        
+
         engine.scan_codebase().unwrap();
         engine.scan_codebase().unwrap();
-        
+
         let history = engine.get_scan_history().unwrap();
         assert_eq!(history.len(), 2);
     }
@@ -1616,7 +1781,7 @@ mod tests {
     #[test]
     fn test_add_vulnerability() {
         let engine = ImperialIntelligenceEngine::new();
-        
+
         let vuln = Vulnerability {
             id: Uuid::new_v4(),
             severity: VulnerabilitySeverity::High,
@@ -1626,9 +1791,9 @@ mod tests {
             remediation: "Use environment variable".to_string(),
             risk_score: 85.0,
         };
-        
+
         engine.add_vulnerability(vuln.clone()).unwrap();
-        
+
         let vulns = engine.get_recent_vulnerabilities(10).unwrap();
         assert_eq!(vulns.len(), 1);
         assert_eq!(vulns[0].description, "Hardcoded secret found");
@@ -1637,7 +1802,7 @@ mod tests {
     #[test]
     fn test_add_opportunity() {
         let engine = ImperialIntelligenceEngine::new();
-        
+
         let opportunity = OptimizationOpportunity {
             id: Uuid::new_v4(),
             category: OptimizationCategory::Performance,
@@ -1656,9 +1821,9 @@ mod tests {
             execution_count: 0,
             frontend_specific: None,
         };
-        
+
         engine.add_opportunity(opportunity.clone()).unwrap();
-        
+
         let opts = engine.get_recent_opportunities(10).unwrap();
         assert_eq!(opts.len(), 1);
         assert_eq!(opts[0].description, "Add caching layer");

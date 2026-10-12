@@ -8,12 +8,14 @@
 //!
 //! All processing is done locally using Candle ML for zero egress.
 
-pub mod topic_modeling;
-pub mod summarization;
 pub mod relation_extraction;
+pub mod summarization;
+pub mod topic_modeling;
 pub mod tts;
 
-pub use topic_modeling::{TopicModeler, Topic, TopicExtractionConfig};
-pub use summarization::{TextSummarizer, SummarizationConfig};
-pub use relation_extraction::{RelationExtractor, Relation, RelationExtractionConfig, RelationType};
-pub use tts::{TextToSpeechEngine, TTSEngine, TTSConfig};
+pub use relation_extraction::{
+    Relation, RelationExtractionConfig, RelationExtractor, RelationType,
+};
+pub use summarization::{SummarizationConfig, TextSummarizer};
+pub use topic_modeling::{Topic, TopicExtractionConfig, TopicModeler};
+pub use tts::{TTSConfig, TTSEngine, TextToSpeechEngine};

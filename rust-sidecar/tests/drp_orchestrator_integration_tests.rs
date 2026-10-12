@@ -7,7 +7,7 @@
 //! Reference: src/modules/drp_orchestrator.rs, src/api/esg_drp.rs
 
 use byebut_sidecar::modules::drp_orchestrator::{
-    DrpOrchestrator, SystemHealth, TestPhase, RecoveryStatus,
+    DrpOrchestrator, RecoveryStatus, SystemHealth, TestPhase,
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -21,12 +21,26 @@ fn test_drp_initial_state_nominal() {
     let status = orchestrator.status();
 
     assert_eq!(status.failure_count, 0, "Initial failure_count must be 0");
-    assert_eq!(status.health_level, SystemHealth::Nominal, "Initial health must be Nominal");
-    assert_eq!(status.current_phase, TestPhase::Smoke, "Initial phase must be Smoke");
+    assert_eq!(
+        status.health_level,
+        SystemHealth::Nominal,
+        "Initial health must be Nominal"
+    );
+    assert_eq!(
+        status.current_phase,
+        TestPhase::Smoke,
+        "Initial phase must be Smoke"
+    );
     assert!(status.smoke_passed, "Smoke tests must pass with 0 failures");
     assert!(status.core_passed, "Core tests must pass with 0 failures");
-    assert!(!status.local_mode_active, "Local mode must be inactive initially");
-    assert_eq!(status.estimated_recovery_minutes, 0, "Recovery time must be 0 when nominal");
+    assert!(
+        !status.local_mode_active,
+        "Local mode must be inactive initially"
+    );
+    assert_eq!(
+        status.estimated_recovery_minutes, 0,
+        "Recovery time must be 0 when nominal"
+    );
 }
 
 /// Verifies health level transitions based on failure count.
@@ -109,7 +123,10 @@ fn test_drp_test_passed_flags() {
     let status = orchestrator.status();
 
     // With 0 failures, both should pass
-    assert!(status.smoke_passed, "Smoke tests should pass with 0 failures");
+    assert!(
+        status.smoke_passed,
+        "Smoke tests should pass with 0 failures"
+    );
     assert!(status.core_passed, "Core tests should pass with 0 failures");
 
     // Simulate failure_count = 7 (Critical level)
@@ -132,17 +149,26 @@ fn test_drp_recovery_status_structure() {
     let status = orchestrator.status();
 
     // Verify all required fields are present
-    assert!(!status.started_at.to_rfc3339().is_empty(), "started_at must be set");
-    assert!(!status.current_phase.to_string().is_empty(), "current_phase must be set");
-    assert!(!status.health_level.to_string().is_empty(), "health_level must be set");
+    assert!(
+        !status.started_at.to_rfc3339().is_empty(),
+        "started_at must be set"
+    );
+    assert!(
+        !status.current_phase.to_string().is_empty(),
+        "current_phase must be set"
+    );
+    assert!(
+        !status.health_level.to_string().is_empty(),
+        "health_level must be set"
+    );
 
     // Verify JSON serialization (for API response)
     let json = serde_json::to_string(&status).expect("RecoveryStatus must be serializable");
     assert!(json.len() > 0, "Serialized JSON must not be empty");
 
     // Verify deserialization
-    let deserialized: RecoveryStatus = serde_json::from_str(&json)
-        .expect("RecoveryStatus must be deserializable");
+    let deserialized: RecoveryStatus =
+        serde_json::from_str(&json).expect("RecoveryStatus must be deserializable");
     assert_eq!(deserialized.failure_count, status.failure_count);
     assert_eq!(deserialized.health_level, status.health_level);
 }
@@ -183,15 +209,24 @@ fn test_drp_recovery_coordinator_local_mode() {
     let coordinator = RecoveryCoordinator::new();
 
     // Initial state: local mode inactive
-    assert!(!coordinator.is_local_mode_active(), "Local mode must be inactive initially");
+    assert!(
+        !coordinator.is_local_mode_active(),
+        "Local mode must be inactive initially"
+    );
 
     // Activate local mode
     coordinator.activate_local_mode();
-    assert!(coordinator.is_local_mode_active(), "Local mode must be active after activation");
+    assert!(
+        coordinator.is_local_mode_active(),
+        "Local mode must be active after activation"
+    );
 
     // Deactivate local mode
     coordinator.deactivate_local_mode();
-    assert!(!coordinator.is_local_mode_active(), "Local mode must be inactive after deactivation");
+    assert!(
+        !coordinator.is_local_mode_active(),
+        "Local mode must be inactive after deactivation"
+    );
 }
 
 /// Verifies SystemHealth label() method.
@@ -206,9 +241,11 @@ fn test_drp_system_health_labels() {
 
     for (health, expected_label) in test_cases {
         assert_eq!(
-            health.label(), expected_label,
+            health.label(),
+            expected_label,
             "Health label for {:?} should be '{}'",
-            health, expected_label
+            health,
+            expected_label
         );
     }
 }
@@ -225,9 +262,11 @@ fn test_drp_system_health_heartbeat_intervals() {
 
     for (health, expected_interval) in test_cases {
         assert_eq!(
-            health.heartbeat_interval_secs(), expected_interval,
+            health.heartbeat_interval_secs(),
+            expected_interval,
             "Heartbeat interval for {:?} should be {} seconds",
-            health, expected_interval
+            health,
+            expected_interval
         );
     }
 }
@@ -240,5 +279,8 @@ fn test_drp_test_phase_mapping() {
 
     // Verify all possible phases are valid enum variants
     let valid_phases = vec![TestPhase::Smoke, TestPhase::Core, TestPhase::Full];
-    assert!(valid_phases.contains(&status.current_phase), "Current phase must be a valid TestPhase");
+    assert!(
+        valid_phases.contains(&status.current_phase),
+        "Current phase must be a valid TestPhase"
+    );
 }

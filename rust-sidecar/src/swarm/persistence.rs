@@ -16,13 +16,12 @@ use crate::swarm::types::{AgentDecision, LearnedThresholds, DEFAULT_TENANT_ID};
 use anyhow::{anyhow, Context, Result};
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use ring::aead::{
-    Aad, BoundKey, Nonce, NonceSequence, OpeningKey, SealingKey, UnboundKey, AES_256_GCM,
-    NONCE_LEN,
+    Aad, BoundKey, Nonce, NonceSequence, OpeningKey, SealingKey, UnboundKey, AES_256_GCM, NONCE_LEN,
 };
+use ring::digest;
 use ring::error::Unspecified;
 use ring::hmac;
-use ring::rand::{SystemRandom, SecureRandom};
-use ring::digest;
+use ring::rand::{SecureRandom, SystemRandom};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tracing::{debug, info, warn};
@@ -74,7 +73,10 @@ impl SwarmPersistenceStore {
 
     pub fn tenant_path(tenant_id: &str) -> PathBuf {
         let sanitized = tenant_id.replace(['/', '\\', '.', ' '], "_");
-        Self::data_dir().join("tenants").join(sanitized).join("swarm_state.enc")
+        Self::data_dir()
+            .join("tenants")
+            .join(sanitized)
+            .join("swarm_state.enc")
     }
 
     pub fn new() -> Result<Self> {
@@ -162,8 +164,7 @@ impl SwarmPersistenceStore {
         let encoded = std::fs::read_to_string(&path)
             .with_context(|| format!("Reading state file for tenant '{}'", tenant_id))?;
 
-        let json_bytes: Vec<u8> = if encoded.starts_with("PLAINTEXT:") {
-            let b64_part = &encoded["PLAINTEXT:".len()..];
+        let json_bytes: Vec<u8> = if let Some(b64_part) = encoded.strip_prefix("PLAINTEXT:") {
             B64.decode(b64_part).context("Decoding plaintext state")?
         } else if let Some(key) = self.derive_tenant_key(tenant_id) {
             self.decrypt(&encoded, &key)?
@@ -197,7 +198,10 @@ impl SwarmPersistenceStore {
         let path = Self::tenant_path(tenant_id);
         if path.exists() {
             std::fs::remove_file(&path)?;
-            info!("SwarmPersistenceStore: Wiped state for tenant '{}'", tenant_id);
+            info!(
+                "SwarmPersistenceStore: Wiped state for tenant '{}'",
+                tenant_id
+            );
         }
         Ok(())
     }
@@ -241,10 +245,14 @@ impl SwarmPersistenceStore {
     }
 
     fn decrypt(&self, encoded: &str, key: &[u8; 32]) -> Result<Vec<u8>> {
-        let raw = B64.decode(encoded).context("Decoding encrypted state (base64)")?;
+        let raw = B64
+            .decode(encoded)
+            .context("Decoding encrypted state (base64)")?;
 
         if raw.len() < NONCE_LEN {
-            return Err(anyhow!("Encrypted state is too short to contain a valid nonce"));
+            return Err(anyhow!(
+                "Encrypted state is too short to contain a valid nonce"
+            ));
         }
 
         let (nonce_slice, ciphertext_and_tag) = raw.split_at(NONCE_LEN);

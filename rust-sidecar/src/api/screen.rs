@@ -2,9 +2,9 @@
 //!
 //! Provides real-time screen capture analysis using WebSocket
 
+use actix::{Actor, ActorContext, StreamHandler};
 use actix_web::{web, HttpRequest, HttpResponse};
 use actix_web_actors::ws;
-use actix::{Actor, ActorContext, StreamHandler};
 use serde::{Deserialize, Serialize};
 
 /// Screen capture message from client
@@ -82,7 +82,11 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for ScreenCaptureWebS
             Ok(ws::Message::Binary(bin)) => {
                 // Handle binary frame data
                 self.frame_count += 1;
-                println!("Received binary frame #{} ({} bytes)", self.frame_count, bin.len());
+                println!(
+                    "Received binary frame #{} ({} bytes)",
+                    self.frame_count,
+                    bin.len()
+                );
             }
             Ok(ws::Message::Close(reason)) => {
                 ctx.close(reason);

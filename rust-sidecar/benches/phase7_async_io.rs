@@ -6,7 +6,7 @@
 //! Run with:
 //! cargo bench --bench phase7_async_io --release
 
-use criterion::{black_box, criterion_group, criterion_main, Criterion, BenchmarkId};
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
 use std::time::Duration;
 
 fn benchmark_sequential_writes(c: &mut Criterion) {
@@ -85,13 +85,11 @@ fn benchmark_timeout_handling(c: &mut Criterion) {
     group.bench_function("timeout_success_fast", |b| {
         b.iter(|| {
             rt.block_on(async {
-                tokio::time::timeout(
-                    Duration::from_secs(5),
-                    async {
-                        tokio::time::sleep(Duration::from_micros(10)).await;
-                        1
-                    }
-                ).await
+                tokio::time::timeout(Duration::from_secs(5), async {
+                    tokio::time::sleep(Duration::from_micros(10)).await;
+                    1
+                })
+                .await
             })
         });
     });
@@ -99,13 +97,11 @@ fn benchmark_timeout_handling(c: &mut Criterion) {
     group.bench_function("timeout_slow_within_limit", |b| {
         b.iter(|| {
             rt.block_on(async {
-                tokio::time::timeout(
-                    Duration::from_secs(5),
-                    async {
-                        tokio::time::sleep(Duration::from_millis(100)).await;
-                        1
-                    }
-                ).await
+                tokio::time::timeout(Duration::from_secs(5), async {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    1
+                })
+                .await
             })
         });
     });

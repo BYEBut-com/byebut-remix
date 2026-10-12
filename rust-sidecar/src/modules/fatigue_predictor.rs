@@ -99,6 +99,12 @@ pub struct FatiguePredictor {
     max_samples: usize,
 }
 
+impl Default for FatiguePredictor {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl FatiguePredictor {
     /// Create a new predictor. `max_samples` controls memory bound (default 1000).
     pub fn new() -> Self {
@@ -145,10 +151,7 @@ impl FatiguePredictor {
         } else if !samples.is_empty() {
             // Initialize smoothing with the first pair of samples
             let last = samples.last().unwrap();
-            let dt_minutes = (sample.timestamp - last.timestamp)
-                .num_seconds()
-                .max(1) as f64
-                / 60.0;
+            let dt_minutes = (sample.timestamp - last.timestamp).num_seconds().max(1) as f64 / 60.0;
             let initial_rate = (sample.screen_minutes - last.screen_minutes) / dt_minutes;
 
             *smoothing = Some(SmoothingState {
@@ -197,10 +200,14 @@ impl FatiguePredictor {
         // Solve: current + level*t + 0.5*trend*t² = daily_limit
         let minutes_until = self.solve_threshold_time(remaining_minutes, state.level, state.trend);
 
-        let predicted_time = last_sample.timestamp
-            + Duration::seconds((minutes_until * 60.0) as i64);
+        let predicted_time =
+            last_sample.timestamp + Duration::seconds((minutes_until * 60.0) as i64);
 
-        let minutes_until_u32 = minutes_until.max(0.0).min(1440.0) as u32;
+        let minutes_until_u32 = if minutes_until.is_nan() {
+            0
+        } else {
+            minutes_until.clamp(0.0, 1440.0) as u32
+        };
 
         // Confidence decreases with distance and increases with sample count
         let sample_factor = (samples.len() as f64 / 20.0).min(1.0);

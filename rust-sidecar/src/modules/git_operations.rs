@@ -1,12 +1,12 @@
 //! Git Operations Module
 //! Provides real Git operations using git2 crate.
 
+use crate::api::agent::AgentAuth;
 use actix_web::{post, web, HttpResponse, Responder};
-use git2::{Repository, BranchType};
+use git2::{BranchType, Repository};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use tracing::{info, error};
-use crate::api::agent::AgentAuth;
+use tracing::{error, info};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct CloneRequest {
@@ -102,9 +102,9 @@ impl GitOperations {
         branch_name: Option<&str>,
     ) -> Result<CloneResult, String> {
         info!("Cloning repo: {} to {}", repo_url, dest_path);
-        
+
         let mut builder = git2::build::RepoBuilder::new();
-        
+
         if let Some(bn) = branch_name {
             builder.branch(bn);
         }
@@ -114,7 +114,8 @@ impl GitOperations {
             .clone(repo_url, &dest)
             .map_err(|e| format!("Failed to clone repository: {}", e))?;
 
-        let current_branch = repo.head()
+        let current_branch = repo
+            .head()
             .ok()
             .and_then(|head| head.shorthand().map(|s| s.to_string()));
 
@@ -134,41 +135,43 @@ impl GitOperations {
         author_email: Option<&str>,
     ) -> Result<CommitResult, String> {
         info!("Committing in repo: {}", repo_path);
-        
+
         let repo = Repository::open(PathBuf::from(repo_path))
             .map_err(|e| format!("Failed to open repository: {}", e))?;
 
-        let mut index = repo.index()
+        let mut index = repo
+            .index()
             .map_err(|e| format!("Failed to get index: {}", e))?;
 
-        let tree_id = index.write_tree()
+        let tree_id = index
+            .write_tree()
             .map_err(|e| format!("Failed to write tree: {}", e))?;
 
-        let tree = repo.find_tree(tree_id)
+        let tree = repo
+            .find_tree(tree_id)
             .map_err(|e| format!("Failed to find tree: {}", e))?;
 
-        let head = repo.head()
+        let head = repo
+            .head()
             .map_err(|e| format!("Failed to get HEAD: {}", e))?;
 
-        let parent_commit = repo.find_commit(head.target().unwrap())
+        let parent_commit = repo
+            .find_commit(head.target().unwrap())
             .map_err(|e| format!("Failed to find parent commit: {}", e))?;
 
-        let sig = repo.signature()
-            .or_else(|_| git2::Signature::now(
-                author_name.unwrap_or("ByeBut Agent"),
-                author_email.unwrap_or("agent@byebut.com")
-            ))
+        let sig = repo
+            .signature()
+            .or_else(|_| {
+                git2::Signature::now(
+                    author_name.unwrap_or("ByeBut Agent"),
+                    author_email.unwrap_or("agent@byebut.com"),
+                )
+            })
             .map_err(|e| format!("Failed to create signature: {}", e))?;
 
-        let commit_id = repo.commit(
-            Some("HEAD"),
-            &sig,
-            &sig,
-            message,
-            &tree,
-            &[&parent_commit],
-        )
-        .map_err(|e| format!("Failed to create commit: {}", e))?;
+        let commit_id = repo
+            .commit(Some("HEAD"), &sig, &sig, message, &tree, &[&parent_commit])
+            .map_err(|e| format!("Failed to create commit: {}", e))?;
 
         Ok(CommitResult {
             repo_path: repo_path.to_string(),
@@ -184,19 +187,28 @@ impl GitOperations {
         branch_name: Option<&str>,
     ) -> Result<PushResult, String> {
         info!("Pushing from repo: {}", repo_path);
-        
+
         let repo = Repository::open(PathBuf::from(repo_path))
             .map_err(|e| format!("Failed to open repository: {}", e))?;
 
         let remote_name = remote.unwrap_or("origin");
-        let mut remote_obj = repo.find_remote(remote_name)
+        let mut remote_obj = repo
+            .find_remote(remote_name)
             .map_err(|e| format!("Failed to find remote: {}", e))?;
 
         let branch_name_str = branch_name.unwrap_or("main");
-        let _head = repo.head()
+        let _head = repo
+            .head()
             .map_err(|e| format!("Failed to get HEAD: {}", e))?;
 
-        remote_obj.push(&[format!("refs/heads/{}:refs/heads/{}", branch_name_str, branch_name_str)], None)
+        remote_obj
+            .push(
+                &[format!(
+                    "refs/heads/{}:refs/heads/{}",
+                    branch_name_str, branch_name_str
+                )],
+                None,
+            )
             .map_err(|e| format!("Failed to push: {}", e))?;
 
         Ok(PushResult {
@@ -214,27 +226,31 @@ impl GitOperations {
         create: bool,
         checkout: bool,
     ) -> Result<BranchResult, String> {
-        info!("Branch operation in repo: {} (branch: {}, create: {}, checkout: {})", 
-              repo_path, branch_name, create, checkout);
-        
+        info!(
+            "Branch operation in repo: {} (branch: {}, create: {}, checkout: {})",
+            repo_path, branch_name, create, checkout
+        );
+
         let repo = Repository::open(PathBuf::from(repo_path))
             .map_err(|e| format!("Failed to open repository: {}", e))?;
 
         let mut checked_out = false;
 
         if create {
-            let head = repo.head()
+            let head = repo
+                .head()
                 .map_err(|e| format!("Failed to get HEAD: {}", e))?;
             let target = head.target().unwrap();
-            
+
             repo.branch(branch_name, &repo.find_commit(target).unwrap(), false)
                 .map_err(|e| format!("Failed to create branch: {}", e))?;
         }
 
         if checkout {
-            let obj = repo.revparse_single(&format!("refs/heads/{}", branch_name))
+            let obj = repo
+                .revparse_single(&format!("refs/heads/{}", branch_name))
                 .map_err(|e| format!("Failed to find branch: {}", e))?;
-            
+
             repo.checkout_tree(&obj, None)
                 .map_err(|e| format!("Failed to checkout tree: {}", e))?;
 
@@ -255,18 +271,18 @@ impl GitOperations {
     /// Get repository status
     pub fn status(repo_path: &str) -> Result<StatusResult, String> {
         info!("Getting status of repo: {}", repo_path);
-        
+
         let repo = Repository::open(PathBuf::from(repo_path))
             .map_err(|e| format!("Failed to open repository: {}", e))?;
 
-        let head = repo.head()
+        let head = repo
+            .head()
             .map_err(|e| format!("Failed to get HEAD: {}", e))?;
-        
-        let branch_name = head.shorthand()
-            .unwrap_or("HEAD")
-            .to_string();
 
-        let statuses = repo.statuses(None)
+        let branch_name = head.shorthand().unwrap_or("HEAD").to_string();
+
+        let statuses = repo
+            .statuses(None)
             .map_err(|e| format!("Failed to get statuses: {}", e))?;
 
         let mut staged_files = Vec::new();
@@ -275,11 +291,17 @@ impl GitOperations {
         for entry in statuses.iter() {
             let path = entry.path().unwrap().to_string();
             let entry_status = entry.status();
-            
-            if entry_status.intersects(git2::Status::INDEX_NEW | git2::Status::INDEX_MODIFIED | git2::Status::INDEX_DELETED) {
+
+            if entry_status.intersects(
+                git2::Status::INDEX_NEW
+                    | git2::Status::INDEX_MODIFIED
+                    | git2::Status::INDEX_DELETED,
+            ) {
                 staged_files.push(path.clone());
             }
-            if entry_status.intersects(git2::Status::WT_NEW | git2::Status::WT_MODIFIED | git2::Status::WT_DELETED) {
+            if entry_status.intersects(
+                git2::Status::WT_NEW | git2::Status::WT_MODIFIED | git2::Status::WT_DELETED,
+            ) {
                 unstaged_files.push(path);
             }
         }
@@ -316,7 +338,7 @@ impl GitOperations {
 #[post("/clone")]
 async fn clone_repo(_auth: AgentAuth, req: web::Json<CloneRequest>) -> impl Responder {
     let branch_name = req.branch.as_deref();
-    
+
     match GitOperations::clone_repo(&req.repo_url, &req.dest_path, branch_name) {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
@@ -333,7 +355,7 @@ async fn clone_repo(_auth: AgentAuth, req: web::Json<CloneRequest>) -> impl Resp
 async fn commit(_auth: AgentAuth, req: web::Json<CommitRequest>) -> impl Responder {
     let author_name = req.author_name.as_deref();
     let author_email = req.author_email.as_deref();
-    
+
     match GitOperations::commit(&req.repo_path, &req.message, author_name, author_email) {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
@@ -350,7 +372,7 @@ async fn commit(_auth: AgentAuth, req: web::Json<CommitRequest>) -> impl Respond
 async fn push(_auth: AgentAuth, req: web::Json<PushRequest>) -> impl Responder {
     let remote = req.remote.as_deref();
     let branch_name = req.branch.as_deref();
-    
+
     match GitOperations::push(&req.repo_path, remote, branch_name) {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
@@ -367,7 +389,7 @@ async fn push(_auth: AgentAuth, req: web::Json<PushRequest>) -> impl Responder {
 async fn branch(_auth: AgentAuth, req: web::Json<BranchRequest>) -> impl Responder {
     let create = req.create.unwrap_or(false);
     let checkout = req.checkout.unwrap_or(false);
-    
+
     match GitOperations::branch(&req.repo_path, &req.branch_name, create, checkout) {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {

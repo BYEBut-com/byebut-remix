@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ElementalData {
     // Tierra
-    pub soil_type: String, 
+    pub soil_type: String,
     pub seismic_activity_index: f64,
     pub subterranean_density: f64,
     // Agua
@@ -40,9 +40,9 @@ pub struct EcosystemData {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PollutionSolutions {
-    pub co2_scrubbing_capacity: f64, // Kg of CO2 absorbed per day
-    pub water_filtration_efficiency: f64, // % of toxins filtered
-    pub smog_reduction_radius_m: f64, // Radius of air purification
+    pub co2_scrubbing_capacity: f64,       // Kg of CO2 absorbed per day
+    pub water_filtration_efficiency: f64,  // % of toxins filtered
+    pub smog_reduction_radius_m: f64,      // Radius of air purification
     pub acoustic_pollution_dampening: f64, // dB reduction
 }
 
@@ -74,21 +74,21 @@ pub struct SustainabilityMetrics {
     // Elementos y Estructura
     pub structural_lifespan_years: f64,
     pub elemental_resilience_score: f64, // Tierra, Agua, Aire, Fuego
-    
+
     // Contaminación y Ecosistemas
     pub pollution_mitigation_score: f64,
     pub ecosystem_harmony_index: f64,
-    
+
     // Física y Química
-    pub thermal_efficiency_score: f64, 
-    pub electromagnetic_protection: f64, 
-    
+    pub thermal_efficiency_score: f64,
+    pub electromagnetic_protection: f64,
+
     // Economía
     pub projected_roi_years: f64,
     pub carbon_credit_yield_usd: f64,
-    
+
     // Índice Global Ominidisciplinario (Level God)
-    pub omnidisciplinary_sustainability_index: f64, 
+    pub omnidisciplinary_sustainability_index: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -115,70 +115,93 @@ impl SustainableArchitectureEngine {
         graphene: &GrapheneSpec,
         economics: &SocioEconomicData,
     ) -> ArchitecturePrediction {
-        
         // 1. Resiliencia Elemental (Earth, Water, Air, Fire)
         let earth_score = match elemental.soil_type.as_str() {
-            "bedrock" => 90.0, "limestone" => 75.0, "clay" => 50.0, _ => 35.0,
+            "bedrock" => 90.0,
+            "limestone" => 75.0,
+            "clay" => 50.0,
+            _ => 35.0,
         } - (elemental.seismic_activity_index * 2.0);
-        
-        let water_score = 100.0 - (elemental.flood_risk_index * 5.0) - (elemental.moisture_level * 10.0);
+
+        let water_score =
+            100.0 - (elemental.flood_risk_index * 5.0) - (elemental.moisture_level * 10.0);
         let air_score = 100.0 - (elemental.wind_load_kpa * 2.0);
-        let fire_score = 100.0 - (elemental.wildfire_risk_index * 3.0) - (elemental.ambient_temperature_variance * 0.5);
+        let fire_score = 100.0
+            - (elemental.wildfire_risk_index * 3.0)
+            - (elemental.ambient_temperature_variance * 0.5);
 
         let base_elemental_resilience = (earth_score + water_score + air_score + fire_score) / 4.0;
-        
+
         // 2. Refuerzo de Nanotecnología (Grafeno)
         let graphene_boost = (graphene.percentage_in_concrete * 12.0).min(40.0);
         let tensile_factor = (graphene.tensile_strength_mpa / 5.0).min(10.0);
-        let self_healing_bonus = if graphene.self_healing_capacity { 20.0 } else { 0.0 };
-        
+        let self_healing_bonus = if graphene.self_healing_capacity {
+            20.0
+        } else {
+            0.0
+        };
+
         // 3. Clima Extremo
-        let climate_stress = (climatic.extreme_weather_frequency * 3.0) + climatic.storm_intensity_max;
-        
+        let climate_stress =
+            (climatic.extreme_weather_frequency * 3.0) + climatic.storm_intensity_max;
+
         // Resiliencia final contra los 4 elementos
-        let elemental_resilience_score = (base_elemental_resilience + (graphene_boost * tensile_factor) + self_healing_bonus - climate_stress)
-            .min(100.0).max(0.0);
+        let elemental_resilience_raw =
+            base_elemental_resilience + (graphene_boost * tensile_factor) + self_healing_bonus
+                - climate_stress;
+        let elemental_resilience_score = if elemental_resilience_raw.is_nan() {
+            100.0
+        } else {
+            elemental_resilience_raw.clamp(0.0, 100.0)
+        };
 
         // 4. Armonía del Ecosistema
-        let ecosystem_harmony_index = (ecosystem.local_biodiversity_index 
-            + (ecosystem.flora_integration_potential * 1.5) 
-            - ecosystem.fauna_disruption_penalty)
-            .min(100.0).max(0.0);
+        let ecosystem_harmony_raw = ecosystem.local_biodiversity_index
+            + (ecosystem.flora_integration_potential * 1.5)
+            - ecosystem.fauna_disruption_penalty;
+        let ecosystem_harmony_index = if ecosystem_harmony_raw.is_nan() {
+            100.0
+        } else {
+            ecosystem_harmony_raw.clamp(0.0, 100.0)
+        };
 
         // 5. Mitigación de Contaminación Activa
-        let pollution_mitigation_score = (
-            (pollution.co2_scrubbing_capacity * 2.0) +
-            (pollution.water_filtration_efficiency * 0.5) +
-            (pollution.smog_reduction_radius_m * 0.1) +
-            (pollution.acoustic_pollution_dampening * 1.5)
-        ).min(100.0);
+        let pollution_mitigation_score = ((pollution.co2_scrubbing_capacity * 2.0)
+            + (pollution.water_filtration_efficiency * 0.5)
+            + (pollution.smog_reduction_radius_m * 0.1)
+            + (pollution.acoustic_pollution_dampening * 1.5))
+            .min(100.0);
 
         // 6. Física y Energía
         let electromagnetic_protection = (graphene.electromagnetic_shielding_db * 2.0).min(100.0);
-        let thermal_efficiency_score = (50.0 + (graphene.percentage_in_concrete * 10.0) + (100.0 - fire_score) * 0.2).min(100.0);
-        
-        let structural_lifespan_years = 50.0 
-            + (graphene_boost * 3.0) 
-            + (elemental_resilience_score * 0.5) 
+        let thermal_efficiency_score =
+            (50.0 + (graphene.percentage_in_concrete * 10.0) + (100.0 - fire_score) * 0.2)
+                .min(100.0);
+
+        let structural_lifespan_years = 50.0
+            + (graphene_boost * 3.0)
+            + (elemental_resilience_score * 0.5)
             + (pollution_mitigation_score * 0.2);
 
         // 7. Economía y Carbon Credits (CO2 scrubbed = extra money)
         let annual_carbon_scrubbed_tons = (pollution.co2_scrubbing_capacity * 365.0) / 1000.0;
-        let carbon_credit_yield_usd = annual_carbon_scrubbed_tons * economics.carbon_credit_price_usd;
+        let carbon_credit_yield_usd =
+            annual_carbon_scrubbed_tons * economics.carbon_credit_price_usd;
 
-        let total_cost = economics.material_cost_per_ton * 1000.0; 
-        let annual_savings = 5000.0 + (thermal_efficiency_score * 100.0) + (pollution_mitigation_score * 50.0);
+        let total_cost = economics.material_cost_per_ton * 1000.0;
+        let annual_savings =
+            5000.0 + (thermal_efficiency_score * 100.0) + (pollution_mitigation_score * 50.0);
         let projected_roi_years = (total_cost - carbon_credit_yield_usd).max(1.0) / annual_savings;
 
         // 8. Índice Global Omnidisciplinario (OSI)
-        let omnidisciplinary_sustainability_index = (
-            (elemental_resilience_score * 0.25) +
-            (ecosystem_harmony_index * 0.15) +
-            (pollution_mitigation_score * 0.25) +
-            (thermal_efficiency_score * 0.1) +
-            (electromagnetic_protection * 0.1) +
-            ((10.0 / projected_roi_years.max(0.1)).min(1.0) * 0.15)
-        ).min(100.0) * economics.community_wellbeing_priority.max(0.5);
+        let omnidisciplinary_sustainability_index = ((elemental_resilience_score * 0.25)
+            + (ecosystem_harmony_index * 0.15)
+            + (pollution_mitigation_score * 0.25)
+            + (thermal_efficiency_score * 0.1)
+            + (electromagnetic_protection * 0.1)
+            + ((10.0 / projected_roi_years.max(0.1)).min(1.0) * 0.15))
+            .min(100.0)
+            * economics.community_wellbeing_priority.max(0.5);
 
         let recommendation = if omnidisciplinary_sustainability_index > 85.0 {
             "Convergencia Cósmica Alcanzada. La estructura domina los 4 elementos, neutraliza la contaminación activa y se integra biomiméticamente en la biósfera. Rentabilidad y resiliencia máxima.".to_string()

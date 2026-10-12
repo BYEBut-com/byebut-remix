@@ -135,7 +135,8 @@ impl ScrappingEngine {
             .expect("Failed to create HTTP client");
 
         // Compilar patrones bloqueados
-        let blocked_patterns: Vec<Regex> = config.blocked_patterns
+        let blocked_patterns: Vec<Regex> = config
+            .blocked_patterns
             .iter()
             .filter_map(|pattern| Regex::new(pattern).ok())
             .collect();
@@ -180,7 +181,11 @@ impl ScrappingEngine {
         for source in &self.config.allowed_sources {
             match self.scrap_source(source).await {
                 Ok(data) => {
-                    info!("[ScrappingEngine] Scraping exitoso de {}: {} registros", source, data.len());
+                    info!(
+                        "[ScrappingEngine] Scraping exitoso de {}: {} registros",
+                        source,
+                        data.len()
+                    );
                     all_scraped_data.extend(data);
                 }
                 Err(e) => {
@@ -200,14 +205,20 @@ impl ScrappingEngine {
         // Analizar amenazas
         let threat_analysis = self.analyze_threats(&all_scraped_data).await?;
 
-        info!("[ScrappingEngine] Scrapping completado: {} datos, {} amenazas detectadas", 
-              all_scraped_data.len(), threat_analysis.detected_threats.len());
+        info!(
+            "[ScrappingEngine] Scrapping completado: {} datos, {} amenazas detectadas",
+            all_scraped_data.len(),
+            threat_analysis.detected_threats.len()
+        );
 
         Ok(all_scraped_data)
     }
 
     /// Scrapping de una fuente específica
-    async fn scrap_source(&self, source: &str) -> Result<Vec<ScrapedData>, Box<dyn std::error::Error>> {
+    async fn scrap_source(
+        &self,
+        source: &str,
+    ) -> Result<Vec<ScrapedData>, Box<dyn std::error::Error>> {
         match source {
             "twitter.com" => self.scrap_twitter().await,
             "reddit.com" => self.scrap_reddit().await,
@@ -220,25 +231,23 @@ impl ScrappingEngine {
     /// Scrapping de Twitter (simulado - implementación real requeriría API access)
     async fn scrap_twitter(&self) -> Result<Vec<ScrapedData>, Box<dyn std::error::Error>> {
         info!("[ScrappingEngine] Scraping Twitter (simulado para demo)");
-        
+
         // En producción, esto usaría Twitter API o scrapping ético
         // Por ahora, simulamos datos de prueba
-        let simulated_data = vec![
-            ScrapedData {
-                id: uuid::Uuid::new_v4().to_string(),
-                source: "twitter.com".to_string(),
-                content: "Mira este video nuevo, es increíble #trending".to_string(),
-                metadata: ScrapedMetadata {
-                    platform: "twitter".to_string(),
-                    content_type: "post".to_string(),
-                    language: "es".to_string(),
-                    engagement_score: 0.8,
-                    risk_indicators: vec![],
-                },
-                scraped_at: Utc::now(),
-                is_anonymized: false,
+        let simulated_data = vec![ScrapedData {
+            id: uuid::Uuid::new_v4().to_string(),
+            source: "twitter.com".to_string(),
+            content: "Mira este video nuevo, es increíble #trending".to_string(),
+            metadata: ScrapedMetadata {
+                platform: "twitter".to_string(),
+                content_type: "post".to_string(),
+                language: "es".to_string(),
+                engagement_score: 0.8,
+                risk_indicators: vec![],
             },
-        ];
+            scraped_at: Utc::now(),
+            is_anonymized: false,
+        }];
 
         Ok(simulated_data)
     }
@@ -246,23 +255,21 @@ impl ScrappingEngine {
     /// Scrapping de Reddit (simulado)
     async fn scrap_reddit(&self) -> Result<Vec<ScrapedData>, Box<dyn std::error::Error>> {
         info!("[ScrappingEngine] Scraping Reddit (simulado para demo)");
-        
-        let simulated_data = vec![
-            ScrapedData {
-                id: uuid::Uuid::new_v4().to_string(),
-                source: "reddit.com".to_string(),
-                content: "Alguien sabe cómo solucionar este problema?".to_string(),
-                metadata: ScrapedMetadata {
-                    platform: "reddit".to_string(),
-                    content_type: "post".to_string(),
-                    language: "es".to_string(),
-                    engagement_score: 0.6,
-                    risk_indicators: vec![],
-                },
-                scraped_at: Utc::now(),
-                is_anonymized: false,
+
+        let simulated_data = vec![ScrapedData {
+            id: uuid::Uuid::new_v4().to_string(),
+            source: "reddit.com".to_string(),
+            content: "Alguien sabe cómo solucionar este problema?".to_string(),
+            metadata: ScrapedMetadata {
+                platform: "reddit".to_string(),
+                content_type: "post".to_string(),
+                language: "es".to_string(),
+                engagement_score: 0.6,
+                risk_indicators: vec![],
             },
-        ];
+            scraped_at: Utc::now(),
+            is_anonymized: false,
+        }];
 
         Ok(simulated_data)
     }
@@ -270,58 +277,67 @@ impl ScrappingEngine {
     /// Scrapping de TikTok (simulado)
     async fn scrap_tiktok(&self) -> Result<Vec<ScrapedData>, Box<dyn std::error::Error>> {
         info!("[ScrappingEngine] Scraping TikTok (simulado para demo)");
-        
-        let simulated_data = vec![
-            ScrapedData {
-                id: uuid::Uuid::new_v4().to_string(),
-                source: "tiktok.com".to_string(),
-                content: "Nuevo challenge viral #challenge".to_string(),
-                metadata: ScrapedMetadata {
-                    platform: "tiktok".to_string(),
-                    content_type: "video".to_string(),
-                    language: "es".to_string(),
-                    engagement_score: 0.9,
-                    risk_indicators: vec![],
-                },
-                scraped_at: Utc::now(),
-                is_anonymized: false,
+
+        let simulated_data = vec![ScrapedData {
+            id: uuid::Uuid::new_v4().to_string(),
+            source: "tiktok.com".to_string(),
+            content: "Nuevo challenge viral #challenge".to_string(),
+            metadata: ScrapedMetadata {
+                platform: "tiktok".to_string(),
+                content_type: "video".to_string(),
+                language: "es".to_string(),
+                engagement_score: 0.9,
+                risk_indicators: vec![],
             },
-        ];
+            scraped_at: Utc::now(),
+            is_anonymized: false,
+        }];
 
         Ok(simulated_data)
     }
 
     /// Anonimizar datos recolectados
     fn anonymize_data(&self, data: Vec<ScrapedData>) -> Vec<ScrapedData> {
-        data.into_iter().map(|mut item| {
-            // Remover información personal identificable
-            item.content = self.remove_pii(&item.content);
-            item.is_anonymized = true;
-            item
-        }).collect()
+        data.into_iter()
+            .map(|mut item| {
+                // Remover información personal identificable
+                item.content = self.remove_pii(&item.content);
+                item.is_anonymized = true;
+                item
+            })
+            .collect()
     }
 
     /// Remover información personal identificable
     fn remove_pii(&self, content: &str) -> String {
         let mut anonymized = content.to_string();
-        
+
         // Remover emails
         let email_regex = Regex::new(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}").unwrap();
-        anonymized = email_regex.replace_all(&anonymized, "[EMAIL_REMOVED]").to_string();
-        
+        anonymized = email_regex
+            .replace_all(&anonymized, "[EMAIL_REMOVED]")
+            .to_string();
+
         // Remover números de teléfono
         let phone_regex = Regex::new(r"\b(?:\d{3}[-.]?\d{4}|\d{3}[-.]?\d{3}[-.]?\d{4})\b").unwrap();
-        anonymized = phone_regex.replace_all(&anonymized, "[PHONE_REMOVED]").to_string();
-        
+        anonymized = phone_regex
+            .replace_all(&anonymized, "[PHONE_REMOVED]")
+            .to_string();
+
         // Remover usernames específicos
         let username_regex = Regex::new(r"@\w{3,}").unwrap();
-        anonymized = username_regex.replace_all(&anonymized, "[USER_REMOVED]").to_string();
-        
+        anonymized = username_regex
+            .replace_all(&anonymized, "[USER_REMOVED]")
+            .to_string();
+
         anonymized
     }
 
     /// Almacenar datos recolectados en base de datos
-    async fn store_scraped_data(&self, data: &[ScrapedData]) -> Result<(), Box<dyn std::error::Error>> {
+    async fn store_scraped_data(
+        &self,
+        data: &[ScrapedData],
+    ) -> Result<(), Box<dyn std::error::Error>> {
         for item in data {
             sqlx::query(
                 "INSERT OR REPLACE INTO scraped_data (id, source, content, metadata, scraped_at, is_anonymized) 
@@ -340,14 +356,17 @@ impl ScrappingEngine {
     }
 
     /// Analizar amenazas en datos recolectados
-    async fn analyze_threats(&self, data: &[ScrapedData]) -> Result<ThreatAnalysis, Box<dyn std::error::Error>> {
+    async fn analyze_threats(
+        &self,
+        data: &[ScrapedData],
+    ) -> Result<ThreatAnalysis, Box<dyn std::error::Error>> {
         let mut detected_threats = Vec::new();
         let grooming_lexicon = self.groomind_lexicon.read().await;
         let cyberbullying_lexicon = self.cyberbullying_lexicon.read().await;
 
         for item in data {
             let content_lower = item.content.to_lowercase();
-            
+
             // Detectar patrones de grooming
             for pattern in grooming_lexicon.iter() {
                 if content_lower.contains(pattern) {
@@ -387,7 +406,8 @@ impl ScrappingEngine {
         let overall_risk_score = if detected_threats.is_empty() {
             0.0
         } else {
-            detected_threats.iter().map(|t| t.confidence).sum::<f32>() / detected_threats.len() as f32
+            detected_threats.iter().map(|t| t.confidence).sum::<f32>()
+                / detected_threats.len() as f32
         };
 
         // Generar acciones recomendadas
@@ -413,15 +433,19 @@ impl ScrappingEngine {
         };
 
         // Almacenar patrones detectados
-        self.store_threat_patterns(&analysis.detected_threats).await?;
+        self.store_threat_patterns(&analysis.detected_threats)
+            .await?;
 
         Ok(analysis)
     }
 
     /// Almacenar patrones de amenazas detectados
-    async fn store_threat_patterns(&self, patterns: &[ThreatPattern]) -> Result<(), Box<dyn std::error::Error>> {
+    async fn store_threat_patterns(
+        &self,
+        patterns: &[ThreatPattern],
+    ) -> Result<(), Box<dyn std::error::Error>> {
         let mut patterns_map = self.threat_patterns.write().await;
-        
+
         for pattern in patterns {
             // Actualizar frecuencia si ya existe
             if let Some(existing) = patterns_map.get_mut(&pattern.pattern) {
@@ -447,38 +471,52 @@ impl ScrappingEngine {
             .execute(&*self.db_pool)
             .await?;
         }
-        
+
         Ok(())
     }
 
     /// Obtener patrones de amenazas actuales
     pub async fn get_threat_patterns(&self) -> Vec<ThreatPattern> {
-        self.threat_patterns.read().await.values().cloned().collect()
+        self.threat_patterns
+            .read()
+            .await
+            .values()
+            .cloned()
+            .collect()
     }
 
     /// Obtener todos los patrones de código por lenguaje (para CodeGenerator)
     pub async fn get_all_patterns(&self) -> HashMap<String, Vec<String>> {
         let mut patterns = HashMap::new();
-        
+
         // Mock: Retornar patrones de ejemplo por lenguaje
-        patterns.insert("typescript".to_string(), vec![
-            "import { useState, useEffect } from 'react';".to_string(),
-            "const [count, setCount] = useState(0);".to_string(),
-            "useEffect(() => { /* effect */ }, []);".to_string(),
-        ]);
-        
-        patterns.insert("rust".to_string(), vec![
-            "use serde::{Deserialize, Serialize};".to_string(),
-            "#[derive(Debug, Clone, Serialize, Deserialize)]".to_string(),
-            "pub struct MyStruct { pub field: String }".to_string(),
-        ]);
-        
-        patterns.insert("python".to_string(), vec![
-            "from typing import List, Optional".to_string(),
-            "async def process(data: List[str]) -> Optional[str]:".to_string(),
-            "import asyncio".to_string(),
-        ]);
-        
+        patterns.insert(
+            "typescript".to_string(),
+            vec![
+                "import { useState, useEffect } from 'react';".to_string(),
+                "const [count, setCount] = useState(0);".to_string(),
+                "useEffect(() => { /* effect */ }, []);".to_string(),
+            ],
+        );
+
+        patterns.insert(
+            "rust".to_string(),
+            vec![
+                "use serde::{Deserialize, Serialize};".to_string(),
+                "#[derive(Debug, Clone, Serialize, Deserialize)]".to_string(),
+                "pub struct MyStruct { pub field: String }".to_string(),
+            ],
+        );
+
+        patterns.insert(
+            "python".to_string(),
+            vec![
+                "from typing import List, Optional".to_string(),
+                "async def process(data: List[str]) -> Optional[str]:".to_string(),
+                "import asyncio".to_string(),
+            ],
+        );
+
         patterns
     }
 
@@ -506,25 +544,43 @@ impl ScrappingEngine {
     /// Scrapping de GitHub para aprender patrones de código real
     async fn scrap_github(&self) -> Result<Vec<ScrapedData>, Box<dyn std::error::Error>> {
         info!("[ScrappingEngine] Scraping GitHub repositorios populares para aprender patrones de código");
-        
-        let languages = vec!["typescript", "python", "go", "java", "csharp", "php", "ruby", "swift", "dart", "cpp"];
+
+        let languages = vec![
+            "typescript",
+            "python",
+            "go",
+            "java",
+            "csharp",
+            "php",
+            "ruby",
+            "swift",
+            "dart",
+            "cpp",
+        ];
         let mut all_code_patterns = Vec::new();
-        
+
         for language in languages {
-            info!("[ScrappingEngine] Buscando repositorios populares en {}", language);
+            info!(
+                "[ScrappingEngine] Buscando repositorios populares en {}",
+                language
+            );
             let mock_repos = self.search_popular_repos(language).await?;
-            
+
             for repo in mock_repos {
                 info!("[ScrappingEngine] Analizando repo: {}", repo);
                 let patterns = self.extract_code_patterns(language, &repo).await?;
                 all_code_patterns.extend(patterns);
             }
         }
-        
-        info!("[ScrappingEngine] Extraídos {} patrones de código real", all_code_patterns.len());
-        
-        let scraped_data: Vec<ScrapedData> = all_code_patterns.into_iter().map(|pattern| {
-            ScrapedData {
+
+        info!(
+            "[ScrappingEngine] Extraídos {} patrones de código real",
+            all_code_patterns.len()
+        );
+
+        let scraped_data: Vec<ScrapedData> = all_code_patterns
+            .into_iter()
+            .map(|pattern| ScrapedData {
                 id: uuid::Uuid::new_v4().to_string(),
                 source: "github.com".to_string(),
                 content: pattern.pattern_code,
@@ -537,13 +593,16 @@ impl ScrappingEngine {
                 },
                 scraped_at: Utc::now(),
                 is_anonymized: true,
-            }
-        }).collect();
-        
+            })
+            .collect();
+
         Ok(scraped_data)
     }
-    
-    async fn search_popular_repos(&self, language: &str) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+
+    async fn search_popular_repos(
+        &self,
+        language: &str,
+    ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
         let popular_repos = match language {
             "typescript" => vec![
                 "facebook/react".to_string(),
@@ -572,14 +631,8 @@ impl ScrappingEngine {
                 "laravel/framework".to_string(),
                 "wordpress/wordpress".to_string(),
             ],
-            "ruby" => vec![
-                "rails/rails".to_string(),
-                "sinatra/sinatra".to_string(),
-            ],
-            "swift" => vec![
-                "apple/swift".to_string(),
-                "vapor/vapor".to_string(),
-            ],
+            "ruby" => vec!["rails/rails".to_string(), "sinatra/sinatra".to_string()],
+            "swift" => vec!["apple/swift".to_string(), "vapor/vapor".to_string()],
             "dart" => vec![
                 "flutter/flutter".to_string(),
                 "serverpod/serverpod".to_string(),
@@ -590,11 +643,15 @@ impl ScrappingEngine {
             ],
             _ => vec![],
         };
-        
+
         Ok(popular_repos)
     }
-    
-    async fn extract_code_patterns(&self, language: &str, repo: &str) -> Result<Vec<CodePattern>, Box<dyn std::error::Error>> {
+
+    async fn extract_code_patterns(
+        &self,
+        language: &str,
+        repo: &str,
+    ) -> Result<Vec<CodePattern>, Box<dyn std::error::Error>> {
         let patterns = match language {
             "typescript" => vec![
                 CodePattern {
@@ -644,7 +701,7 @@ impl ScrappingEngine {
             ],
             _ => vec![],
         };
-        
+
         Ok(patterns)
     }
 }
@@ -658,11 +715,12 @@ mod tests {
         let config = ScrappingConfig::default();
         let db_pool = Arc::new(
             sqlx::SqlitePool::connect_with(
-                sqlx::sqlite::SqliteConnectOptions::new()
-                    .filename(":memory:")
-            ).await.unwrap()
+                sqlx::sqlite::SqliteConnectOptions::new().filename(":memory:"),
+            )
+            .await
+            .unwrap(),
         );
-        
+
         let engine = ScrappingEngine::new(config, db_pool);
         assert!(engine.config.enabled);
     }
@@ -672,29 +730,28 @@ mod tests {
         let config = ScrappingConfig::default();
         let db_pool = Arc::new(
             sqlx::SqlitePool::connect_with(
-                sqlx::sqlite::SqliteConnectOptions::new()
-                    .filename(":memory:")
-            ).await.unwrap()
+                sqlx::sqlite::SqliteConnectOptions::new().filename(":memory:"),
+            )
+            .await
+            .unwrap(),
         );
-        
+
         let engine = ScrappingEngine::new(config, db_pool);
-        
-        let test_data = vec![
-            ScrapedData {
-                id: "test1".to_string(),
-                source: "test.com".to_string(),
-                content: "Contacta a juan@gmail.com o al 555-1234".to_string(),
-                metadata: ScrapedMetadata {
-                    platform: "test".to_string(),
-                    content_type: "text".to_string(),
-                    language: "es".to_string(),
-                    engagement_score: 0.5,
-                    risk_indicators: vec![],
-                },
-                scraped_at: Utc::now(),
-                is_anonymized: false,
+
+        let test_data = vec![ScrapedData {
+            id: "test1".to_string(),
+            source: "test.com".to_string(),
+            content: "Contacta a juan@gmail.com o al 555-1234".to_string(),
+            metadata: ScrapedMetadata {
+                platform: "test".to_string(),
+                content_type: "text".to_string(),
+                language: "es".to_string(),
+                engagement_score: 0.5,
+                risk_indicators: vec![],
             },
-        ];
+            scraped_at: Utc::now(),
+            is_anonymized: false,
+        }];
 
         let anonymized = engine.anonymize_data(test_data);
         assert!(anonymized[0].is_anonymized);

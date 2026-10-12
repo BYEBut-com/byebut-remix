@@ -1,7 +1,7 @@
 //! Policy Validator API endpoints
 
+use crate::modules::policy_validator::{AuditLog, PolicyRule, PolicyValidation, PolicyValidator};
 use actix_web::{web, HttpResponse, Responder};
-use crate::modules::policy_validator::{PolicyValidator, PolicyRule, PolicyValidation, AuditLog};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -60,10 +60,14 @@ pub async fn validate_compliance(
     path: web::Path<String>,
 ) -> impl Responder {
     let organization_id = path.into_inner();
-    // TODO: Fetch policies from database
+    // TODO [2026-10-10][devin]: Fetch policies from database
     let rules: Vec<PolicyRule> = vec![];
 
-    match validator.lock().unwrap().validate_compliance(&organization_id, &rules) {
+    match validator
+        .lock()
+        .unwrap()
+        .validate_compliance(&organization_id, &rules)
+    {
         Ok(validation) => HttpResponse::Ok().json(ComplianceResponse {
             organization_id,
             data: validation,
@@ -79,7 +83,11 @@ pub async fn validate_legal(
     path: web::Path<(String, String)>,
 ) -> impl Responder {
     let (organization_id, jurisdiction) = path.into_inner();
-    match validator.lock().unwrap().validate_legal(&organization_id, &jurisdiction) {
+    match validator
+        .lock()
+        .unwrap()
+        .validate_legal(&organization_id, &jurisdiction)
+    {
         Ok(is_valid) => HttpResponse::Ok().json(serde_json::json!({
             "organization_id": organization_id,
             "jurisdiction": jurisdiction,
@@ -111,18 +119,24 @@ pub async fn generate_report(
     query: web::Query<std::collections::HashMap<String, String>>,
 ) -> impl Responder {
     let organization_id = path.into_inner();
-    
-    let period_start = query.get("period_start")
+
+    let period_start = query
+        .get("period_start")
         .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
         .map(|dt| dt.with_timezone(&Utc))
         .unwrap_or_else(Utc::now);
-    
-    let period_end = query.get("period_end")
+
+    let period_end = query
+        .get("period_end")
         .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
         .map(|dt| dt.with_timezone(&Utc))
         .unwrap_or_else(|| Utc::now() + chrono::Duration::days(30));
 
-    match validator.lock().unwrap().generate_report(&organization_id, period_start, period_end) {
+    match validator
+        .lock()
+        .unwrap()
+        .generate_report(&organization_id, period_start, period_end)
+    {
         Ok(report) => HttpResponse::Ok().json(serde_json::json!({
             "organization_id": organization_id,
             "report": report
@@ -136,8 +150,14 @@ pub async fn generate_report(
 pub fn policy_routes() -> actix_web::Scope {
     web::scope("/policy")
         .route("", web::post().to(create_policy))
-        .route("/{organization_id}/compliance", web::get().to(validate_compliance))
-        .route("/{organization_id}/legal/{jurisdiction}", web::get().to(validate_legal))
+        .route(
+            "/{organization_id}/compliance",
+            web::get().to(validate_compliance),
+        )
+        .route(
+            "/{organization_id}/legal/{jurisdiction}",
+            web::get().to(validate_legal),
+        )
         .route("/audit-log", web::post().to(create_audit_log))
         .route("/{organization_id}/report", web::get().to(generate_report))
 }

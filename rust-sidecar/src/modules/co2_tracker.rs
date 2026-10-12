@@ -162,9 +162,11 @@ pub struct Co2PolicyEngine {
 
 impl Co2PolicyEngine {
     pub fn new(daily_co2_budget_kg: f64) -> Self {
-        Self { daily_co2_budget_kg }
+        Self {
+            daily_co2_budget_kg,
+        }
     }
-    
+
     pub fn evaluate_policy(&self, current_co2_kg: f64) -> Co2PolicyDecision {
         if current_co2_kg >= self.daily_co2_budget_kg {
             Co2PolicyDecision::EnforceCurfew
@@ -193,7 +195,7 @@ pub fn compute_merkle_root(hashes: &[String]) -> String {
     let mut current_level = hashes.to_vec();
     while current_level.len() > 1 {
         // ✅ OPTIMIZATION: Pre-allocate with capacity (Phase 2)
-        let mut next_level = Vec::with_capacity((current_level.len() + 1) / 2);
+        let mut next_level = Vec::with_capacity(current_level.len().div_ceil(2));
         for chunk in current_level.chunks(2) {
             let mut hasher = Sha256::new();
             if chunk.len() == 2 {
@@ -423,7 +425,8 @@ pub struct Co2Tracker {
     carbon_goals: std::sync::Mutex<std::collections::HashMap<String, CarbonGoal>>,
     user_rewards: std::sync::Mutex<std::collections::HashMap<String, Vec<CarbonReward>>>,
     // Efficiency metrics with TTL tracking (timestamp added to detect stale entries)
-    efficiency_metrics: std::sync::Mutex<std::collections::HashMap<String, (EfficiencyMetrics, Instant)>>,
+    efficiency_metrics:
+        std::sync::Mutex<std::collections::HashMap<String, (EfficiencyMetrics, Instant)>>,
     #[allow(dead_code)]
     regional_impact: std::sync::Mutex<std::collections::HashMap<String, RegionalImpactAnalysis>>,
     // Using VecDeque for O(1) removal from front instead of Vec's O(n) remove(0)
@@ -436,13 +439,13 @@ impl Co2Tracker {
     /// Create a new CO2 tracker instance with Dragon Powers
     pub fn new() -> Self {
         const MAX_USERS_IN_CACHE: usize = 1000;
-        
+
         Self {
             credits: std::sync::Mutex::new(Vec::new()),
             // LRU cache with max 1000 users
-            user_savings: std::sync::Mutex::new(
-                LruCache::new(NonZeroUsize::new(MAX_USERS_IN_CACHE).unwrap())
-            ),
+            user_savings: std::sync::Mutex::new(LruCache::new(
+                NonZeroUsize::new(MAX_USERS_IN_CACHE).unwrap(),
+            )),
             // 🐉 Dragon Powers initialization
             real_time_events: std::sync::Mutex::new(VecDeque::new()),
             carbon_goals: std::sync::Mutex::new(std::collections::HashMap::new()),
@@ -473,7 +476,7 @@ impl Co2Tracker {
             user_id, savings.avoided_kg
         );
         let mut user_savings_cache = self.user_savings.lock().unwrap();
-        
+
         // LRU cache: get_mut or create new entry
         if let Some(savings_vec) = user_savings_cache.get_mut(&user_id) {
             savings_vec.push(savings);
@@ -907,7 +910,7 @@ Valid Credits: {}
                         && goal.current_progress_kg >= milestone.target_kg
                     {
                         milestone.achieved_at = Some(Utc::now());
-                        self.award_milestone_reward(user_id, &milestone);
+                        self.award_milestone_reward(user_id, milestone);
                     }
                 }
 
@@ -933,10 +936,7 @@ Valid Credits: {}
         };
 
         let mut rewards = self.user_rewards.lock().unwrap();
-        rewards
-            .entry(user_id.to_string())
-            .or_insert_with(Vec::new)
-            .push(reward);
+        rewards.entry(user_id.to_string()).or_default().push(reward);
     }
 
     /// 🏆 Otorgar recompensa de completado de objetivo
@@ -955,10 +955,7 @@ Valid Credits: {}
         };
 
         let mut rewards = self.user_rewards.lock().unwrap();
-        rewards
-            .entry(user_id.to_string())
-            .or_insert_with(Vec::new)
-            .push(reward);
+        rewards.entry(user_id.to_string()).or_default().push(reward);
     }
 
     /// 🔮 Análisis predictivo de CO2
@@ -1163,7 +1160,7 @@ Valid Credits: {}
 
     /// 🌍 Análisis de impacto regional
     pub fn analyze_regional_impact(&self, region: RegionalGridIntensity) -> RegionalImpactAnalysis {
-        let mut user_savings = self.user_savings.lock().unwrap();
+        let user_savings = self.user_savings.lock().unwrap();
         let total_users = user_savings.len() as u32;
 
         // LRU cache doesn't have .values(), so we iterate manually
@@ -1259,7 +1256,7 @@ Valid Credits: {}
             trend,
             volatility,
             peak_saving_day: self.find_peak_day(&daily_averages),
-            recommendations: self.generate_trend_recommendations(trend.clone(), volatility),
+            recommendations: self.generate_trend_recommendations(trend, volatility),
             generated_at: Utc::now(),
         }
     }
@@ -1308,7 +1305,7 @@ Valid Credits: {}
         values
             .iter()
             .enumerate()
-            .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
+            .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
             .map(|(idx, _)| idx)
     }
 
@@ -1380,7 +1377,7 @@ Valid Credits: {}
         &self,
         organization_id: &str,
     ) -> AdvancedSustainabilityMetrics {
-        let mut user_savings = self.user_savings.lock().unwrap();
+        let user_savings = self.user_savings.lock().unwrap();
         // LRU cache doesn't have .values(), so we iterate manually
         let mut total_co2_saved = 0.0;
         for (_user_id, savings_vec) in user_savings.iter() {
@@ -1435,7 +1432,10 @@ Valid Credits: {}
             return 0.0;
         }
 
-        let total_score: f64 = metrics.values().map(|(m, _)| m.energy_efficiency_score).sum();
+        let total_score: f64 = metrics
+            .values()
+            .map(|(m, _)| m.energy_efficiency_score)
+            .sum();
         total_score / metrics.len() as f64
     }
 
@@ -1468,7 +1468,9 @@ Valid Credits: {}
             let count = entry.count as f64;
             let before_kwh = count * entry.avg_daily_hours_before * power;
 
-            let after_hours = if entry.avg_daily_hours_after > 0.0 && entry.avg_daily_hours_after < entry.avg_daily_hours_before {
+            let after_hours = if entry.avg_daily_hours_after > 0.0
+                && entry.avg_daily_hours_after < entry.avg_daily_hours_before
+            {
                 entry.avg_daily_hours_after
             } else if params.optimization_target > 0.0 {
                 entry.avg_daily_hours_before * (1.0 - params.optimization_target)
@@ -1509,7 +1511,11 @@ Valid Credits: {}
         for m in 1..=total_months {
             let days_in_month = if m == total_months {
                 let rem = days % 30;
-                if rem == 0 { 30 } else { rem }
+                if rem == 0 {
+                    30
+                } else {
+                    rem
+                }
             } else {
                 30
             };
@@ -1561,17 +1567,17 @@ Valid Credits: {}
     }
 
     /// Calculate CO2 savings with IPCC 2023 real-world data
-    /// 
+    ///
     /// Uses:
     /// - IPCC 2023 AR6 Synthesis Report grid carbon intensity by region
     /// - Device power consumption standards (watts)
     /// - Screen time reduction (minutes) → energy savings calculation
-    /// 
+    ///
     /// Parameters:
     /// - device_type: Type of device (phone, tablet, computer, smart_tv, console)
     /// - minutes_reduced: Screen time reduced in minutes
     /// - region: Regional code (ES=Spain, US=USA, EU=Europe, global default)
-    /// 
+    ///
     /// Returns: CO2 saved in grams, confidence, method used
     pub fn calculate_co2_real(
         device_type: &str,
@@ -1590,21 +1596,21 @@ Valid Credits: {}
 
         // Regional grid carbon intensity in grams CO2 per kWh (IPCC 2023)
         let grid_intensity = match region.to_uppercase().as_str() {
-            "ES" => 200.0,  // Spain: renewable-heavy grid
-            "PT" => 180.0,  // Portugal: 60%+ renewable
-            "FR" => 60.0,   // France: nuclear-heavy
-            "DE" => 380.0,  // Germany: coal + renewables mix
-            "UK" => 300.0,  // UK: transitioning to renewables
-            "US" => 400.0,  // USA: coal + natural gas dominant
-            "CA" => 150.0,  // Canada: hydro-heavy
-            "AU" => 680.0,  // Australia: coal-heavy
-            "CN" => 550.0,  // China: coal-heavy
-            "IN" => 650.0,  // India: coal + renewables
-            "BR" => 120.0,  // Brazil: hydro-rich
-            "EU" => 350.0,  // EU average
+            "ES" => 200.0,    // Spain: renewable-heavy grid
+            "PT" => 180.0,    // Portugal: 60%+ renewable
+            "FR" => 60.0,     // France: nuclear-heavy
+            "DE" => 380.0,    // Germany: coal + renewables mix
+            "UK" => 300.0,    // UK: transitioning to renewables
+            "US" => 400.0,    // USA: coal + natural gas dominant
+            "CA" => 150.0,    // Canada: hydro-heavy
+            "AU" => 680.0,    // Australia: coal-heavy
+            "CN" => 550.0,    // China: coal-heavy
+            "IN" => 650.0,    // India: coal + renewables
+            "BR" => 120.0,    // Brazil: hydro-rich
+            "EU" => 350.0,    // EU average
             "LATAM" => 200.0, // LATAM average (hydro-rich)
             "APAC" => 500.0,  // APAC average
-            _ => 600.0,     // global default (conservative: coal-heavy avg)
+            _ => 600.0,       // global default (conservative: coal-heavy avg)
         };
 
         // Calculate energy saved
@@ -1612,29 +1618,29 @@ Valid Credits: {}
         // Not 100% reduction: account for device idle/partial load (conservative 20% actual reduction)
         let actual_reduction_factor = 0.2;
         let minutes_reduced_effective = minutes_reduced_f * actual_reduction_factor;
-        
+
         // Convert to hours
         let hours_saved = minutes_reduced_effective / 60.0;
-        
+
         // Calculate energy saved in kWh
         let energy_saved_kwh = (base_power_watts * hours_saved) / 1000.0;
-        
+
         // Calculate CO2 saved in grams
         let co2_saved_grams = energy_saved_kwh * 1000.0 * grid_intensity;
-        
+
         // Confidence score: based on device certainty and regional data quality
         let confidence = match region.to_uppercase().as_str() {
             "ES" | "PT" | "FR" | "DE" | "UK" | "US" | "CA" => 0.95, // Well-documented grids
-            "EU" | "LATAM" | "APAC" => 0.85,                           // Regional averages
-            _ => 0.70,                                                   // Global default
+            "EU" | "LATAM" | "APAC" => 0.85,                        // Regional averages
+            _ => 0.70,                                              // Global default
         };
-        
+
         // Method string for audit trail
         let method = format!(
             "IPCC_2023_AR6_{}_{}W_{}_gCO2/kWh",
             region, base_power_watts as i32, grid_intensity as i32
         );
-        
+
         Ok((co2_saved_grams, confidence, method))
     }
 }
@@ -1739,7 +1745,7 @@ pub struct RegulatoryCompliance {
 pub struct EsgScopeClassification {
     pub scope_1_direct_emissions: f64, // Emisiones directas (dispositivos)
     pub scope_2_indirect_emissions: f64, // Energía comprada
-    pub scope_3_other_indirect: f64, // Cadena de valor
+    pub scope_3_other_indirect: f64,   // Cadena de valor
     pub total_footprint_kg: f64,
     pub scope_breakdown_percentage: (f64, f64, f64),
     pub verification_date: DateTime<Utc>,
@@ -1851,12 +1857,12 @@ pub struct MarketCreditListing {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum CreditQuality {
-    TripleA, // AAA - Highest quality
-    DoubleA, // AA
-    SingleA, // A
-    TripleB, // BBB
-    DoubleB, // BB
-    SingleB, // B
+    TripleA,     // AAA - Highest quality
+    DoubleA,     // AA
+    SingleA,     // A
+    TripleB,     // BBB
+    DoubleB,     // BB
+    SingleB,     // B
     Speculative, // Junk
 }
 
@@ -1900,9 +1906,9 @@ pub struct ImpactToken {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ImpactTokenType {
     CarbonCreditToken, // Backed by carbon credits
-    EsgNft, // NFT of ESG achievement
-    ReputationToken, // Token for reputation score
-    GovernanceToken, // Voting rights in ESG decisions
+    EsgNft,            // NFT of ESG achievement
+    ReputationToken,   // Token for reputation score
+    GovernanceToken,   // Voting rights in ESG decisions
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2003,10 +2009,10 @@ pub struct RegulatoryReport {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ReportType {
-    GRI, // Global Reporting Initiative
-    SASB, // Sustainability Accounting Standards Board
-    TCFD, // Task Force on Climate-related Financial Disclosures
-    CSRD, // Corporate Sustainability Reporting Directive
+    GRI,         // Global Reporting Initiative
+    SASB,        // Sustainability Accounting Standards Board
+    TCFD,        // Task Force on Climate-related Financial Disclosures
+    CSRD,        // Corporate Sustainability Reporting Directive
     GHGProtocol, // Greenhouse Gas Protocol
     Custom(String),
 }
@@ -2056,27 +2062,27 @@ impl Co2Tracker {
     ) -> EsgScopeClassification {
         let mut user_savings = self.user_savings.lock().unwrap();
         let savings = user_savings.get(user_id).cloned().unwrap_or_default();
-        
+
         let total_co2_kg: f64 = savings.iter().map(|s| s.avoided_kg).sum();
-        
+
         // Scope 1: Emisiones directas (consumo de dispositivos)
         let scope_1 = total_co2_kg * 0.7; // 70% directo
-        
+
         // Scope 2: Energía comprada (estimado)
         let scope_2 = total_co2_kg * 0.2; // 20% indirecto
-        
+
         // Scope 3: Otras emisiones indirectas (cadena de valor)
         let scope_3 = total_co2_kg * 0.1; // 10% otros
-        
+
         let total = scope_1 + scope_2 + scope_3;
-        let total_f = total as f64;
-        
+        let total_f = total;
+
         let breakdown = (
             (scope_1 / total_f) * 100.0,
             (scope_2 / total_f) * 100.0,
             (scope_3 / total_f) * 100.0,
         );
-        
+
         EsgScopeClassification {
             scope_1_direct_emissions: scope_1,
             scope_2_indirect_emissions: scope_2,
@@ -2086,30 +2092,30 @@ impl Co2Tracker {
             verification_date: Utc::now(),
         }
     }
-    
+
     /// 🎮 Calcular gamificación Eco-Hero
     pub fn calculate_eco_hero_gamification(&self, user_id: &str) -> EcoHeroGamification {
         let mut user_savings = self.user_savings.lock().unwrap();
         let rewards = self.user_rewards.lock().unwrap();
         let savings = user_savings.get(user_id).cloned().unwrap_or_default();
         let user_rewards = rewards.get(user_id).cloned().unwrap_or_default();
-        
+
         let total_co2_kg: f64 = savings.iter().map(|s| s.avoided_kg).sum();
         let total_xp = total_co2_kg * 10.0; // 10 XP por kg CO2
 
         // Calcular nivel basado en XP
         let eco_hero_level = (total_xp / 1000.0) as u32;
         let xp_to_next_level = ((eco_hero_level + 1) as f64 * 1000.0) - total_xp;
-        
+
         // Generar badges basados en logros
         let badges = self.generate_eco_badges(total_co2_kg, user_rewards.len());
-        
+
         // Generar achievements
         let achievements = self.generate_eco_achievements(total_co2_kg, savings.len());
-        
+
         // Calcular streak (simulado - sería real con timestamps)
         let streak_days = (savings.len() / 7) as u32; // Asumiendo 1 registro por día
-        
+
         EcoHeroGamification {
             user_id: user_id.to_string(),
             eco_hero_level,
@@ -2128,11 +2134,11 @@ impl Co2Tracker {
             streak_days,
         }
     }
-    
+
     fn generate_eco_badges(&self, total_co2_kg: f64, reward_count: usize) -> Vec<EcoBadge> {
         // ✅ OPTIMIZATION: Pre-allocate badges vector (Phase 2)
         let mut badges = Vec::with_capacity(5);
-        
+
         if total_co2_kg >= 100.0 {
             badges.push(EcoBadge {
                 badge_id: format!("badge-100kg-{}", Uuid::new_v4()),
@@ -2144,7 +2150,7 @@ impl Co2Tracker {
                 tier: RewardTier::Gold,
             });
         }
-        
+
         if total_co2_kg >= 1000.0 {
             badges.push(EcoBadge {
                 badge_id: format!("badge-1ton-{}", Uuid::new_v4()),
@@ -2156,7 +2162,7 @@ impl Co2Tracker {
                 tier: RewardTier::Platinum,
             });
         }
-        
+
         if reward_count >= 10 {
             badges.push(EcoBadge {
                 badge_id: format!("badge-10rewards-{}", Uuid::new_v4()),
@@ -2168,14 +2174,18 @@ impl Co2Tracker {
                 tier: RewardTier::Diamond,
             });
         }
-        
+
         badges
     }
-    
-    fn generate_eco_achievements(&self, total_co2_kg: f64, savings_count: usize) -> Vec<EcoAchievement> {
+
+    fn generate_eco_achievements(
+        &self,
+        total_co2_kg: f64,
+        savings_count: usize,
+    ) -> Vec<EcoAchievement> {
         // ✅ OPTIMIZATION: Pre-allocate achievements vector (Phase 2)
         let mut achievements = Vec::with_capacity(5);
-        
+
         if total_co2_kg >= 50.0 {
             achievements.push(EcoAchievement {
                 achievement_id: format!("achieve-50kg-{}", Uuid::new_v4()),
@@ -2187,7 +2197,7 @@ impl Co2Tracker {
                 impact_kg_co2: 50.0,
             });
         }
-        
+
         if savings_count >= 30 {
             achievements.push(EcoAchievement {
                 achievement_id: format!("achieve-30days-{}", Uuid::new_v4()),
@@ -2199,40 +2209,43 @@ impl Co2Tracker {
                 impact_kg_co2: total_co2_kg,
             });
         }
-        
+
         achievements
     }
-    
+
     /// 💰 Crear marketplace de créditos de carbono
     pub fn create_carbon_marketplace(&self) -> CarbonCreditMarketplace {
         let credits = self.credits.lock().unwrap();
-        
+
         // Convertir créditos a listings
-        let available_credits: Vec<MarketCreditListing> = credits.iter().map(|credit| {
-            let quality = match credit.certification {
-                CertificationStandard::GoldStandard => CreditQuality::TripleA,
-                CertificationStandard::Verra => CreditQuality::DoubleA,
-                CertificationStandard::Cdm => CreditQuality::SingleA,
-                CertificationStandard::Custom(_) => CreditQuality::TripleB,
-            };
-            
-            MarketCreditListing {
-                listing_id: format!("listing-{}", Uuid::new_v4()),
-                seller_id: "system".to_string(),
-                amount_kg: credit.amount_kg,
-                price_per_kg_usd: 15.0, // Precio base de mercado
-                total_price_usd: credit.amount_kg * 15.0,
-                vintage_year: credit.vintage_year,
-                certification: credit.certification.clone(),
-                quality_rating: quality,
-                seller_reputation: 0.95,
-                listing_date: Utc::now(),
-                expiry_date: Utc::now() + chrono::Duration::days(365),
-            }
-        }).collect();
-        
+        let available_credits: Vec<MarketCreditListing> = credits
+            .iter()
+            .map(|credit| {
+                let quality = match credit.certification {
+                    CertificationStandard::GoldStandard => CreditQuality::TripleA,
+                    CertificationStandard::Verra => CreditQuality::DoubleA,
+                    CertificationStandard::Cdm => CreditQuality::SingleA,
+                    CertificationStandard::Custom(_) => CreditQuality::TripleB,
+                };
+
+                MarketCreditListing {
+                    listing_id: format!("listing-{}", Uuid::new_v4()),
+                    seller_id: "system".to_string(),
+                    amount_kg: credit.amount_kg,
+                    price_per_kg_usd: 15.0, // Precio base de mercado
+                    total_price_usd: credit.amount_kg * 15.0,
+                    vintage_year: credit.vintage_year,
+                    certification: credit.certification.clone(),
+                    quality_rating: quality,
+                    seller_reputation: 0.95,
+                    listing_date: Utc::now(),
+                    expiry_date: Utc::now() + chrono::Duration::days(365),
+                }
+            })
+            .collect();
+
         let total_market_cap: f64 = available_credits.iter().map(|l| l.total_price_usd).sum();
-        
+
         CarbonCreditMarketplace {
             marketplace_id: "marketplace-001".to_string(),
             available_credits,
@@ -2243,7 +2256,7 @@ impl Co2Tracker {
             last_updated: Utc::now(),
         }
     }
-    
+
     /// 🔗 Mintear impact tokens ($BYE)
     pub fn mint_impact_token(
         &self,
@@ -2253,7 +2266,7 @@ impl Co2Tracker {
     ) -> ImpactToken {
         let token_id = format!("token-{}", Uuid::new_v4());
         let current_value_usd = backing_co2_kg * 15.0; // 15 USD por kg CO2
-        
+
         ImpactToken {
             token_id,
             token_type,
@@ -2267,7 +2280,7 @@ impl Co2Tracker {
             staking_rewards: 0.0,
         }
     }
-    
+
     /// 🏢 Agregar partnership con certificadora
     pub fn add_certifier_partnership(&self, partnership: CertifierPartnership) {
         info!(
@@ -2276,7 +2289,7 @@ impl Co2Tracker {
         );
         // En implementación real, esto se guardaría en DB
     }
-    
+
     /// 📊 Generar reporte regulatorio automatizado
     pub fn generate_regulatory_report(
         &self,
@@ -2284,8 +2297,8 @@ impl Co2Tracker {
         report_type: ReportType,
         period: ReportingPeriod,
     ) -> RegulatoryReport {
-        let mut user_savings = self.user_savings.lock().unwrap();
-        
+        let user_savings = self.user_savings.lock().unwrap();
+
         // LRU cache doesn't have .values(), so we iterate manually
         let mut total_co2_kg = 0.0;
         for (_user_id, savings_vec) in user_savings.iter() {
@@ -2293,7 +2306,7 @@ impl Co2Tracker {
                 total_co2_kg += savings.avoided_kg;
             }
         }
-        
+
         let scope_classification = EsgScopeClassification {
             scope_1_direct_emissions: total_co2_kg * 0.7,
             scope_2_indirect_emissions: total_co2_kg * 0.2,
@@ -2302,7 +2315,7 @@ impl Co2Tracker {
             scope_breakdown_percentage: (70.0, 20.0, 10.0),
             verification_date: Utc::now(),
         };
-        
+
         let esg_score = (total_co2_kg / 10000.0).min(100.0);
         let compliance_status = if esg_score >= 80.0 {
             ComplianceStatus::Compliant
@@ -2311,9 +2324,9 @@ impl Co2Tracker {
         } else {
             ComplianceStatus::NonCompliant
         };
-        
+
         let report_hash = format!("report-{}", hex::encode(Uuid::new_v4().as_bytes()));
-        
+
         RegulatoryReport {
             report_id: format!("report-{}", Uuid::new_v4()),
             organization_id: organization_id.to_string(),
@@ -2392,7 +2405,9 @@ impl TickTask for Co2Tracker {
                 exceeded_ms: duration - budget_ms as u64,
             }
         } else {
-            TickResult::Completed { duration_ms: duration }
+            TickResult::Completed {
+                duration_ms: duration,
+            }
         }
     }
 
@@ -2609,7 +2624,7 @@ mod tests {
     #[test]
     fn test_co2_policy_allow_below_80_percent() {
         let engine = Co2PolicyEngine::new(1.0); // presupuesto: 1 kg
-        // 0.79 kg → 79% del presupuesto → Allow
+                                                // 0.79 kg → 79% del presupuesto → Allow
         assert_eq!(engine.evaluate_policy(0.79), Co2PolicyDecision::Allow);
     }
 
@@ -2631,14 +2646,20 @@ mod tests {
     fn test_co2_policy_enforce_curfew_at_100_percent() {
         let engine = Co2PolicyEngine::new(1.0);
         // Exactamente 100% → EnforceCurfew
-        assert_eq!(engine.evaluate_policy(1.0), Co2PolicyDecision::EnforceCurfew);
+        assert_eq!(
+            engine.evaluate_policy(1.0),
+            Co2PolicyDecision::EnforceCurfew
+        );
     }
 
     #[test]
     fn test_co2_policy_enforce_curfew_above_budget() {
         let engine = Co2PolicyEngine::new(1.0);
         // 150% del presupuesto → EnforceCurfew
-        assert_eq!(engine.evaluate_policy(1.5), Co2PolicyDecision::EnforceCurfew);
+        assert_eq!(
+            engine.evaluate_policy(1.5),
+            Co2PolicyDecision::EnforceCurfew
+        );
     }
 
     #[test]
@@ -2650,12 +2671,15 @@ mod tests {
     #[test]
     fn test_co2_policy_custom_large_budget() {
         let engine = Co2PolicyEngine::new(100.0); // presupuesto: 100 kg
-        // 70 kg → 70% → Allow
+                                                  // 70 kg → 70% → Allow
         assert_eq!(engine.evaluate_policy(70.0), Co2PolicyDecision::Allow);
         // 85 kg → 85% → WarnUser
         assert_eq!(engine.evaluate_policy(85.0), Co2PolicyDecision::WarnUser);
         // 100 kg → 100% → EnforceCurfew
-        assert_eq!(engine.evaluate_policy(100.0), Co2PolicyDecision::EnforceCurfew);
+        assert_eq!(
+            engine.evaluate_policy(100.0),
+            Co2PolicyDecision::EnforceCurfew
+        );
     }
 
     #[test]

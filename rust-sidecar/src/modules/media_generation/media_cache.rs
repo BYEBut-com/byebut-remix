@@ -6,13 +6,13 @@
 //! - Expiración basada en tiempo y tamaño
 //! - Eliminación LRU cuando se llena el caché
 
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::RwLock;
-use sha2::{Sha256, Digest};
-use serde::{Deserialize, Serialize};
-use chrono::{DateTime, Utc};
 
 use super::provider_adapter::{MediaGenerationRequest, MediaGenerationResult};
 
@@ -38,7 +38,7 @@ impl Default for CacheConfig {
         Self {
             max_entries: 1000,
             max_size_bytes: 10 * 1024 * 1024, // 10MB
-            ttl: Duration::from_secs(3600), // 1 hora
+            ttl: Duration::from_secs(3600),   // 1 hora
         }
     }
 }
@@ -50,6 +50,12 @@ pub struct MediaCache {
     current_size: Arc<RwLock<usize>>,
 }
 
+impl Default for MediaCache {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl MediaCache {
     /// Crear nuevo MediaCache
     pub fn new() -> Self {
@@ -59,7 +65,7 @@ impl MediaCache {
             current_size: Arc::new(RwLock::new(0)),
         }
     }
-    
+
     /// Crear MediaCache con configuración personalizada
     pub fn with_config(config: CacheConfig) -> Self {
         Self {
@@ -68,76 +74,88 @@ impl MediaCache {
             current_size: Arc::new(RwLock::new(0)),
         }
     }
-    
+
     /// Generar clave de caché basada en request
     fn cache_key(&self, request: &MediaGenerationRequest) -> String {
         let mut hasher = Sha256::new();
-        
+
         // Hash del prompt
         hasher.update(request.prompt.as_bytes());
-        
+
         // Hash de modo y tipo
         hasher.update(format!("{:?}", request.mode).as_bytes());
         hasher.update(format!("{:?}", request.media_type).as_bytes());
-        
+
         // Hash de formato y calidad
         hasher.update(format!("{:?}", request.output_format).as_bytes());
         hasher.update(format!("{:?}", request.quality).as_bytes());
-        
+
         // Hash de brand constraints si existen
         if let Some(brand) = &request.brand_constraints {
             hasher.update(serde_json::to_string(brand).unwrap_or_default().as_bytes());
         }
-        
+
         // Hash de style preset si existe
         if let Some(style) = &request.style_preset {
             hasher.update(style.as_bytes());
         }
-        
+
         format!("{:x}", hasher.finalize())
     }
-    
+
     /// Almacenar resultado en caché
-    pub async fn store(&self, request: &MediaGenerationRequest, result: &MediaGenerationResult) -> Result<(), String> {
+    pub async fn store(
+        &self,
+        request: &MediaGenerationRequest,
+        result: &MediaGenerationResult,
+    ) -> Result<(), String> {
         let key = self.cache_key(request);
         let entry_size = result.media_data.len();
-        
+
         let mut cache = self.cache.write().await;
         let mut current_size = self.current_size.write().await;
-        
+
         // Verificar si hay espacio
         if *current_size + entry_size > self.config.max_size_bytes {
             // Evict entries usando LRU
-            self.evict_lru(&mut cache, &mut current_size, entry_size).await?;
+            self.evict_lru(&mut cache, &mut current_size, entry_size)
+                .await?;
         }
-        
+
         // Verificar número de entradas
         if cache.len() >= self.config.max_entries {
             // Evict una entrada más antigua
             self.evict_oldest(&mut cache, &mut current_size).await?;
         }
-        
+
         // Almacenar entrada
-        cache.insert(key.clone(), CacheEntry {
-            result: result.clone(),
-            created_at: Utc::now(),
-            access_count: 0,
-            last_accessed: Utc::now(),
-        });
-        
+        cache.insert(
+            key.clone(),
+            CacheEntry {
+                result: result.clone(),
+                created_at: Utc::now(),
+                access_count: 0,
+                last_accessed: Utc::now(),
+            },
+        );
+
         *current_size += entry_size;
-        
-        tracing::debug!("Cached result for key: {} (size: {} bytes)", key, entry_size);
-        
+
+        tracing::debug!(
+            "Cached result for key: {} (size: {} bytes)",
+            key,
+            entry_size
+        );
+
         Ok(())
     }
-    
+
     /// Obtener resultado de caché
     pub async fn get(&self, request: &MediaGenerationRequest) -> Option<MediaGenerationResult> {
         let key = self.cache_key(request);
-        
+
         let mut cache = self.cache.write().await;
-        
+
         if let Some(entry) = cache.get_mut(&key) {
             // Verificar TTL
             let elapsed = Utc::now().signed_duration_since(entry.created_at);
@@ -149,43 +167,47 @@ impl MediaCache {
                 *current_size = current_size.saturating_sub(entry_size);
                 return None;
             }
-            
+
             // Actualizar metadata de acceso
             entry.access_count += 1;
             entry.last_accessed = Utc::now();
-            
-            tracing::debug!("Cache hit for key: {} (access count: {})", key, entry.access_count);
-            
+
+            tracing::debug!(
+                "Cache hit for key: {} (access count: {})",
+                key,
+                entry.access_count
+            );
+
             Some(entry.result.clone())
         } else {
             tracing::debug!("Cache miss for key: {}", key);
             None
         }
     }
-    
+
     /// Limpiar caché completamente
     pub async fn clear(&self) {
         let mut cache = self.cache.write().await;
         let mut current_size = self.current_size.write().await;
-        
+
         cache.clear();
         *current_size = 0;
-        
+
         tracing::info!("Cache cleared");
     }
-    
+
     /// Obtener estadísticas del caché
     pub async fn stats(&self) -> CacheStats {
         let cache = self.cache.read().await;
         let current_size = self.current_size.read().await;
-        
+
         let total_access_count: u64 = cache.values().map(|e| e.access_count).sum();
         let avg_access_count = if cache.is_empty() {
             0.0
         } else {
             total_access_count as f64 / cache.len() as f64
         };
-        
+
         CacheStats {
             entries: cache.len(),
             size_bytes: *current_size,
@@ -196,7 +218,7 @@ impl MediaCache {
             avg_access_count,
         }
     }
-    
+
     /// Evict entries usando LRU (Least Recently Used)
     async fn evict_lru(
         &self,
@@ -206,35 +228,38 @@ impl MediaCache {
     ) -> Result<(), String> {
         let mut to_remove = Vec::new();
         let mut freed_space = 0;
-        
+
         // Ordenar por last_accessed
         let mut entries: Vec<_> = cache.iter().collect();
         entries.sort_by(|a, b| a.1.last_accessed.cmp(&b.1.last_accessed));
-        
+
         for (key, entry) in entries {
             if freed_space >= required_space {
                 break;
             }
-            
+
             let entry_size = entry.result.media_data.len();
             to_remove.push(key.clone());
             freed_space += entry_size;
         }
-        
+
         // Remover entries
         for key in to_remove {
             if let Some(entry) = cache.remove(&key) {
                 *current_size = current_size.saturating_sub(entry.result.media_data.len());
             }
         }
-        
+
         if freed_space < required_space {
-            return Err(format!("Could not free enough space: needed {}, freed {}", required_space, freed_space));
+            return Err(format!(
+                "Could not free enough space: needed {}, freed {}",
+                required_space, freed_space
+            ));
         }
-        
+
         Ok(())
     }
-    
+
     /// Evict la entrada más antigua
     async fn evict_oldest(
         &self,
@@ -243,14 +268,14 @@ impl MediaCache {
     ) -> Result<(), String> {
         let mut oldest_key = None;
         let mut oldest_time = Utc::now();
-        
+
         for (key, entry) in cache.iter() {
             if entry.created_at < oldest_time {
                 oldest_time = entry.created_at;
                 oldest_key = Some(key.clone());
             }
         }
-        
+
         if let Some(key) = oldest_key {
             if let Some(entry) = cache.remove(&key) {
                 let entry_size = entry.result.media_data.len();
@@ -258,7 +283,7 @@ impl MediaCache {
                 tracing::debug!("Evicted oldest entry: {}", key);
             }
         }
-        
+
         Ok(())
     }
 }

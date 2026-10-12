@@ -7,10 +7,10 @@
 //! - Alerts to SelfHealingOrchestrator
 //! - Deployment health tracking
 
-use std::collections::HashMap;
-use std::sync::{Arc, RwLock};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::sync::{Arc, RwLock};
 use tracing::{info, warn};
 
 /// Health status of a deployment
@@ -84,11 +84,6 @@ impl HealthMonitor {
         }
     }
 
-    /// Create with default configuration
-    pub fn default() -> Self {
-        Self::new(HealthMonitorConfig::default())
-    }
-
     /// Register a deployment for monitoring
     pub fn register_deployment(&self, deployment_id: String) {
         let mut deployments = self.deployments.write().unwrap();
@@ -154,11 +149,12 @@ impl HealthMonitor {
                 health.last_error = None;
             } else {
                 health.consecutive_failures += 1;
-                health.status = if health.consecutive_failures >= self.config.max_consecutive_failures {
-                    HealthStatus::Unhealthy
-                } else {
-                    HealthStatus::Degraded
-                };
+                health.status =
+                    if health.consecutive_failures >= self.config.max_consecutive_failures {
+                        HealthStatus::Unhealthy
+                    } else {
+                        HealthStatus::Degraded
+                    };
                 health.last_error = result.error.clone();
             }
 
@@ -193,7 +189,7 @@ impl HealthMonitor {
     /// Check for anomalies in metrics
     pub fn detect_anomaly(&self, deployment_id: &str, metric_value: f64) -> bool {
         let mut historical = self.historical_metrics.write().unwrap();
-        let metrics = historical.entry(deployment_id.to_string()).or_insert_with(Vec::new);
+        let metrics = historical.entry(deployment_id.to_string()).or_default();
 
         // Add new metric
         metrics.push(metric_value);
@@ -209,7 +205,8 @@ impl HealthMonitor {
         }
 
         let mean: f64 = metrics.iter().sum::<f64>() / metrics.len() as f64;
-        let variance: f64 = metrics.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / metrics.len() as f64;
+        let variance: f64 =
+            metrics.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / metrics.len() as f64;
         let std_dev = variance.sqrt();
 
         // Calculate Z-score
@@ -338,5 +335,11 @@ mod tests {
         let unhealthy = monitor.get_unhealthy_deployments();
         assert_eq!(unhealthy.len(), 1);
         assert!(unhealthy.contains(&"unhealthy-deployment".to_string()));
+    }
+}
+
+impl Default for HealthMonitor {
+    fn default() -> Self {
+        Self::new(HealthMonitorConfig::default())
     }
 }

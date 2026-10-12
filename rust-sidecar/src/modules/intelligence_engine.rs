@@ -19,9 +19,9 @@ use std::collections::HashMap;
 
 // Re-export LocalAiConfig for compatibility
 #[allow(deprecated)]
-pub use crate::modules::local_ai::LocalAiConfig;
-#[allow(deprecated)]
 pub use crate::modules::local_ai::LocalAiClassifier;
+#[allow(deprecated)]
+pub use crate::modules::local_ai::LocalAiConfig;
 #[allow(deprecated)]
 pub use crate::modules::local_ai::RiskSeverity;
 
@@ -315,12 +315,16 @@ impl IntelligenceEngine {
 
     fn detect_grooming_patterns(&self, text: &str) -> bool {
         let grooming_keywords = ["secret", "don't tell", "private", "alone", "meet up"];
-        grooming_keywords.iter().any(|keyword| text.to_lowercase().contains(keyword))
+        grooming_keywords
+            .iter()
+            .any(|keyword| text.to_lowercase().contains(keyword))
     }
 
     fn detect_self_harm_patterns(&self, text: &str) -> bool {
         let self_harm_keywords = ["hurt myself", "kill myself", "end it", "suicide", "die"];
-        self_harm_keywords.iter().any(|keyword| text.to_lowercase().contains(keyword))
+        self_harm_keywords
+            .iter()
+            .any(|keyword| text.to_lowercase().contains(keyword))
     }
 
     fn detect_sarcasm(&self, text: &str) -> bool {
@@ -342,7 +346,9 @@ impl IntelligenceEngine {
         let start_time = std::time::Instant::now();
 
         // Collect rule data to avoid borrow conflicts
-        let rule_data: Vec<(String, bool, Option<String>)> = self.rules.values()
+        let rule_data: Vec<(String, bool, Option<String>)> = self
+            .rules
+            .values()
             .filter(|r| r.enabled)
             .map(|rule| {
                 let matched = self.evaluate_rule(rule, context);
@@ -380,14 +386,18 @@ impl IntelligenceEngine {
     }
 
     fn evaluate_rule(&self, rule: &Rule, context: &RuleEvaluationContext) -> bool {
-        rule.conditions.iter().all(|condition| {
-            self.evaluate_condition(condition, context)
-        })
+        rule.conditions
+            .iter()
+            .all(|condition| self.evaluate_condition(condition, context))
     }
 
-    fn evaluate_condition(&self, condition: &RuleCondition, context: &RuleEvaluationContext) -> bool {
+    fn evaluate_condition(
+        &self,
+        condition: &RuleCondition,
+        context: &RuleEvaluationContext,
+    ) -> bool {
         let field_value = self.get_field_value(&condition.field, context);
-        
+
         match condition.operator {
             RuleOperator::GreaterThan => self.compare_greater_than(&field_value, &condition.value),
             RuleOperator::GreaterThanOrEqual => {
@@ -406,7 +416,11 @@ impl IntelligenceEngine {
         }
     }
 
-    fn get_field_value(&self, field: &RuleField, context: &RuleEvaluationContext) -> serde_json::Value {
+    fn get_field_value(
+        &self,
+        field: &RuleField,
+        context: &RuleEvaluationContext,
+    ) -> serde_json::Value {
         match field {
             RuleField::ScreenTimeMinutesToday => json!(context.screen_time_minutes_today),
             RuleField::AppCategory => json!(context.app_category),
@@ -421,28 +435,28 @@ impl IntelligenceEngine {
                 } else {
                     json!(null)
                 }
-            },
+            }
             RuleField::SensitiveDataPatternDetected => {
                 if let Some(dpi) = &context.dpi_data {
                     json!(dpi.sensitive_data_pattern_detected)
                 } else {
                     json!(false)
                 }
-            },
+            }
             RuleField::ExfiltrationRiskScore => {
                 if let Some(dpi) = &context.dpi_data {
                     json!(dpi.exfiltration_risk_score)
                 } else {
                     json!(0.0)
                 }
-            },
+            }
             RuleField::DestinationDomain => {
                 if let Some(dpi) = &context.dpi_data {
                     json!(dpi.destination_domain)
                 } else {
                     json!("")
                 }
-            },
+            }
         }
     }
 
@@ -482,9 +496,9 @@ impl IntelligenceEngine {
         let Some(left) = left.as_str() else {
             return false;
         };
-        right.as_array().is_some_and(|values| {
-            values.iter().any(|value| value.as_str() == Some(left))
-        })
+        right
+            .as_array()
+            .is_some_and(|values| values.iter().any(|value| value.as_str() == Some(left)))
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════
@@ -509,36 +523,36 @@ impl IntelligenceEngine {
 
     fn initialize_safety_lexicon() -> HashMap<String, RiskCategory> {
         let mut lexicon = HashMap::new();
-        
+
         // Bullying patterns
         lexicon.insert("stupid".to_string(), RiskCategory::Bullying);
         lexicon.insert("idiot".to_string(), RiskCategory::Bullying);
         lexicon.insert("loser".to_string(), RiskCategory::Bullying);
-        
+
         // Self-harm patterns
         lexicon.insert("cut".to_string(), RiskCategory::SelfHarm);
         lexicon.insert("hurt".to_string(), RiskCategory::SelfHarm);
-        
+
         // Harassment patterns
         lexicon.insert("creep".to_string(), RiskCategory::Harassment);
         lexicon.insert("weirdo".to_string(), RiskCategory::Harassment);
-        
+
         lexicon
     }
 
     fn initialize_sentiment_lexicon() -> HashMap<String, Sentiment> {
         let mut lexicon = HashMap::new();
-        
+
         // Positive sentiment
         lexicon.insert("happy".to_string(), Sentiment::Positive);
         lexicon.insert("love".to_string(), Sentiment::Positive);
         lexicon.insert("great".to_string(), Sentiment::Positive);
-        
+
         // Negative sentiment
         lexicon.insert("hate".to_string(), Sentiment::Negative);
         lexicon.insert("angry".to_string(), Sentiment::Negative);
         lexicon.insert("sad".to_string(), Sentiment::Negative);
-        
+
         lexicon
     }
 }
@@ -567,16 +581,19 @@ mod tests {
     #[test]
     fn test_safety_classification() {
         let engine = IntelligenceEngine::new();
-        
+
         let result = engine.classify_safety("You are stupid and I hate you");
         assert!(!result.categories.is_empty());
-        assert!(matches!(result.risk_level, RiskLevel::Medium | RiskLevel::High));
+        assert!(matches!(
+            result.risk_level,
+            RiskLevel::Medium | RiskLevel::High
+        ));
     }
 
     #[test]
     fn test_sentiment_analysis() {
         let engine = IntelligenceEngine::new();
-        
+
         let result = engine.analyze_sentiment("I am so happy today!");
         assert!(matches!(result.sentiment, Sentiment::Positive));
     }
@@ -584,17 +601,15 @@ mod tests {
     #[test]
     fn test_rule_evaluation() {
         let mut engine = IntelligenceEngine::new();
-        
+
         let rule = Rule {
             id: "rule1".to_string(),
             name: "Test Rule".to_string(),
-            conditions: vec![
-                RuleCondition {
-                    field: RuleField::ScreenTimeMinutesToday,
-                    operator: RuleOperator::GreaterThan,
-                    value: json!(120),
-                }
-            ],
+            conditions: vec![RuleCondition {
+                field: RuleField::ScreenTimeMinutesToday,
+                operator: RuleOperator::GreaterThan,
+                value: json!(120),
+            }],
             action: RuleAction::BlockApp,
             priority: 1,
             enabled: true,
@@ -622,7 +637,7 @@ mod tests {
     #[test]
     fn test_idempotency() {
         let mut engine = IntelligenceEngine::new();
-        
+
         let rule = Rule {
             id: "rule1".to_string(),
             name: "Test Rule".to_string(),

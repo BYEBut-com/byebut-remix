@@ -3,8 +3,8 @@
 //! Summarizes text using extractive and abstractive methods.
 //! Uses Candle Transformers for BART/T5 models.
 
-use serde::{Deserialize, Serialize};
 use anyhow::Result;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// Configuration for summarization
@@ -46,12 +46,12 @@ impl TextSummarizer {
         match config.method {
             SummarizationMethod::Extractive => self.extractive_summarize(text, config),
             SummarizationMethod::Abstractive => {
-                // TODO: Implement with Candle Transformers (BART or T5)
+                // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)
                 // Fallback to extractive for now
                 self.extractive_summarize(text, config)
             }
             SummarizationMethod::Hybrid => {
-                // TODO: Implement hybrid approach
+                // TODO [2026-10-10][devin]: Implement hybrid approach
                 // Fallback to extractive for now
                 self.extractive_summarize(text, config)
             }
@@ -118,7 +118,11 @@ impl TextSummarizer {
     }
 
     /// Summarize multiple documents
-    pub async fn summarize_multi_doc(&self, texts: Vec<String>, config: SummarizationConfig) -> Result<String> {
+    pub async fn summarize_multi_doc(
+        &self,
+        texts: Vec<String>,
+        config: SummarizationConfig,
+    ) -> Result<String> {
         if texts.is_empty() {
             return Ok(String::new());
         }

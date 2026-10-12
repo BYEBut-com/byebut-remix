@@ -26,6 +26,5 @@ pub fn configure_analysis_routes(cfg: &mut web::ServiceConfig) {
 
 /// Analysis routes scope
 pub fn analysis_routes() -> Scope {
-    web::scope("/api")
-        .configure(configure_analysis_routes)
+    web::scope("/api").configure(configure_analysis_routes)
 }

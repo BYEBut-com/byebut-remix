@@ -77,7 +77,8 @@ impl DecisionFabric {
         let security = input.security_risk.clamp(0.0, 1.0);
         let content = input.content_risk.clamp(0.0, 1.0);
         let compliance = input.compliance_risk.clamp(0.0, 1.0);
-        let aggregated_risk = (risk * 0.4 + security * 0.35 + content * 0.15 + compliance * 0.1).clamp(0.0, 1.0);
+        let aggregated_risk =
+            (risk * 0.4 + security * 0.35 + content * 0.15 + compliance * 0.1).clamp(0.0, 1.0);
 
         let mut predicted_needs = Vec::new();
         let mut reasoning = Vec::new();
@@ -89,7 +90,9 @@ impl DecisionFabric {
                 reason: "Se detecta fatiga acumulada y riesgo de agotamiento digital".to_string(),
                 priority: 1,
             });
-            reasoning.push("La fatiga supera el umbral operativo; requiere ajuste de carga.".to_string());
+            reasoning.push(
+                "La fatiga supera el umbral operativo; requiere ajuste de carga.".to_string(),
+            );
         }
 
         if screen_load > 0.75 {
@@ -99,7 +102,8 @@ impl DecisionFabric {
                 reason: "El tiempo de pantalla actual supera el patrón saludable".to_string(),
                 priority: 2,
             });
-            reasoning.push("El uso del dispositivo está por encima del rango recomendado.".to_string());
+            reasoning
+                .push("El uso del dispositivo está por encima del rango recomendado.".to_string());
         }
 
         if security > 0.75 || content > 0.8 {
@@ -116,25 +120,30 @@ impl DecisionFabric {
             predicted_needs.push(SelfNeedSignal {
                 domain: "habit_reinforcement".to_string(),
                 score: (5.0 - input.habit_streak_days as f64) / 5.0,
-                reason: "Existe una oportunidad de reforzar buenos hábitos con menor fricción".to_string(),
+                reason: "Existe una oportunidad de reforzar buenos hábitos con menor fricción"
+                    .to_string(),
                 priority: 3,
             });
-            reasoning.push("La sesión es estable y el sistema puede reforzar el hábito sin bloquear.".to_string());
+            reasoning.push(
+                "La sesión es estable y el sistema puede reforzar el hábito sin bloquear."
+                    .to_string(),
+            );
         }
 
-        let recommended_intervention = if aggregated_risk >= 0.82 || content >= 0.85 || security >= 0.82 {
-            InterventionType::Block
-        } else if aggregated_risk >= 0.65 || input.is_parent_override_active {
-            InterventionType::Escalate
-        } else if fatigue >= 0.7 || screen_load >= 0.8 {
-            InterventionType::Pause
-        } else if input.habit_streak_days > 0 && aggregated_risk < 0.45 {
-            InterventionType::Reward
-        } else if aggregated_risk >= 0.45 {
-            InterventionType::Nudge
-        } else {
-            InterventionType::Observe
-        };
+        let recommended_intervention =
+            if aggregated_risk >= 0.82 || content >= 0.85 || security >= 0.82 {
+                InterventionType::Block
+            } else if aggregated_risk >= 0.65 || input.is_parent_override_active {
+                InterventionType::Escalate
+            } else if fatigue >= 0.7 || screen_load >= 0.8 {
+                InterventionType::Pause
+            } else if input.habit_streak_days > 0 && aggregated_risk < 0.45 {
+                InterventionType::Reward
+            } else if aggregated_risk >= 0.45 {
+                InterventionType::Nudge
+            } else {
+                InterventionType::Observe
+            };
 
         let risk_level = match aggregated_risk {
             value if value >= 0.82 => RiskLevel::Critical,
@@ -153,7 +162,10 @@ impl DecisionFabric {
             InterventionType::Observe => 0.62,
         };
 
-        let requires_approval = matches!(recommended_intervention, InterventionType::Block | InterventionType::Escalate);
+        let requires_approval = matches!(
+            recommended_intervention,
+            InterventionType::Block | InterventionType::Escalate
+        );
         let action_id = match recommended_intervention {
             InterventionType::Block => "safety_block".to_string(),
             InterventionType::Escalate => "parent_review".to_string(),

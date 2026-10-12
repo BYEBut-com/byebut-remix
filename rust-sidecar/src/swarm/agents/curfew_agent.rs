@@ -5,19 +5,19 @@
 //! Now integrated with PostgreSQL for real curfew rules and CurfewEngine for
 //! timezone-aware validation.
 
-use crate::swarm::agent::SwarmAgent;
-use crate::swarm::types::{
-    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, DecisionExplanation,
-    SwarmMessage, SwarmMessagePayload,
-};
-use crate::swarm::database::CurfewDatabase;
 use crate::modules::wellness_engine::{CurfewEngine, CurfewStatus};
+use crate::swarm::agent::SwarmAgent;
+use crate::swarm::database::CurfewDatabase;
+use crate::swarm::types::{
+    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, DecisionExplanation, SwarmMessage,
+    SwarmMessagePayload,
+};
+use chrono::Utc;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use tracing::{info, warn};
-use chrono::Utc;
 
 pub struct CurfewAgent {
     processed_count: Arc<AtomicU64>,
@@ -65,7 +65,10 @@ impl CurfewAgent {
         is_strict: bool,
     ) -> DecisionExplanation {
         match curfew_status {
-            CurfewStatus::Active { started_at, remaining_minutes } => {
+            CurfewStatus::Active {
+                started_at,
+                remaining_minutes,
+            } => {
                 let mode_text = if is_strict {
                     "modo estricto (todas las aplicaciones bloqueadas)"
                 } else {
@@ -95,31 +98,38 @@ impl CurfewAgent {
                     requires_approval: false,
                 }
             }
-            CurfewStatus::Inactive { next_start, minutes_until_start } => {
-                DecisionExplanation {
-                    summary: format!(
-                        "No se aplicó bloqueo para el dispositivo {} del usuario {} porque \
+            CurfewStatus::Inactive {
+                next_start,
+                minutes_until_start,
+            } => DecisionExplanation {
+                summary: format!(
+                    "No se aplicó bloqueo para el dispositivo {} del usuario {} porque \
                          actualmente no es horario de descanso. El próximo horario de descanso \
                          comienza en {} minutos.",
-                        device_id, user_id, minutes_until_start
+                    device_id, user_id, minutes_until_start
+                ),
+                reasoning_steps: vec![
+                    format!("1. Acción solicitada: '{}'", requested_action),
+                    format!("2. Usuario: {}", user_id),
+                    format!("3. Dispositivo: {}", device_id),
+                    format!("4. Estado actual: fuera de horario de descanso"),
+                    format!(
+                        "5. Próximo inicio de descanso: {}",
+                        next_start.format("%H:%M")
                     ),
-                    reasoning_steps: vec![
-                        format!("1. Acción solicitada: '{}'", requested_action),
-                        format!("2. Usuario: {}", user_id),
-                        format!("3. Dispositivo: {}", device_id),
-                        format!("4. Estado actual: fuera de horario de descanso"),
-                        format!("5. Próximo inicio de descanso: {}", next_start.format("%H:%M")),
-                        format!("6. Minutos hasta próximo descanso: {}", minutes_until_start),
-                        "7. Resultado: acción permitida sin restricciones.".to_string(),
-                    ],
-                    threshold_used: 0.0,
-                    threshold_source: "database_policy".to_string(),
-                    threshold_last_adjusted: None,
-                    autonomy_mode: AutonomyLevel::Off,
-                    requires_approval: false,
-                }
-            }
-            CurfewStatus::Transitioning { transition_type, transition_time } => {
+                    format!("6. Minutos hasta próximo descanso: {}", minutes_until_start),
+                    "7. Resultado: acción permitida sin restricciones.".to_string(),
+                ],
+                threshold_used: 0.0,
+                threshold_source: "database_policy".to_string(),
+                threshold_last_adjusted: None,
+                autonomy_mode: AutonomyLevel::Off,
+                requires_approval: false,
+            },
+            CurfewStatus::Transitioning {
+                transition_type,
+                transition_time,
+            } => {
                 let transition_text = match transition_type {
                     crate::modules::wellness_engine::TransitionType::Starting => "iniciando",
                     crate::modules::wellness_engine::TransitionType::Ending => "finalizando",
@@ -129,7 +139,9 @@ impl CurfewAgent {
                     summary: format!(
                         "El horario de descanso está {} para el usuario {}. La transición \
                          está programada para las {}.",
-                        transition_text, user_id, transition_time.format("%H:%M")
+                        transition_text,
+                        user_id,
+                        transition_time.format("%H:%M")
                     ),
                     reasoning_steps: vec![
                         format!("1. Acción solicitada: '{}'", requested_action),
@@ -233,13 +245,20 @@ impl SwarmAgent for CurfewAgent {
                     }
 
                     // Try to get curfew config from database (with graceful degradation)
-                    let curfew_config = match self.database.get_curfew_config_by_device(device_id).await {
+                    let curfew_config = match self
+                        .database
+                        .get_curfew_config_by_device(device_id)
+                        .await
+                    {
                         Ok(Some(config)) => {
                             info!("Found curfew config for device {}", device_id);
                             Some(config)
                         }
                         Ok(None) => {
-                            warn!("No curfew config found for device {}, trying user {}", device_id, user_id);
+                            warn!(
+                                "No curfew config found for device {}, trying user {}",
+                                device_id, user_id
+                            );
                             match self.database.get_curfew_config(user_id).await {
                                 Ok(Some(config)) => {
                                     info!("Found curfew config for user {}", user_id);
@@ -290,11 +309,11 @@ impl SwarmAgent for CurfewAgent {
                                 user_id,
                                 device_id,
                                 requested_action,
-                                        &curfew_status,
-                                        is_strict,
-                                    );
+                                &curfew_status,
+                                is_strict,
+                            );
 
-                                    let decision = AgentDecision {
+                            let decision = AgentDecision {
                                         decision_id: uuid::Uuid::new_v4().to_string(),
                                         tenant_id: msg.tenant_id.clone(),
                                         agent_role: AgentRole::Curfew,
@@ -315,15 +334,21 @@ impl SwarmAgent for CurfewAgent {
                                         created_at_ms: Self::now_ms(),
                                     };
 
-                                    Some(decision)
-                                } else {
-                                    // Curfew not active, no lock needed
-                                    info!("Curfew not active for device {} (user {}), no lock applied", device_id, user_id);
-                                    None
-                                }
+                            Some(decision)
+                        } else {
+                            // Curfew not active, no lock needed
+                            info!(
+                                "Curfew not active for device {} (user {}), no lock applied",
+                                device_id, user_id
+                            );
+                            None
+                        }
                     } else {
                         // No curfew config found, no lock applied
-                        info!("No curfew config available, no lock applied for device {}", device_id);
+                        info!(
+                            "No curfew config available, no lock applied for device {}",
+                            device_id
+                        );
                         None
                     }
                 }
@@ -332,18 +357,14 @@ impl SwarmAgent for CurfewAgent {
         })
     }
 
-    fn reflect<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
+    fn reflect<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
         Box::pin(async move {
             info!("CurfewAgent: Reflection cycle completed. Rule thresholds verified.");
             Ok(())
         })
     }
 
-    fn status<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
+    fn status<'a>(&'a self) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
         Box::pin(async move {
             AgentStatusInfo {
                 role: AgentRole::Curfew,

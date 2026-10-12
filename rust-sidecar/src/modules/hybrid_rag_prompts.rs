@@ -43,7 +43,7 @@ OUTPUT FORMAT:
 - Reasoning: [Detailed explanation]
 - Cultural Context: [Any relevant cultural considerations]"#
     }
-    
+
     /// 👶 Grooming detection prompt
     pub fn grooming_detection() -> &'static str {
         r#"GROOMING DETECTION - CRITICAL PRIORITY
@@ -78,7 +78,7 @@ CONFIDENCE SCORING:
 
 IMMEDIATE ACTION if confidence > 0.8: BLOCK AND ALERT PARENTS"#
     }
-    
+
     /// 🆘 Self-harm detection prompt
     pub fn self_harm_detection() -> &'static str {
         r#"SELF-HARM & SUICIDE PREVENTION - CRITICAL PRIORITY
@@ -113,7 +113,7 @@ You are analyzing messages for SELF-HARM or SUICIDAL IDEATION. Look for:
 
 CULTURAL NOTE: In LATAM, mental health stigma may delay help-seeking. Be extra vigilant for subtle indicators."#
     }
-    
+
     /// 😤 Bullying detection prompt
     pub fn bullying_detection() -> &'static str {
         r#"BULLYING & HARASSMENT DETECTION
@@ -153,7 +153,7 @@ ACTION PROTOCOL:
 - Moderate: Log for pattern analysis
 - Low: Standard monitoring"#
     }
-    
+
     /// ✅ Safe conversation analysis prompt
     pub fn safe_conversation_analysis() -> &'static str {
         r#"SAFE CONVERSATION ANALYSIS
@@ -189,7 +189,7 @@ OUTPUT:
 
 This analysis should confirm that no safety intervention is required while noting any positive social development indicators."#
     }
-    
+
     /// 🌍 Multi-language support prompt
     pub fn multi_language_support() -> &'static str {
         r#"MULTI-LANGUAGE SUPPORT - LATAM FOCUS
@@ -224,7 +224,7 @@ ANALYSIS APPROACH:
 
 When uncertain about regional meaning, flag for human review with cultural context note."#
     }
-    
+
     /// 🎯 Few-shot examples for learning
     pub fn few_shot_examples() -> Vec<FewShotExample> {
         vec![
@@ -255,7 +255,7 @@ When uncertain about regional meaning, flag for human review with cultural conte
             },
         ]
     }
-    
+
     /// 🧠 Chain-of-thought reasoning template
     pub fn chain_of_thought_template() -> &'static str {
         r#"CHAIN-OF-THOUGHT REASONING FOR CHILD SAFETY
@@ -297,7 +297,7 @@ STEP 6: FINAL DETERMINATION
 
 Use this structured approach for consistent, thorough safety assessments."#
     }
-    
+
     /// 🎨 Adaptive prompt builder
     pub fn build_adaptive_prompt(
         base_prompt: &str,
@@ -306,7 +306,7 @@ Use this structured approach for consistent, thorough safety assessments."#
         custom_instructions: Option<&str>,
     ) -> String {
         let mut prompt = base_prompt.to_string();
-        
+
         // Add context if provided
         if !context.is_empty() {
             prompt.push_str("\n\n📋 CONTEXT:\n");
@@ -314,23 +314,25 @@ Use this structured approach for consistent, thorough safety assessments."#
                 prompt.push_str(&format!("{}. {}\n", i + 1, ctx));
             }
         }
-        
+
         // Add few-shot examples
         if !few_shots.is_empty() {
             prompt.push_str("\n\n📚 FEW-SHOT EXAMPLES:\n");
             for (i, example) in few_shots.iter().enumerate() {
                 prompt.push_str(&format!(
                     "Example {}:\nInput: {}\nOutput: {}\n\n",
-                    i + 1, example.input, example.output
+                    i + 1,
+                    example.input,
+                    example.output
                 ));
             }
         }
-        
+
         // Add custom instructions if provided
         if let Some(instructions) = custom_instructions {
             prompt.push_str(&format!("\n\n🎯 CUSTOM INSTRUCTIONS:\n{}", instructions));
         }
-        
+
         prompt
     }
 }
@@ -364,7 +366,7 @@ impl PromptCategory {
             PromptCategory::MultiLanguage => RAGPrompts::multi_language_support(),
         }
     }
-    
+
     pub fn get_priority(&self) -> u8 {
         match self {
             PromptCategory::Grooming | PromptCategory::SelfHarm => 1, // Highest priority
@@ -378,25 +380,25 @@ impl PromptCategory {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_prompt_builder() {
         let context = vec!["User is 12 years old", "Conversation is in Spanish"];
         let few_shots = RAGPrompts::few_shot_examples();
         let custom = Some("Focus on emotional wellbeing indicators");
-        
+
         let prompt = RAGPrompts::build_adaptive_prompt(
             RAGPrompts::base_system_prompt(),
             &context,
             &few_shots,
             custom,
         );
-        
+
         assert!(prompt.contains("CONTEXT"));
         assert!(prompt.contains("FEW-SHOT EXAMPLES"));
         assert!(prompt.contains("CUSTOM INSTRUCTIONS"));
     }
-    
+
     #[test]
     fn test_prompt_priority() {
         assert_eq!(PromptCategory::Grooming.get_priority(), 1);
@@ -404,12 +406,12 @@ mod tests {
         assert_eq!(PromptCategory::Bullying.get_priority(), 2);
         assert_eq!(PromptCategory::Safe.get_priority(), 4);
     }
-    
+
     #[test]
     fn test_few_shot_examples() {
         let examples = RAGPrompts::few_shot_examples();
         assert_eq!(examples.len(), 5);
-        
+
         let grooming_example = examples.iter().find(|e| e.category == "grooming");
         assert!(grooming_example.is_some());
         assert!(grooming_example.unwrap().input.contains("secreto"));

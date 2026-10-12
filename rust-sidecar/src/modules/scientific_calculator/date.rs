@@ -101,7 +101,8 @@ impl DateParser {
         // Simple format: "YYYY-MM-DD to YYYY-MM-DD"
         let parts: Vec<&str> = expr.split(" to ").collect();
         if parts.len() == 2 {
-            if let (Some(start), Some(end)) = (self.parse_date(parts[0]), self.parse_date(parts[1])) {
+            if let (Some(start), Some(end)) = (self.parse_date(parts[0]), self.parse_date(parts[1]))
+            {
                 let duration = end.signed_duration_since(start);
                 return Some(DateDifference {
                     days: duration.num_days(),
@@ -141,7 +142,7 @@ impl DateParser {
             "seconds" | "second" => Duration::seconds(amount),
             "weeks" | "week" => Duration::weeks(amount),
             "months" | "month" => Duration::days(amount * 30), // Approximation
-            "years" | "year" => Duration::days(amount * 365), // Approximation
+            "years" | "year" => Duration::days(amount * 365),  // Approximation
             _ => return None,
         };
 
@@ -154,7 +155,7 @@ impl DateParser {
 
     /// Parse Unix timestamp to DateTime
     pub fn parse_timestamp(&self, timestamp: i64) -> DateTime<Utc> {
-        DateTime::from_timestamp(timestamp, 0).unwrap_or_else(|| Utc::now())
+        DateTime::from_timestamp(timestamp, 0).unwrap_or_else(Utc::now)
     }
 }
 
@@ -165,7 +166,9 @@ mod tests {
     #[test]
     fn test_date_difference() {
         let parser = DateParser::new();
-        let diff = parser.parse_date_difference("2024-01-01 to 2024-01-08").unwrap();
+        let diff = parser
+            .parse_date_difference("2024-01-01 to 2024-01-08")
+            .unwrap();
         assert_eq!(diff.days, 7);
     }
 

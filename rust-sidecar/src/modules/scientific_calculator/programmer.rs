@@ -23,7 +23,8 @@ impl NumberBase {
         match self {
             NumberBase::Hexadecimal => u64::from_str_radix(s.trim_start_matches("0x"), 16)
                 .map_err(|_| format!("Invalid hex: {}", s)),
-            NumberBase::Decimal => u64::from_str_radix(s, 10)
+            NumberBase::Decimal => s
+                .parse::<u64>()
                 .map_err(|_| format!("Invalid decimal: {}", s)),
             NumberBase::Octal => u64::from_str_radix(s.trim_start_matches("0o"), 8)
                 .map_err(|_| format!("Invalid octal: {}", s)),
@@ -76,7 +77,10 @@ pub fn evaluate_programmer_expression(expr: &str) -> Result<u64, String> {
     let result = parser.parse_or()?;
     parser.skip_whitespace();
     if parser.peek().is_some() {
-        return Err(format!("Unexpected character '{}' in programmer expression", parser.peek().unwrap()));
+        return Err(format!(
+            "Unexpected character '{}' in programmer expression",
+            parser.peek().unwrap()
+        ));
     }
     Ok(result)
 }
@@ -284,9 +288,7 @@ impl<'a> ProgrammerExprParser<'a> {
                     Err("Missing closing parenthesis ')'".to_string())
                 }
             }
-            Some(c) if c.is_ascii_alphanumeric() => {
-                self.parse_literal()
-            }
+            Some(c) if c.is_ascii_alphanumeric() => self.parse_literal(),
             Some(c) => Err(format!("Unexpected character '{}'", c)),
             None => Err("Unexpected end of expression".to_string()),
         }
@@ -307,17 +309,18 @@ impl<'a> ProgrammerExprParser<'a> {
         }
 
         let lower = token.to_ascii_lowercase();
-        if lower.starts_with("0x") {
-            u64::from_str_radix(&lower[2..], 16)
+        if let Some(digits) = lower.strip_prefix("0x") {
+            u64::from_str_radix(digits, 16)
                 .map_err(|e| format!("Invalid hex literal '{}': {}", token, e))
-        } else if lower.starts_with("0b") {
-            u64::from_str_radix(&lower[2..], 2)
+        } else if let Some(digits) = lower.strip_prefix("0b") {
+            u64::from_str_radix(digits, 2)
                 .map_err(|e| format!("Invalid binary literal '{}': {}", token, e))
-        } else if lower.starts_with("0o") {
-            u64::from_str_radix(&lower[2..], 8)
+        } else if let Some(digits) = lower.strip_prefix("0o") {
+            u64::from_str_radix(digits, 8)
                 .map_err(|e| format!("Invalid octal literal '{}': {}", token, e))
         } else {
-            lower.parse::<u64>()
+            lower
+                .parse::<u64>()
                 .map_err(|e| format!("Invalid decimal literal '{}': {}", token, e))
         }
     }
@@ -402,7 +405,10 @@ mod tests {
         assert_eq!(evaluate_programmer_expression("0xFF & 0x0F").unwrap(), 0x0F);
 
         // 0b1010 | 0b0101 = 0b1111 = 15
-        assert_eq!(evaluate_programmer_expression("0b1010 | 0b0101").unwrap(), 15);
+        assert_eq!(
+            evaluate_programmer_expression("0b1010 | 0b0101").unwrap(),
+            15
+        );
 
         // 0x10 << 2 = 64
         assert_eq!(evaluate_programmer_expression("0x10 << 2").unwrap(), 64);
@@ -411,9 +417,15 @@ mod tests {
         assert_eq!(evaluate_programmer_expression("0x40 >> 2").unwrap(), 16);
 
         // (0xFF ^ 0x0F) & 0xF0 = 0xF0 = 240
-        assert_eq!(evaluate_programmer_expression("(0xFF ^ 0x0F) & 0xF0").unwrap(), 240);
+        assert_eq!(
+            evaluate_programmer_expression("(0xFF ^ 0x0F) & 0xF0").unwrap(),
+            240
+        );
 
         // Mixed bases and arithmetic: 0x10 + 0b1010 + 5 = 16 + 10 + 5 = 31
-        assert_eq!(evaluate_programmer_expression("0x10 + 0b1010 + 5").unwrap(), 31);
+        assert_eq!(
+            evaluate_programmer_expression("0x10 + 0b1010 + 5").unwrap(),
+            31
+        );
     }
 }

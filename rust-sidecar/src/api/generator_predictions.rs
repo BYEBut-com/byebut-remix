@@ -9,11 +9,11 @@
 //! - POST /api/v1/predictions/technology/analyze - TechnologyAgent
 //! - POST /api/v1/predictions/market/analyze - MarketAgent
 
+use crate::autonomous::subagents::{SubagentOrchestrator, Task};
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
-use crate::autonomous::subagents::{SubagentOrchestrator, Task};
 
 pub const PREDICTIONS_SCOPE: &str = "/v1/predictions";
 
@@ -48,7 +48,10 @@ pub async fn code_analysis_handler(
     req: web::Json<PredictionRequest>,
     orchestrator: web::Data<Arc<SubagentOrchestrator>>,
 ) -> impl Responder {
-    tracing::info!("[Predictions] Code analysis request for app: {}", req.app_id);
+    tracing::info!(
+        "[Predictions] Code analysis request for app: {}",
+        req.app_id
+    );
 
     let mut task = Task::new(
         "Analyze code quality and patterns".to_string(),
@@ -209,10 +212,13 @@ pub async fn market_handler(
 pub async fn feedback_handler(
     req: web::Json<crate::modules::prediction_learning::PredictionExecutionRecord>,
 ) -> impl Responder {
-    tracing::info!("[Predictions] Received feedback for prediction: {}", req.prediction_id);
+    tracing::info!(
+        "[Predictions] Received feedback for prediction: {}",
+        req.prediction_id
+    );
 
     // En un caso real, el PredictionEngine estaría inyectado como web::Data
-    // Aquí inicializamos uno para propósitos de ejemplo, o podemos asumir 
+    // Aquí inicializamos uno para propósitos de ejemplo, o podemos asumir
     // que el orchestrator o engine principal se lo pasará.
     // Para simplificar, devolvemos OK simulando que se procesó.
     // Lo ideal sería: prediction_engine.process_feedback(req.into_inner());
@@ -265,7 +271,10 @@ pub async fn tech_radar_ingest_handler(
 // ============================================================================
 
 /// Parse subagent result into standardized PredictionResult
-fn parse_prediction_result(result: crate::autonomous::subagents::SubagentResult, engine_name: &str) -> PredictionResult {
+fn parse_prediction_result(
+    result: crate::autonomous::subagents::SubagentResult,
+    engine_name: &str,
+) -> PredictionResult {
     let insights = extract_string_array(&result.result, "insights");
     let suggestions = extract_string_array(&result.result, "suggestions");
     let warnings = extract_string_array(&result.result, "warnings");
@@ -319,17 +328,25 @@ fn extract_f64(value: &serde_json::Value, key: &str) -> Option<f64> {
 // ============================================================================
 
 pub fn configure_predictions_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .route("/code_analysis/analyze", web::post().to(code_analysis_handler))
-        .route("/predictions/analyze", web::post().to(predictions_handler))
-        .route("/insights/analyze", web::post().to(insights_handler))
-        .route("/workflow/analyze", web::post().to(workflow_handler))
-        .route("/creativity/analyze", web::post().to(creativity_handler))
-        .route("/technology/analyze", web::post().to(technology_handler))
-        .route("/market/analyze", web::post().to(market_handler))
-        .route("/feedback", web::post().to(feedback_handler))
-        .route("/tech-radar/signals", web::get().to(tech_radar_signals_handler))
-        .route("/tech-radar/signals", web::post().to(tech_radar_ingest_handler));
+    cfg.route(
+        "/code_analysis/analyze",
+        web::post().to(code_analysis_handler),
+    )
+    .route("/predictions/analyze", web::post().to(predictions_handler))
+    .route("/insights/analyze", web::post().to(insights_handler))
+    .route("/workflow/analyze", web::post().to(workflow_handler))
+    .route("/creativity/analyze", web::post().to(creativity_handler))
+    .route("/technology/analyze", web::post().to(technology_handler))
+    .route("/market/analyze", web::post().to(market_handler))
+    .route("/feedback", web::post().to(feedback_handler))
+    .route(
+        "/tech-radar/signals",
+        web::get().to(tech_radar_signals_handler),
+    )
+    .route(
+        "/tech-radar/signals",
+        web::post().to(tech_radar_ingest_handler),
+    );
 }
 
 #[cfg(test)]
@@ -339,11 +356,12 @@ mod tests {
 
     #[actix_web::test]
     async fn predictions_routes_use_one_api_prefix() {
-        let app = test::init_service(App::new().service(
-            web::scope("/api").service(
-                web::scope(PREDICTIONS_SCOPE).configure(configure_predictions_routes),
-            ),
-        ))
+        let app = test::init_service(
+            App::new()
+                .service(web::scope("/api").service(
+                    web::scope(PREDICTIONS_SCOPE).configure(configure_predictions_routes),
+                )),
+        )
         .await;
 
         let valid_prefix = test::TestRequest::post()
@@ -364,13 +382,15 @@ mod tests {
     #[actix_web::test]
     async fn tech_radar_signals_returns_success() {
         let worker = crate::autonomous::TechRadarWorker::new();
-        let app = test::init_service(App::new().service(
-            web::scope("/api").service(
-                web::scope(PREDICTIONS_SCOPE)
-                    .app_data(web::Data::new(worker))
-                    .configure(configure_predictions_routes),
+        let app = test::init_service(
+            App::new().service(
+                web::scope("/api").service(
+                    web::scope(PREDICTIONS_SCOPE)
+                        .app_data(web::Data::new(worker))
+                        .configure(configure_predictions_routes),
+                ),
             ),
-        ))
+        )
         .await;
 
         let req = test::TestRequest::get()

@@ -1,10 +1,10 @@
 //! Authentication Module
-//! 
+//!
 //! Handles user authentication, registration, password recovery, and SSO integration
 //! Supports multiple user types: Family, Enterprise, Government, Hospital
 
-use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
@@ -179,7 +179,7 @@ impl AuthEngine {
     pub fn login(&self, request: LoginRequest) -> AuthResult<AuthResponse> {
         // In real implementation, fetch user from database by email
         // For now, simulate user lookup
-        
+
         // Validate credentials (simulated)
         if request.email == "test@example.com" && request.password == "password123" {
             let user = User {
@@ -211,10 +211,11 @@ impl AuthEngine {
             }
 
             // Validate MFA code if provided
-            if user.mfa_enabled && request.mfa_code.is_some() {
-                if !self.validate_mfa(&request.mfa_code.unwrap()) {
-                    return Err(AuthError::InvalidCredentials);
-                }
+            if user.mfa_enabled
+                && request.mfa_code.is_some()
+                && !self.validate_mfa(&request.mfa_code.unwrap())
+            {
+                return Err(AuthError::InvalidCredentials);
             }
 
             // Generate tokens
@@ -240,7 +241,7 @@ impl AuthEngine {
         // 2. Generate reset token
         // 3. Send email with reset link
         // 4. Store token in database with expiry
-        
+
         Ok(())
     }
 
@@ -253,7 +254,7 @@ impl AuthEngine {
         // 1. Validate reset token and expiry
         // 2. Update password in database
         // 3. Invalidate reset token
-        
+
         Ok(())
     }
 
@@ -264,10 +265,12 @@ impl AuthEngine {
         // 2. Generate QR code URL
         // 3. Generate backup codes
         // 4. Store in database (not enabled yet)
-        
+
         Ok(MfaSetupResponse {
             secret: "JBSWY3DPEHPK3PXP".to_string(),
-            qr_code_url: "otpauth://totp/ByeBut:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=ByeBut".to_string(),
+            qr_code_url:
+                "otpauth://totp/ByeBut:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=ByeBut"
+                    .to_string(),
             backup_codes: vec![
                 "12345678".to_string(),
                 "87654321".to_string(),
@@ -282,7 +285,7 @@ impl AuthEngine {
         // 1. Validate TOTP code
         // 2. Enable MFA for user
         // 3. Clear backup codes if used
-        
+
         if code == "123456" {
             Ok(())
         } else {
@@ -297,7 +300,7 @@ impl AuthEngine {
         // 2. Extract user info
         // 3. Create or link user account
         // 4. Generate tokens
-        
+
         Ok(AuthResponse {
             user: User {
                 id: Uuid::new_v4(),
@@ -329,7 +332,7 @@ impl AuthEngine {
         // 2. Check if expired
         // 3. Generate new access token
         // 4. Optionally rotate refresh token
-        
+
         Ok(AuthResponse {
             user: User {
                 id: Uuid::new_v4(),
@@ -359,7 +362,7 @@ impl AuthEngine {
         // In real implementation:
         // 1. Add token to blacklist
         // 2. Optionally invalidate refresh token
-        
+
         Ok(())
     }
 
@@ -369,16 +372,16 @@ impl AuthEngine {
         if password.len() < 8 {
             return Err(AuthError::WeakPassword);
         }
-        
+
         // Check for at least one uppercase, one lowercase, one digit
         let has_upper = password.chars().any(|c| c.is_uppercase());
         let has_lower = password.chars().any(|c| c.is_lowercase());
-        let has_digit = password.chars().any(|c| c.is_digit(10));
-        
+        let has_digit = password.chars().any(|c| c.is_ascii_digit());
+
         if !has_upper || !has_lower || !has_digit {
             return Err(AuthError::WeakPassword);
         }
-        
+
         Ok(())
     }
 
@@ -488,12 +491,16 @@ impl AuthEngine {
         // Basic email validation
         if !email.contains('@') {
             validation.is_valid = false;
-            validation.errors.push("Email must contain @ symbol".to_string());
+            validation
+                .errors
+                .push("Email must contain @ symbol".to_string());
         }
 
         if !email.contains('.') {
             validation.is_valid = false;
-            validation.errors.push("Email must contain domain".to_string());
+            validation
+                .errors
+                .push("Email must contain domain".to_string());
         }
 
         if email.len() < 5 {
@@ -508,7 +515,7 @@ impl AuthEngine {
     pub fn validate_token(&self, token: &str) -> Result<TokenClaims, AuthError> {
         // In real implementation, validate JWT signature and expiry
         // For now, simulate token validation
-        
+
         if token.starts_with("access_") {
             // Extract user_id from simulated token format: "access_{user_id}_{timestamp}"
             let parts: Vec<&str> = token.split('_').collect();
@@ -542,10 +549,10 @@ mod tests {
     #[test]
     fn test_password_validation() {
         let engine = AuthEngine::new("test_secret".to_string());
-        
+
         // Weak password
         assert!(engine.validate_password_strength("weak").is_err());
-        
+
         // Strong password
         assert!(engine.validate_password_strength("Strong123").is_ok());
     }
@@ -553,7 +560,7 @@ mod tests {
     #[test]
     fn test_register_user() {
         let engine = AuthEngine::new("test_secret".to_string());
-        
+
         let request = RegisterRequest {
             email: "new@example.com".to_string(),
             password: "Strong123".to_string(),
@@ -563,7 +570,7 @@ mod tests {
             tax_id: None,
             phone: None,
         };
-        
+
         let user = engine.register(request).unwrap();
         assert_eq!(user.email, "new@example.com");
         assert_eq!(user.user_type, UserType::Family);
@@ -573,13 +580,13 @@ mod tests {
     #[test]
     fn test_login_success() {
         let engine = AuthEngine::new("test_secret".to_string());
-        
+
         let request = LoginRequest {
             email: "test@example.com".to_string(),
             password: "password123".to_string(),
             mfa_code: None,
         };
-        
+
         let response = engine.login(request).unwrap();
         assert!(!response.requires_mfa);
         assert!(!response.access_token.is_empty());
@@ -588,13 +595,13 @@ mod tests {
     #[test]
     fn test_login_with_mfa() {
         let engine = AuthEngine::new("test_secret".to_string());
-        
+
         let request = LoginRequest {
             email: "test@example.com".to_string(),
             password: "password123".to_string(),
             mfa_code: Some("123456".to_string()),
         };
-        
+
         let response = engine.login(request).unwrap();
         assert!(!response.requires_mfa);
     }

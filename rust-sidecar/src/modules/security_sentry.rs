@@ -27,11 +27,11 @@
 //! sentry.activate_kill_switch();
 //! ```
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use sha2::{Digest, Sha256};
-use chrono::{DateTime, Utc};
 
 /// Access status returned from security validation
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -248,10 +248,7 @@ impl SecuritySentry {
 
     /// Get the count of audit entries
     pub fn audit_log_count(&self) -> usize {
-        self.audit_log
-            .lock()
-            .map(|log| log.len())
-            .unwrap_or(0)
+        self.audit_log.lock().map(|log| log.len()).unwrap_or(0)
     }
 }
 

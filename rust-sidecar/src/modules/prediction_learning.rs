@@ -5,13 +5,13 @@
 //! - Auto-tuning basado en datos históricos
 //! - Alertas cuando accuracy decae bajo umbral
 
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use sqlx::{PgPool, Row};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
-use chrono::{DateTime, Utc};
-use uuid::Uuid;
-use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
-use sqlx::{PgPool, Row};
+use uuid::Uuid;
 
 /// Métricas de accuracy de predicciones
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -77,7 +77,7 @@ impl PredictionLearningEngine {
             pool: Some(pool),
         }
     }
-    
+
     /// Registrar ejecución de predicción
     pub fn record_execution(&self, record: PredictionExecutionRecord) {
         let mut history = self.execution_history.write().unwrap();
@@ -95,7 +95,8 @@ impl PredictionLearningEngine {
         };
 
         let time_accuracy = if record.predicted_time_hours > 0.0 {
-            1.0 - (record.predicted_time_hours - record.actual_time_hours).abs() / record.predicted_time_hours
+            1.0 - (record.predicted_time_hours - record.actual_time_hours).abs()
+                / record.predicted_time_hours
         } else {
             0.0
         };
@@ -108,25 +109,32 @@ impl PredictionLearningEngine {
 
         // Promedio móvil (alpha = 0.1)
         let alpha = 0.1;
-        metrics.cost_estimate_accuracy_pct = (metrics.cost_estimate_accuracy_pct * (1.0 - alpha)) + (cost_accuracy * 100.0 * alpha);
-        metrics.time_estimate_accuracy_pct = (metrics.time_estimate_accuracy_pct * (1.0 - alpha)) + (time_accuracy * 100.0 * alpha);
-        metrics.impact_estimate_accuracy_pct = (metrics.impact_estimate_accuracy_pct * (1.0 - alpha)) + (impact_accuracy * 100.0 * alpha);
+        metrics.cost_estimate_accuracy_pct =
+            (metrics.cost_estimate_accuracy_pct * (1.0 - alpha)) + (cost_accuracy * 100.0 * alpha);
+        metrics.time_estimate_accuracy_pct =
+            (metrics.time_estimate_accuracy_pct * (1.0 - alpha)) + (time_accuracy * 100.0 * alpha);
+        metrics.impact_estimate_accuracy_pct = (metrics.impact_estimate_accuracy_pct
+            * (1.0 - alpha))
+            + (impact_accuracy * 100.0 * alpha);
 
         // Calibración de confianza
         let expected_confidence = if record.was_successful { 1.0 } else { 0.0 };
         let confidence_diff = (record.confidence_pct / 100.0) - expected_confidence;
-        metrics.confidence_calibration = (metrics.confidence_calibration * 0.95) + (confidence_diff * 0.05);
+        metrics.confidence_calibration =
+            (metrics.confidence_calibration * 0.95) + (confidence_diff * 0.05);
 
         // Overall prediction accuracy
-        metrics.prediction_accuracy_pct = (
-            metrics.cost_estimate_accuracy_pct +
-            metrics.time_estimate_accuracy_pct +
-            metrics.impact_estimate_accuracy_pct
-        ) / 3.0;
+        metrics.prediction_accuracy_pct = (metrics.cost_estimate_accuracy_pct
+            + metrics.time_estimate_accuracy_pct
+            + metrics.impact_estimate_accuracy_pct)
+            / 3.0;
     }
 
     /// Registrar ejecución de predicción con persistencia asíncrona
-    pub async fn record_execution_with_persistence(&self, record: PredictionExecutionRecord) -> Result<(), String> {
+    pub async fn record_execution_with_persistence(
+        &self,
+        record: PredictionExecutionRecord,
+    ) -> Result<(), String> {
         // Registrar en memoria primero
         self.record_execution(record.clone());
 
@@ -138,11 +146,11 @@ impl PredictionLearningEngine {
 
         Ok(())
     }
-    
+
     /// Calibrar confianza de nuevas predicciones basado en aprendizaje
     pub fn calibrate_confidence(&self, base_confidence: f64) -> f64 {
         let metrics = self.accuracy_metrics.read().unwrap();
-        
+
         // Si el motor tiende a ser overconfident, reducir
         if metrics.confidence_calibration > 0.1 {
             (base_confidence * 0.9).min(95.0)
@@ -153,15 +161,20 @@ impl PredictionLearningEngine {
             base_confidence
         }
     }
-    
+
     /// Obtener métricas actuales
     pub fn get_metrics(&self) -> PredictionAccuracyMetrics {
         self.accuracy_metrics.read().unwrap().clone()
     }
-    
+
     /// Obtener historial de ejecuciones
     pub fn get_execution_history(&self) -> Vec<PredictionExecutionRecord> {
-        self.execution_history.read().unwrap().values().cloned().collect()
+        self.execution_history
+            .read()
+            .unwrap()
+            .values()
+            .cloned()
+            .collect()
     }
 
     /// Guardar métricas de accuracy en base de datos
@@ -224,7 +237,9 @@ impl PredictionLearningEngine {
             prediction_accuracy_pct: row.try_get("prediction_accuracy_pct").unwrap_or(0.0),
             cost_estimate_accuracy_pct: row.try_get("cost_estimate_accuracy_pct").unwrap_or(0.0),
             time_estimate_accuracy_pct: row.try_get("time_estimate_accuracy_pct").unwrap_or(0.0),
-            impact_estimate_accuracy_pct: row.try_get("impact_estimate_accuracy_pct").unwrap_or(0.0),
+            impact_estimate_accuracy_pct: row
+                .try_get("impact_estimate_accuracy_pct")
+                .unwrap_or(0.0),
             confidence_calibration: row.try_get("confidence_calibration").unwrap_or(0.0),
             total_predictions_made: row.try_get("total_predictions_made").unwrap_or(0),
             total_predictions_executed: row.try_get("total_predictions_executed").unwrap_or(0),
@@ -240,7 +255,10 @@ impl PredictionLearningEngine {
     }
 
     /// Guardar registro de ejecución en base de datos
-    pub async fn save_execution_to_db(&self, record: &PredictionExecutionRecord) -> Result<(), String> {
+    pub async fn save_execution_to_db(
+        &self,
+        record: &PredictionExecutionRecord,
+    ) -> Result<(), String> {
         let pool = match &self.pool {
             Some(p) => p.clone(),
             None => return Err("Database pool not configured".to_string()),
@@ -285,7 +303,10 @@ impl PredictionLearningEngine {
     }
 
     /// Cargar historial de ejecuciones desde base de datos
-    pub async fn load_execution_history_from_db(&self, limit: i64) -> Result<Vec<PredictionExecutionRecord>, String> {
+    pub async fn load_execution_history_from_db(
+        &self,
+        limit: i64,
+    ) -> Result<Vec<PredictionExecutionRecord>, String> {
         let pool = match &self.pool {
             Some(p) => p.clone(),
             None => return Err("Database pool not configured".to_string()),
@@ -309,8 +330,11 @@ impl PredictionLearningEngine {
         let records: Vec<PredictionExecutionRecord> = rows
             .iter()
             .map(|row| {
-                let prediction_id_str: String = row.try_get("prediction_id").unwrap_or_else(|_| String::new());
-                let prediction_id = Uuid::parse_str(&prediction_id_str).unwrap_or_else(|_| Uuid::new_v4());
+                let prediction_id_str: String = row
+                    .try_get("prediction_id")
+                    .unwrap_or_else(|_| String::new());
+                let prediction_id =
+                    Uuid::parse_str(&prediction_id_str).unwrap_or_else(|_| Uuid::new_v4());
                 PredictionExecutionRecord {
                     prediction_id,
                     predicted_impact: row.try_get("predicted_impact").unwrap_or(0.0),
@@ -333,7 +357,10 @@ impl PredictionLearningEngine {
         }
         drop(history);
 
-        info!("[PredictionLearningEngine] Loaded {} execution records from database", records.len());
+        info!(
+            "[PredictionLearningEngine] Loaded {} execution records from database",
+            records.len()
+        );
         Ok(records)
     }
 }
@@ -349,9 +376,9 @@ impl Default for PredictionLearningEngine {
 /// COHESIÓN: Solo acepta datos reales de ejecución, no mocks ni datos sintéticos
 pub struct PredictionFeedbackLoop {
     learning_engine: Arc<PredictionLearningEngine>,
-    accuracy_threshold: f64,      // Umbral mínimo de accuracy aceptable (default: 70%)
-    cost_accuracy_threshold: f64,  // Umbral mínimo para cost estimates (default: 60%)
-    min_samples_for_tuning: i64,   // Mínimo de muestras antes de auto-tuning (default: 10)
+    accuracy_threshold: f64, // Umbral mínimo de accuracy aceptable (default: 70%)
+    cost_accuracy_threshold: f64, // Umbral mínimo para cost estimates (default: 60%)
+    min_samples_for_tuning: i64, // Mínimo de muestras antes de auto-tuning (default: 10)
 }
 
 impl PredictionFeedbackLoop {
@@ -363,7 +390,7 @@ impl PredictionFeedbackLoop {
             min_samples_for_tuning: 10,
         }
     }
-    
+
     /// Configurar thresholds personalizados
     pub fn with_thresholds(
         learning_engine: Arc<PredictionLearningEngine>,
@@ -378,15 +405,15 @@ impl PredictionFeedbackLoop {
             min_samples_for_tuning,
         }
     }
-    
+
     /// Procesa una ejecución real y genera feedback para auto-tuning
-    /// 
+    ///
     /// COHESIÓN: Solo registra datos reales de ejecución verificados
     pub fn process_feedback(&self, record: PredictionExecutionRecord) {
         self.learning_engine.record_execution(record.clone());
-        
+
         let metrics = self.learning_engine.get_metrics();
-        
+
         // Alertas si el accuracy decae bajo el umbral aceptable
         if metrics.total_predictions_executed >= self.min_samples_for_tuning {
             if metrics.prediction_accuracy_pct < self.accuracy_threshold {
@@ -395,14 +422,14 @@ impl PredictionFeedbackLoop {
                     metrics.prediction_accuracy_pct, self.accuracy_threshold
                 );
             }
-            
+
             if metrics.cost_estimate_accuracy_pct < self.cost_accuracy_threshold {
                 warn!(
                     "[PredictionFeedbackLoop] COHESIÓN ALERTA: Accuracy de costos {:.1}% < umbral {:.1}%",
                     metrics.cost_estimate_accuracy_pct, self.cost_accuracy_threshold
                 );
             }
-            
+
             info!(
                 "[PredictionFeedbackLoop] Learning: predictions={}, accuracy={:.1}%, cost_acc={:.1}%, calibración={:.3}",
                 metrics.total_predictions_executed,
@@ -412,12 +439,12 @@ impl PredictionFeedbackLoop {
             );
         }
     }
-    
+
     /// Obtener métricas actuales para dashboard
     pub fn get_metrics(&self) -> PredictionAccuracyMetrics {
         self.learning_engine.get_metrics()
     }
-    
+
     /// Verificar si hay suficientes datos para auto-tuning
     pub fn has_sufficient_data_for_tuning(&self) -> bool {
         let metrics = self.learning_engine.get_metrics();
@@ -428,7 +455,7 @@ impl PredictionFeedbackLoop {
 /// Learned thresholds para auto-tuning del PredictionEngine
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LearnedThresholds {
-    pub confidence_adjustment_factor: f64,  // Factor de ajuste de confianza
+    pub confidence_adjustment_factor: f64, // Factor de ajuste de confianza
     pub impact_weight_adjustment: f64,     // Ajuste de peso de impacto
     pub risk_weight_adjustment: f64,       // Ajuste de peso de riesgo
     pub effort_weight_adjustment: f64,     // Ajuste de peso de esfuerzo
@@ -482,7 +509,7 @@ impl PredictionTuner {
         self.persistence_enabled = enabled;
         self
     }
-    
+
     /// Auto-tune thresholds basado en métricas actuales
     ///
     /// INTUICIÓN: El sistema aprende de sus propias predicciones
@@ -490,10 +517,10 @@ impl PredictionTuner {
         if !self.feedback_loop.has_sufficient_data_for_tuning() {
             return Err("Insufficient data for auto-tuning".to_string());
         }
-        
+
         let metrics = self.feedback_loop.get_metrics();
         let mut thresholds = self.learned_thresholds.write().unwrap();
-        
+
         // Ajustar factor de confianza basado en calibración
         if metrics.confidence_calibration > 0.1 {
             // Overconfident - reducir confianza
@@ -505,24 +532,24 @@ impl PredictionTuner {
             // Well calibrated
             thresholds.confidence_adjustment_factor = 1.0;
         }
-        
+
         // Ajustar pesos basado en accuracy
         if metrics.impact_estimate_accuracy_pct < 70.0 {
-            thresholds.impact_weight_adjustment = 0.8;  // Reducir peso de impacto si no es preciso
+            thresholds.impact_weight_adjustment = 0.8; // Reducir peso de impacto si no es preciso
         } else if metrics.impact_estimate_accuracy_pct > 85.0 {
-            thresholds.impact_weight_adjustment = 1.2;  // Aumentar peso si es muy preciso
+            thresholds.impact_weight_adjustment = 1.2; // Aumentar peso si es muy preciso
         }
-        
+
         if metrics.cost_estimate_accuracy_pct < 60.0 {
-            thresholds.risk_weight_adjustment = 1.3;  // Aumentar peso de riesgo si costos no son precisos
+            thresholds.risk_weight_adjustment = 1.3; // Aumentar peso de riesgo si costos no son precisos
         }
-        
+
         if metrics.time_estimate_accuracy_pct < 60.0 {
-            thresholds.effort_weight_adjustment = 1.2;  // Aumentar peso de esfuerzo si tiempo no es preciso
+            thresholds.effort_weight_adjustment = 1.2; // Aumentar peso de esfuerzo si tiempo no es preciso
         }
-        
+
         thresholds.last_updated = Utc::now();
-        
+
         info!(
             "[PredictionTuner] Auto-tuned: conf_adj={:.2}, impact_adj={:.2}, risk_adj={:.2}, effort_adj={:.2}",
             thresholds.confidence_adjustment_factor,
@@ -530,20 +557,27 @@ impl PredictionTuner {
             thresholds.risk_weight_adjustment,
             thresholds.effort_weight_adjustment
         );
-        
+
         Ok(thresholds.clone())
     }
-    
+
     /// Obtener thresholds actuales
     pub fn get_thresholds(&self) -> LearnedThresholds {
         self.learned_thresholds.read().unwrap().clone()
     }
-    
+
     /// Aplicar thresholds aprendidos a una predicción base
-    pub fn apply_thresholds(&self, base_confidence: f64, base_impact: f64, base_risk: f64, base_effort: f64) -> (f64, f64, f64, f64) {
+    pub fn apply_thresholds(
+        &self,
+        base_confidence: f64,
+        base_impact: f64,
+        base_risk: f64,
+        base_effort: f64,
+    ) -> (f64, f64, f64, f64) {
         let thresholds = self.get_thresholds();
 
-        let tuned_confidence = (base_confidence * thresholds.confidence_adjustment_factor).min(95.0);
+        let tuned_confidence =
+            (base_confidence * thresholds.confidence_adjustment_factor).min(95.0);
         let tuned_impact = base_impact * thresholds.impact_weight_adjustment;
         let tuned_risk = base_risk * thresholds.risk_weight_adjustment;
         let tuned_effort = base_effort * thresholds.effort_weight_adjustment;
@@ -610,7 +644,9 @@ impl PredictionTuner {
             .map_err(|e| format!("Failed to load thresholds: {}", e))?;
 
         let thresholds = LearnedThresholds {
-            confidence_adjustment_factor: row.try_get("confidence_adjustment_factor").unwrap_or(1.0),
+            confidence_adjustment_factor: row
+                .try_get("confidence_adjustment_factor")
+                .unwrap_or(1.0),
             impact_weight_adjustment: row.try_get("impact_weight_adjustment").unwrap_or(1.0),
             risk_weight_adjustment: row.try_get("risk_weight_adjustment").unwrap_or(1.0),
             effort_weight_adjustment: row.try_get("effort_weight_adjustment").unwrap_or(1.0),

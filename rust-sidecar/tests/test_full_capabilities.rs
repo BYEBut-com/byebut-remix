@@ -9,14 +9,17 @@
 //! 6. Self-Healing Loop
 //! 7. Continuous Learning
 
-use byebut_sidecar::modules::console_alert_system::{ConsoleAlertSystem, AlertType, AlertSeverity};
-use byebut_sidecar::modules::automation_config::AutomationConfig;
-use byebut_sidecar::modules::imperial_intelligence_engine::ImperialIntelligenceEngine;
-use byebut_sidecar::autonomous::subagents::{
-    AutomationDocumentationAgent, CodeQualityAgent, SecurityAgent, CICDPredictionAgent, Subagent, Task, TaskPriority, TaskStatus,
-};
-use byebut_sidecar::autonomous::self_healing_orchestrator::{SelfHealingOrchestrator, HealingRequest, FailureType};
 use byebut_sidecar::autonomous::continuous_learning::ContinuousLearning;
+use byebut_sidecar::autonomous::self_healing_orchestrator::{
+    FailureType, HealingRequest, SelfHealingOrchestrator,
+};
+use byebut_sidecar::autonomous::subagents::{
+    AutomationDocumentationAgent, CICDPredictionAgent, CodeQualityAgent, SecurityAgent, Subagent,
+    Task, TaskPriority, TaskStatus,
+};
+use byebut_sidecar::modules::automation_config::AutomationConfig;
+use byebut_sidecar::modules::console_alert_system::{AlertSeverity, AlertType, ConsoleAlertSystem};
+use byebut_sidecar::modules::imperial_intelligence_engine::ImperialIntelligenceEngine;
 
 #[tokio::test]
 async fn test_full_capabilities() {
@@ -30,10 +33,30 @@ async fn test_full_capabilities() {
     println!("📡 CAPACIDAD 1: Console Alert System");
     println!("─────────────────────────────────────────────");
     let console_alerts = ConsoleAlertSystem::new(50);
-    console_alerts.alert(AlertType::General, AlertSeverity::Critical, "Test", "Critical test alert");
-    console_alerts.alert(AlertType::General, AlertSeverity::High, "Test", "High test alert");
-    console_alerts.alert(AlertType::General, AlertSeverity::Info, "Test", "Info test alert");
-    console_alerts.alert(AlertType::Learning, AlertSeverity::Info, "Test", "Learning test alert");
+    console_alerts.alert(
+        AlertType::General,
+        AlertSeverity::Critical,
+        "Test",
+        "Critical test alert",
+    );
+    console_alerts.alert(
+        AlertType::General,
+        AlertSeverity::High,
+        "Test",
+        "High test alert",
+    );
+    console_alerts.alert(
+        AlertType::General,
+        AlertSeverity::Info,
+        "Test",
+        "Info test alert",
+    );
+    console_alerts.alert(
+        AlertType::Learning,
+        AlertSeverity::Info,
+        "Test",
+        "Learning test alert",
+    );
     let stats = console_alerts.get_statistics();
     println!("✅ Console Alert System funcional");
     println!("   Total alertas: {}", stats.total);
@@ -67,8 +90,14 @@ async fn test_full_capabilities() {
             println!("   Vulnerabilities: {}", scan_result.vulnerabilities_found);
             println!("   Opportunities: {}", scan_result.opportunities_found);
             println!("   Security score: {:.1}/100", scan_result.security_score);
-            println!("   Performance score: {:.1}/100", scan_result.performance_score);
-            println!("   Maintainability score: {:.1}/100", scan_result.maintainability_score);
+            println!(
+                "   Performance score: {:.1}/100",
+                scan_result.performance_score
+            );
+            println!(
+                "   Maintainability score: {:.1}/100",
+                scan_result.maintainability_score
+            );
         }
         Err(e) => {
             println!("⚠️ Codebase scan: {}", e);
@@ -84,9 +113,18 @@ async fn test_full_capabilities() {
     match engine.analyze_monetary_value() {
         Ok(analysis) => {
             println!("✅ Monetary analysis funcional");
-            println!("   Valor código: ${:.2}M", analysis.estimated_code_value_usd / 1_000_000.0);
-            println!("   Valor proyecto: ${:.2}M", analysis.estimated_project_value_usd / 1_000_000.0);
-            println!("   Score monetización: {:.1}/100", analysis.monetization_score);
+            println!(
+                "   Valor código: ${:.2}M",
+                analysis.estimated_code_value_usd / 1_000_000.0
+            );
+            println!(
+                "   Valor proyecto: ${:.2}M",
+                analysis.estimated_project_value_usd / 1_000_000.0
+            );
+            println!(
+                "   Score monetización: {:.1}/100",
+                analysis.monetization_score
+            );
         }
         Err(e) => {
             println!("⚠️ Monetary analysis: {}", e);
@@ -119,19 +157,31 @@ async fn test_full_capabilities() {
 
     println!("📚 DocumentationAgent:");
     let result = doc_agent.execute(&task).await;
-    println!("   ✅ Success: {}, time: {}ms", result.success, result.execution_time_ms);
+    println!(
+        "   ✅ Success: {}, time: {}ms",
+        result.success, result.execution_time_ms
+    );
 
     println!("✅ CodeQualityAgent:");
     let result = quality_agent.execute(&task).await;
-    println!("   ✅ Success: {}, time: {}ms", result.success, result.execution_time_ms);
+    println!(
+        "   ✅ Success: {}, time: {}ms",
+        result.success, result.execution_time_ms
+    );
 
     println!("🔒 SecurityAgent:");
     let result = security_agent.execute(&task).await;
-    println!("   ✅ Success: {}, time: {}ms", result.success, result.execution_time_ms);
+    println!(
+        "   ✅ Success: {}, time: {}ms",
+        result.success, result.execution_time_ms
+    );
 
     println!("🚀 CICDPredictionAgent:");
     let result = cicd_agent.execute(&task).await;
-    println!("   ✅ Success: {}, time: {}ms", result.success, result.execution_time_ms);
+    println!(
+        "   ✅ Success: {}, time: {}ms",
+        result.success, result.execution_time_ms
+    );
     println!();
 
     // ==========================================
@@ -161,12 +211,25 @@ async fn test_full_capabilities() {
     println!("─────────────────────────────────────────────");
     let mut learning = ContinuousLearning::new();
     learning.record_prediction("pred-001".to_string(), true, true, 0.85);
-    learning.record_healing("heal-001".to_string(), "Runtime".to_string(), true, 1, false, 5000);
+    learning.record_healing(
+        "heal-001".to_string(),
+        "Runtime".to_string(),
+        true,
+        1,
+        false,
+        5000,
+    );
     let prediction_stats = learning.get_prediction_accuracy();
     let healing_stats = learning.get_healing_success_rate();
     println!("✅ Continuous learning funcional");
-    println!("   Prediction accuracy: {:.1}%", prediction_stats.accuracy * 100.0);
-    println!("   Healing success rate: {:.1}%", healing_stats.success_rate * 100.0);
+    println!(
+        "   Prediction accuracy: {:.1}%",
+        prediction_stats.accuracy * 100.0
+    );
+    println!(
+        "   Healing success rate: {:.1}%",
+        healing_stats.success_rate * 100.0
+    );
     println!("   Lessons learned: {}", learning.get_all_lessons().len());
     println!();
 
@@ -191,9 +254,27 @@ async fn test_full_capabilities() {
     println!("📊 Estadísticas finales de alertas:");
     let final_stats = console_alerts.get_statistics();
     println!("   Total: {}", final_stats.total);
-    println!("   Critical: {}", final_stats.by_severity.get(&AlertSeverity::Critical).unwrap_or(&0));
-    println!("   High: {}", final_stats.by_severity.get(&AlertSeverity::High).unwrap_or(&0));
-    println!("   Info: {}", final_stats.by_severity.get(&AlertSeverity::Info).unwrap_or(&0));
+    println!(
+        "   Critical: {}",
+        final_stats
+            .by_severity
+            .get(&AlertSeverity::Critical)
+            .unwrap_or(&0)
+    );
+    println!(
+        "   High: {}",
+        final_stats
+            .by_severity
+            .get(&AlertSeverity::High)
+            .unwrap_or(&0)
+    );
+    println!(
+        "   Info: {}",
+        final_stats
+            .by_severity
+            .get(&AlertSeverity::Info)
+            .unwrap_or(&0)
+    );
     println!();
 
     assert!(true, "Todas las capacidades probadas exitosamente");

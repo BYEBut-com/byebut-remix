@@ -3,14 +3,14 @@
 //! Handles WebAuthn/Passkeys authentication for parent users
 //! Simplified implementation using existing crypto dependencies (ed25519-dalek, sha2)
 
-use serde::{Deserialize, Serialize};
-use chrono::{DateTime, Utc};
-use thiserror::Error;
-use uuid::Uuid;
-use std::collections::HashMap;
-use std::sync::Mutex;
 #[cfg(test)]
 use base64::{prelude::BASE64_STANDARD, Engine};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::sync::Mutex;
+use thiserror::Error;
+use uuid::Uuid;
 
 #[derive(Error, Debug)]
 pub enum WebAuthnError {
@@ -153,20 +153,19 @@ impl WebAuthnEngine {
         }
     }
 
-    pub fn default() -> Self {
-        Self::new(WebAuthnConfig::default())
-    }
-
-    pub fn start_registration(&self, request: RegistrationStartRequest) -> WebAuthnResult<RegistrationStartResponse> {
+    pub fn start_registration(
+        &self,
+        request: RegistrationStartRequest,
+    ) -> WebAuthnResult<RegistrationStartResponse> {
         let user_unique_id = Uuid::new_v4().to_string();
         let challenge = Uuid::new_v4().to_string();
-        
+
         let challenge_id = Uuid::new_v4().to_string();
         {
             let mut challenges = self.challenges.lock().unwrap();
             challenges.insert(challenge_id.clone(), (Utc::now(), challenge.clone()));
         }
-        
+
         Ok(RegistrationStartResponse {
             challenge,
             user_id: user_unique_id,
@@ -177,7 +176,10 @@ impl WebAuthnEngine {
         })
     }
 
-    pub fn finish_registration(&self, request: RegistrationFinishRequest) -> WebAuthnResult<RegistrationFinishResponse> {
+    pub fn finish_registration(
+        &self,
+        request: RegistrationFinishRequest,
+    ) -> WebAuthnResult<RegistrationFinishResponse> {
         let device_name = request.device_name.clone();
         let credential = PasskeyCredential {
             id: Uuid::new_v4(),
@@ -189,12 +191,12 @@ impl WebAuthnEngine {
             created_at: Utc::now(),
             last_used_at: None,
         };
-        
+
         {
             let mut credentials = self.credentials.lock().unwrap();
             credentials.insert(request.credential_id.clone(), credential.clone());
         }
-        
+
         Ok(RegistrationFinishResponse {
             credential_id: request.credential_id,
             user_id: request.user_id,
@@ -203,7 +205,10 @@ impl WebAuthnEngine {
         })
     }
 
-    pub fn start_authentication(&self, request: AuthenticationStartRequest) -> WebAuthnResult<AuthenticationStartResponse> {
+    pub fn start_authentication(
+        &self,
+        request: AuthenticationStartRequest,
+    ) -> WebAuthnResult<AuthenticationStartResponse> {
         let user_credentials: Vec<String> = {
             let credentials = self.credentials.lock().unwrap();
             credentials
@@ -212,13 +217,13 @@ impl WebAuthnEngine {
                 .map(|cred| cred.credential_id.clone())
                 .collect()
         };
-        
+
         if user_credentials.is_empty() {
             return Err(WebAuthnError::UserNotFound);
         }
-        
+
         let challenge = Uuid::new_v4().to_string();
-        
+
         Ok(AuthenticationStartResponse {
             challenge,
             rp_id: self.config.rp_id.clone(),
@@ -228,20 +233,24 @@ impl WebAuthnEngine {
         })
     }
 
-    pub fn finish_authentication(&self, request: AuthenticationFinishRequest) -> WebAuthnResult<AuthenticationFinishResponse> {
+    pub fn finish_authentication(
+        &self,
+        request: AuthenticationFinishRequest,
+    ) -> WebAuthnResult<AuthenticationFinishResponse> {
         let credential = {
             let credentials = self.credentials.lock().unwrap();
-            credentials.get(&request.credential_id)
+            credentials
+                .get(&request.credential_id)
                 .cloned()
                 .ok_or(WebAuthnError::InvalidCredential)?
         };
-        
+
         if credential.user_id != request.user_id {
             return Err(WebAuthnError::InvalidCredential);
         }
-        
+
         let new_counter = credential.counter + 1;
-        
+
         {
             let mut credentials = self.credentials.lock().unwrap();
             if let Some(cred) = credentials.get_mut(&request.credential_id) {
@@ -249,7 +258,7 @@ impl WebAuthnEngine {
                 cred.last_used_at = Some(Utc::now());
             }
         }
-        
+
         Ok(AuthenticationFinishResponse {
             user_id: request.user_id,
             credential_id: request.credential_id,
@@ -265,13 +274,13 @@ impl WebAuthnEngine {
             .filter(|cred| cred.user_id == user_id)
             .cloned()
             .collect();
-        
+
         Ok(user_credentials)
     }
 
     pub fn delete_credential(&self, user_id: Uuid, credential_id: String) -> WebAuthnResult<()> {
         let mut credentials = self.credentials.lock().unwrap();
-        
+
         if let Some(cred) = credentials.get(&credential_id) {
             if cred.user_id != user_id {
                 return Err(WebAuthnError::InvalidCredential);
@@ -279,7 +288,7 @@ impl WebAuthnEngine {
         } else {
             return Err(WebAuthnError::InvalidCredential);
         }
-        
+
         credentials.remove(&credential_id);
         Ok(())
     }
@@ -287,11 +296,9 @@ impl WebAuthnEngine {
     pub fn cleanup_expired_challenges(&self) {
         let now = Utc::now();
         let ttl = chrono::Duration::seconds(self.config.challenge_ttl_seconds as i64);
-        
+
         let mut challenges = self.challenges.lock().unwrap();
-        challenges.retain(|_, (timestamp, _)| {
-            now.signed_duration_since(*timestamp) < ttl
-        });
+        challenges.retain(|_, (timestamp, _)| now.signed_duration_since(*timestamp) < ttl);
     }
 }
 
@@ -308,16 +315,16 @@ mod tests {
     #[test]
     fn test_start_registration() {
         let engine = WebAuthnEngine::default();
-        
+
         let request = RegistrationStartRequest {
             user_id: Uuid::new_v4(),
             user_display_name: "Test User".to_string(),
             device_name: Some("iPhone".to_string()),
         };
-        
+
         let response = engine.start_registration(request);
         assert!(response.is_ok());
-        
+
         let response = response.unwrap();
         assert!(!response.challenge.is_empty());
     }
@@ -325,7 +332,7 @@ mod tests {
     #[test]
     fn test_finish_registration() {
         let engine = WebAuthnEngine::default();
-        
+
         let request = RegistrationFinishRequest {
             user_id: Uuid::new_v4(),
             credential_id: "test_credential_id".to_string(),
@@ -333,7 +340,7 @@ mod tests {
             client_data_json: BASE64_STANDARD.encode(r#"{"type":"webauthn.create"}"#),
             device_name: Some("iPhone".to_string()),
         };
-        
+
         let response = engine.finish_registration(request);
         assert!(response.is_ok());
     }
@@ -341,9 +348,9 @@ mod tests {
     #[test]
     fn test_start_authentication() {
         let engine = WebAuthnEngine::default();
-        
+
         let user_id = Uuid::new_v4();
-        
+
         let reg_request = RegistrationFinishRequest {
             user_id,
             credential_id: "test_credential_id".to_string(),
@@ -351,13 +358,11 @@ mod tests {
             client_data_json: BASE64_STANDARD.encode(r#"{"type":"webauthn.create"}"#),
             device_name: Some("iPhone".to_string()),
         };
-        
+
         let _ = engine.finish_registration(reg_request).unwrap();
-        
-        let auth_request = AuthenticationStartRequest {
-            user_id,
-        };
-        
+
+        let auth_request = AuthenticationStartRequest { user_id };
+
         let response = engine.start_authentication(auth_request);
         assert!(response.is_ok());
     }
@@ -365,9 +370,9 @@ mod tests {
     #[test]
     fn test_finish_authentication() {
         let engine = WebAuthnEngine::default();
-        
+
         let user_id = Uuid::new_v4();
-        
+
         let reg_request = RegistrationFinishRequest {
             user_id,
             credential_id: "test_credential_id".to_string(),
@@ -375,9 +380,9 @@ mod tests {
             client_data_json: BASE64_STANDARD.encode(r#"{"type":"webauthn.create"}"#),
             device_name: Some("iPhone".to_string()),
         };
-        
+
         let _ = engine.finish_registration(reg_request).unwrap();
-        
+
         let auth_request = AuthenticationFinishRequest {
             user_id,
             credential_id: "test_credential_id".to_string(),
@@ -386,8 +391,14 @@ mod tests {
             signature: BASE64_STANDARD.encode("mock_signature"),
             user_handle: None,
         };
-        
+
         let response = engine.finish_authentication(auth_request);
         assert!(response.is_ok());
+    }
+}
+
+impl Default for WebAuthnEngine {
+    fn default() -> Self {
+        Self::new(WebAuthnConfig::default())
     }
 }

@@ -1,29 +1,30 @@
 //! Performance benchmarks and validation for Rule Engine module
-//! 
+//!
 //! Validates rule engine guarantees:
 //! - Idempotency (same input = same output)
 //! - AST correctness
 //! - Suppression in microseconds
 //! - Deterministic evaluation
 
-use criterion::{black_box, criterion_group, criterion_main, Criterion, BenchmarkId};
-use byebut_sidecar::modules::intelligence_engine::{IntelligenceEngine, Rule, RuleCondition, RuleAction, RuleEvaluationContext, RuleField, RuleOperator};
+use byebut_sidecar::modules::intelligence_engine::{
+    IntelligenceEngine, Rule, RuleAction, RuleCondition, RuleEvaluationContext, RuleField,
+    RuleOperator,
+};
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
 
 fn bench_rule_evaluation(c: &mut Criterion) {
     let mut engine = IntelligenceEngine::new();
-    
+
     // Create test rules
     let _rules = vec![
         Rule {
             id: "screen_time_limit".to_string(),
             name: "Screen Time Limit".to_string(),
-            conditions: vec![
-                RuleCondition {
-                    field: RuleField::ScreenTimeMinutesToday,
-                    operator: RuleOperator::GreaterThan,
-                    value: serde_json::json!(120),
-                },
-            ],
+            conditions: vec![RuleCondition {
+                field: RuleField::ScreenTimeMinutesToday,
+                operator: RuleOperator::GreaterThan,
+                value: serde_json::json!(120),
+            }],
             action: RuleAction::BlockApp,
             priority: 100,
             enabled: true,
@@ -32,20 +33,18 @@ fn bench_rule_evaluation(c: &mut Criterion) {
         Rule {
             id: "curfew_active".to_string(),
             name: "Curfew Active".to_string(),
-            conditions: vec![
-                RuleCondition {
-                    field: RuleField::CurrentHour,
-                    operator: RuleOperator::GreaterThanOrEqual,
-                    value: serde_json::json!(22),
-                },
-            ],
+            conditions: vec![RuleCondition {
+                field: RuleField::CurrentHour,
+                operator: RuleOperator::GreaterThanOrEqual,
+                value: serde_json::json!(22),
+            }],
             action: RuleAction::SendNotification,
             priority: 90,
             enabled: true,
             idempotency_key: Some("curfew_active".to_string()),
         },
     ];
-    
+
     let contexts = vec![
         RuleEvaluationContext {
             screen_time_minutes_today: 130,
@@ -68,7 +67,7 @@ fn bench_rule_evaluation(c: &mut Criterion) {
             dpi_data: None,
         },
     ];
-    
+
     c.bench_with_input(
         BenchmarkId::new("rule_evaluate", _rules.len()),
         &_rules,
@@ -87,13 +86,11 @@ fn bench_rule_idempotency(c: &mut Criterion) {
     let _rule = Rule {
         id: "test_rule".to_string(),
         name: "Test Rule".to_string(),
-        conditions: vec![
-            RuleCondition {
-                field: RuleField::ScreenTimeMinutesToday,
-                operator: RuleOperator::GreaterThan,
-                value: serde_json::json!(100),
-            },
-        ],
+        conditions: vec![RuleCondition {
+            field: RuleField::ScreenTimeMinutesToday,
+            operator: RuleOperator::GreaterThan,
+            value: serde_json::json!(100),
+        }],
         action: RuleAction::BlockApp,
         priority: 50,
         enabled: true,
@@ -109,13 +106,13 @@ fn bench_rule_idempotency(c: &mut Criterion) {
         habit_streak_days: 1,
         dpi_data: None,
     };
-    
+
     c.bench_function("rule_idempotent", |b| {
         b.iter(|| {
             let result1 = black_box(engine.evaluate_rules(black_box(&context)));
             let result2 = black_box(engine.evaluate_rules(black_box(&context)));
             let result3 = black_box(engine.evaluate_rules(black_box(&context)));
-            
+
             // Results must be identical (idempotency check happens in assertion)
             assert_eq!(result1.len(), result2.len());
             assert_eq!(result2.len(), result3.len());
@@ -125,13 +122,28 @@ fn bench_rule_idempotency(c: &mut Criterion) {
 
 fn bench_ast_parsing(c: &mut Criterion) {
     let mut engine = IntelligenceEngine::new();
-    
+
     let rule_strings = vec![
-        ("screen_time > 120", RuleField::ScreenTimeMinutesToday, RuleOperator::GreaterThan, 120),
-        ("hour >= 22", RuleField::CurrentHour, RuleOperator::GreaterThanOrEqual, 22),
-        ("ai_risk >= 3", RuleField::AiRiskSeverity, RuleOperator::GreaterThanOrEqual, 3),
+        (
+            "screen_time > 120",
+            RuleField::ScreenTimeMinutesToday,
+            RuleOperator::GreaterThan,
+            120,
+        ),
+        (
+            "hour >= 22",
+            RuleField::CurrentHour,
+            RuleOperator::GreaterThanOrEqual,
+            22,
+        ),
+        (
+            "ai_risk >= 3",
+            RuleField::AiRiskSeverity,
+            RuleOperator::GreaterThanOrEqual,
+            3,
+        ),
     ];
-    
+
     c.bench_with_input(
         BenchmarkId::new("ast_parse", rule_strings.len()),
         &rule_strings,
@@ -141,13 +153,11 @@ fn bench_ast_parsing(c: &mut Criterion) {
                     let rule = Rule {
                         id: uuid::Uuid::new_v4().to_string(),
                         name: "Test".to_string(),
-                        conditions: vec![
-                            RuleCondition {
-                                field: field.clone(),
-                                operator: operator.clone(),
-                                value: serde_json::json!(value),
-                            },
-                        ],
+                        conditions: vec![RuleCondition {
+                            field: field.clone(),
+                            operator: operator.clone(),
+                            value: serde_json::json!(value),
+                        }],
                         action: RuleAction::BlockApp,
                         priority: 50,
                         enabled: true,
@@ -160,5 +170,10 @@ fn bench_ast_parsing(c: &mut Criterion) {
     );
 }
 
-criterion_group!(benches, bench_rule_evaluation, bench_rule_idempotency, bench_ast_parsing);
+criterion_group!(
+    benches,
+    bench_rule_evaluation,
+    bench_rule_idempotency,
+    bench_ast_parsing
+);
 criterion_main!(benches);

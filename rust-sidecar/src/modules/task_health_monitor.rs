@@ -147,15 +147,13 @@ impl TaskHealthMonitor {
 
                 for (task_id, task) in tasks_map.iter_mut() {
                     // Check for timeouts
-                    if task.is_timed_out() {
-                        if !matches!(task.status, TaskStatus::Timeout) {
-                            tracing::warn!(
-                                "[TaskHealthMonitor] Task TIMEOUT: {} ({}s elapsed)",
-                                task_id,
-                                task.timeout_seconds
-                            );
-                            task.status = TaskStatus::Timeout;
-                        }
+                    if task.is_timed_out() && !matches!(task.status, TaskStatus::Timeout) {
+                        tracing::warn!(
+                            "[TaskHealthMonitor] Task TIMEOUT: {} ({}s elapsed)",
+                            task_id,
+                            task.timeout_seconds
+                        );
+                        task.status = TaskStatus::Timeout;
                     }
 
                     // Check for stale tasks (no heartbeat)
@@ -272,10 +270,7 @@ mod tests {
 
         monitor.mark_completed("task-1").await;
         let health = monitor.get_task_health("task-1").await;
-        assert!(matches!(
-            health.unwrap().status,
-            TaskStatus::Completed
-        ));
+        assert!(matches!(health.unwrap().status, TaskStatus::Completed));
     }
 
     #[tokio::test]

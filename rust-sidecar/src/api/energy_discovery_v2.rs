@@ -2,11 +2,11 @@
 //!
 //! Revolutionary endpoints for energy discovery and code-to-energy conversion
 
-use actix_web::{web, HttpResponse, Result};
-use serde::{Deserialize, Serialize};
 use crate::modules::energy_discovery_v2::{
     EnergyDiscoveryEngine, MaterialStructure, SimulationParams,
 };
+use actix_web::{web, HttpResponse, Result};
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
 pub struct AnalyzeMolecularRequest {
@@ -38,9 +38,7 @@ pub struct ApiResponse<T> {
 }
 
 /// Analyze molecular structure
-pub async fn analyze_molecular(
-    req: web::Json<AnalyzeMolecularRequest>,
-) -> Result<HttpResponse> {
+pub async fn analyze_molecular(req: web::Json<AnalyzeMolecularRequest>) -> Result<HttpResponse> {
     let engine = EnergyDiscoveryEngine::new();
 
     let material = MaterialStructure {
@@ -84,7 +82,10 @@ pub async fn simulate_energy_system(
         iterations: req.iterations,
     };
 
-    match engine.simulate_energy_system(params, req.material_count).await {
+    match engine
+        .simulate_energy_system(params, req.material_count)
+        .await
+    {
         Ok(simulation) => {
             let response = ApiResponse {
                 success: true,

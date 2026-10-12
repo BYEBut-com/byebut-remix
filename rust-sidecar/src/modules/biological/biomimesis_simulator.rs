@@ -318,8 +318,10 @@ impl BiomimesisSimulator {
 
             for y in 1..(h - 1) {
                 for x in 1..(w - 1) {
-                    let lap_u = u[y - 1][x] + u[y + 1][x] + u[y][x - 1] + u[y][x + 1] - 4.0 * u[y][x];
-                    let lap_v = v[y - 1][x] + v[y + 1][x] + v[y][x - 1] + v[y][x + 1] - 4.0 * v[y][x];
+                    let lap_u =
+                        u[y - 1][x] + u[y + 1][x] + u[y][x - 1] + u[y][x + 1] - 4.0 * u[y][x];
+                    let lap_v =
+                        v[y - 1][x] + v[y + 1][x] + v[y][x - 1] + v[y][x + 1] - 4.0 * v[y][x];
 
                     let uvv = u[y][x] * v[y][x] * v[y][x];
                     next_u[y][x] = u[y][x] + (du * lap_u - uvv + feed * (1.0 - u[y][x])) * dt;
@@ -362,8 +364,10 @@ impl BiomimesisSimulator {
         let relative_elastic_modulus = relative_density.powf(2.0);
         // Energy absorption index (area under stress-strain plateau)
         let energy_absorption_index = 0.5 * relative_density.powf(1.5) * porosity;
-        let surface_to_volume_ratio = (solid_pixels as f64).sqrt() * 4.0 / (total_pixels as f64 * relative_density);
-        let efficiency_score = ((relative_elastic_modulus / relative_density) * 100.0).clamp(0.0, 100.0);
+        let surface_to_volume_ratio =
+            (solid_pixels as f64).sqrt() * 4.0 / (total_pixels as f64 * relative_density);
+        let efficiency_score =
+            ((relative_elastic_modulus / relative_density) * 100.0).clamp(0.0, 100.0);
 
         BiomimeticStructuralMetrics {
             porosity,
@@ -408,7 +412,10 @@ mod tests {
         };
 
         let result = BiomimesisSimulator::simulate(&config);
-        assert_eq!(result.structure_type, BiomimeticStructureType::HexagonalHoneycomb);
+        assert_eq!(
+            result.structure_type,
+            BiomimeticStructureType::HexagonalHoneycomb
+        );
         assert!(result.metrics.porosity > 0.1);
     }
 }

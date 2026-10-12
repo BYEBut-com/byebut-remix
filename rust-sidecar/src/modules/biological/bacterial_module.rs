@@ -172,7 +172,11 @@ impl ModuleRegistry {
         // Check for duplicates
         if self.entries.iter().any(|e| e.genome.name == genome.name) {
             // Update existing entry
-            if let Some(entry) = self.entries.iter_mut().find(|e| e.genome.name == genome.name) {
+            if let Some(entry) = self
+                .entries
+                .iter_mut()
+                .find(|e| e.genome.name == genome.name)
+            {
                 entry.genome = genome;
             }
         } else {
@@ -250,12 +254,7 @@ impl ModuleRegistry {
     pub fn dependency_graph(&self) -> Vec<(String, Vec<String>)> {
         self.entries
             .iter()
-            .map(|e| {
-                (
-                    e.genome.name.clone(),
-                    e.genome.dependencies.clone(),
-                )
-            })
+            .map(|e| (e.genome.name.clone(), e.genome.dependencies.clone()))
             .collect()
     }
 }
@@ -319,14 +318,8 @@ mod tests {
     fn test_registry_register_and_find() {
         let mut registry = ModuleRegistry::new();
 
-        registry.register(
-            ModuleGenome::new("drp", "1.0.0")
-                .with_energy_cost(700),
-        );
-        registry.register(
-            ModuleGenome::new("esg", "1.0.0")
-                .with_energy_cost(500),
-        );
+        registry.register(ModuleGenome::new("drp", "1.0.0").with_energy_cost(700));
+        registry.register(ModuleGenome::new("esg", "1.0.0").with_energy_cost(500));
 
         assert_eq!(registry.count(), 2);
 
@@ -387,10 +380,7 @@ mod tests {
                 .with_dependency("b")
                 .with_dependency("c"),
         );
-        registry.register(
-            ModuleGenome::new("b", "1.0.0")
-                .with_dependency("c"),
-        );
+        registry.register(ModuleGenome::new("b", "1.0.0").with_dependency("c"));
         registry.register(ModuleGenome::new("c", "1.0.0"));
 
         let graph = registry.dependency_graph();

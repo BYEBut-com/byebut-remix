@@ -29,13 +29,13 @@ pub struct AnomalyDetection {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub enum AnomalySeverity {
     #[serde(rename = "low")]
-    Low,      // 1.5 < |Z| < 2.0
+    Low, // 1.5 < |Z| < 2.0
     #[serde(rename = "medium")]
-    Medium,   // 2.0 < |Z| < 3.0
+    Medium, // 2.0 < |Z| < 3.0
     #[serde(rename = "high")]
-    High,     // |Z| >= 3.0
+    High, // |Z| >= 3.0
     #[serde(rename = "normal")]
-    Normal,   // |Z| < 1.5
+    Normal, // |Z| < 1.5
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -44,14 +44,14 @@ pub struct StepAnomaly {
     pub observed_ms: u64,
     pub expected_ms: u64,
     pub z_score: f64,
-    pub deviation_percent: i64,  // negative = faster, positive = slower
+    pub deviation_percent: i64, // negative = faster, positive = slower
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AnomalyStats {
     pub total_executions_checked: u64,
     pub total_anomalies_detected: u64,
-    pub anomaly_rate: f64,  // percentage
+    pub anomaly_rate: f64, // percentage
     pub high_severity_count: u64,
     pub recent_anomalies: Vec<AnomalyDetection>,
 }
@@ -61,12 +61,12 @@ pub struct AnomalyStats {
 // ============================================================================
 
 pub struct AnomalyDetector {
-    step_stats: Arc<tokio::sync::Mutex<HashMap<String, (f64, f64)>>>,  // (mean, stddev)
+    step_stats: Arc<tokio::sync::Mutex<HashMap<String, (f64, f64)>>>, // (mean, stddev)
     anomaly_history: Arc<tokio::sync::Mutex<Vec<AnomalyDetection>>>,
     total_checked: Arc<std::sync::atomic::AtomicU64>,
     total_anomalies: Arc<std::sync::atomic::AtomicU64>,
     max_history: usize,
-    z_score_threshold: f64,  // Default: 2.0 (95% confidence)
+    z_score_threshold: f64, // Default: 2.0 (95% confidence)
 }
 
 impl AnomalyDetector {
@@ -82,12 +82,7 @@ impl AnomalyDetector {
     }
 
     /// Update baseline statistics from step timings
-    pub async fn update_baseline(
-        &self,
-        step_name: String,
-        mean_ms: u64,
-        stddev_ms: u64,
-    ) {
+    pub async fn update_baseline(&self, step_name: String, mean_ms: u64, stddev_ms: u64) {
         let mut stats = self.step_stats.lock().await;
         stats.insert(step_name.clone(), (mean_ms as f64, stddev_ms as f64));
         tracing::debug!(
@@ -137,8 +132,7 @@ impl AnomalyDetector {
                 };
 
                 if z.abs() > self.z_score_threshold {
-                    let deviation_percent =
-                        ((observed_ms as f64 - mean) / mean * 100.0) as i64;
+                    let deviation_percent = ((observed_ms as f64 - mean) / mean * 100.0) as i64;
                     anomalous_steps.push(StepAnomaly {
                         step_name,
                         observed_ms,
@@ -173,7 +167,8 @@ impl AnomalyDetector {
         history.push(detection.clone());
 
         // Update counters
-        self.total_checked.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.total_checked
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         if is_anomaly {
             self.total_anomalies
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -205,7 +200,11 @@ impl AnomalyDetector {
     }
 
     /// Generate actionable recommendation
-    fn generate_recommendation(&self, anomalies: &[StepAnomaly], severity: AnomalySeverity) -> String {
+    fn generate_recommendation(
+        &self,
+        anomalies: &[StepAnomaly],
+        severity: AnomalySeverity,
+    ) -> String {
         if anomalies.is_empty() {
             return "Execution within normal parameters".to_string();
         }
@@ -242,8 +241,12 @@ impl AnomalyDetector {
     /// Get anomaly statistics
     pub async fn get_stats(&self) -> AnomalyStats {
         let history = self.anomaly_history.lock().await;
-        let total_checked = self.total_checked.load(std::sync::atomic::Ordering::Relaxed);
-        let total_anomalies = self.total_anomalies.load(std::sync::atomic::Ordering::Relaxed);
+        let total_checked = self
+            .total_checked
+            .load(std::sync::atomic::Ordering::Relaxed);
+        let total_anomalies = self
+            .total_anomalies
+            .load(std::sync::atomic::Ordering::Relaxed);
 
         let high_severity_count = history
             .iter()
@@ -289,8 +292,10 @@ impl AnomalyDetector {
     pub async fn clear(&self) {
         let mut history = self.anomaly_history.lock().await;
         history.clear();
-        self.total_checked.store(0, std::sync::atomic::Ordering::Relaxed);
-        self.total_anomalies.store(0, std::sync::atomic::Ordering::Relaxed);
+        self.total_checked
+            .store(0, std::sync::atomic::Ordering::Relaxed);
+        self.total_anomalies
+            .store(0, std::sync::atomic::Ordering::Relaxed);
         tracing::info!("[AnomalyDetector] Cleared all history");
     }
 }
@@ -313,9 +318,7 @@ mod tests {
             .await;
 
         // Verify via detection (baseline set)
-        detector
-            .update_baseline("Plan".to_string(), 200, 20)
-            .await;
+        detector.update_baseline("Plan".to_string(), 200, 20).await;
         detector
             .update_baseline("Execute".to_string(), 500, 50)
             .await;
@@ -345,13 +348,16 @@ mod tests {
         let detection = detector
             .detect_execution_anomaly(
                 "test-2".to_string(),
-                500,  // Way too slow
+                500, // Way too slow
                 vec![("Understand".to_string(), 500)],
             )
             .await;
 
         assert!(detection.is_anomaly);
-        assert!(detection.severity == AnomalySeverity::High || detection.severity == AnomalySeverity::Medium);
+        assert!(
+            detection.severity == AnomalySeverity::High
+                || detection.severity == AnomalySeverity::Medium
+        );
     }
 
     #[tokio::test]
@@ -367,16 +373,10 @@ mod tests {
     #[tokio::test]
     async fn test_get_stats() {
         let detector = AnomalyDetector::new(100);
-        detector
-            .update_baseline("Test".to_string(), 100, 10)
-            .await;
+        detector.update_baseline("Test".to_string(), 100, 10).await;
 
         detector
-            .detect_execution_anomaly(
-                "exec-1".to_string(),
-                100,
-                vec![("Test".to_string(), 100)],
-            )
+            .detect_execution_anomaly("exec-1".to_string(), 100, vec![("Test".to_string(), 100)])
             .await;
 
         let stats = detector.get_stats().await;
@@ -387,15 +387,9 @@ mod tests {
     #[tokio::test]
     async fn test_clear() {
         let detector = AnomalyDetector::new(100);
+        detector.update_baseline("Test".to_string(), 100, 10).await;
         detector
-            .update_baseline("Test".to_string(), 100, 10)
-            .await;
-        detector
-            .detect_execution_anomaly(
-                "exec-1".to_string(),
-                100,
-                vec![("Test".to_string(), 100)],
-            )
+            .detect_execution_anomaly("exec-1".to_string(), 100, vec![("Test".to_string(), 100)])
             .await;
 
         detector.clear().await;

@@ -32,19 +32,20 @@
 //! - Dead letter queue para acciones fallidas
 //! - Sistema de compensación transactions
 
+use crate::error::Result;
+type CircuitBreakerMap = HashMap<String, (bool, DateTime<Utc>)>;
+use crate::modules::{
+    co2_tracker::Co2Tracker,
+    intelligence_engine::RuleEngine,
+    intelligence_engine::{LocalAiClassifier, LocalAiConfig},
+    wellness_engine::CurfewEngine,
+};
+use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
-use tokio::sync::{RwLock, mpsc, Semaphore};
-use chrono::{DateTime, Utc, Duration};
-use crate::modules::{
-    wellness_engine::CurfewEngine,
-    co2_tracker::Co2Tracker,
-    intelligence_engine::{LocalAiClassifier, LocalAiConfig},
-    intelligence_engine::RuleEngine,
-};
-use crate::error::Result;
-use tracing::{info, warn, error, debug};
+use tokio::sync::{mpsc, RwLock, Semaphore};
+use tracing::{debug, error, info, warn};
 
 // Constants
 #[allow(dead_code)]
@@ -312,7 +313,7 @@ pub struct SystemBridge {
     analytics: Arc<RwLock<SystemAnalytics>>,
 
     // Circuit breakers
-    circuit_breakers: Arc<RwLock<HashMap<String, (bool, DateTime<Utc>)>>>,
+    circuit_breakers: Arc<RwLock<CircuitBreakerMap>>,
 
     // Metrics
     cache_hits: Arc<RwLock<u64>>,
@@ -333,7 +334,9 @@ impl SystemBridge {
         Self {
             curfew_engine: Arc::new(RwLock::new(CurfewEngine::new())),
             co2_tracker: Arc::new(RwLock::new(Co2Tracker::new())),
-            local_ai: Arc::new(RwLock::new(LocalAiClassifier::new(LocalAiConfig::default()))),
+            local_ai: Arc::new(RwLock::new(
+                LocalAiClassifier::new(LocalAiConfig::default()),
+            )),
             rule_engine: Arc::new(RwLock::new(RuleEngine::new())),
             device_registry: Arc::new(RwLock::new(HashMap::new())),
             sentry_armed: Arc::new(RwLock::new(true)),
@@ -410,7 +413,7 @@ impl SystemBridge {
 
         *self.cache_misses.write().await += 1;
         let computed = compute_fn();
-        let json_value = serde_json::to_value(&computed).unwrap_or_else(|_| serde_json::Value::Null);
+        let json_value = serde_json::to_value(&computed).unwrap_or(serde_json::Value::Null);
 
         cache.insert(
             key.to_string(),
@@ -448,7 +451,10 @@ impl SystemBridge {
             }
         }
 
-        info!("Created checkpoint {} for context: {}", checkpoint_id, context);
+        info!(
+            "Created checkpoint {} for context: {}",
+            checkpoint_id, context
+        );
         Ok(checkpoint_id)
     }
 
@@ -457,7 +463,10 @@ impl SystemBridge {
         let mut checkpoints = self.checkpoints.write().await;
 
         if let Some(checkpoint) = checkpoints.remove(checkpoint_id) {
-            info!("Rolling back to checkpoint {} from {}", checkpoint_id, checkpoint.timestamp);
+            info!(
+                "Rolling back to checkpoint {} from {}",
+                checkpoint_id, checkpoint.timestamp
+            );
 
             // In a real implementation, this would restore the state
             // For now, we just log the rollback attempt
@@ -472,11 +481,15 @@ impl SystemBridge {
                     "context": checkpoint.action_context,
                 }),
                 correlation_id: None,
-            }).await;
+            })
+            .await;
 
             Ok(())
         } else {
-            Err(crate::error::SidecarError::validation(&format!("Checkpoint {} not found", checkpoint_id)))
+            Err(crate::error::SidecarError::validation(format!(
+                "Checkpoint {} not found",
+                checkpoint_id
+            )))
         }
     }
 
@@ -524,7 +537,9 @@ impl SystemBridge {
         let action = queue.pop_front()?;
 
         let start_time = std::time::Instant::now();
-        let result = self.execute_action(&action.action_type, action.params).await;
+        let result = self
+            .execute_action(&action.action_type, action.params)
+            .await;
         let duration = start_time.elapsed();
 
         // Update analytics
@@ -538,8 +553,9 @@ impl SystemBridge {
 
         // Update average duration
         let total = analytics.total_actions_executed as f64;
-        analytics.avg_action_duration_ms =
-            (analytics.avg_action_duration_ms * (total - 1.0) + duration.as_millis() as f64) / total;
+        analytics.avg_action_duration_ms = (analytics.avg_action_duration_ms * (total - 1.0)
+            + duration.as_millis() as f64)
+            / total;
 
         Some(result)
     }
@@ -589,7 +605,11 @@ impl SystemBridge {
         let hits = *self.cache_hits.read().await;
         let misses = *self.cache_misses.read().await;
         let total = hits + misses;
-        let hit_rate = if total > 0 { hits as f64 / total as f64 } else { 0.0 };
+        let hit_rate = if total > 0 {
+            hits as f64 / total as f64
+        } else {
+            0.0
+        };
         (hits, misses, hit_rate)
     }
 
@@ -627,7 +647,7 @@ impl SystemBridge {
             } else {
                 "unhealthy".to_string()
             },
-            cpu_usage_percent: 0.0, // Would be populated by system monitor
+            cpu_usage_percent: 0.0,    // Would be populated by system monitor
             memory_usage_percent: 0.0, // Would be populated by system monitor
             active_connections,
             error_rate,
@@ -652,7 +672,7 @@ impl SystemBridge {
 
         *self.cache_misses.write().await += 1;
         let computed = self.compute_system_state().await;
-        let json_value = serde_json::to_value(&computed).unwrap_or_else(|_| serde_json::Value::Null);
+        let json_value = serde_json::to_value(&computed).unwrap_or(serde_json::Value::Null);
 
         cache.insert(
             cache_key.to_string(),
@@ -700,8 +720,8 @@ impl SystemBridge {
         let local_ai_status = LocalAiStatus {
             is_active: true,
             evaluations_per_second: 100000.0, // Target performance
-            avg_latency_micros: 50.0, // Target latency
-            detected_risks_today: 0, // Would be tracked in real implementation
+            avg_latency_micros: 50.0,         // Target latency
+            detected_risks_today: 0,          // Would be tracked in real implementation
             last_evaluation: Some(Utc::now()),
         };
 
@@ -736,7 +756,11 @@ impl SystemBridge {
             co2_month_kg: Some(co2_month_kg),
             curfew_active,
             curfew_config,
-            sentry_status: if *sentry { "armed".to_string() } else { "disarmed".to_string() },
+            sentry_status: if *sentry {
+                "armed".to_string()
+            } else {
+                "disarmed".to_string()
+            },
             kill_switch_status: "off".to_string(),
             tokens_saved: 125000,
             uptime_seconds: 86400,
@@ -751,7 +775,11 @@ impl SystemBridge {
     }
 
     /// Register a device with full audit trail
-    pub async fn register_device(&self, device_id: String, device_type: String) -> Result<ActionResult> {
+    pub async fn register_device(
+        &self,
+        device_id: String,
+        device_type: String,
+    ) -> Result<ActionResult> {
         // Check rate limit
         if !self.check_rate_limit("register_device").await {
             return Ok(ActionResult {
@@ -787,7 +815,8 @@ impl SystemBridge {
             severity: "info".to_string(),
             data: serde_json::to_value(&device_info).unwrap_or(serde_json::Value::Null),
             correlation_id: Some(checkpoint_id.clone()),
-        }).await;
+        })
+        .await;
 
         // Add audit entry
         self.add_audit_entry(AuditEntry {
@@ -799,7 +828,8 @@ impl SystemBridge {
             previous_state: None,
             result: "success".to_string(),
             ip_address: None,
-        }).await;
+        })
+        .await;
 
         Ok(ActionResult {
             success: true,
@@ -817,7 +847,12 @@ impl SystemBridge {
     }
 
     /// Apply curfew policy with full integration
-    pub async fn apply_curfew(&self, start_time: String, end_time: String, strict_mode: bool) -> Result<ActionResult> {
+    pub async fn apply_curfew(
+        &self,
+        start_time: String,
+        end_time: String,
+        strict_mode: bool,
+    ) -> Result<ActionResult> {
         // Check rate limit
         if !self.check_rate_limit("apply_curfew").await {
             return Ok(ActionResult {
@@ -861,7 +896,8 @@ impl SystemBridge {
                 "strict_mode": strict_mode
             }),
             correlation_id: Some(checkpoint_id.clone()),
-        }).await;
+        })
+        .await;
 
         // Add audit entry
         self.add_audit_entry(AuditEntry {
@@ -877,12 +913,16 @@ impl SystemBridge {
             previous_state: None,
             result: "success".to_string(),
             ip_address: None,
-        }).await;
+        })
+        .await;
 
         Ok(ActionResult {
             success: true,
             action_type: "apply_curfew".to_string(),
-            message: format!("Curfew applied: {} - {} (strict: {})", start_time, end_time, strict_mode),
+            message: format!(
+                "Curfew applied: {} - {} (strict: {})",
+                start_time, end_time, strict_mode
+            ),
             data: Some(serde_json::json!({
                 "start_time": start_time,
                 "end_time": end_time,
@@ -898,7 +938,7 @@ impl SystemBridge {
         // Would call actual sync logic here
         let devices = self.device_registry.read().await;
         let count = devices.len();
-        
+
         Ok(ActionResult {
             success: true,
             action_type: "sync_devices".to_string(),
@@ -919,7 +959,7 @@ impl SystemBridge {
     pub async fn toggle_sentry(&self, armed: bool) -> ActionResult {
         let mut sentry = self.sentry_armed.write().await;
         *sentry = armed;
-        
+
         ActionResult {
             success: true,
             action_type: "toggle_sentry".to_string(),
@@ -932,20 +972,38 @@ impl SystemBridge {
     /// Get sentry status
     pub async fn get_sentry_status(&self) -> String {
         let sentry = self.sentry_armed.read().await;
-        if *sentry { "armed".to_string() } else { "disarmed".to_string() }
+        if *sentry {
+            "armed".to_string()
+        } else {
+            "disarmed".to_string()
+        }
     }
 
     /// Execute action based on intent with full integration
-    pub async fn execute_action(&self, action_type: &str, params: serde_json::Value) -> ActionResult {
+    pub async fn execute_action(
+        &self,
+        action_type: &str,
+        params: serde_json::Value,
+    ) -> ActionResult {
         let start_time = std::time::Instant::now();
 
         let result = match action_type {
             "apply_curfew" => {
-                let start = params.get("start_time").and_then(|v| v.as_str()).unwrap_or("21:30");
-                let end = params.get("end_time").and_then(|v| v.as_str()).unwrap_or("07:00");
-                let strict = params.get("strict_mode").and_then(|v| v.as_bool()).unwrap_or(false);
+                let start = params
+                    .get("start_time")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("21:30");
+                let end = params
+                    .get("end_time")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("07:00");
+                let strict = params
+                    .get("strict_mode")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
 
-                self.apply_curfew(start.to_string(), end.to_string(), strict).await
+                self.apply_curfew(start.to_string(), end.to_string(), strict)
+                    .await
                     .unwrap_or_else(|e| {
                         error!("Failed to apply curfew: {}", e);
                         ActionResult {
@@ -957,26 +1015,30 @@ impl SystemBridge {
                         }
                     })
             }
-            "sync_devices" => {
-                self.sync_devices().await
-                    .unwrap_or_else(|e| {
-                        error!("Failed to sync devices: {}", e);
-                        ActionResult {
-                            success: false,
-                            action_type: action_type.to_string(),
-                            message: "Failed to sync devices".to_string(),
-                            data: None,
-                            error: Some(e.to_string()),
-                        }
-                    })
-            }
+            "sync_devices" => self.sync_devices().await.unwrap_or_else(|e| {
+                error!("Failed to sync devices: {}", e);
+                ActionResult {
+                    success: false,
+                    action_type: action_type.to_string(),
+                    message: "Failed to sync devices".to_string(),
+                    data: None,
+                    error: Some(e.to_string()),
+                }
+            }),
             "toggle_sentry" => {
-                let armed = params.get("armed").and_then(|v| v.as_bool()).unwrap_or(true);
+                let armed = params
+                    .get("armed")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
                 self.toggle_sentry(armed).await
             }
             "rollback" => {
-                let checkpoint_id = params.get("checkpoint_id").and_then(|v| v.as_str()).unwrap_or("");
-                self.rollback_to_checkpoint(checkpoint_id).await
+                let checkpoint_id = params
+                    .get("checkpoint_id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                self.rollback_to_checkpoint(checkpoint_id)
+                    .await
                     .map(|_| ActionResult {
                         success: true,
                         action_type: "rollback".to_string(),
@@ -1018,7 +1080,7 @@ impl SystemBridge {
                 message: format!("Unknown action: {}", action_type),
                 data: None,
                 error: Some("Action not implemented".to_string()),
-            }
+            },
         };
 
         // Log execution time
@@ -1056,7 +1118,10 @@ impl SystemBridge {
     }
 
     /// 🎯 Batch execute multiple actions with priority
-    pub async fn batch_execute_actions(&self, actions: Vec<(String, serde_json::Value, ActionPriority)>) -> Vec<ActionResult> {
+    pub async fn batch_execute_actions(
+        &self,
+        actions: Vec<(String, serde_json::Value, ActionPriority)>,
+    ) -> Vec<ActionResult> {
         let mut results = Vec::new();
 
         for (action_type, params, priority) in actions {

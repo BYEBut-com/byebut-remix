@@ -14,6 +14,9 @@
 //! Channel isolation: each account_id has its own tokio::sync::broadcast channel (cap 100).
 //! A user from account A cannot receive events for account B.
 
+use crate::websocket::landing_handler::{
+    GamificationPreview, LandingHandler, LandingMetrics, LandingMetricsRequest,
+};
 use axum::{
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
@@ -28,7 +31,6 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::{broadcast, RwLock};
 use tracing::{error, info, warn};
-use crate::websocket::landing_handler::{LandingHandler, LandingMetrics, GamificationPreview, LandingMetricsRequest};
 
 // ─── Broadcast channel capacity ───────────────────────────────────────────────
 
@@ -48,11 +50,17 @@ impl Default for WebSocketConfig {
     fn default() -> Self {
         Self {
             channel_capacity: std::env::var("WS_CHANNEL_CAPACITY")
-                .ok().and_then(|v| v.parse().ok()).unwrap_or(100),
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(100),
             ping_interval_secs: std::env::var("WS_PING_INTERVAL_SECS")
-                .ok().and_then(|v| v.parse().ok()).unwrap_or(30),
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(30),
             pong_timeout_secs: std::env::var("WS_PONG_TIMEOUT_SECS")
-                .ok().and_then(|v| v.parse().ok()).unwrap_or(10),
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(10),
         }
     }
 }
@@ -126,6 +134,12 @@ pub struct AppState {
     pub account_channels: Arc<RwLock<HashMap<String, broadcast::Sender<RealtimeEvent>>>>,
     /// Landing page handler for public metrics (no auth required)
     pub landing_handler: Arc<LandingHandler>,
+}
+
+impl Default for AppState {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl AppState {
@@ -504,14 +518,7 @@ pub async fn broadcast_handler(
     let receivers = {
         let channels = state.account_channels.read().await;
         if let Some(sender) = channels.get(&body.account_id) {
-            match sender.send(body.event) {
-                Ok(n) => n,
-                Err(_) => {
-                    // No active receivers; channel exists but all subscribers
-                    // have disconnected.
-                    0
-                }
-            }
+            sender.send(body.event).unwrap_or_default()
         } else {
             0
         }
@@ -525,7 +532,10 @@ pub async fn broadcast_handler(
 
     (
         StatusCode::OK,
-        Json(BroadcastResponse { ok: true, receivers }),
+        Json(BroadcastResponse {
+            ok: true,
+            receivers,
+        }),
     )
 }
 
@@ -564,9 +574,15 @@ pub fn build_router(state: Arc<AppState>) -> axum::Router {
 #[serde(tag = "type")]
 enum LandingMessage {
     #[serde(rename = "subscribe_landing_metrics")]
-    Subscribe { family_size: Option<u32>, region: Option<String> },
+    Subscribe {
+        family_size: Option<u32>,
+        region: Option<String>,
+    },
     #[serde(rename = "gamification_preview_request")]
-    GamificationPreview { family_size: Option<u32>, region: Option<String> },
+    GamificationPreview {
+        family_size: Option<u32>,
+        region: Option<String>,
+    },
 }
 
 /// Landing page WebSocket response types
@@ -620,35 +636,48 @@ async fn handle_landing_socket(mut socket: WebSocket, state: Arc<AppState>) {
     // Handle incoming messages
     loop {
         match socket.recv().await {
-            Some(Ok(Message::Text(text))) => {
-                match serde_json::from_str::<LandingMessage>(&text) {
-                    Ok(LandingMessage::Subscribe { family_size, region }) => {
-                        let request = LandingMetricsRequest { family_size, region };
-                        let metrics = state.landing_handler.handle_subscribe(request).await;
-                        let response = LandingResponse::Metrics(metrics);
-                        if let Ok(json) = serde_json::to_string(&response) {
-                            let _ = socket.send(Message::Text(json)).await;
-                        }
-                    }
-                    Ok(LandingMessage::GamificationPreview { family_size, region }) => {
-                        let request = LandingMetricsRequest { family_size, region };
-                        let preview = state.landing_handler.handle_gamification_preview(request).await;
-                        let response = LandingResponse::Gamification(preview);
-                        if let Ok(json) = serde_json::to_string(&response) {
-                            let _ = socket.send(Message::Text(json)).await;
-                        }
-                    }
-                    Err(e) => {
-                        warn!("[LandingWS] Invalid message: {}", e);
-                        let response = LandingResponse::Error {
-                            message: format!("Invalid message: {}", e),
-                        };
-                        if let Ok(json) = serde_json::to_string(&response) {
-                            let _ = socket.send(Message::Text(json)).await;
-                        }
+            Some(Ok(Message::Text(text))) => match serde_json::from_str::<LandingMessage>(&text) {
+                Ok(LandingMessage::Subscribe {
+                    family_size,
+                    region,
+                }) => {
+                    let request = LandingMetricsRequest {
+                        family_size,
+                        region,
+                    };
+                    let metrics = state.landing_handler.handle_subscribe(request).await;
+                    let response = LandingResponse::Metrics(metrics);
+                    if let Ok(json) = serde_json::to_string(&response) {
+                        let _ = socket.send(Message::Text(json)).await;
                     }
                 }
-            }
+                Ok(LandingMessage::GamificationPreview {
+                    family_size,
+                    region,
+                }) => {
+                    let request = LandingMetricsRequest {
+                        family_size,
+                        region,
+                    };
+                    let preview = state
+                        .landing_handler
+                        .handle_gamification_preview(request)
+                        .await;
+                    let response = LandingResponse::Gamification(preview);
+                    if let Ok(json) = serde_json::to_string(&response) {
+                        let _ = socket.send(Message::Text(json)).await;
+                    }
+                }
+                Err(e) => {
+                    warn!("[LandingWS] Invalid message: {}", e);
+                    let response = LandingResponse::Error {
+                        message: format!("Invalid message: {}", e),
+                    };
+                    if let Ok(json) = serde_json::to_string(&response) {
+                        let _ = socket.send(Message::Text(json)).await;
+                    }
+                }
+            },
             Some(Ok(Message::Close(_))) | None => {
                 info!("[LandingWS] Client disconnected");
                 metrics_update_task.abort();
@@ -668,9 +697,7 @@ async fn handle_landing_socket(mut socket: WebSocket, state: Arc<AppState>) {
 }
 
 /// `GET /landing/metrics` — HTTP endpoint for current landing metrics
-pub async fn landing_metrics_handler(
-    State(state): State<Arc<AppState>>,
-) -> impl IntoResponse {
+pub async fn landing_metrics_handler(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     let metrics = state.landing_handler.get_metrics().await;
     (StatusCode::OK, Json(metrics))
 }
@@ -680,7 +707,10 @@ pub async fn landing_gamification_handler(
     State(state): State<Arc<AppState>>,
     Json(request): Json<LandingMetricsRequest>,
 ) -> impl IntoResponse {
-    let preview = state.landing_handler.handle_gamification_preview(request).await;
+    let preview = state
+        .landing_handler
+        .handle_gamification_preview(request)
+        .await;
     (StatusCode::OK, Json(preview))
 }
 
@@ -796,9 +826,11 @@ mod tests {
         .unwrap();
 
         // rx_b should time out — no message was sent to account B.
-        let result =
-            tokio::time::timeout(std::time::Duration::from_millis(50), rx_b.recv()).await;
-        assert!(result.is_err(), "account B should not receive account A's event");
+        let result = tokio::time::timeout(std::time::Duration::from_millis(50), rx_b.recv()).await;
+        assert!(
+            result.is_err(),
+            "account B should not receive account A's event"
+        );
     }
 
     #[test]
@@ -889,7 +921,9 @@ mod tests {
         assert_eq!(v["type"], "ChallengeProgress");
         assert_eq!(v["payload"]["challenge_id"], "chall-99");
         assert_eq!(v["payload"]["member_id"], "mem-5");
-        assert!((v["payload"]["progress_percentage"].as_f64().unwrap() - 75.0).abs() < f64::EPSILON);
+        assert!(
+            (v["payload"]["progress_percentage"].as_f64().unwrap() - 75.0).abs() < f64::EPSILON
+        );
 
         // Boundary values: 0 and 100
         for pct in [0.0_f64, 100.0_f64] {
@@ -958,11 +992,13 @@ mod tests {
     // Mutex global para serializar tests que tocan env vars de WS.
     // Sin esto, `cargo test --jobs N` puede mutar variables concurrentemente
     // y producir falsos negativos.
-    static WS_ENV_MUTEX: std::sync::OnceLock<std::sync::Mutex<()>> =
-        std::sync::OnceLock::new();
+    static WS_ENV_MUTEX: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
 
     fn ws_env_lock() -> std::sync::MutexGuard<'static, ()> {
-        WS_ENV_MUTEX.get_or_init(|| std::sync::Mutex::new(())).lock().unwrap()
+        WS_ENV_MUTEX
+            .get_or_init(|| std::sync::Mutex::new(()))
+            .lock()
+            .unwrap()
     }
 
     #[test]

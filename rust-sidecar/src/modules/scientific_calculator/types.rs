@@ -107,7 +107,10 @@ impl CalculatorOutput {
         } else if num.fract() == 0.0 {
             format!("{:.0}", num)
         } else {
-            format!("{:.6}", num).trim_end_matches('0').trim_end_matches('.').to_string()
+            format!("{:.6}", num)
+                .trim_end_matches('0')
+                .trim_end_matches('.')
+                .to_string()
         }
     }
 }
@@ -134,16 +137,16 @@ mod tests {
     fn test_calculation_output_formatting() {
         let output = CalculatorOutput::new(123.456789, "1 + 2".to_string(), 1);
         assert_eq!(output.formatted_result, "123.456789");
-        
+
         let output2 = CalculatorOutput::new(0.00001, "small".to_string(), 1);
         assert!(output2.formatted_result.contains("e"));
-        
+
         let output3 = CalculatorOutput::new(1_000_000.0, "large".to_string(), 1);
         assert!(output3.formatted_result.contains("e"));
-        
+
         let output4 = CalculatorOutput::new(f64::INFINITY, "inf".to_string(), 1);
         assert_eq!(output4.formatted_result, "∞");
-        
+
         let output5 = CalculatorOutput::new(f64::NAN, "nan".to_string(), 1);
         assert_eq!(output5.formatted_result, "Error");
     }

@@ -37,7 +37,10 @@ pub fn evaluate_expression(expr: &str) -> Result<f64, String> {
     let result = parser.parse_expression()?;
     parser.skip_whitespace();
     if parser.peek().is_some() {
-        return Err(format!("Unexpected character '{}' in expression", parser.peek().unwrap()));
+        return Err(format!(
+            "Unexpected character '{}' in expression",
+            parser.peek().unwrap()
+        ));
     }
     Ok(result)
 }
@@ -178,9 +181,7 @@ impl<'a> ExprParser<'a> {
                     Err("Missing closing parenthesis ')'".to_string())
                 }
             }
-            Some(c) if c.is_ascii_digit() || c == '.' => {
-                self.parse_number()
-            }
+            Some(c) if c.is_ascii_digit() || c == '.' => self.parse_number(),
             Some(c) => Err(format!("Unexpected character '{}'", c)),
             None => Err("Unexpected end of expression".to_string()),
         }
@@ -211,8 +212,8 @@ impl<'a> ExprParser<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::types::CalculationMode;
+    use super::*;
 
     #[test]
     fn test_basic_addition() {

@@ -7,10 +7,17 @@
 //! - Duplicate code detection via hash
 //! - Complexity analysis for code health
 
-use std::collections::{HashMap, HashSet};
-use std::fs;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+use std::fs;
+
+fn identifier_occurrences(content: &str, identifier: &str) -> usize {
+    Regex::new(&format!(r"\b{}\b", regex::escape(identifier)))
+        .expect("escaped identifiers always produce valid regex")
+        .find_iter(content)
+        .count()
+}
 
 /// Dead code item detected
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -78,11 +85,6 @@ impl DeadCodeDetector {
     /// Create a new dead code detector
     pub fn new(config: DeadCodeDetectorConfig) -> Self {
         Self { config }
-    }
-
-    /// Create with default configuration
-    pub fn default() -> Self {
-        Self::new(DeadCodeDetectorConfig::default())
     }
 
     /// Scan a directory for dead code
@@ -161,11 +163,14 @@ impl DeadCodeDetector {
                 let path = entry.path();
                 if path.is_dir() {
                     // Check if directory should be excluded
-                    let dir_name = path.file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or("");
+                    let dir_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
-                    if !self.config.exclude_patterns.iter().any(|p| dir_name.contains(p)) {
+                    if !self
+                        .config
+                        .exclude_patterns
+                        .iter()
+                        .any(|p| dir_name.contains(p))
+                    {
                         source_files.extend(self.collect_source_files(path.to_str().unwrap_or("")));
                     }
                 } else {
@@ -209,8 +214,6 @@ impl DeadCodeDetector {
         let priv_fn_regex = Regex::new(r"fn\s+(\w+)").unwrap();
 
         let mut all_functions: HashSet<String> = HashSet::new();
-        let mut called_functions: HashSet<String> = HashSet::new();
-
         for cap in fn_regex.captures_iter(content) {
             if let Some(name) = cap.get(1) {
                 all_functions.insert(name.as_str().to_string());
@@ -223,20 +226,16 @@ impl DeadCodeDetector {
             }
         }
 
-        // Find function calls
-        let call_regex = Regex::new(r"(\w+)\(").unwrap();
-        for cap in call_regex.captures_iter(content) {
-            if let Some(name) = cap.get(1) {
-                called_functions.insert(name.as_str().to_string());
-            }
-        }
-
         // Find unused functions (exclude main, tests)
         for func in &all_functions {
-            if !called_functions.contains(func) && func != "main" && !func.starts_with("test_") {
-                let line = content.find(&format!("fn {}", func)).map(|pos| {
-                    content[..pos].lines().count() + 1
-                }).unwrap_or(0);
+            if identifier_occurrences(content, func) == 1
+                && func != "main"
+                && !func.starts_with("test_")
+            {
+                let line = content
+                    .find(&format!("fn {}", func))
+                    .map(|pos| content[..pos].lines().count() + 1)
+                    .unwrap_or(0);
 
                 dead_code_items.push(DeadCodeItem {
                     item_type: DeadCodeType::Function,
@@ -287,9 +286,10 @@ impl DeadCodeDetector {
         // Find unused structs
         for struct_name in &all_structs {
             if !used_structs.contains(struct_name) {
-                let line = content.find(&format!("struct {}", struct_name)).map(|pos| {
-                    content[..pos].lines().count() + 1
-                }).unwrap_or(0);
+                let line = content
+                    .find(&format!("struct {}", struct_name))
+                    .map(|pos| content[..pos].lines().count() + 1)
+                    .unwrap_or(0);
 
                 dead_code_items.push(DeadCodeItem {
                     item_type: DeadCodeType::Struct,
@@ -314,8 +314,6 @@ impl DeadCodeDetector {
         let arrow_fn_regex = Regex::new(r"(\w+)\s*=\s*(?:async\s+)?\(").unwrap();
 
         let mut all_functions: HashSet<String> = HashSet::new();
-        let mut called_functions: HashSet<String> = HashSet::new();
-
         for cap in fn_regex.captures_iter(content) {
             if let Some(name) = cap.get(1) {
                 all_functions.insert(name.as_str().to_string());
@@ -328,20 +326,13 @@ impl DeadCodeDetector {
             }
         }
 
-        // Find function calls
-        let call_regex = Regex::new(r"(\w+)\(").unwrap();
-        for cap in call_regex.captures_iter(content) {
-            if let Some(name) = cap.get(1) {
-                called_functions.insert(name.as_str().to_string());
-            }
-        }
-
         // Find unused functions
         for func in &all_functions {
-            if !called_functions.contains(func) {
-                let line = content.find(&format!("function {}", func)).map(|pos| {
-                    content[..pos].lines().count() + 1
-                }).unwrap_or(0);
+            if identifier_occurrences(content, func) == 1 {
+                let line = content
+                    .find(&format!("function {}", func))
+                    .map(|pos| content[..pos].lines().count() + 1)
+                    .unwrap_or(0);
 
                 dead_code_items.push(DeadCodeItem {
                     item_type: DeadCodeType::Function,
@@ -381,7 +372,7 @@ impl DeadCodeDetector {
 
         // Find usage
         for item in &imported_items {
-            if content.contains(item) {
+            if identifier_occurrences(content, item) > 1 {
                 used_items.insert(item.clone());
             }
         }
@@ -389,9 +380,10 @@ impl DeadCodeDetector {
         // Find unused imports
         for item in &imported_items {
             if !used_items.contains(item) {
-                let line = content.find(item).map(|pos| {
-                    content[..pos].lines().count() + 1
-                }).unwrap_or(0);
+                let line = content
+                    .find(item)
+                    .map(|pos| content[..pos].lines().count() + 1)
+                    .unwrap_or(0);
 
                 dead_code_items.push(DeadCodeItem {
                     item_type: DeadCodeType::Import,
@@ -415,28 +407,22 @@ impl DeadCodeDetector {
         let fn_regex = Regex::new(r"def\s+(\w+)").unwrap();
 
         let mut all_functions: HashSet<String> = HashSet::new();
-        let mut called_functions: HashSet<String> = HashSet::new();
-
         for cap in fn_regex.captures_iter(content) {
             if let Some(name) = cap.get(1) {
                 all_functions.insert(name.as_str().to_string());
             }
         }
 
-        // Find function calls
-        let call_regex = Regex::new(r"(\w+)\(").unwrap();
-        for cap in call_regex.captures_iter(content) {
-            if let Some(name) = cap.get(1) {
-                called_functions.insert(name.as_str().to_string());
-            }
-        }
-
         // Find unused functions (exclude main, test functions)
         for func in &all_functions {
-            if !called_functions.contains(func) && func != "main" && !func.starts_with("test_") {
-                let line = content.find(&format!("def {}", func)).map(|pos| {
-                    content[..pos].lines().count() + 1
-                }).unwrap_or(0);
+            if identifier_occurrences(content, func) == 1
+                && func != "main"
+                && !func.starts_with("test_")
+            {
+                let line = content
+                    .find(&format!("def {}", func))
+                    .map(|pos| content[..pos].lines().count() + 1)
+                    .unwrap_or(0);
 
                 dead_code_items.push(DeadCodeItem {
                     item_type: DeadCodeType::Function,
@@ -480,7 +466,7 @@ impl DeadCodeDetector {
 
         // Find usage
         for item in &imported_items {
-            if content.contains(item) {
+            if identifier_occurrences(content, item) > 1 {
                 used_items.insert(item.clone());
             }
         }
@@ -488,9 +474,10 @@ impl DeadCodeDetector {
         // Find unused imports
         for item in &imported_items {
             if !used_items.contains(item) {
-                let line = content.find(item).map(|pos| {
-                    content[..pos].lines().count() + 1
-                }).unwrap_or(0);
+                let line = content
+                    .find(item)
+                    .map(|pos| content[..pos].lines().count() + 1)
+                    .unwrap_or(0);
 
                 dead_code_items.push(DeadCodeItem {
                     item_type: DeadCodeType::Import,
@@ -561,5 +548,11 @@ if __name__ == "__main__":
         let dead_code = detector.detect_py_unused_functions("test.py", content);
         assert_eq!(dead_code.len(), 1);
         assert_eq!(dead_code[0].name, "unused_function");
+    }
+}
+
+impl Default for DeadCodeDetector {
+    fn default() -> Self {
+        Self::new(DeadCodeDetectorConfig::default())
     }
 }

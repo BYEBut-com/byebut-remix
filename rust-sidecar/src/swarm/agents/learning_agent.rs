@@ -39,7 +39,7 @@ use crate::swarm::types::{
     AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, LearnedThresholds, SwarmMessage,
     SwarmMessagePayload,
 };
-use chrono::{DateTime, Utc, Weekday, Timelike, Datelike};
+use chrono::{DateTime, Datelike, Timelike, Utc, Weekday};
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
@@ -54,10 +54,10 @@ use tracing::{info, warn};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TimeBucket {
-    Morning,    // 6:00 - 12:00
-    Afternoon,  // 12:00 - 18:00
-    Evening,    // 18:00 - 22:00
-    Night,      // 22:00 - 6:00
+    Morning,   // 6:00 - 12:00
+    Afternoon, // 12:00 - 18:00
+    Evening,   // 18:00 - 22:00
+    Night,     // 22:00 - 6:00
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -76,25 +76,25 @@ pub struct DecisionContext {
 
 impl DecisionContext {
     fn from_timestamp_and_device(timestamp_ms: u64, device_id: &str, decision_type: &str) -> Self {
-        let dt = DateTime::<Utc>::from_timestamp_millis(timestamp_ms as i64)
-            .unwrap_or_else(|| Utc::now());
-        
+        let dt =
+            DateTime::<Utc>::from_timestamp_millis(timestamp_ms as i64).unwrap_or_else(Utc::now);
+
         let hour = dt.hour();
-        let time_bucket = if hour >= 6 && hour < 12 {
+        let time_bucket = if (6..12).contains(&hour) {
             TimeBucket::Morning
-        } else if hour >= 12 && hour < 18 {
+        } else if (12..18).contains(&hour) {
             TimeBucket::Afternoon
-        } else if hour >= 18 && hour < 22 {
+        } else if (18..22).contains(&hour) {
             TimeBucket::Evening
         } else {
             TimeBucket::Night
         };
-        
+
         let day_type = match dt.weekday() {
             Weekday::Sat | Weekday::Sun => DayType::Weekend,
             _ => DayType::Weekday,
         };
-        
+
         Self {
             time_bucket,
             day_type,
@@ -218,7 +218,7 @@ impl LearningAgent {
     ) {
         let now_ms = now_ms();
         let context = DecisionContext::from_timestamp_and_device(now_ms, device_id, decision_type);
-        
+
         let mut obs = self.observations.write().await;
         obs.push(DecisionOutcome {
             _decision_id: decision_id.to_string(),
@@ -292,16 +292,16 @@ impl LearningAgent {
     ) -> f64 {
         let now_ms = now_ms();
         let context = DecisionContext::from_timestamp_and_device(now_ms, device_id, decision_type);
-        
+
         // Check if we have enough observations for this context
         let obs = self.observations.read().await;
         let context_obs_count = obs
             .iter()
             .filter(|o| o.agent_role == role && o.context == context)
             .count();
-        
+
         drop(obs);
-        
+
         if context_obs_count >= 10 {
             let contextual_thresholds = self.contextual_thresholds.read().await;
             if let Some(&threshold) = contextual_thresholds.get(&(role, context.clone())) {
@@ -312,7 +312,7 @@ impl LearningAgent {
                 return threshold;
             }
         }
-        
+
         // Fallback to global threshold
         let thresholds = self.thresholds.read().await;
         let global_threshold = thresholds.get(&role).copied().unwrap_or(0.75);
@@ -458,7 +458,12 @@ impl LearningAgent {
                 info!(
                     "LearningAgent: Adjusted global {:?} threshold {:.4} → {:.4} ({:+.1}%, \
                      acceptance_rate={:.0}%, n={})",
-                    role, old, new_val, delta_pct, acceptance_rate * 100.0, tot
+                    role,
+                    old,
+                    new_val,
+                    delta_pct,
+                    acceptance_rate * 100.0,
+                    tot
                 );
 
                 history.push(ThresholdAdjustment {
@@ -480,13 +485,14 @@ impl LearningAgent {
         // ── Contextual threshold adjustment ───────────────────────────────────
         // Now adjust thresholds for specific contexts if enough observations exist
         let obs = self.observations.read().await;
-        
+
         // Group observations by (agent_role, context)
-        let mut context_groups: HashMap<(AgentRole, DecisionContext), Vec<&DecisionOutcome>> = HashMap::new();
+        let mut context_groups: HashMap<(AgentRole, DecisionContext), Vec<&DecisionOutcome>> =
+            HashMap::new();
         for o in obs.iter() {
             context_groups
                 .entry((o.agent_role, o.context.clone()))
-                .or_insert_with(Vec::new)
+                .or_default()
                 .push(o);
         }
 
@@ -507,7 +513,7 @@ impl LearningAgent {
 
             // Get the global threshold as baseline
             let global_threshold = thresholds.get(&role).copied().unwrap_or(0.75);
-            
+
             // Get or create contextual threshold (start with global threshold)
             let current = contextual_thresholds
                 .entry((role, context.clone()))
@@ -535,7 +541,7 @@ impl LearningAgent {
 
                 let delta_pct = capped_delta / old * 100.0;
                 let context_desc = format_context_description(&context);
-                
+
                 info!(
                     "LearningAgent: Adjusted contextual {:?} threshold for {} {:.4} → {:.4} ({:+.1}%, \
                      acceptance_rate={:.0}%, n={})",
@@ -578,7 +584,7 @@ impl LearningAgent {
         // Separate global and contextual adjustments
         let mut global_adjustments = Vec::new();
         let mut contextual_adjustments = Vec::new();
-        
+
         for a in history.iter() {
             if a.context.is_some() {
                 contextual_adjustments.push(a);
@@ -588,7 +594,7 @@ impl LearningAgent {
         }
 
         let mut summary_parts = Vec::new();
-        
+
         // Add global adjustments summary
         if !global_adjustments.is_empty() {
             let global_str: Vec<String> = global_adjustments
@@ -616,7 +622,11 @@ impl LearningAgent {
                 .rev()
                 .take(5)
                 .map(|a| {
-                    let context_desc = a.context.as_ref().map(format_context_description).unwrap_or_else(|| "desconocido".to_string());
+                    let context_desc = a
+                        .context
+                        .as_ref()
+                        .map(format_context_description)
+                        .unwrap_or_else(|| "desconocido".to_string());
                     format!(
                         "  • {:?} ({}): {:.2} → {:.2} ({:+.1}%) — {}",
                         a.agent_role, context_desc, a.old_value, a.new_value, a.delta_pct, a.reason
@@ -679,7 +689,7 @@ impl SwarmAgent for LearningAgent {
                         *agent,
                         accepted,
                         *confidence,
-                        "unknown", // default device_id
+                        "unknown",          // default device_id
                         "unknown_decision", // default decision_type
                     )
                     .await;
@@ -687,13 +697,12 @@ impl SwarmAgent for LearningAgent {
                 SwarmMessagePayload::UserFeedbackReceived(feedback) => {
                     // Use device_id and decision_type from feedback if available, otherwise defaults
                     let device_id = feedback.device_id.as_deref().unwrap_or("unknown");
-                    let decision_type = feedback.decision_type.as_deref().unwrap_or("unknown_decision");
-                    self.observe_explicit_feedback(
-                        feedback,
-                        device_id,
-                        decision_type,
-                    )
-                    .await;
+                    let decision_type = feedback
+                        .decision_type
+                        .as_deref()
+                        .unwrap_or("unknown_decision");
+                    self.observe_explicit_feedback(feedback, device_id, decision_type)
+                        .await;
                 }
                 _ => {}
             }
@@ -702,9 +711,7 @@ impl SwarmAgent for LearningAgent {
         })
     }
 
-    fn reflect<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
+    fn reflect<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
         Box::pin(async move {
             self.run_adjustment_cycle().await;
             info!("LearningAgent: Reflection cycle complete.");
@@ -712,9 +719,7 @@ impl SwarmAgent for LearningAgent {
         })
     }
 
-    fn status<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
+    fn status<'a>(&'a self) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
         Box::pin(async move {
             let obs_len = self.observations.read().await.len() as u64;
             AgentStatusInfo {
@@ -765,26 +770,26 @@ pub fn format_context_description(context: &DecisionContext) -> String {
         TimeBucket::Evening => "noche",
         TimeBucket::Night => "madrugada",
     };
-    
+
     let day_str = match context.day_type {
         DayType::Weekday => "día laboral",
         DayType::Weekend => "fin de semana",
     };
-    
+
     // Truncate device_id for privacy in logs
     let device_short = if context.device_id.len() > 8 {
         &context.device_id[..8]
     } else {
         &context.device_id
     };
-    
+
     // Truncate decision_type for readability
     let decision_short = if context.decision_type.len() > 20 {
         &context.decision_type[..20]
     } else {
         &context.decision_type
     };
-    
+
     format!(
         "{} {}, dispositivo: {}, acción: {}",
         time_str, day_str, device_short, decision_short

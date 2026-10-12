@@ -18,7 +18,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use tracing::{info, warn, debug};
+use tracing::{debug, info, warn};
 
 // ─── Core Types ────────────────────────────────────────────────────────────
 
@@ -180,6 +180,12 @@ pub struct OctopusBrain {
     max_history: usize,
 }
 
+impl Default for OctopusBrain {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl OctopusBrain {
     /// Create the octopus brain with 8 default tentacles
     ///
@@ -274,9 +280,7 @@ impl OctopusBrain {
 
     /// Find tentacle by category
     pub fn find_tentacle(&self, category: TaskCategory) -> Option<&Tentacle> {
-        self.tentacles
-            .iter()
-            .find(|t| t.specialization == category)
+        self.tentacles.iter().find(|t| t.specialization == category)
     }
 
     /// Get system-wide statistics
@@ -287,8 +291,7 @@ impl OctopusBrain {
         let avg_autonomy = if self.tentacles.is_empty() {
             0.0
         } else {
-            self.tentacles.iter().map(|t| t.autonomy).sum::<f64>()
-                / self.tentacles.len() as f64
+            self.tentacles.iter().map(|t| t.autonomy).sum::<f64>() / self.tentacles.len() as f64
         };
 
         let total = total_successes + total_failures;
@@ -384,8 +387,7 @@ mod tests {
         assert!(!t2.can_act_autonomously(0.0));
 
         // High urgency should help
-        assert!(t2.can_act_autonomously(1.0)); // 0.3 + 0.2 * 1.0 = 0.5 → still < 0.7... no
-        // Let's verify: 0.3 + 0.2 = 0.5, which is < 0.7
+        assert!(!t2.can_act_autonomously(1.0)); // 0.3 + 0.2 * 1.0 = 0.5, below threshold
         assert!(!t2.can_act_autonomously(0.5)); // 0.3 + 0.1 = 0.4 → no
     }
 
@@ -445,7 +447,11 @@ mod tests {
         let mut brain = OctopusBrain::new();
 
         // Set web browsing tentacle to very low autonomy
-        if let Some(t) = brain.tentacles.iter_mut().find(|t| t.specialization == TaskCategory::WebBrowsing) {
+        if let Some(t) = brain
+            .tentacles
+            .iter_mut()
+            .find(|t| t.specialization == TaskCategory::WebBrowsing)
+        {
             t.autonomy = 0.2;
         }
 

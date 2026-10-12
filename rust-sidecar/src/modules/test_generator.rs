@@ -7,15 +7,15 @@
 //! - Test data fixtures
 //! - Coverage configuration
 
-use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use tracing::info;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TestConfig {
-    pub app_type: String, // "nodejs", "python", "go", "rust"
+    pub app_type: String,       // "nodejs", "python", "go", "rust"
     pub test_framework: String, // "jest", "pytest", "go test", "cargo test"
-    pub coverage_target: f64, // 0.0 to 1.0
+    pub coverage_target: f64,   // 0.0 to 1.0
     pub enable_e2e: bool,
 }
 
@@ -39,7 +39,10 @@ pub struct TestOutput {
 
 /// Generate test files
 pub fn generate_tests(config: &TestConfig, files: &HashMap<String, String>) -> TestOutput {
-    info!("Generating tests for {} with {}", config.app_type, config.test_framework);
+    info!(
+        "Generating tests for {} with {}",
+        config.app_type, config.test_framework
+    );
 
     let mut test_files = HashMap::new();
 
@@ -62,7 +65,11 @@ pub fn generate_tests(config: &TestConfig, files: &HashMap<String, String>) -> T
 }
 
 /// Generate Node.js tests with Jest
-fn generate_nodejs_tests(config: &TestConfig, _files: &HashMap<String, String>, test_files: &mut HashMap<String, String>) {
+fn generate_nodejs_tests(
+    config: &TestConfig,
+    _files: &HashMap<String, String>,
+    test_files: &mut HashMap<String, String>,
+) {
     // Generate unit test template
     test_files.insert(
         "__tests__/unit/example.test.ts".to_string(),
@@ -78,7 +85,8 @@ describe('Example Unit Tests', () => {
     expect(result).toBe('hello');
   });
 });
-"#.to_string(),
+"#
+        .to_string(),
     );
 
     // Generate integration test template
@@ -100,7 +108,8 @@ describe('API Integration Tests', () => {
     expect(data).toBeDefined();
   });
 });
-"#.to_string(),
+"#
+        .to_string(),
     );
 
     if config.enable_e2e {
@@ -127,13 +136,18 @@ describe('E2E User Flow Tests', () => {
     expect(title).toBeTruthy();
   });
 });
-"#.to_string(),
+"#
+            .to_string(),
         );
     }
 }
 
 /// Generate Python tests with pytest
-fn generate_python_tests(_config: &TestConfig, _files: &HashMap<String, String>, test_files: &mut HashMap<String, String>) {
+fn generate_python_tests(
+    _config: &TestConfig,
+    _files: &HashMap<String, String>,
+    test_files: &mut HashMap<String, String>,
+) {
     test_files.insert(
         "tests/test_unit.py".to_string(),
         r#"import pytest
@@ -147,7 +161,8 @@ def test_async():
         return "hello"
     result = asyncio.run(async_func())
     assert result == "hello"
-"#.to_string(),
+"#
+        .to_string(),
     );
 
     test_files.insert(
@@ -162,12 +177,17 @@ def api_url():
 def test_health_check(api_url):
     response = requests.get(f"{api_url}/health")
     assert response.status_code == 200
-"#.to_string(),
+"#
+        .to_string(),
     );
 }
 
 /// Generate Go tests
-fn generate_go_tests(_config: &TestConfig, _files: &HashMap<String, String>, test_files: &mut HashMap<String, String>) {
+fn generate_go_tests(
+    _config: &TestConfig,
+    _files: &HashMap<String, String>,
+    test_files: &mut HashMap<String, String>,
+) {
     test_files.insert(
         "main_test.go".to_string(),
         r#"package main
@@ -185,12 +205,17 @@ func TestBasic(t *testing.T) {
 func TestHandler(t *testing.T) {
     // Add handler tests here
 }
-"#.to_string(),
+"#
+        .to_string(),
     );
 }
 
 /// Generate Rust tests
-fn generate_rust_tests(_config: &TestConfig, _files: &HashMap<String, String>, test_files: &mut HashMap<String, String>) {
+fn generate_rust_tests(
+    _config: &TestConfig,
+    _files: &HashMap<String, String>,
+    test_files: &mut HashMap<String, String>,
+) {
     test_files.insert(
         "tests/integration_test.rs".to_string(),
         r#"#[cfg(test)]
@@ -200,7 +225,8 @@ mod tests {
         assert!(true);
     }
 }
-"#.to_string(),
+"#
+        .to_string(),
     );
 }
 
@@ -209,7 +235,7 @@ fn generate_test_config(config: &TestConfig) -> String {
     match config.app_type.as_str() {
         "nodejs" => {
             format!(
-r#"module.exports = {{
+                r#"module.exports = {{
   preset: 'ts-jest',
   testEnvironment: 'node',
   roots: ['<rootDir>/src', '<rootDir>/__tests__'],
@@ -236,7 +262,7 @@ r#"module.exports = {{
         }
         "python" => {
             format!(
-r#"[tool.pytest.ini_options]
+                r#"[tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
@@ -259,7 +285,7 @@ fail_under = {:.0}
 /// Generate README section for tests
 fn generate_readme_section(config: &TestConfig) -> String {
     format!(
-r#"
+        r#"
 ## Testing
 
 This project uses {} for testing.
@@ -286,7 +312,11 @@ Target coverage: {:.0}%
             _ => "npm test",
         },
         config.coverage_target * 100.0,
-        if config.enable_e2e { "(enabled)" } else { "(disabled)" }
+        if config.enable_e2e {
+            "(enabled)"
+        } else {
+            "(disabled)"
+        }
     )
 }
 
@@ -303,6 +333,8 @@ mod tests {
         let files = HashMap::new();
         let output = generate_tests(&config, &files);
 
-        assert!(output.test_files.contains_key("__tests__/unit/example.test.ts"));
+        assert!(output
+            .test_files
+            .contains_key("__tests__/unit/example.test.ts"));
     }
 }

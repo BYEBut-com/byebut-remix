@@ -125,8 +125,8 @@ impl SwarmMeshManager {
         endpoint: &str,
     ) -> Result<(), String> {
         // Validate public key format
-        let pubkey_bytes = hex::decode(public_key_hex)
-            .map_err(|e| format!("Invalid hex public key: {}", e))?;
+        let pubkey_bytes =
+            hex::decode(public_key_hex).map_err(|e| format!("Invalid hex public key: {}", e))?;
         if pubkey_bytes.len() != 32 {
             return Err("Public key must be 32 bytes".to_string());
         }
@@ -208,11 +208,7 @@ impl SwarmMeshManager {
     }
 
     /// Dispatch a task into the swarm for distributed evaluation
-    pub fn submit_distributed_task(
-        &self,
-        task_type: &str,
-        payload: serde_json::Value,
-    ) -> String {
+    pub fn submit_distributed_task(&self, task_type: &str, payload: serde_json::Value) -> String {
         let task_id = Uuid::new_v4().to_string();
         let peers = self.peers.lock().unwrap();
 
@@ -241,7 +237,10 @@ impl SwarmMeshManager {
     /// Return count of known active peers in the mesh
     pub fn active_peers_count(&self) -> usize {
         let peers = self.peers.lock().unwrap();
-        peers.values().filter(|p| p.health == PeerHealthState::Active).count()
+        peers
+            .values()
+            .filter(|p| p.health == PeerHealthState::Active)
+            .count()
     }
 
     /// Retrieve all registered peers
@@ -256,8 +255,13 @@ mod tests {
 
     #[test]
     fn test_swarm_initialization_and_peer_registration() {
-        let manager_a = SwarmMeshManager::new("node-alpha", SwarmNodeRole::MasterSentinel, "127.0.0.1:8081");
-        let manager_b = SwarmMeshManager::new("node-beta", SwarmNodeRole::EdgeEvaluator, "127.0.0.1:8082");
+        let manager_a = SwarmMeshManager::new(
+            "node-alpha",
+            SwarmNodeRole::MasterSentinel,
+            "127.0.0.1:8081",
+        );
+        let manager_b =
+            SwarmMeshManager::new("node-beta", SwarmNodeRole::EdgeEvaluator, "127.0.0.1:8082");
 
         assert_eq!(manager_a.active_peers_count(), 1);
 
@@ -274,15 +278,22 @@ mod tests {
 
     #[test]
     fn test_cryptographic_consensus_envelope() {
-        let manager_a = SwarmMeshManager::new("node-alpha", SwarmNodeRole::MasterSentinel, "127.0.0.1:8081");
-        let manager_b = SwarmMeshManager::new("node-beta", SwarmNodeRole::EdgeEvaluator, "127.0.0.1:8082");
+        let manager_a = SwarmMeshManager::new(
+            "node-alpha",
+            SwarmNodeRole::MasterSentinel,
+            "127.0.0.1:8081",
+        );
+        let manager_b =
+            SwarmMeshManager::new("node-beta", SwarmNodeRole::EdgeEvaluator, "127.0.0.1:8082");
 
-        manager_a.register_peer(
-            manager_b.local_peer_id(),
-            manager_b.local_pubkey_hex(),
-            SwarmNodeRole::EdgeEvaluator,
-            "127.0.0.1:8082",
-        ).unwrap();
+        manager_a
+            .register_peer(
+                manager_b.local_peer_id(),
+                manager_b.local_pubkey_hex(),
+                SwarmNodeRole::EdgeEvaluator,
+                "127.0.0.1:8082",
+            )
+            .unwrap();
 
         // Node Beta signs a consensus vote
         let proposal = manager_b.create_consensus_proposal("prop-001", "APPROVE_FIREWALL_UPDATE");
@@ -294,7 +305,11 @@ mod tests {
 
     #[test]
     fn test_distributed_task_submission() {
-        let manager = SwarmMeshManager::new("node-master", SwarmNodeRole::MasterSentinel, "127.0.0.1:8080");
+        let manager = SwarmMeshManager::new(
+            "node-master",
+            SwarmNodeRole::MasterSentinel,
+            "127.0.0.1:8080",
+        );
         let task_id = manager.submit_distributed_task(
             "EVALUATE_NEURAL_BATCH",
             serde_json::json!({ "frames_count": 60, "priority": "high" }),

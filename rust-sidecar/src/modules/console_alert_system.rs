@@ -7,12 +7,12 @@
 //! - Filters by type/severity
 //! - Integration with tracing for structured logs
 
-use std::collections::VecDeque;
-use std::sync::{Arc, RwLock};
+use crate::tick_scheduler::{TickGroup, TickResult, TickTask};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use tracing::{info, warn, error};
-use crate::tick_scheduler::{TickTask, TickResult, TickGroup};
+use std::collections::VecDeque;
+use std::sync::{Arc, RwLock};
+use tracing::{error, info, warn};
 
 /// Type of automation that generated the alert
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -76,10 +76,10 @@ impl AlertSeverity {
     pub fn color_code(&self) -> &str {
         match self {
             AlertSeverity::Critical => "\x1b[31m", // Red
-            AlertSeverity::High => "\x1b[33m",    // Orange/Yellow
-            AlertSeverity::Medium => "\x1b[93m",  // Bright Yellow
-            AlertSeverity::Low => "\x1b[32m",     // Green
-            AlertSeverity::Info => "\x1b[36m",    // Cyan
+            AlertSeverity::High => "\x1b[33m",     // Orange/Yellow
+            AlertSeverity::Medium => "\x1b[93m",   // Bright Yellow
+            AlertSeverity::Low => "\x1b[32m",      // Green
+            AlertSeverity::Info => "\x1b[36m",     // Cyan
         }
     }
 
@@ -203,11 +203,6 @@ impl ConsoleAlertSystem {
             max_history,
             enabled: true,
         }
-    }
-
-    /// Create with default configuration (50 alerts history)
-    pub fn default() -> Self {
-        Self::new(50)
     }
 
     /// Enable or disable the alert system
@@ -428,9 +423,24 @@ mod tests {
     fn test_alert_system_filter_by_type() {
         let system = ConsoleAlertSystem::new(10);
 
-        system.alert(AlertType::Quality, AlertSeverity::High, "Test", "Quality alert");
-        system.alert(AlertType::Security, AlertSeverity::Critical, "Test", "Security alert");
-        system.alert(AlertType::Quality, AlertSeverity::Medium, "Test", "Another quality alert");
+        system.alert(
+            AlertType::Quality,
+            AlertSeverity::High,
+            "Test",
+            "Quality alert",
+        );
+        system.alert(
+            AlertType::Security,
+            AlertSeverity::Critical,
+            "Test",
+            "Security alert",
+        );
+        system.alert(
+            AlertType::Quality,
+            AlertSeverity::Medium,
+            "Test",
+            "Another quality alert",
+        );
 
         let quality_alerts = system.get_alerts_by_type(AlertType::Quality);
         assert_eq!(quality_alerts.len(), 2);
@@ -442,7 +452,12 @@ mod tests {
 
         system.alert(AlertType::Quality, AlertSeverity::High, "Test", "Alert 1");
         system.alert(AlertType::Quality, AlertSeverity::Medium, "Test", "Alert 2");
-        system.alert(AlertType::Security, AlertSeverity::Critical, "Test", "Alert 3");
+        system.alert(
+            AlertType::Security,
+            AlertSeverity::Critical,
+            "Test",
+            "Alert 3",
+        );
 
         let stats = system.get_statistics();
         assert_eq!(stats.total, 3);

@@ -3,17 +3,17 @@
 //! This module handles heartbeat requests from the child agent's Service Worker,
 //! verifying device status and returning curfew enforcement state.
 
-use actix_web::{web, HttpResponse, Responder, HttpRequest};
+use actix_web::{web, HttpRequest, HttpResponse, Responder};
 use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
-use std::sync::Arc;
-use tracing::{info, warn, error};
 use reqwest::Client;
+use serde::{Deserialize, Serialize};
 use sqlx::Row;
+use std::sync::Arc;
+use tracing::{error, info, warn};
 
 use crate::modules::auth::AuthEngine;
-use crate::swarm::database::CurfewDatabase;
 use crate::modules::wellness_engine::{CurfewEngine, CurfewStatus};
+use crate::swarm::database::CurfewDatabase;
 
 #[derive(Deserialize)]
 pub struct HeartbeatRequest {
@@ -68,7 +68,7 @@ pub struct CurfewDataResponse {
 }
 
 /// Handle heartbeat from child agent device
-/// 
+///
 /// This endpoint:
 /// 1. Validates the JWT token
 /// 2. Updates device last_seen timestamp
@@ -84,8 +84,8 @@ pub async fn handle_heartbeat(
     let token = match http_req.headers().get("Authorization") {
         Some(auth_header) => {
             let auth_str = auth_header.to_str().unwrap_or("");
-            if auth_str.starts_with("Bearer ") {
-                auth_str[7..].to_string()
+            if let Some(token) = auth_str.strip_prefix("Bearer ") {
+                token.to_string()
             } else {
                 return HttpResponse::Unauthorized().json(serde_json::json!({
                     "error": "Invalid authorization header format"
@@ -132,7 +132,10 @@ pub async fn handle_heartbeat(
             config
         }
         Ok(None) => {
-            info!("No curfew config for device {}, assuming no curfew", device_id);
+            info!(
+                "No curfew config for device {}, assuming no curfew",
+                device_id
+            );
             return HttpResponse::Ok().json(HeartbeatResponse {
                 status: "ok".to_string(),
                 timestamp: now,
@@ -144,7 +147,10 @@ pub async fn handle_heartbeat(
             });
         }
         Err(e) => {
-            error!("Failed to get curfew config for device {}: {}", device_id, e);
+            error!(
+                "Failed to get curfew config for device {}: {}",
+                device_id, e
+            );
             // Graceful degradation: return no curfew if database fails
             return HttpResponse::Ok().json(HeartbeatResponse {
                 status: "degraded".to_string(),
@@ -164,7 +170,10 @@ pub async fn handle_heartbeat(
 
     // Determine curfew active state and data
     let (curfew_active, curfew_data) = match curfew_status {
-        CurfewStatus::Active { started_at: _, remaining_minutes } => {
+        CurfewStatus::Active {
+            started_at: _,
+            remaining_minutes,
+        } => {
             let data = CurfewDataResponse {
                 start_time: curfew_config.start_time.clone(),
                 end_time: curfew_config.end_time.clone(),
@@ -249,8 +258,8 @@ pub async fn handle_heartbeat_failure(
     let token = match http_req.headers().get("Authorization") {
         Some(auth_header) => {
             let auth_str = auth_header.to_str().unwrap_or("");
-            if auth_str.starts_with("Bearer ") {
-                auth_str[7..].to_string()
+            if let Some(token) = auth_str.strip_prefix("Bearer ") {
+                token.to_string()
             } else {
                 return HttpResponse::Unauthorized().json(serde_json::json!({
                     "error": "Invalid authorization header format"
@@ -288,7 +297,7 @@ pub async fn handle_heartbeat_failure(
     // Log the failure for parental notification
     // In a real implementation, this would trigger push notifications, emails, etc.
     // For now, we'll update the device status to indicate connectivity issues
-    
+
     let query = r#"
         UPDATE devices_unified 
         SET 
@@ -304,11 +313,14 @@ pub async fn handle_heartbeat_failure(
 
     if let Err(e) = sqlx::query(query)
         .bind(device_id)
-        .bind(&now)
+        .bind(now)
         .execute(&curfew_database.pool)
         .await
     {
-        error!("Failed to update device connectivity status for {}: {}", device_id, e);
+        error!(
+            "Failed to update device connectivity status for {}: {}",
+            device_id, e
+        );
     }
 
     // If failure count is high, this could indicate the app was closed or SW was killed
@@ -317,15 +329,11 @@ pub async fn handle_heartbeat_failure(
             "CRITICAL: Device {} may have gone offline or app was closed. {} consecutive failures.",
             device_id, failure_count
         );
-        
+
         // Trigger immediate parental notification via Node.js backend
-        let notification_status = trigger_parental_notification(
-            &user_id, 
-            device_id, 
-            failure_count, 
-            &now
-        ).await;
-        
+        let notification_status =
+            trigger_parental_notification(&user_id, device_id, failure_count, &now).await;
+
         if let Err(e) = notification_status {
             error!("Failed to send parental notification: {}", e);
         }
@@ -348,17 +356,17 @@ async fn trigger_parental_notification(
     timestamp: &DateTime<Utc>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // Get Node.js backend URL from environment
-    let node_backend_url = std::env::var("NODE_BACKEND_URL")
-        .unwrap_or_else(|_| "http://localhost:3001".to_string());
-    
-    let internal_api_key = std::env::var("INTERNAL_API_KEY")
-        .unwrap_or_else(|_| "dev-internal-key-12345".to_string());
-    
+    let node_backend_url =
+        std::env::var("NODE_BACKEND_URL").unwrap_or_else(|_| "http://localhost:3001".to_string());
+
+    let internal_api_key =
+        std::env::var("INTERNAL_API_KEY").unwrap_or_else(|_| "dev-internal-key-12345".to_string());
+
     // Get device info and parent email from database
     // For now, we'll use placeholder data - in production this would query the database
     let device_name = format!("Device {}", device_id);
     let parent_email = format!("parent@{}.com", user_id); // Placeholder
-    
+
     // Determine status based on failure count
     let status = if failure_count >= 10 {
         "offline"
@@ -367,10 +375,10 @@ async fn trigger_parental_notification(
     } else {
         "warning"
     };
-    
+
     let client = Client::new();
     let notification_url = format!("{}/api/notifications/connectivity-alert", node_backend_url);
-    
+
     let payload = serde_json::json!({
         "parentUserId": user_id,
         "parentEmail": parent_email,
@@ -379,7 +387,7 @@ async fn trigger_parental_notification(
         "status": status,
         "lastSeen": timestamp.to_rfc3339()
     });
-    
+
     let response = client
         .post(&notification_url)
         .header("Content-Type", "application/json")
@@ -387,16 +395,25 @@ async fn trigger_parental_notification(
         .json(&payload)
         .send()
         .await;
-    
+
     match response {
         Ok(resp) => {
             if resp.status().is_success() {
-                info!("Parental notification sent successfully for device {}", device_id);
+                info!(
+                    "Parental notification sent successfully for device {}",
+                    device_id
+                );
                 Ok(())
             } else {
                 let status = resp.status();
-                let error_text = resp.text().await.unwrap_or_else(|_| "Unknown error".to_string());
-                error!("Parental notification failed with status {}: {}", status, error_text);
+                let error_text = resp
+                    .text()
+                    .await
+                    .unwrap_or_else(|_| "Unknown error".to_string());
+                error!(
+                    "Parental notification failed with status {}: {}",
+                    status, error_text
+                );
                 Err(format!("Notification failed: {} - {}", status, error_text).into())
             }
         }
@@ -417,8 +434,8 @@ pub async fn get_device_heartbeat_status(
     let token = match http_req.headers().get("Authorization") {
         Some(auth_header) => {
             let auth_str = auth_header.to_str().unwrap_or("");
-            if auth_str.starts_with("Bearer ") {
-                auth_str[7..].to_string()
+            if let Some(token) = auth_str.strip_prefix("Bearer ") {
+                token.to_string()
             } else {
                 return HttpResponse::Unauthorized().json(serde_json::json!({
                     "error": "Invalid authorization header format"
@@ -471,28 +488,35 @@ pub async fn get_device_heartbeat_status(
     let device_statuses: Vec<DeviceHeartbeatStatus> = devices
         .iter()
         .map(|row| {
-            let device_id: String = row.try_get("device_id").unwrap_or_else(|_| "unknown".to_string());
-            let device_name: String = row.try_get("device_name").unwrap_or_else(|_| "Unknown Device".to_string());
+            let device_id: String = row
+                .try_get("device_id")
+                .unwrap_or_else(|_| "unknown".to_string());
+            let device_name: String = row
+                .try_get("device_name")
+                .unwrap_or_else(|_| "Unknown Device".to_string());
             let last_seen: Option<DateTime<Utc>> = row.try_get("last_seen_at").ok();
             let user_id: String = row.try_get("user_id").unwrap_or_else(|_| user_id.clone());
 
-            let (heartbeat_status, seconds_since_last_heartbeat) = if let Some(last_seen_time) = last_seen {
-                let seconds_since = (now - last_seen_time).num_seconds();
-                
-                let status = if seconds_since < 60 {
-                    "active".to_string()
-                } else if seconds_since < 180 { // 3 minutes
-                    "warning".to_string()
-                } else if seconds_since < 300 { // 5 minutes
-                    "critical".to_string()
+            let (heartbeat_status, seconds_since_last_heartbeat) =
+                if let Some(last_seen_time) = last_seen {
+                    let seconds_since = (now - last_seen_time).num_seconds();
+
+                    let status = if seconds_since < 60 {
+                        "active".to_string()
+                    } else if seconds_since < 180 {
+                        // 3 minutes
+                        "warning".to_string()
+                    } else if seconds_since < 300 {
+                        // 5 minutes
+                        "critical".to_string()
+                    } else {
+                        "offline".to_string()
+                    };
+
+                    (status, Some(seconds_since))
                 } else {
-                    "offline".to_string()
+                    ("offline".to_string(), None)
                 };
-                
-                (status, Some(seconds_since))
-            } else {
-                ("offline".to_string(), None)
-            };
 
             DeviceHeartbeatStatus {
                 device_id,

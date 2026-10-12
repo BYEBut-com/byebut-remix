@@ -1,10 +1,10 @@
 //! Property-based tests for wellness_engine module using proptest
-//! 
+//!
 //! These tests validate invariants and edge cases automatically
 
-use proptest::prelude::*;
-use byebut_sidecar::modules::wellness_engine::{WellnessEngine, CurfewRule};
+use byebut_sidecar::modules::wellness_engine::{CurfewRule, WellnessEngine};
 use chrono::Utc;
+use proptest::prelude::*;
 
 proptest! {
     #[test]
@@ -34,7 +34,7 @@ proptest! {
         // Test serialization roundtrip
         let json = serde_json::to_string(&rule).unwrap();
         let deserialized: CurfewRule = serde_json::from_str(&json).unwrap();
-        
+
         prop_assert_eq!(rule.id, deserialized.id);
         prop_assert_eq!(rule.user_id, deserialized.user_id);
         prop_assert_eq!(rule.device_id, deserialized.device_id);

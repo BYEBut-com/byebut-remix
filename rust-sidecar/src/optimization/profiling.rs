@@ -10,7 +10,7 @@
 //! - CPU utilization
 //! - Lock contention metrics
 
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
@@ -186,10 +186,12 @@ impl LatencySampler {
 }
 
 /// Operation timing guard for automatic latency measurement
+type TimingCallback = Box<dyn Fn(&str, Duration) + Send>;
+
 pub struct TimingGuard {
     start: Instant,
     operation_name: String,
-    on_complete: Option<Box<dyn Fn(&str, Duration) + Send>>,
+    on_complete: Option<TimingCallback>,
 }
 
 impl TimingGuard {
@@ -268,7 +270,7 @@ mod tests {
     fn test_latency_profile() {
         let measurements = vec![10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
         let profile = LatencyProfile::from_measurements(&measurements);
-        
+
         assert_eq!(profile.min_ms, 10.0);
         assert_eq!(profile.max_ms, 100.0);
         assert!(profile.mean_ms > 0.0);
@@ -287,7 +289,7 @@ mod tests {
         for i in 1..=100 {
             sampler.record(i as u64);
         }
-        
+
         let profile = sampler.get_profile();
         assert_eq!(profile.min_ms, 1.0);
         assert_eq!(profile.max_ms, 100.0);
@@ -307,7 +309,7 @@ mod tests {
             peak_utilization_percent: 85.0,
             context_switches: 10000,
         };
-        
+
         let results = ProfilingResults::new(latency, throughput, memory, cpu);
         let json = results.to_json().expect("JSON serialization failed");
         assert!(json.contains("p99_ms"));

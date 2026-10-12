@@ -5,10 +5,10 @@
 mod tests {
     use byebut_sidecar::modules::{
         cache_manager::CacheManager,
-        perf_profiler::PerfProfiler,
-        metrics_dashboard::MetricsDashboard,
-        task_executor::{TaskExecutor, Task},
         document_analyzer::DocumentAnalyzer,
+        metrics_dashboard::MetricsDashboard,
+        perf_profiler::PerfProfiler,
+        task_executor::{Task, TaskExecutor},
     };
 
     #[test]
@@ -98,7 +98,11 @@ mod tests {
         let analyzer = DocumentAnalyzer::new();
 
         let result = analyzer
-            .analyze("test.md".to_string(), "markdown".to_string(), "# Test".to_string())
+            .analyze(
+                "test.md".to_string(),
+                "markdown".to_string(),
+                "# Test".to_string(),
+            )
             .await;
 
         assert!(result.is_ok());

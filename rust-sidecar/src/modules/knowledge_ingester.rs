@@ -10,11 +10,11 @@
 //! Data Sovereignty: All extracted knowledge remains within national territory.
 //! No user data ever leaves the local environment during autonomous operation.
 
+use crate::error::{Result, SidecarError};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use crate::error::{Result, SidecarError};
 
 /// Configuration for Knowledge Ingester
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -131,8 +131,7 @@ impl KnowledgeIngester {
     /// Create a new Knowledge Ingester with configuration
     pub fn new(config: IngesterConfig) -> Result<Self> {
         // Create storage directory if it doesn't exist
-        std::fs::create_dir_all(&config.storage_path)
-            .map_err(|e| SidecarError::Io(e))?;
+        std::fs::create_dir_all(&config.storage_path).map_err(SidecarError::Io)?;
 
         let groq_client = if config.enable_groq && config.groq_api_key.is_some() {
             Some(reqwest::Client::new())
@@ -161,7 +160,10 @@ impl KnowledgeIngester {
     }
 
     /// Extract reasoning patterns from Groq
-    pub async fn extract_groq_reasoning(&self, prompts: Vec<String>) -> Result<Vec<ReasoningPattern>> {
+    pub async fn extract_groq_reasoning(
+        &self,
+        prompts: Vec<String>,
+    ) -> Result<Vec<ReasoningPattern>> {
         if self.groq_client.is_none() || self.config.groq_api_key.is_none() {
             tracing::warn!("Groq client not configured, skipping extraction");
             return Ok(Vec::new());
@@ -172,7 +174,11 @@ impl KnowledgeIngester {
         let mut patterns = Vec::new();
 
         for (idx, prompt) in prompts.iter().enumerate() {
-            tracing::info!("Extracting reasoning from Groq for prompt {}/{}", idx + 1, prompts.len());
+            tracing::info!(
+                "Extracting reasoning from Groq for prompt {}/{}",
+                idx + 1,
+                prompts.len()
+            );
 
             let response = client
                 .post("https://api.groq.com/openai/v1/chat/completions")
@@ -197,13 +203,12 @@ impl KnowledgeIngester {
                 .map_err(|e| SidecarError::network(format!("Groq API request failed: {}", e)))?;
 
             if response.status().is_success() {
-                let text = response
-                    .text()
-                    .await
-                    .map_err(|e| SidecarError::network(format!("Failed to read response: {}", e)))?;
-                
-                let json: serde_json::Value = serde_json::from_str(&text)
-                    .map_err(|e| SidecarError::Serialization(e))?;
+                let text = response.text().await.map_err(|e| {
+                    SidecarError::network(format!("Failed to read response: {}", e))
+                })?;
+
+                let json: serde_json::Value =
+                    serde_json::from_str(&text).map_err(SidecarError::Serialization)?;
 
                 if let Some(content) = json["choices"][0]["message"]["content"].as_str() {
                     patterns.push(ReasoningPattern {
@@ -237,7 +242,11 @@ impl KnowledgeIngester {
         let mut embeddings = Vec::new();
 
         for (idx, text) in texts.iter().enumerate() {
-            tracing::info!("Extracting embedding from Together AI for text {}/{}", idx + 1, texts.len());
+            tracing::info!(
+                "Extracting embedding from Together AI for text {}/{}",
+                idx + 1,
+                texts.len()
+            );
 
             let response = client
                 .post("https://api.together.xyz/v1/embeddings")
@@ -248,16 +257,17 @@ impl KnowledgeIngester {
                 }))
                 .send()
                 .await
-                .map_err(|e| SidecarError::network(format!("Together AI API request failed: {}", e)))?;
+                .map_err(|e| {
+                    SidecarError::network(format!("Together AI API request failed: {}", e))
+                })?;
 
             if response.status().is_success() {
-                let text = response
-                    .text()
-                    .await
-                    .map_err(|e| SidecarError::network(format!("Failed to read response: {}", e)))?;
-                
-                let json: serde_json::Value = serde_json::from_str(&text)
-                    .map_err(|e| SidecarError::Serialization(e))?;
+                let text = response.text().await.map_err(|e| {
+                    SidecarError::network(format!("Failed to read response: {}", e))
+                })?;
+
+                let json: serde_json::Value =
+                    serde_json::from_str(&text).map_err(SidecarError::Serialization)?;
 
                 if let Some(embedding_array) = json["data"][0]["embedding"].as_array() {
                     let vector: Vec<f32> = embedding_array
@@ -286,7 +296,9 @@ impl KnowledgeIngester {
     /// Download model from Hugging Face
     pub async fn download_hf_model(&self, model_id: &str) -> Result<ModelDownload> {
         if self.hf_client.is_none() || self.config.hf_token.is_none() {
-            return Err(SidecarError::configuration("Hugging Face client not configured"));
+            return Err(SidecarError::configuration(
+                "Hugging Face client not configured",
+            ));
         }
 
         tracing::info!("Downloading model {} from Hugging Face", model_id);
@@ -296,23 +308,23 @@ impl KnowledgeIngester {
             .map_err(|e| SidecarError::network(format!("Failed to create HF API: {}", e)))?;
 
         let repo = api.model(model_id.to_string());
-        
+
         // Download model weights
-        let weights_path = repo
-            .get("model.safetensors")
-            .await
-            .map_err(|e| SidecarError::network(format!("Failed to download model weights: {}", e)))?;
+        let weights_path = repo.get("model.safetensors").await.map_err(|e| {
+            SidecarError::network(format!("Failed to download model weights: {}", e))
+        })?;
 
         // Get file size
-        let metadata = std::fs::metadata(&weights_path)
-            .map_err(|e| SidecarError::Io(e))?;
+        let metadata = std::fs::metadata(&weights_path).map_err(SidecarError::Io)?;
 
         // Copy to our storage path
         let local_filename = model_id.replace('/', "_");
-        let local_path = self.config.storage_path.join(format!("{}.safetensors", local_filename));
-        
-        std::fs::copy(&weights_path, &local_path)
-            .map_err(|e| SidecarError::Io(e))?;
+        let local_path = self
+            .config
+            .storage_path
+            .join(format!("{}.safetensors", local_filename));
+
+        std::fs::copy(&weights_path, &local_path).map_err(SidecarError::Io)?;
 
         Ok(ModelDownload {
             model_id: model_id.to_string(),
@@ -326,12 +338,16 @@ impl KnowledgeIngester {
     /// Extract reasoning steps from response text
     fn extract_reasoning_steps(&self, response: &str) -> Vec<String> {
         let mut steps = Vec::new();
-        
+
         // Look for numbered steps or bullet points
         for line in response.lines() {
             let trimmed = line.trim();
-            if trimmed.starts_with("1.") || trimmed.starts_with("2.") || trimmed.starts_with("3.") 
-                || trimmed.starts_with("- ") || trimmed.starts_with("* ") {
+            if trimmed.starts_with("1.")
+                || trimmed.starts_with("2.")
+                || trimmed.starts_with("3.")
+                || trimmed.starts_with("- ")
+                || trimmed.starts_with("* ")
+            {
                 steps.push(trimmed.to_string());
             }
         }
@@ -352,14 +368,19 @@ impl KnowledgeIngester {
     /// Categorize reasoning by content analysis
     fn categorize_reasoning(&self, response: &str) -> String {
         let lower = response.to_lowercase();
-        
+
         if lower.contains("safety") || lower.contains("risk") || lower.contains("danger") {
             "safety_reasoning".to_string()
-        } else if lower.contains("habit") || lower.contains("routine") || lower.contains("pattern") {
+        } else if lower.contains("habit") || lower.contains("routine") || lower.contains("pattern")
+        {
             "habit_reasoning".to_string()
-        } else if lower.contains("emotion") || lower.contains("feeling") || lower.contains("sentiment") {
+        } else if lower.contains("emotion")
+            || lower.contains("feeling")
+            || lower.contains("sentiment")
+        {
             "emotion_reasoning".to_string()
-        } else if lower.contains("rule") || lower.contains("policy") || lower.contains("guideline") {
+        } else if lower.contains("rule") || lower.contains("policy") || lower.contains("guideline")
+        {
             "rule_reasoning".to_string()
         } else {
             "general_reasoning".to_string()
@@ -367,31 +388,43 @@ impl KnowledgeIngester {
     }
 
     /// Store extracted knowledge to disk
-    pub fn store_knowledge(&self, patterns: &[ReasoningPattern], embeddings: &[Embedding]) -> Result<()> {
+    pub fn store_knowledge(
+        &self,
+        patterns: &[ReasoningPattern],
+        embeddings: &[Embedding],
+    ) -> Result<()> {
         let patterns_path = self.config.storage_path.join("reasoning_patterns.json");
         let embeddings_path = self.config.storage_path.join("embeddings.json");
 
         // Store patterns
         serde_json::to_writer_pretty(
-            std::fs::File::create(&patterns_path)
-                .map_err(|e| SidecarError::Io(e))?,
+            std::fs::File::create(&patterns_path).map_err(SidecarError::Io)?,
             patterns,
-        ).map_err(|e| SidecarError::Serialization(e))?;
+        )
+        .map_err(SidecarError::Serialization)?;
 
         // Store embeddings
         serde_json::to_writer_pretty(
-            std::fs::File::create(&embeddings_path)
-                .map_err(|e| SidecarError::Io(e))?,
+            std::fs::File::create(&embeddings_path).map_err(SidecarError::Io)?,
             embeddings,
-        ).map_err(|e| SidecarError::Serialization(e))?;
+        )
+        .map_err(SidecarError::Serialization)?;
 
-        tracing::info!("Stored {} patterns and {} embeddings to disk", patterns.len(), embeddings.len());
+        tracing::info!(
+            "Stored {} patterns and {} embeddings to disk",
+            patterns.len(),
+            embeddings.len()
+        );
 
         Ok(())
     }
 
     /// Run full extraction pipeline
-    pub async fn extract_all(&self, reasoning_prompts: Vec<String>, embedding_texts: Vec<String>) -> Result<ExtractionStats> {
+    pub async fn extract_all(
+        &self,
+        reasoning_prompts: Vec<String>,
+        embedding_texts: Vec<String>,
+    ) -> Result<ExtractionStats> {
         let start = std::time::Instant::now();
         let mut stats = ExtractionStats {
             total_patterns_extracted: 0,
@@ -426,7 +459,11 @@ impl KnowledgeIngester {
                 Ok(model) => {
                     stats.total_models_downloaded = 1;
                     stats.sources_used.push(KnowledgeSource::HuggingFace);
-                    tracing::info!("Downloaded model: {} ({} bytes)", model.model_id, model.size_bytes);
+                    tracing::info!(
+                        "Downloaded model: {} ({} bytes)",
+                        model.model_id,
+                        model.size_bytes
+                    );
                 }
                 Err(e) => {
                     tracing::warn!("Failed to download HF model: {}", e);
@@ -435,7 +472,8 @@ impl KnowledgeIngester {
         }
 
         stats.extraction_duration_secs = start.elapsed().as_secs_f64();
-        stats.total_chunks_stored = stats.total_patterns_extracted + stats.total_embeddings_extracted;
+        stats.total_chunks_stored =
+            stats.total_patterns_extracted + stats.total_embeddings_extracted;
 
         Ok(stats)
     }
@@ -457,7 +495,8 @@ mod tests {
     #[test]
     fn test_reasoning_step_extraction() {
         let ingester = KnowledgeIngester::new(IngesterConfig::default()).unwrap();
-        let response = "First, analyze the problem. Second, identify key factors. Third, propose solution.";
+        let response =
+            "First, analyze the problem. Second, identify key factors. Third, propose solution.";
         let steps = ingester.extract_reasoning_steps(response);
         assert_eq!(steps.len(), 3);
     }
@@ -465,10 +504,22 @@ mod tests {
     #[test]
     fn test_reasoning_categorization() {
         let ingester = KnowledgeIngester::new(IngesterConfig::default()).unwrap();
-        
-        assert_eq!(ingester.categorize_reasoning("Safety risk detected in the system"), "safety_reasoning");
-        assert_eq!(ingester.categorize_reasoning("Habit formation requires consistency"), "habit_reasoning");
-        assert_eq!(ingester.categorize_reasoning("The user is feeling sad today"), "emotion_reasoning");
-        assert_eq!(ingester.categorize_reasoning("General reasoning about the topic"), "general_reasoning");
+
+        assert_eq!(
+            ingester.categorize_reasoning("Safety risk detected in the system"),
+            "safety_reasoning"
+        );
+        assert_eq!(
+            ingester.categorize_reasoning("Habit formation requires consistency"),
+            "habit_reasoning"
+        );
+        assert_eq!(
+            ingester.categorize_reasoning("The user is feeling sad today"),
+            "emotion_reasoning"
+        );
+        assert_eq!(
+            ingester.categorize_reasoning("General reasoning about the topic"),
+            "general_reasoning"
+        );
     }
 }

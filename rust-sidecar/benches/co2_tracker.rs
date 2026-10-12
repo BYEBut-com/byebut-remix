@@ -1,17 +1,17 @@
 //! Performance benchmarks and validation for CO2 Tracker module
-//! 
+//!
 //! Validates CO2 tracking guarantees:
 //! - IEA 2023 methodology calculations
 //! - Merkle certificate generation
 //! - Regional analysis accuracy
 //! - Carbon credit validation
 
-use criterion::{black_box, criterion_group, criterion_main, Criterion, BenchmarkId};
-use byebut_sidecar::modules::co2_tracker::{Co2Tracker, Co2CalculationParams, DeviceType};
+use byebut_sidecar::modules::co2_tracker::{Co2CalculationParams, Co2Tracker, DeviceType};
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
 
 fn bench_co2_calculation(c: &mut Criterion) {
     let tracker = Co2Tracker::new();
-    
+
     let calculations = vec![
         Co2CalculationParams {
             screen_time_hours: 2.5,
@@ -32,7 +32,7 @@ fn bench_co2_calculation(c: &mut Criterion) {
             carbon_intensity: 0.5,
         },
     ];
-    
+
     c.bench_with_input(
         BenchmarkId::new("co2_calculate", calculations.len()),
         &calculations,
@@ -48,7 +48,7 @@ fn bench_co2_calculation(c: &mut Criterion) {
 
 fn bench_batch_processing(c: &mut Criterion) {
     let tracker = Co2Tracker::new();
-    
+
     let events = vec![
         create_test_event("user1", "device1", 30.0),
         create_test_event("user2", "device2", 45.0),
@@ -56,7 +56,7 @@ fn bench_batch_processing(c: &mut Criterion) {
         create_test_event("user4", "device4", 20.0),
         create_test_event("user5", "device5", 55.0),
     ];
-    
+
     c.bench_with_input(
         BenchmarkId::new("batch_process", events.len()),
         &events,
@@ -65,7 +65,9 @@ fn bench_batch_processing(c: &mut Criterion) {
                 let _ = black_box(tracker.process_batch_events(
                     black_box("test-org"),
                     black_box(events.as_slice()),
-                    black_box(byebut_sidecar::modules::co2_tracker::RegionalGridIntensity::GlobalAverage)
+                    black_box(
+                        byebut_sidecar::modules::co2_tracker::RegionalGridIntensity::GlobalAverage,
+                    ),
                 ));
             });
         },
@@ -74,7 +76,7 @@ fn bench_batch_processing(c: &mut Criterion) {
 
 fn bench_merkle_computation(c: &mut Criterion) {
     use byebut_sidecar::modules::co2_tracker::compute_merkle_root;
-    
+
     let leaf_hashes = vec![
         "hash1".to_string(),
         "hash2".to_string(),
@@ -85,7 +87,7 @@ fn bench_merkle_computation(c: &mut Criterion) {
         "hash7".to_string(),
         "hash8".to_string(),
     ];
-    
+
     c.bench_with_input(
         BenchmarkId::new("merkle_compute", leaf_hashes.len()),
         &leaf_hashes,
@@ -97,7 +99,11 @@ fn bench_merkle_computation(c: &mut Criterion) {
     );
 }
 
-fn create_test_event(user_id: &str, device_id: &str, minutes: f64) -> byebut_sidecar::modules::co2_tracker::BatchScreenTimeEvent {
+fn create_test_event(
+    user_id: &str,
+    device_id: &str,
+    minutes: f64,
+) -> byebut_sidecar::modules::co2_tracker::BatchScreenTimeEvent {
     byebut_sidecar::modules::co2_tracker::BatchScreenTimeEvent {
         event_id: format!("event_{}", user_id),
         user_id: user_id.to_string(),
@@ -108,5 +114,10 @@ fn create_test_event(user_id: &str, device_id: &str, minutes: f64) -> byebut_sid
     }
 }
 
-criterion_group!(benches, bench_co2_calculation, bench_batch_processing, bench_merkle_computation);
+criterion_group!(
+    benches,
+    bench_co2_calculation,
+    bench_batch_processing,
+    bench_merkle_computation
+);
 criterion_main!(benches);

@@ -11,9 +11,9 @@
 //! - Grounding control (only on-demand in CODE mode)
 //! - Memory management (12-turn rolling history)
 
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
-use regex::Regex;
 
 /// Dialogue intent categories
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -193,9 +193,9 @@ impl From<AgentState> for ConversationState {
             kill_switch: state.kill_switch.unwrap_or_else(|| "unknown".to_string()),
             tokens_saved: state.tokens_saved.unwrap_or(0) as u32,
             consumer_tps: state.consumer_tps.unwrap_or(1500),
-            devices: state.devices_online.map(|count| {
-                (0..count).map(|i| format!("device-{}", i)).collect()
-            }),
+            devices: state
+                .devices_online
+                .map(|count| (0..count).map(|i| format!("device-{}", i)).collect()),
             co2_week_kg: state.co2_week_kg.map(|v| v as f64),
             last_tool: state.last_tool,
             last_tool_ok: state.last_tool_ok,
@@ -218,7 +218,7 @@ pub struct DialogueGate {
     conversation_history: VecDeque<ConversationTurn>,
     last_user_message: Option<String>,
     repair_count: u32,
-    
+
     // Regex patterns for classification
     social_patterns: Vec<Regex>,
     repair_patterns: Vec<Regex>,
@@ -235,14 +235,14 @@ impl DialogueGate {
             conversation_history: VecDeque::with_capacity(12),
             last_user_message: None,
             repair_count: 0,
-            
+
             // SOCIAL patterns (saludos, cháchara)
             social_patterns: vec![
                 Regex::new(r"(?i)^(hola|holis|buenas|qué tal|que tal|cómo estás|como estas|cómo estamos|como estamos|todo bien|eh|che)\b").unwrap(),
                 Regex::new(r"(?i)^(gracias|genial|excelente|bien|ok|vale|perfecto|dale)").unwrap(),
                 Regex::new(r"(?i)\b(y vos|y tu|¿y vos\?)\b").unwrap(),
             ],
-            
+
             // REPAIR patterns (frustración, correcciones)
             repair_patterns: vec![
                 Regex::new(r"(?i)(no nos estamos entendiendo|te estoy preguntando|respóndeme|respondeme|por dios|mi amigo|estás entendiendo|estas entendiendo)").unwrap(),
@@ -250,7 +250,7 @@ impl DialogueGate {
                 Regex::new(r"(?i)(parece que no|no entend[eé]s|mal interpretaste)").unwrap(),
                 Regex::new(r"(?i)(no quiero que me sugieras|no quiero sugerencias|no me digas qué hacer|deja de sugerir)").unwrap(),
             ],
-            
+
             // META patterns (cambio de modo, meta-conversación, capacidades)
             meta_patterns: vec![
                 Regex::new(r"(?i)(conversaci[oó]n|di[aá]logo coherente|habl[aá] normal|modo chat|modo operador|no dumps|c[oó]mo funcion[aá]s)").unwrap(),
@@ -260,7 +260,7 @@ impl DialogueGate {
                 Regex::new(r"(?i)(pod[eé]s hacer|pod[eé]as ejecutar|qu[eé] pod[eé]s|puedes ejecutar)").unwrap(),
                 Regex::new(r"(?i)(qu[eé] es lo que necesitamos|c[oó]mo entrenarlo|c[oó]mo hacerlo funcionar|c[oó]mo mejorarlo)").unwrap(),
             ],
-            
+
             // FACT patterns (preguntas de estado)
             fact_patterns: vec![
                 Regex::new(r"(?i)(cu[aá]ntos? dispositivos?|estado|co2|huella|sentry|kill-?switch|tokens?|cu[aá]nt[oa])").unwrap(),
@@ -270,13 +270,13 @@ impl DialogueGate {
                 Regex::new(r"(?i)(nuestro repositorio|nuestra carpeta|nuestro c[oó]digo|nuestro proyecto)").unwrap(),
                 Regex::new(r"(?i)(qu[eé] hay|qu[eé] tenemos|c[oó]mo est[aá]|c[oó]mo est[aá]n las cosas)").unwrap(),
             ],
-            
+
             // ACTION patterns (comandos operativos)
             action_patterns: vec![
                 Regex::new(r"(?i)(aplic[aá]|activar|desactivar|ejecutar|sync_?|kill|bloquear|toque de queda|detener|iniciar)").unwrap(),
                 Regex::new(r"(?i)(correr|ejecuta acci[oó]n|realizar|hacer que|forzar|aplicar)").unwrap(),
             ],
-            
+
             // CODE patterns (inspección, mejora de código)
             code_patterns: vec![
                 Regex::new(r"(?i)(inspeccionar c[oó]digo|refactor|d[oó]nde est[aá]|m[oó]dulo|archivo|bug|lint|migraci[oó]n|mejorar c[oó]digo)").unwrap(),
@@ -286,11 +286,10 @@ impl DialogueGate {
             ],
         }
     }
-    
+
     /// Classify user message into intent
     pub fn classify(&mut self, message: &str) -> DialogueGateResult {
         let message_lower = message.to_lowercase();
-        let message_len = message.len();
 
         let result = if self.check_repair(&message_lower) {
             self.repair_count += 1;
@@ -347,15 +346,6 @@ impl DialogueGate {
                 requires_tool: true,
                 interpretation: DialogueInterpretation::default(),
             }
-        } else if message_len < 80 {
-            DialogueGateResult {
-                intent: DialogueIntent::Social,
-                mode: ConversationMode::Chat,
-                confidence: 0.5,
-                requires_grounding: false,
-                requires_tool: false,
-                interpretation: DialogueInterpretation::default(),
-            }
         } else {
             DialogueGateResult {
                 intent: DialogueIntent::Social,
@@ -370,7 +360,11 @@ impl DialogueGate {
         self.interpret_result(result, &message_lower)
     }
 
-    fn interpret_result(&self, mut result: DialogueGateResult, message: &str) -> DialogueGateResult {
+    fn interpret_result(
+        &self,
+        mut result: DialogueGateResult,
+        message: &str,
+    ) -> DialogueGateResult {
         let clause_count = message.matches(" y ").count()
             + message.matches(" pero ").count()
             + message.matches(" además ").count()
@@ -382,8 +376,10 @@ impl DialogueGate {
         let has_competing_goals = ["quiero", "necesito", "hacé", "hace", "implement", "explic"]
             .iter()
             .filter(|term| message.contains(**term))
-            .count() > 1;
-        let has_question = message.contains('?') || message.contains("por qué") || message.contains("cómo ");
+            .count()
+            > 1;
+        let has_question =
+            message.contains('?') || message.contains("por qué") || message.contains("cómo ");
 
         let mut signals = Vec::new();
         if clause_count > 1 {
@@ -436,22 +432,22 @@ impl DialogueGate {
         };
         result
     }
-    
+
     /// Set conversation mode explicitly
     pub fn set_mode(&mut self, mode: ConversationMode) {
         self.current_mode = mode;
     }
-    
+
     /// Get current mode
     pub fn get_mode(&self) -> ConversationMode {
         self.current_mode
     }
-    
+
     /// Get repair count
     pub fn get_repair_count(&self) -> u32 {
         self.repair_count
     }
-    
+
     /// Add turn to conversation history
     pub fn add_turn(&mut self, role: &str, content: &str) {
         let turn = ConversationTurn {
@@ -459,31 +455,31 @@ impl DialogueGate {
             content: content.to_string(),
             timestamp: chrono::Utc::now().to_rfc3339(),
         };
-        
+
         self.conversation_history.push_back(turn);
-        
+
         // Keep only last 12 turns
         if self.conversation_history.len() > 12 {
             self.conversation_history.pop_front();
         }
-        
+
         if role == "user" {
             self.last_user_message = Some(content.to_string());
         }
     }
-    
+
     /// Get conversation history
     pub fn get_history(&self) -> Vec<ConversationTurn> {
         self.conversation_history.iter().cloned().collect()
     }
-    
+
     /// Clear conversation history
     pub fn clear_history(&mut self) {
         self.conversation_history.clear();
         self.last_user_message = None;
         self.repair_count = 0;
     }
-    
+
     /// Check if user is repeating the same message (repair signal)
     fn check_repair(&self, message: &str) -> bool {
         // Check explicit repair patterns
@@ -492,17 +488,17 @@ impl DialogueGate {
                 return true;
             }
         }
-        
+
         // Check if user is repeating the same message within 2 turns
         if let Some(last_msg) = &self.last_user_message {
             if message == last_msg || message.contains(last_msg) {
                 return true;
             }
         }
-        
+
         false
     }
-    
+
     fn check_meta(&self, message: &str) -> bool {
         for pattern in &self.meta_patterns {
             if pattern.is_match(message) {
@@ -511,7 +507,7 @@ impl DialogueGate {
         }
         false
     }
-    
+
     fn check_action(&self, message: &str) -> bool {
         for pattern in &self.action_patterns {
             if pattern.is_match(message) {
@@ -520,7 +516,7 @@ impl DialogueGate {
         }
         false
     }
-    
+
     fn check_code(&self, message: &str) -> bool {
         for pattern in &self.code_patterns {
             if pattern.is_match(message) {
@@ -529,7 +525,7 @@ impl DialogueGate {
         }
         false
     }
-    
+
     fn check_fact(&self, message: &str) -> bool {
         for pattern in &self.fact_patterns {
             if pattern.is_match(message) {
@@ -538,7 +534,7 @@ impl DialogueGate {
         }
         false
     }
-    
+
     fn check_social(&self, message: &str) -> bool {
         for pattern in &self.social_patterns {
             if pattern.is_match(message) {
@@ -558,7 +554,7 @@ impl Default for DialogueGate {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_social_classification() {
         let mut gate = DialogueGate::new();
@@ -568,14 +564,14 @@ mod tests {
         assert!(!result.requires_grounding);
         assert!(!result.requires_tool);
     }
-    
+
     #[test]
     fn test_social_short_message() {
         let mut gate = DialogueGate::new();
         let result = gate.classify("hola");
         assert_eq!(result.intent, DialogueIntent::Social);
     }
-    
+
     #[test]
     fn test_priority_repair_over_social() {
         let mut gate = DialogueGate::new();
@@ -583,7 +579,7 @@ mod tests {
         let result = gate.classify("hola te estoy preguntando algo");
         assert_eq!(result.intent, DialogueIntent::Repair);
     }
-    
+
     #[test]
     fn test_repair_classification() {
         let mut gate = DialogueGate::new();
@@ -591,7 +587,7 @@ mod tests {
         assert_eq!(result.intent, DialogueIntent::Repair);
         assert_eq!(result.confidence, 0.9);
     }
-    
+
     #[test]
     fn test_repair_priority() {
         let mut gate = DialogueGate::new();
@@ -599,14 +595,14 @@ mod tests {
         let result = gate.classify("no te pregunté por el código, respóndeme");
         assert_eq!(result.intent, DialogueIntent::Repair);
     }
-    
+
     #[test]
     fn test_meta_classification() {
         let mut gate = DialogueGate::new();
         let result = gate.classify("podemos mantener una conversación coherente normal");
         assert_eq!(result.intent, DialogueIntent::Meta);
     }
-    
+
     #[test]
     fn test_action_classification() {
         let mut gate = DialogueGate::new();
@@ -619,12 +615,16 @@ mod tests {
     #[test]
     fn exposes_domain_modes_as_stable_runtime_profiles() {
         assert_eq!(ConversationMode::Environmental.key(), "environmental");
-        assert!(ConversationMode::Environmental.tools().contains(&"co2_tracker"));
+        assert!(ConversationMode::Environmental
+            .tools()
+            .contains(&"co2_tracker"));
         assert_eq!(ConversationMode::Financial.evidence_level(), "inferred");
-        assert!(ConversationMode::Validation.tools().contains(&"evidence_ledger"));
+        assert!(ConversationMode::Validation
+            .tools()
+            .contains(&"evidence_ledger"));
         assert_eq!(ConversationMode::Agentic.key(), "agentic");
     }
-    
+
     #[test]
     fn test_code_classification() {
         let mut gate = DialogueGate::new();
@@ -633,7 +633,7 @@ mod tests {
         assert_eq!(result.mode, ConversationMode::Code);
         assert!(result.requires_grounding);
     }
-    
+
     #[test]
     fn test_fact_classification() {
         let mut gate = DialogueGate::new();
@@ -641,41 +641,41 @@ mod tests {
         assert_eq!(result.intent, DialogueIntent::Fact);
         assert!(result.requires_tool);
     }
-    
+
     #[test]
     fn test_fact_co2_question() {
         let mut gate = DialogueGate::new();
         let result = gate.classify("¿Cuánto CO2 ahorramos esta semana?");
         assert_eq!(result.intent, DialogueIntent::Fact);
     }
-    
+
     #[test]
     fn test_conversation_history() {
         let mut gate = DialogueGate::new();
         gate.add_turn("user", "Hola");
         gate.add_turn("agent", "Hola, ¿qué tal?");
         gate.add_turn("user", "Bien, ¿y vos?");
-        
+
         let history = gate.get_history();
         assert_eq!(history.len(), 3);
     }
-    
+
     #[test]
     fn test_history_limit() {
         let mut gate = DialogueGate::new();
         for i in 0..15 {
             gate.add_turn("user", &format!("Mensaje {}", i));
         }
-        
+
         let history = gate.get_history();
         assert_eq!(history.len(), 12); // Should keep only last 12
     }
-    
+
     #[test]
     fn test_mode_change() {
         let mut gate = DialogueGate::new();
         assert_eq!(gate.get_mode(), ConversationMode::Chat);
-        
+
         gate.set_mode(ConversationMode::Operator);
         assert_eq!(gate.get_mode(), ConversationMode::Operator);
     }
@@ -690,7 +690,10 @@ mod tests {
         assert!(result.interpretation.ambiguity >= 0.5);
         assert!(result.interpretation.coherence < 1.0);
         assert!(result.interpretation.needs_clarification);
-        assert!(result.interpretation.signals.contains(&"competing_goals".to_string()));
+        assert!(result
+            .interpretation
+            .signals
+            .contains(&"competing_goals".to_string()));
         assert!(result.interpretation.clarification_question.is_some());
     }
 
@@ -701,6 +704,9 @@ mod tests {
 
         assert_eq!(result.intent, DialogueIntent::Code);
         assert!(!result.interpretation.needs_clarification);
-        assert_eq!(result.interpretation.inferred_goal, "inspeccionar o mejorar código");
+        assert_eq!(
+            result.interpretation.inferred_goal,
+            "inspeccionar o mejorar código"
+        );
     }
 }

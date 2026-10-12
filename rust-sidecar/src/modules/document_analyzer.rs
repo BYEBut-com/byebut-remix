@@ -13,7 +13,6 @@
 /// - GET /api/v1/documents/search?q={query} - Busca en análisis
 /// - DELETE /api/v1/documents/{doc_id} - Elimina análisis
 /// - GET /api/v1/documents/health - Health check
-
 use dashmap::DashMap;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;

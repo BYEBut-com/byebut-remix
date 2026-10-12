@@ -26,7 +26,7 @@ pub struct SearchResult {
 
 /// LRU Cache for search results
 struct LRUCache {
-    cache: HashMap<String, (Vec<SearchResult>, u64)>,  // (query, (results, timestamp))
+    cache: HashMap<String, (Vec<SearchResult>, u64)>, // (query, (results, timestamp))
     max_size: usize,
     ttl_seconds: u64,
 }
@@ -82,8 +82,8 @@ pub struct WebSearchBridge {
 impl WebSearchBridge {
     pub fn new() -> Self {
         WebSearchBridge {
-            cache: Arc::new(tokio::sync::Mutex::new(LRUCache::new(100, 3600))),  // 1 hour TTL
-            mock_mode: true,  // Week 2: mock mode
+            cache: Arc::new(tokio::sync::Mutex::new(LRUCache::new(100, 3600))), // 1 hour TTL
+            mock_mode: true,                                                    // Week 2: mock mode
         }
     }
 
@@ -115,14 +115,18 @@ impl WebSearchBridge {
             vec![
                 SearchResult {
                     title: "TypeScript Handbook - Advanced Types".to_string(),
-                    url: "https://www.typescriptlang.org/docs/handbook/2/types-from-types.html".to_string(),
-                    snippet: "Explore advanced type patterns, type guards, and conditional types...".to_string(),
+                    url: "https://www.typescriptlang.org/docs/handbook/2/types-from-types.html"
+                        .to_string(),
+                    snippet:
+                        "Explore advanced type patterns, type guards, and conditional types..."
+                            .to_string(),
                     source_type: "documentation".to_string(),
                 },
                 SearchResult {
                     title: "TypeScript Union Types Explained".to_string(),
                     url: "https://dev.to/typescript-in-depth".to_string(),
-                    snippet: "How to use union types effectively in TypeScript projects...".to_string(),
+                    snippet: "How to use union types effectively in TypeScript projects..."
+                        .to_string(),
                     source_type: "blog".to_string(),
                 },
             ]
@@ -146,7 +150,8 @@ impl WebSearchBridge {
                 SearchResult {
                     title: "Supabase Migrations Guide".to_string(),
                     url: "https://supabase.com/docs/guides/migrations".to_string(),
-                    snippet: "Best practices for writing and managing database migrations...".to_string(),
+                    snippet: "Best practices for writing and managing database migrations..."
+                        .to_string(),
                     source_type: "documentation".to_string(),
                 },
                 SearchResult {
@@ -161,7 +166,8 @@ impl WebSearchBridge {
                 SearchResult {
                     title: "Common Rust Compilation Errors".to_string(),
                     url: "https://doc.rust-lang.org/error-index.html".to_string(),
-                    snippet: "Reference guide for Rust compiler errors with solutions...".to_string(),
+                    snippet: "Reference guide for Rust compiler errors with solutions..."
+                        .to_string(),
                     source_type: "documentation".to_string(),
                 },
                 SearchResult {
@@ -176,13 +182,16 @@ impl WebSearchBridge {
                 SearchResult {
                     title: "Web Performance Optimization Guide".to_string(),
                     url: "https://developer.mozilla.org/en-US/docs/Web/Performance".to_string(),
-                    snippet: "Techniques for measuring and improving web application performance...".to_string(),
+                    snippet:
+                        "Techniques for measuring and improving web application performance..."
+                            .to_string(),
                     source_type: "documentation".to_string(),
                 },
                 SearchResult {
                     title: "Database Query Optimization".to_string(),
                     url: "https://use-the-index-luke.com/".to_string(),
-                    snippet: "How to write efficient SQL queries with proper indexing...".to_string(),
+                    snippet: "How to write efficient SQL queries with proper indexing..."
+                        .to_string(),
                     source_type: "blog".to_string(),
                 },
             ]
@@ -203,14 +212,15 @@ impl WebSearchBridge {
             ]
         } else {
             // Generic fallback results
-            vec![
-                SearchResult {
-                    title: format!("Search results for: {}", query),
-                    url: format!("https://www.google.com/search?q={}", urlencoding::encode(query)),
-                    snippet: "Generic documentation and reference materials...".to_string(),
-                    source_type: "documentation".to_string(),
-                },
-            ]
+            vec![SearchResult {
+                title: format!("Search results for: {}", query),
+                url: format!(
+                    "https://www.google.com/search?q={}",
+                    urlencoding::encode(query)
+                ),
+                snippet: "Generic documentation and reference materials...".to_string(),
+                source_type: "documentation".to_string(),
+            }]
         }
     }
 
@@ -250,13 +260,13 @@ mod tests {
     async fn test_search_caching() {
         let bridge = WebSearchBridge::new();
         let query = "database migration";
-        
+
         let results1 = bridge.search(query).await;
         let (size1, _) = bridge.cache_stats().await;
-        
+
         let results2 = bridge.search(query).await;
         let (size2, _) = bridge.cache_stats().await;
-        
+
         assert_eq!(results1[0].title, results2[0].title);
         assert_eq!(size1, size2); // Cache didn't grow
     }
@@ -266,6 +276,8 @@ mod tests {
         let bridge = WebSearchBridge::new();
         let results = bridge.search("obscure query xyz123").await;
         assert!(!results.is_empty());
-        assert!(results[0].url.contains("google.com") || results[0].title.contains("Search results"));
+        assert!(
+            results[0].url.contains("google.com") || results[0].title.contains("Search results")
+        );
     }
 }

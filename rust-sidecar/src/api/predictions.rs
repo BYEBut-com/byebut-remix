@@ -11,17 +11,17 @@
 //! - POST /api/v1/predictions/tune - Auto-tune thresholds
 //! - GET /api/v1/predictions/thresholds - Obtener thresholds aprendidos
 
-use actix_web::{web, HttpResponse, Responder};
-use serde::{Deserialize, Serialize};
-use std::sync::Arc;
-use tracing::{info, warn, error, debug};
-use sqlx::PgPool;
 use crate::modules::prediction_learning::{
-    PredictionLearningEngine, PredictionFeedbackLoop, PredictionTuner,
-    PredictionExecutionRecord, PredictionAccuracyMetrics, LearnedThresholds,
+    LearnedThresholds, PredictionAccuracyMetrics, PredictionExecutionRecord,
+    PredictionFeedbackLoop, PredictionLearningEngine, PredictionTuner,
 };
-use uuid::Uuid;
+use actix_web::{web, HttpResponse, Responder};
 use chrono::Utc;
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+use std::sync::Arc;
+use tracing::{debug, info, warn};
+use uuid::Uuid;
 
 /// Request para registrar feedback de predicción
 #[derive(Debug, Deserialize)]
@@ -35,7 +35,7 @@ pub struct PredictionFeedbackRequest {
     pub actual_time_hours: f64,
     pub confidence_pct: f64,
     pub was_successful: bool,
-    pub context: Option<String>,  // Contexto adicional para learning complejo
+    pub context: Option<String>, // Contexto adicional para learning complejo
 }
 
 /// Error de validación
@@ -70,7 +70,6 @@ pub struct AutoTuneResponse {
 
 /// Estado global del feedback loop
 struct PredictionFeedbackState {
-    learning_engine: Arc<PredictionLearningEngine>,
     feedback_loop: Arc<PredictionFeedbackLoop>,
     tuner: Arc<PredictionTuner>,
     // INTUICIÓN: Integración con ContinuousLearning para learning complejo
@@ -85,7 +84,6 @@ impl PredictionFeedbackState {
         let tuner = Arc::new(PredictionTuner::new(Arc::clone(&feedback_loop)));
 
         Self {
-            learning_engine,
             feedback_loop,
             tuner,
         }
@@ -94,10 +92,12 @@ impl PredictionFeedbackState {
     pub fn with_database(pool: Arc<PgPool>) -> Self {
         let learning_engine = Arc::new(PredictionLearningEngine::with_database(pool.clone()));
         let feedback_loop = Arc::new(PredictionFeedbackLoop::new(Arc::clone(&learning_engine)));
-        let tuner = Arc::new(PredictionTuner::with_database(Arc::clone(&feedback_loop), pool));
+        let tuner = Arc::new(PredictionTuner::with_database(
+            Arc::clone(&feedback_loop),
+            pool,
+        ));
 
         Self {
-            learning_engine,
             feedback_loop,
             tuner,
         }
@@ -109,38 +109,47 @@ impl PredictionFeedbackState {
 // ═════════════════════════════════════════════════════════════════════════════
 
 /// POST /api/v1/predictions/feedback - Registrar resultado de ejecución real
-/// 
+///
 /// COHESIÓN: Solo acepta datos reales de ejecución, no mocks
 /// INTUICIÓN: Valida datos y detecta anomalías para learning complejo
-pub async fn register_feedback(
+async fn register_feedback(
     req: web::Json<PredictionFeedbackRequest>,
     state: web::Data<Arc<PredictionFeedbackState>>,
 ) -> impl Responder {
     // Validación de datos de entrada
     let validation_errors = validate_feedback_request(&req);
     if !validation_errors.is_empty() {
-        warn!("[Predictions API] Invalid feedback request: {:?}", validation_errors);
+        warn!(
+            "[Predictions API] Invalid feedback request: {:?}",
+            validation_errors
+        );
         return HttpResponse::BadRequest().json(serde_json::json!({
             "success": false,
             "errors": validation_errors,
         }));
     }
-    
+
     // Detectar anomalías en los datos (INTUICIÓN)
     let anomaly = detect_anomaly(&req);
     if let Some(anomaly_desc) = anomaly {
-        info!("[Predictions API] Anomaly detected in feedback: {}", anomaly_desc);
-        // TODO: Integrar con ContinuousLearning para registrar anomalía
+        info!(
+            "[Predictions API] Anomaly detected in feedback: {}",
+            anomaly_desc
+        );
+        // TODO [2026-10-10][devin]: Integrar con ContinuousLearning para registrar anomalía
     }
-    
+
     let prediction_id = match Uuid::parse_str(&req.prediction_id) {
         Ok(id) => id,
         Err(e) => {
-            warn!("[Predictions API] Invalid prediction_id {}: {}", req.prediction_id, e);
-            Uuid::new_v4()  // Generar UUID nuevo como fallback
+            warn!(
+                "[Predictions API] Invalid prediction_id {}: {}",
+                req.prediction_id, e
+            );
+            Uuid::new_v4() // Generar UUID nuevo como fallback
         }
     };
-    
+
     let record = PredictionExecutionRecord {
         prediction_id,
         predicted_impact: req.predicted_impact,
@@ -153,14 +162,20 @@ pub async fn register_feedback(
         was_successful: req.was_successful,
         executed_at: Utc::now(),
     };
-    
-    debug!("[Predictions API] Processing feedback for prediction {}", record.prediction_id);
-    
+
+    debug!(
+        "[Predictions API] Processing feedback for prediction {}",
+        record.prediction_id
+    );
+
     // Procesar feedback en el loop
     state.feedback_loop.process_feedback(record.clone());
-    
-    info!("[Predictions API] Feedback registered successfully for prediction {}", record.prediction_id);
-    
+
+    info!(
+        "[Predictions API] Feedback registered successfully for prediction {}",
+        record.prediction_id
+    );
+
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "message": "Feedback registrado exitosamente",
@@ -172,28 +187,28 @@ pub async fn register_feedback(
 /// Validar request de feedback
 fn validate_feedback_request(req: &PredictionFeedbackRequest) -> Vec<ValidationError> {
     let mut errors = Vec::new();
-    
+
     if req.confidence_pct < 0.0 || req.confidence_pct > 100.0 {
         errors.push(ValidationError {
             field: "confidence_pct".to_string(),
             message: "Debe estar entre 0 y 100".to_string(),
         });
     }
-    
+
     if req.predicted_cost < 0.0 || req.actual_cost < 0.0 {
         errors.push(ValidationError {
             field: "cost".to_string(),
             message: "Los costos no pueden ser negativos".to_string(),
         });
     }
-    
+
     if req.predicted_time_hours < 0.0 || req.actual_time_hours < 0.0 {
         errors.push(ValidationError {
             field: "time_hours".to_string(),
             message: "El tiempo no puede ser negativo".to_string(),
         });
     }
-    
+
     errors
 }
 
@@ -202,29 +217,34 @@ fn detect_anomaly(req: &PredictionFeedbackRequest) -> Option<String> {
     // Detectar discrepancias extremas
     let cost_variance = (req.predicted_cost - req.actual_cost).abs() / req.predicted_cost.max(1.0);
     if cost_variance > 2.0 {
-        return Some(format!("Cost variance extremo: {:.1}%", cost_variance * 100.0));
+        return Some(format!(
+            "Cost variance extremo: {:.1}%",
+            cost_variance * 100.0
+        ));
     }
-    
-    let time_variance = (req.predicted_time_hours - req.actual_time_hours).abs() / req.predicted_time_hours.max(1.0);
+
+    let time_variance = (req.predicted_time_hours - req.actual_time_hours).abs()
+        / req.predicted_time_hours.max(1.0);
     if time_variance > 2.0 {
-        return Some(format!("Time variance extremo: {:.1}%", time_variance * 100.0));
+        return Some(format!(
+            "Time variance extremo: {:.1}%",
+            time_variance * 100.0
+        ));
     }
-    
+
     // Detectar alta confianza pero resultado incorrecto
     if req.confidence_pct > 90.0 && !req.was_successful {
         return Some("High confidence prediction failed".to_string());
     }
-    
+
     None
 }
 
 /// GET /api/v1/predictions/metrics - Obtener métricas de accuracy
-pub async fn get_metrics(
-    state: web::Data<Arc<PredictionFeedbackState>>,
-) -> impl Responder {
+async fn get_metrics(state: web::Data<Arc<PredictionFeedbackState>>) -> impl Responder {
     let metrics = state.feedback_loop.get_metrics();
     let has_sufficient_data = state.feedback_loop.has_sufficient_data_for_tuning();
-    
+
     HttpResponse::Ok().json(PredictionMetricsResponse {
         accuracy_metrics: metrics,
         has_sufficient_data,
@@ -233,11 +253,9 @@ pub async fn get_metrics(
 }
 
 /// POST /api/v1/predictions/tune - Auto-tune thresholds
-pub async fn auto_tune(
-    state: web::Data<Arc<PredictionFeedbackState>>,
-) -> impl Responder {
+async fn auto_tune(state: web::Data<Arc<PredictionFeedbackState>>) -> impl Responder {
     info!("[Predictions API] Auto-tune requested");
-    
+
     match state.tuner.auto_tune() {
         Ok(thresholds) => {
             info!(
@@ -247,7 +265,7 @@ pub async fn auto_tune(
                 thresholds.risk_weight_adjustment,
                 thresholds.effort_weight_adjustment
             );
-            
+
             HttpResponse::Ok().json(AutoTuneResponse {
                 success: true,
                 thresholds: Some(thresholds.clone()),
@@ -266,12 +284,10 @@ pub async fn auto_tune(
 }
 
 /// GET /api/v1/predictions/thresholds - Obtener thresholds aprendidos
-pub async fn get_thresholds(
-    state: web::Data<Arc<PredictionFeedbackState>>,
-) -> impl Responder {
+async fn get_thresholds(state: web::Data<Arc<PredictionFeedbackState>>) -> impl Responder {
     let thresholds = state.tuner.get_thresholds();
     let can_auto_tune = state.feedback_loop.has_sufficient_data_for_tuning();
-    
+
     HttpResponse::Ok().json(ThresholdsResponse {
         thresholds,
         can_auto_tune,
@@ -285,22 +301,10 @@ pub fn configure_predictions(cfg: &mut web::ServiceConfig) {
     info!("[Predictions API] Configuring prediction feedback loop endpoints (without persistence)");
 
     cfg.app_data(web::Data::new(state))
-        .service(
-            web::resource("/feedback")
-                .route(web::post().to(register_feedback))
-        )
-        .service(
-            web::resource("/metrics")
-                .route(web::get().to(get_metrics))
-        )
-        .service(
-            web::resource("/tune")
-                .route(web::post().to(auto_tune))
-        )
-        .service(
-            web::resource("/thresholds")
-                .route(web::get().to(get_thresholds))
-        );
+        .service(web::resource("/feedback").route(web::post().to(register_feedback)))
+        .service(web::resource("/metrics").route(web::get().to(get_metrics)))
+        .service(web::resource("/tune").route(web::post().to(auto_tune)))
+        .service(web::resource("/thresholds").route(web::get().to(get_thresholds)));
 
     info!("[Predictions API] Prediction feedback loop endpoints configured successfully");
 }
@@ -312,22 +316,10 @@ pub fn configure_predictions_with_db(cfg: &mut web::ServiceConfig, pool: Arc<PgP
     info!("[Predictions API] Configuring prediction feedback loop endpoints (with persistence)");
 
     cfg.app_data(web::Data::new(state))
-        .service(
-            web::resource("/feedback")
-                .route(web::post().to(register_feedback))
-        )
-        .service(
-            web::resource("/metrics")
-                .route(web::get().to(get_metrics))
-        )
-        .service(
-            web::resource("/tune")
-                .route(web::post().to(auto_tune))
-        )
-        .service(
-            web::resource("/thresholds")
-                .route(web::get().to(get_thresholds))
-        );
+        .service(web::resource("/feedback").route(web::post().to(register_feedback)))
+        .service(web::resource("/metrics").route(web::get().to(get_metrics)))
+        .service(web::resource("/tune").route(web::post().to(auto_tune)))
+        .service(web::resource("/thresholds").route(web::get().to(get_thresholds)));
 
     info!("[Predictions API] Prediction feedback loop endpoints configured successfully with persistence");
 }

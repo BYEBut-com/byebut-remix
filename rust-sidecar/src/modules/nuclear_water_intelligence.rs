@@ -111,19 +111,21 @@ impl NuclearWaterIntelligence {
         }
     }
 
-    pub fn default() -> Self {
-        Self::new(NwiConfig::default())
-    }
-
     /// Simular cosmic ray neutron sensor
-    pub async fn simulate_cosmic_ray_neutron(&self, location: &str) -> Result<CosmicRayNeutronData, String> {
-        info!("[NWI] Simulando cosmic ray neutron sensor para: {}", location);
-        
+    pub async fn simulate_cosmic_ray_neutron(
+        &self,
+        location: &str,
+    ) -> Result<CosmicRayNeutronData, String> {
+        info!(
+            "[NWI] Simulando cosmic ray neutron sensor para: {}",
+            location
+        );
+
         // Modelado simplificado de relación entre neutrones cósmicos y humedad del suelo
         let base_neutron_count = 1000.0;
         let soil_moisture = 0.25; // 25% humedad
         let neutron_counts = base_neutron_count * (1.0 - soil_moisture);
-        
+
         Ok(CosmicRayNeutronData {
             neutron_counts_per_minute: neutron_counts,
             soil_moisture_percentage: soil_moisture * 100.0,
@@ -139,8 +141,11 @@ impl NuclearWaterIntelligence {
         crop_type: &str,
         soil_moisture: f64,
     ) -> Result<IrrigationOptimization, String> {
-        info!("[NWI] Optimizando riego para cultivo: {} con humedad: {}%", crop_type, soil_moisture);
-        
+        info!(
+            "[NWI] Optimizando riego para cultivo: {} con humedad: {}%",
+            crop_type, soil_moisture
+        );
+
         let optimal_schedule = if soil_moisture < 30.0 {
             "Irrigation needed: Every 6 hours".to_string()
         } else if soil_moisture < 50.0 {
@@ -148,13 +153,13 @@ impl NuclearWaterIntelligence {
         } else {
             "Irrigation needed: Every 24 hours".to_string()
         };
-        
+
         let water_savings = if soil_moisture > 40.0 {
             25.0 // 25% ahorro con datos nucleares
         } else {
             15.0
         };
-        
+
         Ok(IrrigationOptimization {
             current_irrigation_schedule: "Standard schedule".to_string(),
             optimal_schedule,
@@ -170,21 +175,24 @@ impl NuclearWaterIntelligence {
         sample_id: &str,
         tracer_data: Vec<WaterTracer>,
     ) -> Result<WaterQualityAnalysis, String> {
-        info!("[NWI] Analizando calidad de agua para muestra: {}", sample_id);
-        
+        info!(
+            "[NWI] Analizando calidad de agua para muestra: {}",
+            sample_id
+        );
+
         let mut tracer_concentrations = HashMap::new();
         for tracer in &tracer_data {
             let tracer_name = format!("{:?}", tracer.tracer_type);
             tracer_concentrations.insert(tracer_name, tracer.concentration);
         }
-        
+
         // Calcular índice de seguridad basado en concentraciones
         let safety_index = if tracer_concentrations.values().all(|&v| v < 0.01) {
             0.95
         } else {
             0.75
         };
-        
+
         Ok(WaterQualityAnalysis {
             ph_level: 7.2,
             conductivity: 450.0,
@@ -197,17 +205,20 @@ impl NuclearWaterIntelligence {
 
     /// Análisis de agua nuclear completo
     pub async fn analyze_water_nuclear(&self, sample_id: &str) -> Result<NuclearWaterData, String> {
-        info!("[NWI] Iniciando análisis de agua nuclear para: {}", sample_id);
-        
+        info!(
+            "[NWI] Iniciando análisis de agua nuclear para: {}",
+            sample_id
+        );
+
         // Verificar cache
         if let Some(cached) = self.measurements_cache.read().await.get(sample_id) {
             info!("[NWI] Análisis encontrado en cache para: {}", sample_id);
             return Ok(cached.clone());
         }
-        
+
         // Simular cosmic ray neutron sensor
         let neutron_data = self.simulate_cosmic_ray_neutron(sample_id).await?;
-        
+
         // Simular trazadores de agua
         let tracers = vec![
             WaterTracer {
@@ -225,10 +236,12 @@ impl NuclearWaterIntelligence {
                 measured_at: Utc::now(),
             },
         ];
-        
+
         // Optimizar riego
-        let irrigation_opt = self.optimize_irrigation("wheat", neutron_data.soil_moisture_percentage).await?;
-        
+        let irrigation_opt = self
+            .optimize_irrigation("wheat", neutron_data.soil_moisture_percentage)
+            .await?;
+
         let water_data = NuclearWaterData {
             cosmic_ray_neutron_reading: neutron_data.neutron_counts_per_minute,
             soil_moisture_isotopic: neutron_data.soil_moisture_percentage,
@@ -237,11 +250,17 @@ impl NuclearWaterIntelligence {
             iaea_compliance: true,
             analysis_timestamp: Utc::now(),
         };
-        
+
         // Guardar en cache
-        self.measurements_cache.write().await.insert(sample_id.to_string(), water_data.clone());
-        
-        info!("[NWI] Análisis de agua nuclear completado para: {}", sample_id);
+        self.measurements_cache
+            .write()
+            .await
+            .insert(sample_id.to_string(), water_data.clone());
+
+        info!(
+            "[NWI] Análisis de agua nuclear completado para: {}",
+            sample_id
+        );
         Ok(water_data)
     }
 }

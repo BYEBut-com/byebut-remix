@@ -29,9 +29,9 @@ pub struct StepTimingStats {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExecutionPrediction {
     pub predicted_duration_ms: u64,
-    pub confidence_percent: f64,    // 0-100, based on sample size
-    pub lower_bound_ms: u64,        // 95% CI lower bound
-    pub upper_bound_ms: u64,        // 95% CI upper bound
+    pub confidence_percent: f64, // 0-100, based on sample size
+    pub lower_bound_ms: u64,     // 95% CI lower bound
+    pub upper_bound_ms: u64,     // 95% CI upper bound
     pub step_predictions: Vec<StepPrediction>,
 }
 
@@ -57,7 +57,7 @@ impl TimingPredictor {
         TimingPredictor {
             step_stats: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
             sample_count: Arc::new(AtomicUsize::new(0)),
-            min_samples_for_prediction: 3,  // Need at least 3 samples to predict
+            min_samples_for_prediction: 3, // Need at least 3 samples to predict
         }
     }
 
@@ -69,15 +69,15 @@ impl TimingPredictor {
             .entry(step_name.clone())
             .and_modify(|s| {
                 // Exponential moving average (EMA) for decay
-                let alpha = 0.3;  // Recent data weight: 30%
+                let alpha = 0.3; // Recent data weight: 30%
                 let new_count = s.count + 1;
                 let old_mean = s.mean_ms as f64;
                 let new_mean = (1.0 - alpha) * old_mean + alpha * duration_ms as f64;
 
                 // Update variance incrementally
                 let old_variance = (s.stddev_ms as f64).powi(2);
-                let new_variance = (1.0 - alpha) * old_variance
-                    + alpha * (duration_ms as f64 - new_mean).powi(2);
+                let new_variance =
+                    (1.0 - alpha) * old_variance + alpha * (duration_ms as f64 - new_mean).powi(2);
 
                 s.mean_ms = new_mean as u64;
                 s.stddev_ms = (new_variance.sqrt()) as u64;
@@ -146,7 +146,10 @@ impl TimingPredictor {
         let upper_bound = total_predicted_ms.saturating_add(margin_of_error);
 
         let avg_confidence = if !step_predictions.is_empty() {
-            step_predictions.iter().map(|p| p.confidence_percent).sum::<f64>()
+            step_predictions
+                .iter()
+                .map(|p| p.confidence_percent)
+                .sum::<f64>()
                 / step_predictions.len() as f64
         } else {
             0.0
@@ -172,20 +175,35 @@ impl TimingPredictor {
     pub async fn predict_step_duration(&self, step_name: &str) -> Option<StepPrediction> {
         let stats = self.step_stats.lock().await;
 
-        stats.get(step_name).map(|stat| {
-            StepPrediction {
-                step_name: step_name.to_string(),
-                predicted_ms: stat.mean_ms,
-                confidence_percent: self.calculate_confidence(stat.count),
-            }
+        stats.get(step_name).map(|stat| StepPrediction {
+            step_name: step_name.to_string(),
+            predicted_ms: stat.mean_ms,
+            confidence_percent: self.calculate_confidence(stat.count),
         })
     }
 
     /// Calculate confidence based on sample size
     fn calculate_confidence(&self, sample_count: usize) -> f64 {
         // Confidence increases with samples: 3→50%, 10→80%, 30→95%, 100→99%
-        let base = (sample_count as f64 / 100.0).min(1.0);
-        (base * 100.0).min(99.0).max(20.0)
+        const CONFIDENCE_POINTS: [(usize, f64); 5] =
+            [(0, 20.0), (3, 50.0), (10, 80.0), (30, 95.0), (100, 99.0)];
+
+        if sample_count == 0 {
+            return 0.0;
+        }
+
+        for pair in CONFIDENCE_POINTS.windows(2) {
+            let [(lower_samples, lower_confidence), (upper_samples, upper_confidence)] =
+                [pair[0], pair[1]];
+            if sample_count <= upper_samples {
+                let progress =
+                    (sample_count - lower_samples) as f64 / (upper_samples - lower_samples) as f64;
+                return (lower_confidence + progress * (upper_confidence - lower_confidence))
+                    .clamp(20.0, 99.0);
+            }
+        }
+
+        99.0
     }
 
     /// Get all recorded step statistics
@@ -228,9 +246,15 @@ mod tests {
     async fn test_record_step_timing() {
         let predictor = TimingPredictor::new();
 
-        predictor.record_step_timing("Understand".to_string(), 150).await;
-        predictor.record_step_timing("Understand".to_string(), 160).await;
-        predictor.record_step_timing("Understand".to_string(), 155).await;
+        predictor
+            .record_step_timing("Understand".to_string(), 150)
+            .await;
+        predictor
+            .record_step_timing("Understand".to_string(), 160)
+            .await;
+        predictor
+            .record_step_timing("Understand".to_string(), 155)
+            .await;
 
         let stats = predictor.get_step_stats("Understand").await;
         assert!(stats.is_some());
@@ -244,9 +268,19 @@ mod tests {
         let predictor = TimingPredictor::new();
 
         // Record data for all 7 steps
-        for step in &["Understand", "Plan", "Execute", "Verify", "Diagnose", "Iterate", "Report"] {
+        for step in &[
+            "Understand",
+            "Plan",
+            "Execute",
+            "Verify",
+            "Diagnose",
+            "Iterate",
+            "Report",
+        ] {
             for duration in &[100, 110, 105] {
-                predictor.record_step_timing(step.to_string(), *duration).await;
+                predictor
+                    .record_step_timing(step.to_string(), *duration)
+                    .await;
             }
         }
 
@@ -254,7 +288,7 @@ mod tests {
         assert!(prediction.is_some());
         let p = prediction.unwrap();
         assert!(p.predicted_duration_ms > 0);
-        assert!(p.confidence_percent > 50.0);
+        assert!(p.confidence_percent >= 50.0);
         assert_eq!(p.step_predictions.len(), 7);
     }
 

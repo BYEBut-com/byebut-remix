@@ -37,10 +37,10 @@ pub enum GenerationMode {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum OutputFormat {
-    Square,      // 1:1 - Instagram
-    Portrait,    // 9:16 - Stories/TikTok
-    Landscape,   // 16:9 - YouTube
-    Story,       // 9:16 - Instagram Stories
+    Square,    // 1:1 - Instagram
+    Portrait,  // 9:16 - Stories/TikTok
+    Landscape, // 16:9 - YouTube
+    Story,     // 9:16 - Instagram Stories
     Custom { width: u32, height: u32 },
 }
 
@@ -48,10 +48,10 @@ pub enum OutputFormat {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Quality {
-    Standard,   // 720p
-    High,       // 1080p
-    HD,         // 1080p (alias for High)
-    Ultra,      // 4K
+    Standard, // 720p
+    High,     // 1080p
+    HD,       // 1080p (alias for High)
+    Ultra,    // 4K
 }
 
 /// Solicitud de generación de media
@@ -113,22 +113,22 @@ pub struct ProviderCapabilities {
 pub enum GenerationError {
     #[error("Provider error: {0}")]
     ProviderError(String),
-    
+
     #[error("Invalid request: {0}")]
     InvalidRequest(String),
-    
+
     #[error("Quality check failed: {0}")]
     QualityCheckFailed(String),
-    
+
     #[error("Timeout after {0:?}")]
     Timeout(Duration),
-    
+
     #[error("Rate limit exceeded")]
     RateLimitExceeded,
-    
+
     #[error("Insufficient funds: required ${required}, available ${available}")]
     InsufficientFunds { required: f64, available: f64 },
-    
+
     #[error("Unsupported operation: {0}")]
     UnsupportedOperation(String),
 }
@@ -138,25 +138,28 @@ pub enum GenerationError {
 pub trait ProviderAdapter: Send + Sync {
     /// Nombre del provider
     fn name(&self) -> &str;
-    
+
     /// Obtener capacidades del provider
     fn capabilities(&self) -> ProviderCapabilities;
-    
+
     /// Generar media
-    async fn generate(&self, request: &MediaGenerationRequest) -> Result<MediaGenerationResult, GenerationError>;
-    
+    async fn generate(
+        &self,
+        request: &MediaGenerationRequest,
+    ) -> Result<MediaGenerationResult, GenerationError>;
+
     /// Verificar si puede manejar la solicitud
     fn can_handle(&self, request: &MediaGenerationRequest) -> bool {
         let caps = self.capabilities();
         caps.supported_media_types.contains(&request.media_type)
             && caps.supported_modes.contains(&request.mode)
     }
-    
+
     /// Calcular costo estimado
     fn estimate_cost(&self, request: &MediaGenerationRequest) -> f64 {
         let caps = self.capabilities();
         let base_cost = caps.cost_per_generation_usd;
-        
+
         // Ajustar por calidad
         let quality_multiplier = match request.quality {
             Quality::Standard => 1.0,
@@ -164,17 +167,17 @@ pub trait ProviderAdapter: Send + Sync {
             Quality::HD => 2.0, // Alias for High
             Quality::Ultra => 4.0,
         };
-        
+
         // Ajustar por número de variaciones
         let variations_multiplier = request.num_variations as f64;
-        
+
         base_cost * quality_multiplier * variations_multiplier
     }
-    
+
     /// Cancelar generación (si está en progreso)
     async fn cancel(&self, _job_id: Uuid) -> Result<(), GenerationError> {
         Err(GenerationError::UnsupportedOperation(
-            "Cancellation not supported by this provider".to_string()
+            "Cancellation not supported by this provider".to_string(),
         ))
     }
 }

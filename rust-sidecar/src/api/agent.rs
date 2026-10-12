@@ -1,23 +1,26 @@
 //! Agent API - Endpoints for interacting with the autonomous AI agent
 #![allow(deprecated)]
-//! 
+//!
 //! This module provides REST endpoints for:
 //! - Sending commands to the agent
 //! - Getting insights from the intelligence core
 //! - Managing agent state and configuration
 //! - Retrieving agent analysis and recommendations
 
-use actix_web::{web, Error, FromRequest, HttpRequest, HttpResponse, Responder};
+use crate::agent_interface::{
+    AgentCommandProcessor, ChatInterface, CodeInspector, InspectionRequest, KillSwitchRequest,
+    SecuritySentry,
+};
+use crate::extraordinary::IntelligenceCore;
+use crate::modules::dialogue_gate::{ConversationMode, ConversationState};
+use crate::modules::intelligence_engine::{LocalAiClassifier, LocalAiConfig};
+use crate::modules::system_bridge::SystemBridge;
 use actix_web::dev::Payload;
+use actix_web::{web, Error, FromRequest, HttpRequest, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::Mutex;
-use crate::agent_interface::{AgentCommandProcessor, ChatInterface, CodeInspector, InspectionRequest, SecuritySentry, KillSwitchRequest};
-use crate::extraordinary::IntelligenceCore;
-use crate::modules::dialogue_gate::{ConversationMode, ConversationState};
-use crate::modules::system_bridge::SystemBridge;
-use crate::modules::intelligence_engine::{LocalAiClassifier, LocalAiConfig};
 
 pub struct AgentAuth;
 
@@ -48,20 +51,20 @@ pub struct AgentChatRequest {
     pub session_id: Option<String>,
     pub user_tier: Option<String>,
     pub audio_seconds: Option<f64>,
-    pub mode: Option<String>, // Explicit mode setting from chips
-    pub gate: Option<String>, // For chips: explicit gate, for text: null (sidecar classifies)
+    pub mode: Option<String>,      // Explicit mode setting from chips
+    pub gate: Option<String>,      // For chips: explicit gate, for text: null (sidecar classifies)
     pub action_id: Option<String>, // For chips: explicit action_id
 }
 
 /// Agent chat response with updated contract
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentChatResponse {
-    pub text: String,              // Response text
-    pub mode: String,               // Current conversation mode
-    pub gate: String,               // Detected intent (gate)
+    pub text: String,                       // Response text
+    pub mode: String,                       // Current conversation mode
+    pub gate: String,                       // Detected intent (gate)
     pub suggest: Option<serde_json::Value>, // Suggested action
-    pub trace_ms: u64,              // Processing time in milliseconds
-    pub session_id: Option<String>, // Session identifier
+    pub trace_ms: u64,                      // Processing time in milliseconds
+    pub session_id: Option<String>,         // Session identifier
 }
 
 /// Set conversation mode request
@@ -169,9 +172,7 @@ pub struct ControlPlaneResponse {
     pub markets: Vec<MarketProfile>,
 }
 
-pub async fn get_control_plane(
-    _auth: AgentAuth,
-) -> impl Responder {
+pub async fn get_control_plane(_auth: AgentAuth) -> impl Responder {
     let modes = [
         crate::modules::dialogue_gate::ConversationMode::Chat,
         crate::modules::dialogue_gate::ConversationMode::Operator,
@@ -184,21 +185,44 @@ pub async fn get_control_plane(
         crate::modules::dialogue_gate::ConversationMode::Conversational,
         crate::modules::dialogue_gate::ConversationMode::Agentic,
         crate::modules::dialogue_gate::ConversationMode::Validation,
-    ].into_iter().map(|mode| serde_json::json!({
-        "id": mode.key(),
-        "tools": mode.tools(),
-        "evidence_level": mode.evidence_level(),
-    })).collect();
+    ]
+    .into_iter()
+    .map(|mode| {
+        serde_json::json!({
+            "id": mode.key(),
+            "tools": mode.tools(),
+            "evidence_level": mode.evidence_level(),
+        })
+    })
+    .collect();
 
     let item = |id: &str, kind: &str, source: &str, status: &str| ControlPlaneItem {
-        id: id.to_string(), kind: kind.to_string(), source: source.to_string(), status: status.to_string()
+        id: id.to_string(),
+        kind: kind.to_string(),
+        source: source.to_string(),
+        status: status.to_string(),
     };
 
-    let market = |id: &str, family: &str, stage: &str, data_sources: &[&str], capabilities: &[&str], evidence: &[&str], outputs: &[&str]| -> MarketProfile {
+    let market = |id: &str,
+                  family: &str,
+                  stage: &str,
+                  data_sources: &[&str],
+                  capabilities: &[&str],
+                  evidence: &[&str],
+                  outputs: &[&str]|
+     -> MarketProfile {
         MarketProfile {
-            id: id.to_string(), family: family.to_string(), stage: stage.to_string(),
-            data_sources: data_sources.iter().map(|value| (*value).to_string()).collect(),
-            capabilities: capabilities.iter().map(|value| (*value).to_string()).collect(),
+            id: id.to_string(),
+            family: family.to_string(),
+            stage: stage.to_string(),
+            data_sources: data_sources
+                .iter()
+                .map(|value| (*value).to_string())
+                .collect(),
+            capabilities: capabilities
+                .iter()
+                .map(|value| (*value).to_string())
+                .collect(),
             evidence_requirements: evidence.iter().map(|value| (*value).to_string()).collect(),
             outputs: outputs.iter().map(|value| (*value).to_string()).collect(),
         }
@@ -209,9 +233,18 @@ pub async fn get_control_plane(
         version: crate::VERSION.to_string(),
         modes,
         tools: vec![
-            "filesystem", "command_executor", "code_inspector", "security_scanner",
-            "evidence_ledger", "policy_gate", "staging", "knowledge_search",
-        ].into_iter().map(str::to_string).collect(),
+            "filesystem",
+            "command_executor",
+            "code_inspector",
+            "security_scanner",
+            "evidence_ledger",
+            "policy_gate",
+            "staging",
+            "knowledge_search",
+        ]
+        .into_iter()
+        .map(str::to_string)
+        .collect(),
         connectors: vec![
             item("rust-sidecar", "runtime", "localhost:8080", "online"),
             item("express-gateway", "gateway", "localhost:3002", "online"),
@@ -220,13 +253,33 @@ pub async fn get_control_plane(
         ],
         skills: vec![
             item("task-contract", "skill", ".kiro/skills", "loaded"),
-            item("claim-guard", "skill", "KIRO_HARNESS/.kiro/skills", "loaded"),
-            item("benchmark-suite", "skill", "KIRO_HARNESS/.kiro/skills", "ready"),
+            item(
+                "claim-guard",
+                "skill",
+                "KIRO_HARNESS/.kiro/skills",
+                "loaded",
+            ),
+            item(
+                "benchmark-suite",
+                "skill",
+                "KIRO_HARNESS/.kiro/skills",
+                "ready",
+            ),
         ],
         instructions: vec![
             item("agents", "instruction", "AGENTS.md", "active"),
-            item("system-chat", "instruction", "rust-sidecar/prompts/system_chat.md", "active"),
-            item("system-code", "instruction", "rust-sidecar/prompts/system_code.md", "active"),
+            item(
+                "system-chat",
+                "instruction",
+                "rust-sidecar/prompts/system_chat.md",
+                "active",
+            ),
+            item(
+                "system-code",
+                "instruction",
+                "rust-sidecar/prompts/system_code.md",
+                "active",
+            ),
         ],
         hooks: vec![
             item("pre-commit", "hook", ".husky", "configured"),
@@ -236,31 +289,212 @@ pub async fn get_control_plane(
         prompts: vec![
             item("system-chat", "prompt", "prompts/system_chat.md", "active"),
             item("system-code", "prompt", "prompts/system_code.md", "active"),
-            item("self-training", "prompt", "prompts/self_training.md", "active"),
+            item(
+                "self-training",
+                "prompt",
+                "prompts/self_training.md",
+                "active",
+            ),
         ],
         markets: vec![
-            market("software-engineering", "technology", "ready", &["repositories", "CI", "issues"], &["code_audit", "generation", "testing", "security"], &["diff", "test_result", "approval"], &["patch", "PR", "technical_report"]),
-            market("ux-cro", "product", "pilot", &["screens", "analytics", "user_flows"], &["ux_audit", "cognitive_analysis", "roi"], &["measurement", "baseline", "experiment"], &["roadmap", "prioritized_fixes", "roi_report"]),
-            market("agriculture", "environmental", "pilot", &["field_sensors", "satellite", "farm_records"], &["yield", "water", "soil", "biomass"], &["geolocation", "timestamp", "methodology"], &["impact_report", "traceability", "supplier_score"]),
-            market("hemp-biomass", "environmental", "pilot", &["plot_records", "biomass", "energy", "water"], &["carbon_model", "circularity", "supply_chain"], &["plot_identity", "mass_balance", "no_double_counting"], &["environmental_asset_candidate", "contract_data"]),
-            market("reforestation", "environmental", "research", &["satellite", "species", "survival", "soil"], &["carbon_model", "biodiversity", "risk"], &["land_rights", "geolocation", "third_party_review"], &["restoration_report", "impact_candidate"]),
-            market("renewable-energy", "energy", "pilot", &["meters", "generation", "grid", "maintenance"], &["avoided_emissions", "forecast", "origin_tracking"], &["meter_data", "intervals", "grid_factor"], &["energy_report", "origin_record", "finance_input"]),
-            market("water", "environmental", "research", &["flow_meters", "quality", "basins", "weather"], &["consumption", "reuse", "loss_detection"], &["meter_calibration", "location", "sampling_method"], &["water_efficiency_report", "risk_alerts"]),
-            market("logistics", "operations", "pilot", &["routes", "loads", "fuel", "delivery_events"], &["route_optimization", "emissions", "forecast"], &["vehicle_id", "timestamps", "distance"], &["route_plan", "emission_report", "sla_risk"]),
-            market("manufacturing", "industry", "research", &["machines", "production", "energy", "maintenance"], &["predictive_maintenance", "quality", "efficiency"], &["sensor_lineage", "calibration", "operator_review"], &["maintenance_plan", "efficiency_report"]),
-            market("finance", "financial", "pilot", &["financials", "market_data", "operations", "contracts"], &["valuation", "roi", "risk", "scenario_model"], &["source_documents", "period", "assumptions"], &["valuation_report", "decision_brief", "finance_input"]),
-            market("insurance", "risk", "research", &["events", "policies", "claims", "assets"], &["risk_scoring", "fraud_detection", "scenario_model"], &["claim_lineage", "consent", "human_review"], &["risk_report", "triage", "prevention_plan"]),
-            market("compliance", "governance", "ready", &["policies", "logs", "access_events", "contracts"], &["policy_gate", "audit", "evidence"], &["actor", "timestamp", "approval", "hash"], &["compliance_report", "control_evidence"]),
-            market("health-wellbeing", "health", "research", &["consented_data", "wearables", "surveys"], &["trend_analysis", "prevention", "personalization"], &["consent", "anonymization", "clinical_boundary"], &["wellbeing_report", "non_diagnostic_recommendation"]),
-            market("education", "social", "pilot", &["learning_events", "content", "attendance"], &["personalization", "risk_detection", "resource_planning"], &["consent", "fairness", "explainability"], &["learning_plan", "support_alerts"]),
-            market("cybersecurity", "technology", "ready", &["logs", "repositories", "assets", "alerts"], &["secret_scan", "threat_detection", "response"], &["chain_of_custody", "hash", "analyst_review"], &["security_report", "remediation_plan"]),
-            market("forensics", "legal", "research", &["digital_evidence", "metadata", "case_records"], &["hashing", "signing", "custody", "reporting"], &["acquisition_log", "integrity", "authorized_actor"], &["forensic_report", "custody_certificate"]),
-            market("government-public-sector", "governance", "research", &["territorial_data", "public_records", "program_metrics"], &["policy_analysis", "impact", "transparency"], &["jurisdiction", "source", "review"], &["public_report", "program_dashboard"]),
-            market("real-estate-construction", "infrastructure", "research", &["plans", "sites", "materials", "energy"], &["cost", "carbon", "risk", "progress"], &["site_identity", "contract", "inspection"], &["project_report", "supplier_score"]),
-            market("retail-ecommerce", "commerce", "pilot", &["catalog", "orders", "funnels", "support"], &["conversion", "inventory", "pricing", "ux"], &["event_lineage", "experiment", "consent"], &["growth_plan", "inventory_plan", "roi_report"]),
-            market("media-creative", "creative", "research", &["assets", "audience", "campaigns", "rights"], &["content_strategy", "rights_check", "audience_analysis"], &["rights", "source", "approval"], &["campaign_plan", "asset_register"]),
-            market("space-aerospace", "frontier", "research", &["telemetry", "orbital_data", "engineering_models"], &["simulation", "reliability", "mission_planning"], &["model_version", "simulation", "review"], &["scenario_report", "mission_input"]),
-            market("research-biotech", "science", "research", &["experiments", "samples", "protocols", "literature"], &["experiment_design", "evidence", "reproducibility"], &["protocol", "sample_lineage", "review"], &["research_report", "validated_hypothesis"]),
+            market(
+                "software-engineering",
+                "technology",
+                "ready",
+                &["repositories", "CI", "issues"],
+                &["code_audit", "generation", "testing", "security"],
+                &["diff", "test_result", "approval"],
+                &["patch", "PR", "technical_report"],
+            ),
+            market(
+                "ux-cro",
+                "product",
+                "pilot",
+                &["screens", "analytics", "user_flows"],
+                &["ux_audit", "cognitive_analysis", "roi"],
+                &["measurement", "baseline", "experiment"],
+                &["roadmap", "prioritized_fixes", "roi_report"],
+            ),
+            market(
+                "agriculture",
+                "environmental",
+                "pilot",
+                &["field_sensors", "satellite", "farm_records"],
+                &["yield", "water", "soil", "biomass"],
+                &["geolocation", "timestamp", "methodology"],
+                &["impact_report", "traceability", "supplier_score"],
+            ),
+            market(
+                "hemp-biomass",
+                "environmental",
+                "pilot",
+                &["plot_records", "biomass", "energy", "water"],
+                &["carbon_model", "circularity", "supply_chain"],
+                &["plot_identity", "mass_balance", "no_double_counting"],
+                &["environmental_asset_candidate", "contract_data"],
+            ),
+            market(
+                "reforestation",
+                "environmental",
+                "research",
+                &["satellite", "species", "survival", "soil"],
+                &["carbon_model", "biodiversity", "risk"],
+                &["land_rights", "geolocation", "third_party_review"],
+                &["restoration_report", "impact_candidate"],
+            ),
+            market(
+                "renewable-energy",
+                "energy",
+                "pilot",
+                &["meters", "generation", "grid", "maintenance"],
+                &["avoided_emissions", "forecast", "origin_tracking"],
+                &["meter_data", "intervals", "grid_factor"],
+                &["energy_report", "origin_record", "finance_input"],
+            ),
+            market(
+                "water",
+                "environmental",
+                "research",
+                &["flow_meters", "quality", "basins", "weather"],
+                &["consumption", "reuse", "loss_detection"],
+                &["meter_calibration", "location", "sampling_method"],
+                &["water_efficiency_report", "risk_alerts"],
+            ),
+            market(
+                "logistics",
+                "operations",
+                "pilot",
+                &["routes", "loads", "fuel", "delivery_events"],
+                &["route_optimization", "emissions", "forecast"],
+                &["vehicle_id", "timestamps", "distance"],
+                &["route_plan", "emission_report", "sla_risk"],
+            ),
+            market(
+                "manufacturing",
+                "industry",
+                "research",
+                &["machines", "production", "energy", "maintenance"],
+                &["predictive_maintenance", "quality", "efficiency"],
+                &["sensor_lineage", "calibration", "operator_review"],
+                &["maintenance_plan", "efficiency_report"],
+            ),
+            market(
+                "finance",
+                "financial",
+                "pilot",
+                &["financials", "market_data", "operations", "contracts"],
+                &["valuation", "roi", "risk", "scenario_model"],
+                &["source_documents", "period", "assumptions"],
+                &["valuation_report", "decision_brief", "finance_input"],
+            ),
+            market(
+                "insurance",
+                "risk",
+                "research",
+                &["events", "policies", "claims", "assets"],
+                &["risk_scoring", "fraud_detection", "scenario_model"],
+                &["claim_lineage", "consent", "human_review"],
+                &["risk_report", "triage", "prevention_plan"],
+            ),
+            market(
+                "compliance",
+                "governance",
+                "ready",
+                &["policies", "logs", "access_events", "contracts"],
+                &["policy_gate", "audit", "evidence"],
+                &["actor", "timestamp", "approval", "hash"],
+                &["compliance_report", "control_evidence"],
+            ),
+            market(
+                "health-wellbeing",
+                "health",
+                "research",
+                &["consented_data", "wearables", "surveys"],
+                &["trend_analysis", "prevention", "personalization"],
+                &["consent", "anonymization", "clinical_boundary"],
+                &["wellbeing_report", "non_diagnostic_recommendation"],
+            ),
+            market(
+                "education",
+                "social",
+                "pilot",
+                &["learning_events", "content", "attendance"],
+                &["personalization", "risk_detection", "resource_planning"],
+                &["consent", "fairness", "explainability"],
+                &["learning_plan", "support_alerts"],
+            ),
+            market(
+                "cybersecurity",
+                "technology",
+                "ready",
+                &["logs", "repositories", "assets", "alerts"],
+                &["secret_scan", "threat_detection", "response"],
+                &["chain_of_custody", "hash", "analyst_review"],
+                &["security_report", "remediation_plan"],
+            ),
+            market(
+                "forensics",
+                "legal",
+                "research",
+                &["digital_evidence", "metadata", "case_records"],
+                &["hashing", "signing", "custody", "reporting"],
+                &["acquisition_log", "integrity", "authorized_actor"],
+                &["forensic_report", "custody_certificate"],
+            ),
+            market(
+                "government-public-sector",
+                "governance",
+                "research",
+                &["territorial_data", "public_records", "program_metrics"],
+                &["policy_analysis", "impact", "transparency"],
+                &["jurisdiction", "source", "review"],
+                &["public_report", "program_dashboard"],
+            ),
+            market(
+                "real-estate-construction",
+                "infrastructure",
+                "research",
+                &["plans", "sites", "materials", "energy"],
+                &["cost", "carbon", "risk", "progress"],
+                &["site_identity", "contract", "inspection"],
+                &["project_report", "supplier_score"],
+            ),
+            market(
+                "retail-ecommerce",
+                "commerce",
+                "pilot",
+                &["catalog", "orders", "funnels", "support"],
+                &["conversion", "inventory", "pricing", "ux"],
+                &["event_lineage", "experiment", "consent"],
+                &["growth_plan", "inventory_plan", "roi_report"],
+            ),
+            market(
+                "media-creative",
+                "creative",
+                "research",
+                &["assets", "audience", "campaigns", "rights"],
+                &["content_strategy", "rights_check", "audience_analysis"],
+                &["rights", "source", "approval"],
+                &["campaign_plan", "asset_register"],
+            ),
+            market(
+                "space-aerospace",
+                "frontier",
+                "research",
+                &["telemetry", "orbital_data", "engineering_models"],
+                &["simulation", "reliability", "mission_planning"],
+                &["model_version", "simulation", "review"],
+                &["scenario_report", "mission_input"],
+            ),
+            market(
+                "research-biotech",
+                "science",
+                "research",
+                &["experiments", "samples", "protocols", "literature"],
+                &["experiment_design", "evidence", "reproducibility"],
+                &["protocol", "sample_lineage", "review"],
+                &["research_report", "validated_hypothesis"],
+            ),
         ],
     })
 }
@@ -271,7 +505,7 @@ pub async fn execute_command(
     req: web::Json<AgentCommandRequest>,
 ) -> impl Responder {
     let mut processor = agent_processor.lock().await;
-    
+
     // Parse command from string
     let command_str = format!("{} {:?}", req.command_type, req.parameters);
     let command = match processor.parse_command(&command_str) {
@@ -287,7 +521,7 @@ pub async fn execute_command(
             });
         }
     };
-    
+
     // Process the command
     match processor.process_command(command).await {
         Ok(response) => {
@@ -298,19 +532,21 @@ pub async fn execute_command(
                 confidence: response.confidence,
                 reasoning: Some(message.clone()),
                 auto_executed: response.auto_executed,
-                error: if response.success { None } else { Some(message) },
+                error: if response.success {
+                    None
+                } else {
+                    Some(message)
+                },
             })
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(AgentCommandResponse {
-                success: false,
-                result: None,
-                confidence: 0.0,
-                reasoning: None,
-                auto_executed: false,
-                error: Some(e.to_string()),
-            })
-        }
+        Err(e) => HttpResponse::BadRequest().json(AgentCommandResponse {
+            success: false,
+            result: None,
+            confidence: 0.0,
+            reasoning: None,
+            auto_executed: false,
+            error: Some(e.to_string()),
+        }),
     }
 }
 
@@ -320,38 +556,41 @@ pub async fn get_insights(
     req: web::Json<InsightRequest>,
 ) -> impl Responder {
     let core = intel_core.lock().await;
-    
+
     // Convert context to string
     let context_str = serde_json::to_string(&req.context).unwrap_or_default();
-    
+
     match core.generate_insights(&context_str).await {
         Ok(insights) => {
-            let responses: Vec<InsightResponse> = insights.into_iter().map(|insight| {
-                InsightResponse {
+            let responses: Vec<InsightResponse> = insights
+                .into_iter()
+                .map(|insight| InsightResponse {
                     insight_id: insight.insight_id,
                     insight_type: format!("{:?}", insight.insight_type),
                     title: insight.title,
                     description: insight.description,
-                    actionable_items: insight.actionable_items.into_iter().map(|item| ActionableItem {
-                        id: item.item_id,
-                        description: item.description,
-                        impact: item.expected_benefit,
-                        effort: item.effort,
-                        priority: format!("{:?}", insight.urgency),
-                    }).collect(),
+                    actionable_items: insight
+                        .actionable_items
+                        .into_iter()
+                        .map(|item| ActionableItem {
+                            id: item.item_id,
+                            description: item.description,
+                            impact: item.expected_benefit,
+                            effort: item.effort,
+                            priority: format!("{:?}", insight.urgency),
+                        })
+                        .collect(),
                     confidence: insight.confidence,
                     priority: format!("{:?}", insight.urgency),
                     timestamp: chrono::Utc::now().to_rfc3339(),
-                }
-            }).collect();
-            
+                })
+                .collect();
+
             HttpResponse::Ok().json(responses)
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -362,15 +601,15 @@ pub async fn get_agent_status(
 ) -> impl Responder {
     let _processor = agent_processor.lock().await;
     let core = intel_core.lock().await;
-    
+
     let status = core.get_intelligence_status().await;
-    
+
     HttpResponse::Ok().json(AgentStatusResponse {
         agent_active: true,
         engines_active: status.active_engines,
         recent_commands: 0, // Would need to add this to AgentCommandProcessor
         total_insights: status.learning_insights.total_learned_interactions as usize, // Using learning_insights as proxy
-        uptime_seconds: 3600, // Placeholder
+        uptime_seconds: 3600,                                                         // Placeholder
         version: crate::VERSION.to_string(),
     })
 }
@@ -393,7 +632,7 @@ pub async fn chat_handler(
     req: web::Json<AgentChatRequest>,
 ) -> impl Responder {
     let mut chat = chat_interface.lock().await;
-    
+
     // Set explicit mode if provided from chips
     if let Some(mode_str) = &req.mode {
         let mode = match mode_str.as_str() {
@@ -412,53 +651,64 @@ pub async fn chat_handler(
         };
         chat.set_dialogue_mode(mode);
     }
-    
+
     // Set session if provided
     if let Some(ref session_id) = req.session_id {
         chat.set_current_session(session_id.clone());
     }
-    
+
     let start_time = std::time::Instant::now();
-    
+
     // If gate is explicitly provided (from chips), use it; otherwise let sidecar classify
     let result = if req.gate.is_some() && req.action_id.is_some() {
         // Chip with explicit gate and action_id - handle specific actions
         let action_id = req.action_id.as_ref().unwrap();
         let gate = req.gate.as_ref().unwrap();
-        
+
         let (response_text, suggest) = match action_id.as_str() {
             "run_code_inspection" => {
                 // Return instruction to call inspect endpoint
                 let msg = "🔍 Para inspeccionar el código, el frontend debe llamar al endpoint /api/agent/inspect con los paths a analizar. Esto escaneará landing-next/src y server/src buscando bugs, vulnerabilidades y problemas de rendimiento.";
-                (msg.to_string(), Some(serde_json::json!({
-                    "action_id": action_id,
-                    "title": "Iniciar inspección",
-                    "parameters": { "paths": ["landing-next/src", "server/src"] }
-                })))
+                (
+                    msg.to_string(),
+                    Some(serde_json::json!({
+                        "action_id": action_id,
+                        "title": "Iniciar inspección",
+                        "parameters": { "paths": ["landing-next/src", "server/src"] }
+                    })),
+                )
             }
             _ => {
                 // Default: process message normally
-                match chat.process_message_with_session(&req.message, req.user_tier.as_deref(), req.session_id.clone()).await {
+                match chat
+                    .process_message_with_session(
+                        &req.message,
+                        req.user_tier.as_deref(),
+                        req.session_id.clone(),
+                    )
+                    .await
+                {
                     Ok(response) => {
-                        let suggest = if gate.to_lowercase() == "action" || gate.to_lowercase() == "code" {
-                            Some(serde_json::json!({
-                                "action_id": action_id,
-                                "title": format!("Ejecutar acción: {}", action_id),
-                                "parameters": {}
-                            }))
-                        } else {
-                            None
-                        };
+                        let suggest =
+                            if gate.to_lowercase() == "action" || gate.to_lowercase() == "code" {
+                                Some(serde_json::json!({
+                                    "action_id": action_id,
+                                    "title": format!("Ejecutar acción: {}", action_id),
+                                    "parameters": {}
+                                }))
+                            } else {
+                                None
+                            };
                         (response.content, suggest)
                     }
                     Err(e) => (format!("Error: {}", e), None),
                 }
             }
         };
-        
+
         let trace_ms = start_time.elapsed().as_millis() as u64;
         let mode = chat.get_dialogue_mode().key().to_string();
-        
+
         let chat_response = AgentChatResponse {
             text: response_text,
             mode,
@@ -467,23 +717,32 @@ pub async fn chat_handler(
             trace_ms,
             session_id: req.session_id.clone(),
         };
-        
+
         HttpResponse::Ok().json(chat_response)
     } else {
         // Text libre - let sidecar classify gate
-        match chat.process_message_with_session(&req.message, req.user_tier.as_deref(), req.session_id.clone()).await {
+        match chat
+            .process_message_with_session(
+                &req.message,
+                req.user_tier.as_deref(),
+                req.session_id.clone(),
+            )
+            .await
+        {
             Ok(response) => {
                 let trace_ms = start_time.elapsed().as_millis() as u64;
-                
+
                 // Extract metadata for new response contract
                 let mode = chat.get_dialogue_mode().key().to_string();
-                let gate = response.metadata.as_ref()
+                let gate = response
+                    .metadata
+                    .as_ref()
                     .and_then(|m| m.intent.clone())
                     .unwrap_or_else(|| "unknown".to_string());
-                
+
                 // NO devolver suggest para texto libre - el usuario no pidió ejecutar nada
                 let suggest = None;
-                
+
                 let chat_response = AgentChatResponse {
                     text: response.content,
                     mode,
@@ -492,7 +751,7 @@ pub async fn chat_handler(
                     trace_ms,
                     session_id: req.session_id.clone(),
                 };
-                
+
                 HttpResponse::Ok().json(chat_response)
             }
             Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
@@ -501,7 +760,7 @@ pub async fn chat_handler(
             })),
         }
     };
-    
+
     result
 }
 
@@ -511,7 +770,7 @@ pub async fn chat_history_handler(
     query: web::Query<HashMap<String, String>>,
 ) -> impl Responder {
     let chat = chat_interface.lock().await;
-    
+
     // Check if session_id is provided
     if let Some(session_id) = query.get("session_id") {
         if let Some(session_history) = chat.get_session_history(session_id) {
@@ -554,12 +813,11 @@ pub async fn inspect_handler(
     req: web::Json<serde_json::Value>,
 ) -> impl Responder {
     let inspector = code_inspector.lock().await;
-    
+
     // Support both formats: { files: [...] } or { paths: [...] }
     let inspection_request: Result<InspectionRequest, String> = if req.get("files").is_some() {
         // Already has files with content
-        serde_json::from_value::<InspectionRequest>(req.into_inner())
-            .map_err(|e| e.to_string())
+        serde_json::from_value::<InspectionRequest>(req.into_inner()).map_err(|e| e.to_string())
     } else if let Some(paths) = req.get("paths") {
         // Convert paths to files by reading from filesystem
         if let Ok(path_list) = serde_json::from_value::<Vec<String>>(paths.clone()) {
@@ -571,7 +829,7 @@ pub async fn inspect_handler(
                 .and_then(|p| p.to_str())
                 .unwrap_or(".")
                 .to_string();
-            
+
             for path in path_list {
                 let full_path = std::path::PathBuf::from(&repo_root).join(&path);
                 if let Ok(content) = std::fs::read_to_string(&full_path) {
@@ -582,10 +840,11 @@ pub async fn inspect_handler(
                     });
                 }
             }
-            
-            let categories = req.get("categories")
+
+            let categories = req
+                .get("categories")
                 .and_then(|c| serde_json::from_value::<Vec<String>>(c.clone()).ok());
-            
+
             Ok(InspectionRequest { files, categories })
         } else {
             Err("Invalid paths format".to_string())
@@ -593,7 +852,7 @@ pub async fn inspect_handler(
     } else {
         Err("Missing 'files' or 'paths' in request".to_string())
     };
-    
+
     match inspection_request {
         Ok(request) => match inspector.inspect(&request).await {
             Ok(report) => HttpResponse::Ok().json(report),
@@ -633,24 +892,19 @@ pub async fn web_search_handler(
     _auth: AgentAuth,
     req: web::Json<serde_json::Value>,
 ) -> impl Responder {
-    let query = req.get("query")
-        .and_then(|q| q.as_str())
-        .unwrap_or("");
-    
+    let query = req.get("query").and_then(|q| q.as_str()).unwrap_or("");
+
     if query.is_empty() {
         return HttpResponse::BadRequest().json(serde_json::json!({
             "error": "Missing query parameter",
             "message": "Query cannot be empty"
         }));
     }
-    
+
     // Use a simple web search implementation
     // In production, this would integrate with a search API like Google Custom Search, Bing, etc.
-    let search_url = format!(
-        "https://duckduckgo.com/html/?q={}",
-        query.replace(' ', "+")
-    );
-    
+    let search_url = format!("https://duckduckgo.com/html/?q={}", query.replace(' ', "+"));
+
     let client = match reqwest::Client::builder()
         .user_agent("ByeBut-Rust-Agent/0.1")
         .build()
@@ -669,11 +923,16 @@ pub async fn web_search_handler(
             match response.text().await {
                 Ok(html) => {
                     let document = scraper::Html::parse_document(&html);
-                    let result_selector = scraper::Selector::parse(".result").map_err(|_| "invalid result selector");
-                    let title_selector = scraper::Selector::parse(".result__a").map_err(|_| "invalid title selector");
-                    let snippet_selector = scraper::Selector::parse(".result__snippet").map_err(|_| "invalid snippet selector");
+                    let result_selector =
+                        scraper::Selector::parse(".result").map_err(|_| "invalid result selector");
+                    let title_selector = scraper::Selector::parse(".result__a")
+                        .map_err(|_| "invalid title selector");
+                    let snippet_selector = scraper::Selector::parse(".result__snippet")
+                        .map_err(|_| "invalid snippet selector");
 
-                    let (Ok(result_selector), Ok(title_selector), Ok(snippet_selector)) = (result_selector, title_selector, snippet_selector) else {
+                    let (Ok(result_selector), Ok(title_selector), Ok(snippet_selector)) =
+                        (result_selector, title_selector, snippet_selector)
+                    else {
                         return HttpResponse::InternalServerError().json(serde_json::json!({
                             "error": "Invalid search result selectors",
                             "message": "Failed to parse search response"
@@ -693,7 +952,7 @@ pub async fn web_search_handler(
                             Some(serde_json::json!({ "title": title, "url": url, "snippet": snippet }))
                         })
                         .collect();
-                    
+
                     HttpResponse::Ok().json(serde_json::json!({
                         "query": query,
                         "results": results,
@@ -704,13 +963,13 @@ pub async fn web_search_handler(
                 Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
                     "error": e.to_string(),
                     "message": "Failed to parse search response"
-                }))
+                })),
             }
         }
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "error": e.to_string(),
             "message": "Failed to perform web search"
-        }))
+        })),
     }
 }
 
@@ -778,20 +1037,29 @@ pub async fn shell_command_handler(
         });
     }
 
-    if command_line.chars().any(|character| "&|><;`\n\r".contains(character)) {
+    if command_line
+        .chars()
+        .any(|character| "&|><;`\n\r".contains(character))
+    {
         return HttpResponse::Forbidden().json(ShellCommandResponse {
             success: false,
             exit_code: None,
             stdout: String::new(),
             stderr: String::new(),
             execution_time_ms: 0,
-            error: Some("Shell operators are not allowed; provide a single command and arguments".to_string()),
+            error: Some(
+                "Shell operators are not allowed; provide a single command and arguments"
+                    .to_string(),
+            ),
         });
     }
 
     let mut parts = command_line.split_whitespace();
     let program = parts.next().unwrap_or_default();
-    let Some(program_name) = std::path::Path::new(program).file_name().and_then(|name| name.to_str()) else {
+    let Some(program_name) = std::path::Path::new(program)
+        .file_name()
+        .and_then(|name| name.to_str())
+    else {
         return HttpResponse::BadRequest().json(ShellCommandResponse {
             success: false,
             exit_code: None,
@@ -825,7 +1093,9 @@ pub async fn shell_command_handler(
             stdout: String::new(),
             stderr: String::new(),
             execution_time_ms: 0,
-            error: Some("Working directory must be relative to the repository workspace".to_string()),
+            error: Some(
+                "Working directory must be relative to the repository workspace".to_string(),
+            ),
         });
     } else {
         repo_root.join(requested_dir)
@@ -861,19 +1131,20 @@ pub async fn shell_command_handler(
         });
     }
 
-    let timeout = std::time::Duration::from_millis(req.timeout_ms.unwrap_or(30_000).min(MAX_TIMEOUT_MS));
-    
+    let timeout =
+        std::time::Duration::from_millis(req.timeout_ms.unwrap_or(30_000).min(MAX_TIMEOUT_MS));
+
     let start_time = std::time::Instant::now();
-    
+
     let mut cmd = tokio::process::Command::new(program_name);
     cmd.args(parts).current_dir(&canonical_dir);
-    
+
     match tokio::time::timeout(timeout, cmd.output()).await {
         Ok(Ok(output)) => {
             let execution_time = start_time.elapsed().as_millis() as u64;
             let stdout = String::from_utf8_lossy(&output.stdout).to_string();
             let stderr = String::from_utf8_lossy(&output.stderr).to_string();
-            
+
             HttpResponse::Ok().json(ShellCommandResponse {
                 success: output.status.success(),
                 exit_code: output.status.code(),
@@ -883,26 +1154,22 @@ pub async fn shell_command_handler(
                 error: None,
             })
         }
-        Ok(Err(e)) => {
-            HttpResponse::InternalServerError().json(ShellCommandResponse {
-                success: false,
-                exit_code: None,
-                stdout: String::new(),
-                stderr: String::new(),
-                execution_time_ms: start_time.elapsed().as_millis() as u64,
-                error: Some(format!("Command execution failed: {}", e)),
-            })
-        }
-        Err(_) => {
-            HttpResponse::RequestTimeout().json(ShellCommandResponse {
-                success: false,
-                exit_code: None,
-                stdout: String::new(),
-                stderr: String::new(),
-                execution_time_ms: timeout.as_millis() as u64,
-                error: Some("Command execution timed out".to_string()),
-            })
-        }
+        Ok(Err(e)) => HttpResponse::InternalServerError().json(ShellCommandResponse {
+            success: false,
+            exit_code: None,
+            stdout: String::new(),
+            stderr: String::new(),
+            execution_time_ms: start_time.elapsed().as_millis() as u64,
+            error: Some(format!("Command execution failed: {}", e)),
+        }),
+        Err(_) => HttpResponse::RequestTimeout().json(ShellCommandResponse {
+            success: false,
+            exit_code: None,
+            stdout: String::new(),
+            stderr: String::new(),
+            execution_time_ms: timeout.as_millis() as u64,
+            error: Some("Command execution timed out".to_string()),
+        }),
     }
 }
 
@@ -935,10 +1202,16 @@ fn workspace_path(path: &str, allow_missing: bool) -> Result<std::path::PathBuf,
         .map_err(|error| format!("Failed to resolve repository workspace: {}", error))?;
     let candidate = repo_root.join(requested);
     let resolved = if allow_missing && !candidate.exists() {
-        let parent = candidate.parent().ok_or_else(|| "Invalid file path".to_string())?;
+        let parent = candidate
+            .parent()
+            .ok_or_else(|| "Invalid file path".to_string())?;
         let canonical_parent = std::fs::canonicalize(parent)
             .map_err(|error| format!("Invalid parent directory: {}", error))?;
-        canonical_parent.join(candidate.file_name().ok_or_else(|| "Invalid file name".to_string())?)
+        canonical_parent.join(
+            candidate
+                .file_name()
+                .ok_or_else(|| "Invalid file name".to_string())?,
+        )
     } else {
         std::fs::canonicalize(&candidate)
             .map_err(|error| format!("Invalid file path: {}", error))?
@@ -966,19 +1239,15 @@ pub async fn file_read_handler(
             });
         }
     };
-    
+
     // Security check: prevent reading sensitive files
-    let dangerous_patterns = vec![
-        ".env",
-        ".pem",
-        ".key",
-        "secrets",
-        "password",
-        "credential",
-    ];
-    
+    let dangerous_patterns = [".env", ".pem", ".key", "secrets", "password", "credential"];
+
     let path_str = path.to_string_lossy().to_lowercase();
-    if dangerous_patterns.iter().any(|pattern| path_str.contains(pattern)) {
+    if dangerous_patterns
+        .iter()
+        .any(|pattern| path_str.contains(pattern))
+    {
         return HttpResponse::Forbidden().json(FileReadResponse {
             success: false,
             content: String::new(),
@@ -986,7 +1255,7 @@ pub async fn file_read_handler(
             error: Some("Cannot read sensitive files containing secrets".to_string()),
         });
     }
-    
+
     match std::fs::read_to_string(&path) {
         Ok(content) => {
             let size = content.len();
@@ -997,14 +1266,12 @@ pub async fn file_read_handler(
                 error: None,
             })
         }
-        Err(e) => {
-            HttpResponse::NotFound().json(FileReadResponse {
-                success: false,
-                content: String::new(),
-                size_bytes: 0,
-                error: Some(format!("Failed to read file: {}", e)),
-            })
-        }
+        Err(e) => HttpResponse::NotFound().json(FileReadResponse {
+            success: false,
+            content: String::new(),
+            size_bytes: 0,
+            error: Some(format!("Failed to read file: {}", e)),
+        }),
     }
 }
 
@@ -1048,26 +1315,22 @@ pub async fn file_write_handler(
             });
         }
     };
-    
+
     // Security check: prevent writing to sensitive locations
-    let dangerous_patterns = vec![
-        ".env",
-        ".pem",
-        ".key",
-        "secrets",
-        "password",
-        "credential",
-    ];
-    
+    let dangerous_patterns = [".env", ".pem", ".key", "secrets", "password", "credential"];
+
     let path_str = path.to_string_lossy().to_lowercase();
-    if dangerous_patterns.iter().any(|pattern| path_str.contains(pattern)) {
+    if dangerous_patterns
+        .iter()
+        .any(|pattern| path_str.contains(pattern))
+    {
         return HttpResponse::Forbidden().json(FileWriteResponse {
             success: false,
             bytes_written: 0,
             error: Some("Cannot write to sensitive files containing secrets".to_string()),
         });
     }
-    
+
     // Create parent directories if requested
     if req.create_dirs.unwrap_or(false) {
         if let Some(parent) = path.parent() {
@@ -1080,22 +1343,18 @@ pub async fn file_write_handler(
             }
         }
     }
-    
+
     match std::fs::write(&path, &req.content) {
-        Ok(_) => {
-            HttpResponse::Ok().json(FileWriteResponse {
-                success: true,
-                bytes_written: req.content.len(),
-                error: None,
-            })
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(FileWriteResponse {
-                success: false,
-                bytes_written: 0,
-                error: Some(format!("Failed to write file: {}", e)),
-            })
-        }
+        Ok(_) => HttpResponse::Ok().json(FileWriteResponse {
+            success: true,
+            bytes_written: req.content.len(),
+            error: None,
+        }),
+        Err(e) => HttpResponse::InternalServerError().json(FileWriteResponse {
+            success: false,
+            bytes_written: 0,
+            error: Some(format!("Failed to write file: {}", e)),
+        }),
     }
 }
 
@@ -1109,7 +1368,10 @@ pub async fn sentry_validate_write_handler(
     security_sentry: web::Data<Arc<SecuritySentry>>,
     req: web::Json<ValidateWriteRequest>,
 ) -> impl Responder {
-    match security_sentry.validate_write_permission(&req.file_path).await {
+    match security_sentry
+        .validate_write_permission(&req.file_path)
+        .await
+    {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({
             "allowed": true,
             "file_path": req.file_path,
@@ -1147,7 +1409,7 @@ pub async fn set_mode_handler(
             }));
         }
     };
-    
+
     chat.set_dialogue_mode(mode);
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
@@ -1175,7 +1437,7 @@ pub async fn get_conversation_state_handler(
     let chat = chat_interface.lock().await;
     let mode = chat.get_dialogue_mode();
     let state = chat.get_conversation_state();
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "mode": format!("{:?}", mode),
         "state": state
@@ -1194,7 +1456,10 @@ pub async fn register_device_handler(
     system_bridge: web::Data<Arc<SystemBridge>>,
     req: web::Json<RegisterDeviceRequest>,
 ) -> impl Responder {
-    match system_bridge.register_device(req.device_id.clone(), req.device_type.clone()).await {
+    match system_bridge
+        .register_device(req.device_id.clone(), req.device_type.clone())
+        .await
+    {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "success": false,
@@ -1242,11 +1507,9 @@ pub struct RiskIndicatorResponse {
 }
 
 /// Analyze text with Local AI for risk detection
-pub async fn local_ai_analyze_handler(
-    req: web::Json<LocalAiAnalysisRequest>,
-) -> impl Responder {
+pub async fn local_ai_analyze_handler(req: web::Json<LocalAiAnalysisRequest>) -> impl Responder {
     let mut config = LocalAiConfig::default();
-    
+
     // Set strictness if provided
     if let Some(strictness) = &req.strictness {
         config.strictness_level = match strictness.as_str() {
@@ -1255,23 +1518,27 @@ pub async fn local_ai_analyze_handler(
             _ => crate::modules::intelligence_engine::RiskSeverity::Moderate,
         };
     }
-    
+
     // Set language if provided
     if let Some(lang) = &req.language {
         config.language_preference = lang.clone();
     }
-    
+
     let classifier = LocalAiClassifier::new(config);
     let evaluation = classifier.evaluate(&req.text);
-    
-    let risks: Vec<RiskIndicatorResponse> = evaluation.detected_risks.into_iter().map(|r| RiskIndicatorResponse {
-        category: format!("{:?}", r.category),
-        severity: format!("{:?}", r.severity),
-        confidence: r.confidence,
-        trigger_pattern: r.trigger_pattern,
-        explanation: r.explanation,
-    }).collect();
-    
+
+    let risks: Vec<RiskIndicatorResponse> = evaluation
+        .detected_risks
+        .into_iter()
+        .map(|r| RiskIndicatorResponse {
+            category: format!("{:?}", r.category),
+            severity: format!("{:?}", r.severity),
+            confidence: r.confidence,
+            trigger_pattern: r.trigger_pattern,
+            explanation: r.explanation,
+        })
+        .collect();
+
     HttpResponse::Ok().json(LocalAiAnalysisResponse {
         text_length: evaluation.text_length,
         detected_language: evaluation.detected_language,
@@ -1289,8 +1556,8 @@ pub async fn local_ai_analyze_handler(
 // ============================================================================
 
 use crate::modules::co2_tracker::{
-    Co2Tracker, RegionalGridIntensity, ReportType, ReportingPeriod, ImpactTokenType,
-    CertifierPartnership,
+    CertifierPartnership, Co2Tracker, ImpactTokenType, RegionalGridIntensity, ReportType,
+    ReportingPeriod,
 };
 
 /// ESG Scope Classification Request
@@ -1301,9 +1568,7 @@ pub struct EsgScopeRequest {
 }
 
 /// ESG Scope Classification Handler
-pub async fn esg_scope_handler(
-    req: web::Json<EsgScopeRequest>,
-) -> impl Responder {
+pub async fn esg_scope_handler(req: web::Json<EsgScopeRequest>) -> impl Responder {
     let tracker = Co2Tracker::new();
     let region = match req.region.as_str() {
         "latam" => RegionalGridIntensity::Latam,
@@ -1312,7 +1577,7 @@ pub async fn esg_scope_handler(
         "global" => RegionalGridIntensity::GlobalAverage,
         _ => RegionalGridIntensity::GlobalAverage,
     };
-    
+
     let classification = tracker.calculate_esg_scope_classification(&req.user_id, region);
     HttpResponse::Ok().json(classification)
 }
@@ -1324,9 +1589,7 @@ pub struct EcoHeroRequest {
 }
 
 /// Eco-Hero Gamification Handler
-pub async fn eco_hero_handler(
-    req: web::Json<EcoHeroRequest>,
-) -> impl Responder {
+pub async fn eco_hero_handler(req: web::Json<EcoHeroRequest>) -> impl Responder {
     let tracker = Co2Tracker::new();
     let gamification = tracker.calculate_eco_hero_gamification(&req.user_id);
     HttpResponse::Ok().json(gamification)
@@ -1348,9 +1611,7 @@ pub struct MintTokenRequest {
 }
 
 /// Impact Token Mint Handler
-pub async fn mint_impact_token_handler(
-    req: web::Json<MintTokenRequest>,
-) -> impl Responder {
+pub async fn mint_impact_token_handler(req: web::Json<MintTokenRequest>) -> impl Responder {
     let tracker = Co2Tracker::new();
     let token_type = match req.token_type.as_str() {
         "carbon_credit" => ImpactTokenType::CarbonCreditToken,
@@ -1359,7 +1620,7 @@ pub async fn mint_impact_token_handler(
         "governance" => ImpactTokenType::GovernanceToken,
         _ => ImpactTokenType::CarbonCreditToken,
     };
-    
+
     let token = tracker.mint_impact_token(&req.user_id, req.backing_co2_kg, token_type);
     HttpResponse::Ok().json(token)
 }
@@ -1379,7 +1640,7 @@ pub async fn certifier_partnership_handler(
     req: web::Json<CertifierPartnershipRequest>,
 ) -> impl Responder {
     let tracker = Co2Tracker::new();
-    
+
     let partnership_tier = match req.partnership_tier.as_str() {
         "bronze" => crate::modules::co2_tracker::PartnershipTier::Bronze,
         "silver" => crate::modules::co2_tracker::PartnershipTier::Silver,
@@ -1388,7 +1649,7 @@ pub async fn certifier_partnership_handler(
         "diamond" => crate::modules::co2_tracker::PartnershipTier::Diamond,
         _ => crate::modules::co2_tracker::PartnershipTier::Bronze,
     };
-    
+
     let partnership = CertifierPartnership {
         partnership_id: format!("partnership-{}", uuid::Uuid::new_v4()),
         certifier_name: req.certifier_name.clone(),
@@ -1401,9 +1662,9 @@ pub async fn certifier_partnership_handler(
         partnership_start: chrono::Utc::now(),
         partnership_status: crate::modules::co2_tracker::PartnershipStatus::Active,
     };
-    
+
     tracker.add_certifier_partnership(partnership.clone());
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "partnership": partnership
@@ -1421,11 +1682,9 @@ pub struct RegulatoryReportRequest {
 }
 
 /// Regulatory Report Handler
-pub async fn regulatory_report_handler(
-    req: web::Json<RegulatoryReportRequest>,
-) -> impl Responder {
+pub async fn regulatory_report_handler(req: web::Json<RegulatoryReportRequest>) -> impl Responder {
     let tracker = Co2Tracker::new();
-    
+
     let report_type = match req.report_type.as_str() {
         "gri" => ReportType::GRI,
         "sasb" => ReportType::SASB,
@@ -1434,28 +1693,28 @@ pub async fn regulatory_report_handler(
         "ghg" => ReportType::GHGProtocol,
         _ => ReportType::GRI,
     };
-    
+
     let period_type = match req.period_type.as_str() {
         "annual" => crate::modules::co2_tracker::PeriodType::Annual,
         "quarterly" => crate::modules::co2_tracker::PeriodType::Quarterly,
         "monthly" => crate::modules::co2_tracker::PeriodType::Monthly,
         _ => crate::modules::co2_tracker::PeriodType::Annual,
     };
-    
+
     let start_date = chrono::DateTime::parse_from_rfc3339(&req.start_date)
         .map(|dt| dt.with_timezone(&chrono::Utc))
         .unwrap_or(chrono::Utc::now());
-    
+
     let end_date = chrono::DateTime::parse_from_rfc3339(&req.end_date)
         .map(|dt| dt.with_timezone(&chrono::Utc))
         .unwrap_or(chrono::Utc::now());
-    
+
     let period = ReportingPeriod {
         start_date,
         end_date,
         period_type,
     };
-    
+
     let report = tracker.generate_regulatory_report(&req.organization_id, report_type, period);
     HttpResponse::Ok().json(report)
 }
@@ -1471,26 +1730,56 @@ pub fn agent_routes() -> actix_web::Scope {
         .route("/status", web::get().to(get_agent_status))
         .route("/capabilities", web::get().to(get_agent_capabilities))
         .route("/control-plane", web::get().to(get_control_plane))
-        .route("/integrity-audit", web::post().to(crate::api::integrity_audit::integrity_audit_handler))
+        .route(
+            "/integrity-audit",
+            web::post().to(crate::api::integrity_audit::integrity_audit_handler),
+        )
         .route("/inspect", web::post().to(inspect_handler))
         .route("/sentry/status", web::get().to(sentry_status_handler))
-        .route("/sentry/kill-switch", web::post().to(sentry_kill_switch_handler))
-        .route("/sentry/validate-write", web::post().to(sentry_validate_write_handler))
+        .route(
+            "/sentry/kill-switch",
+            web::post().to(sentry_kill_switch_handler),
+        )
+        .route(
+            "/sentry/validate-write",
+            web::post().to(sentry_validate_write_handler),
+        )
         .route("/dialogue/mode", web::post().to(set_mode_handler))
         .route("/dialogue/state", web::post().to(update_state_handler))
-        .route("/dialogue/state", web::get().to(get_conversation_state_handler))
+        .route(
+            "/dialogue/state",
+            web::get().to(get_conversation_state_handler),
+        )
         .route("/devices/register", web::post().to(register_device_handler))
         .route("/system/state", web::get().to(get_system_state_handler))
-        .route("/local-ai/analyze", web::post().to(local_ai_analyze_handler))
+        .route(
+            "/local-ai/analyze",
+            web::post().to(local_ai_analyze_handler),
+        )
         .route("/shell/execute", web::post().to(shell_command_handler))
         .route("/file/read", web::post().to(file_read_handler))
         .route("/file/write", web::post().to(file_write_handler))
         .route("/web/search", web::post().to(web_search_handler))
         // 🚀 Sustainability Excellence Routes
-        .route("/sustainability/esg-scope", web::post().to(esg_scope_handler))
+        .route(
+            "/sustainability/esg-scope",
+            web::post().to(esg_scope_handler),
+        )
         .route("/sustainability/eco-hero", web::post().to(eco_hero_handler))
-        .route("/sustainability/marketplace", web::get().to(carbon_marketplace_handler))
-        .route("/sustainability/mint-token", web::post().to(mint_impact_token_handler))
-        .route("/sustainability/certifier-partnership", web::post().to(certifier_partnership_handler))
-        .route("/sustainability/regulatory-report", web::post().to(regulatory_report_handler))
+        .route(
+            "/sustainability/marketplace",
+            web::get().to(carbon_marketplace_handler),
+        )
+        .route(
+            "/sustainability/mint-token",
+            web::post().to(mint_impact_token_handler),
+        )
+        .route(
+            "/sustainability/certifier-partnership",
+            web::post().to(certifier_partnership_handler),
+        )
+        .route(
+            "/sustainability/regulatory-report",
+            web::post().to(regulatory_report_handler),
+        )
 }

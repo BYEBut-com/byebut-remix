@@ -117,7 +117,10 @@ impl AnticipationEngine {
         // Pattern: Import from non-existent module
         patterns.insert(
             "circular_imports".to_string(),
-            vec![RiskCategory::CircularDependency, RiskCategory::MissingImport],
+            vec![
+                RiskCategory::CircularDependency,
+                RiskCategory::MissingImport,
+            ],
         );
 
         AnticipationEngine {
@@ -130,7 +133,7 @@ impl AnticipationEngine {
         let mut risk_signals = Vec::new();
 
         // Analyze task type for known patterns
-        let pattern_key = format!("{}_{}", context.task_type, self.detect_pattern(&context));
+        let pattern_key = format!("{}_{}", context.task_type, self.detect_pattern(context));
         if let Some(predicted_risks) = self.risk_patterns.get(&pattern_key) {
             for risk_cat in predicted_risks {
                 let signal = match risk_cat {
@@ -175,11 +178,20 @@ impl AnticipationEngine {
         }
 
         // Determine overall risk
-        let overall_risk = if risk_signals.iter().any(|r| r.severity == RiskSeverity::Critical) {
+        let overall_risk = if risk_signals
+            .iter()
+            .any(|r| r.severity == RiskSeverity::Critical)
+        {
             RiskSeverity::Critical
-        } else if risk_signals.iter().any(|r| r.severity == RiskSeverity::High) {
+        } else if risk_signals
+            .iter()
+            .any(|r| r.severity == RiskSeverity::High)
+        {
             RiskSeverity::High
-        } else if risk_signals.iter().any(|r| r.severity == RiskSeverity::Medium) {
+        } else if risk_signals
+            .iter()
+            .any(|r| r.severity == RiskSeverity::Medium)
+        {
             RiskSeverity::Medium
         } else {
             RiskSeverity::Low
@@ -199,9 +211,9 @@ impl AnticipationEngine {
     /// Detect which pattern applies to this task
     fn detect_pattern(&self, context: &TaskContext) -> String {
         // Simple pattern detection based on task metadata
-        if context.metadata.get("requires_schema").is_some() {
+        if context.metadata.contains_key("requires_schema") {
             "no_schema".to_string()
-        } else if context.metadata.get("requires_auth").is_some() {
+        } else if context.metadata.contains_key("requires_auth") {
             "no_auth".to_string()
         } else {
             "generic".to_string()
@@ -229,7 +241,9 @@ mod tests {
             dependencies: vec![],
             metadata: HashMap::new(),
         };
-        context.metadata.insert("requires_schema".into(), serde_json::json!(true));
+        context
+            .metadata
+            .insert("requires_schema".into(), serde_json::json!(true));
 
         let result = engine.anticipate_risks(&context).await;
         assert!(!result.risk_signals.is_empty());

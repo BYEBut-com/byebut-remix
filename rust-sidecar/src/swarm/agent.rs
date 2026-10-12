@@ -22,14 +22,10 @@ pub trait SwarmAgent: Send + Sync {
     ) -> Pin<Box<dyn Future<Output = Option<AgentDecision>> + Send + 'a>>;
 
     /// Reflect on past decisions to adjust internal thresholds (Self-learning loop).
-    fn reflect<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>>;
+    fn reflect<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>>;
 
     /// Return current status information for inspection.
-    fn status<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>>;
+    fn status<'a>(&'a self) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>>;
 
     /// Called by the Orchestrator when the global autonomy level changes.
     ///

@@ -44,15 +44,19 @@ pub struct ErrorResponse {
 // ────────────────────────────────────────────────────────────────────────────
 
 /// POST /api/v1/review/start
-pub async fn start_review_handler(
-    body: web::Json<StartReviewRequest>,
-) -> HttpResponse {
-    let run_id = body.run_id.clone().unwrap_or_else(|| Uuid::new_v4().to_string());
+pub async fn start_review_handler(body: web::Json<StartReviewRequest>) -> HttpResponse {
+    let run_id = body
+        .run_id
+        .clone()
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
 
     let provider = std::sync::Arc::new(LocalLlamaProvider::from_env());
     let orchestrator = ReviewOrchestrator::new(provider, None);
 
-    match orchestrator.run(&body.workdir, &run_id, body.diff.clone()).await {
+    match orchestrator
+        .run(&body.workdir, &run_id, body.diff.clone())
+        .await
+    {
         Ok(report) => HttpResponse::Ok().json(StartReviewResponse { run_id, report }),
         Err(OrchestratorError::EmptyDiff) => HttpResponse::BadRequest().json(ErrorResponse {
             error: "Diff is empty — no changes to review".to_string(),
@@ -77,14 +81,12 @@ pub async fn get_review_status_handler(
     let verdict_path = format!("{}/.agents/reviews/{}/verdict.json", workdir, run_id);
 
     match tokio::fs::read_to_string(&verdict_path).await {
-        Ok(contents) => {
-            match serde_json::from_str::<AggregatedReport>(&contents) {
-                Ok(report) => HttpResponse::Ok().json(report),
-                Err(e) => HttpResponse::InternalServerError().json(ErrorResponse {
-                    error: format!("Corrupt verdict.json: {e}"),
-                }),
-            }
-        }
+        Ok(contents) => match serde_json::from_str::<AggregatedReport>(&contents) {
+            Ok(report) => HttpResponse::Ok().json(report),
+            Err(e) => HttpResponse::InternalServerError().json(ErrorResponse {
+                error: format!("Corrupt verdict.json: {e}"),
+            }),
+        },
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             HttpResponse::NotFound().json(ErrorResponse {
                 error: format!("No verdict found for run_id={run_id}"),

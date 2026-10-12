@@ -3,13 +3,13 @@
 //! Endpoints para el Nuclear Enhanced Climate Tracker (NECT)
 //! Fase 2: Implementación completa de análisis climático nuclear
 
-use actix_web::{web, HttpResponse, Responder};
-use serde::Deserialize;
-use chrono::Utc;
-use std::sync::Arc;
-use crate::modules::nuclear_enhanced_climate_tracker::NuclearEnhancedClimateTracker;
-use crate::modules::nuclear_common::{IsotopicData, IsotopicMethod};
 use crate::modules::iaea_data_client::IaeaDataClient;
+use crate::modules::nuclear_common::{IsotopicData, IsotopicMethod};
+use crate::modules::nuclear_enhanced_climate_tracker::NuclearEnhancedClimateTracker;
+use actix_web::{web, HttpResponse, Responder};
+use chrono::Utc;
+use serde::Deserialize;
+use std::sync::Arc;
 
 /// Análisis climático nuclear request
 #[derive(Debug, Deserialize)]
@@ -58,7 +58,7 @@ pub async fn analyze_climate_nuclear(
     iaea_client: web::Data<Arc<IaeaDataClient>>,
 ) -> impl Responder {
     let nect = NuclearEnhancedClimateTracker::default(iaea_client.get_ref().clone());
-    
+
     let isotopic_data = IsotopicData {
         n15_ratio: req.n15_ratio,
         c13_signature: req.c13_signature,
@@ -68,12 +68,15 @@ pub async fn analyze_climate_nuclear(
         measured_at: Utc::now(),
     };
 
-    match nect.analyze_climate_nuclear(&req.sample_id, isotopic_data).await {
+    match nect
+        .analyze_climate_nuclear(&req.sample_id, isotopic_data)
+        .await
+    {
         Ok(analysis) => HttpResponse::Ok().json(analysis),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "status": "error",
             "message": e
-        }))
+        })),
     }
 }
 
@@ -97,7 +100,7 @@ pub async fn analyze_c13(req: web::Json<C13AnalysisRequest>) -> impl Responder {
     let expected_healthy = -25.0;
     let deviation = (req.c13_signature - expected_healthy).abs();
     let degradation_index = (deviation / 10.0).min(1.0);
-    
+
     let severity = match degradation_index {
         x if x < 0.2 => "None",
         x if x < 0.4 => "Mild",
@@ -124,7 +127,7 @@ pub async fn analyze_o18(req: web::Json<O18AnalysisRequest>) -> impl Responder {
     let o18_fraction = req.o18_enrichment / 1000.0;
     let water_use_efficiency = 1.0 - (o18_fraction * 0.5);
     let evaporation_loss = o18_fraction * 0.3;
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "status": "success",
         "sample_id": req.sample_id,
@@ -144,7 +147,7 @@ pub async fn validate_carbon_credit(
     iaea_client: web::Data<Arc<IaeaDataClient>>,
 ) -> impl Responder {
     let nect = NuclearEnhancedClimateTracker::default(iaea_client.get_ref().clone());
-    
+
     let isotopic_data = IsotopicData {
         n15_ratio: req.n15_ratio,
         c13_signature: req.c13_signature,
@@ -154,21 +157,26 @@ pub async fn validate_carbon_credit(
         measured_at: Utc::now(),
     };
 
-    match nect.validate_carbon_credit_nuclear(&req.credit_id, isotopic_data).await {
+    match nect
+        .validate_carbon_credit_nuclear(&req.credit_id, isotopic_data)
+        .await
+    {
         Ok(credit) => HttpResponse::Ok().json(credit),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "status": "error",
             "message": e
-        }))
+        })),
     }
 }
 
 /// Configurar rutas de clima nuclear
 pub fn configure_nuclear_climate_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .route("/analyze", web::post().to(analyze_climate_nuclear))
+    cfg.route("/analyze", web::post().to(analyze_climate_nuclear))
         .route("/n15-analyze", web::post().to(analyze_n15))
         .route("/c13-analyze", web::post().to(analyze_c13))
         .route("/o18-analyze", web::post().to(analyze_o18))
-        .route("/carbon-credit-validate", web::post().to(validate_carbon_credit));
+        .route(
+            "/carbon-credit-validate",
+            web::post().to(validate_carbon_credit),
+        );
 }

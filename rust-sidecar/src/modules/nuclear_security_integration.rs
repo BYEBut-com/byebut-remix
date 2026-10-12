@@ -193,20 +193,22 @@ impl NuclearSecurityIntegration {
         }
     }
 
-    pub fn default() -> Self {
-        Self::new(NsiConfig::default())
-    }
-
     /// Verificar seguridad nuclear de una instalación
-    pub async fn verify_nuclear_security(&self, facility_id: &str) -> Result<NuclearSecurityProtocol, String> {
-        info!("[NSI] Verificando seguridad nuclear para instalación: {}", facility_id);
-        
+    pub async fn verify_nuclear_security(
+        &self,
+        facility_id: &str,
+    ) -> Result<NuclearSecurityProtocol, String> {
+        info!(
+            "[NSI] Verificando seguridad nuclear para instalación: {}",
+            facility_id
+        );
+
         // Verificar cache
         if let Some(cached) = self.facility_protocols.read().await.get(facility_id) {
             info!("[NSI] Protocolo encontrado en cache para: {}", facility_id);
             return Ok(cached.clone());
         }
-        
+
         let protocol = NuclearSecurityProtocol {
             facility_id: facility_id.to_string(),
             radiological_protection: ProtectionLevel {
@@ -244,15 +246,17 @@ impl NuclearSecurityIntegration {
                         evacuation_routes: vec!["route_3".to_string()],
                     },
                 ],
-                notification_channels: vec!["sms".to_string(), "email".to_string(), "siren".to_string()],
-                emergency_contacts: vec![
-                    EmergencyContact {
-                        contact_name: "Emergency Response Team".to_string(),
-                        role: "Primary".to_string(),
-                        phone: "+1-800-NUCLEAR".to_string(),
-                        email: "emergency@iaea.org".to_string(),
-                    },
+                notification_channels: vec![
+                    "sms".to_string(),
+                    "email".to_string(),
+                    "siren".to_string(),
                 ],
+                emergency_contacts: vec![EmergencyContact {
+                    contact_name: "Emergency Response Team".to_string(),
+                    role: "Primary".to_string(),
+                    phone: "+1-800-NUCLEAR".to_string(),
+                    email: "emergency@iaea.org".to_string(),
+                }],
                 activation_criteria: vec![
                     "radiation_threshold_exceeded".to_string(),
                     "material_compromise".to_string(),
@@ -292,11 +296,17 @@ impl NuclearSecurityIntegration {
             },
             verification_timestamp: Utc::now(),
         };
-        
+
         // Guardar en cache
-        self.facility_protocols.write().await.insert(facility_id.to_string(), protocol.clone());
-        
-        info!("[NSI] Verificación de seguridad nuclear completada para: {}", facility_id);
+        self.facility_protocols
+            .write()
+            .await
+            .insert(facility_id.to_string(), protocol.clone());
+
+        info!(
+            "[NSI] Verificación de seguridad nuclear completada para: {}",
+            facility_id
+        );
         Ok(protocol)
     }
 
@@ -305,10 +315,13 @@ impl NuclearSecurityIntegration {
         &self,
         radiation_readings: Vec<RadiationReading>,
     ) -> Result<Vec<RadiologicalAnomaly>, String> {
-        info!("[NSI] Detectando anomalías radiológicas en {} lecturas", radiation_readings.len());
-        
+        info!(
+            "[NSI] Detectando anomalías radiológicas en {} lecturas",
+            radiation_readings.len()
+        );
+
         let mut anomalies = Vec::new();
-        
+
         for reading in radiation_readings {
             if reading.radiation_level > 0.05 {
                 let anomaly = RadiologicalAnomaly {
@@ -327,11 +340,17 @@ impl NuclearSecurityIntegration {
                 anomalies.push(anomaly);
             }
         }
-        
+
         // Guardar anomalías detectadas
-        self.detected_anomalies.write().await.extend(anomalies.clone());
-        
-        info!("[NSI] {} anomalías radiológicas detectadas", anomalies.len());
+        self.detected_anomalies
+            .write()
+            .await
+            .extend(anomalies.clone());
+
+        info!(
+            "[NSI] {} anomalías radiológicas detectadas",
+            anomalies.len()
+        );
         Ok(anomalies)
     }
 
@@ -341,10 +360,13 @@ impl NuclearSecurityIntegration {
         facility_id: &str,
         emergency_type: AnomalyType,
     ) -> Result<EmergencyResponse, String> {
-        info!("[NSI] Iniciando respuesta a emergencia para: {} - tipo: {:?}", facility_id, emergency_type);
-        
+        info!(
+            "[NSI] Iniciando respuesta a emergencia para: {} - tipo: {:?}",
+            facility_id, emergency_type
+        );
+
         let protocol = self.verify_nuclear_security(facility_id).await?;
-        
+
         let response = EmergencyResponse {
             response_id: format!("RESP-{}", uuid::Uuid::new_v4()),
             facility_id: facility_id.to_string(),
@@ -355,7 +377,7 @@ impl NuclearSecurityIntegration {
             estimated_completion_minutes: protocol.emergency_response.response_time_seconds / 60,
             initiated_at: Utc::now(),
         };
-        
+
         Ok(response)
     }
 

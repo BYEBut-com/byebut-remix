@@ -177,8 +177,12 @@ pub async fn handle_carbon_update(
 ) -> Result<RealtimeEvent, String> {
     // ── Validate activity type enum ───────────────────────────────────────
     match activity_type.as_str() {
-        "screen_off" | "low_brightness" | "wifi_off" | "sleep_mode"
-        | "cloud_sync_optimized" | "efficient_usage" => {}
+        "screen_off"
+        | "low_brightness"
+        | "wifi_off"
+        | "sleep_mode"
+        | "cloud_sync_optimized"
+        | "efficient_usage" => {}
         _ => {
             warn!("invalid carbon activity_type '{activity_type}'");
             return Err(format!("invalid activity_type: {activity_type}"));
@@ -261,9 +265,7 @@ pub async fn handle_challenge_progress(
     // Property 11: Challenge Progress Bounds
     // "For any challenge participant, the contribution value SHALL be >= 0 AND <= goal_target"
     if contribution < 0.0 {
-        return Err(format!(
-            "contribution must be >= 0: {contribution}"
-        ));
+        return Err(format!("contribution must be >= 0: {contribution}"));
     }
 
     // Verify progress_percentage is in [0, 100]
@@ -441,9 +443,7 @@ mod tests {
         let event = result.unwrap();
         match event {
             RealtimeEvent::DeviceStatusUpdate {
-                device_id,
-                status,
-                ..
+                device_id, status, ..
             } => {
                 assert_eq!(device_id, "dev-123");
                 assert_eq!(status, "online");
@@ -553,9 +553,7 @@ mod tests {
         .await;
 
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .contains("co2_saved_kg must be >= 0"));
+        assert!(result.unwrap_err().contains("co2_saved_kg must be >= 0"));
     }
 
     #[tokio::test]
@@ -578,11 +576,7 @@ mod tests {
             )
             .await;
 
-            assert!(
-                result.is_ok(),
-                "activity {} should be valid",
-                activity
-            );
+            assert!(result.is_ok(), "activity {} should be valid", activity);
         }
     }
 
@@ -624,38 +618,23 @@ mod tests {
         .await;
 
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .contains("contribution must be >= 0"));
+        assert!(result.unwrap_err().contains("contribution must be >= 0"));
     }
 
     #[tokio::test]
     async fn test_handle_challenge_progress_bounds() {
         // Property 11: Challenge Progress Bounds
         for progress in &[0.0, 25.0, 50.0, 75.0, 100.0] {
-            let result = handle_challenge_progress(
-                "chall-99".into(),
-                "mem-5".into(),
-                *progress,
-                *progress,
-            )
-            .await;
+            let result =
+                handle_challenge_progress("chall-99".into(), "mem-5".into(), *progress, *progress)
+                    .await;
 
-            assert!(
-                result.is_ok(),
-                "progress {} should be valid",
-                progress
-            );
+            assert!(result.is_ok(), "progress {} should be valid", progress);
         }
 
         // Invalid: > 100%
-        let result = handle_challenge_progress(
-            "chall-99".into(),
-            "mem-5".into(),
-            101.0,
-            101.0,
-        )
-        .await;
+        let result =
+            handle_challenge_progress("chall-99".into(), "mem-5".into(), 101.0, 101.0).await;
 
         assert!(result.is_err());
     }
@@ -674,9 +653,7 @@ mod tests {
         let event = result.unwrap();
         match event {
             RealtimeEvent::NFTPurchased {
-                nft_id,
-                nft_name,
-                ..
+                nft_id, nft_name, ..
             } => {
                 assert_eq!(nft_id, "nft-3");
                 assert_eq!(nft_name, "Epic Badge");

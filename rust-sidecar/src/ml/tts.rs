@@ -5,8 +5,8 @@
 
 #![allow(unused_variables)]
 
-use serde::{Deserialize, Serialize};
 use anyhow::Result;
+use serde::{Deserialize, Serialize};
 
 /// Configuration for TTS
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -53,7 +53,7 @@ impl TextToSpeechEngine {
 
 impl TTSEngine for TextToSpeechEngine {
     async fn synthesize(&self, text: &str, config: TTSConfig) -> Result<Vec<u8>> {
-        // TODO: Implement with Candle TTS
+        // TODO [2026-10-10][devin]: Implement with Candle TTS
         Ok(vec![])
     }
 }

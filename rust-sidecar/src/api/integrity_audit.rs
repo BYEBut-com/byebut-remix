@@ -129,12 +129,18 @@ fn audit_workspace(request: &IntegrityAuditRequest) -> Result<IntegrityAuditResp
     let analysis_incomplete = scan.limit_reached || scan.scan_errors > 0;
     let mut findings = correlate_workflows(&scan.files, analysis_incomplete);
     findings.extend(find_duplicate_files(&scan.files));
-    findings.extend(find_unmounted_rust_api_modules(&scan.files, analysis_incomplete));
+    findings.extend(find_unmounted_rust_api_modules(
+        &scan.files,
+        analysis_incomplete,
+    ));
     for finding in &mut findings {
         finding.risk_priority = risk_priority(&finding.severity, finding.confidence);
     }
     findings.sort_by(|left, right| {
-        right.risk_priority.cmp(&left.risk_priority).then_with(|| left.id.cmp(&right.id))
+        right
+            .risk_priority
+            .cmp(&left.risk_priority)
+            .then_with(|| left.id.cmp(&right.id))
     });
     let layers = build_layer_summaries(&findings, analysis_incomplete);
 
@@ -211,7 +217,9 @@ fn scope_entry(root: &Path, entry: &DirEntry, scopes: &[PathBuf]) -> bool {
     if !path.starts_with(root) {
         return false;
     }
-    scopes.iter().any(|scope| path.starts_with(scope) || scope.starts_with(&path))
+    scopes
+        .iter()
+        .any(|scope| path.starts_with(scope) || scope.starts_with(&path))
 }
 
 fn resolve_workspace_root() -> Result<PathBuf, String> {
@@ -231,10 +239,7 @@ fn resolve_workspace_root_from(
             }
             configured_path
         }
-        _ => manifest_dir
-            .parent()
-            .unwrap_or(manifest_dir)
-            .to_path_buf(),
+        _ => manifest_dir.parent().unwrap_or(manifest_dir).to_path_buf(),
     };
     let root = fs::canonicalize(&candidate)
         .map_err(|_| "No se pudo resolver la raiz del workspace".to_string())?;
@@ -290,15 +295,15 @@ fn scan_workspace(root: &Path, scopes: &[PathBuf]) -> ScanResult {
                 continue;
             }
         };
-        if entry.depth() >= MAX_DEPTH && entry.file_type().is_dir() {
-            if entry
+        if entry.depth() >= MAX_DEPTH
+            && entry.file_type().is_dir()
+            && entry
                 .path()
                 .read_dir()
                 .map(|mut children| children.next().is_some())
                 .unwrap_or(false)
-            {
-                result.limit_reached = true;
-            }
+        {
+            result.limit_reached = true;
         }
         if !entry.file_type().is_file() {
             continue;
@@ -533,7 +538,9 @@ fn find_unmounted_rust_api_modules(
     let Some(main) = files.get("rust-sidecar/src/main.rs") else {
         return Vec::new();
     };
-    let declaration = regex::Regex::new(r"(?m)^\s*pub\s+mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;").unwrap();
+    let declaration =
+        regex::Regex::new(r"(?m)^\s*pub\s+mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;").unwrap();
+    let route_function = regex::Regex::new(r"pub\s+fn\s+[A-Za-z0-9_]*routes\s*\(").unwrap();
     let mut findings = Vec::new();
 
     for capture in declaration.captures_iter(api_modules) {
@@ -544,10 +551,8 @@ fn find_unmounted_rust_api_modules(
         let Some(source) = files.get(&module_path) else {
             continue;
         };
-        let declares_routes = source.contains("pub fn configure_")
-            || regex::Regex::new(r"pub\s+fn\s+[A-Za-z0-9_]*routes\s*\(")
-                .unwrap()
-                .is_match(source);
+        let declares_routes =
+            source.contains("pub fn configure_") || route_function.is_match(source);
         if !declares_routes || is_api_module_consumed(files, module, main) {
             continue;
         }
@@ -590,11 +595,7 @@ fn find_unmounted_rust_api_modules(
     findings
 }
 
-fn is_api_module_consumed(
-    files: &BTreeMap<String, String>,
-    module: &str,
-    main: &str,
-) -> bool {
+fn is_api_module_consumed(files: &BTreeMap<String, String>, module: &str, main: &str) -> bool {
     if main.contains(&format!("api::{module}::")) {
         return true;
     }
@@ -609,11 +610,31 @@ fn build_layer_summaries(
     analysis_incomplete: bool,
 ) -> Vec<AuditLayerSummary> {
     let definitions: [(&str, u8, Vec<&str>, bool); 7] = [
-        ("workspace_inventory", 1, vec!["scope", "resource limits", "hard exclusions"], true),
-        ("ci_contracts", 2, vec!["npm scripts", "Cargo targets"], true),
+        (
+            "workspace_inventory",
+            1,
+            vec!["scope", "resource limits", "hard exclusions"],
+            true,
+        ),
+        (
+            "ci_contracts",
+            2,
+            vec!["npm scripts", "Cargo targets"],
+            true,
+        ),
         ("ci_runtime", 3, vec!["Node version versus .nvmrc"], true),
-        ("api_consumers", 4, vec!["declared route modules versus main mount"], true),
-        ("duplication", 5, vec!["identical maintained file content"], true),
+        (
+            "api_consumers",
+            4,
+            vec!["declared route modules versus main mount"],
+            true,
+        ),
+        (
+            "duplication",
+            5,
+            vec!["identical maintained file content"],
+            true,
+        ),
         ("schema_indexes", 6, vec![], false),
         ("secret_history", 0, vec![], false),
     ];
@@ -641,7 +662,10 @@ fn build_layer_summaries(
 
 fn collect_package_scripts(files: &BTreeMap<String, String>) -> HashMap<String, HashSet<String>> {
     let mut packages = HashMap::new();
-    for (path, content) in files.iter().filter(|(path, _)| path.ends_with("package.json")) {
+    for (path, content) in files
+        .iter()
+        .filter(|(path, _)| path.ends_with("package.json"))
+    {
         let scripts = serde_json::from_str::<serde_json::Value>(content)
             .ok()
             .and_then(|value| value.get("scripts").cloned())
@@ -660,10 +684,9 @@ fn find_missing_npm_scripts(
     packages: &HashMap<String, HashSet<String>>,
     analysis_incomplete: bool,
 ) -> Vec<AuditFinding> {
-    let command_pattern = regex::Regex::new(
-        r"\bnpm\s+(?:run\s+([A-Za-z0-9:_-]+)|(test|start|stop|restart)\b)",
-    )
-    .unwrap();
+    let command_pattern =
+        regex::Regex::new(r"\bnpm\s+(?:run\s+([A-Za-z0-9:_-]+)|(test|start|stop|restart)\b)")
+            .unwrap();
     let mut findings = Vec::new();
     for (line_index, line) in content.lines().enumerate() {
         for captures in command_pattern.captures_iter(line) {
@@ -764,14 +787,18 @@ fn package_contexts(
         .unwrap_or(lines.len());
     let working_directory_pattern =
         regex::Regex::new(r#"^\s*working-directory:\s*['"]?([^'"\s]+)"#).unwrap();
-    let step_directory = lines[step_start..step_end]
-        .iter()
-        .find_map(|candidate| {
-            working_directory_pattern
-                .captures(candidate)
-                .and_then(|captures| captures.get(1))
-                .map(|value| value.as_str().trim_end_matches('/').trim_end_matches('\\').to_string())
-        });
+    let step_directory = lines[step_start..step_end].iter().find_map(|candidate| {
+        working_directory_pattern
+            .captures(candidate)
+            .and_then(|captures| captures.get(1))
+            .map(|value| {
+                value
+                    .as_str()
+                    .trim_end_matches('/')
+                    .trim_end_matches('\\')
+                    .to_string()
+            })
+    });
     if let Some(directory) = step_directory {
         if let Some(environment_key) = regex::Regex::new(r"env\.([A-Za-z_][A-Za-z0-9_]*)")
             .unwrap()
@@ -779,17 +806,18 @@ fn package_contexts(
             .and_then(|captures| captures.get(1))
             .map(|value| value.as_str())
         {
-            let environment_pattern = regex::Regex::new(&format!(
-                r#"^\s*{environment_key}:\s*['"]?([^'"\s]+)"#
-            ))
-            .unwrap();
+            let environment_pattern =
+                regex::Regex::new(&format!(r#"^\s*{environment_key}:\s*['"]?([^'"\s]+)"#)).unwrap();
             if let Some(value) = lines.iter().find_map(|candidate| {
                 environment_pattern
                     .captures(candidate)
                     .and_then(|captures| captures.get(1))
                     .map(|value| value.as_str().to_string())
             }) {
-                return vec![value.trim_start_matches("./").trim_end_matches('/').to_string()];
+                return vec![value
+                    .trim_start_matches("./")
+                    .trim_end_matches('/')
+                    .to_string()];
             }
         }
         if !directory.contains("${{") {
@@ -830,9 +858,7 @@ fn package_contexts(
         dirs.retain(|directory| !directory.is_empty());
         return dirs;
     }
-    if packages.contains_key("") {
-        vec![String::new()]
-    } else if dirs.is_empty() {
+    if packages.contains_key("") || dirs.is_empty() {
         vec![String::new()]
     } else {
         dirs
@@ -847,7 +873,10 @@ struct CargoPackageTargets {
 
 fn collect_cargo_targets(files: &BTreeMap<String, String>) -> Vec<CargoPackageTargets> {
     let mut packages = Vec::new();
-    for (manifest_path, content) in files.iter().filter(|(path, _)| path.ends_with("Cargo.toml")) {
+    for (manifest_path, content) in files
+        .iter()
+        .filter(|(path, _)| path.ends_with("Cargo.toml"))
+    {
         let Ok(manifest) = content.parse::<toml::Value>() else {
             continue;
         };
@@ -996,25 +1025,39 @@ fn find_missing_cargo_targets(
     packages: &[CargoPackageTargets],
     analysis_incomplete: bool,
 ) -> Vec<AuditFinding> {
-    let command_pattern = regex::Regex::new(r"\bcargo\s+(test|check|build|clippy)\b([^#]*)").unwrap();
+    let command_pattern =
+        regex::Regex::new(r"\bcargo\s+(test|check|build|clippy)\b([^#]*)").unwrap();
     let target_pattern = regex::Regex::new(r"--(test|bin)(?:\s+|=)([A-Za-z0-9_-]+)").unwrap();
     let package_pattern = regex::Regex::new(r"(?:-p|--package)(?:\s+|=)([A-Za-z0-9_-]+)").unwrap();
     let mut findings = Vec::new();
     for (line_index, line) in content.lines().enumerate() {
         for command in command_pattern.captures_iter(line) {
-            let arguments = command.get(2).map(|value| value.as_str()).unwrap_or_default();
+            let arguments = command
+                .get(2)
+                .map(|value| value.as_str())
+                .unwrap_or_default();
             let Some(target) = target_pattern.captures(arguments) else {
                 continue;
             };
-            let kind = target.get(1).map(|value| value.as_str()).unwrap_or_default();
-            let name = target.get(2).map(|value| value.as_str()).unwrap_or_default();
+            let kind = target
+                .get(1)
+                .map(|value| value.as_str())
+                .unwrap_or_default();
+            let name = target
+                .get(2)
+                .map(|value| value.as_str())
+                .unwrap_or_default();
             let selected_package = package_pattern
                 .captures(arguments)
                 .and_then(|captures| captures.get(1))
                 .map(|value| value.as_str());
             let candidates: Vec<&CargoPackageTargets> = packages
                 .iter()
-                .filter(|package| selected_package.map(|selected| package.name == selected).unwrap_or(true))
+                .filter(|package| {
+                    selected_package
+                        .map(|selected| package.name == selected)
+                        .unwrap_or(true)
+                })
                 .collect();
             let target_exists = candidates.iter().any(|package| {
                 package
@@ -1032,7 +1075,11 @@ fn find_missing_cargo_targets(
             let manifest_path = candidates
                 .first()
                 .map(|package| package.manifest_path.clone())
-                .or_else(|| packages.first().map(|package| package.manifest_path.clone()))
+                .or_else(|| {
+                    packages
+                        .first()
+                        .map(|package| package.manifest_path.clone())
+                })
                 .unwrap_or_else(|| "rust-sidecar/Cargo.toml".to_string());
             let package_note = selected_package
                 .map(|selected| format!(" para el package {selected}"))
@@ -1090,14 +1137,11 @@ fn find_node_runtime_mismatches(
     required_major: &u64,
     requirement_path: &str,
 ) -> Vec<AuditFinding> {
-    let version_pattern = regex::Regex::new(
-        r#"node-version:\s*(?:['"]([^'"]+)['"]|(\$\{\{\s*[^}]+\s*\}\}|[^\s]+))"#,
-    )
-    .unwrap();
-    let env_pattern = regex::Regex::new(
-        r#"^\s*NODE_VERSION:\s*(?:['"]([^'"]+)['"]|([^\s]+))"#,
-    )
-    .unwrap();
+    let version_pattern =
+        regex::Regex::new(r#"node-version:\s*(?:['"]([^'"]+)['"]|(\$\{\{\s*[^}]+\s*\}\}|[^\s]+))"#)
+            .unwrap();
+    let env_pattern =
+        regex::Regex::new(r#"^\s*NODE_VERSION:\s*(?:['"]([^'"]+)['"]|([^\s]+))"#).unwrap();
     let mut configured_env = None;
     for line in content.lines() {
         if let Some(captures) = env_pattern.captures(line) {
@@ -1175,7 +1219,11 @@ fn join_path(parent: &str, child: &str) -> String {
 fn manifest_line(files: &BTreeMap<String, String>, path: &str) -> usize {
     files
         .get(path)
-        .and_then(|content| content.lines().position(|line| line.contains("\"scripts\"")))
+        .and_then(|content| {
+            content
+                .lines()
+                .position(|line| line.contains("\"scripts\""))
+        })
         .map(|line| line + 1)
         .unwrap_or(1)
 }
@@ -1202,9 +1250,12 @@ mod tests {
 
         let fallback = resolve_workspace_root_from(None, &manifest_dir).unwrap();
         assert_eq!(fallback, fs::canonicalize(&workspace).unwrap());
-        let override_root = resolve_workspace_root_from(Some(workspace.as_os_str()), &manifest_dir).unwrap();
+        let override_root =
+            resolve_workspace_root_from(Some(workspace.as_os_str()), &manifest_dir).unwrap();
         assert_eq!(override_root, fallback);
-        assert!(resolve_workspace_root_from(Some(OsStr::new("relative-root")), &manifest_dir).is_err());
+        assert!(
+            resolve_workspace_root_from(Some(OsStr::new("relative-root")), &manifest_dir).is_err()
+        );
 
         fs::remove_dir_all(parent).unwrap();
     }
@@ -1261,7 +1312,8 @@ mod tests {
         files.insert(".nvmrc".to_string(), "22\n".to_string());
         files.insert(
             "rust-sidecar/Cargo.toml".to_string(),
-            "[package]\nname = \"fixture-sidecar\"\nversion = \"0.1.0\"\nedition = \"2021\"\n".to_string(),
+            "[package]\nname = \"fixture-sidecar\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+                .to_string(),
         );
         files.insert(
             "rust-sidecar/tests/smoke.rs".to_string(),
@@ -1280,9 +1332,9 @@ mod tests {
         assert!(findings.iter().any(|finding| {
             finding.check == "workflow_cargo_target_exists"
                 && finding.title.contains("missing_target")
-                    && finding.evidence[0].line == 9
+                && finding.evidence[0].line == 9
                 && finding.consumer.as_deref() == Some("rust-sidecar/Cargo.toml")
-            }));
+        }));
         assert!(findings.iter().any(|finding| {
             finding.check == "workflow_node_runtime_matches_nvmrc"
                 && finding.evidence[0].line == 6
@@ -1346,8 +1398,14 @@ mod tests {
         let findings = find_unmounted_rust_api_modules(&files, false);
         assert_eq!(findings.len(), 1);
         assert_eq!(findings[0].id, "api-module-unmounted:orphan");
-        assert_eq!(findings[0].producer.as_deref(), Some("rust-sidecar/src/api/orphan.rs"));
-        assert_eq!(findings[0].consumer.as_deref(), Some("rust-sidecar/src/main.rs"));
+        assert_eq!(
+            findings[0].producer.as_deref(),
+            Some("rust-sidecar/src/api/orphan.rs")
+        );
+        assert_eq!(
+            findings[0].consumer.as_deref(),
+            Some("rust-sidecar/src/main.rs")
+        );
     }
 
     #[test]
@@ -1362,6 +1420,9 @@ mod tests {
         assert_eq!(findings.len(), 1);
         assert_eq!(findings[0].check, "identical_maintained_files");
         assert_eq!(findings[0].evidence.len(), 2);
-        assert!(findings[0].evidence.iter().all(|evidence| !evidence.path.contains("archive")));
+        assert!(findings[0]
+            .evidence
+            .iter()
+            .all(|evidence| !evidence.path.contains("archive")));
     }
 }

@@ -28,11 +28,11 @@
 //! println!("Level: {}", result.level_progression.current_level);
 //! ```
 
-use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use crate::error::Result;
 use chrono::Utc;
-use tracing::{info, debug};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use tracing::{debug, info};
 
 // Constants
 #[allow(dead_code)]
@@ -141,28 +141,48 @@ impl XpCalculator {
     /// Add a reward to the catalog
     pub fn add_reward(&mut self, reward_id: String, xp_cost: u32) -> Result<()> {
         if xp_cost == 0 {
-            return Err(crate::error::SidecarError::validation("XP cost must be greater than 0").into());
+            return Err(crate::error::SidecarError::validation(
+                "XP cost must be greater than 0",
+            ));
         }
         self.reward_catalog.insert(reward_id, xp_cost);
         Ok(())
     }
 
     /// Record XP gain for a user
-    pub fn record_xp_gain(&mut self, user_id: String, xp_gained: u32, source: String) -> Result<()> {
-        info!("Recording XP gain for user {}: {} XP from {}", user_id, xp_gained, source);
+    pub fn record_xp_gain(
+        &mut self,
+        user_id: String,
+        xp_gained: u32,
+        source: String,
+    ) -> Result<()> {
+        info!(
+            "Recording XP gain for user {}: {} XP from {}",
+            user_id, xp_gained, source
+        );
         let entry = XpHistoryEntry {
             timestamp: chrono::Utc::now(),
             xp_gained,
             _source: source,
         };
         let user_id_clone = user_id.clone();
-        self.user_xp_history.entry(user_id).or_insert_with(Vec::new).push(entry);
-        debug!("Total XP history entries for user: {}", self.user_xp_history.get(&user_id_clone).map(|v| v.len()).unwrap_or(0));
+        self.user_xp_history.entry(user_id).or_default().push(entry);
+        debug!(
+            "Total XP history entries for user: {}",
+            self.user_xp_history
+                .get(&user_id_clone)
+                .map(|v| v.len())
+                .unwrap_or(0)
+        );
         Ok(())
     }
 
     /// Calculate XP with given parameters
-    pub fn calculate_xp(&self, params: &XpCalculationParams, current_total_xp: u32) -> Result<XpResult> {
+    pub fn calculate_xp(
+        &self,
+        params: &XpCalculationParams,
+        current_total_xp: u32,
+    ) -> Result<XpResult> {
         let breakdown = XpBreakdown {
             base_xp: params.base_xp,
             streak_bonus: params.streak_bonus,
@@ -171,8 +191,11 @@ impl XpCalculator {
             time_bonus: ((params.base_xp as f64) * params.time_of_day_modifier) as u32,
         };
 
-        let total_xp = breakdown.base_xp + breakdown.streak_bonus + 
-                       breakdown.multiplier_bonus + breakdown.difficulty_bonus + breakdown.time_bonus;
+        let total_xp = breakdown.base_xp
+            + breakdown.streak_bonus
+            + breakdown.multiplier_bonus
+            + breakdown.difficulty_bonus
+            + breakdown.time_bonus;
 
         let level_progression = self.calculate_level_progression(current_total_xp + total_xp)?;
 
@@ -187,11 +210,13 @@ impl XpCalculator {
     fn calculate_level_progression(&self, total_xp: u32) -> Result<LevelProgression> {
         // Simple level formula: level = sqrt(xp / 100)
         let current_level = ((total_xp as f64) / 100.0).sqrt() as u32;
-        let xp_for_current_level = (current_level * current_level * 100) as u32;
-        let xp_for_next_level = ((current_level + 1) * (current_level + 1) * 100) as u32;
+        let xp_for_current_level = current_level * current_level * 100;
+        let xp_for_next_level = (current_level + 1) * (current_level + 1) * 100;
         let xp_to_next_level = xp_for_next_level - total_xp;
         let percentage_complete = if xp_for_next_level > xp_for_current_level {
-            ((total_xp - xp_for_current_level) as f64) / ((xp_for_next_level - xp_for_current_level) as f64) * 100.0
+            ((total_xp - xp_for_current_level) as f64)
+                / ((xp_for_next_level - xp_for_current_level) as f64)
+                * 100.0
         } else {
             0.0
         };
@@ -205,7 +230,12 @@ impl XpCalculator {
     }
 
     /// Validate reward redemption
-    pub fn validate_reward(&self, user_id: &str, reward_id: &str, user_xp: u32) -> Result<RewardValidation> {
+    pub fn validate_reward(
+        &self,
+        user_id: &str,
+        reward_id: &str,
+        user_xp: u32,
+    ) -> Result<RewardValidation> {
         // Check if reward exists
         let xp_cost = match self.reward_catalog.get(reward_id) {
             Some(cost) => *cost,
@@ -222,7 +252,10 @@ impl XpCalculator {
         if user_xp < xp_cost {
             return Ok(RewardValidation {
                 is_valid: false,
-                reason: Some(format!("Insufficient XP: have {}, need {}", user_xp, xp_cost)),
+                reason: Some(format!(
+                    "Insufficient XP: have {}, need {}",
+                    user_xp, xp_cost
+                )),
                 confidence_score: 1.0,
             });
         }
@@ -230,7 +263,8 @@ impl XpCalculator {
         // Check for suspicious redemption patterns
         if let Some(history) = self.user_xp_history.get(user_id) {
             if history.len() > 10 {
-                let recent_xp: u32 = history.iter()
+                let recent_xp: u32 = history
+                    .iter()
                     .filter(|entry| {
                         let hours_ago = (chrono::Utc::now() - entry.timestamp).num_hours();
                         hours_ago < 24
@@ -291,17 +325,20 @@ impl XpCalculator {
             let xp_gains: Vec<u32> = history.iter().map(|entry| entry.xp_gained).collect();
             if xp_gains.len() > 5 {
                 let avg_gain = xp_gains.iter().sum::<u32>() as f64 / xp_gains.len() as f64;
-                let all_high = xp_gains.iter().all(|&gain| gain as f64 > avg_gain * 0.9 && (gain as f64) < avg_gain * 1.1);
+                let all_high = xp_gains
+                    .iter()
+                    .all(|&gain| gain as f64 > avg_gain * 0.9 && (gain as f64) < avg_gain * 1.1);
 
                 if all_high && avg_gain > 100.0 {
                     cheating_indicators.push(
-                        "Suspiciously consistent XP gains detected (possible bot)".to_string()
+                        "Suspiciously consistent XP gains detected (possible bot)".to_string(),
                     );
                 }
             }
 
             // Check for rapid successive completions
-            let recent_completions: Vec<_> = history.iter()
+            let recent_completions: Vec<_> = history
+                .iter()
                 .filter(|entry| {
                     let minutes_ago = (Utc::now() - entry.timestamp).num_minutes();
                     minutes_ago < 10
@@ -309,9 +346,10 @@ impl XpCalculator {
                 .collect();
 
             if recent_completions.len() > 20 {
-                cheating_indicators.push(
-                    format!("Unusual activity: {} completions in 10 minutes", recent_completions.len())
-                );
+                cheating_indicators.push(format!(
+                    "Unusual activity: {} completions in 10 minutes",
+                    recent_completions.len()
+                ));
             }
         }
 
@@ -354,7 +392,9 @@ mod tests {
     #[test]
     fn test_reward_validation_insufficient_xp() {
         let calculator = XpCalculator::new();
-        let validation = calculator.validate_reward("user1", "premium_theme", 100).unwrap();
+        let validation = calculator
+            .validate_reward("user1", "premium_theme", 100)
+            .unwrap();
         assert!(!validation.is_valid);
         assert!(validation.reason.unwrap().contains("Insufficient XP"));
     }
@@ -362,14 +402,18 @@ mod tests {
     #[test]
     fn test_reward_validation_sufficient_xp() {
         let calculator = XpCalculator::new();
-        let validation = calculator.validate_reward("user1", "premium_theme", 1000).unwrap();
+        let validation = calculator
+            .validate_reward("user1", "premium_theme", 1000)
+            .unwrap();
         assert!(validation.is_valid);
     }
 
     #[test]
     fn test_reward_not_found() {
         let calculator = XpCalculator::new();
-        let validation = calculator.validate_reward("user1", "nonexistent_reward", 1000).unwrap();
+        let validation = calculator
+            .validate_reward("user1", "nonexistent_reward", 1000)
+            .unwrap();
         assert!(!validation.is_valid);
         assert!(validation.reason.unwrap().contains("not found"));
     }
@@ -381,15 +425,16 @@ mod tests {
 
         // Add suspicious rapid XP gains
         for i in 0..5 {
-            calculator.record_xp_gain(
-                user_id.to_string(),
-                500,
-                format!("completion_{}", i)
-            ).unwrap();
+            calculator
+                .record_xp_gain(user_id.to_string(), 500, format!("completion_{}", i))
+                .unwrap();
         }
 
         let indicators = calculator.detect_cheating(user_id).unwrap();
-        assert!(!indicators.is_empty(), "Should detect rapid XP gain pattern");
+        assert!(
+            !indicators.is_empty(),
+            "Should detect rapid XP gain pattern"
+        );
     }
 
     #[test]
@@ -399,11 +444,13 @@ mod tests {
 
         // Add consistent high XP gains (bot-like)
         for i in 0..10 {
-            calculator.record_xp_gain(
-                user_id.to_string(),
-                150, // Consistent high value
-                format!("completion_{}", i)
-            ).unwrap();
+            calculator
+                .record_xp_gain(
+                    user_id.to_string(),
+                    150, // Consistent high value
+                    format!("completion_{}", i),
+                )
+                .unwrap();
         }
 
         let indicators = calculator.detect_cheating(user_id).unwrap();
@@ -413,9 +460,13 @@ mod tests {
     #[test]
     fn test_reward_catalog() {
         let mut calculator = XpCalculator::new();
-        calculator.add_reward("custom_reward".to_string(), 250).unwrap();
+        calculator
+            .add_reward("custom_reward".to_string(), 250)
+            .unwrap();
 
-        let validation = calculator.validate_reward("user1", "custom_reward", 300).unwrap();
+        let validation = calculator
+            .validate_reward("user1", "custom_reward", 300)
+            .unwrap();
         assert!(validation.is_valid);
     }
 

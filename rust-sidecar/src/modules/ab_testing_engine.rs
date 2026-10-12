@@ -1,13 +1,13 @@
 //! A/B Testing Engine - Motor de testing predictivo para optimización de conversión
-//! 
+//!
 //! Este módulo implementa:
 //! - Generación de variants basados en predicciones
 //! - Track de métricas de conversión
 //! - Statistical analysis para winner selection
 //! - Auto-deploy de variantes ganadoras
 
-use serde::{Deserialize, Serialize};
 use anyhow::Result;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -132,9 +132,12 @@ impl ABTestingEngine {
     }
 
     /// Crear un nuevo test A/B basado en predicciones UI
-    pub fn create_test_from_prediction(&mut self, prediction: &crate::extraordinary::ui_prediction_engine::UIPrediction) -> Result<ABTest> {
+    pub fn create_test_from_prediction(
+        &mut self,
+        prediction: &crate::extraordinary::ui_prediction_engine::UIPrediction,
+    ) -> Result<ABTest> {
         let test_id = Uuid::new_v4().to_string();
-        
+
         // Crear variantes basadas en predicciones de UI
         let control_variant = ABTestVariant {
             variant_id: format!("{}-control", test_id),
@@ -156,7 +159,10 @@ impl ABTestingEngine {
 
         let test = ABTest {
             test_id: test_id.clone(),
-            name: format!("UI Optimization Test - {}", chrono::Utc::now().format("%Y-%m-%d")),
+            name: format!(
+                "UI Optimization Test - {}",
+                chrono::Utc::now().format("%Y-%m-%d")
+            ),
             description: "Test A/B para validar mejoras de interfaz predichas".to_string(),
             variants: vec![control_variant, treatment_variant],
             status: ABTestStatus::Draft,
@@ -174,7 +180,10 @@ impl ABTestingEngine {
         Ok(test)
     }
 
-    fn extract_ui_changes(&self, prediction: &crate::extraordinary::ui_prediction_engine::UIPrediction) -> Vec<UIChange> {
+    fn extract_ui_changes(
+        &self,
+        prediction: &crate::extraordinary::ui_prediction_engine::UIPrediction,
+    ) -> Vec<UIChange> {
         let mut changes = Vec::new();
 
         // Extraer cambios de colores
@@ -183,7 +192,10 @@ impl ABTestingEngine {
                 element: color_improvement.element.clone(),
                 change_type: "color".to_string(),
                 original_value: "current".to_string(),
-                new_value: color_improvement.suggested_foreground.clone().unwrap_or_default(),
+                new_value: color_improvement
+                    .suggested_foreground
+                    .clone()
+                    .unwrap_or_default(),
             });
         }
 
@@ -225,12 +237,13 @@ impl ABTestingEngine {
     pub fn record_conversion(&mut self, test_id: &str, variant_id: &str) -> Result<()> {
         if let Some(test) = self.active_tests.get_mut(test_id) {
             test.metrics.total_conversions += 1;
-            
+
             if let Some(variant_metrics) = test.metrics.variant_metrics.get_mut(variant_id) {
                 variant_metrics.conversions += 1;
-                variant_metrics.conversion_rate = variant_metrics.conversions as f64 / variant_metrics.visitors as f64;
+                variant_metrics.conversion_rate =
+                    variant_metrics.conversions as f64 / variant_metrics.visitors as f64;
             }
-            
+
             Ok(())
         } else {
             Err(anyhow::anyhow!("Test no encontrado: {}", test_id))
@@ -241,8 +254,9 @@ impl ABTestingEngine {
     pub fn record_visit(&mut self, test_id: &str, variant_id: &str) -> Result<()> {
         if let Some(test) = self.active_tests.get_mut(test_id) {
             test.metrics.total_visitors += 1;
-            
-            test.metrics.variant_metrics
+
+            test.metrics
+                .variant_metrics
                 .entry(variant_id.to_string())
                 .or_insert_with(|| VariantMetrics {
                     visitors: 0,
@@ -252,7 +266,7 @@ impl ABTestingEngine {
                     confidence_interval: None,
                 })
                 .visitors += 1;
-            
+
             Ok(())
         } else {
             Err(anyhow::anyhow!("Test no encontrado: {}", test_id))
@@ -261,7 +275,9 @@ impl ABTestingEngine {
 
     /// Analizar resultados del test
     pub fn analyze_test(&self, test_id: &str) -> Result<StatisticalAnalysis> {
-        let test = self.active_tests.get(test_id)
+        let test = self
+            .active_tests
+            .get(test_id)
             .ok_or_else(|| anyhow::anyhow!("Test no encontrado: {}", test_id))?;
 
         if test.metrics.total_visitors < self.config.min_sample_size {
@@ -276,16 +292,26 @@ impl ABTestingEngine {
 
         // Análisis estadístico simplificado (en producción usar librería proper)
         let control_metrics = test.metrics.variant_metrics.get(
-            &test.variants.iter().find(|v| v.is_control).unwrap().variant_id
+            &test
+                .variants
+                .iter()
+                .find(|v| v.is_control)
+                .unwrap()
+                .variant_id,
         );
         let treatment_metrics = test.metrics.variant_metrics.get(
-            &test.variants.iter().find(|v| !v.is_control).unwrap().variant_id
+            &test
+                .variants
+                .iter()
+                .find(|v| !v.is_control)
+                .unwrap()
+                .variant_id,
         );
 
         if let (Some(control), Some(treatment)) = (control_metrics, treatment_metrics) {
             let control_rate = control.conversion_rate;
             let treatment_rate = treatment.conversion_rate;
-            
+
             let improvement = if control_rate > 0.0 {
                 ((treatment_rate - control_rate) / control_rate) * 100.0
             } else {
@@ -293,9 +319,19 @@ impl ABTestingEngine {
             };
 
             let winner = if treatment_rate > control_rate {
-                test.variants.iter().find(|v| !v.is_control).unwrap().variant_id.clone()
+                test.variants
+                    .iter()
+                    .find(|v| !v.is_control)
+                    .unwrap()
+                    .variant_id
+                    .clone()
             } else {
-                test.variants.iter().find(|v| v.is_control).unwrap().variant_id.clone()
+                test.variants
+                    .iter()
+                    .find(|v| v.is_control)
+                    .unwrap()
+                    .variant_id
+                    .clone()
             };
 
             let confidence = self.calculate_statistical_significance(control, treatment);
@@ -325,10 +361,14 @@ impl ABTestingEngine {
         }
     }
 
-    fn calculate_statistical_significance(&self, control: &VariantMetrics, treatment: &VariantMetrics) -> f64 {
+    fn calculate_statistical_significance(
+        &self,
+        control: &VariantMetrics,
+        treatment: &VariantMetrics,
+    ) -> f64 {
         // Cálculo simplificado de significancia estadística
         // En producción usar test de proporciones proper (z-test)
-        
+
         if control.visitors == 0 || treatment.visitors == 0 {
             return 0.0;
         }
@@ -339,14 +379,14 @@ impl ABTestingEngine {
         let n2 = treatment.visitors as f64;
 
         let pooled_p = (control.conversions + treatment.conversions) as f64 / (n1 + n2);
-        let se = (pooled_p * (1.0 - pooled_p) * (1.0/n1 + 1.0/n2)).sqrt();
-        
+        let se = (pooled_p * (1.0 - pooled_p) * (1.0 / n1 + 1.0 / n2)).sqrt();
+
         if se == 0.0 {
             return 0.0;
         }
 
         let z_score = (p2 - p1).abs() / se;
-        
+
         // Convertir z-score a confidence (simplificado)
         let confidence = if z_score > 1.96 {
             0.95
@@ -367,8 +407,9 @@ impl ABTestingEngine {
             let mut completed_test = test;
             completed_test.status = ABTestStatus::Completed;
             completed_test.end_time = Some(chrono::Utc::now().to_rfc3339());
-            
-            self.completed_tests.insert(test_id.to_string(), completed_test);
+
+            self.completed_tests
+                .insert(test_id.to_string(), completed_test);
             Ok(())
         } else {
             Err(anyhow::anyhow!("Test no encontrado: {}", test_id))
@@ -378,7 +419,7 @@ impl ABTestingEngine {
     /// Auto-deploy variante ganadora
     pub fn auto_deploy_winner(&mut self, test_id: &str) -> Result<bool> {
         let analysis = self.analyze_test(test_id)?;
-        
+
         if matches!(analysis.recommendation, TestRecommendation::DeployWinner) {
             // En implementación completa, esto aplicaría los cambios ganadores
             // al código base usando el FrontendExecutor

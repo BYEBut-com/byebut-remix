@@ -1,5 +1,5 @@
 //! Advanced LLM Integration - Multi-provider support for OpenAI, Anthropic, and more
-//! 
+//!
 //! This module provides:
 //! - Multi-provider LLM support (OpenAI, Anthropic, local models)
 //! - Advanced code generation and analysis
@@ -9,12 +9,12 @@
 //! - Rate limiting and cost tracking
 //! - Dialogue-aware system prompts (chat vs code modes)
 
+use crate::error::{Result, SidecarError};
+use crate::modules::system_prompts::{format_system_prompt, get_few_shots};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{RwLock, Semaphore};
-use crate::error::{Result, SidecarError};
-use crate::modules::system_prompts::{format_system_prompt, get_few_shots};
 
 /// LLM Provider types
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -25,6 +25,10 @@ pub enum LLMProvider {
     Groq,
     LocalLlama,
     Mistral,
+    /// DeepSeek hosted API. Sends prompts to DeepSeek when selected.
+    DeepSeek,
+    /// DeepSeek-V2 inference using local Candle weights and no model API calls.
+    LocalDeepSeek,
     Custom(String),
 }
 
@@ -62,7 +66,10 @@ impl<'de> Deserialize<'de> for MessageRole {
             "user" => Ok(MessageRole::User),
             "assistant" => Ok(MessageRole::Assistant),
             "tool" => Ok(MessageRole::Tool),
-            _ => Err(serde::de::Error::custom(format!("Unknown message role: {}", s))),
+            _ => Err(serde::de::Error::custom(format!(
+                "Unknown message role: {}",
+                s
+            ))),
         }
     }
 }
@@ -82,22 +89,22 @@ impl Serialize for ChatMessage {
         S: serde::Serializer,
     {
         use serde::ser::SerializeMap;
-        
+
         let mut map = serializer.serialize_map(None)?;
         map.serialize_entry("role", &self.role)?;
         map.serialize_entry("content", &self.content)?;
-        
+
         // Only include tool_calls for non-system roles (Groq doesn't support tool_calls in system messages)
         if self.role != MessageRole::System {
             if let Some(ref tool_calls) = self.tool_calls {
                 map.serialize_entry("tool_calls", tool_calls)?;
             }
         }
-        
+
         if let Some(ref tool_call_id) = self.tool_call_id {
             map.serialize_entry("tool_call_id", tool_call_id)?;
         }
-        
+
         map.end()
     }
 }
@@ -208,6 +215,8 @@ pub struct AdvancedLLMClient {
     conversation_history: Arc<RwLock<Vec<ChatMessage>>>,
     cost_tracker: Arc<RwLock<CostTracker>>,
     http_client: reqwest::Client,
+    local_deepseek:
+        Option<Arc<tokio::sync::Mutex<crate::modules::deepseek_loader::DeepSeekEngine>>>,
 }
 
 /// Cost tracker
@@ -221,7 +230,7 @@ struct CostTracker {
 impl AdvancedLLMClient {
     pub fn new(config: LLMConfig) -> Self {
         let rate_limiter = Arc::new(Semaphore::new(config.rate_limit_rpm as usize));
-        
+
         let http_client = reqwest::Client::builder()
             .timeout(Duration::from_secs(config.timeout_seconds))
             .build()
@@ -237,7 +246,17 @@ impl AdvancedLLMClient {
                 request_count: 0,
             })),
             http_client,
+            local_deepseek: None,
         }
+    }
+
+    pub fn new_with_local_deepseek(
+        config: LLMConfig,
+        engine: crate::modules::deepseek_loader::DeepSeekEngine,
+    ) -> Self {
+        let mut client = Self::new(config);
+        client.local_deepseek = Some(Arc::new(tokio::sync::Mutex::new(engine)));
+        client
     }
 
     /// Generate response with streaming
@@ -247,30 +266,40 @@ impl AdvancedLLMClient {
         params: GenerationParams,
         tools: Option<Vec<ToolDefinition>>,
     ) -> Result<tokio::sync::mpsc::Receiver<StreamingChunk>> {
-        let _permit = self.rate_limiter.acquire().await.map_err(|_| {
-            SidecarError::rate_limit("Rate limit exceeded".to_string())
-        })?;
+        let _permit = self
+            .rate_limiter
+            .acquire()
+            .await
+            .map_err(|_| SidecarError::rate_limit("Rate limit exceeded".to_string()))?;
 
         let (tx, rx) = tokio::sync::mpsc::channel(100);
         let config = self.config.clone();
         let http_client = self.http_client.clone();
         let cost_tracker = self.cost_tracker.clone();
+        let local_deepseek = self.local_deepseek.clone();
 
         tokio::spawn(async move {
             let start = std::time::Instant::now();
-            
-            match Self::make_request(&config, &http_client, &messages, &params, tools).await {
+
+            match Self::make_request(
+                &config,
+                &http_client,
+                &messages,
+                &params,
+                tools,
+                local_deepseek,
+            )
+            .await
+            {
                 Ok(result) => {
                     let _latency = start.elapsed().as_millis() as u64;
-                    
+
                     // Update cost tracker
                     {
                         let mut tracker = cost_tracker.write().await;
                         tracker.total_tokens += result.tokens_used.total_tokens as u64;
-                        tracker.total_cost_usd += Self::calculate_cost(
-                            &config.model,
-                            &result.tokens_used
-                        );
+                        tracker.total_cost_usd +=
+                            Self::calculate_cost(&config.model, &result.tokens_used);
                         tracker.request_count += 1;
                     }
 
@@ -281,37 +310,47 @@ impl AdvancedLLMClient {
                     let chars_iter = result.content.chars();
                     let mut char_count = 0;
                     let mut current_chunk = String::with_capacity(10);
-                    
+
                     for ch in chars_iter {
                         current_chunk.push(ch);
                         char_count += 1;
-                        
+
                         if current_chunk.len() >= 10 {
                             let is_complete = char_count >= total_len;
-                            let _ = tx.send(StreamingChunk {
-                                content: current_chunk.clone(),
-                                finish_reason: if is_complete { Some(result.finish_reason.clone()) } else { None },
-                                is_complete,
-                            }).await;
+                            let _ = tx
+                                .send(StreamingChunk {
+                                    content: current_chunk.clone(),
+                                    finish_reason: if is_complete {
+                                        Some(result.finish_reason.clone())
+                                    } else {
+                                        None
+                                    },
+                                    is_complete,
+                                })
+                                .await;
                             current_chunk.clear();
                         }
                     }
-                    
+
                     // Send final chunk if any remaining
                     if !current_chunk.is_empty() {
-                        let _ = tx.send(StreamingChunk {
-                            content: current_chunk,
-                            finish_reason: Some(result.finish_reason.clone()),
-                            is_complete: true,
-                        }).await;
+                        let _ = tx
+                            .send(StreamingChunk {
+                                content: current_chunk,
+                                finish_reason: Some(result.finish_reason.clone()),
+                                is_complete: true,
+                            })
+                            .await;
                     }
                 }
                 Err(e) => {
-                    let _ = tx.send(StreamingChunk {
-                        content: format!("Error: {}", e),
-                        finish_reason: Some("error".to_string()),
-                        is_complete: true,
-                    }).await;
+                    let _ = tx
+                        .send(StreamingChunk {
+                            content: format!("Error: {}", e),
+                            finish_reason: Some("error".to_string()),
+                            is_complete: true,
+                        })
+                        .await;
                 }
             }
         });
@@ -326,12 +365,22 @@ impl AdvancedLLMClient {
         params: GenerationParams,
         tools: Option<Vec<ToolDefinition>>,
     ) -> Result<GenerationResult> {
-        let _permit = self.rate_limiter.acquire().await.map_err(|_| {
-            SidecarError::rate_limit("Rate limit exceeded".to_string())
-        })?;
+        let _permit = self
+            .rate_limiter
+            .acquire()
+            .await
+            .map_err(|_| SidecarError::rate_limit("Rate limit exceeded".to_string()))?;
 
         let start = std::time::Instant::now();
-        let result = Self::make_request(&self.config, &self.http_client, &messages, &params, tools).await?;
+        let result = Self::make_request(
+            &self.config,
+            &self.http_client,
+            &messages,
+            &params,
+            tools,
+            self.local_deepseek.clone(),
+        )
+        .await?;
         let latency = start.elapsed().as_millis() as u64;
 
         // Update cost tracker
@@ -358,25 +407,30 @@ impl AdvancedLLMClient {
         grounding_snippet: Option<&str>,
         params: Option<GenerationParams>,
     ) -> Result<GenerationResult> {
-        let _permit = self.rate_limiter.acquire().await.map_err(|_| {
-            SidecarError::rate_limit("Rate limit exceeded".to_string())
-        })?;
+        let _permit = self
+            .rate_limiter
+            .acquire()
+            .await
+            .map_err(|_| SidecarError::rate_limit("Rate limit exceeded".to_string()))?;
 
         // Format system prompt with context
-        let history_text = conversation_history.iter()
+        let history_text = conversation_history
+            .iter()
             .map(|(role, content)| format!("{}: {}", role, content))
             .collect::<Vec<_>>()
             .join("\n");
-        
-        let system_prompt = format_system_prompt(mode, state_json, &history_text, grounding_snippet);
-        
+
+        let system_prompt =
+            format_system_prompt(mode, state_json, &history_text, grounding_snippet);
+
         // Add few-shot examples
         let few_shots = get_few_shots();
-        let few_shot_text = few_shots.iter()
+        let few_shot_text = few_shots
+            .iter()
             .map(|(q, a)| format!("User: {}\nAssistant: {}", q, a))
             .collect::<Vec<_>>()
             .join("\n\n");
-        
+
         let enhanced_system = format!("{}\n\nFEW-SHOT EXAMPLES:\n{}", system_prompt, few_shot_text);
 
         // Build messages
@@ -397,7 +451,15 @@ impl AdvancedLLMClient {
 
         let generation_params = params.unwrap_or_default();
         let start = std::time::Instant::now();
-        let result = Self::make_request(&self.config, &self.http_client, &messages, &generation_params, None).await?;
+        let result = Self::make_request(
+            &self.config,
+            &self.http_client,
+            &messages,
+            &generation_params,
+            None,
+            self.local_deepseek.clone(),
+        )
+        .await?;
         let latency = start.elapsed().as_millis() as u64;
 
         // Update cost tracker
@@ -434,7 +496,10 @@ impl AdvancedLLMClient {
                 task, ctx, existing
             )
         } else if let Some(ctx) = context {
-            format!("Task: {}\n\nContext:\n{}\n\nGenerate the solution:", task, ctx)
+            format!(
+                "Task: {}\n\nContext:\n{}\n\nGenerate the solution:",
+                task, ctx
+            )
         } else {
             format!("Task: {}\n\nGenerate the solution:", task)
         };
@@ -509,7 +574,7 @@ impl AdvancedLLMClient {
         };
 
         let result = self.generate(messages, params, None).await?;
-        
+
         Ok(CodeAnalysis {
             summary: result.content.clone(),
             issues: Self::extract_issues(&result.content),
@@ -531,7 +596,11 @@ impl AdvancedLLMClient {
     /// Get cost statistics
     pub async fn get_cost_stats(&self) -> (u64, f64, u64) {
         let tracker = self.cost_tracker.read().await;
-        (tracker.total_tokens, tracker.total_cost_usd, tracker.request_count)
+        (
+            tracker.total_tokens,
+            tracker.total_cost_usd,
+            tracker.request_count,
+        )
     }
 
     /// Make HTTP request to LLM API
@@ -541,33 +610,76 @@ impl AdvancedLLMClient {
         messages: &[ChatMessage],
         params: &GenerationParams,
         tools: Option<Vec<ToolDefinition>>,
+        local_deepseek: Option<
+            Arc<tokio::sync::Mutex<crate::modules::deepseek_loader::DeepSeekEngine>>,
+        >,
     ) -> Result<GenerationResult> {
+        if config.provider == LLMProvider::LocalDeepSeek {
+            if tools.as_ref().is_some_and(|tools| !tools.is_empty()) {
+                return Err(SidecarError::validation(
+                    "Local DeepSeek does not support tool calls".to_string(),
+                ));
+            }
+            let engine = local_deepseek.ok_or_else(|| {
+                SidecarError::configuration(
+                    "Local DeepSeek selected without an initialized Candle model".to_string(),
+                )
+            })?;
+            let prompt = format_messages_for_local_model(messages);
+            let mut engine = engine.lock().await;
+            let content = engine
+                .generate_response(&prompt, params)
+                .await
+                .map_err(|error| {
+                    SidecarError::network(format!("Local DeepSeek generation failed: {error}"))
+                })?;
+            let completion_tokens = content.split_whitespace().count() as u32;
+            return Ok(GenerationResult {
+                content,
+                finish_reason: "stop".to_string(),
+                tokens_used: TokenUsage {
+                    prompt_tokens: 0,
+                    completion_tokens,
+                    total_tokens: completion_tokens,
+                },
+                tool_calls: Vec::new(),
+                model: config.model.clone(),
+                latency_ms: 0,
+            });
+        }
+
         let url = match &config.provider {
-            LLMProvider::OpenAI => {
-                config.base_url.as_ref()
-                    .map(|u| format!("{}/chat/completions", u))
-                    .unwrap_or_else(|| "https://api.openai.com/v1/chat/completions".to_string())
-            }
-            LLMProvider::Anthropic => {
-                config.base_url.as_ref()
-                    .map(|u| format!("{}/v1/messages", u))
-                    .unwrap_or_else(|| "https://api.anthropic.com/v1/messages".to_string())
-            }
-            LLMProvider::XAI => {
-                config.base_url.as_ref()
-                    .map(|u| format!("{}/chat/completions", u))
-                    .unwrap_or_else(|| "https://api.x.ai/v1/chat/completions".to_string())
-            }
-            LLMProvider::Groq => {
-                config.base_url.as_ref()
-                    .map(|u| format!("{}/chat/completions", u))
-                    .unwrap_or_else(|| "https://api.groq.com/openai/v1/chat/completions".to_string())
-            }
-            LLMProvider::Mistral => {
-                config.base_url.as_ref()
-                    .map(|u| format!("{}/chat/completions", u))
-                    .unwrap_or_else(|| "https://api.mistral.ai/v1/chat/completions".to_string())
-            }
+            LLMProvider::OpenAI => config
+                .base_url
+                .as_ref()
+                .map(|u| format!("{}/chat/completions", u))
+                .unwrap_or_else(|| "https://api.openai.com/v1/chat/completions".to_string()),
+            LLMProvider::Anthropic => config
+                .base_url
+                .as_ref()
+                .map(|u| format!("{}/v1/messages", u))
+                .unwrap_or_else(|| "https://api.anthropic.com/v1/messages".to_string()),
+            LLMProvider::XAI => config
+                .base_url
+                .as_ref()
+                .map(|u| format!("{}/chat/completions", u))
+                .unwrap_or_else(|| "https://api.x.ai/v1/chat/completions".to_string()),
+            LLMProvider::Groq => config
+                .base_url
+                .as_ref()
+                .map(|u| format!("{}/chat/completions", u))
+                .unwrap_or_else(|| "https://api.groq.com/openai/v1/chat/completions".to_string()),
+            LLMProvider::Mistral => config
+                .base_url
+                .as_ref()
+                .map(|u| format!("{}/chat/completions", u))
+                .unwrap_or_else(|| "https://api.mistral.ai/v1/chat/completions".to_string()),
+            LLMProvider::DeepSeek => config
+                .base_url
+                .as_ref()
+                .map(|url| format!("{}/chat/completions", url.trim_end_matches('/')))
+                .unwrap_or_else(|| "https://api.deepseek.com/chat/completions".to_string()),
+            LLMProvider::LocalDeepSeek => unreachable!("handled before HTTP request setup"),
             LLMProvider::LocalLlama | LLMProvider::Custom(_) => {
                 // Delegate to LocalLlamaProvider which reads LOCAL_AI_URL / LOCAL_AI_MODEL / LOCAL_AI_DIALECT
                 use crate::llm_integration::local_llama::LocalLlamaProvider;
@@ -597,13 +709,19 @@ impl AdvancedLLMClient {
                     json_mode: false,
                 };
 
-                let resp = provider.complete(completion_req).await
+                let resp = provider
+                    .complete(completion_req)
+                    .await
                     .map_err(|e| SidecarError::network(format!("LocalLlama error: {e}")))?;
 
                 return Ok(GenerationResult {
                     content: resp.content,
                     finish_reason: "stop".to_string(),
-                    tokens_used: TokenUsage { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+                    tokens_used: TokenUsage {
+                        prompt_tokens: 0,
+                        completion_tokens: 0,
+                        total_tokens: 0,
+                    },
                     tool_calls: vec![],
                     model: provider.model_id().to_string(),
                     latency_ms: 0,
@@ -629,7 +747,8 @@ impl AdvancedLLMClient {
             request_body["tools"] = serde_json::json!(tools);
         }
 
-        let mut request_builder = http_client.post(&url)
+        let mut request_builder = http_client
+            .post(&url)
             .header("Authorization", format!("Bearer {}", config.api_key))
             .header("Content-Type", "application/json");
 
@@ -645,8 +764,14 @@ impl AdvancedLLMClient {
             .map_err(|e| SidecarError::network(format!("LLM request failed: {}", e)))?;
 
         if !response.status().is_success() {
-            let error_text = response.text().await.unwrap_or_else(|_| "Unknown error".to_string());
-            return Err(SidecarError::network(format!("LLM API error: {}", error_text)));
+            let error_text = response
+                .text()
+                .await
+                .unwrap_or_else(|_| "Unknown error".to_string());
+            return Err(SidecarError::network(format!(
+                "LLM API error: {}",
+                error_text
+            )));
         }
 
         let response_json: serde_json::Value = response
@@ -658,16 +783,26 @@ impl AdvancedLLMClient {
     }
 
     /// Parse LLM response
-    fn parse_response(response: serde_json::Value, provider: &LLMProvider) -> Result<GenerationResult> {
+    fn parse_response(
+        response: serde_json::Value,
+        provider: &LLMProvider,
+    ) -> Result<GenerationResult> {
         match provider {
-            LLMProvider::OpenAI | LLMProvider::XAI | LLMProvider::Groq | LLMProvider::Mistral => {
+            LLMProvider::OpenAI
+            | LLMProvider::XAI
+            | LLMProvider::Groq
+            | LLMProvider::Mistral
+            | LLMProvider::DeepSeek => {
                 // XAI and Groq use OpenAI-compatible response format
                 let choice = response["choices"][0].clone();
                 let message = choice["message"].clone();
-                
+
                 let content = message["content"].as_str().unwrap_or("").to_string();
-                let finish_reason = choice["finish_reason"].as_str().unwrap_or("stop").to_string();
-                
+                let finish_reason = choice["finish_reason"]
+                    .as_str()
+                    .unwrap_or("stop")
+                    .to_string();
+
                 let usage = response["usage"].clone();
                 let tokens_used = TokenUsage {
                     prompt_tokens: usage["prompt_tokens"].as_u64().unwrap_or(0) as u32,
@@ -676,7 +811,8 @@ impl AdvancedLLMClient {
                 };
 
                 let tool_calls = if let Some(calls) = message["tool_calls"].as_array() {
-                    calls.iter()
+                    calls
+                        .iter()
                         .filter_map(|call| {
                             Some(ToolCall {
                                 id: call["id"].as_str()?.to_string(),
@@ -701,15 +837,22 @@ impl AdvancedLLMClient {
                 })
             }
             LLMProvider::Anthropic => {
-                let content = response["content"][0]["text"].as_str().unwrap_or("").to_string();
-                let finish_reason = response["stop_reason"].as_str().unwrap_or("end_turn").to_string();
-                
+                let content = response["content"][0]["text"]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_string();
+                let finish_reason = response["stop_reason"]
+                    .as_str()
+                    .unwrap_or("end_turn")
+                    .to_string();
+
                 let usage = response["usage"].clone();
                 let tokens_used = TokenUsage {
                     prompt_tokens: usage["input_tokens"].as_u64().unwrap_or(0) as u32,
                     completion_tokens: usage["output_tokens"].as_u64().unwrap_or(0) as u32,
-                    total_tokens: (usage["input_tokens"].as_u64().unwrap_or(0) + 
-                                   usage["output_tokens"].as_u64().unwrap_or(0)) as u32,
+                    total_tokens: (usage["input_tokens"].as_u64().unwrap_or(0)
+                        + usage["output_tokens"].as_u64().unwrap_or(0))
+                        as u32,
                 };
 
                 Ok(GenerationResult {
@@ -721,7 +864,9 @@ impl AdvancedLLMClient {
                     latency_ms: 0,
                 })
             }
-            _ => Err(SidecarError::validation("Provider not yet implemented".to_string())),
+            _ => Err(SidecarError::validation(
+                "Provider not yet implemented".to_string(),
+            )),
         }
     }
 
@@ -743,20 +888,19 @@ impl AdvancedLLMClient {
             _ => (0.001, 0.002),
         };
 
-        (usage.prompt_tokens as f64 / 1_000_000.0) * prompt_cost +
-        (usage.completion_tokens as f64 / 1_000_000.0) * completion_cost
+        (usage.prompt_tokens as f64 / 1_000_000.0) * prompt_cost
+            + (usage.completion_tokens as f64 / 1_000_000.0) * completion_cost
     }
 
     /// Extract issues from code analysis
     fn extract_issues(content: &str) -> Vec<String> {
         // PHASE 4 OPTIMIZATION: Single pass filter instead of multiple
         // Consolidated patterns matching with efficient string operations
-        content.lines()
+        content
+            .lines()
             .filter(|line| {
                 let lower = line.to_lowercase();
-                lower.contains("issue") || 
-                lower.contains("problem") ||
-                lower.contains("bug")
+                lower.contains("issue") || lower.contains("problem") || lower.contains("bug")
             })
             .map(|line| line.trim().to_string())
             .collect()
@@ -766,12 +910,11 @@ impl AdvancedLLMClient {
     fn extract_suggestions(content: &str) -> Vec<String> {
         // PHASE 4 OPTIMIZATION: Single pass filter instead of multiple
         // Consolidated patterns matching with efficient string operations
-        content.lines()
+        content
+            .lines()
             .filter(|line| {
                 let lower = line.to_lowercase();
-                lower.contains("suggest") || 
-                lower.contains("recommend") ||
-                lower.contains("should")
+                lower.contains("suggest") || lower.contains("recommend") || lower.contains("should")
             })
             .map(|line| line.trim().to_string())
             .collect()
@@ -784,19 +927,39 @@ impl AdvancedLLMClient {
         let content_lower = content.to_lowercase();
         let positive_words = ["good", "excellent", "clean", "efficient", "well"];
         let negative_words = ["bad", "poor", "inefficient", "messy", "error"];
-        
+
         // Use iterator chains with early counting instead of separate passes
-        let positive_count: usize = positive_words.iter()
+        let positive_count: usize = positive_words
+            .iter()
             .filter(|word| content_lower.contains(*word))
             .count();
-        let negative_count: usize = negative_words.iter()
+        let negative_count: usize = negative_words
+            .iter()
             .filter(|word| content_lower.contains(*word))
             .count();
-        
+
         let base_score = 0.5;
         let adjustment = (positive_count as f64 - negative_count as f64) * 0.1;
-        (base_score + adjustment).max(0.0).min(1.0)
+        (base_score + adjustment).clamp(0.0, 1.0)
     }
+}
+
+fn format_messages_for_local_model(messages: &[ChatMessage]) -> String {
+    let mut prompt = String::new();
+    for message in messages {
+        let role = match message.role {
+            MessageRole::System => "System",
+            MessageRole::User => "User",
+            MessageRole::Assistant => "Assistant",
+            MessageRole::Tool => "Tool",
+        };
+        prompt.push_str(role);
+        prompt.push_str(": ");
+        prompt.push_str(&message.content);
+        prompt.push_str("\n\n");
+    }
+    prompt.push_str("Assistant: ");
+    prompt
 }
 
 /// Code analysis result
@@ -828,5 +991,79 @@ mod tests {
         };
         let cost = AdvancedLLMClient::calculate_cost("gpt-4", &usage);
         assert!(cost > 0.0);
+    }
+
+    #[tokio::test]
+    async fn deepseek_api_uses_openai_compatible_endpoint_and_response() {
+        let mut server = mockito::Server::new_async().await;
+        let mock = server
+            .mock("POST", "/chat/completions")
+            .match_header("authorization", "Bearer test-only-token")
+            .with_status(200)
+            .with_header("content-type", "application/json")
+            .with_body(
+                r#"{"model":"deepseek-chat","choices":[{"message":{"content":"API response"},"finish_reason":"stop"}],"usage":{"prompt_tokens":2,"completion_tokens":2,"total_tokens":4}}"#,
+            )
+            .create_async()
+            .await;
+        let config = LLMConfig {
+            provider: LLMProvider::DeepSeek,
+            api_key: "test-only-token".to_string(),
+            model: "deepseek-chat".to_string(),
+            base_url: Some(server.url()),
+            ..LLMConfig::default()
+        };
+        let client = reqwest::Client::new();
+        let messages = vec![ChatMessage {
+            role: MessageRole::User,
+            content: "hello".to_string(),
+            tool_calls: None,
+            tool_call_id: None,
+        }];
+
+        let result = AdvancedLLMClient::make_request(
+            &config,
+            &client,
+            &messages,
+            &GenerationParams::default(),
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+
+        mock.assert_async().await;
+        assert_eq!(result.content, "API response");
+        assert_eq!(result.tokens_used.total_tokens, 4);
+    }
+
+    #[tokio::test]
+    async fn local_deepseek_requires_loaded_candle_engine_without_remote_fallback() {
+        let config = LLMConfig {
+            provider: LLMProvider::LocalDeepSeek,
+            api_key: "must-not-be-used".to_string(),
+            model: "deepseek-ai/DeepSeek-Coder-V2-Lite-Instruct".to_string(),
+            base_url: Some("http://127.0.0.1:1".to_string()),
+            ..LLMConfig::default()
+        };
+        let client = reqwest::Client::new();
+        let messages = vec![ChatMessage {
+            role: MessageRole::User,
+            content: "hello".to_string(),
+            tool_calls: None,
+            tool_call_id: None,
+        }];
+
+        let result = AdvancedLLMClient::make_request(
+            &config,
+            &client,
+            &messages,
+            &GenerationParams::default(),
+            None,
+            None,
+        )
+        .await;
+
+        assert!(result.is_err());
     }
 }

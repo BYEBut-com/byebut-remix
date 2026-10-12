@@ -14,9 +14,9 @@
 //!
 //! This module loads prompts from markdown files via PromptLoader
 
+use crate::modules::prompt_loader::PromptTemplates;
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
-use crate::modules::prompt_loader::PromptTemplates;
 
 /// Global prompt templates cache (loaded once from markdown files)
 static PROMPT_TEMPLATES: OnceLock<PromptTemplates> = OnceLock::new();
@@ -71,8 +71,7 @@ pub fn get_autonomous_dev_prompt() -> String {
     let ram_prompt = get_ram_functions_prompt();
     format!(
         "{}\n\n---\n\n# DIRECTIVAS DE EXCELENCIA OPERATIVA Y RAM FUNCTIONS\n\n{}",
-        code_prompt,
-        ram_prompt
+        code_prompt, ram_prompt
     )
 }
 
@@ -97,7 +96,8 @@ HISTORIAL
 {last_turns}
 
 SI NO SABÉS
-- "No está en estado. ¿Lo consulto a la herramienta?"#.to_string()
+- "No está en estado. ¿Lo consulto a la herramienta?"#
+        .to_string()
 }
 
 /// Get few-shot examples for the LLM (loaded from markdown)
@@ -112,7 +112,8 @@ pub fn get_anti_templates() -> Vec<String> {
         "como tu operador en este repositorio, conozco todo el stack (Next.js 3000...".to_string(),
         "🏛️ Conocimiento Vivo del Repositorio ByeBut".to_string(),
         "Puntuación de Conocimiento: 99.0%".to_string(),
-        "Dispositivos en línea: 3 activos (Tablet Infantil, iPad Estudio, Laptop Principal)".to_string(),
+        "Dispositivos en línea: 3 activos (Tablet Infantil, iPad Estudio, Laptop Principal)"
+            .to_string(),
         "CO2 evitado estimado: ~14.8 kg".to_string(),
         "Te escucho con atención: ".to_string(),
     ]
@@ -131,32 +132,32 @@ pub fn format_system_prompt(
         "operator" => get_system_operator_prompt(),
         _ => get_system_chat_prompt(),
     };
-    
+
     let mut formatted = base_prompt
         .replace("{mode}", mode)
         .replace("{state_json}", state_json)
         .replace("{last_turns}", last_turns);
-    
+
     if let Some(snippet) = grounding_snippet {
         formatted = formatted.replace("{grounding_snippet}", snippet);
     } else {
         formatted = formatted.replace("{grounding_snippet}", "(sin contexto específico)");
     }
-    
+
     formatted
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_system_chat_prompt() {
         let prompt = get_system_chat_prompt();
         assert!(prompt.contains("rioplatense") || prompt.len() > 50); // Either has rioplatense or has substantial content
-        // Note: The prompt may contain "playa" in anti-template examples, which is expected
+                                                                      // Note: The prompt may contain "playa" in anti-template examples, which is expected
     }
-    
+
     #[test]
     fn test_system_code_prompt() {
         let prompt = get_system_code_prompt();
@@ -164,26 +165,26 @@ mod tests {
         assert!(prompt.contains("landing-next"));
         assert!(!prompt.contains("playa"));
     }
-    
+
     #[test]
     fn test_few_shots() {
         let shots = get_few_shots();
         assert!(shots.len() > 0); // Just verify we have some few-shot examples
-        
+
         // Verify we have example pairs
         for (question, response) in &shots {
             assert!(!question.is_empty(), "Question should not be empty");
             assert!(!response.is_empty(), "Response should not be empty");
         }
     }
-    
+
     #[test]
     fn test_anti_templates() {
         let templates = get_anti_templates();
         assert!(templates.iter().any(|t| t.contains("playa")));
         assert!(templates.iter().any(|t| t.contains("Conocimiento Vivo")));
     }
-    
+
     #[test]
     fn test_format_system_prompt() {
         let formatted = format_system_prompt(
@@ -192,12 +193,12 @@ mod tests {
             "User: Hola\nAgent: Hola",
             None,
         );
-        
+
         assert!(formatted.contains("chat"));
         assert!(formatted.contains("armed"));
         assert!(formatted.contains("Hola"));
     }
-    
+
     #[test]
     fn test_format_with_grounding() {
         let formatted = format_system_prompt(
@@ -206,7 +207,7 @@ mod tests {
             "",
             Some("fn main() { println!(\"hola\"); }"),
         );
-        
+
         assert!(formatted.contains("fn main"));
     }
 

@@ -15,12 +15,12 @@ use actix_web::{web, HttpRequest, HttpResponse, Responder, Scope};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+use crate::nervio_swarm_interceptor::NervioSwarmInterceptor;
 use crate::swarm::{
-    types::{FeedbackType, UserFeedback, DEFAULT_TENANT_ID, SwarmAutonomyConfig},
+    types::{FeedbackType, SwarmAutonomyConfig, UserFeedback, DEFAULT_TENANT_ID},
     AgentDecision, AgentRole, AutonomyLevel, MessagePriority, SwarmMessage, SwarmMessagePayload,
     SwarmOrchestrator,
 };
-use crate::nervio_swarm_interceptor::NervioSwarmInterceptor;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Request / Response types
@@ -109,16 +109,14 @@ fn extract_tenant_id(req: &HttpRequest) -> String {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// GET /api/swarm/status
-pub async fn get_swarm_status(
-    orchestrator: web::Data<Arc<SwarmOrchestrator>>,
-) -> impl Responder {
+pub async fn get_swarm_status(orchestrator: web::Data<Arc<SwarmOrchestrator>>) -> impl Responder {
     let statuses = orchestrator.get_agents_status().await;
     let level = orchestrator.get_autonomy_level().await;
     let circuit_statuses = orchestrator.get_circuit_breaker_statuses().await;
     let open_circuits = orchestrator.get_open_circuits_count().await;
     let metrics = orchestrator.get_metrics().await;
     let fallback_count = metrics.fallback_used;
-    
+
     let overall_status = if open_circuits > 0 || fallback_count > 10 {
         "degraded"
     } else if fallback_count > 0 {
@@ -139,9 +137,7 @@ pub async fn get_swarm_status(
 }
 
 /// GET /api/swarm/metrics
-pub async fn get_swarm_metrics(
-    orchestrator: web::Data<Arc<SwarmOrchestrator>>,
-) -> impl Responder {
+pub async fn get_swarm_metrics(orchestrator: web::Data<Arc<SwarmOrchestrator>>) -> impl Responder {
     let metrics = orchestrator.get_metrics().await;
     HttpResponse::Ok().json(metrics)
 }
@@ -152,7 +148,9 @@ pub async fn get_swarm_decisions(
     orchestrator: web::Data<Arc<SwarmOrchestrator>>,
 ) -> impl Responder {
     let tenant_id = extract_tenant_id(&req);
-    let decisions = orchestrator.get_recent_decisions_tenant(&tenant_id, 50).await;
+    let decisions = orchestrator
+        .get_recent_decisions_tenant(&tenant_id, 50)
+        .await;
     HttpResponse::Ok().json(serde_json::json!({
         "tenant_id": tenant_id,
         "total": decisions.len(),
@@ -174,26 +172,50 @@ pub async fn dispatch_swarm_event(
 
     let payload = match req.event_type.as_str() {
         "curfew_check" => SwarmMessagePayload::CurfewCheck {
-            user_id: req.user_id.clone().unwrap_or_else(|| "anon-user".to_string()),
-            device_id: req.device_id.clone().unwrap_or_else(|| "device-001".to_string()),
+            user_id: req
+                .user_id
+                .clone()
+                .unwrap_or_else(|| "anon-user".to_string()),
+            device_id: req
+                .device_id
+                .clone()
+                .unwrap_or_else(|| "device-001".to_string()),
             timestamp: chrono::Utc::now().to_rfc3339(),
-            requested_action: req.action.clone().unwrap_or_else(|| "app_launch".to_string()),
+            requested_action: req
+                .action
+                .clone()
+                .unwrap_or_else(|| "app_launch".to_string()),
         },
         "sentiment_alert" => SwarmMessagePayload::SentimentAlert {
-            user_id: req.user_id.clone().unwrap_or_else(|| "anon-user".to_string()),
-            device_id: req.device_id.clone().unwrap_or_else(|| "device-001".to_string()),
+            user_id: req
+                .user_id
+                .clone()
+                .unwrap_or_else(|| "anon-user".to_string()),
+            device_id: req
+                .device_id
+                .clone()
+                .unwrap_or_else(|| "device-001".to_string()),
             burnout_index: req.burnout_index.unwrap_or(0.82),
-            stress_level: req.stress_level.clone().unwrap_or_else(|| "high".to_string()),
+            stress_level: req
+                .stress_level
+                .clone()
+                .unwrap_or_else(|| "high".to_string()),
             trigger_context: "Overtime screen usage detected".to_string(),
         },
         "co2_alert" => SwarmMessagePayload::CarbonAlert {
-            device_id: req.device_id.clone().unwrap_or_else(|| "device-001".to_string()),
+            device_id: req
+                .device_id
+                .clone()
+                .unwrap_or_else(|| "device-001".to_string()),
             co2_kg: req.co2_kg.unwrap_or(1.45),
             recommendation: "Reduce HD streaming quality during peak hours".to_string(),
             decision_context: None,
         },
         "security_anomaly" => SwarmMessagePayload::SecurityAnomaly {
-            source_ip: req.source_ip.clone().unwrap_or_else(|| "192.168.1.100".to_string()),
+            source_ip: req
+                .source_ip
+                .clone()
+                .unwrap_or_else(|| "192.168.1.100".to_string()),
             event_type: "rapid_auth_failure".to_string(),
             severity: "high".to_string(),
         },
@@ -226,19 +248,24 @@ pub async fn dispatch_swarm_event(
 }
 
 /// GET /api/swarm/autonomy
-pub async fn get_autonomy_level(
-    orchestrator: web::Data<Arc<SwarmOrchestrator>>,
-) -> impl Responder {
+pub async fn get_autonomy_level(orchestrator: web::Data<Arc<SwarmOrchestrator>>) -> impl Responder {
     let config = orchestrator.get_autonomy_config().await;
     HttpResponse::Ok().json(AutonomyConfigResponse {
         global_level: config.global_level.to_string(),
-        time_windows: config.time_windows
+        time_windows: config
+            .time_windows
             .into_iter()
             .map(|w| serde_json::to_value(w).unwrap_or(serde_json::Value::Null))
             .collect(),
-        agent_overrides: config.agent_overrides
+        agent_overrides: config
+            .agent_overrides
             .into_iter()
-            .map(|(k, v)| (k, serde_json::to_value(v).unwrap_or(serde_json::Value::Null)))
+            .map(|(k, v)| {
+                (
+                    k,
+                    serde_json::to_value(v).unwrap_or(serde_json::Value::Null),
+                )
+            })
             .collect(),
     })
 }
@@ -281,9 +308,9 @@ pub async fn set_autonomy_config(
     use crate::swarm::types::{AgentAutonomyConfig, TimeWindow};
 
     // Parse global level
-    let global_level = match AutonomyLevel::from_str(&req.global_level.to_lowercase()) {
-        Some(level) => level,
-        None => {
+    let global_level = match req.global_level.parse::<AutonomyLevel>() {
+        Ok(level) => level,
+        Err(()) => {
             return HttpResponse::BadRequest().json(serde_json::json!({
                 "error": format!("Invalid global autonomy level: '{}'. Valid values: off, shadow, assisted, full.", req.global_level)
             }));
@@ -307,11 +334,8 @@ pub async fn set_autonomy_config(
     for (agent_role, override_value) in &req.agent_overrides {
         // Try to parse as simple fixed level first
         if let Some(level_str) = override_value.as_str() {
-            if let Some(level) = AutonomyLevel::from_str(level_str) {
-                agent_overrides.insert(
-                    agent_role.clone(),
-                    AgentAutonomyConfig::Fixed { level },
-                );
+            if let Ok(level) = level_str.parse::<AutonomyLevel>() {
+                agent_overrides.insert(agent_role.clone(), AgentAutonomyConfig::Fixed { level });
                 continue;
             }
         }
@@ -369,7 +393,9 @@ pub async fn approve_decision(
 ) -> impl Responder {
     let decision_id = path.into_inner();
     let tenant_id = extract_tenant_id(&http_req);
-    let approved = orchestrator.approve_decision_tenant(&tenant_id, &decision_id).await;
+    let approved = orchestrator
+        .approve_decision_tenant(&tenant_id, &decision_id)
+        .await;
 
     if approved {
         HttpResponse::Ok().json(serde_json::json!({
@@ -446,12 +472,18 @@ pub fn swarm_routes() -> Scope {
         .route("/autonomy/config", web::post().to(set_autonomy_config))
         .route("/learning", web::get().to(get_learning_state))
         .route("/decisions/{id}/approve", web::post().to(approve_decision))
-        .route("/decisions/{id}/feedback", web::post().to(submit_decision_feedback))
+        .route(
+            "/decisions/{id}/feedback",
+            web::post().to(submit_decision_feedback),
+        )
         // ── Nervio meta-coordinator endpoints ────────────────────────────────
         .route("/nervio/audit", web::get().to(get_nervio_audit))
         .route("/nervio/handoff", web::get().to(get_nervio_handoff))
         .route("/nervio/replay", web::post().to(replay_nervio_events))
-        .route("/nervio/conflicts", web::get().to(get_nervio_conflict_stats))
+        .route(
+            "/nervio/conflicts",
+            web::get().to(get_nervio_conflict_stats),
+        )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -498,9 +530,7 @@ pub async fn get_nervio_audit(
 ///
 /// Devuelve el estado actual del handoff Nervio-Swarm:
 /// número de eventos, tareas abiertas, último evento procesado.
-pub async fn get_nervio_handoff(
-    nervio: web::Data<Arc<NervioBridge>>,
-) -> impl Responder {
+pub async fn get_nervio_handoff(nervio: web::Data<Arc<NervioBridge>>) -> impl Responder {
     let handoff = nervio.get_handoff().await;
     let detail = nervio.get_handoff_detail().await;
 
@@ -519,11 +549,13 @@ pub async fn replay_nervio_events(
     nervio: web::Data<Arc<NervioBridge>>,
     body: web::Json<NervioReplayRequest>,
 ) -> impl Responder {
-    let events = nervio.get_events_for_replay(
-        body.from_ts.as_deref(),
-        body.to_ts.as_deref(),
-        body.agent_filter.as_deref(),
-    ).await;
+    let events = nervio
+        .get_events_for_replay(
+            body.from_ts.as_deref(),
+            body.to_ts.as_deref(),
+            body.agent_filter.as_deref(),
+        )
+        .await;
 
     HttpResponse::Ok().json(serde_json::json!({
         "status": "ok",
@@ -540,9 +572,7 @@ pub async fn replay_nervio_events(
 /// Devuelve estadísticas de predicciones de conflictos del interceptor.
 /// Los conflictos se detectan en tiempo real — este endpoint muestra
 /// los eventos de tipo "swarm:decision" con conflict=true.
-pub async fn get_nervio_conflict_stats(
-    nervio: web::Data<Arc<NervioBridge>>,
-) -> impl Responder {
+pub async fn get_nervio_conflict_stats(nervio: web::Data<Arc<NervioBridge>>) -> impl Responder {
     // Filtramos eventos de decisión con conflictos del log
     let conflict_events = nervio.get_recent_events(200, Some("swarm:decision")).await;
 

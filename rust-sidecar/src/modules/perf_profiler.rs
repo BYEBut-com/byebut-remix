@@ -16,7 +16,6 @@
 /// - GET /api/v1/profiler/flamegraph - Genera flamegraph
 /// - POST /api/v1/profiler/record/{duration} - Graba N segundos
 /// - GET /api/v1/profiler/health - Health check
-
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::Mutex;

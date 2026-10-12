@@ -10,19 +10,19 @@
 //! Performance optimization applied: Optimize maintainability
 //! Applied by ByeBut Autonomous Agent - 2026-09-28 Week 1
 
-use actix_web::{web, HttpResponse};
 use crate::api::agent::AgentAuth;
-use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use crate::autonomous::{
+    full_stack_orchestrator::{FullStackOrchestrator, FullStackRequest},
+    subagents::{AutoDiscoveryAgent, DebtTrackerAgent, Subagent, Task},
+};
 use crate::modules::anticipation::{AnticipationEngine, TaskContext};
-use crate::modules::investigation::InvestigationEngine;
-use crate::modules::executor::{SevenStepExecutor, ExecutionRequest};
 use crate::modules::batch_persistence::BatchPersistence;
 use crate::modules::database_service::GeneratedAppRecord;
-use crate::autonomous::{
-    subagents::{AutoDiscoveryAgent, DebtTrackerAgent, Subagent, Task},
-    full_stack_orchestrator::{FullStackOrchestrator, FullStackRequest},
-};
+use crate::modules::executor::{ExecutionRequest, SevenStepExecutor};
+use crate::modules::investigation::InvestigationEngine;
+use actix_web::{web, HttpResponse};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 // ============================================================================
 // TYPE DEFINITIONS (mirrors from bridges)
@@ -108,31 +108,27 @@ pub async fn anticipate_handler(
             .cloned()
             .unwrap_or_default()
             .into_iter()
-            .map(|(k, v)| (k, v))
             .collect(),
     };
 
-    match anticipation_engine.anticipate_risks(&context).await {
-        anticipation_result => {
-            tracing::info!(
-                "[Autonomous] Anticipate complete: {} risks detected",
-                anticipation_result.risk_signals.len()
-            );
+    let anticipation_result = anticipation_engine.anticipate_risks(&context).await;
+    tracing::info!(
+        "[Autonomous] Anticipate complete: {} risks detected",
+        anticipation_result.risk_signals.len()
+    );
 
-            HttpResponse::Ok().json(serde_json::json!({
-                "task_id": anticipation_result.task_id,
-                "risk_signals": anticipation_result.risk_signals,
-                "overall_risk": match anticipation_result.overall_risk {
-                    crate::modules::anticipation::RiskSeverity::Critical => "Critical",
-                    crate::modules::anticipation::RiskSeverity::High => "High",
-                    crate::modules::anticipation::RiskSeverity::Medium => "Medium",
-                    crate::modules::anticipation::RiskSeverity::Low => "Low",
-                },
-                "proceed_recommended": anticipation_result.proceed_recommended,
-                "timestamp": anticipation_result.timestamp,
-            }))
-        }
-    }
+    HttpResponse::Ok().json(serde_json::json!({
+        "task_id": anticipation_result.task_id,
+        "risk_signals": anticipation_result.risk_signals,
+        "overall_risk": match anticipation_result.overall_risk {
+            crate::modules::anticipation::RiskSeverity::Critical => "Critical",
+            crate::modules::anticipation::RiskSeverity::High => "High",
+            crate::modules::anticipation::RiskSeverity::Medium => "Medium",
+            crate::modules::anticipation::RiskSeverity::Low => "Low",
+        },
+        "proceed_recommended": anticipation_result.proceed_recommended,
+        "timestamp": anticipation_result.timestamp,
+    }))
 }
 
 /// POST /api/v1/autonomous/investigate
@@ -189,10 +185,7 @@ pub async fn execute_7_step_handler(
     req: web::Json<ExecuteSevenStepRequest>,
     executor: web::Data<Arc<SevenStepExecutor>>,
 ) -> HttpResponse {
-    tracing::info!(
-        "[Autonomous] 7-step execution requested: {}",
-        req.goal
-    );
+    tracing::info!("[Autonomous] 7-step execution requested: {}", req.goal);
 
     // Create execution request
     let execution_request = ExecutionRequest {
@@ -200,9 +193,12 @@ pub async fn execute_7_step_handler(
         goal: req.goal.clone(),
         template: req.template.clone(),
         acceptance_criteria: req.acceptance_criteria.clone(),
-        context: req.context.as_object().cloned().unwrap_or_default()
+        context: req
+            .context
+            .as_object()
+            .cloned()
+            .unwrap_or_default()
             .into_iter()
-            .map(|(k, v)| (k, v))
             .collect(),
     };
 
@@ -212,8 +208,11 @@ pub async fn execute_7_step_handler(
     let executor_clone = executor.get_ref().clone();
     tokio::spawn(async move {
         let report = executor_clone.run_workflow(execution_request).await;
-        tracing::info!("[Autonomous] Execution {} completed with status: {}", 
-            report.execution_id, report.status);
+        tracing::info!(
+            "[Autonomous] Execution {} completed with status: {}",
+            report.execution_id,
+            report.status
+        );
     });
 
     // Return 202 Accepted with execution ID
@@ -234,29 +233,22 @@ pub async fn get_execution_status_handler(
 ) -> HttpResponse {
     let execution_id = id.into_inner();
 
-    tracing::info!(
-        "[Autonomous] Status poll: {}",
-        execution_id
-    );
+    tracing::info!("[Autonomous] Status poll: {}", execution_id);
 
     match executor.get_execution(&execution_id).await {
-        Some(report) => {
-            HttpResponse::Ok().json(serde_json::json!({
-                "status": report.status,
-                "execution_id": report.execution_id,
-                "steps_completed": report.steps_completed,
-                "current_step": if report.steps_completed == 7 { "Complete" } else { "In Progress" },
-                "progress_percent": (report.steps_completed as f64 / 7.0 * 100.0) as u32,
-                "duration_seconds": report.duration_seconds,
-                "retry_count": report.retry_count,
-            }))
-        }
-        None => {
-            HttpResponse::NotFound().json(serde_json::json!({
-                "error": "Execution not found",
-                "execution_id": execution_id
-            }))
-        }
+        Some(report) => HttpResponse::Ok().json(serde_json::json!({
+            "status": report.status,
+            "execution_id": report.execution_id,
+            "steps_completed": report.steps_completed,
+            "current_step": if report.steps_completed == 7 { "Complete" } else { "In Progress" },
+            "progress_percent": (report.steps_completed as f64 / 7.0 * 100.0) as u32,
+            "duration_seconds": report.duration_seconds,
+            "retry_count": report.retry_count,
+        })),
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "Execution not found",
+            "execution_id": execution_id
+        })),
     }
 }
 
@@ -310,7 +302,9 @@ pub async fn full_pipeline_handler(
 
     tracing::info!(
         "[Autonomous Pipeline] Starting Full Pipeline: {} (ID: {}, App: {})",
-        req.goal, req_id, app_name
+        req.goal,
+        req_id,
+        app_name
     );
 
     // 1. Convert to ExecutionRequest for the underlying SevenStepExecutor
@@ -318,15 +312,19 @@ pub async fn full_pipeline_handler(
         id: req_id.clone(),
         goal: req.goal.clone(),
         template: template.clone(),
-        acceptance_criteria: vec!["Compiles without errors".to_string(), "Passes basic tests".to_string()],
+        acceptance_criteria: vec![
+            "Compiles without errors".to_string(),
+            "Passes basic tests".to_string(),
+        ],
         context: serde_json::json!({
             "contract": req.contract,
             "pipeline_mode": "full_autonomous",
             "app_name": app_name
         })
-        .as_object().cloned().unwrap_or_default()
+        .as_object()
+        .cloned()
+        .unwrap_or_default()
         .into_iter()
-        .map(|(k, v)| (k, v))
         .collect(),
     };
 
@@ -338,36 +336,36 @@ pub async fn full_pipeline_handler(
     tokio::spawn(async move {
         tracing::info!("[Autonomous Pipeline] [Phase 1] Predict & Execute...");
         let report = executor_clone.run_workflow(execution_request).await;
-        
+
         if report.status == "failed" {
             tracing::error!("[Autonomous Pipeline] Failed at Execution phase");
-            let _ = persistence_clone.queue_app(GeneratedAppRecord {
-                id: task_req_id.clone(),
-                user_id: user_id.clone(),
-                app_name: app_name.clone(),
-                template: template.clone(),
-                description: Some(task_goal),
-                status: "error".to_string(),
-                error_message: report.final_error.clone(),
-                generated_files: serde_json::json!({}),
-                manifest: serde_json::json!({
-                    "execution_id": task_req_id,
-                    "status": "failed"
-                }),
-            }).await;
+            let _ = persistence_clone
+                .queue_app(GeneratedAppRecord {
+                    id: task_req_id.clone(),
+                    user_id: user_id.clone(),
+                    app_name: app_name.clone(),
+                    template: template.clone(),
+                    description: Some(task_goal),
+                    status: "error".to_string(),
+                    error_message: report.final_error.clone(),
+                    generated_files: serde_json::json!({}),
+                    manifest: serde_json::json!({
+                        "execution_id": task_req_id,
+                        "status": "failed"
+                    }),
+                })
+                .await;
             let _ = persistence_clone.flush_batch().await;
             return;
         }
 
         tracing::info!("[Autonomous Pipeline] [Phase 2] Compile & Test...");
-        let output = std::process::Command::new("cargo")
-            .arg("check")
-            .output();
+        let output = std::process::Command::new("cargo").arg("check").output();
 
         if let Ok(result) = output {
             if result.status.success() {
                 tracing::info!("[Autonomous Pipeline] Compilation successful.");
-                
+
                 tracing::info!("[Autonomous Pipeline] [Phase 3] Persist to generated_apps via BatchPersistence...");
                 let app_record = GeneratedAppRecord {
                     id: task_req_id.clone(),
@@ -391,29 +389,37 @@ pub async fn full_pipeline_handler(
                 match persistence_clone.queue_app(app_record).await {
                     Ok(_) => {
                         let _ = persistence_clone.flush_batch().await;
-                        tracing::info!("[Autonomous Pipeline] Persisted generated_app for ID {}", task_req_id);
+                        tracing::info!(
+                            "[Autonomous Pipeline] Persisted generated_app for ID {}",
+                            task_req_id
+                        );
                     }
                     Err(e) => {
-                        tracing::error!("[Autonomous Pipeline] Failed to queue app for persistence: {}", e);
+                        tracing::error!(
+                            "[Autonomous Pipeline] Failed to queue app for persistence: {}",
+                            e
+                        );
                     }
                 }
             } else {
                 let stderr = String::from_utf8_lossy(&result.stderr);
                 tracing::error!("[Autonomous Pipeline] Compilation failed: {}", stderr);
-                let _ = persistence_clone.queue_app(GeneratedAppRecord {
-                    id: task_req_id.clone(),
-                    user_id: user_id.clone(),
-                    app_name: app_name.clone(),
-                    template: template.clone(),
-                    description: Some(task_goal),
-                    status: "error".to_string(),
-                    error_message: Some(stderr.to_string()),
-                    generated_files: serde_json::json!({}),
-                    manifest: serde_json::json!({
-                        "execution_id": task_req_id,
-                        "compilation_failed": true
-                    }),
-                }).await;
+                let _ = persistence_clone
+                    .queue_app(GeneratedAppRecord {
+                        id: task_req_id.clone(),
+                        user_id: user_id.clone(),
+                        app_name: app_name.clone(),
+                        template: template.clone(),
+                        description: Some(task_goal),
+                        status: "error".to_string(),
+                        error_message: Some(stderr.to_string()),
+                        generated_files: serde_json::json!({}),
+                        manifest: serde_json::json!({
+                            "execution_id": task_req_id,
+                            "compilation_failed": true
+                        }),
+                    })
+                    .await;
                 let _ = persistence_clone.flush_batch().await;
             }
         }
@@ -435,7 +441,7 @@ pub async fn metrics_handler(
     // Note: executor has access to performance_metrics via internal state
     // In production, would pass metrics engine separately to handler
     // For now, return basic metrics structure
-    
+
     tracing::info!("[Autonomous] Metrics requested");
 
     HttpResponse::Ok().json(serde_json::json!({
@@ -456,7 +462,7 @@ pub async fn predict_execution_handler(
 
     // In production, would have access to timing_predictor from handler injection
     // For now, return structure demonstrating prediction capability
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "status": "ready",
         "message": "Prediction engine available",
@@ -490,12 +496,17 @@ pub async fn load_patterns_handler(
     _auth: AgentAuth,
     req: web::Json<LoadPatternsRequest>,
 ) -> HttpResponse {
-    tracing::info!("[Autonomous] Loading patterns from scrapping engine: {} languages", req.patterns.len());
+    tracing::info!(
+        "[Autonomous] Loading patterns from scrapping engine: {} languages",
+        req.patterns.len()
+    );
 
     // Load patterns into global CodeGenerator singleton
     if let Some(code_gen) = crate::modules::code_generator::get_global_code_generator() {
-        code_gen.load_patterns_from_scrapping(req.patterns.clone()).await;
-        
+        code_gen
+            .load_patterns_from_scrapping(req.patterns.clone())
+            .await;
+
         let language_count = req.patterns.len();
         let total_patterns: usize = req.patterns.values().map(|v| v.len()).sum();
 
@@ -553,9 +564,10 @@ pub async fn refactor_landing_handler(
             "target_sections": req.target_sections,
             "refactor_mode": "landing"
         })
-        .as_object().cloned().unwrap_or_default()
+        .as_object()
+        .cloned()
+        .unwrap_or_default()
         .into_iter()
-        .map(|(k, v)| (k, v))
         .collect(),
     };
 
@@ -565,8 +577,11 @@ pub async fn refactor_landing_handler(
     let executor_clone = executor.get_ref().clone();
     tokio::spawn(async move {
         let report = executor_clone.run_workflow(execution_request).await;
-        tracing::info!("[Autonomous] Landing refactor {} completed with status: {}",
-            report.execution_id, report.status);
+        tracing::info!(
+            "[Autonomous] Landing refactor {} completed with status: {}",
+            report.execution_id,
+            report.status
+        );
     });
 
     // Return 202 Accepted with execution ID
@@ -595,7 +610,11 @@ pub async fn create_app_handler(
     _auth: AgentAuth,
     req: web::Json<CreateAppRequest>,
 ) -> HttpResponse {
-    tracing::info!("[Autonomous] App creation requested: {} (template: {})", req.app_name, req.template);
+    tracing::info!(
+        "[Autonomous] App creation requested: {} (template: {})",
+        req.app_name,
+        req.template
+    );
 
     // Use existing generator subagents
     let result = serde_json::json!({
@@ -621,7 +640,10 @@ pub async fn auto_discover_handler(
     _auth: AgentAuth,
     req: web::Json<AutoDiscoveryRequest>,
 ) -> HttpResponse {
-    tracing::info!("[Autonomous] Auto-discovery requested for: {}", req.target_path);
+    tracing::info!(
+        "[Autonomous] Auto-discovery requested for: {}",
+        req.target_path
+    );
 
     let target_path = if req.target_path.is_empty() {
         "."
@@ -662,7 +684,10 @@ pub async fn technical_debt_handler(
     _auth: AgentAuth,
     req: web::Json<TechnicalDebtRequest>,
 ) -> HttpResponse {
-    tracing::info!("[Autonomous] Technical debt tracking requested for: {}", req.target_path);
+    tracing::info!(
+        "[Autonomous] Technical debt tracking requested for: {}",
+        req.target_path
+    );
 
     let target_path = if req.target_path.is_empty() {
         "."
@@ -698,7 +723,11 @@ pub async fn full_stack_create_handler(
     req: web::Json<FullStackRequest>,
     orchestrator: web::Data<Arc<FullStackOrchestrator>>,
 ) -> HttpResponse {
-    tracing::info!("[Autonomous] Full stack workflow requested: {} ({})", req.goal, req.template);
+    tracing::info!(
+        "[Autonomous] Full stack workflow requested: {} ({})",
+        req.goal,
+        req.template
+    );
 
     let execution_id = orchestrator.start_execution(req.clone()).await;
 
@@ -764,20 +793,35 @@ pub fn configure_autonomous_routes(cfg: &mut web::ServiceConfig) {
     cfg.route("/anticipate", web::post().to(anticipate_handler))
         .route("/investigate", web::post().to(investigate_handler))
         .route("/execute-7-step", web::post().to(execute_7_step_handler))
-        .route("/execution/{id}", web::get().to(get_execution_status_handler))
+        .route(
+            "/execution/{id}",
+            web::get().to(get_execution_status_handler),
+        )
         .route("/metrics", web::get().to(metrics_handler))
-        .route("/predict-execution", web::post().to(predict_execution_handler))
+        .route(
+            "/predict-execution",
+            web::post().to(predict_execution_handler),
+        )
         .route("/anomalies", web::get().to(get_anomalies_handler))
         .route("/full-pipeline", web::post().to(full_pipeline_handler))
         .route("/load-patterns", web::post().to(load_patterns_handler))
-        .route("/refactor-landing", web::post().to(refactor_landing_handler))
+        .route(
+            "/refactor-landing",
+            web::post().to(refactor_landing_handler),
+        )
         .route("/apps", web::get().to(list_apps_handler))
         .route("/apps/{id}", web::delete().to(delete_app_handler))
         .route("/apps/{id}/download", web::get().to(download_app_handler))
         .route("/create-app", web::post().to(create_app_handler))
         .route("/auto-discover", web::post().to(auto_discover_handler))
         .route("/technical-debt", web::post().to(technical_debt_handler))
-        .route("/full-stack-create", web::post().to(full_stack_create_handler))
-        .route("/full-stack/{id}", web::get().to(get_full_stack_status_handler))
+        .route(
+            "/full-stack-create",
+            web::post().to(full_stack_create_handler),
+        )
+        .route(
+            "/full-stack/{id}",
+            web::get().to(get_full_stack_status_handler),
+        )
         .route("/health", web::get().to(health_handler));
 }

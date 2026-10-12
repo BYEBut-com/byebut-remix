@@ -6,16 +6,14 @@
 //! - Optimización de engagement y conversión
 //! - Aprendizaje de resultados
 
+use chrono::{DateTime, Timelike, Utc};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
-use serde::{Deserialize, Serialize};
-use chrono::{DateTime, Utc, Timelike};
 use uuid::Uuid;
 
 use crate::modules::legal_compliance_engine::{
-    LegalComplianceEngine,
-    ContentType as LegalContentType,
-    Platform as LegalPlatform,
+    ContentType as LegalContentType, LegalComplianceEngine, Platform as LegalPlatform,
 };
 
 /// Idea de contenido generada
@@ -175,10 +173,10 @@ pub struct PlatformCharacteristics {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum HashtagStrategy {
-    Minimal, // 3-5 hashtags
-    Moderate, // 5-10 hashtags
+    Minimal,   // 3-5 hashtags
+    Moderate,  // 5-10 hashtags
     Extensive, // 10-20 hashtags
-    Trending, // Usar trending hashtags
+    Trending,  // Usar trending hashtags
 }
 
 /// Trait para LLM client
@@ -190,72 +188,110 @@ pub trait LLMClient: Send + Sync {
 impl ContentGenerationEngine {
     pub fn new(legal_compliance: Arc<LegalComplianceEngine>) -> Self {
         let mut platform_characteristics = HashMap::new();
-        
+
         // LinkedIn characteristics
-        platform_characteristics.insert(Platform::LinkedIn, PlatformCharacteristics {
-            max_length: 3000,
-            optimal_posting_times: vec!["09:00".to_string(), "12:00".to_string(), "17:00".to_string()],
-            best_content_types: vec![ContentType::Post, ContentType::Article, ContentType::Carousel],
-            tone_preference: vec![ContentTone::Professional, ContentTone::Educational],
-            hashtag_strategy: HashtagStrategy::Minimal,
-            engagement_factor: 0.7,
-            conversion_factor: 0.85,
-        });
-        
+        platform_characteristics.insert(
+            Platform::LinkedIn,
+            PlatformCharacteristics {
+                max_length: 3000,
+                optimal_posting_times: vec![
+                    "09:00".to_string(),
+                    "12:00".to_string(),
+                    "17:00".to_string(),
+                ],
+                best_content_types: vec![
+                    ContentType::Post,
+                    ContentType::Article,
+                    ContentType::Carousel,
+                ],
+                tone_preference: vec![ContentTone::Professional, ContentTone::Educational],
+                hashtag_strategy: HashtagStrategy::Minimal,
+                engagement_factor: 0.7,
+                conversion_factor: 0.85,
+            },
+        );
+
         // TikTok characteristics
-        platform_characteristics.insert(Platform::TikTok, PlatformCharacteristics {
-            max_length: 150,
-            optimal_posting_times: vec!["19:00".to_string(), "21:00".to_string()],
-            best_content_types: vec![ContentType::Video, ContentType::Reel],
-            tone_preference: vec![ContentTone::Casual, ContentTone::Humorous, ContentTone::Inspirational],
-            hashtag_strategy: HashtagStrategy::Extensive,
-            engagement_factor: 0.95,
-            conversion_factor: 0.4,
-        });
-        
+        platform_characteristics.insert(
+            Platform::TikTok,
+            PlatformCharacteristics {
+                max_length: 150,
+                optimal_posting_times: vec!["19:00".to_string(), "21:00".to_string()],
+                best_content_types: vec![ContentType::Video, ContentType::Reel],
+                tone_preference: vec![
+                    ContentTone::Casual,
+                    ContentTone::Humorous,
+                    ContentTone::Inspirational,
+                ],
+                hashtag_strategy: HashtagStrategy::Extensive,
+                engagement_factor: 0.95,
+                conversion_factor: 0.4,
+            },
+        );
+
         // YouTube characteristics
-        platform_characteristics.insert(Platform::YouTube, PlatformCharacteristics {
-            max_length: 5000,
-            optimal_posting_times: vec!["14:00".to_string(), "18:00".to_string()],
-            best_content_types: vec![ContentType::Video, ContentType::Tutorial],
-            tone_preference: vec![ContentTone::Educational, ContentTone::Professional],
-            hashtag_strategy: HashtagStrategy::Moderate,
-            engagement_factor: 0.8,
-            conversion_factor: 0.75,
-        });
-        
+        platform_characteristics.insert(
+            Platform::YouTube,
+            PlatformCharacteristics {
+                max_length: 5000,
+                optimal_posting_times: vec!["14:00".to_string(), "18:00".to_string()],
+                best_content_types: vec![ContentType::Video, ContentType::Tutorial],
+                tone_preference: vec![ContentTone::Educational, ContentTone::Professional],
+                hashtag_strategy: HashtagStrategy::Moderate,
+                engagement_factor: 0.8,
+                conversion_factor: 0.75,
+            },
+        );
+
         // Instagram characteristics
-        platform_characteristics.insert(Platform::Instagram, PlatformCharacteristics {
-            max_length: 2200,
-            optimal_posting_times: vec!["11:00".to_string(), "19:00".to_string()],
-            best_content_types: vec![ContentType::Reel, ContentType::Story, ContentType::Carousel],
-            tone_preference: vec![ContentTone::Inspirational, ContentTone::Casual],
-            hashtag_strategy: HashtagStrategy::Extensive,
-            engagement_factor: 0.9,
-            conversion_factor: 0.6,
-        });
-        
+        platform_characteristics.insert(
+            Platform::Instagram,
+            PlatformCharacteristics {
+                max_length: 2200,
+                optimal_posting_times: vec!["11:00".to_string(), "19:00".to_string()],
+                best_content_types: vec![
+                    ContentType::Reel,
+                    ContentType::Story,
+                    ContentType::Carousel,
+                ],
+                tone_preference: vec![ContentTone::Inspirational, ContentTone::Casual],
+                hashtag_strategy: HashtagStrategy::Extensive,
+                engagement_factor: 0.9,
+                conversion_factor: 0.6,
+            },
+        );
+
         // X (Twitter) characteristics
-        platform_characteristics.insert(Platform::X, PlatformCharacteristics {
-            max_length: 280,
-            optimal_posting_times: vec!["08:00".to_string(), "12:00".to_string(), "18:00".to_string()],
-            best_content_types: vec![ContentType::Tweet, ContentType::Thread],
-            tone_preference: vec![ContentTone::Casual, ContentTone::Professional],
-            hashtag_strategy: HashtagStrategy::Moderate,
-            engagement_factor: 0.85,
-            conversion_factor: 0.5,
-        });
-        
+        platform_characteristics.insert(
+            Platform::X,
+            PlatformCharacteristics {
+                max_length: 280,
+                optimal_posting_times: vec![
+                    "08:00".to_string(),
+                    "12:00".to_string(),
+                    "18:00".to_string(),
+                ],
+                best_content_types: vec![ContentType::Tweet, ContentType::Thread],
+                tone_preference: vec![ContentTone::Casual, ContentTone::Professional],
+                hashtag_strategy: HashtagStrategy::Moderate,
+                engagement_factor: 0.85,
+                conversion_factor: 0.5,
+            },
+        );
+
         // WhatsApp characteristics
-        platform_characteristics.insert(Platform::WhatsApp, PlatformCharacteristics {
-            max_length: 1000,
-            optimal_posting_times: vec!["10:00".to_string(), "15:00".to_string()],
-            best_content_types: vec![ContentType::Post, ContentType::Announcement],
-            tone_preference: vec![ContentTone::Casual, ContentTone::Inspirational],
-            hashtag_strategy: HashtagStrategy::Minimal,
-            engagement_factor: 0.75,
-            conversion_factor: 0.8,
-        });
+        platform_characteristics.insert(
+            Platform::WhatsApp,
+            PlatformCharacteristics {
+                max_length: 1000,
+                optimal_posting_times: vec!["10:00".to_string(), "15:00".to_string()],
+                best_content_types: vec![ContentType::Post, ContentType::Announcement],
+                tone_preference: vec![ContentTone::Casual, ContentTone::Inspirational],
+                hashtag_strategy: HashtagStrategy::Minimal,
+                engagement_factor: 0.75,
+                conversion_factor: 0.8,
+            },
+        );
 
         Self {
             legal_compliance,
@@ -267,12 +303,15 @@ impl ContentGenerationEngine {
 
     /// Detectar trend en plataforma
     pub fn detect_trend(&self, platform: Platform, trend_name: String) -> Result<Trend, String> {
-        let characteristics = self.platform_characteristics.read()
+        let characteristics = self
+            .platform_characteristics
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
-        
-        let platform_char = characteristics.get(&platform)
+
+        let platform_char = characteristics
+            .get(&platform)
             .ok_or_else(|| format!("Platform not found: {:?}", platform))?;
-        
+
         let trend = Trend {
             id: Uuid::new_v4(),
             platform,
@@ -280,15 +319,21 @@ impl ContentGenerationEngine {
             description: format!("Trending topic detected: {}", trend_name),
             relevance_score: 0.8,
             hashtag: format!("#{}", trend_name.replace(" ", "").to_lowercase()),
-            optimal_format: platform_char.best_content_types.get(0).cloned().unwrap_or(ContentType::Post),
+            optimal_format: platform_char
+                .best_content_types
+                .first()
+                .cloned()
+                .unwrap_or(ContentType::Post),
             estimated_viral_potential: platform_char.engagement_factor * 0.9,
             expires_at: Utc::now() + chrono::Duration::days(7),
         };
-        
-        let mut trends = self.trends.write()
+
+        let mut trends = self
+            .trends
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
         trends.push(trend.clone());
-        
+
         Ok(trend)
     }
 
@@ -300,41 +345,54 @@ impl ContentGenerationEngine {
         target_audience: TargetAudience,
         tone: ContentTone,
     ) -> Result<ContentIdea, String> {
-        let characteristics = self.platform_characteristics.read()
+        let characteristics = self
+            .platform_characteristics
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
-        
-        let platform_char = characteristics.get(&platform)
+
+        let platform_char = characteristics
+            .get(&platform)
             .ok_or_else(|| format!("Platform not found: {:?}", platform))?;
-        
+
         // Generar contenido usando template (LLM integration puede agregarse más adelante)
-        let content = self.generate_template_content(&platform, &topic, &target_audience, &tone, platform_char)?;
-        
+        let content = self.generate_template_content(
+            &platform,
+            &topic,
+            &target_audience,
+            &tone,
+            platform_char,
+        )?;
+
         // Generar hashtags
         let hashtags = self.generate_hashtags(&platform, &topic, platform_char)?;
-        
+
         // Calcular tiempos óptimos
         let optimal_posting_time = self.calculate_optimal_posting_time(platform_char)?;
-        
+
         // Verificar compliance legal
         let compliance_check = self.check_compliance(&content, &platform, &target_audience)?;
-        
+
         // Calcular métricas estimadas
         let estimated_engagement_pct = platform_char.engagement_factor * 100.0;
         let estimated_conversion_pct = platform_char.conversion_factor * 100.0;
-        
+
         // Generar CTA
         let call_to_action = self.generate_call_to_action(&target_audience, &platform)?;
-        
+
         // Generar sugerencias de media
         let media_suggestions = self.generate_media_suggestions(&platform, platform_char)?;
-        
+
         Ok(ContentIdea {
             id: Uuid::new_v4(),
             timestamp: Utc::now(),
             platform,
-            content_type: platform_char.best_content_types.get(0).cloned().unwrap_or(ContentType::Post),
+            content_type: platform_char
+                .best_content_types
+                .first()
+                .cloned()
+                .unwrap_or(ContentType::Post),
             title: self.generate_title(&topic, &platform, &tone),
-            description: format!("Content for {} about {}", format!("{:?}", platform), topic),
+            description: format!("Content for {platform:?} about {topic}"),
             content,
             hashtags,
             optimal_posting_time,
@@ -355,14 +413,21 @@ impl ContentGenerationEngine {
         target_audience: TargetAudience,
         tone: ContentTone,
     ) -> Result<ContentIdea, String> {
-        let trends = self.trends.read()
-            .map_err(|e| format!("Lock error: {}", e))?;
-        
-        let trend = trends.iter()
-            .find(|t| t.id == trend_id)
-            .ok_or_else(|| format!("Trend not found: {}", trend_id))?;
-        
-        self.generate_content_idea(trend.platform, trend.trend_name.clone(), target_audience, tone).await
+        let (platform, trend_name) = {
+            let trends = self
+                .trends
+                .read()
+                .map_err(|e| format!("Lock error: {}", e))?;
+
+            let trend = trends
+                .iter()
+                .find(|t| t.id == trend_id)
+                .ok_or_else(|| format!("Trend not found: {}", trend_id))?;
+            (trend.platform, trend.trend_name.clone())
+        };
+
+        self.generate_content_idea(platform, trend_name, target_audience, tone)
+            .await
     }
 
     /// Generar contenido basado en template
@@ -374,6 +439,7 @@ impl ContentGenerationEngine {
         _tone: &ContentTone,
         _characteristics: &PlatformCharacteristics,
     ) -> Result<String, String> {
+        let audience = format!("{target_audience:?}");
         let content = match platform {
             Platform::LinkedIn => {
                 format!(
@@ -384,10 +450,10 @@ ByeBut ayuda a {} a mejorar bienestar digital a través de herramientas que prio
 {} se puede resolver de manera diferente.
 
 #DigitalWellbeing #Productivity #ByeBut",
-                    format!("{:?}", target_audience),
+                    audience,
                     topic
                 )
-            },
+            }
             Platform::TikTok => {
                 format!(
                     "POV: Cuando descubres que hay una mejor manera de manejar {} 🎯
@@ -395,11 +461,11 @@ ByeBut ayuda a {} a mejorar bienestar digital a través de herramientas que prio
 {} es más fácil de lo que pensabas.
 
 #{} #DigitalWellbeing #FYP",
-                    format!("{:?}", target_audience),
+                    audience,
                     topic,
                     topic.replace(" ", "")
                 )
-            },
+            }
             Platform::YouTube => {
                 format!(
                     "En este video exploramos cómo {} puede transformar tu enfoque digital.
@@ -410,10 +476,9 @@ Topics cubiertos:
 - Tiempo de calidad
 
 Suscríbete para más contenido sobre tecnología y bienestar!",
-                    format!("{:?}", target_audience),
-                    topic
+                    audience, topic
                 )
-            },
+            }
             Platform::Instagram => {
                 format!(
                     "✨ {} redefinido
@@ -423,18 +488,18 @@ Suscríbete para más contenido sobre tecnología y bienestar!",
 ByeBut hace que sea fácil y efectivo.
 
 #{} #DigitalWellbeing #ByeBut",
-                    format!("{:?}", target_audience),
+                    audience,
                     topic,
                     topic.replace(" ", "")
                 )
-            },
+            }
             Platform::X => {
                 format!(
                     "{} es más fácil con ByeBut. Transformamos tiempo de pantalla en tiempo que importa. 🎯 #{} #DigitalWellbeing",
                     topic,
                     topic.replace(" ", "")
                 )
-            },
+            }
             Platform::WhatsApp => {
                 format!(
                     "💡 Tip del día: {}
@@ -442,40 +507,44 @@ ByeBut hace que sea fácil y efectivo.
 {} puede mejorarse con las herramientas correctas.
 
 ByeBut - Cada hora sin pantallas, algo crece.",
-                    topic,
-                    format!("{:?}", target_audience)
+                    topic, audience
                 )
-            },
+            }
             _ => {
                 format!(
                     "Sobre {}: ByeBut ayuda a transformar el tiempo de pantalla en tiempo que importa.",
                     topic
                 )
-            },
+            }
         };
-        
+
         Ok(content)
     }
 
     /// Generar hashtags
-    fn generate_hashtags(&self, _platform: &Platform, topic: &str, characteristics: &PlatformCharacteristics) -> Result<Vec<String>, String> {
+    fn generate_hashtags(
+        &self,
+        _platform: &Platform,
+        topic: &str,
+        characteristics: &PlatformCharacteristics,
+    ) -> Result<Vec<String>, String> {
         let base_hashtags = vec![
             "#DigitalWellbeing".to_string(),
             "#ByeBut".to_string(),
             "#ScreenTime".to_string(),
         ];
-        
+
         let topic_hashtag = format!("#{}", topic.replace(" ", ""));
         let mut hashtags = base_hashtags;
         hashtags.push(topic_hashtag);
-        
+
         match characteristics.hashtag_strategy {
             HashtagStrategy::Minimal => {
                 hashtags.truncate(5);
-            },
+            }
             HashtagStrategy::Moderate => {
                 hashtags.truncate(10);
-            },
+            }
             HashtagStrategy::Extensive => {
                 // Agregar hashtags de tendencia simulados
                 hashtags.push("#Productivity".to_string());
@@ -483,38 +552,49 @@ ByeBut - Cada hora sin pantallas, algo crece.",
                 hashtags.push("#Wellness".to_string());
                 hashtags.push("#Tech".to_string());
                 hashtags.push("#Innovation".to_string());
-            },
+            }
             HashtagStrategy::Trending => {
                 hashtags.push("#Trending".to_string());
                 hashtags.push("#Viral".to_string());
-            },
+            }
         }
-        
+
         Ok(hashtags)
     }
 
     /// Calcular tiempo óptimo de posting
-    fn calculate_optimal_posting_time(&self, characteristics: &PlatformCharacteristics) -> Result<DateTime<Utc>, String> {
-        let optimal_time = characteristics.optimal_posting_times.get(0)
+    fn calculate_optimal_posting_time(
+        &self,
+        characteristics: &PlatformCharacteristics,
+    ) -> Result<DateTime<Utc>, String> {
+        let optimal_time = characteristics
+            .optimal_posting_times
+            .first()
             .ok_or_else(|| "No optimal posting times configured".to_string())?;
-        
+
         let today = Utc::now();
         let hour_part: Vec<&str> = optimal_time.split(':').collect();
-        let hour: u32 = hour_part.get(0).and_then(|h| h.parse().ok()).unwrap_or(12);
-        
+        let hour: u32 = hour_part.first().and_then(|h| h.parse().ok()).unwrap_or(12);
+
         // Create a simple datetime with the specified hour
-        let optimal_date = today.with_hour(hour)
+        let optimal_date = today
+            .with_hour(hour)
             .unwrap_or(today)
             .with_minute(0)
             .unwrap_or(today)
             .with_second(0)
             .unwrap_or(today);
-        
+
         Ok(optimal_date)
     }
 
     /// Verificar compliance legal
-    fn check_compliance(&self, content: &str, platform: &Platform, _target_audience: &TargetAudience) -> Result<ComplianceResult, String> {
+    fn check_compliance(
+        &self,
+        content: &str,
+        platform: &Platform,
+        _target_audience: &TargetAudience,
+    ) -> Result<ComplianceResult, String> {
         let legal_platform = match platform {
             Platform::WhatsApp => LegalPlatform::WhatsApp,
             Platform::YouTube => LegalPlatform::YouTube,
@@ -527,11 +607,13 @@ ByeBut - Cada hora sin pantallas, algo crece.",
             Platform::Telegram => LegalPlatform::Telegram,
             Platform::Twitch => LegalPlatform::Twitch,
         };
-        
+
         let legal_content_type = LegalContentType::SocialMediaPost;
-        
-        let result = self.legal_compliance.check_compliance(content, legal_content_type, legal_platform)?;
-        
+
+        let result =
+            self.legal_compliance
+                .check_compliance(content, legal_content_type, legal_platform)?;
+
         Ok(ComplianceResult {
             is_compliant: result.is_compliant,
             disclaimers: result.disclaimers,
@@ -545,21 +627,25 @@ ByeBut - Cada hora sin pantallas, algo crece.",
         match (platform, tone) {
             (Platform::LinkedIn, ContentTone::Professional) => {
                 format!("Transformando {} en valor real", topic)
-            },
+            }
             (Platform::TikTok, ContentTone::Casual) => {
                 format!("POV: {} es más fácil de lo que pensabas", topic)
-            },
+            }
             (Platform::YouTube, ContentTone::Educational) => {
                 format!("Cómo {} puede cambiar tu enfoque digital", topic)
-            },
+            }
             _ => {
                 format!("{} con ByeBut", topic)
-            },
+            }
         }
     }
 
     /// Generar call-to-action
-    fn generate_call_to_action(&self, target_audience: &TargetAudience, platform: &Platform) -> Result<String, String> {
+    fn generate_call_to_action(
+        &self,
+        target_audience: &TargetAudience,
+        platform: &Platform,
+    ) -> Result<String, String> {
         let cta = match (target_audience, platform) {
             (TargetAudience::Enterprises, Platform::LinkedIn) => {
                 "¿Listo para transformar el bienestar digital de tu empresa? Contáctanos para una demo.".to_string()
@@ -574,18 +660,23 @@ ByeBut - Cada hora sin pantallas, algo crece.",
                 "ByeBut - Cada hora sin pantallas, algo crece. Más información en byebut.com".to_string()
             },
         };
-        
+
         Ok(cta)
     }
 
     /// Generar sugerencias de media
-    fn generate_media_suggestions(&self, platform: &Platform, _characteristics: &PlatformCharacteristics) -> Result<Vec<MediaSuggestion>, String> {
+    fn generate_media_suggestions(
+        &self,
+        platform: &Platform,
+        _characteristics: &PlatformCharacteristics,
+    ) -> Result<Vec<MediaSuggestion>, String> {
         let suggestions = match platform {
             Platform::TikTok | Platform::YouTube => {
                 vec![
                     MediaSuggestion {
                         media_type: MediaType::Video,
-                        description: "Short video showcasing the topic with engaging visuals".to_string(),
+                        description: "Short video showcasing the topic with engaging visuals"
+                            .to_string(),
                         optional: false,
                     },
                     MediaSuggestion {
@@ -594,7 +685,7 @@ ByeBut - Cada hora sin pantallas, algo crece.",
                         optional: true,
                     },
                 ]
-            },
+            }
             Platform::Instagram => {
                 vec![
                     MediaSuggestion {
@@ -608,7 +699,7 @@ ByeBut - Cada hora sin pantallas, algo crece.",
                         optional: true,
                     },
                 ]
-            },
+            }
             Platform::LinkedIn => {
                 vec![
                     MediaSuggestion {
@@ -622,17 +713,23 @@ ByeBut - Cada hora sin pantallas, algo crece.",
                         optional: true,
                     },
                 ]
-            },
+            }
             _ => {
                 vec![]
-            },
+            }
         };
-        
+
         Ok(suggestions)
     }
 
     /// Registrar contenido posteado para aprendizaje
-    pub fn register_content_posted(&self, content_idea_id: Uuid, actual_engagement: f64, actual_conversion: f64, feedback: Option<String>) -> Result<(), String> {
+    pub fn register_content_posted(
+        &self,
+        content_idea_id: Uuid,
+        actual_engagement: f64,
+        actual_conversion: f64,
+        feedback: Option<String>,
+    ) -> Result<(), String> {
         let history = ContentHistory {
             id: Uuid::new_v4(),
             content_idea_id,
@@ -642,24 +739,30 @@ ByeBut - Cada hora sin pantallas, algo crece.",
             actual_conversion: Some(actual_conversion),
             feedback,
         };
-        
-        let mut content_history = self.content_history.write()
+
+        let mut content_history = self
+            .content_history
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
         content_history.push(history);
-        
+
         Ok(())
     }
 
     /// Obtener trends activos
     pub fn get_active_trends(&self) -> Result<Vec<Trend>, String> {
-        let trends = self.trends.read()
+        let trends = self
+            .trends
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
         Ok(trends.clone())
     }
 
     /// Obtener historial de contenido
     pub fn get_content_history(&self) -> Result<Vec<ContentHistory>, String> {
-        let history = self.content_history.read()
+        let history = self
+            .content_history
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
         Ok(history.clone())
     }
@@ -679,9 +782,11 @@ mod tests {
     fn test_detect_trend() {
         let legal = Arc::new(LegalComplianceEngine::new());
         let engine = ContentGenerationEngine::new(legal);
-        
-        let trend = engine.detect_trend(Platform::TikTok, "DigitalWellbeing".to_string()).unwrap();
-        
+
+        let trend = engine
+            .detect_trend(Platform::TikTok, "DigitalWellbeing".to_string())
+            .unwrap();
+
         assert_eq!(trend.platform, Platform::TikTok);
         assert!(!trend.hashtag.is_empty());
     }
@@ -690,7 +795,7 @@ mod tests {
     fn test_generate_content_idea() {
         let legal = Arc::new(LegalComplianceEngine::new());
         let engine = ContentGenerationEngine::new(legal);
-        
+
         // This is a blocking test, but we're testing the synchronous part
         // In real implementation, we'd need async test runner
         let result = engine.generate_template_content(
@@ -698,9 +803,9 @@ mod tests {
             "Productivity",
             &TargetAudience::Enterprises,
             &ContentTone::Professional,
-            &engine.platform_characteristics.read().unwrap()[&Platform::LinkedIn]
+            &engine.platform_characteristics.read().unwrap()[&Platform::LinkedIn],
         );
-        
+
         assert!(result.is_ok());
         let content = result.unwrap();
         assert!(!content.is_empty());
@@ -710,13 +815,15 @@ mod tests {
     fn test_check_compliance() {
         let legal = Arc::new(LegalComplianceEngine::new());
         let engine = ContentGenerationEngine::new(legal);
-        
-        let result = engine.check_compliance(
-            "ByeBut helps families with digital wellbeing",
-            &Platform::LinkedIn,
-            &TargetAudience::Parents
-        ).unwrap();
-        
+
+        let result = engine
+            .check_compliance(
+                "ByeBut helps families with digital wellbeing",
+                &Platform::LinkedIn,
+                &TargetAudience::Parents,
+            )
+            .unwrap();
+
         assert!(result.is_compliant);
     }
 }

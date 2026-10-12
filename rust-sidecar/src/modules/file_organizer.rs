@@ -31,9 +31,7 @@ pub struct FileOrganizer {
 impl FileOrganizer {
     /// Crear nuevo File Organizer
     pub fn new(project_root: String) -> Self {
-        Self {
-            project_root,
-        }
+        Self { project_root }
     }
 
     /// Verificar estructura de archivos
@@ -113,7 +111,7 @@ impl FileOrganizer {
         info!("Generating file organization suggestions");
 
         let structure = self.check_structure()?;
-        
+
         let mut suggestions = vec![];
         let mut warnings = vec![];
 
@@ -150,29 +148,35 @@ impl FileOrganizer {
         info!("Generating file index");
 
         let structure = self.check_structure()?;
-        
+
         let mut index = String::new();
-        
+
         index.push_str("# File Index\n\n");
-        index.push_str(&format!("**Generated**: {}\n\n", chrono::Utc::now().format("%Y-%m-%d %H:%M:%S UTC")));
-        
+        index.push_str(&format!(
+            "**Generated**: {}\n\n",
+            chrono::Utc::now().format("%Y-%m-%d %H:%M:%S UTC")
+        ));
+
         index.push_str("## Modules\n\n");
         for module in &structure.modules {
-            index.push_str(&format!("- [src/modules/{}.rs](src/modules/{}.rs)\n", module, module));
+            index.push_str(&format!(
+                "- [src/modules/{}.rs](src/modules/{}.rs)\n",
+                module, module
+            ));
         }
-        
+
         index.push_str("\n## API\n\n");
         for api in &structure.api {
             index.push_str(&format!("- [src/api/{}.rs](src/api/{}.rs)\n", api, api));
         }
-        
+
         if !structure.obsolete_files.is_empty() {
             index.push_str("\n## Obsolete Files\n\n");
             for file in &structure.obsolete_files {
                 index.push_str(&format!("- {}\n", file));
             }
         }
-        
+
         if !structure.misplaced_files.is_empty() {
             index.push_str("\n## Misplaced Files\n\n");
             for file in &structure.misplaced_files {
@@ -197,23 +201,32 @@ impl OrganizationReport {
     /// Generar reporte en formato Markdown
     pub fn to_markdown(&self) -> String {
         let mut report = String::new();
-        
+
         report.push_str("# File Organization Report\n\n");
-        report.push_str(&format!("**Generated**: {}\n\n", self.generated_at.format("%Y-%m-%d %H:%M:%S UTC")));
-        
+        report.push_str(&format!(
+            "**Generated**: {}\n\n",
+            self.generated_at.format("%Y-%m-%d %H:%M:%S UTC")
+        ));
+
         report.push_str("## Summary\n\n");
         report.push_str(&format!("- Modules: {}\n", self.structure.modules.len()));
         report.push_str(&format!("- API files: {}\n", self.structure.api.len()));
-        report.push_str(&format!("- Obsolete files: {}\n", self.structure.obsolete_files.len()));
-        report.push_str(&format!("- Misplaced files: {}\n", self.structure.misplaced_files.len()));
-        
+        report.push_str(&format!(
+            "- Obsolete files: {}\n",
+            self.structure.obsolete_files.len()
+        ));
+        report.push_str(&format!(
+            "- Misplaced files: {}\n",
+            self.structure.misplaced_files.len()
+        ));
+
         if !self.suggestions.is_empty() {
             report.push_str("\n## Suggestions\n\n");
             for suggestion in &self.suggestions {
                 report.push_str(&format!("- {}\n", suggestion));
             }
         }
-        
+
         if !self.warnings.is_empty() {
             report.push_str("\n## Warnings\n\n");
             for warning in &self.warnings {

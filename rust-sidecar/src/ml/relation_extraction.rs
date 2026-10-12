@@ -3,9 +3,9 @@
 //! Extracts relationships between concepts for mind map generation.
 //! Aligns with AssociationType from long_term_memory.
 
+use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use anyhow::Result;
 
 /// Type of relation between concepts
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -61,7 +61,12 @@ impl RelationExtractor {
     }
 
     /// Extract relations from text using co-occurrence analysis
-    pub async fn extract_relations(&self, text: &str, topics: Vec<super::topic_modeling::Topic>, config: RelationExtractionConfig) -> Result<Vec<Relation>> {
+    pub async fn extract_relations(
+        &self,
+        text: &str,
+        topics: Vec<super::topic_modeling::Topic>,
+        config: RelationExtractionConfig,
+    ) -> Result<Vec<Relation>> {
         let mut relations = Vec::new();
         let text_lower = text.to_lowercase();
 
@@ -76,17 +81,15 @@ impl RelationExtractor {
                 }
 
                 // Check if keywords from both topics appear near each other
-                let co_occurrence_count = count_co_occurrences(
-                    &text_lower,
-                    &topic_a.keywords,
-                    &topic_b.keywords,
-                );
+                let co_occurrence_count =
+                    count_co_occurrences(&text_lower, &topic_a.keywords, &topic_b.keywords);
 
                 if co_occurrence_count > 0 {
                     let strength = (co_occurrence_count as f64 / text.len() as f64) * 100.0;
 
                     if strength >= config.min_confidence {
-                        let relation_type = infer_relation_type(&text_lower, &topic_a.keywords, &topic_b.keywords);
+                        let relation_type =
+                            infer_relation_type(&text_lower, &topic_a.keywords, &topic_b.keywords);
 
                         relations.push(Relation {
                             from: topic_uuids[i],

@@ -6,7 +6,7 @@
 //! Run with:
 //! cargo bench --bench phase6_lock_contention --release
 
-use criterion::{black_box, criterion_group, criterion_main, Criterion, BenchmarkId};
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
 use std::sync::Arc;
 use tokio::sync::RwLock as TokioRwLock;
 

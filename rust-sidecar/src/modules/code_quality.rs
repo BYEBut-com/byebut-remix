@@ -6,9 +6,9 @@
 //! - Go: go vet, golangci-lint
 //! - JavaScript: eslint, prettier
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::process::Command;
-use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -68,16 +68,15 @@ impl CodeQualityResult {
     pub fn calculate_score(&self) -> f64 {
         let error_weight = 10.0;
         let warning_weight = 1.0;
-        
+
         let error_penalty = (self.lint_errors.len() as f64) * error_weight;
         let warning_penalty = (self.warnings.len() as f64) * warning_weight;
         let type_error_penalty = (self.type_errors.len() as f64) * error_weight;
-        
+
         let total_penalty = error_penalty + warning_penalty + type_error_penalty;
         let max_score = 100.0;
-        
-        let score = (max_score - total_penalty).max(0.0) / max_score;
-        score
+
+        (max_score - total_penalty).max(0.0) / max_score
     }
 }
 
@@ -133,21 +132,52 @@ pub async fn validate_typescript(
                     if let Ok(results) = serde_json::from_str::<serde_json::Value>(&stdout) {
                         if let Some(issues) = results.as_array() {
                             for issue in issues {
-                                if let Some(severity) = issue.get("severity").and_then(|s| s.as_str()) {
+                                if let Some(severity) =
+                                    issue.get("severity").and_then(|s| s.as_str())
+                                {
                                     if severity == "error" {
                                         lint_errors.push(LintError {
-                                            file: issue.get("filePath").and_then(|f| f.as_str()).unwrap_or("unknown").to_string(),
-                                            line: issue.get("line").and_then(|l| l.as_u64()).map(|l| l as usize),
-                                            column: issue.get("column").and_then(|c| c.as_u64()).map(|c| c as usize),
-                                            rule: issue.get("ruleId").and_then(|r| r.as_str()).unwrap_or("unknown").to_string(),
-                                            message: issue.get("message").and_then(|m| m.as_str()).unwrap_or("unknown").to_string(),
+                                            file: issue
+                                                .get("filePath")
+                                                .and_then(|f| f.as_str())
+                                                .unwrap_or("unknown")
+                                                .to_string(),
+                                            line: issue
+                                                .get("line")
+                                                .and_then(|l| l.as_u64())
+                                                .map(|l| l as usize),
+                                            column: issue
+                                                .get("column")
+                                                .and_then(|c| c.as_u64())
+                                                .map(|c| c as usize),
+                                            rule: issue
+                                                .get("ruleId")
+                                                .and_then(|r| r.as_str())
+                                                .unwrap_or("unknown")
+                                                .to_string(),
+                                            message: issue
+                                                .get("message")
+                                                .and_then(|m| m.as_str())
+                                                .unwrap_or("unknown")
+                                                .to_string(),
                                             severity: severity.to_string(),
                                         });
                                     } else {
                                         warnings.push(Warning {
-                                            file: issue.get("filePath").and_then(|f| f.as_str()).unwrap_or("unknown").to_string(),
-                                            line: issue.get("line").and_then(|l| l.as_u64()).map(|l| l as usize),
-                                            message: issue.get("message").and_then(|m| m.as_str()).unwrap_or("unknown").to_string(),
+                                            file: issue
+                                                .get("filePath")
+                                                .and_then(|f| f.as_str())
+                                                .unwrap_or("unknown")
+                                                .to_string(),
+                                            line: issue
+                                                .get("line")
+                                                .and_then(|l| l.as_u64())
+                                                .map(|l| l as usize),
+                                            message: issue
+                                                .get("message")
+                                                .and_then(|m| m.as_str())
+                                                .unwrap_or("unknown")
+                                                .to_string(),
                                         });
                                     }
                                 }
@@ -188,10 +218,7 @@ pub async fn validate_python(
     // Check for requirements.txt or pyproject.toml
     if files.contains_key("requirements.txt") || files.contains_key("pyproject.toml") {
         // Run mypy
-        match Command::new("python")
-            .args(["-m", "mypy", "."])
-            .output()
-        {
+        match Command::new("python").args(["-m", "mypy", "."]).output() {
             Ok(output) => {
                 let stderr = String::from_utf8_lossy(&output.stderr);
                 for line in stderr.lines() {
@@ -223,18 +250,44 @@ pub async fn validate_python(
                             if let Some(type_) = msg.get("type").and_then(|t| t.as_str()) {
                                 if type_ == "error" {
                                     lint_errors.push(LintError {
-                                        file: msg.get("path").and_then(|p| p.as_str()).unwrap_or("unknown").to_string(),
-                                        line: msg.get("line").and_then(|l| l.as_u64()).map(|l| l as usize),
+                                        file: msg
+                                            .get("path")
+                                            .and_then(|p| p.as_str())
+                                            .unwrap_or("unknown")
+                                            .to_string(),
+                                        line: msg
+                                            .get("line")
+                                            .and_then(|l| l.as_u64())
+                                            .map(|l| l as usize),
                                         column: None,
-                                        rule: msg.get("message-id").and_then(|m| m.as_str()).unwrap_or("unknown").to_string(),
-                                        message: msg.get("message").and_then(|m| m.as_str()).unwrap_or("unknown").to_string(),
+                                        rule: msg
+                                            .get("message-id")
+                                            .and_then(|m| m.as_str())
+                                            .unwrap_or("unknown")
+                                            .to_string(),
+                                        message: msg
+                                            .get("message")
+                                            .and_then(|m| m.as_str())
+                                            .unwrap_or("unknown")
+                                            .to_string(),
                                         severity: "error".to_string(),
                                     });
                                 } else {
                                     warnings.push(Warning {
-                                        file: msg.get("path").and_then(|p| p.as_str()).unwrap_or("unknown").to_string(),
-                                        line: msg.get("line").and_then(|l| l.as_u64()).map(|l| l as usize),
-                                        message: msg.get("message").and_then(|m| m.as_str()).unwrap_or("unknown").to_string(),
+                                        file: msg
+                                            .get("path")
+                                            .and_then(|p| p.as_str())
+                                            .unwrap_or("unknown")
+                                            .to_string(),
+                                        line: msg
+                                            .get("line")
+                                            .and_then(|l| l.as_u64())
+                                            .map(|l| l as usize),
+                                        message: msg
+                                            .get("message")
+                                            .and_then(|m| m.as_str())
+                                            .unwrap_or("unknown")
+                                            .to_string(),
                                     });
                                 }
                             }
@@ -274,10 +327,7 @@ pub async fn validate_go(
     // Check for go.mod
     if files.contains_key("go.mod") {
         // Run go vet
-        match Command::new("go")
-            .args(["vet", "./..."])
-            .output()
-        {
+        match Command::new("go").args(["vet", "./..."]).output() {
             Ok(output) => {
                 let stderr = String::from_utf8_lossy(&output.stderr);
                 for line in stderr.lines() {
@@ -299,10 +349,7 @@ pub async fn validate_go(
         }
 
         // Run golangci-lint if available
-        match Command::new("golangci-lint")
-            .args(["run", "."])
-            .output()
-        {
+        match Command::new("golangci-lint").args(["run", "."]).output() {
             Ok(output) => {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {

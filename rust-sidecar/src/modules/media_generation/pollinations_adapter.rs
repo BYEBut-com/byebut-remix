@@ -9,13 +9,13 @@
 //! Latencia promedio: 3–8 segundos dependiendo del modelo y resolución.
 
 use async_trait::async_trait;
-use std::time::Instant;
 use serde_json::json;
-use tracing::{info, warn, error};
+use std::time::Instant;
+use tracing::{error, info, warn};
 
 use super::provider_adapter::{
-    ProviderAdapter, MediaGenerationRequest, MediaGenerationResult, GenerationError,
-    ProviderCapabilities, MediaType, GenerationMode, OutputFormat, Quality,
+    GenerationError, GenerationMode, MediaGenerationRequest, MediaGenerationResult, MediaType,
+    OutputFormat, ProviderAdapter, ProviderCapabilities, Quality,
 };
 
 /// Pollinations FLUX Adapter — fetches real PNG bytes
@@ -51,7 +51,13 @@ impl PollinationsAdapter {
     }
 
     /// Construir URL de Pollinations con parámetros
-    fn build_url(&self, prompt: &str, format: &OutputFormat, quality: &Quality, seed: u64) -> String {
+    fn build_url(
+        &self,
+        prompt: &str,
+        format: &OutputFormat,
+        quality: &Quality,
+        seed: u64,
+    ) -> String {
         let (width, height) = self.dimensions(format);
         let encoded = urlencoding::encode(prompt);
         let enhance = matches!(quality, Quality::HD);
@@ -85,7 +91,10 @@ impl ProviderAdapter for PollinationsAdapter {
             && matches!(request.mode, GenerationMode::TextToImage)
     }
 
-    async fn generate(&self, request: &MediaGenerationRequest) -> Result<MediaGenerationResult, GenerationError> {
+    async fn generate(
+        &self,
+        request: &MediaGenerationRequest,
+    ) -> Result<MediaGenerationResult, GenerationError> {
         let start = Instant::now();
 
         // Armar prompt con style_preset si existe
@@ -95,7 +104,10 @@ impl ProviderAdapter for PollinationsAdapter {
         }
         if let Some(neg) = &request.negative_prompt {
             // Pollinations no soporta negative prompts en URL, pero lo anotamos en metadata
-            info!("Negative prompt noted (not supported by Pollinations): {}", neg);
+            info!(
+                "Negative prompt noted (not supported by Pollinations): {}",
+                neg
+            );
         }
 
         // Seed determinístico por ID de request para reproducibilidad
@@ -121,7 +133,8 @@ impl ProviderAdapter for PollinationsAdapter {
                     }
 
                     // Verificar Content-Type
-                    let ct = resp.headers()
+                    let ct = resp
+                        .headers()
                         .get(reqwest::header::CONTENT_TYPE)
                         .and_then(|v| v.to_str().ok())
                         .unwrap_or("")
@@ -159,7 +172,10 @@ impl ProviderAdapter for PollinationsAdapter {
 
                     info!(
                         "Pollinations FLUX: {} bytes PNG in {}ms ({}x{})",
-                        bytes.len(), elapsed, width, height
+                        bytes.len(),
+                        elapsed,
+                        width,
+                        height
                     );
 
                     return Ok(MediaGenerationResult {
@@ -184,7 +200,11 @@ impl ProviderAdapter for PollinationsAdapter {
                 }
                 Err(e) => {
                     last_err = e.to_string();
-                    error!("Pollinations request error (attempt {}): {}", attempt + 1, last_err);
+                    error!(
+                        "Pollinations request error (attempt {}): {}",
+                        attempt + 1,
+                        last_err
+                    );
                 }
             }
         }

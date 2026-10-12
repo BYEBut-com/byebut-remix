@@ -53,7 +53,7 @@ pub struct WebReference {
     pub url: String,
     pub snippet: String,
     pub relevance_score: f64, // 0.0 to 1.0
-    pub source_type: String, // "documentation", "stackoverflow", "github", "blog", etc
+    pub source_type: String,  // "documentation", "stackoverflow", "github", "blog", etc
 }
 
 /// Complete investigation result
@@ -97,17 +97,17 @@ impl InvestigationEngine {
         }
 
         // Check for imports
-        if content.contains("use") || content.contains("import") {
-            if !self.validate_imports(content).await {
-                issues.push(CodeIssue {
-                    issue_type: CodeIssueType::ImportError,
-                    file_path: file_path.to_string(),
-                    line_number: None,
-                    description: "Imports may not resolve correctly".to_string(),
-                    suggested_fix: "Verify all imports point to valid modules".to_string(),
-                    severity: 8,
-                });
-            }
+        if (content.contains("use") || content.contains("import"))
+            && !self.validate_imports(content).await
+        {
+            issues.push(CodeIssue {
+                issue_type: CodeIssueType::ImportError,
+                file_path: file_path.to_string(),
+                line_number: None,
+                description: "Imports may not resolve correctly".to_string(),
+                suggested_fix: "Verify all imports point to valid modules".to_string(),
+                severity: 8,
+            });
         }
 
         // Check for error handling
@@ -123,12 +123,15 @@ impl InvestigationEngine {
         }
 
         // Check for security patterns
-        if content.contains("SELECT *") || content.contains("concatenate") && content.contains("user_input") {
+        if content.contains("SELECT *")
+            || content.contains("concatenate") && content.contains("user_input")
+        {
             issues.push(CodeIssue {
                 issue_type: CodeIssueType::SecurityWarning,
                 file_path: file_path.to_string(),
                 line_number: None,
-                description: "Potential SQL injection or string concatenation vulnerability".to_string(),
+                description: "Potential SQL injection or string concatenation vulnerability"
+                    .to_string(),
                 suggested_fix: "Use parameterized queries or proper escaping".to_string(),
                 severity: 9,
             });
@@ -169,7 +172,8 @@ impl InvestigationEngine {
         if error_message.contains("type") {
             findings.push(WebReference {
                 title: "TypeScript Type System Documentation".to_string(),
-                url: "https://www.typescriptlang.org/docs/handbook/2/types-from-types.html".to_string(),
+                url: "https://www.typescriptlang.org/docs/handbook/2/types-from-types.html"
+                    .to_string(),
                 snippet: "Explore advanced type patterns and generic constraints...".to_string(),
                 relevance_score: 0.92,
                 source_type: "documentation".to_string(),
@@ -179,7 +183,8 @@ impl InvestigationEngine {
         if error_message.contains("import") {
             findings.push(WebReference {
                 title: "Resolving Module Import Issues in Rust".to_string(),
-                url: "https://doc.rust-lang.org/book/ch07-00-managing-growing-projects.html".to_string(),
+                url: "https://doc.rust-lang.org/book/ch07-00-managing-growing-projects.html"
+                    .to_string(),
                 snippet: "Learn how Rust's module system works...".to_string(),
                 relevance_score: 0.88,
                 source_type: "documentation".to_string(),
@@ -239,11 +244,7 @@ impl InvestigationEngine {
             "No issues detected. Safe to proceed.".to_string()
         };
 
-        let confidence = if code_findings.is_empty() {
-            0.95
-        } else {
-            0.75
-        };
+        let confidence = if code_findings.is_empty() { 0.95 } else { 0.75 };
 
         let result = Investigation {
             target: target.to_string(),
@@ -290,7 +291,9 @@ mod tests {
     #[tokio::test]
     async fn test_research_problem() {
         let engine = InvestigationEngine::new();
-        let findings = engine.research_problem("type error in typescript", None).await;
+        let findings = engine
+            .research_problem("type error in typescript", None)
+            .await;
         assert!(!findings.is_empty());
     }
 

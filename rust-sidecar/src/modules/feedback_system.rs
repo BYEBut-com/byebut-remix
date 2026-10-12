@@ -22,7 +22,7 @@ use super::lexicon_updater::LexiconUpdater;
 pub struct FeedbackConfig {
     pub feedback_enabled: bool,
     pub auto_validate_threshold: usize, // Mínimo de reports para auto-validar
-    pub auto_remove_threshold: usize, // Mínimo de reports para auto-remover
+    pub auto_remove_threshold: usize,   // Mínimo de reports para auto-remover
     pub feedback_retention_days: u64,
     pub user_weight: f32, // Peso dado a feedback de usuarios vs análisis LLM
 }
@@ -48,8 +48,8 @@ pub struct FeedbackReport {
 pub enum FeedbackType {
     FalsePositive, // Marcado como peligroso pero no lo es
     FalseNegative, // Peligroso pero no fue detectado
-    Validation, // Confirmación de detección correcta
-    Improvement, // Sugerencia de mejora
+    Validation,    // Confirmación de detección correcta
+    Improvement,   // Sugerencia de mejora
 }
 
 /// Estadística de feedback
@@ -94,12 +94,18 @@ impl FeedbackSystem {
     }
 
     /// Recibir reporte de feedback
-    pub async fn submit_feedback(&self, report: FeedbackReport) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn submit_feedback(
+        &self,
+        report: FeedbackReport,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         if !self.config.feedback_enabled {
             return Err("Feedback system disabled".into());
         }
 
-        info!("[FeedbackSystem] Recibiendo feedback de usuario {}: {:?}", report.user_id, report.feedback_type);
+        info!(
+            "[FeedbackSystem] Recibiendo feedback de usuario {}: {:?}",
+            report.user_id, report.feedback_type
+        );
 
         // Almacenar reporte
         let mut reports = self.feedback_reports.write().await;
@@ -114,13 +120,20 @@ impl FeedbackSystem {
     /// Procesar lote de feedbacks para aprendizaje automático
     async fn process_feedback_batch(&self) -> Result<(), Box<dyn std::error::Error>> {
         let mut reports = self.feedback_reports.write().await;
-        let unprocessed: Vec<_> = reports.iter().filter(|r| !r.is_processed).cloned().collect();
+        let unprocessed: Vec<_> = reports
+            .iter()
+            .filter(|r| !r.is_processed)
+            .cloned()
+            .collect();
 
         if unprocessed.is_empty() {
             return Ok(());
         }
 
-        info!("[FeedbackSystem] Procesando {} reportes no procesados", unprocessed.len());
+        info!(
+            "[FeedbackSystem] Procesando {} reportes no procesados",
+            unprocessed.len()
+        );
 
         let mut stats = self.feedback_stats.write().await;
         let mut pattern_accuracy = stats.pattern_accuracy.clone();
@@ -131,52 +144,73 @@ impl FeedbackSystem {
             match report.feedback_type {
                 FeedbackType::FalsePositive => {
                     stats.false_positives += 1;
-                    
+
                     // Disminuir confianza del patrón si se reportó muchas veces
                     if let Some(detected_threat) = &report.detected_threat {
-                        let current_accuracy = pattern_accuracy.get(detected_threat).copied().unwrap_or(1.0);
+                        let current_accuracy = pattern_accuracy
+                            .get(detected_threat)
+                            .copied()
+                            .unwrap_or(1.0);
                         let new_accuracy = (current_accuracy * 0.9).max(0.1); // Reducir 10%
                         pattern_accuracy.insert(detected_threat.clone(), new_accuracy);
-                        
+
                         info!("[FeedbackSystem] Patrón {} marcado como falso positivo (accuracy: {} -> {})", 
                               detected_threat, current_accuracy, new_accuracy);
-                        
+
                         // Si accuracy baja demasiado, considerar remover patrón
-                        if new_accuracy < 0.3 && self.get_pattern_report_count(detected_threat).await >= self.config.auto_remove_threshold {
-                            warn!("[FeedbackSystem] Patrón {} marcado para remoción (accuracy: {})", 
-                                   detected_threat, new_accuracy);
+                        if new_accuracy < 0.3
+                            && self.get_pattern_report_count(detected_threat).await
+                                >= self.config.auto_remove_threshold
+                        {
+                            warn!(
+                                "[FeedbackSystem] Patrón {} marcado para remoción (accuracy: {})",
+                                detected_threat, new_accuracy
+                            );
                             // Aquí se podría llamar al LexiconUpdater para remover el patrón
                         }
                     }
                 }
                 FeedbackType::FalseNegative => {
                     stats.false_negatives += 1;
-                    
+
                     // Agregar patrón a lexicon si el contenido es realmente peligroso
                     if report.confidence > 0.7 {
                         // Determinar categoría basado en el contenido
                         let category = self.determine_threat_category(&report.content).await;
-                        self.lexicon_updater.add_manual_pattern(category.clone(), report.content.clone()).await?;
-                        
-                        info!("[FeedbackSystem] Nuevo patrón agregado desde falso negativo: {}", category);
+                        self.lexicon_updater
+                            .add_manual_pattern(category.clone(), report.content.clone())
+                            .await?;
+
+                        info!(
+                            "[FeedbackSystem] Nuevo patrón agregado desde falso negativo: {}",
+                            category
+                        );
                     }
                 }
                 FeedbackType::Validation => {
                     stats.validations += 1;
-                    
+
                     // Aumentar confianza del patrón validado
                     if let Some(detected_threat) = &report.detected_threat {
-                        let current_accuracy = pattern_accuracy.get(detected_threat).copied().unwrap_or(0.5);
+                        let current_accuracy = pattern_accuracy
+                            .get(detected_threat)
+                            .copied()
+                            .unwrap_or(0.5);
                         let new_accuracy = (current_accuracy * 1.1).min(1.0); // Aumentar 10%
                         pattern_accuracy.insert(detected_threat.clone(), new_accuracy);
-                        
-                        info!("[FeedbackSystem] Patrón {} validado (accuracy: {} -> {})", 
-                              detected_threat, current_accuracy, new_accuracy);
+
+                        info!(
+                            "[FeedbackSystem] Patrón {} validado (accuracy: {} -> {})",
+                            detected_threat, current_accuracy, new_accuracy
+                        );
                     }
                 }
                 FeedbackType::Improvement => {
                     // Sugerencias de mejora - loggear para análisis manual
-                    info!("[FeedbackSystem] Sugerencia de mejora: {}", report.explanation);
+                    info!(
+                        "[FeedbackSystem] Sugerencia de mejora: {}",
+                        report.explanation
+                    );
                 }
             }
 
@@ -189,15 +223,21 @@ impl FeedbackSystem {
 
         // Calcular accuracy general
         if stats.total_reports > 0 {
-            let correct_predictions = stats.total_reports - stats.false_positives - stats.false_negatives;
+            let correct_predictions =
+                stats.total_reports - stats.false_positives - stats.false_negatives;
             stats.overall_accuracy = correct_predictions as f32 / stats.total_reports as f32;
         }
 
         stats.pattern_accuracy = pattern_accuracy;
         stats.last_updated = Utc::now();
 
-        info!("[FeedbackSystem] Estadísticas actualizadas: accuracy={}, total={}, FP={}, FN={}", 
-              stats.overall_accuracy, stats.total_reports, stats.false_positives, stats.false_negatives);
+        info!(
+            "[FeedbackSystem] Estadísticas actualizadas: accuracy={}, total={}, FP={}, FN={}",
+            stats.overall_accuracy,
+            stats.total_reports,
+            stats.false_positives,
+            stats.false_negatives
+        );
 
         Ok(())
     }
@@ -205,14 +245,18 @@ impl FeedbackSystem {
     /// Determinar categoría de amenaza basado en contenido
     async fn determine_threat_category(&self, content: &str) -> String {
         let content_lower = content.to_lowercase();
-        
+
         // Análisis simple basado en palabras clave
-        if content_lower.contains("no le cuentes") || content_lower.contains("borra los mensajes") 
-            || content_lower.contains("nuestro secreto") {
-            return "grooming".to_string();
-        } else if content_lower.contains("gordo") || content_lower.contains("inutil") 
-                || content_lower.contains("nadie te quiere") {
-            return "cyberbullying".to_string();
+        if content_lower.contains("no le cuentes")
+            || content_lower.contains("borra los mensajes")
+            || content_lower.contains("nuestro secreto")
+        {
+            "grooming".to_string()
+        } else if content_lower.contains("gordo")
+            || content_lower.contains("inutil")
+            || content_lower.contains("nadie te quiere")
+        {
+            "cyberbullying".to_string()
         } else {
             "other".to_string()
         }
@@ -221,8 +265,14 @@ impl FeedbackSystem {
     /// Obtener cantidad de reports para un patrón específico
     async fn get_pattern_report_count(&self, pattern: &str) -> usize {
         let reports = self.feedback_reports.read().await;
-        reports.iter()
-            .filter(|r| r.detected_threat.as_ref().map(|t| t.contains(pattern)).unwrap_or(false))
+        reports
+            .iter()
+            .filter(|r| {
+                r.detected_threat
+                    .as_ref()
+                    .map(|t| t.contains(pattern))
+                    .unwrap_or(false)
+            })
             .filter(|r| r.feedback_type == FeedbackType::FalsePositive)
             .count()
     }
@@ -240,7 +290,8 @@ impl FeedbackSystem {
     /// Obtener reportes de feedback por usuario
     pub async fn get_user_feedback(&self, user_id: &str) -> Vec<FeedbackReport> {
         let reports = self.feedback_reports.read().await;
-        reports.iter()
+        reports
+            .iter()
             .filter(|r| r.user_id == user_id)
             .cloned()
             .collect()
@@ -266,7 +317,7 @@ mod tests {
             feedback_retention_days: 30,
             user_weight: 0.7,
         };
-        
+
         assert!(config.feedback_enabled);
         assert_eq!(config.auto_validate_threshold, 10);
     }
@@ -286,7 +337,7 @@ mod tests {
             is_processed: false,
             action_taken: None,
         };
-        
+
         assert_eq!(report.feedback_type, FeedbackType::FalsePositive);
         assert!(!report.is_processed);
     }

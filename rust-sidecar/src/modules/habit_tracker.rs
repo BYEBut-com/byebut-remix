@@ -40,11 +40,11 @@
 //! println!("Current streak: {} days", streak.current_streak);
 //! ```
 
-use chrono::{DateTime, Utc, Duration};
-use serde::{Deserialize, Serialize};
 use crate::error::Result;
 use crate::modules::common::{InMemoryStorage, TimeValidator};
-use tracing::{info, warn, debug};
+use chrono::{DateTime, Duration, Utc};
+use serde::{Deserialize, Serialize};
+use tracing::{debug, info, warn};
 
 /// Habit definition
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -94,20 +94,32 @@ impl HabitTracker {
 
     /// Add a habit completion record
     pub fn add_completion(&mut self, completion: HabitCompletion) -> Result<()> {
-        info!("Adding completion for habit {} by user {}", completion.habit_id, completion.user_id);
-        self.completions.add(completion.habit_id.clone(), completion);
+        info!(
+            "Adding completion for habit {} by user {}",
+            completion.habit_id, completion.user_id
+        );
+        self.completions
+            .add(completion.habit_id.clone(), completion);
         debug!("Total completions: {}", self.completions.len());
         Ok(())
     }
 
     /// Validate habit completion
-    pub fn validate_completion(&self, habit: &Habit, completion_time: DateTime<Utc>) -> Result<bool> {
-        debug!("Validating completion for habit {} at {}", habit.id, completion_time);
-        
+    pub fn validate_completion(
+        &self,
+        habit: &Habit,
+        completion_time: DateTime<Utc>,
+    ) -> Result<bool> {
+        debug!(
+            "Validating completion for habit {} at {}",
+            habit.id, completion_time
+        );
+
         // Check if habit exists and has completions
         if let Some(completions) = self.completions.get(&habit.id) {
             // Check frequency limits (max 1 completion per day for same habit)
-            let today_completions: Vec<_> = completions.iter()
+            let today_completions: Vec<_> = completions
+                .iter()
                 .filter(|c| TimeValidator::is_same_day(completion_time, c.completed_at))
                 .collect();
 
@@ -117,9 +129,13 @@ impl HabitTracker {
             }
 
             // Check if too rapid (suspicious pattern)
-            if completions.len() > 0 {
+            if !completions.is_empty() {
                 let last_completion = completions.last().unwrap();
-                if TimeValidator::is_suspiciously_rapid(completion_time, last_completion.completed_at, 30) {
+                if TimeValidator::is_suspiciously_rapid(
+                    completion_time,
+                    last_completion.completed_at,
+                    30,
+                ) {
                     warn!("Suspicious rapid completion for habit {}", habit.id);
                     return Ok(false); // Too rapid, suspicious
                 }
@@ -150,7 +166,10 @@ impl HabitTracker {
             let last_completion = sorted_completions.last().map(|c| c.completed_at);
             let consistency_percentage = crate::modules::common::ScoringUtils::percentage_complete(
                 sorted_completions.len() as u32,
-                (sorted_completions.last().unwrap().completed_at - sorted_completions.first().unwrap().completed_at).num_days().max(1) as u32
+                (sorted_completions.last().unwrap().completed_at
+                    - sorted_completions.first().unwrap().completed_at)
+                    .num_days()
+                    .max(1) as u32,
             );
 
             Ok(StreakInfo {
@@ -175,7 +194,8 @@ impl HabitTracker {
 
         // Check all completions for this user across all habits
         for (habit_id, completions) in self.completions.iter() {
-            let user_completions: Vec<_> = completions.iter()
+            let user_completions: Vec<_> = completions
+                .iter()
                 .filter(|c| c.user_id == user_id)
                 .cloned()
                 .collect();
@@ -199,22 +219,23 @@ impl HabitTracker {
             }
 
             // Check for perfect regularity (suspicious)
-            let intervals: Vec<_> = sorted.windows(2)
+            let intervals: Vec<_> = sorted
+                .windows(2)
                 .map(|w| w[1].completed_at - w[0].completed_at)
                 .collect();
 
             if intervals.len() > 3 {
                 let total: Duration = intervals.iter().sum();
                 let avg_interval = total / intervals.len() as i32;
-                let all_similar = intervals.iter()
-                    .all(|&interval| {
-                        let diff = (interval - avg_interval).abs();
-                        diff < Duration::minutes(5)
-                    });
+                let all_similar = intervals.iter().all(|&interval| {
+                    let diff = (interval - avg_interval).abs();
+                    diff < Duration::minutes(5)
+                });
 
                 if all_similar {
                     fraud_indicators.push(format!(
-                        "Suspiciously regular completion pattern for habit {}", habit_id
+                        "Suspiciously regular completion pattern for habit {}",
+                        habit_id
                     ));
                 }
             }
@@ -276,8 +297,6 @@ impl HabitTracker {
 
         longest_streak.max(current_streak)
     }
-
-
 }
 
 impl Default for HabitTracker {

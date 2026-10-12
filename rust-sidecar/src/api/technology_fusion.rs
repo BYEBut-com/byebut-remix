@@ -5,10 +5,7 @@ use serde::Serialize;
 use std::sync::Arc;
 
 use crate::modules::technology_fusion_engine::{
-    TechnologyFusionEngine,
-    TechnologyFusion,
-    Niche,
-    NicheInsight,
+    Niche, NicheInsight, TechnologyFusion, TechnologyFusionEngine,
 };
 
 /// Response con fusiones detectadas
@@ -28,11 +25,9 @@ pub struct NicheInsightResponse {
 }
 
 /// Detectar fusiones de tecnología
-pub async fn detect_fusions(
-    engine: web::Data<Arc<TechnologyFusionEngine>>,
-) -> impl Responder {
+pub async fn detect_fusions(engine: web::Data<Arc<TechnologyFusionEngine>>) -> impl Responder {
     let result = engine.detect_fusions();
-    
+
     match result {
         Ok(fusions) => HttpResponse::Ok().json(DetectFusionsResponse {
             success: true,
@@ -52,7 +47,7 @@ pub async fn get_generated_fusions(
     engine: web::Data<Arc<TechnologyFusionEngine>>,
 ) -> impl Responder {
     let result = engine.get_generated_fusions();
-    
+
     match result {
         Ok(fusions) => HttpResponse::Ok().json(fusions),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
@@ -67,7 +62,7 @@ pub async fn get_niche_insights(
     niche: web::Path<String>,
 ) -> impl Responder {
     let niche_name = niche.into_inner();
-    
+
     let niche_enum = match niche_name.as_str() {
         "family" => Niche::Family,
         "healthcare" => Niche::Healthcare,
@@ -85,9 +80,9 @@ pub async fn get_niche_insights(
             }));
         }
     };
-    
+
     let result = engine.get_niche_insights(niche_enum);
-    
+
     match result {
         Ok(insight) => HttpResponse::Ok().json(NicheInsightResponse {
             success: true,
@@ -108,7 +103,6 @@ pub fn technology_fusion_routes() -> actix_web::Scope {
         // Fusion detection endpoints
         .route("/detect", web::post().to(detect_fusions))
         .route("/fusions", web::get().to(get_generated_fusions))
-        
         // Niche insights endpoints
         .route("/niche/{niche}", web::get().to(get_niche_insights))
 }

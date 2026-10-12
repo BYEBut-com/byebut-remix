@@ -17,9 +17,9 @@
 //!
 //! Requisito externo: ffmpeg en PATH (winget install Gyan.FFmpeg)
 
+use image::{ImageBuffer, Rgba, RgbaImage};
 use std::time::Instant;
 use tracing::{info, warn};
-use image::{ImageBuffer, Rgba, RgbaImage};
 
 // ============================================================================
 // TIPOS PÚBLICOS (contratos mantenidos sin cambios de firma)
@@ -30,10 +30,10 @@ use image::{ImageBuffer, Rgba, RgbaImage};
 #[derive(Debug, Clone)]
 pub struct VideoRequest {
     pub prompt: String,
-    pub duration_seconds: u32,   // 1–30
-    pub fps: u32,                // 8, 15, 24, 30
-    pub width: u32,              // 320–1920
-    pub height: u32,             // 240–1080
+    pub duration_seconds: u32, // 1–30
+    pub fps: u32,              // 8, 15, 24, 30
+    pub width: u32,            // 320–1920
+    pub height: u32,           // 240–1080
     /// Preset de calidad. Sobreescribe fps/width/height si está presente.
     /// "draft" | "standard" | "cinematic" | None (usa fps/width/height directamente)
     pub quality_preset: Option<String>,
@@ -84,38 +84,38 @@ pub struct VideoResult {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum VisualStyle {
-    Cinematic,   // Azul profundo / cian
-    Cyberpunk,   // Púrpura / amarillo néon
-    Nature,      // Verde bosque / esmeralda
-    Ocean,       // Azul marino / celeste
-    Cosmic,      // Negro / violeta estelar
-    Fire,        // Rojo / naranja / ámbar
-    Minimal,     // Gris oscuro / blanco
+    Cinematic, // Azul profundo / cian
+    Cyberpunk, // Púrpura / amarillo néon
+    Nature,    // Verde bosque / esmeralda
+    Ocean,     // Azul marino / celeste
+    Cosmic,    // Negro / violeta estelar
+    Fire,      // Rojo / naranja / ámbar
+    Minimal,   // Gris oscuro / blanco
 }
 
 impl VisualStyle {
     fn name(&self) -> &'static str {
         match self {
             Self::Cinematic => "cinematic",
-            Self::Cyberpunk  => "cyberpunk",
-            Self::Nature     => "nature",
-            Self::Ocean      => "ocean",
-            Self::Cosmic     => "cosmic",
-            Self::Fire       => "fire",
-            Self::Minimal    => "minimal",
+            Self::Cyberpunk => "cyberpunk",
+            Self::Nature => "nature",
+            Self::Ocean => "ocean",
+            Self::Cosmic => "cosmic",
+            Self::Fire => "fire",
+            Self::Minimal => "minimal",
         }
     }
 
     /// Paleta: (bg_r, bg_g, bg_b, accent_r, accent_g, accent_b, hi_r, hi_g, hi_b)
-    fn palette(&self) -> (u8,u8,u8, u8,u8,u8, u8,u8,u8) {
+    fn palette(&self) -> (u8, u8, u8, u8, u8, u8, u8, u8, u8) {
         match self {
-            Self::Cinematic => (15,  23,  42,  56,  189, 248, 255, 255, 255),
-            Self::Cyberpunk  => (10,   5,  20, 240,  80, 255, 255, 240,  30),
-            Self::Nature     => ( 5,  40,  15,  52, 211, 100,  80, 255, 120),
-            Self::Ocean      => ( 5,  20,  60,  30, 150, 240, 180, 230, 255),
-            Self::Cosmic     => ( 2,   2,  10, 180,  80, 240, 255, 220, 255),
-            Self::Fire       => (20,   5,   2, 240,  80,  10, 255, 200,  30),
-            Self::Minimal    => (20,  20,  25, 180, 180, 190, 240, 240, 245),
+            Self::Cinematic => (15, 23, 42, 56, 189, 248, 255, 255, 255),
+            Self::Cyberpunk => (10, 5, 20, 240, 80, 255, 255, 240, 30),
+            Self::Nature => (5, 40, 15, 52, 211, 100, 80, 255, 120),
+            Self::Ocean => (5, 20, 60, 30, 150, 240, 180, 230, 255),
+            Self::Cosmic => (2, 2, 10, 180, 80, 240, 255, 220, 255),
+            Self::Fire => (20, 5, 2, 240, 80, 10, 255, 200, 30),
+            Self::Minimal => (20, 20, 25, 180, 180, 190, 240, 240, 245),
         }
     }
 
@@ -123,46 +123,74 @@ impl VisualStyle {
     fn wave_freq_base(&self) -> f32 {
         match self {
             Self::Cyberpunk => 4.5,
-            Self::Fire      => 5.0,
-            Self::Minimal   => 1.5,
-            Self::Cosmic    => 2.0,
-            _               => 2.5,
+            Self::Fire => 5.0,
+            Self::Minimal => 1.5,
+            Self::Cosmic => 2.0,
+            _ => 2.5,
         }
     }
 
     /// Número de partículas activas
     fn particle_count(&self) -> usize {
         match self {
-            Self::Cosmic    => 80,
+            Self::Cosmic => 80,
             Self::Cyberpunk => 60,
-            Self::Fire      => 70,
-            Self::Minimal   => 12,
-            _               => 40,
+            Self::Fire => 70,
+            Self::Minimal => 12,
+            _ => 40,
         }
     }
 
     fn from_prompt(prompt: &str, hash: u64) -> Self {
         let lower = prompt.to_lowercase();
-        if lower.contains("cyber") || lower.contains("neon") || lower.contains("hacker") || lower.contains("matrix") {
+        if lower.contains("cyber")
+            || lower.contains("neon")
+            || lower.contains("hacker")
+            || lower.contains("matrix")
+        {
             return Self::Cyberpunk;
         }
-        if lower.contains("nature") || lower.contains("forest") || lower.contains("green") || lower.contains("tree") {
+        if lower.contains("nature")
+            || lower.contains("forest")
+            || lower.contains("green")
+            || lower.contains("tree")
+        {
             return Self::Nature;
         }
-        if lower.contains("ocean") || lower.contains("sea") || lower.contains("water") || lower.contains("wave") {
+        if lower.contains("ocean")
+            || lower.contains("sea")
+            || lower.contains("water")
+            || lower.contains("wave")
+        {
             return Self::Ocean;
         }
-        if lower.contains("space") || lower.contains("cosmos") || lower.contains("star") || lower.contains("galaxy") {
+        if lower.contains("space")
+            || lower.contains("cosmos")
+            || lower.contains("star")
+            || lower.contains("galaxy")
+        {
             return Self::Cosmic;
         }
-        if lower.contains("fire") || lower.contains("fuego") || lower.contains("flame") || lower.contains("hot") {
+        if lower.contains("fire")
+            || lower.contains("fuego")
+            || lower.contains("flame")
+            || lower.contains("hot")
+        {
             return Self::Fire;
         }
         if lower.contains("minimal") || lower.contains("clean") || lower.contains("simple") {
             return Self::Minimal;
         }
         // Default determinístico por hash
-        let styles = [Self::Cinematic, Self::Cyberpunk, Self::Nature, Self::Ocean, Self::Cosmic, Self::Fire, Self::Minimal];
+        let styles = [
+            Self::Cinematic,
+            Self::Cyberpunk,
+            Self::Nature,
+            Self::Ocean,
+            Self::Cosmic,
+            Self::Fire,
+            Self::Minimal,
+        ];
         styles[(hash % styles.len() as u64) as usize]
     }
 }
@@ -187,7 +215,9 @@ fn build_particles(count: usize, seed: u64, width: u32, height: u32) -> Vec<Part
     let w = width as f32;
     let h = height as f32;
     for i in 0..count {
-        let s = seed.wrapping_mul(6364136223846793005).wrapping_add(i as u64 * 1442695040888963407 + 1);
+        let s = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add((i as u64).wrapping_mul(1442695040888963407).wrapping_add(1));
         let x = (s & 0xFFFF) as f32 / 65535.0 * w;
         let s2 = s.wrapping_mul(6364136223846793005).wrapping_add(1);
         let y = (s2 & 0xFFFF) as f32 / 65535.0 * h;
@@ -201,22 +231,38 @@ fn build_particles(count: usize, seed: u64, width: u32, height: u32) -> Vec<Part
         let alpha = 0.4 + (s6 & 0x3F) as f32 / 255.0;
         let s7 = s6.wrapping_mul(6364136223846793005).wrapping_add(1);
         let hue_offset = (s7 & 0xFF) as f32 / 255.0;
-        particles.push(Particle { x, y, vx, vy, size, alpha, hue_offset });
+        particles.push(Particle {
+            x,
+            y,
+            vx,
+            vy,
+            size,
+            alpha,
+            hue_offset,
+        });
     }
     particles
 }
 
-fn step_particles(particles: &mut Vec<Particle>, width: u32, height: u32) {
+fn step_particles(particles: &mut [Particle], width: u32, height: u32) {
     let w = width as f32;
     let h = height as f32;
     for p in particles.iter_mut() {
         p.x += p.vx;
         p.y += p.vy;
         // wrap-around
-        if p.x < 0.0 { p.x += w; }
-        if p.x >= w  { p.x -= w; }
-        if p.y < 0.0 { p.y += h; }
-        if p.y >= h  { p.y -= h; }
+        if p.x < 0.0 {
+            p.x += w;
+        }
+        if p.x >= w {
+            p.x -= w;
+        }
+        if p.y < 0.0 {
+            p.y += h;
+        }
+        if p.y >= h {
+            p.y -= h;
+        }
     }
 }
 
@@ -229,130 +275,138 @@ fn step_particles(particles: &mut Vec<Particle>, width: u32, height: u32) {
 /// Si el carácter no está en rango, retorna espacio en blanco.
 fn char_bitmap(c: char) -> [[bool; 5]; 7] {
     let glyphs: &[([u8; 5], char)] = &[
-        ([0x00,0x00,0x00,0x00,0x00], ' '),
-        ([0x04,0x04,0x04,0x00,0x04], '!'),
-        ([0x0A,0x0A,0x00,0x00,0x00], '"'),
-        ([0x0A,0x1F,0x0A,0x1F,0x0A], '#'),
-        ([0x0E,0x15,0x0E,0x15,0x0E], '$'),
-        ([0x18,0x19,0x06,0x13,0x03], '%'),
-        ([0x08,0x14,0x0E,0x15,0x0E], '&'),
-        ([0x04,0x04,0x00,0x00,0x00], '\''),
-        ([0x02,0x04,0x04,0x04,0x02], '('),
-        ([0x08,0x04,0x04,0x04,0x08], ')'),
-        ([0x00,0x0A,0x04,0x0A,0x00], '*'),
-        ([0x00,0x04,0x0E,0x04,0x00], '+'),
-        ([0x00,0x00,0x00,0x04,0x08], ','),
-        ([0x00,0x00,0x0E,0x00,0x00], '-'),
-        ([0x00,0x00,0x00,0x00,0x04], '.'),
-        ([0x01,0x02,0x04,0x08,0x10], '/'),
-        ([0x0E,0x11,0x11,0x11,0x0E], '0'),
-        ([0x04,0x0C,0x04,0x04,0x0E], '1'),
-        ([0x0E,0x11,0x06,0x08,0x1F], '2'),
-        ([0x0E,0x11,0x06,0x11,0x0E], '3'),
-        ([0x02,0x06,0x0A,0x1F,0x02], '4'),
-        ([0x1F,0x10,0x1E,0x01,0x1E], '5'),
-        ([0x06,0x08,0x1E,0x11,0x0E], '6'),
-        ([0x1F,0x01,0x02,0x04,0x04], '7'),
-        ([0x0E,0x11,0x0E,0x11,0x0E], '8'),
-        ([0x0E,0x11,0x0F,0x01,0x0E], '9'),
-        ([0x00,0x04,0x00,0x04,0x00], ':'),
-        ([0x00,0x04,0x00,0x04,0x08], ';'),
-        ([0x02,0x04,0x08,0x04,0x02], '<'),
-        ([0x00,0x0E,0x00,0x0E,0x00], '='),
-        ([0x08,0x04,0x02,0x04,0x08], '>'),
-        ([0x0E,0x11,0x06,0x00,0x04], '?'),
-        ([0x0E,0x13,0x15,0x17,0x0C], '@'),
-        ([0x04,0x0A,0x1F,0x11,0x11], 'A'),
-        ([0x1E,0x11,0x1E,0x11,0x1E], 'B'),
-        ([0x0E,0x11,0x10,0x11,0x0E], 'C'),
-        ([0x1C,0x12,0x11,0x12,0x1C], 'D'),
-        ([0x1F,0x10,0x1E,0x10,0x1F], 'E'),
-        ([0x1F,0x10,0x1E,0x10,0x10], 'F'),
-        ([0x0E,0x10,0x13,0x11,0x0E], 'G'),
-        ([0x11,0x11,0x1F,0x11,0x11], 'H'),
-        ([0x0E,0x04,0x04,0x04,0x0E], 'I'),
-        ([0x07,0x01,0x01,0x11,0x0E], 'J'),
-        ([0x11,0x12,0x1C,0x12,0x11], 'K'),
-        ([0x10,0x10,0x10,0x10,0x1F], 'L'),
-        ([0x11,0x1B,0x15,0x11,0x11], 'M'),
-        ([0x11,0x19,0x15,0x13,0x11], 'N'),
-        ([0x0E,0x11,0x11,0x11,0x0E], 'O'),
-        ([0x1E,0x11,0x1E,0x10,0x10], 'P'),
-        ([0x0E,0x11,0x15,0x12,0x0D], 'Q'),
-        ([0x1E,0x11,0x1E,0x12,0x11], 'R'),
-        ([0x0E,0x10,0x0E,0x01,0x0E], 'S'),
-        ([0x1F,0x04,0x04,0x04,0x04], 'T'),
-        ([0x11,0x11,0x11,0x11,0x0E], 'U'),
-        ([0x11,0x11,0x0A,0x0A,0x04], 'V'),
-        ([0x11,0x11,0x15,0x1B,0x11], 'W'),
-        ([0x11,0x0A,0x04,0x0A,0x11], 'X'),
-        ([0x11,0x0A,0x04,0x04,0x04], 'Y'),
-        ([0x1F,0x02,0x04,0x08,0x1F], 'Z'),
-        ([0x06,0x04,0x04,0x04,0x06], '['),
-        ([0x10,0x08,0x04,0x02,0x01], '\\'),
-        ([0x06,0x02,0x02,0x02,0x06], ']'),
-        ([0x04,0x0A,0x00,0x00,0x00], '^'),
-        ([0x00,0x00,0x00,0x00,0x1F], '_'),
-        ([0x08,0x04,0x00,0x00,0x00], '`'),
-        ([0x00,0x0E,0x11,0x13,0x0D], 'a'),
-        ([0x10,0x1E,0x11,0x11,0x1E], 'b'),
-        ([0x00,0x0E,0x10,0x10,0x0E], 'c'),
-        ([0x01,0x0F,0x11,0x11,0x0F], 'd'),
-        ([0x00,0x0E,0x1F,0x10,0x0E], 'e'),
-        ([0x06,0x04,0x0E,0x04,0x04], 'f'),
-        ([0x00,0x0E,0x11,0x0F,0x0E], 'g'),
-        ([0x10,0x1E,0x11,0x11,0x11], 'h'),
-        ([0x04,0x00,0x04,0x04,0x04], 'i'),
-        ([0x02,0x00,0x02,0x02,0x0C], 'j'),
-        ([0x10,0x12,0x1C,0x12,0x11], 'k'),
-        ([0x0C,0x04,0x04,0x04,0x0E], 'l'),
-        ([0x00,0x1B,0x15,0x15,0x11], 'm'),
-        ([0x00,0x1E,0x11,0x11,0x11], 'n'),
-        ([0x00,0x0E,0x11,0x11,0x0E], 'o'),
-        ([0x00,0x1E,0x11,0x1E,0x10], 'p'),
-        ([0x00,0x0F,0x11,0x0F,0x01], 'q'),
-        ([0x00,0x16,0x19,0x10,0x10], 'r'),
-        ([0x00,0x0E,0x18,0x06,0x1E], 's'),
-        ([0x04,0x0E,0x04,0x04,0x06], 't'),
-        ([0x00,0x11,0x11,0x11,0x0F], 'u'),
-        ([0x00,0x11,0x0A,0x0A,0x04], 'v'),
-        ([0x00,0x11,0x15,0x1B,0x11], 'w'),
-        ([0x00,0x11,0x0E,0x0E,0x11], 'x'),
-        ([0x00,0x11,0x0F,0x01,0x0E], 'y'),
-        ([0x00,0x1F,0x06,0x0C,0x1F], 'z'),
-        ([0x06,0x04,0x08,0x04,0x06], '{'),
-        ([0x04,0x04,0x04,0x04,0x04], '|'),
-        ([0x0C,0x04,0x02,0x04,0x0C], '}'),
-        ([0x00,0x08,0x15,0x02,0x00], '~'),
+        ([0x00, 0x00, 0x00, 0x00, 0x00], ' '),
+        ([0x04, 0x04, 0x04, 0x00, 0x04], '!'),
+        ([0x0A, 0x0A, 0x00, 0x00, 0x00], '"'),
+        ([0x0A, 0x1F, 0x0A, 0x1F, 0x0A], '#'),
+        ([0x0E, 0x15, 0x0E, 0x15, 0x0E], '$'),
+        ([0x18, 0x19, 0x06, 0x13, 0x03], '%'),
+        ([0x08, 0x14, 0x0E, 0x15, 0x0E], '&'),
+        ([0x04, 0x04, 0x00, 0x00, 0x00], '\''),
+        ([0x02, 0x04, 0x04, 0x04, 0x02], '('),
+        ([0x08, 0x04, 0x04, 0x04, 0x08], ')'),
+        ([0x00, 0x0A, 0x04, 0x0A, 0x00], '*'),
+        ([0x00, 0x04, 0x0E, 0x04, 0x00], '+'),
+        ([0x00, 0x00, 0x00, 0x04, 0x08], ','),
+        ([0x00, 0x00, 0x0E, 0x00, 0x00], '-'),
+        ([0x00, 0x00, 0x00, 0x00, 0x04], '.'),
+        ([0x01, 0x02, 0x04, 0x08, 0x10], '/'),
+        ([0x0E, 0x11, 0x11, 0x11, 0x0E], '0'),
+        ([0x04, 0x0C, 0x04, 0x04, 0x0E], '1'),
+        ([0x0E, 0x11, 0x06, 0x08, 0x1F], '2'),
+        ([0x0E, 0x11, 0x06, 0x11, 0x0E], '3'),
+        ([0x02, 0x06, 0x0A, 0x1F, 0x02], '4'),
+        ([0x1F, 0x10, 0x1E, 0x01, 0x1E], '5'),
+        ([0x06, 0x08, 0x1E, 0x11, 0x0E], '6'),
+        ([0x1F, 0x01, 0x02, 0x04, 0x04], '7'),
+        ([0x0E, 0x11, 0x0E, 0x11, 0x0E], '8'),
+        ([0x0E, 0x11, 0x0F, 0x01, 0x0E], '9'),
+        ([0x00, 0x04, 0x00, 0x04, 0x00], ':'),
+        ([0x00, 0x04, 0x00, 0x04, 0x08], ';'),
+        ([0x02, 0x04, 0x08, 0x04, 0x02], '<'),
+        ([0x00, 0x0E, 0x00, 0x0E, 0x00], '='),
+        ([0x08, 0x04, 0x02, 0x04, 0x08], '>'),
+        ([0x0E, 0x11, 0x06, 0x00, 0x04], '?'),
+        ([0x0E, 0x13, 0x15, 0x17, 0x0C], '@'),
+        ([0x04, 0x0A, 0x1F, 0x11, 0x11], 'A'),
+        ([0x1E, 0x11, 0x1E, 0x11, 0x1E], 'B'),
+        ([0x0E, 0x11, 0x10, 0x11, 0x0E], 'C'),
+        ([0x1C, 0x12, 0x11, 0x12, 0x1C], 'D'),
+        ([0x1F, 0x10, 0x1E, 0x10, 0x1F], 'E'),
+        ([0x1F, 0x10, 0x1E, 0x10, 0x10], 'F'),
+        ([0x0E, 0x10, 0x13, 0x11, 0x0E], 'G'),
+        ([0x11, 0x11, 0x1F, 0x11, 0x11], 'H'),
+        ([0x0E, 0x04, 0x04, 0x04, 0x0E], 'I'),
+        ([0x07, 0x01, 0x01, 0x11, 0x0E], 'J'),
+        ([0x11, 0x12, 0x1C, 0x12, 0x11], 'K'),
+        ([0x10, 0x10, 0x10, 0x10, 0x1F], 'L'),
+        ([0x11, 0x1B, 0x15, 0x11, 0x11], 'M'),
+        ([0x11, 0x19, 0x15, 0x13, 0x11], 'N'),
+        ([0x0E, 0x11, 0x11, 0x11, 0x0E], 'O'),
+        ([0x1E, 0x11, 0x1E, 0x10, 0x10], 'P'),
+        ([0x0E, 0x11, 0x15, 0x12, 0x0D], 'Q'),
+        ([0x1E, 0x11, 0x1E, 0x12, 0x11], 'R'),
+        ([0x0E, 0x10, 0x0E, 0x01, 0x0E], 'S'),
+        ([0x1F, 0x04, 0x04, 0x04, 0x04], 'T'),
+        ([0x11, 0x11, 0x11, 0x11, 0x0E], 'U'),
+        ([0x11, 0x11, 0x0A, 0x0A, 0x04], 'V'),
+        ([0x11, 0x11, 0x15, 0x1B, 0x11], 'W'),
+        ([0x11, 0x0A, 0x04, 0x0A, 0x11], 'X'),
+        ([0x11, 0x0A, 0x04, 0x04, 0x04], 'Y'),
+        ([0x1F, 0x02, 0x04, 0x08, 0x1F], 'Z'),
+        ([0x06, 0x04, 0x04, 0x04, 0x06], '['),
+        ([0x10, 0x08, 0x04, 0x02, 0x01], '\\'),
+        ([0x06, 0x02, 0x02, 0x02, 0x06], ']'),
+        ([0x04, 0x0A, 0x00, 0x00, 0x00], '^'),
+        ([0x00, 0x00, 0x00, 0x00, 0x1F], '_'),
+        ([0x08, 0x04, 0x00, 0x00, 0x00], '`'),
+        ([0x00, 0x0E, 0x11, 0x13, 0x0D], 'a'),
+        ([0x10, 0x1E, 0x11, 0x11, 0x1E], 'b'),
+        ([0x00, 0x0E, 0x10, 0x10, 0x0E], 'c'),
+        ([0x01, 0x0F, 0x11, 0x11, 0x0F], 'd'),
+        ([0x00, 0x0E, 0x1F, 0x10, 0x0E], 'e'),
+        ([0x06, 0x04, 0x0E, 0x04, 0x04], 'f'),
+        ([0x00, 0x0E, 0x11, 0x0F, 0x0E], 'g'),
+        ([0x10, 0x1E, 0x11, 0x11, 0x11], 'h'),
+        ([0x04, 0x00, 0x04, 0x04, 0x04], 'i'),
+        ([0x02, 0x00, 0x02, 0x02, 0x0C], 'j'),
+        ([0x10, 0x12, 0x1C, 0x12, 0x11], 'k'),
+        ([0x0C, 0x04, 0x04, 0x04, 0x0E], 'l'),
+        ([0x00, 0x1B, 0x15, 0x15, 0x11], 'm'),
+        ([0x00, 0x1E, 0x11, 0x11, 0x11], 'n'),
+        ([0x00, 0x0E, 0x11, 0x11, 0x0E], 'o'),
+        ([0x00, 0x1E, 0x11, 0x1E, 0x10], 'p'),
+        ([0x00, 0x0F, 0x11, 0x0F, 0x01], 'q'),
+        ([0x00, 0x16, 0x19, 0x10, 0x10], 'r'),
+        ([0x00, 0x0E, 0x18, 0x06, 0x1E], 's'),
+        ([0x04, 0x0E, 0x04, 0x04, 0x06], 't'),
+        ([0x00, 0x11, 0x11, 0x11, 0x0F], 'u'),
+        ([0x00, 0x11, 0x0A, 0x0A, 0x04], 'v'),
+        ([0x00, 0x11, 0x15, 0x1B, 0x11], 'w'),
+        ([0x00, 0x11, 0x0E, 0x0E, 0x11], 'x'),
+        ([0x00, 0x11, 0x0F, 0x01, 0x0E], 'y'),
+        ([0x00, 0x1F, 0x06, 0x0C, 0x1F], 'z'),
+        ([0x06, 0x04, 0x08, 0x04, 0x06], '{'),
+        ([0x04, 0x04, 0x04, 0x04, 0x04], '|'),
+        ([0x0C, 0x04, 0x02, 0x04, 0x0C], '}'),
+        ([0x00, 0x08, 0x15, 0x02, 0x00], '~'),
     ];
 
-    let glyph = glyphs.iter().find(|(_, ch)| *ch == c).map(|(g, _)| g).unwrap_or(&[0u8;5]);
-    let mut out = [[false;5];7];
+    let glyph = glyphs
+        .iter()
+        .find(|(_, ch)| *ch == c)
+        .map(|(g, _)| g)
+        .unwrap_or(&[0u8; 5]);
+    let mut out = [[false; 5]; 7];
     // Los 5 bytes son 5 columnas, cada byte = 5 bits de fila (bit4=row0 .. bit0=row4), más 2 filas vacías
-    for col in 0..5usize {
-        for row in 0..5usize {
-            out[row][col] = (glyph[col] >> (4 - row)) & 1 == 1;
+    for (col, glyph_column) in glyph.iter().enumerate() {
+        for (row, output_row) in out.iter_mut().take(5).enumerate() {
+            output_row[col] = (glyph_column >> (4 - row)) & 1 == 1;
         }
     }
     out
 }
 
 /// Dibujar una línea de texto en la imagen en (x, y) con escala y color dados
-fn draw_text(img: &mut RgbaImage, text: &str, x0: i32, y0: i32, scale: u32, r: u8, g: u8, b: u8, alpha: u8) {
+fn draw_text(img: &mut RgbaImage, text: &str, x0: i32, y0: i32, scale: u32, color: [u8; 4]) {
     let char_w = (5 * scale + scale) as i32; // 5px ancho + 1px gap entre caracteres
 
     for (ci, c) in text.chars().enumerate() {
         let cx = x0 + ci as i32 * char_w;
         let bitmap = char_bitmap(c);
-        for row in 0..7usize {
-            for col in 0..5usize {
-                if bitmap[row][col] {
+        for (row, bitmap_row) in bitmap.iter().enumerate() {
+            for (col, &is_set) in bitmap_row.iter().enumerate() {
+                if is_set {
                     for sy in 0..scale {
                         for sx in 0..scale {
                             let px = cx + col as i32 * scale as i32 + sx as i32;
                             let py = y0 + row as i32 * scale as i32 + sy as i32;
-                            if px >= 0 && py >= 0 && px < img.width() as i32 && py < img.height() as i32 {
-                                img.put_pixel(px as u32, py as u32, Rgba([r, g, b, alpha]));
+                            if px >= 0
+                                && py >= 0
+                                && px < img.width() as i32
+                                && py < img.height() as i32
+                            {
+                                img.put_pixel(px as u32, py as u32, Rgba(color));
                             }
                         }
                     }
@@ -378,16 +432,24 @@ struct Scene {
 
 impl Scene {
     fn from_prompt(prompt: &str) -> Self {
-        let hash: u64 = prompt.bytes().fold(0u64, |acc, b| {
-            acc.wrapping_mul(31).wrapping_add(b as u64)
-        });
+        let hash: u64 = prompt
+            .bytes()
+            .fold(0u64, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u64));
 
         let style = VisualStyle::from_prompt(prompt, hash);
         let (br, bg, bb, ar, ag, ab, hr, hg, hb) = style.palette();
 
-        let speed = if prompt.contains("rápido") || prompt.contains("fast") || prompt.contains("dynamic") || prompt.contains("action") {
+        let speed = if prompt.contains("rápido")
+            || prompt.contains("fast")
+            || prompt.contains("dynamic")
+            || prompt.contains("action")
+        {
             0.85
-        } else if prompt.contains("lento") || prompt.contains("slow") || prompt.contains("calm") || prompt.contains("peaceful") {
+        } else if prompt.contains("lento")
+            || prompt.contains("slow")
+            || prompt.contains("calm")
+            || prompt.contains("peaceful")
+        {
             0.18
         } else {
             0.4 + (hash & 0x3F) as f32 / 255.0 * 0.25
@@ -442,7 +504,7 @@ fn render_frame(
         let cy2 = 0.5 + 0.18 * (t * 0.6 + 0.8).cos();
         let dx2 = fx - cx2;
         let dy2 = fy - cy2;
-        let dist2 = (dx2*dx2 + dy2*dy2).sqrt().min(1.0);
+        let dist2 = (dx2 * dx2 + dy2 * dy2).sqrt().min(1.0);
         let blend2 = (dist2 * std::f32::consts::PI * 0.4).sin() * 0.4;
         let b_total = (blend * 0.7 + blend2).min(1.0);
         let r = (br as f32 * b_total + ar as f32 * (1.0 - b_total)) as u8;
@@ -490,9 +552,27 @@ fn render_frame(
         let phase = t * (0.8 + layer as f32 * 0.3) + layer as f32 * std::f32::consts::FRAC_PI_3;
         let amplitude = height as f32 * (0.06 + layer as f32 * 0.025);
         let base_y = height as f32 * (0.32 + layer as f32 * 0.18);
-        let line_r = if layer == 0 { ar } else if layer == 1 { hr } else { (ar/2).saturating_add(hr/2) };
-        let line_g = if layer == 0 { ag } else if layer == 1 { hg } else { (ag/2).saturating_add(hg/2) };
-        let line_b = if layer == 0 { ab } else if layer == 1 { hb } else { (ab/2).saturating_add(hb/2) };
+        let line_r = if layer == 0 {
+            ar
+        } else if layer == 1 {
+            hr
+        } else {
+            (ar / 2).saturating_add(hr / 2)
+        };
+        let line_g = if layer == 0 {
+            ag
+        } else if layer == 1 {
+            hg
+        } else {
+            (ag / 2).saturating_add(hg / 2)
+        };
+        let line_b = if layer == 0 {
+            ab
+        } else if layer == 1 {
+            hb
+        } else {
+            (ab / 2).saturating_add(hb / 2)
+        };
         for x in 0..width {
             let wave_y = base_y + amplitude * (freq * x as f32 / width as f32 + phase).sin();
             let iy = wave_y as i32;
@@ -574,14 +654,21 @@ fn render_frame(
     {
         let text = &scene.overlay_text;
         // Sombra
-        draw_text(&mut img, text, 10, (height as i32) - 28, 1, 0, 0, 0, 180);
+        draw_text(&mut img, text, 10, (height as i32) - 28, 1, [0, 0, 0, 180]);
         // Texto principal
-        draw_text(&mut img, text, 9, (height as i32) - 29, 1, hr, hg, hb, 220);
+        draw_text(
+            &mut img,
+            text,
+            9,
+            (height as i32) - 29,
+            1,
+            [hr, hg, hb, 220],
+        );
 
         // Nombre del estilo en esquina superior izquierda
         let style_label = scene.style.name().to_uppercase();
-        draw_text(&mut img, &style_label, 9, 9, 1, 0, 0, 0, 160);
-        draw_text(&mut img, &style_label, 8, 8, 1, ar, ag, ab, 200);
+        draw_text(&mut img, &style_label, 9, 9, 1, [0, 0, 0, 160]);
+        draw_text(&mut img, &style_label, 8, 8, 1, [ar, ag, ab, 200]);
     }
 
     // ── 8. Fade in / fade out ─────────────────────────────────────────────
@@ -620,7 +707,9 @@ fn render_frame(
 fn generate_audio_wav(prompt: &str, duration_secs: u32) -> Vec<u8> {
     let sample_rate: u32 = 44100;
     let num_samples = sample_rate * duration_secs;
-    let hash: u64 = prompt.bytes().fold(0u64, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u64));
+    let hash: u64 = prompt
+        .bytes()
+        .fold(0u64, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u64));
 
     // Frecuencia base entre 220 Hz y 880 Hz (A3 – A5)
     let freq_hz = 220.0 + (hash % 660) as f32;
@@ -644,15 +733,15 @@ fn generate_audio_wav(prompt: &str, duration_secs: u32) -> Vec<u8> {
         } else {
             0.7
         };
-        let sample = vol * env * (
-            (std::f32::consts::TAU * freq_hz * t).sin() * 0.7
-            + (std::f32::consts::TAU * freq2 * t).sin() * 0.3
-        );
+        let sample = vol
+            * env
+            * ((std::f32::consts::TAU * freq_hz * t).sin() * 0.7
+                + (std::f32::consts::TAU * freq2 * t).sin() * 0.3);
         samples.push((sample * i16::MAX as f32) as i16);
     }
 
     // Construir WAV: header RIFF + fmt + data
-    let data_bytes = (num_samples * 2) as u32; // i16 = 2 bytes
+    let data_bytes = num_samples * 2; // i16 = 2 bytes
     let mut wav = Vec::with_capacity(44 + data_bytes as usize);
 
     // RIFF header
@@ -661,14 +750,14 @@ fn generate_audio_wav(prompt: &str, duration_secs: u32) -> Vec<u8> {
     wav.extend_from_slice(b"WAVE");
     // fmt chunk
     wav.extend_from_slice(b"fmt ");
-    wav.extend_from_slice(&16u32.to_le_bytes());      // chunk size
-    wav.extend_from_slice(&1u16.to_le_bytes());       // PCM
-    wav.extend_from_slice(&1u16.to_le_bytes());       // mono
+    wav.extend_from_slice(&16u32.to_le_bytes()); // chunk size
+    wav.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    wav.extend_from_slice(&1u16.to_le_bytes()); // mono
     wav.extend_from_slice(&sample_rate.to_le_bytes());
     wav.extend_from_slice(&(sample_rate * 2).to_le_bytes()); // byte rate
-    wav.extend_from_slice(&2u16.to_le_bytes());       // block align
-    wav.extend_from_slice(&16u16.to_le_bytes());      // bits per sample
-    // data chunk
+    wav.extend_from_slice(&2u16.to_le_bytes()); // block align
+    wav.extend_from_slice(&16u16.to_le_bytes()); // bits per sample
+                                                 // data chunk
     wav.extend_from_slice(b"data");
     wav.extend_from_slice(&data_bytes.to_le_bytes());
     for s in &samples {
@@ -691,7 +780,7 @@ pub async fn generate_video(request: VideoRequest) -> Result<VideoResult, String
     let (duration, fps, width, height) = apply_quality_preset(&request);
 
     // Asegurar dimensiones pares (requerido por h264)
-    let width  = if width  % 2 != 0 { width  + 1 } else { width  };
+    let width = if width % 2 != 0 { width + 1 } else { width };
     let height = if height % 2 != 0 { height + 1 } else { height };
 
     let frame_count = duration * fps;
@@ -699,7 +788,12 @@ pub async fn generate_video(request: VideoRequest) -> Result<VideoResult, String
 
     info!(
         "Generating {}s video @ {}fps = {} frames ({}x{}) style={}",
-        duration, fps, frame_count, width, height, scene.style.name()
+        duration,
+        fps,
+        frame_count,
+        width,
+        height,
+        scene.style.name()
     );
 
     // ── Directorio temporal ────────────────────────────────────────────────
@@ -716,7 +810,8 @@ pub async fn generate_video(request: VideoRequest) -> Result<VideoResult, String
         step_particles(&mut particles, width, height);
         let img = render_frame(&scene, &particles, progress, width, height);
         let frame_path = tmp_dir.join(format!("frame_{:06}.png", i));
-        img.save(&frame_path).map_err(|e| format!("Failed to save frame {}: {}", i, e))?;
+        img.save(&frame_path)
+            .map_err(|e| format!("Failed to save frame {}: {}", i, e))?;
     }
 
     info!("Frames rendered in {}ms", start.elapsed().as_millis());
@@ -737,8 +832,10 @@ pub async fn generate_video(request: VideoRequest) -> Result<VideoResult, String
 
     let mut args: Vec<String> = vec![
         "-y".into(),
-        "-framerate".into(), fps.to_string(),
-        "-i".into(), input_pattern.to_string_lossy().into_owned(),
+        "-framerate".into(),
+        fps.to_string(),
+        "-i".into(),
+        input_pattern.to_string_lossy().into_owned(),
     ];
 
     if let Some(ref ap) = audio_path {
@@ -747,18 +844,20 @@ pub async fn generate_video(request: VideoRequest) -> Result<VideoResult, String
     }
 
     args.extend_from_slice(&[
-        "-c:v".into(), "libx264".into(),
-        "-pix_fmt".into(), "yuv420p".into(),
-        "-crf".into(), "22".into(),
-        "-preset".into(), "ultrafast".into(),
-        "-movflags".into(), "+faststart".into(),
+        "-c:v".into(),
+        "libx264".into(),
+        "-pix_fmt".into(),
+        "yuv420p".into(),
+        "-crf".into(),
+        "22".into(),
+        "-preset".into(),
+        "ultrafast".into(),
+        "-movflags".into(),
+        "+faststart".into(),
     ]);
 
     if audio_path.is_some() {
-        args.extend_from_slice(&[
-            "-c:a".into(), "aac".into(),
-            "-b:a".into(), "128k".into(),
-        ]);
+        args.extend_from_slice(&["-c:a".into(), "aac".into(), "-b:a".into(), "128k".into()]);
     }
 
     args.push(output_path.to_string_lossy().into_owned());
@@ -770,12 +869,15 @@ pub async fn generate_video(request: VideoRequest) -> Result<VideoResult, String
     }
 
     // ── Leer MP4 ──────────────────────────────────────────────────────────
-    let mp4_bytes = std::fs::read(&output_path)
-        .map_err(|e| format!("Failed to read output MP4: {}", e))?;
+    let mp4_bytes =
+        std::fs::read(&output_path).map_err(|e| format!("Failed to read output MP4: {}", e))?;
 
     if mp4_bytes.len() < 8 {
         let _ = std::fs::remove_dir_all(&tmp_dir);
-        return Err(format!("MP4 too small: {} bytes — ffmpeg may have failed silently", mp4_bytes.len()));
+        return Err(format!(
+            "MP4 too small: {} bytes — ffmpeg may have failed silently",
+            mp4_bytes.len()
+        ));
     }
 
     let _ = std::fs::remove_dir_all(&tmp_dir);
@@ -785,7 +887,12 @@ pub async fn generate_video(request: VideoRequest) -> Result<VideoResult, String
 
     info!(
         "Video ready: {}KB MP4 in {}ms ({} frames, h264, style={}, particles={}, audio={})",
-        size_kb, elapsed, frame_count, scene.style.name(), particle_count, request.include_audio
+        size_kb,
+        elapsed,
+        frame_count,
+        scene.style.name(),
+        particle_count,
+        request.include_audio
     );
 
     let visual_elements = build_visual_elements_list(&scene, request.include_audio);
@@ -812,8 +919,8 @@ pub async fn generate_video(request: VideoRequest) -> Result<VideoResult, String
 fn apply_quality_preset(req: &VideoRequest) -> (u32, u32, u32, u32) {
     let duration = req.duration_seconds.clamp(1, 30);
     match req.quality_preset.as_deref() {
-        Some("draft")     => (duration,  8, 854,  480),
-        Some("standard")  => (duration, 15, 1280, 720),
+        Some("draft") => (duration, 8, 854, 480),
+        Some("standard") => (duration, 15, 1280, 720),
         Some("cinematic") => (duration, 24, 1920, 1080),
         _ => (
             duration,

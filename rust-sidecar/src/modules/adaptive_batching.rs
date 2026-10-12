@@ -9,9 +9,9 @@
 //! Applied by ByeBut Autonomous Agent - 2026-09-28 Week 6
 
 use serde::{Deserialize, Serialize};
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
-use std::collections::VecDeque;
 
 // ============================================================================
 // TYPES
@@ -90,17 +90,13 @@ pub struct AdaptiveBatching {
     latency_window: Arc<tokio::sync::Mutex<LatencyWindow>>,
     total_batches_flushed: Arc<AtomicU64>,
     total_items_flushed: Arc<AtomicU64>,
-    backpressure_threshold_ms: u64,  // If flush > this, reduce batch size
+    backpressure_threshold_ms: u64, // If flush > this, reduce batch size
     queue_depth_threshold: Arc<AtomicUsize>,
     backpressure_events: Arc<AtomicU64>,
 }
 
 impl AdaptiveBatching {
-    pub fn new(
-        initial_batch_size: usize,
-        min_batch_size: usize,
-        max_batch_size: usize,
-    ) -> Self {
+    pub fn new(initial_batch_size: usize, min_batch_size: usize, max_batch_size: usize) -> Self {
         AdaptiveBatching {
             current_batch_size: Arc::new(AtomicUsize::new(initial_batch_size)),
             min_batch_size,
@@ -108,7 +104,7 @@ impl AdaptiveBatching {
             latency_window: Arc::new(tokio::sync::Mutex::new(LatencyWindow::new(100))),
             total_batches_flushed: Arc::new(AtomicU64::new(0)),
             total_items_flushed: Arc::new(AtomicU64::new(0)),
-            backpressure_threshold_ms: 500,  // If flush > 500ms, backpressure
+            backpressure_threshold_ms: 500, // If flush > 500ms, backpressure
             queue_depth_threshold: Arc::new(AtomicUsize::new(0)),
             backpressure_events: Arc::new(AtomicU64::new(0)),
         }
@@ -120,8 +116,7 @@ impl AdaptiveBatching {
         window.record(latency_ms);
         drop(window);
 
-        self.total_batches_flushed
-            .fetch_add(1, Ordering::Relaxed);
+        self.total_batches_flushed.fetch_add(1, Ordering::Relaxed);
         self.total_items_flushed
             .fetch_add(items_flushed as u64, Ordering::Relaxed);
 
@@ -134,8 +129,7 @@ impl AdaptiveBatching {
             }
             ScalingAction::Decrease => {
                 self.scale_batch_size(false);
-                self.backpressure_events
-                    .fetch_add(1, Ordering::Relaxed);
+                self.backpressure_events.fetch_add(1, Ordering::Relaxed);
             }
             ScalingAction::Hold => {
                 // No change
@@ -228,7 +222,7 @@ impl AdaptiveBatching {
         let total_items = self.total_items_flushed.load(Ordering::Relaxed);
 
         let throughput_items_per_sec = if total_batches > 0 {
-            total_items as f64 / (total_batches as f64 * 5.0)  // Assume 5s avg per batch
+            total_items as f64 / (total_batches as f64 * 5.0) // Assume 5s avg per batch
         } else {
             0.0
         };
@@ -255,8 +249,7 @@ impl AdaptiveBatching {
         self.total_batches_flushed.store(0, Ordering::Relaxed);
         self.total_items_flushed.store(0, Ordering::Relaxed);
         self.backpressure_events.store(0, Ordering::Relaxed);
-        self.current_batch_size
-            .store(100, Ordering::Relaxed);  // Reset to default
+        self.current_batch_size.store(100, Ordering::Relaxed); // Reset to default
 
         tracing::info!("[AdaptiveBatching] Cleared all metrics");
     }
@@ -264,7 +257,7 @@ impl AdaptiveBatching {
 
 impl Default for AdaptiveBatching {
     fn default() -> Self {
-        AdaptiveBatching::new(100, 10, 1000)  // Default: 100 items, range 10-1000
+        AdaptiveBatching::new(100, 10, 1000) // Default: 100 items, range 10-1000
     }
 }
 
@@ -286,7 +279,7 @@ mod tests {
         ab.record_flush(600, 100).await;
 
         let new_size = ab.get_current_batch_size();
-        assert!(new_size < 100);  // Should have decreased
+        assert!(new_size < 100); // Should have decreased
     }
 
     #[tokio::test]
@@ -299,16 +292,16 @@ mod tests {
         ab.record_flush(70, 100).await;
 
         let new_size = ab.get_current_batch_size();
-        assert!(new_size > 0);  // Size should have adjusted
+        assert!(new_size > 0); // Size should have adjusted
     }
 
     #[tokio::test]
     async fn test_should_flush_early() {
         let ab = AdaptiveBatching::new(100, 10, 1000);
 
-        assert!(!ab.should_flush_early(50));   // Queue depth < batch size
-        assert!(ab.should_flush_early(100));   // Queue depth >= batch size
-        assert!(ab.should_flush_early(150));   // Queue depth >= batch size
+        assert!(!ab.should_flush_early(50)); // Queue depth < batch size
+        assert!(ab.should_flush_early(100)); // Queue depth >= batch size
+        assert!(ab.should_flush_early(150)); // Queue depth >= batch size
     }
 
     #[tokio::test]

@@ -3,16 +3,12 @@
 //! REST API endpoints for WebAuthn/Passkeys authentication
 //! Integrates with WebAuthnEngine module
 
+use crate::modules::webauthn_engine::{
+    AuthenticationFinishRequest, AuthenticationStartRequest, RegistrationFinishRequest,
+    RegistrationStartRequest, WebAuthnEngine, WebAuthnError,
+};
 use actix_web::{web, HttpResponse, Responder};
 use uuid::Uuid;
-use crate::modules::webauthn_engine::{
-    WebAuthnEngine, 
-    WebAuthnError, 
-    RegistrationStartRequest, 
-    RegistrationFinishRequest,
-    AuthenticationStartRequest,
-    AuthenticationFinishRequest,
-};
 
 /// Start WebAuthn registration
 #[actix_web::post("/register/start")]
@@ -28,12 +24,10 @@ async fn register_start(
                 "message": msg
             }))
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "registration_error",
-                "message": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "registration_error",
+            "message": e.to_string()
+        })),
     }
 }
 
@@ -63,12 +57,10 @@ async fn register_finish(
                 "message": msg
             }))
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "registration_error",
-                "message": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "registration_error",
+            "message": e.to_string()
+        })),
     }
 }
 
@@ -80,24 +72,20 @@ async fn authenticate_start(
 ) -> impl Responder {
     match engine.start_authentication(req.into_inner()) {
         Ok(response) => HttpResponse::Ok().json(response),
-        Err(WebAuthnError::UserNotFound) => {
-            HttpResponse::NotFound().json(serde_json::json!({
-                "error": "user_not_found",
-                "message": "No passkeys registered for this user"
-            }))
-        }
+        Err(WebAuthnError::UserNotFound) => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "user_not_found",
+            "message": "No passkeys registered for this user"
+        })),
         Err(WebAuthnError::Internal(msg)) => {
             HttpResponse::InternalServerError().json(serde_json::json!({
                 "error": "internal_error",
                 "message": msg
             }))
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "authentication_error",
-                "message": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "authentication_error",
+            "message": e.to_string()
+        })),
     }
 }
 
@@ -127,12 +115,10 @@ async fn authenticate_finish(
                 "message": msg
             }))
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "authentication_error",
-                "message": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "authentication_error",
+            "message": e.to_string()
+        })),
     }
 }
 
@@ -143,7 +129,7 @@ async fn list_credentials(
     path: web::Path<Uuid>,
 ) -> impl Responder {
     let user_id = path.into_inner();
-    
+
     match engine.list_credentials(user_id) {
         Ok(credentials) => HttpResponse::Ok().json(serde_json::json!({
             "credentials": credentials,
@@ -155,12 +141,10 @@ async fn list_credentials(
                 "message": msg
             }))
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "list_error",
-                "message": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "list_error",
+            "message": e.to_string()
+        })),
     }
 }
 
@@ -171,30 +155,26 @@ async fn delete_credential(
     path: web::Path<(Uuid, String)>,
 ) -> impl Responder {
     let (user_id, credential_id) = path.into_inner();
-    
+
     match engine.delete_credential(user_id, credential_id) {
         Ok(_) => HttpResponse::Ok().json(serde_json::json!({
             "success": true,
             "message": "Passkey deleted successfully"
         })),
-        Err(WebAuthnError::InvalidCredential) => {
-            HttpResponse::NotFound().json(serde_json::json!({
-                "error": "credential_not_found",
-                "message": "Passkey not found or unauthorized"
-            }))
-        }
+        Err(WebAuthnError::InvalidCredential) => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "credential_not_found",
+            "message": "Passkey not found or unauthorized"
+        })),
         Err(WebAuthnError::Internal(msg)) => {
             HttpResponse::InternalServerError().json(serde_json::json!({
                 "error": "internal_error",
                 "message": msg
             }))
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "delete_error",
-                "message": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "delete_error",
+            "message": e.to_string()
+        })),
     }
 }
 
@@ -210,8 +190,7 @@ async fn health_check() -> impl Responder {
 
 /// Configure WebAuthn routes
 pub fn configure_webauthn_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .service(register_start)
+    cfg.service(register_start)
         .service(register_finish)
         .service(authenticate_start)
         .service(authenticate_finish)
@@ -223,22 +202,21 @@ pub fn configure_webauthn_routes(cfg: &mut web::ServiceConfig) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use actix_web::{test, App};
     use crate::modules::webauthn_engine::WebAuthnEngine;
-    
+    use actix_web::{test, App};
+
     #[actix_web::test]
     async fn test_health_check() {
         let engine = WebAuthnEngine::default();
         let app = test::init_service(
             App::new()
                 .app_data(web::Data::new(engine))
-                .configure(configure_webauthn_routes)
-        ).await;
-        
-        let req = test::TestRequest::get()
-            .uri("/webauthn/health")
-            .to_request();
-        
+                .configure(configure_webauthn_routes),
+        )
+        .await;
+
+        let req = test::TestRequest::get().uri("/health").to_request();
+
         let resp = test::call_service(&app, req).await;
         assert!(resp.status().is_success());
     }

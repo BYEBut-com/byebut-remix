@@ -180,47 +180,80 @@ impl AutomationConfig {
     /// Get configuration as environment variables map
     pub fn to_env_vars(&self) -> Vec<(String, String)> {
         vec![
-            ("DOC_SCAN_INTERVAL".to_string(), self.doc_scan_interval_minutes.to_string()),
-            ("DOC_AUTO_GENERATE".to_string(), self.doc_auto_generate.to_string()),
-            ("CICD_PREDICTION_ENABLED".to_string(), self.cicd_prediction_enabled.to_string()),
-            ("CICD_FAILURE_THRESHOLD".to_string(), self.cicd_failure_threshold.to_string()),
-            ("QUALITY_MIN_SCORE".to_string(), self.quality_min_score.to_string()),
-            ("QUALITY_BLOCK_COMMIT".to_string(), self.quality_block_commit.to_string()),
-            ("SECURITY_BLOCK_ON_CRITICAL".to_string(), self.security_block_on_critical.to_string()),
-            ("AUTO_HEALING_ENABLED".to_string(), self.auto_healing_enabled.to_string()),
-            ("AUTO_HEALING_MAX_RETRIES".to_string(), self.auto_healing_max_retries.to_string()),
-            ("AUTOMATION_ENABLED".to_string(), self.automation_enabled.to_string()),
+            (
+                "DOC_SCAN_INTERVAL".to_string(),
+                self.doc_scan_interval_minutes.to_string(),
+            ),
+            (
+                "DOC_AUTO_GENERATE".to_string(),
+                self.doc_auto_generate.to_string(),
+            ),
+            (
+                "CICD_PREDICTION_ENABLED".to_string(),
+                self.cicd_prediction_enabled.to_string(),
+            ),
+            (
+                "CICD_FAILURE_THRESHOLD".to_string(),
+                self.cicd_failure_threshold.to_string(),
+            ),
+            (
+                "QUALITY_MIN_SCORE".to_string(),
+                self.quality_min_score.to_string(),
+            ),
+            (
+                "QUALITY_BLOCK_COMMIT".to_string(),
+                self.quality_block_commit.to_string(),
+            ),
+            (
+                "SECURITY_BLOCK_ON_CRITICAL".to_string(),
+                self.security_block_on_critical.to_string(),
+            ),
+            (
+                "AUTO_HEALING_ENABLED".to_string(),
+                self.auto_healing_enabled.to_string(),
+            ),
+            (
+                "AUTO_HEALING_MAX_RETRIES".to_string(),
+                self.auto_healing_max_retries.to_string(),
+            ),
+            (
+                "AUTOMATION_ENABLED".to_string(),
+                self.automation_enabled.to_string(),
+            ),
         ]
     }
 
     /// Create a development configuration (more lenient)
     pub fn development() -> Self {
-        let mut config = Self::default();
-        config.quality_min_score = 70.0; // More lenient
-        config.cicd_failure_threshold = 0.8; // Higher threshold
-        config.auto_healing_max_retries = 5; // More retries
-        config.console_alert_color_enabled = true;
-        config
+        Self {
+            quality_min_score: 70.0,
+            cicd_failure_threshold: 0.8,
+            auto_healing_max_retries: 5,
+            console_alert_color_enabled: true,
+            ..Self::default()
+        }
     }
 
     /// Create a production configuration (stricter)
     pub fn production() -> Self {
-        let mut config = Self::default();
-        config.quality_min_score = 90.0; // Stricter
-        config.cicd_failure_threshold = 0.6; // Lower threshold (more sensitive)
-        config.auto_healing_max_retries = 2; // Fewer retries in production
-        config.console_alert_color_enabled = false; // No colors in production logs
-        config
+        Self {
+            quality_min_score: 90.0,
+            cicd_failure_threshold: 0.6,
+            auto_healing_max_retries: 2,
+            console_alert_color_enabled: false,
+            ..Self::default()
+        }
     }
 
     /// Create a testing configuration (disabled automation)
     pub fn testing() -> Self {
-        let mut config = Self::default();
-        config.automation_enabled = false;
-        config.cicd_pre_push_hook = false;
-        config.quality_block_commit = false;
-        config.auto_healing_enabled = false;
-        config
+        Self {
+            automation_enabled: false,
+            cicd_pre_push_hook: false,
+            quality_block_commit: false,
+            auto_healing_enabled: false,
+            ..Self::default()
+        }
     }
 }
 
@@ -282,6 +315,9 @@ mod tests {
         let config = AutomationConfig::default();
         let json = serde_json::to_string(&config).unwrap();
         let deserialized: AutomationConfig = serde_json::from_str(&json).unwrap();
-        assert_eq!(config.doc_scan_interval_minutes, deserialized.doc_scan_interval_minutes);
+        assert_eq!(
+            config.doc_scan_interval_minutes,
+            deserialized.doc_scan_interval_minutes
+        );
     }
 }

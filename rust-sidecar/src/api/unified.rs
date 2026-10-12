@@ -5,39 +5,30 @@
 //!
 //! Landing, Onboarding, and Dashboard all consume from this same router
 
-use actix_web::{web, HttpResponse, Responder};
 use crate::api::dashboard::DashboardHandler;
+use actix_web::{web, HttpResponse, Responder};
 
 /// Unified API structure - single source of truth for all endpoints
 pub fn unified_routes(dashboard_handler: web::Data<DashboardHandler>) -> actix_web::Scope {
     web::scope("/api")
         // User & Authentication (all frontends)
         .service(auth_routes())
-
         // User Flow & State (all frontends)
         .service(orchestrator_routes())
-
         // Onboarding (onboarding + dashboard)
         .service(onboarding_routes())
-
         // Devices (dashboard)
         .service(device_routes())
-
         // Metrics & Analytics (landing + dashboard)
         .service(metrics_routes())
-
         // Rules & Policies (dashboard)
         .service(rules_routes())
-
         // Payments & Billing (all frontends)
         .service(payment_routes())
-
         // Notifications (all frontends)
         .service(notification_routes())
-
         // WebSocket (real-time, all frontends)
         .service(websocket_routes())
-
         // Dashboard (dashboard)
         .service(dashboard_routes(dashboard_handler))
 }
@@ -112,36 +103,54 @@ fn notification_routes() -> actix_web::Scope {
         .route("/", web::get().to(get_notifications))
         .route("/{notification_id}/read", web::post().to(mark_read))
         .route("/preferences", web::get().to(get_notification_preferences))
-        .route("/preferences", web::put().to(update_notification_preferences))
+        .route(
+            "/preferences",
+            web::put().to(update_notification_preferences),
+        )
 }
 
 fn websocket_routes() -> actix_web::Scope {
-    web::scope("/ws")
-        .route("/{user_id}", web::get().to(websocket_connection))
+    web::scope("/ws").route("/{user_id}", web::get().to(websocket_connection))
 }
 
 fn dashboard_routes(dashboard_handler: web::Data<DashboardHandler>) -> actix_web::Scope {
     use crate::api::dashboard::{
-        family_dashboard_handler,
-        enterprise_dashboard_handler,
-        school_dashboard_handler,
-        government_dashboard_handler,
-        healthcare_dashboard_handler,
-        casino_dashboard_handler,
-        retail_dashboard_handler,
-        office_dashboard_handler,
+        casino_dashboard_handler, enterprise_dashboard_handler, family_dashboard_handler,
+        government_dashboard_handler, healthcare_dashboard_handler, office_dashboard_handler,
+        retail_dashboard_handler, school_dashboard_handler,
     };
 
     web::scope("/dashboard")
         .app_data(dashboard_handler.clone())
         .route("/family/{user_id}", web::get().to(family_dashboard_handler))
-        .route("/enterprise/{organization_id}", web::get().to(enterprise_dashboard_handler))
-        .route("/school/{school_id}", web::get().to(school_dashboard_handler))
-        .route("/government/{government_id}", web::get().to(government_dashboard_handler))
-        .route("/healthcare/{hospital_id}", web::get().to(healthcare_dashboard_handler))
-        .route("/casino/{casino_id}", web::get().to(casino_dashboard_handler))
-        .route("/retail/{store_id}", web::get().to(retail_dashboard_handler))
-        .route("/office/{office_id}", web::get().to(office_dashboard_handler))
+        .route(
+            "/enterprise/{organization_id}",
+            web::get().to(enterprise_dashboard_handler),
+        )
+        .route(
+            "/school/{school_id}",
+            web::get().to(school_dashboard_handler),
+        )
+        .route(
+            "/government/{government_id}",
+            web::get().to(government_dashboard_handler),
+        )
+        .route(
+            "/healthcare/{hospital_id}",
+            web::get().to(healthcare_dashboard_handler),
+        )
+        .route(
+            "/casino/{casino_id}",
+            web::get().to(casino_dashboard_handler),
+        )
+        .route(
+            "/retail/{store_id}",
+            web::get().to(retail_dashboard_handler),
+        )
+        .route(
+            "/office/{office_id}",
+            web::get().to(office_dashboard_handler),
+        )
 }
 
 // Placeholder implementations - these would call the actual handlers
@@ -299,7 +308,8 @@ pub async fn get_notification_preferences() -> impl Responder {
 }
 
 pub async fn update_notification_preferences() -> impl Responder {
-    HttpResponse::Ok().json(serde_json::json!({"message": "Update notification preferences endpoint"}))
+    HttpResponse::Ok()
+        .json(serde_json::json!({"message": "Update notification preferences endpoint"}))
 }
 
 pub async fn websocket_connection() -> impl Responder {

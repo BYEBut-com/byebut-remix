@@ -8,11 +8,11 @@
 //! - Authentication and authorization
 //! - Real-time event handlers (task 3.22: DeviceStatusUpdate, CarbonUpdate, ChallengeProgress, NFTPurchased)
 
-pub mod server;
-pub mod protocol;
 pub mod binary_protocol;
-pub mod handler;
 pub mod event_handlers;
+pub mod handler;
+pub mod protocol;
+pub mod server;
 
 /// Axum-based WebSocket server for ByeBut dashboard real-time events.
 /// Exposes GET /ws and POST /broadcast.
@@ -22,13 +22,11 @@ pub mod axum_server;
 /// Landing page WebSocket handler for public metrics
 pub mod landing_handler;
 
-pub use protocol::{WebSocketMessage, MessageType};
-pub use binary_protocol::{BinaryProtocol, BinaryPayload, BinaryOpcode};
-pub use handler::handle_websocket_message;
+pub use binary_protocol::{BinaryOpcode, BinaryPayload, BinaryProtocol};
 pub use event_handlers::{
-    handle_device_status_update,
-    handle_carbon_update,
-    handle_challenge_progress,
+    handle_carbon_update, handle_challenge_progress, handle_device_status_update,
     handle_nft_purchased,
 };
-pub use landing_handler::{LandingHandler, LandingMetrics, GamificationPreview};
+pub use handler::handle_websocket_message;
+pub use landing_handler::{GamificationPreview, LandingHandler, LandingMetrics};
+pub use protocol::{MessageType, WebSocketMessage};

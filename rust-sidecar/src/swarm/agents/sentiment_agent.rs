@@ -16,10 +16,10 @@
 
 use crate::swarm::agent::SwarmAgent;
 use crate::swarm::types::{
-    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, DecisionExplanation,
-    SwarmMessage, SwarmMessagePayload,
+    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, DecisionExplanation, SwarmMessage,
+    SwarmMessagePayload,
 };
-use crate::swarm::usage_data_repository::{UsageDataRepository, UsageData, DataSource};
+use crate::swarm::usage_data_repository::{DataSource, UsageData, UsageDataRepository};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -95,10 +95,14 @@ impl SentimentAgent {
 
         // Low weight: app categories (0.2 weight)
         // Social/gaming apps increase risk
-        let category_factor = if usage_data.app_categories.contains(&"social".to_string()) 
-            || usage_data.app_categories.contains(&"gaming".to_string()) {
+        let category_factor = if usage_data.app_categories.contains(&"social".to_string())
+            || usage_data.app_categories.contains(&"gaming".to_string())
+        {
             1.0
-        } else if usage_data.app_categories.contains(&"entertainment".to_string()) {
+        } else if usage_data
+            .app_categories
+            .contains(&"entertainment".to_string())
+        {
             0.7
         } else {
             0.3
@@ -134,24 +138,32 @@ impl SentimentAgent {
             "He recomendado una pausa {} de {} minutos para el usuario {} \
              porque el índice de burnout calculado alcanzó {:.0}/100, {} el umbral \
              {} de {:.0}/100 basado en {}.",
-            if action == "RECOMMEND_MANDATORY_OFFLINE_BREAK" { "obligatoria" } else { "sugerida" },
+            if action == "RECOMMEND_MANDATORY_OFFLINE_BREAK" {
+                "obligatoria"
+            } else {
+                "sugerida"
+            },
             break_minutes,
             usage_data.device_id,
             burnout_score * 100.0,
-            if burnout_score > threshold { "superando" } else { "sin superar" },
+            if burnout_score > threshold {
+                "superando"
+            } else {
+                "sin superar"
+            },
             threshold_source,
             threshold * 100.0,
             data_source_text
         );
 
         let reasoning_steps = vec![
-            format!("1. Datos de uso analizados: {} minutos totales en las últimas {} horas ({} sesiones)", 
+            format!("1. Datos de uso analizados: {} minutos totales en las últimas {} horas ({} sesiones)",
                 usage_data.total_minutes, USAGE_LOOKBACK_HOURS, usage_data.session_count),
             format!("2. Uso consecutivo máximo: {} minutos (peso alto en el cálculo)", usage_data.consecutive_minutes),
-            format!("3. Hora del día: {}:{} ({}: mayor sensibilidad)", 
+            format!("3. Hora del día: {}:{} ({}: mayor sensibilidad)",
                 usage_data.hour_of_day / 10, usage_data.hour_of_day % 10,
-                if usage_data.hour_of_day >= 22 || usage_data.hour_of_day < 6 { "noche" } 
-                else if usage_data.hour_of_day >= 20 { "tarde" } 
+                if usage_data.hour_of_day >= 22 || usage_data.hour_of_day < 6 { "noche" }
+                else if usage_data.hour_of_day >= 20 { "tarde" }
                 else { "día" }),
             {
                 let categories_text = if usage_data.app_categories.is_empty() {
@@ -163,7 +175,7 @@ impl SentimentAgent {
             },
             format!("5. Índice de burnout calculado: {:.2} ({:.0}/100)", burnout_score, burnout_score * 100.0),
             format!("6. Umbral {} activo: {:.2} ({:.0}/100)", threshold_source, threshold, threshold * 100.0),
-            format!("7. Resultado: {} → acción '{}'", 
+            format!("7. Resultado: {} → acción '{}'",
                 if burnout_score > threshold { "umbral superado" } else { "umbral no superado" }, action),
             format!("8. Fuente de datos: {}", data_source_text),
         ];
@@ -238,7 +250,7 @@ impl SwarmAgent for SentimentAgent {
 
                     info!(
                         "SentimentAgent: Processing alert for user {} (device {}) | usage={}min total, {}min consecutive | burnout={:.2} | threshold={:.2} ({})",
-                        user_id, device_id, usage_data.total_minutes, usage_data.consecutive_minutes, 
+                        user_id, device_id, usage_data.total_minutes, usage_data.consecutive_minutes,
                         burnout_score, threshold, threshold_source
                     );
 
@@ -290,9 +302,7 @@ impl SwarmAgent for SentimentAgent {
         })
     }
 
-    fn reflect<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
+    fn reflect<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
         Box::pin(async move {
             let (threshold, source) = self.effective_threshold().await;
             info!(
@@ -303,9 +313,7 @@ impl SwarmAgent for SentimentAgent {
         })
     }
 
-    fn status<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
+    fn status<'a>(&'a self) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
         Box::pin(async move {
             AgentStatusInfo {
                 role: AgentRole::Sentiment,

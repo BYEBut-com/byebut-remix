@@ -1,18 +1,18 @@
 //! Sentiment Analyzer - High-frequency sentiment analysis engine
-//! 
+//!
 //! This module handles:
 //! - Real-time sentiment analysis of text
 //! - Batch processing for efficiency
 //! - Emotion detection and confidence scoring
 //! - Fraud detection (spam, repetitive content)
-//! 
+//!
 //! Target Performance: 48,500 req/s (single core)
 //! Memory Footprint: <100MB
 
+use crate::error::{Result, SidecarError};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::{Result, SidecarError};
 
 /// Sentiment analysis result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -81,7 +81,7 @@ impl Default for SentimentConfig {
 pub struct SentimentAnalyzer {
     config: SentimentConfig,
     request_history: HashMap<String, Vec<DateTime<Utc>>>, // user_id -> timestamps
-    content_cache: HashMap<String, Vec<String>>,           // user_id -> recent texts
+    content_cache: HashMap<String, Vec<String>>,          // user_id -> recent texts
 }
 
 impl SentimentAnalyzer {
@@ -170,11 +170,35 @@ impl SentimentAnalyzer {
         let text_lower = text.to_lowercase();
 
         // Positive keywords (simplified)
-        let positive_words = ["happy", "great", "excellent", "good", "love", "amazing", "wonderful", "fantastic"];
-        let negative_words = ["bad", "terrible", "awful", "hate", "horrible", "disgusting", "worst", "sad"];
+        let positive_words = [
+            "happy",
+            "great",
+            "excellent",
+            "good",
+            "love",
+            "amazing",
+            "wonderful",
+            "fantastic",
+        ];
+        let negative_words = [
+            "bad",
+            "terrible",
+            "awful",
+            "hate",
+            "horrible",
+            "disgusting",
+            "worst",
+            "sad",
+        ];
 
-        let positive_count = positive_words.iter().filter(|&&word| text_lower.contains(word)).count();
-        let negative_count = negative_words.iter().filter(|&&word| text_lower.contains(word)).count();
+        let positive_count = positive_words
+            .iter()
+            .filter(|&&word| text_lower.contains(word))
+            .count();
+        let negative_count = negative_words
+            .iter()
+            .filter(|&&word| text_lower.contains(word))
+            .count();
 
         let sentiment = if positive_count > negative_count {
             Sentiment::Positive
@@ -200,22 +224,32 @@ impl SentimentAnalyzer {
         let text_lower = text.to_lowercase();
 
         // Joy indicators
-        if text_lower.contains("haha") || text_lower.contains("lol") || text_lower.contains("😂") {
+        if text_lower.contains("haha") || text_lower.contains("lol") || text_lower.contains("😂")
+        {
             return Emotion::Joy;
         }
 
         // Anger indicators
-        if text_lower.contains("angry") || text_lower.contains("furious") || text_lower.contains("😠") {
+        if text_lower.contains("angry")
+            || text_lower.contains("furious")
+            || text_lower.contains("😠")
+        {
             return Emotion::Anger;
         }
 
         // Fear indicators
-        if text_lower.contains("scared") || text_lower.contains("afraid") || text_lower.contains("😨") {
+        if text_lower.contains("scared")
+            || text_lower.contains("afraid")
+            || text_lower.contains("😨")
+        {
             return Emotion::Fear;
         }
 
         // Sadness indicators
-        if text_lower.contains("sad") || text_lower.contains("depressed") || text_lower.contains("😢") {
+        if text_lower.contains("sad")
+            || text_lower.contains("depressed")
+            || text_lower.contains("😢")
+        {
             return Emotion::Sadness;
         }
 
@@ -232,12 +266,17 @@ impl SentimentAnalyzer {
         let text_lower = text.to_lowercase();
 
         // Spanish indicators
-        if text_lower.contains("el ") || text_lower.contains("la ") || text_lower.contains("los ") || text_lower.contains("las ") {
+        if text_lower.contains("el ")
+            || text_lower.contains("la ")
+            || text_lower.contains("los ")
+            || text_lower.contains("las ")
+        {
             return "es".to_string();
         }
 
         // Portuguese indicators
-        if text_lower.contains("você") || text_lower.contains("ção") || text_lower.contains("não") {
+        if text_lower.contains("você") || text_lower.contains("ção") || text_lower.contains("não")
+        {
             return "pt".to_string();
         }
 
@@ -251,7 +290,7 @@ impl SentimentAnalyzer {
         let one_minute_ago = now - chrono::Duration::minutes(1);
 
         // Get request history for user
-        let history = self.request_history.entry(user_id.to_string()).or_insert_with(Vec::new);
+        let history = self.request_history.entry(user_id.to_string()).or_default();
 
         // Remove old timestamps
         history.retain(|&ts| ts > one_minute_ago);
@@ -315,13 +354,13 @@ impl SentimentAnalyzer {
 
     /// Update request history for rate limiting
     fn update_request_history(&mut self, user_id: &str) {
-        let history = self.request_history.entry(user_id.to_string()).or_insert_with(Vec::new);
+        let history = self.request_history.entry(user_id.to_string()).or_default();
         history.push(Utc::now());
     }
 
     /// Update content cache for fraud detection
     fn update_content_cache(&mut self, user_id: &str, text: String) {
-        let cache = self.content_cache.entry(user_id.to_string()).or_insert_with(Vec::new);
+        let cache = self.content_cache.entry(user_id.to_string()).or_default();
         cache.push(text);
 
         // Keep only last 10 texts
@@ -356,7 +395,7 @@ mod tests {
     fn test_positive_sentiment() {
         let mut analyzer = SentimentAnalyzer::with_defaults();
         let result = analyzer.analyze("I love this product! It's amazing and wonderful! Great excellent happy good fantastic!", "user1").unwrap();
-        
+
         assert_eq!(result.sentiment, Sentiment::Positive);
         assert!(result.confidence > 0.5);
     }
@@ -364,8 +403,13 @@ mod tests {
     #[test]
     fn test_negative_sentiment() {
         let mut analyzer = SentimentAnalyzer::with_defaults();
-        let result = analyzer.analyze("This is terrible! I hate it so much! Bad awful horrible disgusting worst sad!", "user1").unwrap();
-        
+        let result = analyzer
+            .analyze(
+                "This is terrible! I hate it so much! Bad awful horrible disgusting worst sad!",
+                "user1",
+            )
+            .unwrap();
+
         assert_eq!(result.sentiment, Sentiment::Negative);
         assert!(result.confidence > 0.5);
     }
@@ -373,41 +417,48 @@ mod tests {
     #[test]
     fn test_neutral_sentiment() {
         let mut analyzer = SentimentAnalyzer::with_defaults();
-        let result = analyzer.analyze("The product exists and has features.", "user1").unwrap();
-        
+        let result = analyzer
+            .analyze("The product exists and has features.", "user1")
+            .unwrap();
+
         assert_eq!(result.sentiment, Sentiment::Neutral);
     }
 
     #[test]
     fn test_language_detection() {
         let analyzer = SentimentAnalyzer::with_defaults();
-        
+
         assert_eq!(analyzer.detect_language("The quick brown fox"), "en");
         assert_eq!(analyzer.detect_language("El rápido zorro marrón"), "es");
-        assert_eq!(analyzer.detect_language("O rápido raposa marrom você"), "pt");
+        assert_eq!(
+            analyzer.detect_language("O rápido raposa marrom você"),
+            "pt"
+        );
     }
 
     #[test]
     fn test_repetitive_content_detection() {
         let mut analyzer = SentimentAnalyzer::with_defaults();
-        
+
         // Send same text multiple times
         analyzer.analyze("Hello world", "user1").unwrap();
         analyzer.analyze("Hello world", "user1").unwrap();
         let result = analyzer.analyze("Hello world", "user1").unwrap();
-        
+
         assert!(!result.fraud_indicators.is_empty());
     }
 
     #[test]
     fn test_rate_limiting() {
         let mut analyzer = SentimentAnalyzer::with_defaults();
-        
+
         // Simulate 100 requests
         for i in 0..100 {
-            analyzer.analyze(&format!("Message {}", i), "user1").unwrap();
+            analyzer
+                .analyze(&format!("Message {}", i), "user1")
+                .unwrap();
         }
-        
+
         // 101st request should fail
         let result = analyzer.analyze("One more message", "user1");
         assert!(result.is_err());
@@ -416,13 +467,13 @@ mod tests {
     #[test]
     fn test_batch_processing() {
         let mut analyzer = SentimentAnalyzer::with_defaults();
-        
+
         let texts = vec![
             ("I love this!".to_string(), "user1".to_string()),
             ("This is terrible!".to_string(), "user2".to_string()),
             ("Neutral statement.".to_string(), "user3".to_string()),
         ];
-        
+
         let results = analyzer.analyze_batch(texts).unwrap();
         assert_eq!(results.len(), 3);
     }

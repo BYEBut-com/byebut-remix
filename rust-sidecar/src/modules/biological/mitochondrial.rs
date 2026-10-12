@@ -193,9 +193,9 @@ pub struct MitoConfig {
 impl Default for MitoConfig {
     fn default() -> Self {
         Self {
-            min_efficiency: 0.90,     // 90% minimum (mitochondria: 94.7%)
-            max_error_rate: 0.001,    // 0.1% max errors (mitochondria: 0.1% ROS leakage)
-            history_window: 100,      // Last 100 measurements
+            min_efficiency: 0.90,  // 90% minimum (mitochondria: 94.7%)
+            max_error_rate: 0.001, // 0.1% max errors (mitochondria: 0.1% ROS leakage)
+            history_window: 100,   // Last 100 measurements
             auto_apoptosis: true,
             homeostasis_target: 0.95,
         }
@@ -226,6 +226,12 @@ pub struct MitochondrialSystem {
     total_glucose: f64,
 }
 
+impl Default for MitochondrialSystem {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl MitochondrialSystem {
     /// Create with default ByeBut processing stages
     pub fn new() -> Self {
@@ -236,11 +242,11 @@ impl MitochondrialSystem {
     pub fn with_config(config: MitoConfig) -> Self {
         // Default stages mirror the ByeBut request pipeline
         let stages = vec![
-            ProcessStage::new("request_ingestion"),    // Complex I: NADH dehydrogenase
-            ProcessStage::new("auth_validation"),       // Complex II: Succinate dehydrogenase
-            ProcessStage::new("business_logic"),        // Complex III: Cytochrome bc1
-            ProcessStage::new("data_persistence"),      // Complex IV: Cytochrome c oxidase
-            ProcessStage::new("response_synthesis"),    // ATP Synthase
+            ProcessStage::new("request_ingestion"), // Complex I: NADH dehydrogenase
+            ProcessStage::new("auth_validation"),   // Complex II: Succinate dehydrogenase
+            ProcessStage::new("business_logic"),    // Complex III: Cytochrome bc1
+            ProcessStage::new("data_persistence"),  // Complex IV: Cytochrome c oxidase
+            ProcessStage::new("response_synthesis"), // ATP Synthase
         ];
 
         Self {
@@ -267,7 +273,10 @@ impl MitochondrialSystem {
         stage_leakage: &[f64],
         stage_errors: &[bool],
     ) {
-        let num_stages = self.stages.len().min(stage_outputs.len())
+        let num_stages = self
+            .stages
+            .len()
+            .min(stage_outputs.len())
             .min(stage_leakage.len())
             .min(stage_errors.len());
 
@@ -486,11 +495,7 @@ impl MitochondrialSystem {
         let n = recent.len() as f64;
         let sum_x: f64 = (0..recent.len()).map(|i| i as f64).sum();
         let sum_y: f64 = recent.iter().sum();
-        let sum_xy: f64 = recent
-            .iter()
-            .enumerate()
-            .map(|(i, y)| i as f64 * y)
-            .sum();
+        let sum_xy: f64 = recent.iter().enumerate().map(|(i, y)| i as f64 * y).sum();
         let sum_xx: f64 = (0..recent.len()).map(|i| (i as f64).powi(2)).sum();
 
         let slope = (n * sum_xy - sum_x * sum_y) / (n * sum_xx - sum_x.powi(2));
@@ -556,14 +561,18 @@ mod tests {
 
         // Simulate a highly efficient processing event
         mito.process_event(
-            100.0, // 100 units input
-            &[18.0, 18.0, 19.0, 19.0, 20.0], // 94 units output (94%)
-            &[0.5, 0.5, 0.5, 0.5, 0.0],       // 2 units leaked
+            100.0,                                // 100 units input
+            &[18.0, 18.0, 19.0, 19.0, 20.0],      // 94 units output (94%)
+            &[0.5, 0.5, 0.5, 0.5, 0.0],           // 2 units leaked
             &[false, false, false, false, false], // No errors
         );
 
         let efficiency = mito.calculate_efficiency();
-        assert!(efficiency > 0.90, "Efficiency should be > 90%, got {:.2}", efficiency);
+        assert!(
+            efficiency > 0.90,
+            "Efficiency should be > 90%, got {:.2}",
+            efficiency
+        );
     }
 
     #[test]
@@ -621,7 +630,7 @@ mod tests {
         for _ in 0..50 {
             mito.process_event(
                 100.0,
-                &[5.0, 5.0, 5.0, 5.0, 5.0], // Very low output
+                &[5.0, 5.0, 5.0, 5.0, 5.0],      // Very low output
                 &[10.0, 10.0, 10.0, 10.0, 10.0], // High leakage
                 &[true, true, true, true, true], // All errors
             );
@@ -629,7 +638,10 @@ mod tests {
 
         mito.checkpoint();
 
-        assert!(!mito.pending_apoptosis().is_empty(), "Should trigger apoptosis");
+        assert!(
+            !mito.pending_apoptosis().is_empty(),
+            "Should trigger apoptosis"
+        );
     }
 
     #[test]

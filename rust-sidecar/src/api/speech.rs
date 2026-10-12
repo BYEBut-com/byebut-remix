@@ -1,10 +1,10 @@
 //! Speech-to-Text API endpoints
-//! 
+//!
 //! Provides local speech recognition using Whisper (zero-egress)
 
+use crate::speech::{transcribe_audio, AudioData};
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
-use crate::speech::{AudioData, transcribe_audio};
 
 /// Request body for audio transcription
 #[derive(Deserialize)]
@@ -23,9 +23,7 @@ struct TranscribeResponse {
 }
 
 /// POST /api/v1/speech/transcribe - Transcribe audio to text using Whisper
-async fn transcribe_endpoint(
-    req_body: web::Json<TranscribeRequest>,
-) -> impl Responder {
+async fn transcribe_endpoint(req_body: web::Json<TranscribeRequest>) -> impl Responder {
     let audio_data = AudioData {
         samples: req_body.samples.clone(),
         sample_rate: req_body.sample_rate,

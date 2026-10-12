@@ -15,7 +15,6 @@
 /// - GET /api/v1/cache/policies - Listar políticas disponibles
 /// - POST /api/v1/cache/policy/{name} - Cambiar política activa
 /// - GET /api/v1/cache/health - Health check
-
 use dashmap::DashMap;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -64,7 +63,7 @@ impl CacheEntry {
             return false;
         }
         let now = current_unix_timestamp();
-        now - self.created_at > self.ttl_seconds
+        now - self.created_at >= self.ttl_seconds
     }
 
     /// Actualiza timestamp de acceso
@@ -115,6 +114,7 @@ impl CacheManager {
     pub async fn get(&self, key: &str) -> Result<Option<Vec<u8>>> {
         if let Some(mut entry) = self.store.get_mut(key) {
             if entry.is_expired() {
+                drop(entry);
                 self.store.remove(key);
                 self.misses.fetch_add(1, Ordering::Relaxed);
                 debug!("Cache GET {} - expired", key);
@@ -134,12 +134,7 @@ impl CacheManager {
     }
 
     /// Guarda valor en cache con TTL opcional
-    pub async fn set(
-        &self,
-        key: String,
-        value: Vec<u8>,
-        ttl_seconds: u64,
-    ) -> Result<()> {
+    pub async fn set(&self, key: String, value: Vec<u8>, ttl_seconds: u64) -> Result<()> {
         let size_bytes = value.len();
 
         // Chequea si necesita hacer eviction
@@ -160,7 +155,10 @@ impl CacheManager {
         self.current_size_bytes
             .fetch_add(size_bytes as u64, Ordering::Relaxed);
 
-        debug!("Cache SET {} - {} bytes, TTL: {}s", key, size_bytes, ttl_seconds);
+        debug!(
+            "Cache SET {} - {} bytes, TTL: {}s",
+            key, size_bytes, ttl_seconds
+        );
         Ok(())
     }
 
@@ -285,8 +283,7 @@ impl CacheManager {
                 let last_accessed = entry.value().last_accessed;
                 let access_count = entry.value().access_count.load(Ordering::Relaxed);
                 // Score = 80% recency + 20% frequency
-                ((current_unix_timestamp() - last_accessed) as f64 * 0.8)
-                    as u64
+                ((current_unix_timestamp() - last_accessed) as f64 * 0.8) as u64
                     - (access_count as f64 * 0.2) as u64
             })
             .map(|entry| entry.key().clone());
@@ -355,7 +352,10 @@ impl CacheManager {
 
                 if expired_count > 0 {
                     current_size.fetch_sub(freed_bytes, Ordering::Relaxed);
-                    debug!("Cleanup task: removed {} expired entries, freed {} bytes", expired_count, freed_bytes);
+                    debug!(
+                        "Cleanup task: removed {} expired entries, freed {} bytes",
+                        expired_count, freed_bytes
+                    );
                 }
             }
         });
@@ -405,15 +405,15 @@ mod tests {
         let key = "exp_key".to_string();
         let value = b"exp_value".to_vec();
 
-        // Guarda con TTL de 100ms
-        cache.set(key.clone(), value, 0).await.unwrap();
+        // TTL se expresa en segundos; cero significa que no expira.
+        cache.set(key.clone(), value, 1).await.unwrap();
 
         // Debe existir ahora
         let result = cache.get(&key).await.unwrap();
         assert!(result.is_some());
 
-        // Espera 150ms
-        sleep(Duration::from_millis(150)).await;
+        // Espera a superar el TTL de un segundo.
+        sleep(Duration::from_millis(1100)).await;
 
         // Debe haber expirado
         let result = cache.get(&key).await.unwrap();

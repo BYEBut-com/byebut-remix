@@ -15,7 +15,9 @@ use std::time::Duration;
 use async_trait::async_trait;
 use serde_json::json;
 
-use super::model_provider::{CompletionRequest, CompletionResponse, ModelProvider, ProviderError, ReviewBackend};
+use super::model_provider::{
+    CompletionRequest, CompletionResponse, ModelProvider, ProviderError, ReviewBackend,
+};
 
 const DEFAULT_URL: &str = "http://127.0.0.1:11434";
 const DEFAULT_MODEL: &str = "bye-but-local";
@@ -42,7 +44,8 @@ impl LocalLlamaProvider {
     pub fn from_env() -> Self {
         let url = std::env::var("LOCAL_AI_URL").unwrap_or_else(|_| DEFAULT_URL.to_string());
         let model = std::env::var("LOCAL_AI_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string());
-        let dialect_str = std::env::var("LOCAL_AI_DIALECT").unwrap_or_else(|_| DEFAULT_DIALECT.to_string());
+        let dialect_str =
+            std::env::var("LOCAL_AI_DIALECT").unwrap_or_else(|_| DEFAULT_DIALECT.to_string());
 
         let dialect = match dialect_str.to_lowercase().as_str() {
             "openai" => Dialect::OpenAI,
@@ -54,10 +57,18 @@ impl LocalLlamaProvider {
             .build()
             .expect("Failed to build reqwest client for LocalLlamaProvider");
 
-        LocalLlamaProvider { url, model, dialect, http }
+        LocalLlamaProvider {
+            url,
+            model,
+            dialect,
+            http,
+        }
     }
 
-    async fn call_ollama(&self, req: &CompletionRequest) -> Result<CompletionResponse, ProviderError> {
+    async fn call_ollama(
+        &self,
+        req: &CompletionRequest,
+    ) -> Result<CompletionResponse, ProviderError> {
         let endpoint = format!("{}/api/chat", self.url);
 
         let mut body = json!({
@@ -94,13 +105,18 @@ impl LocalLlamaProvider {
 
         let content = json["message"]["content"]
             .as_str()
-            .ok_or_else(|| ProviderError::Other("Missing message.content in Ollama response".to_string()))?
+            .ok_or_else(|| {
+                ProviderError::Other("Missing message.content in Ollama response".to_string())
+            })?
             .to_string();
 
         Ok(CompletionResponse { content })
     }
 
-    async fn call_openai_compat(&self, req: &CompletionRequest) -> Result<CompletionResponse, ProviderError> {
+    async fn call_openai_compat(
+        &self,
+        req: &CompletionRequest,
+    ) -> Result<CompletionResponse, ProviderError> {
         let endpoint = format!("{}/v1/chat/completions", self.url);
 
         let mut body = json!({
@@ -131,14 +147,15 @@ impl LocalLlamaProvider {
             return Err(ProviderError::Unreachable(format!("HTTP {status}: {text}")));
         }
 
-        let json: serde_json::Value = resp
-            .json()
-            .await
-            .map_err(|e| ProviderError::Other(format!("Failed to parse OpenAI-compat response: {e}")))?;
+        let json: serde_json::Value = resp.json().await.map_err(|e| {
+            ProviderError::Other(format!("Failed to parse OpenAI-compat response: {e}"))
+        })?;
 
         let content = json["choices"][0]["message"]["content"]
             .as_str()
-            .ok_or_else(|| ProviderError::Other("Missing choices[0].message.content in response".to_string()))?
+            .ok_or_else(|| {
+                ProviderError::Other("Missing choices[0].message.content in response".to_string())
+            })?
             .to_string();
 
         Ok(CompletionResponse { content })

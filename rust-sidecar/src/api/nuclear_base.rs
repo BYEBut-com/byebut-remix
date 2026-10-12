@@ -7,10 +7,10 @@
 //! - Niveles de radiación
 //! - Verificación de datos nucleares
 
+use crate::modules::iaea_data_client::CacheStats;
+use crate::modules::nuclear_common::{NuclearCalculations, NuclearCategory};
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
-use crate::modules::nuclear_common::{NuclearCategory, NuclearCalculations};
-use crate::modules::iaea_data_client::CacheStats;
 
 /// Estado de integración IAEA
 #[derive(Debug, Serialize, Deserialize)]
@@ -105,9 +105,7 @@ pub async fn get_nuclear_status() -> impl Responder {
 }
 
 /// Endpoint para obtener datos isotópicos de un elemento
-pub async fn get_isotopic_data(
-    query: web::Query<IsotopicDataRequest>,
-) -> impl Responder {
+pub async fn get_isotopic_data(query: web::Query<IsotopicDataRequest>) -> impl Responder {
     // Simulado por ahora - TODO: conectar con IAEA client real
     let data = serde_json::json!({
         "element": query.element,
@@ -122,9 +120,7 @@ pub async fn get_isotopic_data(
 }
 
 /// Endpoint para obtener datos de secciones eficaces
-pub async fn get_cross_section_data(
-    query: web::Query<IsotopicDataRequest>,
-) -> impl Responder {
+pub async fn get_cross_section_data(query: web::Query<IsotopicDataRequest>) -> impl Responder {
     let data = serde_json::json!({
         "isotope": query.element,
         "cross_sections": [
@@ -136,9 +132,7 @@ pub async fn get_cross_section_data(
 }
 
 /// Endpoint para obtener publicaciones IAEA
-pub async fn get_publications(
-    query: web::Query<IsotopicDataRequest>,
-) -> impl Responder {
+pub async fn get_publications(query: web::Query<IsotopicDataRequest>) -> impl Responder {
     let data = serde_json::json!([{
         "id": format!("PUB_{}", uuid::Uuid::new_v4()),
         "title": format!("Nuclear Techniques for {}", query.element),
@@ -179,15 +173,13 @@ pub async fn get_water_protocols() -> impl Responder {
 }
 
 /// Endpoint para verificar datos nucleares
-pub async fn verify_nuclear_data(
-    req: web::Json<NuclearVerificationRequest>,
-) -> impl Responder {
+pub async fn verify_nuclear_data(req: web::Json<NuclearVerificationRequest>) -> impl Responder {
     use sha2::{Digest, Sha256};
-    
+
     let mut hasher = Sha256::new();
     hasher.update(req.data.as_bytes());
     let integrity_hash = hex::encode(hasher.finalize());
-    
+
     let response = NuclearVerificationResponse {
         is_valid: true,
         integrity_hash,
@@ -199,22 +191,17 @@ pub async fn verify_nuclear_data(
 }
 
 /// Endpoint para analizar niveles de radiación
-pub async fn analyze_radiation(
-    req: web::Json<RadiationAnalysisRequest>,
-) -> impl Responder {
-    let dose_rate = NuclearCalculations::calculate_effective_dose_rate(
-        req.alpha_bq,
-        req.beta_bq,
-        req.gamma_bq,
-    );
-    
+pub async fn analyze_radiation(req: web::Json<RadiationAnalysisRequest>) -> impl Responder {
+    let dose_rate =
+        NuclearCalculations::calculate_effective_dose_rate(req.alpha_bq, req.beta_bq, req.gamma_bq);
+
     let category = match req.category.as_str() {
         "nuclear_safety" => NuclearCategory::NuclearSafety,
         "environmental" => NuclearCategory::EnvironmentalProtection,
         "health" => NuclearCategory::Health,
         _ => NuclearCategory::NuclearSafety,
     };
-    
+
     let within_limits = NuclearCalculations::verify_dose_limits(dose_rate, category);
     let limit_threshold = match category {
         NuclearCategory::NuclearSafety => 20.0,
@@ -222,7 +209,7 @@ pub async fn analyze_radiation(
         NuclearCategory::Health => 1.0,
         _ => 20.0,
     };
-    
+
     let response = RadiationAnalysisResponse {
         dose_rate_svh: dose_rate,
         within_limits,
@@ -243,10 +230,12 @@ pub async fn clean_cache() -> impl Responder {
 
 /// Configurar rutas nucleares base
 pub fn configure_nuclear_base_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .route("/status", web::get().to(get_nuclear_status))
+    cfg.route("/status", web::get().to(get_nuclear_status))
         .route("/isotopes/{element}", web::get().to(get_isotopic_data))
-        .route("/cross-section/{isotope}", web::get().to(get_cross_section_data))
+        .route(
+            "/cross-section/{isotope}",
+            web::get().to(get_cross_section_data),
+        )
         .route("/publications/{category}", web::get().to(get_publications))
         .route("/climate-protocols", web::get().to(get_climate_protocols))
         .route("/water-protocols", web::get().to(get_water_protocols))

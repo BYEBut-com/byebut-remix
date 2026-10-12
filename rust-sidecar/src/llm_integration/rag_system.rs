@@ -1,5 +1,5 @@
 //! Retrieval Augmented Generation (RAG) System
-//! 
+//!
 //! This module provides:
 //! - Vector embeddings for documents and queries (REAL OpenAI embeddings)
 //! - Similarity search and retrieval
@@ -8,11 +8,11 @@
 //! - Hybrid search (semantic + keyword)
 //! - Knowledge base loading from JSON
 
+use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use anyhow::Result;
 
 /// Knowledge base document
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -93,7 +93,7 @@ pub struct RAGSystem {
 impl RAGSystem {
     pub fn new(config: RAGConfig) -> Self {
         let openai_api_key = std::env::var("OPENAI_API_KEY").ok();
-        
+
         Self {
             config,
             embeddings: Arc::new(RwLock::new(HashMap::new())),
@@ -101,29 +101,29 @@ impl RAGSystem {
             openai_api_key,
         }
     }
-    
+
     /// Load knowledge base from JSON file
     pub async fn load_knowledge_base(&self, json_path: &str) -> Result<usize> {
         let json_content = tokio::fs::read_to_string(json_path).await?;
         let knowledge_base: KnowledgeBase = serde_json::from_str(&json_content)?;
-        
+
         let mut docs = self.documents.write().await;
         let mut loaded_count = 0;
-        
+
         for doc in knowledge_base.documents {
             docs.insert(doc.id.clone(), doc);
             loaded_count += 1;
         }
-        
+
         tracing::info!("Loaded {} documents from knowledge base", loaded_count);
         Ok(loaded_count)
     }
-    
+
     /// Generate embeddings for all loaded documents using OpenAI
     pub async fn index_documents(&self) -> Result<usize> {
         let docs = self.documents.read().await;
         let mut indexed_count = 0;
-        
+
         for (doc_id, doc) in docs.iter() {
             if let Some(embedding) = self.generate_openai_embedding(&doc.content).await? {
                 let mut embeddings = self.embeddings.write().await;
@@ -131,16 +131,18 @@ impl RAGSystem {
                 indexed_count += 1;
             }
         }
-        
+
         tracing::info!("Indexed {} documents with OpenAI embeddings", indexed_count);
         Ok(indexed_count)
     }
 
     /// Retrieve relevant documents for a query using REAL OpenAI embeddings
     pub async fn retrieve(&self, query: &str) -> Result<Vec<RetrievalResult>> {
-        let query_embedding = self.generate_openai_embedding(query).await?
+        let query_embedding = self
+            .generate_openai_embedding(query)
+            .await?
             .ok_or_else(|| anyhow::anyhow!("Failed to generate query embedding"))?;
-        
+
         let embeddings = self.embeddings.read().await;
         let docs = self.documents.read().await;
 
@@ -174,9 +176,13 @@ impl RAGSystem {
     }
 
     /// Generate augmented response using retrieved context (for external LLM to use)
-    pub async fn build_context_for_query(&self, query: &str, max_context_length: usize) -> Result<String> {
+    pub async fn build_context_for_query(
+        &self,
+        query: &str,
+        max_context_length: usize,
+    ) -> Result<String> {
         let retrieved_docs = self.retrieve(query).await?;
-        
+
         if retrieved_docs.is_empty() {
             return Ok(String::from("No relevant context found in knowledge base."));
         }
@@ -191,11 +197,15 @@ impl RAGSystem {
 
         // Combine and re-rank results
         let mut combined: Vec<RetrievalResult> = Vec::new();
-        
+
         for semantic_result in semantic_results {
-            if let Some(keyword_result) = keyword_results.iter().find(|k| k.doc_id == semantic_result.doc_id) {
+            if let Some(keyword_result) = keyword_results
+                .iter()
+                .find(|k| k.doc_id == semantic_result.doc_id)
+            {
                 combined.push(RetrievalResult {
-                    relevance_score: (semantic_result.relevance_score * 0.7 + keyword_result.relevance_score * 0.3),
+                    relevance_score: (semantic_result.relevance_score * 0.7
+                        + keyword_result.relevance_score * 0.3),
                     ..semantic_result
                 });
             } else {
@@ -228,7 +238,7 @@ impl RAGSystem {
                 return Ok(Some(self.generate_fallback_embedding(text)));
             }
         };
-        
+
         let client = reqwest::Client::new();
         let response = client
             .post("https://api.openai.com/v1/embeddings")
@@ -241,40 +251,40 @@ impl RAGSystem {
             .send()
             .await
             .map_err(|e| anyhow::anyhow!("OpenAI embedding request failed: {}", e))?;
-        
+
         if !response.status().is_success() {
             tracing::warn!("OpenAI embedding API returned error, using fallback");
             return Ok(Some(self.generate_fallback_embedding(text)));
         }
-        
+
         let response_json: serde_json::Value = response
             .json()
             .await
             .map_err(|e| anyhow::anyhow!("Failed to parse OpenAI embedding response: {}", e))?;
-        
+
         let embedding = response_json["data"][0]["embedding"]
             .as_array()
             .ok_or_else(|| anyhow::anyhow!("Invalid OpenAI embedding response format"))?;
-        
+
         let embedding_vec: Vec<f32> = embedding
             .iter()
             .map(|v| v.as_f64().unwrap_or(0.0) as f32)
             .collect();
-        
+
         Ok(Some(embedding_vec))
     }
-    
+
     /// Generate fallback embedding (simple hash-based) when OpenAI is not available
     fn generate_fallback_embedding(&self, text: &str) -> Vec<f32> {
         let mut embedding = Vec::with_capacity(1536);
         let bytes = text.as_bytes();
-        
+
         for i in 0..1536 {
             let byte_index = i % bytes.len();
             let hash_val = (bytes[byte_index] as u32).wrapping_mul(i as u32 + 1);
             embedding.push((hash_val as f32) / u32::MAX as f32);
         }
-        
+
         embedding
     }
 
@@ -365,7 +375,7 @@ impl RAGSystem {
     pub async fn get_embedding_stats(&self) -> EmbeddingStats {
         let embeddings = self.embeddings.read().await;
         let docs = self.documents.read().await;
-        
+
         EmbeddingStats {
             total_embeddings: embeddings.len(),
             unique_documents: docs.len(),
@@ -391,13 +401,13 @@ mod tests {
     #[test]
     fn test_cosine_similarity() {
         let rag = RAGSystem::new(RAGConfig::default());
-        
+
         let vec1 = vec![1.0, 0.0, 0.0];
         let vec2 = vec![1.0, 0.0, 0.0];
         let similarity = rag.cosine_similarity(&vec1, &vec2);
         assert!((similarity - 1.0).abs() < 0.01);
     }
-    
+
     #[test]
     fn test_fallback_embedding() {
         let rag = RAGSystem::new(RAGConfig::default());

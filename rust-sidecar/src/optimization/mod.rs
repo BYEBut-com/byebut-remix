@@ -7,17 +7,17 @@
 //! - PHASE 4: Profiling Harness (latency + memory)
 //! - PHASE 5: Load Testing (concurrent operations)
 
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
-pub mod lock_contention;
 pub mod async_io;
-pub mod profiling;
 pub mod load_testing;
+pub mod lock_contention;
+pub mod profiling;
 
-pub use lock_contention::LockContentionMetrics;
 pub use async_io::AsyncIOMetrics;
-pub use profiling::ProfilingResults;
 pub use load_testing::LoadTestResults;
+pub use lock_contention::LockContentionMetrics;
+pub use profiling::ProfilingResults;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OptimizationResults {
@@ -25,6 +25,12 @@ pub struct OptimizationResults {
     pub async_io: Option<AsyncIOMetrics>,
     pub profiling: Option<ProfilingResults>,
     pub load_testing: Option<LoadTestResults>,
+}
+
+impl Default for OptimizationResults {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl OptimizationResults {

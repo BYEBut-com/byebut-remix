@@ -1,18 +1,18 @@
 //! File System Module (INTERNAL - Dashboard only)
 //! Provides real file system operations with safety sandboxing.
 
+use crate::api::agent::AgentAuth;
 use actix_web::{post, web, HttpResponse, Responder};
+use notify::{Config as NotifyConfig, Event, EventKind, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
 use std::fs;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::fs as async_fs;
 use tokio::sync::mpsc;
-use tracing::{info, error};
+use tracing::{error, info};
 use walkdir::WalkDir;
-use notify::{RecursiveMode, Watcher, Event, EventKind, Config as NotifyConfig};
-use crate::api::agent::AgentAuth;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ReadRequest {
@@ -122,21 +122,19 @@ impl FileSystem {
     /// Validate path is within allowed base directory with enhanced security
     fn validate_path(&self, path: &str) -> Result<PathBuf, String> {
         let requested_path = PathBuf::from(path);
-        
+
         // Sanitize path - remove null bytes and control characters
-        let sanitized = path.chars()
-            .filter(|c| !c.is_control())
-            .collect::<String>();
-        
+        let sanitized = path.chars().filter(|c| !c.is_control()).collect::<String>();
+
         if sanitized != path {
             return Err("Path contains invalid characters".to_string());
         }
-        
+
         // Check for obvious path traversal attempts
         if sanitized.contains("..") || sanitized.contains("~") {
             return Err("Path traversal detected: .. or ~ not allowed".to_string());
         }
-        
+
         // Resolve to absolute path
         let absolute_path = if requested_path.is_absolute() {
             requested_path
@@ -145,24 +143,27 @@ impl FileSystem {
         };
 
         // Check if path is within allowed base
-        let canonical_requested = fs::canonicalize(&absolute_path)
-            .map_err(|e| format!("Invalid path: {}", e))?;
-        
+        let canonical_requested =
+            fs::canonicalize(&absolute_path).map_err(|e| format!("Invalid path: {}", e))?;
+
         let canonical_base = fs::canonicalize(&self.allowed_base_path)
             .map_err(|e| format!("Invalid base path: {}", e))?;
 
         if !canonical_requested.starts_with(&canonical_base) {
             return Err("Path traversal detected: path outside allowed directory".to_string());
         }
-        
+
         // Additional check: ensure we're not accessing symlinks outside base
         if let Ok(metadata) = fs::symlink_metadata(&canonical_requested) {
             if metadata.file_type().is_symlink() {
                 if let Ok(link_target) = fs::read_link(&canonical_requested) {
-                    let canonical_link = fs::canonicalize(&link_target)
-                        .unwrap_or_else(|_| link_target.clone());
+                    let canonical_link =
+                        fs::canonicalize(&link_target).unwrap_or_else(|_| link_target.clone());
                     if !canonical_link.starts_with(&canonical_base) {
-                        return Err("Symlink traversal detected: target outside allowed directory".to_string());
+                        return Err(
+                            "Symlink traversal detected: target outside allowed directory"
+                                .to_string(),
+                        );
                     }
                 }
             }
@@ -174,13 +175,15 @@ impl FileSystem {
     /// Read file content
     pub async fn read(&self, path: &str) -> Result<ReadResult, String> {
         info!("Reading file: {}", path);
-        
+
         let validated_path = self.validate_path(path)?;
-        
-        let metadata = async_fs::metadata(&validated_path).await
+
+        let metadata = async_fs::metadata(&validated_path)
+            .await
             .map_err(|e| format!("Failed to get metadata: {}", e))?;
-        
-        let content = async_fs::read_to_string(&validated_path).await
+
+        let content = async_fs::read_to_string(&validated_path)
+            .await
             .map_err(|e| format!("Failed to read file: {}", e))?;
 
         Ok(ReadResult {
@@ -192,11 +195,16 @@ impl FileSystem {
     }
 
     /// Write file content
-    pub async fn write(&self, path: &str, content: &str, overwrite: bool) -> Result<WriteResult, String> {
+    pub async fn write(
+        &self,
+        path: &str,
+        content: &str,
+        overwrite: bool,
+    ) -> Result<WriteResult, String> {
         info!("Writing file: {} (overwrite: {})", path, overwrite);
-        
+
         let validated_path = self.validate_path(path)?;
-        
+
         // Check if file exists and overwrite is false
         if validated_path.exists() && !overwrite {
             return Err("File already exists and overwrite is false".to_string());
@@ -204,11 +212,13 @@ impl FileSystem {
 
         // Create parent directories if they don't exist
         if let Some(parent) = validated_path.parent() {
-            async_fs::create_dir_all(parent).await
+            async_fs::create_dir_all(parent)
+                .await
                 .map_err(|e| format!("Failed to create directories: {}", e))?;
         }
 
-        async_fs::write(&validated_path, content).await
+        async_fs::write(&validated_path, content)
+            .await
             .map_err(|e| format!("Failed to write file: {}", e))?;
 
         let bytes_written = content.len() as u64;
@@ -223,18 +233,20 @@ impl FileSystem {
     /// Delete file or directory
     pub async fn delete(&self, path: &str) -> Result<DeleteResult, String> {
         info!("Deleting: {}", path);
-        
+
         let validated_path = self.validate_path(path)?;
-        
+
         if !validated_path.exists() {
             return Err("Path does not exist".to_string());
         }
 
         if validated_path.is_dir() {
-            async_fs::remove_dir_all(&validated_path).await
+            async_fs::remove_dir_all(&validated_path)
+                .await
                 .map_err(|e| format!("Failed to delete directory: {}", e))?;
         } else {
-            async_fs::remove_file(&validated_path).await
+            async_fs::remove_file(&validated_path)
+                .await
                 .map_err(|e| format!("Failed to delete file: {}", e))?;
         }
 
@@ -247,9 +259,9 @@ impl FileSystem {
     /// List directory contents
     pub async fn list(&self, path: &str, recursive: bool) -> Result<ListResult, String> {
         info!("Listing directory: {} (recursive: {})", path, recursive);
-        
+
         let validated_path = self.validate_path(path)?;
-        
+
         if !validated_path.exists() {
             return Err("Path does not exist".to_string());
         }
@@ -271,14 +283,19 @@ impl FileSystem {
                 });
             }
         } else {
-            let mut dir = async_fs::read_dir(&validated_path).await
+            let mut dir = async_fs::read_dir(&validated_path)
+                .await
                 .map_err(|e| format!("Failed to read directory: {}", e))?;
 
-            while let Some(entry) = dir.next_entry().await
-                .map_err(|e| format!("Failed to read entry: {}", e))? 
+            while let Some(entry) = dir
+                .next_entry()
+                .await
+                .map_err(|e| format!("Failed to read entry: {}", e))?
             {
                 let path = entry.path();
-                let metadata = entry.metadata().await
+                let metadata = entry
+                    .metadata()
+                    .await
                     .map_err(|e| format!("Failed to get metadata: {}", e))?;
 
                 entries.push(FileEntry {
@@ -339,8 +356,7 @@ impl FileSystem {
             // Use the recommended watcher for the platform
             let watcher_result: Result<notify::RecommendedWatcher, notify::Error> = Watcher::new(
                 event_fn,
-                NotifyConfig::default()
-                    .with_poll_interval(Duration::from_secs(2))
+                NotifyConfig::default().with_poll_interval(Duration::from_secs(2)),
             );
 
             if let Ok(mut watcher) = watcher_result {
@@ -363,7 +379,11 @@ impl FileSystem {
 
         let watch_id = format!("watch_{}", watch_states.len());
 
-        info!("Started watching: {} with ID: {}", validated_path.display(), watch_id);
+        info!(
+            "Started watching: {} with ID: {}",
+            validated_path.display(),
+            watch_id
+        );
 
         Ok(WatchResult {
             path: validated_path.to_string_lossy().to_string(),
@@ -382,7 +402,7 @@ impl Default for FileSystem {
 #[post("/read")]
 async fn read(_auth: AgentAuth, req: web::Json<ReadRequest>) -> impl Responder {
     let fs = FileSystem::default();
-    
+
     match fs.read(&req.path).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
@@ -399,7 +419,7 @@ async fn read(_auth: AgentAuth, req: web::Json<ReadRequest>) -> impl Responder {
 async fn write(_auth: AgentAuth, req: web::Json<WriteRequest>) -> impl Responder {
     let fs = FileSystem::default();
     let overwrite = req.overwrite.unwrap_or(false);
-    
+
     match fs.write(&req.path, &req.content, overwrite).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
@@ -415,7 +435,7 @@ async fn write(_auth: AgentAuth, req: web::Json<WriteRequest>) -> impl Responder
 #[post("/delete")]
 async fn delete(_auth: AgentAuth, req: web::Json<DeleteRequest>) -> impl Responder {
     let fs = FileSystem::default();
-    
+
     match fs.delete(&req.path).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
@@ -432,7 +452,7 @@ async fn delete(_auth: AgentAuth, req: web::Json<DeleteRequest>) -> impl Respond
 async fn list(_auth: AgentAuth, req: web::Json<ListRequest>) -> impl Responder {
     let fs = FileSystem::default();
     let recursive = req.recursive.unwrap_or(false);
-    
+
     match fs.list(&req.path, recursive).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
@@ -448,7 +468,7 @@ async fn list(_auth: AgentAuth, req: web::Json<ListRequest>) -> impl Responder {
 #[post("/watch")]
 async fn watch(_auth: AgentAuth, req: web::Json<WatchRequest>) -> impl Responder {
     let fs = FileSystem::default();
-    
+
     match fs.watch(&req.path).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {

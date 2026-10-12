@@ -12,15 +12,15 @@ use super::message_bus::MessageBus;
 use super::metrics::{SwarmMetricsSnapshot, SwarmMetricsTracker};
 use super::persistence::SwarmPersistenceStore;
 use super::types::{
-    AgentDecision, AgentRole, AgentStatusInfo, ApprovalStrategy, AutonomyLevel, CorrelationId, LearnedThresholds, SwarmAutonomyConfig, SwarmMessage,
-    DEFAULT_TENANT_ID,
+    AgentDecision, AgentRole, AgentStatusInfo, ApprovalStrategy, AutonomyLevel, CorrelationId,
+    LearnedThresholds, SwarmAutonomyConfig, SwarmMessage, DEFAULT_TENANT_ID,
 };
-use swarm_harness::{DispatchInput, GateDecision, SwarmHarness, MemorySink};
-use anyhow::Result;
 use crate::tick_scheduler::{TickGroup, TickResult, TickTask};
+use anyhow::Result;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+use swarm_harness::{DispatchInput, GateDecision, MemorySink, SwarmHarness};
 use tokio::sync::RwLock;
 use tracing::{debug, error, info, info_span, warn};
 
@@ -54,14 +54,16 @@ impl SwarmOrchestrator {
         let bus = Arc::new(MessageBus::new(1000));
         let metrics = SwarmMetricsTracker::new();
 
-        let persistence = SwarmPersistenceStore::new()
-            .expect("Failed to initialize SwarmPersistenceStore");
+        let persistence =
+            SwarmPersistenceStore::new().expect("Failed to initialize SwarmPersistenceStore");
 
         let mut tenant_decisions = HashMap::new();
         let mut tenant_thresholds = HashMap::new();
 
         // Restore default tenant state if available
-        if let Ok((recovered_decisions, recovered_thresholds)) = persistence.load_tenant(DEFAULT_TENANT_ID) {
+        if let Ok((recovered_decisions, recovered_thresholds)) =
+            persistence.load_tenant(DEFAULT_TENANT_ID)
+        {
             if !recovered_decisions.is_empty() || !recovered_thresholds.thresholds.is_empty() {
                 info!(
                     "SwarmOrchestrator: Recovered default tenant state ({} decisions, {} thresholds)",
@@ -85,7 +87,9 @@ impl SwarmOrchestrator {
             agents: Arc::new(RwLock::new(HashMap::new())),
             metrics,
             tenant_decisions: Arc::new(RwLock::new(tenant_decisions)),
-            autonomy_config: Arc::new(RwLock::new(SwarmAutonomyConfig::new(AutonomyLevel::default()))),
+            autonomy_config: Arc::new(RwLock::new(SwarmAutonomyConfig::new(
+                AutonomyLevel::default(),
+            ))),
             persistence,
             tenant_thresholds: Arc::new(RwLock::new(tenant_thresholds)),
             tenant_rate_limits: Arc::new(RwLock::new(HashMap::new())),
@@ -104,11 +108,14 @@ impl SwarmOrchestrator {
         let agent_arc = Arc::new(agent);
         let mut agents = self.agents.write().await;
         agents.insert(role, agent_arc);
-        
+
         // Register circuit breaker for this agent
         self.circuit_breakers.register(role).await;
-        
-        info!("SwarmOrchestrator: Registered agent [{}] with circuit breaker", role);
+
+        info!(
+            "SwarmOrchestrator: Registered agent [{}] with circuit breaker",
+            role
+        );
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -150,7 +157,10 @@ impl SwarmOrchestrator {
         config.global_level = level;
         drop(config);
 
-        info!("SwarmOrchestrator: Global autonomy level changed: {} → {}", old, level);
+        info!(
+            "SwarmOrchestrator: Global autonomy level changed: {} → {}",
+            old, level
+        );
 
         let agents_guard = self.agents.read().await;
         for agent in agents_guard.values() {
@@ -169,10 +179,14 @@ impl SwarmOrchestrator {
     pub async fn set_autonomy_config(&self, config: SwarmAutonomyConfig) -> Result<()> {
         // Check if any level requiring encryption is used
         let requires_key = config.global_level.requires_encryption_key()
-            || config.time_windows.iter().any(|w| w.level.requires_encryption_key())
-            || config.agent_overrides.values().any(|agent_config| {
-                agent_config.get_default_level().requires_encryption_key()
-            });
+            || config
+                .time_windows
+                .iter()
+                .any(|w| w.level.requires_encryption_key())
+            || config
+                .agent_overrides
+                .values()
+                .any(|agent_config| agent_config.get_default_level().requires_encryption_key());
 
         if requires_key && !self.persistence.has_key() {
             return Err(anyhow::anyhow!(
@@ -265,7 +279,10 @@ impl SwarmOrchestrator {
             tenant_id: tenant_id.to_string(),
             correlation_id: CorrelationId(correlation_id.to_string()),
             action_proposed: "NO_ACTION".to_string(),
-            rationale: format!("Agente {} no disponible: {}. Usando configuración degradada.", role, reason),
+            rationale: format!(
+                "Agente {} no disponible: {}. Usando configuración degradada.",
+                role, reason
+            ),
             confidence: 0.0,
             explanation: Some(crate::swarm::types::DecisionExplanation {
                 summary: format!(
@@ -323,19 +340,37 @@ impl SwarmOrchestrator {
         // Convert SwarmMessage to DispatchInput for harness
         // Extract action from payload (simplified for now)
         let action = match &msg.payload {
-            super::types::SwarmMessagePayload::CurfewCheck { requested_action, .. } => requested_action.clone(),
-            super::types::SwarmMessagePayload::SentimentAlert { .. } => "analyze_sentiment".to_string(),
-            super::types::SwarmMessagePayload::HabitCompleted { .. } => "habit_completed".to_string(),
+            super::types::SwarmMessagePayload::CurfewCheck {
+                requested_action, ..
+            } => requested_action.clone(),
+            super::types::SwarmMessagePayload::SentimentAlert { .. } => {
+                "analyze_sentiment".to_string()
+            }
+            super::types::SwarmMessagePayload::HabitCompleted { .. } => {
+                "habit_completed".to_string()
+            }
             super::types::SwarmMessagePayload::CarbonAlert { .. } => "carbon_alert".to_string(),
             super::types::SwarmMessagePayload::PolicyCheck { .. } => "check_policy".to_string(),
-            super::types::SwarmMessagePayload::SecurityAnomaly { .. } => "security_anomaly".to_string(),
+            super::types::SwarmMessagePayload::SecurityAnomaly { .. } => {
+                "security_anomaly".to_string()
+            }
             super::types::SwarmMessagePayload::RelaySync { .. } => "relay_sync".to_string(),
-            super::types::SwarmMessagePayload::RelayEnvelopeReceived { .. } => "relay_envelope".to_string(),
-            super::types::SwarmMessagePayload::UserFeedbackReceived(_) => "user_feedback".to_string(),
-            super::types::SwarmMessagePayload::InsightGenerated { .. } => "insight_generated".to_string(),
+            super::types::SwarmMessagePayload::RelayEnvelopeReceived { .. } => {
+                "relay_envelope".to_string()
+            }
+            super::types::SwarmMessagePayload::UserFeedbackReceived(_) => {
+                "user_feedback".to_string()
+            }
+            super::types::SwarmMessagePayload::InsightGenerated { .. } => {
+                "insight_generated".to_string()
+            }
             super::types::SwarmMessagePayload::Heartbeat { .. } => "heartbeat".to_string(),
-            super::types::SwarmMessagePayload::WebAccessCheck { .. } => "web_access_check".to_string(),
-            super::types::SwarmMessagePayload::CodeImprovementRequest { .. } => "code_improvement".to_string(),
+            super::types::SwarmMessagePayload::WebAccessCheck { .. } => {
+                "web_access_check".to_string()
+            }
+            super::types::SwarmMessagePayload::CodeImprovementRequest { .. } => {
+                "code_improvement".to_string()
+            }
         };
 
         let harness_input = DispatchInput {
@@ -374,7 +409,7 @@ impl SwarmOrchestrator {
                     "SwarmOrchestrator: Dispatch blocked by SWARM_HARNESS"
                 );
                 self.metrics.record_error();
-                
+
                 // Apply correction based on deviation type
                 // For now, just log and return empty
                 return Vec::new();
@@ -405,7 +440,9 @@ impl SwarmOrchestrator {
                             agent_role: AgentRole::Orchestrator,
                             correlation_id: CorrelationId(correlation_id.clone()),
                             action_proposed: action.clone(),
-                            rationale: "Decisión en espera de aprobación humana (AutonomyLevel::Assisted)".to_string(),
+                            rationale:
+                                "Decisión en espera de aprobación humana (AutonomyLevel::Assisted)"
+                                    .to_string(),
                             confidence: 0.0,
                             explanation: None,
                             autonomy_level: AutonomyLevel::Assisted,
@@ -417,7 +454,10 @@ impl SwarmOrchestrator {
                             created_at_ms: now_ms,
                         };
                         let mut all_logs = self.tenant_decisions.write().await;
-                        all_logs.entry(tenant_id.clone()).or_default().push(pending.clone());
+                        all_logs
+                            .entry(tenant_id.clone())
+                            .or_default()
+                            .push(pending.clone());
                         drop(all_logs);
                         self.metrics.record_decision();
                         info!(
@@ -469,8 +509,13 @@ impl SwarmOrchestrator {
         // 4. Loop 5 — Co2PolicyEngine: evaluar política CO₂ si es un CarbonAlert
         // Si la política decide EnforceCurfew, el dispatch ya se hizo vía Co2PolicyEngine;
         // para Allow/WarnUser seguimos con el flujo normal.
-        if let super::types::SwarmMessagePayload::CarbonAlert { co2_kg, ref recommendation, .. } = msg.payload {
-            use crate::modules::co2_tracker::{Co2PolicyEngine, Co2PolicyDecision};
+        if let super::types::SwarmMessagePayload::CarbonAlert {
+            co2_kg,
+            ref recommendation,
+            ..
+        } = msg.payload
+        {
+            use crate::modules::co2_tracker::{Co2PolicyDecision, Co2PolicyEngine};
             // Presupuesto diario configurable: 1.0 kg CO₂ por tenant (default)
             let budget = std::env::var("CO2_DAILY_BUDGET_KG")
                 .ok()
@@ -516,7 +561,10 @@ impl SwarmOrchestrator {
                         },
                     };
                     if let Err(e) = self.bus.publish(curfew_msg).await {
-                        warn!("SwarmOrchestrator: Error publicando CurfewCheck desde Co2Policy: {}", e);
+                        warn!(
+                            "SwarmOrchestrator: Error publicando CurfewCheck desde Co2Policy: {}",
+                            e
+                        );
                     }
                     self.metrics.record_message_processed(0);
                 }
@@ -549,7 +597,7 @@ impl SwarmOrchestrator {
                             target_role,
                             &tenant_id,
                             &correlation_id,
-                            "circuit_open"
+                            "circuit_open",
                         ));
                     } else {
                         let agent_span = info_span!(
@@ -558,7 +606,7 @@ impl SwarmOrchestrator {
                             correlation_id = %correlation_id,
                         );
                         let _ae = agent_span.enter();
-                        
+
                         let result = agent.handle_message(&msg).await;
                         if let Some(mut decision) = result {
                             decision.tenant_id = tenant_id.clone();
@@ -602,18 +650,18 @@ impl SwarmOrchestrator {
                             *role,
                             &tenant_id,
                             &correlation_id,
-                            "circuit_open"
+                            "circuit_open",
                         ));
                         continue;
                     }
-                    
+
                     let agent_span = info_span!(
                         "agent.handle_message",
                         agent_role = %role,
                         correlation_id = %correlation_id,
                     );
                     let _ae = agent_span.enter();
-                    
+
                     let result = agent.handle_message(&msg).await;
                     if let Some(mut decision) = result {
                         decision.tenant_id = tenant_id.clone();
@@ -699,8 +747,10 @@ impl SwarmOrchestrator {
         // 5. Store in tenant-isolated log & cleanup expired
         if !gated_decisions.is_empty() {
             let mut all_tenant_logs = self.tenant_decisions.write().await;
-            let tenant_log = all_tenant_logs.entry(tenant_id.clone()).or_insert_with(Vec::new);
-            
+            let tenant_log = all_tenant_logs
+                .entry(tenant_id.clone())
+                .or_insert_with(Vec::new);
+
             tenant_log.extend(gated_decisions.clone());
 
             // Remove expired decisions & cap log at 500 per tenant
@@ -715,8 +765,14 @@ impl SwarmOrchestrator {
             let thresholds = all_thresholds.get(&tenant_id).cloned().unwrap_or_default();
             drop(all_thresholds);
 
-            if let Err(e) = self.persistence.save_tenant(&tenant_id, tenant_log, &thresholds) {
-                warn!("SwarmOrchestrator: Persistence write failed for tenant '{}': {}", tenant_id, e);
+            if let Err(e) = self
+                .persistence
+                .save_tenant(&tenant_id, tenant_log, &thresholds)
+            {
+                warn!(
+                    "SwarmOrchestrator: Persistence write failed for tenant '{}': {}",
+                    tenant_id, e
+                );
             }
         }
 
@@ -732,13 +788,19 @@ impl SwarmOrchestrator {
         if let Some(log) = all_logs.get_mut(tenant_id) {
             if let Some(d) = log.iter_mut().find(|d| d.decision_id == decision_id) {
                 if d.is_expired() {
-                    warn!("SwarmOrchestrator: Decision {} has expired for tenant {}.", decision_id, tenant_id);
+                    warn!(
+                        "SwarmOrchestrator: Decision {} has expired for tenant {}.",
+                        decision_id, tenant_id
+                    );
                     return false;
                 }
                 d.pending_approval = false;
                 d.was_executed = true;
                 d.approved = true;
-                info!("SwarmOrchestrator: Decision {} approved for tenant {}.", decision_id, tenant_id);
+                info!(
+                    "SwarmOrchestrator: Decision {} approved for tenant {}.",
+                    decision_id, tenant_id
+                );
                 return true;
             }
         }
@@ -746,7 +808,8 @@ impl SwarmOrchestrator {
     }
 
     pub async fn approve_decision(&self, decision_id: &str) -> bool {
-        self.approve_decision_tenant(DEFAULT_TENANT_ID, decision_id).await
+        self.approve_decision_tenant(DEFAULT_TENANT_ID, decision_id)
+            .await
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -757,13 +820,20 @@ impl SwarmOrchestrator {
         let agents_guard = self.agents.read().await;
         for (role, agent) in agents_guard.iter() {
             if let Err(e) = agent.reflect().await {
-                error!("SwarmOrchestrator: Reflection error in agent {}: {}", role, e);
+                error!(
+                    "SwarmOrchestrator: Reflection error in agent {}: {}",
+                    role, e
+                );
                 self.metrics.record_error();
             }
         }
     }
 
-    pub async fn update_learned_thresholds_tenant(&self, tenant_id: &str, thresholds: LearnedThresholds) {
+    pub async fn update_learned_thresholds_tenant(
+        &self,
+        tenant_id: &str,
+        thresholds: LearnedThresholds,
+    ) {
         let mut all_thresholds = self.tenant_thresholds.write().await;
         all_thresholds.insert(tenant_id.to_string(), thresholds.clone());
         drop(all_thresholds);
@@ -772,13 +842,20 @@ impl SwarmOrchestrator {
         let tenant_log = all_logs.get(tenant_id).cloned().unwrap_or_default();
         drop(all_logs);
 
-        if let Err(e) = self.persistence.save_tenant(tenant_id, &tenant_log, &thresholds) {
-            warn!("SwarmOrchestrator: Failed to persist thresholds for tenant '{}': {}", tenant_id, e);
+        if let Err(e) = self
+            .persistence
+            .save_tenant(tenant_id, &tenant_log, &thresholds)
+        {
+            warn!(
+                "SwarmOrchestrator: Failed to persist thresholds for tenant '{}': {}",
+                tenant_id, e
+            );
         }
     }
 
     pub async fn update_learned_thresholds(&self, thresholds: LearnedThresholds) {
-        self.update_learned_thresholds_tenant(DEFAULT_TENANT_ID, thresholds).await;
+        self.update_learned_thresholds_tenant(DEFAULT_TENANT_ID, thresholds)
+            .await;
     }
 
     pub async fn get_learned_thresholds_tenant(&self, tenant_id: &str) -> LearnedThresholds {
@@ -793,11 +870,16 @@ impl SwarmOrchestrator {
     /// Update learned thresholds for a specific agent (e.g., WebFilterAgent)
     /// Note: This method requires external code to have a reference to the specific agent instance
     /// to call its update_learned_thresholds method. The orchestrator stores agents as trait objects.
-    pub async fn update_agent_learned_thresholds(&self, _role: AgentRole, thresholds: LearnedThresholds) {
+    pub async fn update_agent_learned_thresholds(
+        &self,
+        _role: AgentRole,
+        thresholds: LearnedThresholds,
+    ) {
         // Store thresholds for the tenant so agents can access them
         let tenant_id = DEFAULT_TENANT_ID;
-        self.update_learned_thresholds_tenant(tenant_id, thresholds).await;
-        
+        self.update_learned_thresholds_tenant(tenant_id, thresholds)
+            .await;
+
         info!("SwarmOrchestrator: Learned thresholds updated and stored for tenant {}. Agents can access them via the orchestrator.", tenant_id);
     }
 
@@ -817,21 +899,23 @@ impl SwarmOrchestrator {
         let mut statuses = Vec::new();
         for agent in agents_guard.values() {
             let mut status = agent.status().await;
-            
+
             // Add circuit breaker state if available
             if let Some(breaker) = self.circuit_breakers.get(&status.role).await {
                 let breaker_status = breaker.get_status().await;
                 status.circuit_state = Some(breaker_status.state);
                 status.circuit_failures = Some(breaker_status.consecutive_failures);
             }
-            
+
             statuses.push(status);
         }
         statuses
     }
 
     /// Get all circuit breaker statuses
-    pub async fn get_circuit_breaker_statuses(&self) -> Vec<super::circuit_breaker::CircuitBreakerStatus> {
+    pub async fn get_circuit_breaker_statuses(
+        &self,
+    ) -> Vec<super::circuit_breaker::CircuitBreakerStatus> {
         self.circuit_breakers.get_all_statuses().await
     }
 
@@ -846,7 +930,11 @@ impl SwarmOrchestrator {
         info!("SwarmOrchestrator: All circuit breakers reset");
     }
 
-    pub async fn get_recent_decisions_tenant(&self, tenant_id: &str, limit: usize) -> Vec<AgentDecision> {
+    pub async fn get_recent_decisions_tenant(
+        &self,
+        tenant_id: &str,
+        limit: usize,
+    ) -> Vec<AgentDecision> {
         // Ensure state is loaded for requested tenant if not in memory
         {
             let all_logs = self.tenant_decisions.read().await;
@@ -871,7 +959,8 @@ impl SwarmOrchestrator {
     }
 
     pub async fn get_recent_decisions(&self, limit: usize) -> Vec<AgentDecision> {
-        self.get_recent_decisions_tenant(DEFAULT_TENANT_ID, limit).await
+        self.get_recent_decisions_tenant(DEFAULT_TENANT_ID, limit)
+            .await
     }
 
     pub async fn get_metrics(&self) -> SwarmMetricsSnapshot {
@@ -894,10 +983,14 @@ impl TickTask for SwarmOrchestrator {
     fn tick(&self, budget_ms: u16) -> TickResult {
         let start = Instant::now();
 
-        // Quick health check of swarm (should be <10ms)
-        let rt = tokio::runtime::Runtime::new().unwrap();
-        let active_count = rt.block_on(self.agents.read()).len();
-        debug!(active_agents = active_count, "Swarm tick health check");
+        match self.agents.try_read() {
+            Ok(agents) => {
+                debug!(active_agents = agents.len(), "Swarm tick health check");
+            }
+            Err(_) => {
+                debug!("Swarm tick health check skipped while agent registry is busy");
+            }
+        }
 
         let duration = start.elapsed().as_millis() as u64;
 
@@ -906,7 +999,9 @@ impl TickTask for SwarmOrchestrator {
                 exceeded_ms: duration - budget_ms as u64,
             }
         } else {
-            TickResult::Completed { duration_ms: duration }
+            TickResult::Completed {
+                duration_ms: duration,
+            }
         }
     }
 

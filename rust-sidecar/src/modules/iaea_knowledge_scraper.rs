@@ -143,14 +143,16 @@ impl IaeaKnowledgeScraper {
         }
     }
 
-    pub fn default() -> Self {
-        Self::new(IksConfig::default())
-    }
-
     /// Scrapping de publicaciones IAEA
-    pub async fn scrap_iaea_publications(&self, category: &str) -> Result<Vec<IaeaPublication>, String> {
-        info!("[IKS] Iniciando scrapping de publicaciones IAEA para categoría: {}", category);
-        
+    pub async fn scrap_iaea_publications(
+        &self,
+        category: &str,
+    ) -> Result<Vec<IaeaPublication>, String> {
+        info!(
+            "[IKS] Iniciando scrapping de publicaciones IAEA para categoría: {}",
+            category
+        );
+
         let nuclear_category = match category {
             "climate" => NuclearCategory::ClimateChange,
             "water" => NuclearCategory::WaterManagement,
@@ -163,72 +165,100 @@ impl IaeaKnowledgeScraper {
             "energy" => NuclearCategory::Energy,
             _ => NuclearCategory::ClimateChange,
         };
-        
+
         // Simular scrapping de publicaciones
-        let publications = vec![
-            IaeaPublication {
-                publication_id: format!("PUB-{}", uuid::Uuid::new_v4()),
-                title: format!("Nuclear Techniques for {:?}", nuclear_category),
-                authors: vec!["IAEA Research Team".to_string(), "International Collaboration Network".to_string()],
-                nuclear_category,
-                isotopic_data: Some(IsotopicDataRef {
-                    elements: vec!["N-15".to_string(), "C-13".to_string(), "O-18".to_string()],
-                    measurement_methods: vec!["Mass Spectrometry".to_string(), "Infrared Spectroscopy".to_string()],
-                    data_quality_score: 0.92,
-                }),
-                protocols: vec![
-                    format!("Isotopic Analysis Protocol for {:?}", nuclear_category),
-                    "IAEA Standard Operating Procedure".to_string(),
+        let publications = vec![IaeaPublication {
+            publication_id: format!("PUB-{}", uuid::Uuid::new_v4()),
+            title: format!("Nuclear Techniques for {:?}", nuclear_category),
+            authors: vec![
+                "IAEA Research Team".to_string(),
+                "International Collaboration Network".to_string(),
+            ],
+            nuclear_category,
+            isotopic_data: Some(IsotopicDataRef {
+                elements: vec!["N-15".to_string(), "C-13".to_string(), "O-18".to_string()],
+                measurement_methods: vec![
+                    "Mass Spectrometry".to_string(),
+                    "Infrared Spectroscopy".to_string(),
                 ],
-                extraction_metadata: ExtractionMetadata {
-                    source_url: format!("https://www.iaea.org/publications/{}", category),
-                    extraction_method: "ethical_scraping".to_string(),
-                    confidence_score: 0.88,
-                    last_updated: Utc::now(),
-                },
-                extracted_at: Utc::now(),
+                data_quality_score: 0.92,
+            }),
+            protocols: vec![
+                format!("Isotopic Analysis Protocol for {:?}", nuclear_category),
+                "IAEA Standard Operating Procedure".to_string(),
+            ],
+            extraction_metadata: ExtractionMetadata {
+                source_url: format!("https://www.iaea.org/publications/{}", category),
+                extraction_method: "ethical_scraping".to_string(),
+                confidence_score: 0.88,
+                last_updated: Utc::now(),
             },
-        ];
-        
+            extracted_at: Utc::now(),
+        }];
+
         // Guardar en cache
-        self.publications_cache.write().await.insert(category.to_string(), publications.clone());
-        
-        info!("[IKS] Scrapping completado: {} publicaciones extraídas para categoría: {}", publications.len(), category);
+        self.publications_cache
+            .write()
+            .await
+            .insert(category.to_string(), publications.clone());
+
+        info!(
+            "[IKS] Scrapping completado: {} publicaciones extraídas para categoría: {}",
+            publications.len(),
+            category
+        );
         Ok(publications)
     }
 
     /// Extraer protocolos nucleares
-    pub async fn extract_nuclear_protocols(&self, category: &str) -> Result<Vec<NuclearProtocol>, String> {
-        info!("[IKS] Extrayendo protocolos nucleares para categoría: {}", category);
-        
-        let protocols = vec![
-            NuclearProtocol {
-                protocol_id: format!("PROTO-{}", uuid::Uuid::new_v4()),
-                name: format!("Standard Protocol for {}", category),
-                category: NuclearCategory::ClimateChange,
-                description: format!("IAEA standard protocol for nuclear techniques in {}", category),
-                implementation_steps: vec![
-                    "Sample preparation".to_string(),
-                    "Isotopic measurement".to_string(),
-                    "Data analysis".to_string(),
-                    "Quality validation".to_string(),
-                ],
-                compliance_standards: vec!["IAEA Safety Standards".to_string(), "ISO 9001".to_string()],
-                effectiveness_score: 0.95,
-            },
-        ];
-        
+    pub async fn extract_nuclear_protocols(
+        &self,
+        category: &str,
+    ) -> Result<Vec<NuclearProtocol>, String> {
+        info!(
+            "[IKS] Extrayendo protocolos nucleares para categoría: {}",
+            category
+        );
+
+        let protocols = vec![NuclearProtocol {
+            protocol_id: format!("PROTO-{}", uuid::Uuid::new_v4()),
+            name: format!("Standard Protocol for {}", category),
+            category: NuclearCategory::ClimateChange,
+            description: format!(
+                "IAEA standard protocol for nuclear techniques in {}",
+                category
+            ),
+            implementation_steps: vec![
+                "Sample preparation".to_string(),
+                "Isotopic measurement".to_string(),
+                "Data analysis".to_string(),
+                "Quality validation".to_string(),
+            ],
+            compliance_standards: vec!["IAEA Safety Standards".to_string(), "ISO 9001".to_string()],
+            effectiveness_score: 0.95,
+        }];
+
         // Guardar en cache
-        self.protocols_cache.write().await.insert(category.to_string(), protocols.clone());
-        
-        info!("[IKS] {} protocolos extraídos para categoría: {}", protocols.len(), category);
+        self.protocols_cache
+            .write()
+            .await
+            .insert(category.to_string(), protocols.clone());
+
+        info!(
+            "[IKS] {} protocolos extraídos para categoría: {}",
+            protocols.len(),
+            category
+        );
         Ok(protocols)
     }
 
     /// Sincronizar con bases de datos IAEA
-    pub async fn sync_iaea_database(&self, source: NuclearDataSource) -> Result<NuclearSyncData, String> {
+    pub async fn sync_iaea_database(
+        &self,
+        source: NuclearDataSource,
+    ) -> Result<NuclearSyncData, String> {
         info!("[IKS] Sincronizando con base de datos IAEA: {:?}", source);
-        
+
         let sync_id = format!("SYNC-{}", uuid::Uuid::new_v4());
         let records_synced = match source {
             NuclearDataSource::ENDF => 1500,
@@ -238,7 +268,7 @@ impl IaeaKnowledgeScraper {
             NuclearDataSource::IaeaWater => 400,
             NuclearDataSource::IaeaSafety => 600,
         };
-        
+
         let sync_data = NuclearSyncData {
             sync_id: sync_id.clone(),
             source,
@@ -247,11 +277,14 @@ impl IaeaKnowledgeScraper {
             last_sync: Utc::now(),
             next_sync: Utc::now() + chrono::Duration::hours(self.config.sync_interval_hours as i64),
         };
-        
+
         // Guardar en historial
         self.sync_history.write().await.push(sync_data.clone());
-        
-        info!("[IKS] Sincronización completada: {} registros sincronizados desde {:?}", records_synced, source);
+
+        info!(
+            "[IKS] Sincronización completada: {} registros sincronizados desde {:?}",
+            records_synced, source
+        );
         Ok(sync_data)
     }
 
@@ -273,28 +306,32 @@ impl IaeaKnowledgeScraper {
     /// Iniciar sincronización automática
     pub async fn start_auto_sync(&self) -> Result<(), String> {
         let sync_interval = self.config.sync_interval_hours;
-        
+
         tokio::spawn(async move {
-            let mut interval = tokio::time::interval(tokio::time::Duration::from_secs(sync_interval * 3600));
-            
+            let mut interval =
+                tokio::time::interval(tokio::time::Duration::from_secs(sync_interval * 3600));
+
             loop {
                 interval.tick().await;
-                
+
                 // Sincronizar con todas las fuentes habilitadas
                 let sources = vec![
                     NuclearDataSource::ENDF,
                     NuclearDataSource::NNDC,
                     NuclearDataSource::INIS,
                 ];
-                
+
                 for source in sources {
                     // Aquí se implementaría la sincronización real
                     info!("[IKS] Auto-sync programado para {:?}", source);
                 }
             }
         });
-        
-        info!("[IKS] Sincronización automática iniciada con intervalo de {} horas", sync_interval);
+
+        info!(
+            "[IKS] Sincronización automática iniciada con intervalo de {} horas",
+            sync_interval
+        );
         Ok(())
     }
 }

@@ -10,30 +10,29 @@
 pub mod agent;
 pub mod agents;
 pub mod circuit_breaker;
+pub mod database;
 pub mod message_bus;
 pub mod metrics;
+pub mod multi_agent_system;
 pub mod orchestrator;
 pub mod persistence;
 pub mod types;
-pub mod multi_agent_system;
-pub mod database;
 pub mod usage_data_repository;
 
 pub use agent::SwarmAgent;
 pub use circuit_breaker::{
-    CircuitBreakerRegistry, CircuitBreakerConfig, CircuitState, CircuitBreakerStatus,
+    CircuitBreakerConfig, CircuitBreakerRegistry, CircuitBreakerStatus, CircuitState,
 };
 pub use message_bus::MessageBus;
 pub use metrics::{SwarmMetricsSnapshot, SwarmMetricsTracker};
+pub use multi_agent_system::{
+    AgentRole as MultiAgentRole, AgentTask, CollaborationPattern, MultiAgentSystem,
+    SpecializedAgent, SystemStatus, TaskResult,
+};
 pub use orchestrator::SwarmOrchestrator;
 pub use persistence::SwarmPersistenceStore;
 pub use types::{
-    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, CorrelationId,
-    DecisionExplanation, LearnedThresholds, MessagePriority, SwarmMessage,
-    SwarmMessagePayload,
+    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, CorrelationId, DecisionExplanation,
+    LearnedThresholds, MessagePriority, SwarmMessage, SwarmMessagePayload,
 };
-pub use multi_agent_system::{
-    SpecializedAgent, MultiAgentSystem, AgentRole as MultiAgentRole,
-    AgentTask, TaskResult, CollaborationPattern, SystemStatus
-};
-pub use usage_data_repository::{UsageDataRepository, UsageData, DataSource};
+pub use usage_data_repository::{DataSource, UsageData, UsageDataRepository};

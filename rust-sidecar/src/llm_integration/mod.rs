@@ -1,16 +1,19 @@
 //! Advanced LLM Integration Module
-//! 
+//!
 //! Provides multi-provider LLM support for advanced NLP, code generation,
 //! and intelligent reasoning capabilities.
 
+pub mod deepseek_provider;
 pub mod llm_client;
-pub mod rag_system;
-pub mod model_provider;
 pub mod local_llama;
+pub mod model_provider;
+pub mod rag_system;
 
+pub use deepseek_provider::{infer_device_from_config, DeepSeekProvider};
 pub use llm_client::{
-    AdvancedLLMClient, LLMProvider, ChatMessage, MessageRole,
-    GenerationParams, GenerationResult, ToolDefinition, ToolCall,
-    CodeAnalysis, LLMConfig, StreamingChunk, TokenUsage
+    AdvancedLLMClient, ChatMessage, CodeAnalysis, GenerationParams, GenerationResult, LLMConfig,
+    LLMProvider, MessageRole, StreamingChunk, TokenUsage, ToolCall, ToolDefinition,
 };
-pub use rag_system::{RAGSystem, RAGConfig, RetrievalResult, EmbeddingStats, KnowledgeDocument, KnowledgeBase};
+pub use rag_system::{
+    EmbeddingStats, KnowledgeBase, KnowledgeDocument, RAGConfig, RAGSystem, RetrievalResult,
+};

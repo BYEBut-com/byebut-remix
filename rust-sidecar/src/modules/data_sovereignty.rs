@@ -8,10 +8,10 @@
 //!
 //! CRITICAL: This layer is the final gatekeeper before any data operation.
 
+use crate::error::{Result, SidecarError};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::{Result, SidecarError};
 
 /// Configuration for Data Sovereignty Layer
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -40,9 +40,9 @@ impl Default for SovereigntyConfig {
 /// Compliance standards
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ComplianceStandard {
-    Coppa,    // Children's Online Privacy Protection Act
-    GdprK,    // GDPR for children
-    Lpdp,     // Ley de Protección de Datos Personales (Argentina)
+    Coppa,     // Children's Online Privacy Protection Act
+    GdprK,     // GDPR for children
+    Lpdp,      // Ley de Protección de Datos Personales (Argentina)
     Soberania, // National sovereignty requirement
 }
 
@@ -58,6 +58,16 @@ pub struct AuditEntry {
     pub egress_blocked: bool,
     pub location_verified: bool,
     pub compliance_status: ComplianceStatus,
+}
+
+struct AuditEvent<'a> {
+    operation: &'a str,
+    data_type: &'a str,
+    data_size_bytes: u64,
+    egress_attempted: bool,
+    egress_blocked: bool,
+    location_verified: bool,
+    compliance_status: ComplianceStatus,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -123,20 +133,22 @@ impl DataSovereigntyLayer {
     pub fn block_egress(&mut self) -> Result<()> {
         if self.config.enforce_zero_egress {
             self.egress_monitor.block_egress();
-            
-            self.log_audit(
-                "EGRESS_BLOCK",
-                "network",
-                0,
-                true,
-                true,
-                true,
-                ComplianceStatus::Compliant,
-            );
-            
+
+            self.log_audit(AuditEvent {
+                operation: "EGRESS_BLOCK",
+                data_type: "network",
+                data_size_bytes: 0,
+                egress_attempted: true,
+                egress_blocked: true,
+                location_verified: true,
+                compliance_status: ComplianceStatus::Compliant,
+            });
+
             Ok(())
         } else {
-            Err(SidecarError::configuration("Zero egress enforcement is disabled"))
+            Err(SidecarError::configuration(
+                "Zero egress enforcement is disabled",
+            ))
         }
     }
 
@@ -190,14 +202,15 @@ impl DataSovereigntyLayer {
     /// Generate sovereignty certificate
     pub fn generate_sovereignty_certificate(&self) -> Result<SovereigntyCertificate> {
         let compliance_report = self.check_compliance()?;
-        
-        let all_compliant = compliance_report.compliance_status.values().all(|status| {
-            matches!(status, ComplianceStatus::Compliant)
-        });
+
+        let all_compliant = compliance_report
+            .compliance_status
+            .values()
+            .all(|status| matches!(status, ComplianceStatus::Compliant));
 
         if !all_compliant {
             return Err(SidecarError::configuration(
-                "Cannot generate certificate: compliance check failed"
+                "Cannot generate certificate: compliance check failed",
             ));
         }
 
@@ -223,45 +236,41 @@ impl DataSovereigntyLayer {
     }
 
     /// Log an audit entry
-    fn log_audit(
-        &mut self,
-        operation: &str,
-        data_type: &str,
-        data_size_bytes: u64,
-        egress_attempted: bool,
-        egress_blocked: bool,
-        location_verified: bool,
-        compliance_status: ComplianceStatus,
-    ) {
+    fn log_audit(&mut self, event: AuditEvent<'_>) {
         let entry = AuditEntry {
             id: format!("audit-{}", uuid::Uuid::new_v4()),
             timestamp: Utc::now(),
-            operation: operation.to_string(),
-            data_type: data_type.to_string(),
-            data_size_bytes,
-            egress_attempted,
-            egress_blocked,
-            location_verified,
-            compliance_status,
+            operation: event.operation.to_string(),
+            data_type: event.data_type.to_string(),
+            data_size_bytes: event.data_size_bytes,
+            egress_attempted: event.egress_attempted,
+            egress_blocked: event.egress_blocked,
+            location_verified: event.location_verified,
+            compliance_status: event.compliance_status,
         };
-        
+
         self.audit_trail.push(entry);
-        
+
         if self.config.require_audit_trail {
-            tracing::info!("AUDIT: {} - {} bytes - Egress: {}/{}", 
-                operation, data_size_bytes, egress_attempted, egress_blocked);
+            tracing::info!(
+                "AUDIT: {} - {} bytes - Egress: {}/{}",
+                event.operation,
+                event.data_size_bytes,
+                event.egress_attempted,
+                event.egress_blocked
+            );
         }
     }
 
     /// Check COPPA compliance
     fn check_coppa_compliance(&self) -> Result<ComplianceStatus> {
         // Verify that child data is not shared without parental consent
-        
+
         if self.egress_monitor.is_egress_blocked() {
             Ok(ComplianceStatus::Compliant)
         } else {
             Ok(ComplianceStatus::NonCompliant {
-                reason: "Egress not blocked - child data may leave territory".to_string()
+                reason: "Egress not blocked - child data may leave territory".to_string(),
             })
         }
     }
@@ -269,12 +278,12 @@ impl DataSovereigntyLayer {
     /// Check GDPR-K compliance
     fn check_gdprk_compliance(&self) -> Result<ComplianceStatus> {
         // Verify that child data processing is lawful and transparent
-        
+
         if self.egress_monitor.is_egress_blocked() {
             Ok(ComplianceStatus::Compliant)
         } else {
             Ok(ComplianceStatus::NonCompliant {
-                reason: "Data may be transferred outside jurisdiction without consent".to_string()
+                reason: "Data may be transferred outside jurisdiction without consent".to_string(),
             })
         }
     }
@@ -282,12 +291,12 @@ impl DataSovereigntyLayer {
     /// Check LPDP compliance
     fn check_lpdp_compliance(&self) -> Result<ComplianceStatus> {
         // Verify that data remains within national territory
-        
+
         if self.verify_data_location()? {
             Ok(ComplianceStatus::Compliant)
         } else {
             Ok(ComplianceStatus::NonCompliant {
-                reason: "Data may be stored outside national territory".to_string()
+                reason: "Data may be stored outside national territory".to_string(),
             })
         }
     }
@@ -298,7 +307,7 @@ impl DataSovereigntyLayer {
             Ok(ComplianceStatus::Compliant)
         } else {
             Ok(ComplianceStatus::NonCompliant {
-                reason: "Sovereignty requirements not met".to_string()
+                reason: "Sovereignty requirements not met".to_string(),
             })
         }
     }
@@ -309,21 +318,21 @@ impl DataSovereigntyLayer {
         // - Database file location
         // - Network connections
         // - Cloud storage endpoints
-        
+
         // For now, assume local file system is within territory
         Ok(true)
     }
 
     /// Compute hash of audit trail
     fn compute_audit_trail_hash(&self) -> String {
-        use sha2::{Sha256, Digest};
-        
+        use sha2::{Digest, Sha256};
+
         let mut hasher = Sha256::new();
         for entry in &self.audit_trail {
             let entry_str = serde_json::to_string(entry).unwrap_or_default();
             hasher.update(entry_str.as_bytes());
         }
-        
+
         format!("{:x}", hasher.finalize())
     }
 
@@ -331,12 +340,12 @@ impl DataSovereigntyLayer {
     fn generate_signature(&self, hash: &str) -> String {
         // In a real implementation, this would use cryptographic signing
         // For now, use a simple hash-based signature
-        use sha2::{Sha256, Digest};
-        
+        use sha2::{Digest, Sha256};
+
         let mut hasher = Sha256::new();
         hasher.update(hash.as_bytes());
         hasher.update(b"byebut-sovereignty");
-        
+
         format!("{:x}", hasher.finalize())
     }
 }
@@ -362,6 +371,12 @@ pub struct EgressAttempt {
     pub domain: Option<String>,
     pub allowed: bool,
     pub reason: String,
+}
+
+impl Default for EgressMonitor {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl EgressMonitor {
@@ -402,7 +417,9 @@ impl EgressMonitor {
         if self.allowed_ports.contains(&port) {
             // If domain specified, also check domain allowlist
             if let Some(domain) = domain {
-                let domain_allowed = self.allowed_domains.iter()
+                let domain_allowed = self
+                    .allowed_domains
+                    .iter()
                     .any(|allowed| domain.contains(allowed) || allowed.contains(domain));
                 return domain_allowed;
             }
@@ -413,7 +430,13 @@ impl EgressMonitor {
     }
 
     /// Log an egress attempt
-    pub fn log_egress_attempt(&mut self, port: u16, domain: Option<String>, allowed: bool, reason: String) {
+    pub fn log_egress_attempt(
+        &mut self,
+        port: u16,
+        domain: Option<String>,
+        allowed: bool,
+        reason: String,
+    ) {
         let attempt = EgressAttempt {
             timestamp: Utc::now(),
             port,
@@ -434,7 +457,9 @@ impl EgressMonitor {
 
     pub fn block_egress(&mut self) {
         self.blocked = true;
-        tracing::warn!("🔒 EGRESS BLOCKED: No external network requests allowed (except allowlist)");
+        tracing::warn!(
+            "🔒 EGRESS BLOCKED: No external network requests allowed (except allowlist)"
+        );
     }
 
     pub fn allow_egress(&mut self) {
@@ -481,7 +506,9 @@ mod tests {
         let layer = DataSovereigntyLayer::new(SovereigntyConfig::default());
         assert!(layer.egress_monitor.is_egress_blocked());
         // Payment exceptions should be configured
-        assert!(layer.egress_monitor.is_egress_allowed(443, Some("api.mercadopago.com")));
+        assert!(layer
+            .egress_monitor
+            .is_egress_allowed(443, Some("api.mercadopago.com")));
     }
 
     #[test]
@@ -489,7 +516,9 @@ mod tests {
         let layer = DataSovereigntyLayer::new_strict(SovereigntyConfig::default());
         assert!(layer.egress_monitor.is_egress_blocked());
         // Strict mode should NOT allow payment ports by default
-        assert!(!layer.egress_monitor.is_egress_allowed(443, Some("api.mercadopago.com")));
+        assert!(!layer
+            .egress_monitor
+            .is_egress_allowed(443, Some("api.mercadopago.com")));
     }
 
     #[test]
@@ -515,7 +544,7 @@ mod tests {
     fn test_compliance_check() {
         let layer = DataSovereigntyLayer::new(SovereigntyConfig::default());
         let report = layer.check_compliance().unwrap();
-        
+
         assert!(!report.standards_checked.is_empty());
         assert!(report.zero_egress_status);
     }
@@ -523,16 +552,16 @@ mod tests {
     #[test]
     fn test_audit_trail() {
         let mut layer = DataSovereigntyLayer::new(SovereigntyConfig::default());
-        layer.log_audit(
-            "TEST_OP",
-            "test_data",
-            100,
-            false,
-            true,
-            true,
-            ComplianceStatus::Compliant,
-        );
-        
+        layer.log_audit(AuditEvent {
+            operation: "TEST_OP",
+            data_type: "test_data",
+            data_size_bytes: 100,
+            egress_attempted: false,
+            egress_blocked: true,
+            location_verified: true,
+            compliance_status: ComplianceStatus::Compliant,
+        });
+
         assert_eq!(layer.audit_log().len(), 1);
     }
 }

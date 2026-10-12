@@ -7,19 +7,34 @@
 //! 4. Prokaryotic Genome Architecture (`BacterialModule` / `ModuleRegistry`)
 //! 5. Distributed Octopus Nervous System (`OctopusBrain`)
 
-use chrono::Utc;
 use byebut_sidecar::modules::biological::{
-    // Swarm Consensus
-    SwarmConsensusEngine, SwarmConfig, Scout, Discovery, DiscoveryDomain, Evidence,
-    // Shark Immune
-    SharkImmuneSystem, DebtAntibody, DebtSeverity, FixStrategy,
+    CentralDecision,
+    DebtAntibody,
+    DebtSeverity,
+    Discovery,
+    DiscoveryDomain,
+    Evidence,
+    FixStrategy,
+    MitoHealthStatus,
     // Mitochondrial System
-    MitochondrialSystem, MitoHealthStatus,
+    MitochondrialSystem,
     // Bacterial Module
-    ModuleGenome, ModuleRegistry, ModuleStatus,
+    ModuleGenome,
+    ModuleRegistry,
+    ModuleStatus,
     // Octopus Brain
-    OctopusBrain, OctopusTask, TaskCategory, CentralDecision, TentacleOutcome,
+    OctopusBrain,
+    OctopusTask,
+    Scout,
+    // Shark Immune
+    SharkImmuneSystem,
+    SwarmConfig,
+    // Swarm Consensus
+    SwarmConsensusEngine,
+    TaskCategory,
+    TentacleOutcome,
 };
+use chrono::Utc;
 
 // ── 1. HONEYBEE DEMOCRACY (Swarm Consensus) ──────────────────────────────────
 
@@ -106,11 +121,20 @@ async fn test_honeybee_democracy_quorum_consensus() {
 
     // Winner should be next.js by democratic quorum
     assert_eq!(result.winner.label, "next.js");
-    assert!(result.confidence >= 0.6, "Confidence should meet or exceed quorum");
+    assert!(
+        result.confidence >= 0.6,
+        "Confidence should meet or exceed quorum"
+    );
     assert!(result.total_votes >= 2);
 
     // Verify historical outcome tracking (learning feedback loop)
-    engine.record_outcome(result.clone(), true, Some("Verified by build scan".to_string())).await;
+    engine
+        .record_outcome(
+            result.clone(),
+            true,
+            Some("Verified by build scan".to_string()),
+        )
+        .await;
     let accuracy = engine.accuracy_rate().await;
     assert_eq!(accuracy, 1.0);
 }
@@ -134,17 +158,25 @@ fn test_shark_ignar_universal_antibody_scan() {
 
     let responses = immune.scan_code(dirty_typescript_code, "billing.ts");
 
-    assert!(!responses.is_empty(), "Dirty code must trigger immune response");
+    assert!(
+        !responses.is_empty(),
+        "Dirty code must trigger immune response"
+    );
     assert!(responses.len() >= 2, "Expected multiple debt detections");
 
     // Must detect console.log in production with Critical severity
-    let console_log_hit = responses.iter().find(|r| r.antibody_name == "console-log-in-production");
+    let console_log_hit = responses
+        .iter()
+        .find(|r| r.antibody_name == "console-log-in-production");
     assert!(console_log_hit.is_some(), "Should bind to console.log");
     assert_eq!(console_log_hit.unwrap().severity, DebtSeverity::Critical);
 
     // Check energy cost of remediation
     let total_energy: u32 = responses.iter().map(|r| r.energy_cost).sum();
-    assert!(total_energy > 0, "Remediation energy cost must be calculated");
+    assert!(
+        total_energy > 0,
+        "Remediation energy cost must be calculated"
+    );
 }
 
 #[test]
@@ -165,7 +197,9 @@ fn test_shark_antibody_auto_remediation() {
     let code = "function compute() { debugger; return 42; }";
     let responses = immune.scan_code(code, "compute.ts");
 
-    let debugger_hit = responses.iter().find(|r| r.antibody_name == "untrimmed-debugger");
+    let debugger_hit = responses
+        .iter()
+        .find(|r| r.antibody_name == "untrimmed-debugger");
     assert!(debugger_hit.is_some(), "Debugger antibody must trigger");
 }
 
@@ -179,12 +213,15 @@ fn test_mitochondrial_cellular_respiration_efficiency() {
     mito.process_event(
         100.0,
         &[19.0, 19.0, 19.0, 19.0, 19.0], // 95 ATP total
-        &[0.2, 0.2, 0.2, 0.2, 0.2],       // 1.0 leakage
+        &[0.2, 0.2, 0.2, 0.2, 0.2],      // 1.0 leakage
         &[false, false, false, false, false],
     );
 
     let efficiency = mito.calculate_efficiency();
-    assert!(efficiency >= 0.90, "Healthy mitochondrial efficiency must be >= 90%");
+    assert!(
+        efficiency >= 0.90,
+        "Healthy mitochondrial efficiency must be >= 90%"
+    );
 
     let gradient = mito.energy_gradient();
     assert_eq!(gradient.stages, 5);
@@ -205,7 +242,7 @@ fn test_mitochondrial_apoptosis_on_catastrophic_failure() {
     for _ in 0..10 {
         mito.process_event(
             100.0,
-            &[5.0, 5.0, 5.0, 5.0, 5.0],    // Only 25 ATP output (25% efficiency)
+            &[5.0, 5.0, 5.0, 5.0, 5.0], // Only 25 ATP output (25% efficiency)
             &[10.0, 10.0, 10.0, 10.0, 10.0], // Massive leakage
             &[true, true, true, false, true], // High error rate
         );
@@ -264,7 +301,10 @@ fn test_bacterial_module_genome_and_registry() {
 
     // Update status
     registry.update_status("curfew_engine", ModuleStatus::Active);
-    assert_eq!(registry.find("curfew_engine").unwrap().status, ModuleStatus::Active);
+    assert_eq!(
+        registry.find("curfew_engine").unwrap().status,
+        ModuleStatus::Active
+    );
 }
 
 // ── 5. OCTOPUS BRAIN (Distributed Semi-Autonomous Routing) ──────────────────
@@ -346,7 +386,10 @@ async fn test_cohesive_biological_resilience_loop() {
         }
     "#;
     let responses = immune.scan_code(clean_code, "handler.rs");
-    assert!(responses.is_empty(), "Clean handler code must have zero debt responses");
+    assert!(
+        responses.is_empty(),
+        "Clean handler code must have zero debt responses"
+    );
 
     // Stage D: Mitochondrial pipeline confirms >90% processing efficiency
     let mut mito = MitochondrialSystem::new();

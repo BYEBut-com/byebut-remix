@@ -28,7 +28,7 @@
 //! - Sistema de historial de actividades y compliance
 
 use crate::error::{Result, SidecarError};
-use crate::modules::fatigue_predictor::{FatiguePredictor, FatiguePrediction, UsageSample};
+use crate::modules::fatigue_predictor::{FatiguePrediction, FatiguePredictor, UsageSample};
 use chrono::{DateTime, Datelike, Duration, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -695,7 +695,7 @@ impl CurfewEngine {
         match condition {
             RuleCondition::TimeRange { start, end, days } => {
                 let current_time = Utc::now();
-                let current_hour = current_time.hour() as u32;
+                let current_hour = current_time.hour();
                 let current_day = current_time.weekday() as u32;
 
                 if !days.is_empty() && !days.contains(&current_day) {
@@ -759,19 +759,19 @@ impl CurfewEngine {
         let rules = self.exception_rules.lock().unwrap();
 
         for rule in rules.iter() {
-            if rule.exception_type == exception_type {
-                if self.evaluate_condition(&rule.condition, context) {
-                    if let Some(last_exception) =
-                        self.get_last_exception_time(user_id, &rule.exception_id)
-                    {
-                        let cooldown_hours = rule.cooldown_hours;
-                        let hours_since_last = (Utc::now() - last_exception).num_hours();
-                        if hours_since_last < cooldown_hours as i64 {
-                            continue;
-                        }
+            if rule.exception_type == exception_type
+                && self.evaluate_condition(&rule.condition, context)
+            {
+                if let Some(last_exception) =
+                    self.get_last_exception_time(user_id, &rule.exception_id)
+                {
+                    let cooldown_hours = rule.cooldown_hours;
+                    let hours_since_last = (Utc::now() - last_exception).num_hours();
+                    if hours_since_last < cooldown_hours as i64 {
+                        continue;
                     }
-                    return rule.auto_approve;
                 }
+                return rule.auto_approve;
             }
         }
 
@@ -1123,7 +1123,7 @@ Exception Denied: {}
         let next_warning =
             self.calculate_next_warning(&self.create_test_config(true), current_time);
 
-        prediction > 0.7 && next_warning.map_or(false, |w| w < 10)
+        prediction > 0.7 && next_warning.is_some_and(|w| w < 10)
     }
 
     /// 🧪 Crear configuración de prueba
@@ -1148,9 +1148,7 @@ Exception Denied: {}
     /// Call this from the device agent heartbeat path.
     pub fn ingest_usage_sample(&self, user_id: &str, sample: UsageSample) {
         let mut predictors = self.fatigue_predictors.lock().unwrap();
-        let predictor = predictors
-            .entry(user_id.to_string())
-            .or_insert_with(FatiguePredictor::new);
+        let predictor = predictors.entry(user_id.to_string()).or_default();
         predictor.ingest_sample(sample);
     }
 

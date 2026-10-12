@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use tracing::{info, debug};
+use tracing::{debug, info};
 
 // ─── Core Types ────────────────────────────────────────────────────────────
 
@@ -133,8 +133,12 @@ pub trait Scout: Send + Sync {
 pub struct DependencyScout;
 
 impl Scout for DependencyScout {
-    fn id(&self) -> &str { "dependency_scout" }
-    fn domain(&self) -> DiscoveryDomain { DiscoveryDomain::Dependencies }
+    fn id(&self) -> &str {
+        "dependency_scout"
+    }
+    fn domain(&self) -> DiscoveryDomain {
+        DiscoveryDomain::Dependencies
+    }
 
     fn explore(&self, codebase_root: &str) -> Vec<Discovery> {
         let mut discoveries = Vec::new();
@@ -244,8 +248,12 @@ impl Scout for DependencyScout {
 pub struct PatternScout;
 
 impl Scout for PatternScout {
-    fn id(&self) -> &str { "pattern_scout" }
-    fn domain(&self) -> DiscoveryDomain { DiscoveryDomain::CodePatterns }
+    fn id(&self) -> &str {
+        "pattern_scout"
+    }
+    fn domain(&self) -> DiscoveryDomain {
+        DiscoveryDomain::CodePatterns
+    }
 
     fn explore(&self, codebase_root: &str) -> Vec<Discovery> {
         let mut discoveries = Vec::new();
@@ -307,8 +315,12 @@ impl Scout for PatternScout {
 pub struct BuildScout;
 
 impl Scout for BuildScout {
-    fn id(&self) -> &str { "build_scout" }
-    fn domain(&self) -> DiscoveryDomain { DiscoveryDomain::BuildConfig }
+    fn id(&self) -> &str {
+        "build_scout"
+    }
+    fn domain(&self) -> DiscoveryDomain {
+        DiscoveryDomain::BuildConfig
+    }
 
     fn explore(&self, codebase_root: &str) -> Vec<Discovery> {
         let mut discoveries = Vec::new();
@@ -380,7 +392,7 @@ pub struct SwarmConfig {
 impl Default for SwarmConfig {
     fn default() -> Self {
         Self {
-            quorum_threshold: 0.7,     // 70% of scouts must agree (bee: ~80%)
+            quorum_threshold: 0.7,      // 70% of scouts must agree (bee: ~80%)
             min_quality_for_dance: 0.3, // Min quality to broadcast
             max_rounds: 3,
             confidence_decay: 0.95,
@@ -402,6 +414,12 @@ pub struct SwarmConsensusEngine {
     scouts: Vec<Box<dyn Scout>>,
     config: SwarmConfig,
     history: Arc<RwLock<Vec<ConsensusOutcome>>>,
+}
+
+impl Default for SwarmConsensusEngine {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl SwarmConsensusEngine {
@@ -454,7 +472,11 @@ impl SwarmConsensusEngine {
             .scouts
             .iter()
             .map(|scout| {
-                debug!("🐝 Scout '{}' exploring domain {:?}", scout.id(), scout.domain());
+                debug!(
+                    "🐝 Scout '{}' exploring domain {:?}",
+                    scout.id(),
+                    scout.domain()
+                );
                 scout.explore(codebase_root)
             })
             .collect();
@@ -469,7 +491,11 @@ impl SwarmConsensusEngine {
                 let avg_confidence = if discovery.evidence.is_empty() {
                     0.5
                 } else {
-                    discovery.evidence.iter().map(|e| e.confidence as f64).sum::<f64>()
+                    discovery
+                        .evidence
+                        .iter()
+                        .map(|e| e.confidence as f64)
+                        .sum::<f64>()
                         / discovery.evidence.len() as f64
                         / 100.0
                 };
@@ -526,9 +552,11 @@ impl SwarmConsensusEngine {
         let mut vote_weights: HashMap<String, (f64, usize, Discovery)> = HashMap::new();
 
         for vote in votes {
-            let entry = vote_weights
-                .entry(vote.discovery.label.clone())
-                .or_insert((0.0, 0, vote.discovery.clone()));
+            let entry = vote_weights.entry(vote.discovery.label.clone()).or_insert((
+                0.0,
+                0,
+                vote.discovery.clone(),
+            ));
             entry.0 += vote.quality;
             entry.1 += 1;
         }
@@ -537,23 +565,27 @@ impl SwarmConsensusEngine {
         let total_votes = votes.len();
         let mut candidates: Vec<CandidateSummary> = vote_weights
             .iter()
-            .map(|(label, (total_quality, count, discovery))| CandidateSummary {
-                label: label.clone(),
-                domain: discovery.domain,
-                vote_count: *count,
-                avg_quality: if *count > 0 {
-                    total_quality / *count as f64
-                } else {
-                    0.0
+            .map(
+                |(label, (total_quality, count, discovery))| CandidateSummary {
+                    label: label.clone(),
+                    domain: discovery.domain,
+                    vote_count: *count,
+                    avg_quality: if *count > 0 {
+                        total_quality / *count as f64
+                    } else {
+                        0.0
+                    },
                 },
-            })
+            )
             .collect();
 
         // Sort by weighted score (votes * avg_quality)
         candidates.sort_by(|a, b| {
             let score_a = a.vote_count as f64 * a.avg_quality;
             let score_b = b.vote_count as f64 * b.avg_quality;
-            score_b.partial_cmp(&score_a).unwrap_or(std::cmp::Ordering::Equal)
+            score_b
+                .partial_cmp(&score_a)
+                .unwrap_or(std::cmp::Ordering::Equal)
         });
 
         // Winner is the top candidate
@@ -573,7 +605,12 @@ impl SwarmConsensusEngine {
     }
 
     /// Record a verified outcome for learning (Success Pattern Mining)
-    pub async fn record_outcome(&self, result: ConsensusResult, verified_correct: bool, feedback: Option<String>) {
+    pub async fn record_outcome(
+        &self,
+        result: ConsensusResult,
+        verified_correct: bool,
+        feedback: Option<String>,
+    ) {
         let outcome = ConsensusOutcome {
             result,
             verified_correct: Some(verified_correct),
@@ -602,7 +639,10 @@ impl SwarmConsensusEngine {
             return 0.0;
         }
 
-        let correct = verified.iter().filter(|o| o.verified_correct == Some(true)).count();
+        let correct = verified
+            .iter()
+            .filter(|o| o.verified_correct == Some(true))
+            .count();
         correct as f64 / verified.len() as f64
     }
 
@@ -630,8 +670,12 @@ mod tests {
     }
 
     impl Scout for FixedScout {
-        fn id(&self) -> &str { "fixed" }
-        fn domain(&self) -> DiscoveryDomain { DiscoveryDomain::Dependencies }
+        fn id(&self) -> &str {
+            "fixed"
+        }
+        fn domain(&self) -> DiscoveryDomain {
+            DiscoveryDomain::Dependencies
+        }
 
         fn explore(&self, _root: &str) -> Vec<Discovery> {
             vec![Discovery {
@@ -695,7 +739,9 @@ mod tests {
         // Record 2 correct, 1 incorrect
         engine.record_outcome(mock_result.clone(), true, None).await;
         engine.record_outcome(mock_result.clone(), true, None).await;
-        engine.record_outcome(mock_result, false, Some("wrong framework".to_string())).await;
+        engine
+            .record_outcome(mock_result, false, Some("wrong framework".to_string()))
+            .await;
 
         let accuracy = engine.accuracy_rate().await;
         assert!((accuracy - 0.6667).abs() < 0.01); // ~66.7%

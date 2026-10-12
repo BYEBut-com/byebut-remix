@@ -15,7 +15,7 @@
 //! - Implementar sampling rate configurable
 //! - Context propagation entre servicios
 
-use tracing::{info, warn, instrument};
+use tracing::{info, instrument, warn};
 
 /// Configuración de Telemetry
 #[derive(Debug, Clone)]
@@ -108,9 +108,7 @@ mod tests {
 
     #[test]
     fn test_instrumented_operation() {
-        let result = instrumented_operation("test_op", || {
-            42
-        });
+        let result = instrumented_operation("test_op", || 42);
         assert_eq!(result, 42);
     }
 }

@@ -6,11 +6,9 @@
 //! Coverage target: ≥ 85%
 //! Reference: src/modules/esg_reporting_engine.rs
 
-use byebut_sidecar::modules::esg_reporting_engine::{
-    EsgReportingEngine, ReportPeriod,
-};
 use byebut_sidecar::modules::co2_tracker::{BatchScreenTimeEvent, DeviceType};
-use chrono::{Utc, Duration};
+use byebut_sidecar::modules::esg_reporting_engine::{EsgReportingEngine, ReportPeriod};
+use chrono::{Duration, Utc};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TEST FIXTURES
@@ -51,7 +49,11 @@ fn test_gri_305_report_generation() {
     assert_eq!(report.events_verified, 500);
     assert!(report.total_co2_saved_tonnes > 0.0);
     assert!(report.total_kwh_avoided > 0.0);
-    assert_eq!(report.merkle_root.len(), 64, "Merkle root must be 64-char SHA-256 hex");
+    assert_eq!(
+        report.merkle_root.len(),
+        64,
+        "Merkle root must be 64-char SHA-256 hex"
+    );
 }
 
 /// Verifies merkle_root is 64 hex chars (valid SHA-256).
@@ -61,7 +63,11 @@ fn test_gri_305_merkle_root_is_sha256() {
     let events = create_mock_events(100, 30);
     let report = engine.generate_gri_305("test-org-merkle", ReportPeriod::current_year(), events);
 
-    assert_eq!(report.merkle_root.len(), 64, "Merkle root must be 64-char SHA-256 hex");
+    assert_eq!(
+        report.merkle_root.len(),
+        64,
+        "Merkle root must be 64-char SHA-256 hex"
+    );
     assert!(
         report.merkle_root.chars().all(|c| c.is_ascii_hexdigit()),
         "Merkle root must contain only hex digits"
@@ -84,7 +90,11 @@ fn test_gri_305_co2_calculation_single_event() {
         timestamp: Utc::now(),
     };
 
-    let report = engine.generate_gri_305("precision-org", ReportPeriod::current_quarter(), vec![event]);
+    let report = engine.generate_gri_305(
+        "precision-org",
+        ReportPeriod::current_quarter(),
+        vec![event],
+    );
 
     assert_eq!(report.events_verified, 1);
     assert!(
@@ -92,7 +102,10 @@ fn test_gri_305_co2_calculation_single_event() {
         "Smartphone 60min kWh expected ~0.005, got {}",
         report.total_kwh_avoided
     );
-    assert!(report.total_co2_saved_tonnes > 0.000_001, "CO2 savings must be positive");
+    assert!(
+        report.total_co2_saved_tonnes > 0.000_001,
+        "CO2 savings must be positive"
+    );
 }
 
 /// Empty events — verifies events_verified==0, total_co2_saved_tonnes==0.0, merkle_root.len()==64.
@@ -101,12 +114,17 @@ fn test_gri_305_empty_events() {
     let engine = EsgReportingEngine::new();
     let empty_events: Vec<BatchScreenTimeEvent> = Vec::new();
 
-    let report = engine.generate_gri_305("empty-org", ReportPeriod::current_quarter(), empty_events);
+    let report =
+        engine.generate_gri_305("empty-org", ReportPeriod::current_quarter(), empty_events);
 
     assert_eq!(report.events_verified, 0);
     assert_eq!(report.total_co2_saved_tonnes, 0.0);
     assert_eq!(report.total_kwh_avoided, 0.0);
-    assert_eq!(report.merkle_root.len(), 64, "Empty batch must still produce a 64-char merkle root");
+    assert_eq!(
+        report.merkle_root.len(),
+        64,
+        "Empty batch must still produce a 64-char merkle root"
+    );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -154,7 +172,10 @@ fn test_tcfd_report_generation() {
         "Should identify ≥3 climate opportunities, got {}",
         report.opportunities.len()
     );
-    assert!(!report.transition_risks.is_empty(), "Should have transition risks");
+    assert!(
+        !report.transition_risks.is_empty(),
+        "Should have transition risks"
+    );
     assert!(report.scope2_emissions_avoided_tonnes > 0.0);
     assert!(report.renewable_energy_percentage > 0.0);
 }
@@ -180,7 +201,8 @@ fn test_consolidated_esg_score_range() {
     assert!(!report.esg_rating.is_empty());
     assert!(report.is_auditable, "Consolidated report must be auditable");
     assert_eq!(
-        report.report_hash.len(), 64,
+        report.report_hash.len(),
+        64,
         "Report hash must be 64-char SHA-256 hex"
     );
     assert!(!report.key_achievements.is_empty());
@@ -197,10 +219,18 @@ fn test_demo_events_generation_scale() {
     assert_eq!(small_batch.len(), 500, "50 users × 10 days = 500 events");
 
     let large_batch = EsgReportingEngine::generate_demo_events(500, 90);
-    assert_eq!(large_batch.len(), 45000, "500 users × 90 days = 45000 events");
+    assert_eq!(
+        large_batch.len(),
+        45000,
+        "500 users × 90 days = 45000 events"
+    );
 
     let medium_batch = EsgReportingEngine::generate_demo_events(1000, 30);
-    assert_eq!(medium_batch.len(), 30000, "1000 users × 30 days = 30000 events");
+    assert_eq!(
+        medium_batch.len(),
+        30000,
+        "1000 users × 30 days = 30000 events"
+    );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

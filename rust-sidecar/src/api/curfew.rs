@@ -1,7 +1,7 @@
 //! Curfew API endpoints
 
+use crate::modules::wellness_engine::{CurfewConfig, CurfewEngine, CurfewStatus};
 use actix_web::{web, HttpResponse, Responder};
-use crate::modules::wellness_engine::{CurfewEngine, CurfewConfig, CurfewStatus};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
@@ -52,7 +52,7 @@ pub async fn get_curfew_status(
     path: web::Path<String>,
 ) -> impl Responder {
     let user_id = path.into_inner();
-    // TODO: Fetch from database
+    // TODO [2026-10-10][devin]: Fetch from database
     let config = CurfewConfig {
         id: "test".to_string(),
         user_id: user_id.clone(),

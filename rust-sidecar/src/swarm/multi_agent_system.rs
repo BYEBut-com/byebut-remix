@@ -1,5 +1,5 @@
 //! Multi-Agent Collaboration System
-//! 
+//!
 //! This module provides:
 //! - Specialized agents with different roles and capabilities
 //! - Agent coordination and communication protocols
@@ -8,26 +8,26 @@
 //! - Hierarchical and flat collaboration patterns
 //! - Agent lifecycle management
 
+use crate::error::{Result, SidecarError};
+use crate::llm_integration::AdvancedLLMClient;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::{RwLock, mpsc};
-use crate::error::{Result, SidecarError};
-use crate::llm_integration::AdvancedLLMClient;
+use tokio::sync::{mpsc, RwLock};
 
 /// Agent role types
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Hash, Eq)]
 pub enum AgentRole {
-    Architect,        // System design and architecture
-    Developer,       // Code implementation
-    Reviewer,         // Code review and quality
-    Tester,          // Testing and validation
-    Analyst,         // Code analysis and optimization
-    Security,         // Security analysis
-    Researcher,       // Technology research
-    Coordinator,     // Task coordination
-    Specialist,      // Domain-specific expertise
-    Generalist,      // General problem solving
+    Architect,   // System design and architecture
+    Developer,   // Code implementation
+    Reviewer,    // Code review and quality
+    Tester,      // Testing and validation
+    Analyst,     // Code analysis and optimization
+    Security,    // Security analysis
+    Researcher,  // Technology research
+    Coordinator, // Task coordination
+    Specialist,  // Domain-specific expertise
+    Generalist,  // General problem solving
 }
 
 /// Agent specialization
@@ -111,11 +111,11 @@ pub enum MessageType {
 /// Collaboration pattern
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum CollaborationPattern {
-    Hierarchical,    // Coordinator -> Workers
-    PeerToPeer,      // All agents equal
-    Pipeline,        // Sequential processing
-    Swarm,           // Emergent behavior
-    Consensus,       // Voting-based decisions
+    Hierarchical, // Coordinator -> Workers
+    PeerToPeer,   // All agents equal
+    Pipeline,     // Sequential processing
+    Swarm,        // Emergent behavior
+    Consensus,    // Voting-based decisions
 }
 
 /// Specialized agent
@@ -150,7 +150,7 @@ impl SpecializedAgent {
     /// Process a task
     pub async fn process_task(&self, task: &AgentTask) -> Result<TaskResult> {
         let start = std::time::Instant::now();
-        
+
         // Update state
         *self.state.write().await = AgentState::Busy;
 
@@ -169,7 +169,7 @@ impl SpecializedAgent {
         };
 
         let duration = start.elapsed().as_millis() as u64;
-        
+
         // Calculate quality score based on role expertise
         let quality_score = self.calculate_quality_score(&output, task).await;
 
@@ -190,7 +190,7 @@ impl SpecializedAgent {
 
         // Update state back to idle
         *self.state.write().await = AgentState::Idle;
-        
+
         // Store completed task
         self.completed_tasks.write().await.push(result.clone());
 
@@ -201,7 +201,7 @@ impl SpecializedAgent {
     async fn process_architect_task(&self, task: &AgentTask) -> Result<String> {
         let system_prompt = "You are a software architect. Design systems with focus on scalability, maintainability, and best practices. Provide detailed architectural recommendations.";
         let user_prompt = format!("Task: {}\nContext: {:?}", task.description, task.context);
-        
+
         let messages = vec![
             crate::llm_integration::ChatMessage {
                 role: crate::llm_integration::MessageRole::System,
@@ -229,25 +229,41 @@ impl SpecializedAgent {
 
     /// Process developer task
     async fn process_developer_task(&self, task: &AgentTask) -> Result<String> {
-        let language = task.context.get("language").unwrap_or(&"rust".to_string()).clone();
-        self.llm_client.generate_code(&language, &task.description, None, None).await
+        let language = task
+            .context
+            .get("language")
+            .unwrap_or(&"rust".to_string())
+            .clone();
+        self.llm_client
+            .generate_code(&language, &task.description, None, None)
+            .await
     }
 
     /// Process reviewer task
     async fn process_reviewer_task(&self, task: &AgentTask) -> Result<String> {
         let code = task.context.get("code").unwrap_or(&String::new()).clone();
-        let language = task.context.get("language").unwrap_or(&"rust".to_string()).clone();
-        
-        let analysis = self.llm_client.analyze_code(&code, &language, Vec::new()).await?;
-        Ok(format!("Code Analysis:\nScore: {:.2}\nIssues: {:?}\nSuggestions: {:?}\nSummary: {}",
-            analysis.score, analysis.issues, analysis.suggestions, analysis.summary))
+        let language = task
+            .context
+            .get("language")
+            .unwrap_or(&"rust".to_string())
+            .clone();
+
+        let analysis = self
+            .llm_client
+            .analyze_code(&code, &language, Vec::new())
+            .await?;
+        Ok(format!(
+            "Code Analysis:\nScore: {:.2}\nIssues: {:?}\nSuggestions: {:?}\nSummary: {}",
+            analysis.score, analysis.issues, analysis.suggestions, analysis.summary
+        ))
     }
 
     /// Process tester task
     async fn process_tester_task(&self, task: &AgentTask) -> Result<String> {
-        let system_prompt = "You are a QA specialist. Generate comprehensive test cases and testing strategies.";
+        let system_prompt =
+            "You are a QA specialist. Generate comprehensive test cases and testing strategies.";
         let user_prompt = format!("Task: {}\nContext: {:?}", task.description, task.context);
-        
+
         let messages = vec![
             crate::llm_integration::ChatMessage {
                 role: crate::llm_integration::MessageRole::System,
@@ -263,7 +279,10 @@ impl SpecializedAgent {
             },
         ];
 
-        let result = self.llm_client.generate(messages, Default::default(), None).await?;
+        let result = self
+            .llm_client
+            .generate(messages, Default::default(), None)
+            .await?;
         Ok(result.content)
     }
 
@@ -271,7 +290,7 @@ impl SpecializedAgent {
     async fn process_analyst_task(&self, task: &AgentTask) -> Result<String> {
         let system_prompt = "You are a code analyst. Analyze code for performance, maintainability, and optimization opportunities.";
         let user_prompt = format!("Task: {}\nContext: {:?}", task.description, task.context);
-        
+
         let messages = vec![
             crate::llm_integration::ChatMessage {
                 role: crate::llm_integration::MessageRole::System,
@@ -287,7 +306,10 @@ impl SpecializedAgent {
             },
         ];
 
-        let result = self.llm_client.generate(messages, Default::default(), None).await?;
+        let result = self
+            .llm_client
+            .generate(messages, Default::default(), None)
+            .await?;
         Ok(result.content)
     }
 
@@ -295,7 +317,7 @@ impl SpecializedAgent {
     async fn process_security_task(&self, task: &AgentTask) -> Result<String> {
         let system_prompt = "You are a security expert. Analyze code for vulnerabilities, security issues, and compliance with security best practices.";
         let user_prompt = format!("Task: {}\nContext: {:?}", task.description, task.context);
-        
+
         let messages = vec![
             crate::llm_integration::ChatMessage {
                 role: crate::llm_integration::MessageRole::System,
@@ -311,7 +333,10 @@ impl SpecializedAgent {
             },
         ];
 
-        let result = self.llm_client.generate(messages, Default::default(), None).await?;
+        let result = self
+            .llm_client
+            .generate(messages, Default::default(), None)
+            .await?;
         Ok(result.content)
     }
 
@@ -319,7 +344,7 @@ impl SpecializedAgent {
     async fn process_researcher_task(&self, task: &AgentTask) -> Result<String> {
         let system_prompt = "You are a technology researcher. Research and provide information about technologies, frameworks, and best practices.";
         let user_prompt = format!("Task: {}\nContext: {:?}", task.description, task.context);
-        
+
         let messages = vec![
             crate::llm_integration::ChatMessage {
                 role: crate::llm_integration::MessageRole::System,
@@ -335,7 +360,10 @@ impl SpecializedAgent {
             },
         ];
 
-        let result = self.llm_client.generate(messages, Default::default(), None).await?;
+        let result = self
+            .llm_client
+            .generate(messages, Default::default(), None)
+            .await?;
         Ok(result.content)
     }
 
@@ -343,7 +371,7 @@ impl SpecializedAgent {
     async fn process_coordinator_task(&self, task: &AgentTask) -> Result<String> {
         let system_prompt = "You are a task coordinator. Break down complex tasks, assign subtasks, and coordinate between different agents.";
         let user_prompt = format!("Task: {}\nContext: {:?}", task.description, task.context);
-        
+
         let messages = vec![
             crate::llm_integration::ChatMessage {
                 role: crate::llm_integration::MessageRole::System,
@@ -359,16 +387,27 @@ impl SpecializedAgent {
             },
         ];
 
-        let result = self.llm_client.generate(messages, Default::default(), None).await?;
+        let result = self
+            .llm_client
+            .generate(messages, Default::default(), None)
+            .await?;
         Ok(result.content)
     }
 
     /// Process specialist task
     async fn process_specialist_task(&self, task: &AgentTask) -> Result<String> {
-        let expertise = self.specialization.expertise_areas.first().unwrap_or(&"general".to_string()).clone();
-        let system_prompt = format!("You are a specialist in {}. Provide expert-level solutions and insights.", expertise);
+        let expertise = self
+            .specialization
+            .expertise_areas
+            .first()
+            .unwrap_or(&"general".to_string())
+            .clone();
+        let system_prompt = format!(
+            "You are a specialist in {}. Provide expert-level solutions and insights.",
+            expertise
+        );
         let user_prompt = format!("Task: {}\nContext: {:?}", task.description, task.context);
-        
+
         let messages = vec![
             crate::llm_integration::ChatMessage {
                 role: crate::llm_integration::MessageRole::System,
@@ -384,7 +423,10 @@ impl SpecializedAgent {
             },
         ];
 
-        let result = self.llm_client.generate(messages, Default::default(), None).await?;
+        let result = self
+            .llm_client
+            .generate(messages, Default::default(), None)
+            .await?;
         Ok(result.content)
     }
 
@@ -392,7 +434,7 @@ impl SpecializedAgent {
     async fn process_generalist_task(&self, task: &AgentTask) -> Result<String> {
         let system_prompt = "You are a generalist AI assistant. Help with a wide range of tasks using your broad knowledge base.";
         let user_prompt = format!("Task: {}\nContext: {:?}", task.description, task.context);
-        
+
         let messages = vec![
             crate::llm_integration::ChatMessage {
                 role: crate::llm_integration::MessageRole::System,
@@ -408,7 +450,10 @@ impl SpecializedAgent {
             },
         ];
 
-        let result = self.llm_client.generate(messages, Default::default(), None).await?;
+        let result = self
+            .llm_client
+            .generate(messages, Default::default(), None)
+            .await?;
         Ok(result.content)
     }
 
@@ -417,7 +462,7 @@ impl SpecializedAgent {
         // Simple quality calculation based on output length and task requirements
         let base_score = if output.len() > 50 { 0.7 } else { 0.3 };
         let expertise_boost = self.specialization.skill_level * 0.3;
-        
+
         (base_score + expertise_boost).min(1.0)
     }
 
@@ -427,7 +472,13 @@ impl SpecializedAgent {
     }
 
     /// Send message to another agent
-    pub async fn send_message(&self, to_agent: String, message_type: MessageType, content: String, metadata: HashMap<String, String>) -> Result<()> {
+    pub async fn send_message(
+        &self,
+        to_agent: String,
+        message_type: MessageType,
+        content: String,
+        metadata: HashMap<String, String>,
+    ) -> Result<()> {
         let message = AgentMessage {
             from_agent: self.agent_id.clone(),
             to_agent,
@@ -436,10 +487,11 @@ impl SpecializedAgent {
             metadata,
             timestamp: chrono::Utc::now().to_rfc3339(),
         };
-        
-        self.message_sender.send(message)
+
+        self.message_sender
+            .send(message)
             .map_err(|_| SidecarError::internal("Failed to send message".to_string()))?;
-        
+
         Ok(())
     }
 }
@@ -455,9 +507,12 @@ pub struct MultiAgentSystem {
 }
 
 impl MultiAgentSystem {
-    pub fn new(collaboration_pattern: CollaborationPattern, llm_client: Arc<AdvancedLLMClient>) -> Self {
+    pub fn new(
+        collaboration_pattern: CollaborationPattern,
+        llm_client: Arc<AdvancedLLMClient>,
+    ) -> Self {
         let (message_sender, _message_receiver) = mpsc::unbounded_channel();
-        
+
         Self {
             agents: Arc::new(RwLock::new(HashMap::new())),
             collaboration_pattern,
@@ -470,7 +525,10 @@ impl MultiAgentSystem {
 
     /// Add a specialized agent to the system
     pub async fn add_agent(&self, agent: SpecializedAgent) {
-        self.agents.write().await.insert(agent.agent_id.clone(), agent);
+        self.agents
+            .write()
+            .await
+            .insert(agent.agent_id.clone(), agent);
     }
 
     /// Submit a task to the system
@@ -493,20 +551,24 @@ impl MultiAgentSystem {
     /// Hierarchical execution pattern
     async fn execute_hierarchical(&self, task: &AgentTask) -> Result<Vec<TaskResult>> {
         let agents = self.agents.read().await;
-        
+
         // Find coordinator agent
-        let coordinator = agents.values()
+        let coordinator = agents
+            .values()
             .find(|agent| agent.specialization.role == AgentRole::Coordinator)
             .ok_or_else(|| SidecarError::validation("No coordinator agent found".to_string()))?;
 
         // Coordinator breaks down task
         let coordinator_result = coordinator.process_task(task).await?;
-        
+
         // Find specialized agents for subtasks
         let mut results = vec![coordinator_result];
-        
+
         for required_role in &task.required_roles {
-            if let Some(agent) = agents.values().find(|a| a.specialization.role == *required_role) {
+            if let Some(agent) = agents
+                .values()
+                .find(|a| a.specialization.role == *required_role)
+            {
                 let result = agent.process_task(task).await?;
                 results.push(result);
             }
@@ -522,7 +584,9 @@ impl MultiAgentSystem {
 
         // All agents work on the task independently
         for agent in agents.values() {
-            if task.required_roles.is_empty() || task.required_roles.contains(&agent.specialization.role) {
+            if task.required_roles.is_empty()
+                || task.required_roles.contains(&agent.specialization.role)
+            {
                 let result = agent.process_task(task).await?;
                 results.push(result);
             }
@@ -550,7 +614,7 @@ impl MultiAgentSystem {
                 if let Some(agent) = agents.values().find(|a| a.specialization.role == role) {
                     let mut pipeline_task = task.clone();
                     pipeline_task.context = context.clone();
-                    
+
                     let result = agent.process_task(&pipeline_task).await?;
                     context.insert(format!("{:?}_output", role), result.output.clone());
                     results.push(result);
@@ -569,8 +633,11 @@ impl MultiAgentSystem {
         // Agents self-organize based on task requirements
         for agent in agents.values() {
             // Simple self-selection based on expertise match
-            let expertise_match = agent.specialization.expertise_areas.iter()
-                .any(|area| task.description.to_lowercase().contains(&area.to_lowercase()));
+            let expertise_match = agent.specialization.expertise_areas.iter().any(|area| {
+                task.description
+                    .to_lowercase()
+                    .contains(&area.to_lowercase())
+            });
 
             if expertise_match || task.required_roles.contains(&agent.specialization.role) {
                 let result = agent.process_task(task).await?;
@@ -588,7 +655,9 @@ impl MultiAgentSystem {
 
         // All agents provide their solution
         for agent in agents.values() {
-            if task.required_roles.is_empty() || task.required_roles.contains(&agent.specialization.role) {
+            if task.required_roles.is_empty()
+                || task.required_roles.contains(&agent.specialization.role)
+            {
                 let result = agent.process_task(task).await?;
                 results.push(result);
             }
@@ -596,7 +665,12 @@ impl MultiAgentSystem {
 
         // In a real implementation, we would aggregate and vote on the best solution
         // For now, we return all results with quality scores
-        results.sort_by(|a, b| b.metrics.quality_score.partial_cmp(&a.metrics.quality_score).unwrap());
+        results.sort_by(|a, b| {
+            b.metrics
+                .quality_score
+                .partial_cmp(&a.metrics.quality_score)
+                .unwrap()
+        });
 
         Ok(results)
     }
@@ -614,7 +688,10 @@ impl MultiAgentSystem {
 
         SystemStatus {
             total_agents: agents.len(),
-            active_agents: agent_states.values().filter(|s| matches!(s, AgentState::Busy)).count(),
+            active_agents: agent_states
+                .values()
+                .filter(|s| matches!(s, AgentState::Busy))
+                .count(),
             pending_tasks: task_queue.len(),
             completed_tasks: completed_tasks.len(),
             collaboration_pattern: self.collaboration_pattern.clone(),
@@ -646,7 +723,7 @@ mod tests {
             skill_level: 0.8,
             preferred_tasks: vec!["code_generation".to_string()],
         };
-        
+
         assert_eq!(specialization.role, AgentRole::Developer);
         assert_eq!(specialization.skill_level, 0.8);
     }

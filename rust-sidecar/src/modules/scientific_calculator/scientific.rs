@@ -12,7 +12,10 @@ use super::AngleMode;
 use std::time::Instant;
 
 /// Calculate scientific expression
-pub fn calculate_scientific(input: &CalculatorInput, angle_mode: AngleMode) -> Result<CalculatorOutput, String> {
+pub fn calculate_scientific(
+    input: &CalculatorInput,
+    angle_mode: AngleMode,
+) -> Result<CalculatorOutput, String> {
     let start = Instant::now();
 
     // Validate input
@@ -39,7 +42,10 @@ pub fn evaluate_scientific_expression(expr: &str, angle_mode: AngleMode) -> Resu
     let result = parser.parse_expression()?;
     parser.skip_whitespace();
     if parser.peek().is_some() {
-        return Err(format!("Unexpected character '{}' in scientific expression", parser.peek().unwrap()));
+        return Err(format!(
+            "Unexpected character '{}' in scientific expression",
+            parser.peek().unwrap()
+        ));
     }
     Ok(result)
 }
@@ -198,12 +204,8 @@ impl<'a> ScientificExprParser<'a> {
                     Err("Missing closing parenthesis ')'".to_string())
                 }
             }
-            Some(c) if c.is_alphabetic() => {
-                self.parse_identifier_or_function()
-            }
-            Some(c) if c.is_ascii_digit() || c == '.' => {
-                self.parse_number()
-            }
+            Some(c) if c.is_alphabetic() => self.parse_identifier_or_function(),
+            Some(c) if c.is_ascii_digit() || c == '.' => self.parse_number(),
             Some(c) => Err(format!("Unexpected character '{}'", c)),
             None => Err("Unexpected end of expression".to_string()),
         }
@@ -236,7 +238,10 @@ impl<'a> ScientificExprParser<'a> {
         let arg = self.parse_expression()?;
         self.skip_whitespace();
         if self.peek() != Some(')') {
-            return Err(format!("Expected ')' after argument of function '{}'", name));
+            return Err(format!(
+                "Expected ')' after argument of function '{}'",
+                name
+            ));
         }
         self.next(); // consume ')'
 

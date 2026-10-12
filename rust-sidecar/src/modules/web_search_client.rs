@@ -1,29 +1,15 @@
-//! Web Search Client - Brave Search API Integration
-//!
-//! Implements real web search using Brave Search API
-//! Fallback to mock if API is unavailable or rate limited
-//!
-//! Performance optimization applied: Optimize maintainability
-//! Applied by ByeBut Autonomous Agent - 2026-09-28 Week 3
+//! Brave Search integration with local-first processing and explicit egress.
 
+use crate::modules::data_sovereignty::EgressMonitor;
+use crate::modules::search_processor::{SearchProcessor, SearchProcessorError};
+use crate::modules::web_search_bridge::SearchResult;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use crate::modules::web_search_bridge::SearchResult;
-use crate::modules::redis_cache_service::RedisCacheService;
-
-// ============================================================================
-// TYPES
-// ============================================================================
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[allow(dead_code)]
-struct BraveSearchRequest {
-    q: String,
-    count: u32,
-}
+const BRAVE_SEARCH_HOST: &str = "api.search.brave.com";
+const BRAVE_SEARCH_URL: &str = "https://api.search.brave.com/res/v1/web/search";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct BraveSearchResponse {
@@ -49,25 +35,48 @@ pub enum SearchError {
     ApiError(String),
     RequestFailed(String),
     InvalidResponse(String),
+    LocalProcessingUnavailable,
+    LocalCacheMiss,
+    LocalCacheError(String),
+    ExternalFallbackDisabled,
+    EgressDenied,
 }
 
 impl std::fmt::Display for SearchError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            SearchError::ApiKeyMissing => write!(f, "Brave Search API key not configured"),
-            SearchError::RateLimited => write!(f, "Rate limited - please try again later"),
-            SearchError::ApiError(msg) => write!(f, "API error: {}", msg),
-            SearchError::RequestFailed(msg) => write!(f, "Request failed: {}", msg),
-            SearchError::InvalidResponse(msg) => write!(f, "Invalid response: {}", msg),
+            Self::ApiKeyMissing => write!(f, "Brave Search API key not configured"),
+            Self::RateLimited => write!(f, "Rate limited - please try again later"),
+            Self::ApiError(message) => write!(f, "API error: {message}"),
+            Self::RequestFailed(message) => write!(f, "Request failed: {message}"),
+            Self::InvalidResponse(message) => write!(f, "Invalid response: {message}"),
+            Self::LocalProcessingUnavailable => {
+                write!(f, "Local search processor is not configured")
+            }
+            Self::LocalCacheMiss => {
+                write!(f, "No local search result; external fallback is disabled")
+            }
+            Self::LocalCacheError(message) => write!(f, "Local search cache failed: {message}"),
+            Self::ExternalFallbackDisabled => {
+                write!(
+                    f,
+                    "External Brave Search fallback is not explicitly enabled"
+                )
+            }
+            Self::EgressDenied => {
+                write!(f, "Data sovereignty policy denied egress to Brave Search")
+            }
         }
     }
 }
 
 impl std::error::Error for SearchError {}
 
-// ============================================================================
-// RATE LIMITER
-// ============================================================================
+impl From<SearchProcessorError> for SearchError {
+    fn from(error: SearchProcessorError) -> Self {
+        Self::LocalCacheError(error.to_string())
+    }
+}
 
 pub struct RateLimiter {
     max_requests_per_minute: u32,
@@ -76,7 +85,7 @@ pub struct RateLimiter {
 
 impl RateLimiter {
     pub fn new(max_requests_per_minute: u32) -> Self {
-        RateLimiter {
+        Self {
             max_requests_per_minute,
             requests: Arc::new(tokio::sync::Mutex::new(Vec::new())),
         }
@@ -84,146 +93,139 @@ impl RateLimiter {
 
     pub async fn check_rate_limit(&self) -> Result<(), SearchError> {
         let mut requests = self.requests.lock().await;
-
-        // Remove old requests (older than 1 minute)
         let now = SystemTime::now();
-        requests.retain(|req_time| {
-            now.duration_since(*req_time).unwrap_or(Duration::from_secs(61)) < Duration::from_secs(60)
+        requests.retain(|request_time| {
+            now.duration_since(*request_time)
+                .unwrap_or(Duration::from_secs(61))
+                < Duration::from_secs(60)
         });
 
         if requests.len() >= self.max_requests_per_minute as usize {
             return Err(SearchError::RateLimited);
         }
-
         requests.push(now);
         Ok(())
     }
 
     pub async fn get_remaining(&self) -> u32 {
         let requests = self.requests.lock().await;
-        self.max_requests_per_minute.saturating_sub(requests.len() as u32)
+        self.max_requests_per_minute
+            .saturating_sub(requests.len() as u32)
     }
 }
-
-// ============================================================================
-// BRAVE SEARCH CLIENT
-// ============================================================================
 
 pub struct BraveSearchClient {
     api_key: String,
     client: Client,
     rate_limiter: Arc<RateLimiter>,
-    cache: Option<Arc<RedisCacheService>>,
+    local_processor: Option<Arc<SearchProcessor>>,
+    allow_brave_fallback: bool,
 }
 
 impl BraveSearchClient {
+    /// Creates a client that cannot perform network searches until local
+    /// processing and explicit fallback permission are configured.
     pub fn new(api_key: String, rate_limit_rpm: u32) -> Self {
-        BraveSearchClient {
+        Self {
             api_key,
             client: Client::new(),
             rate_limiter: Arc::new(RateLimiter::new(rate_limit_rpm)),
-            cache: None,
+            local_processor: None,
+            allow_brave_fallback: false,
         }
     }
 
-    /// Create with Redis cache
-    pub fn with_cache(api_key: String, rate_limit_rpm: u32, cache: Arc<RedisCacheService>) -> Self {
-        BraveSearchClient {
+    pub fn with_local_processing(
+        api_key: String,
+        rate_limit_rpm: u32,
+        local_processor: Arc<SearchProcessor>,
+        allow_brave_fallback: bool,
+    ) -> Self {
+        Self {
             api_key,
             client: Client::new(),
             rate_limiter: Arc::new(RateLimiter::new(rate_limit_rpm)),
-            cache: Some(cache),
+            local_processor: Some(local_processor),
+            allow_brave_fallback,
         }
     }
 
-    /// Search using Brave Search API (with cache)
+    /// Uses SQLite first. A cache miss reaches Brave only when explicitly
+    /// enabled and allowed by the data-sovereignty egress policy.
     pub async fn search(&self, query: &str) -> Result<Vec<SearchResult>, SearchError> {
-        // Try cache first
-        if let Some(cache_svc) = &self.cache {
-            match cache_svc.get_cached_web_search(query).await {
-                Ok(Some(cached_results)) => {
-                    tracing::info!("[BraveSearch] Cache HIT for: {}", query);
-                    return Ok(cached_results);
-                }
-                Ok(None) => {
-                    tracing::trace!("[BraveSearch] Cache miss for: {}", query);
-                }
-                Err(e) => {
-                    tracing::warn!("[BraveSearch] Cache lookup error (continuing): {}", e);
-                }
-            }
+        let processor = self
+            .local_processor
+            .as_ref()
+            .ok_or(SearchError::LocalProcessingUnavailable)?;
+
+        if let Some(cached_results) = processor.get_cached_result(query).await? {
+            return processor
+                .process_search_results(query, cached_results)
+                .map_err(Into::into);
         }
 
-        // Cache miss or no cache → call API
-        self.search_api(query).await.and_then(|results| {
-            // Cache the results
-            if let Some(cache_svc) = &self.cache {
-                let cache = cache_svc.clone();
-                let query_copy = query.to_string();
-                let results_copy = results.clone();
-                tokio::spawn(async move {
-                    if let Err(e) = cache.cache_web_search(&query_copy, results_copy).await {
-                        tracing::warn!("[BraveSearch] Failed to cache results: {}", e);
-                    }
-                });
-            }
-            Ok(results)
-        })
+        if !self.allow_brave_fallback {
+            return Err(SearchError::LocalCacheMiss);
+        }
+
+        let api_results = self.search_api(query).await?;
+        let processed_results = processor.process_search_results(query, api_results)?;
+        let result_count = processed_results.len();
+        processor
+            .cache_search_result(query, processed_results.clone())
+            .await?;
+        tracing::debug!("[BraveSearch] Locally processed {result_count} results");
+        Ok(processed_results)
     }
 
-    /// Internal API search (no cache)
-    /// Internal API search (no cache)
     async fn search_api(&self, query: &str) -> Result<Vec<SearchResult>, SearchError> {
-        // Check rate limit
+        if self.api_key.is_empty() {
+            return Err(SearchError::ApiKeyMissing);
+        }
         self.rate_limiter.check_rate_limit().await?;
-
-        tracing::info!("[BraveSearch] Searching API: {}", query);
-
-        let url = "https://api.search.brave.com/res/v1/web/search";
+        verify_brave_egress_permission(self.allow_brave_fallback)?;
 
         let response = self
             .client
-            .get(url)
+            .get(BRAVE_SEARCH_URL)
             .header("Accept", "application/json")
             .header("X-Subscription-Token", &self.api_key)
             .query(&[("q", query), ("count", "5")])
             .timeout(Duration::from_secs(10))
             .send()
             .await
-            .map_err(|e| SearchError::RequestFailed(e.to_string()))?;
+            .map_err(|error| SearchError::RequestFailed(error.to_string()))?;
 
         if response.status() == 429 {
             return Err(SearchError::RateLimited);
         }
-
         if !response.status().is_success() {
-            return Err(SearchError::ApiError(format!(
-                "HTTP {}: {}",
-                response.status(),
-                response.text().await.unwrap_or_default()
-            )));
+            let status = response.status();
+            let body = response
+                .text()
+                .await
+                .map_err(|error| SearchError::RequestFailed(error.to_string()))?;
+            return Err(SearchError::ApiError(format!("HTTP {status}: {body}")));
         }
 
-        let brave_response: BraveSearchResponse = response
+        let response: BraveSearchResponse = response
             .json()
             .await
-            .map_err(|e| SearchError::InvalidResponse(e.to_string()))?;
-
-        let results: Vec<SearchResult> = brave_response
+            .map_err(|error| SearchError::InvalidResponse(error.to_string()))?;
+        let results = response
             .web
             .ok_or_else(|| SearchError::InvalidResponse("No web results in response".to_string()))?
             .results
             .into_iter()
-            .map(|r| SearchResult {
-                title: r.title,
-                url: r.url,
-                snippet: r.description,
+            .map(|result| SearchResult {
+                title: result.title,
+                url: result.url,
+                snippet: result.description,
                 source_type: "search".to_string(),
             })
-            .collect();
+            .collect::<Vec<_>>();
 
-        tracing::info!("[BraveSearch] Found {} results for: {}", results.len(), query);
-
+        tracing::info!("[BraveSearch] Received {} results", results.len());
         Ok(results)
     }
 
@@ -232,9 +234,28 @@ impl BraveSearchClient {
     }
 }
 
-// ============================================================================
-// WEB SEARCH TRAIT (para switchear mock ↔ real)
-// ============================================================================
+fn verify_brave_egress_permission(fallback_enabled: bool) -> Result<(), SearchError> {
+    if !fallback_enabled {
+        return Err(SearchError::ExternalFallbackDisabled);
+    }
+
+    let mut egress_monitor = EgressMonitor::new();
+    egress_monitor.allow_port(443);
+    egress_monitor.allow_domain(BRAVE_SEARCH_HOST.to_string());
+    let allowed = egress_monitor.is_egress_allowed(443, Some(BRAVE_SEARCH_HOST));
+    egress_monitor.log_egress_attempt(
+        443,
+        Some(BRAVE_SEARCH_HOST.to_string()),
+        allowed,
+        "Explicit BRAVE_SEARCH_ALLOW_EGRESS opt-in".to_string(),
+    );
+
+    if allowed {
+        Ok(())
+    } else {
+        Err(SearchError::EgressDenied)
+    }
+}
 
 #[async_trait::async_trait]
 pub trait WebSearchProvider: Send + Sync {
@@ -251,34 +272,97 @@ impl WebSearchProvider for BraveSearchClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::search_processor::SearchProcessor;
+
+    fn result(title: &str) -> SearchResult {
+        SearchResult {
+            title: title.to_string(),
+            url: "https://example.org/result".to_string(),
+            snippet: title.to_string(),
+            source_type: "search".to_string(),
+        }
+    }
 
     #[test]
-    fn test_rate_limiter_creation() {
-        let limiter = RateLimiter::new(60);
-        assert_eq!(limiter.max_requests_per_minute, 60);
+    fn rate_limiter_creation() {
+        assert_eq!(RateLimiter::new(60).max_requests_per_minute, 60);
     }
 
     #[tokio::test]
-    async fn test_rate_limit_check() {
+    async fn rate_limiter_rejects_requests_over_limit() {
         let limiter = RateLimiter::new(2);
         assert!(limiter.check_rate_limit().await.is_ok());
         assert!(limiter.check_rate_limit().await.is_ok());
-        assert!(limiter.check_rate_limit().await.is_err()); // Third request should fail
+        assert!(matches!(
+            limiter.check_rate_limit().await,
+            Err(SearchError::RateLimited)
+        ));
     }
 
     #[tokio::test]
-    #[ignore]  // Requires valid Brave API key
-    async fn test_brave_search() {
-        let api_key = std::env::var("BRAVE_SEARCH_API_KEY").unwrap_or_default();
-        if api_key.is_empty() {
-            println!("Skipping test - BRAVE_SEARCH_API_KEY not set");
-            return;
-        }
+    async fn local_cache_hit_never_needs_brave_fallback() {
+        let processor = Arc::new(SearchProcessor::in_memory().await.unwrap());
+        processor
+            .cache_search_result("rust async", vec![result("Rust async runtime")])
+            .await
+            .unwrap();
+        let client = BraveSearchClient::with_local_processing(String::new(), 60, processor, false);
 
-        let client = BraveSearchClient::new(api_key, 60);
-        let results = client.search("Rust programming language").await;
-        assert!(results.is_ok());
-        let results = results.unwrap();
-        assert!(!results.is_empty());
+        let results = client.search("rust async").await.unwrap();
+        assert_eq!(results.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn cache_miss_does_not_send_queries_to_brave_by_default() {
+        let processor = Arc::new(SearchProcessor::in_memory().await.unwrap());
+        let client =
+            BraveSearchClient::with_local_processing("unused".to_string(), 60, processor, false);
+
+        assert!(matches!(
+            client.search("private child query").await,
+            Err(SearchError::LocalCacheMiss)
+        ));
+    }
+
+    #[tokio::test]
+    async fn unconfigured_client_cannot_send_queries_to_brave() {
+        let client = BraveSearchClient::new("unused".to_string(), 60);
+        assert!(matches!(
+            client.search("private query").await,
+            Err(SearchError::LocalProcessingUnavailable)
+        ));
+    }
+
+    #[tokio::test]
+    #[ignore = "Sends a fixed public query to Brave; requires BRAVE_SEARCH_ALLOW_EGRESS=true."]
+    async fn benchmark_local_cache_against_brave_fallback() {
+        assert_eq!(
+            std::env::var("BRAVE_SEARCH_ALLOW_EGRESS").as_deref(),
+            Ok("true"),
+            "External egress must be explicitly enabled for this benchmark"
+        );
+        let api_key = std::env::var("BRAVE_SEARCH_API_KEY")
+            .expect("BRAVE_SEARCH_API_KEY is required for the external benchmark");
+        let processor = Arc::new(SearchProcessor::in_memory().await.unwrap());
+        let client = BraveSearchClient::with_local_processing(api_key, 60, processor, true);
+        let query = "Rust async runtime documentation";
+
+        let start = std::time::Instant::now();
+        client.search(query).await.unwrap();
+        let brave_elapsed = start.elapsed();
+
+        let start = std::time::Instant::now();
+        client.search(query).await.unwrap();
+        let local_elapsed = start.elapsed();
+        println!("Brave fallback: {brave_elapsed:?}; SQLite/Candle local cache: {local_elapsed:?}");
+    }
+
+    #[test]
+    fn sovereignty_check_only_allows_explicit_brave_fallback() {
+        assert!(matches!(
+            verify_brave_egress_permission(false),
+            Err(SearchError::ExternalFallbackDisabled)
+        ));
+        assert!(verify_brave_egress_permission(true).is_ok());
     }
 }

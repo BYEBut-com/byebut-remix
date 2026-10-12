@@ -14,26 +14,25 @@
 //! - Assisted: Proposes changes for approval
 //! - Full: Fully autonomous improvement cycle
 
+use crate::error::{Result, SidecarError};
+use crate::llm_integration::llm_client::{
+    AdvancedLLMClient, ChatMessage, GenerationParams, LLMConfig, MessageRole,
+};
 use crate::swarm::agent::SwarmAgent;
 use crate::swarm::types::{
-    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, SwarmMessage, SwarmMessagePayload,
-    DecisionExplanation,
+    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, DecisionExplanation, SwarmMessage,
+    SwarmMessagePayload,
 };
-use crate::llm_integration::llm_client::{
-    AdvancedLLMClient, LLMConfig, ChatMessage, MessageRole, 
-    GenerationParams
-};
-use crate::error::{Result, SidecarError};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::future::Future;
-use std::pin::Pin;
 use std::path::Path;
-use std::sync::Arc;
+use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tokio::sync::RwLock;
+use std::sync::Arc;
 use tokio::process::Command;
-use tracing::{info, warn, error};
-use serde::{Deserialize, Serialize};
+use tokio::sync::RwLock;
+use tracing::{error, info, warn};
 
 /// Code improvement task types
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -94,7 +93,7 @@ impl CodeImprovementAgent {
     pub fn new(llm_config: LLMConfig, project_root: String) -> Self {
         let simulation_mode = llm_config.api_key.is_empty() || llm_config.api_key == "demo_key";
         let llm_client = Arc::new(AdvancedLLMClient::new(llm_config));
-        
+
         let context = ImprovementContext {
             project_root,
             autonomy_level: AutonomyLevel::Shadow,
@@ -131,7 +130,10 @@ impl CodeImprovementAgent {
                 file_path: file_path.to_string(),
                 original_content: file_content.to_string(),
                 proposed_content: file_content.to_string(), // No changes in simulation
-                change_description: format!("Simulated improvement for {:?} - would apply changes with valid API key", task),
+                change_description: format!(
+                    "Simulated improvement for {:?} - would apply changes with valid API key",
+                    task
+                ),
                 confidence_score: 0.75,
             });
         }
@@ -173,11 +175,12 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
         };
 
         let result = self.llm_client.generate(messages, params, None).await?;
-        
+
         info!("LLM response: {}", result.content);
-        
+
         // Parse the LLM response
-        self.parse_improvement_proposal(&result.content, file_path, file_content).await
+        self.parse_improvement_proposal(&result.content, file_path, file_content)
+            .await
     }
 
     /// Parse LLM response into CodeChangeProposal
@@ -190,11 +193,17 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
         // Extract code from markdown code block
         let improved_code = if response.contains("```rust") {
             let start = response.find("```rust").map(|i| i + 7).unwrap_or(0);
-            let end = response[start..].find("```").map(|i| start + i).unwrap_or(response.len());
+            let end = response[start..]
+                .find("```")
+                .map(|i| start + i)
+                .unwrap_or(response.len());
             response[start..end].trim().to_string()
         } else if response.contains("```") {
             let start = response.find("```").map(|i| i + 3).unwrap_or(0);
-            let end = response[start..].find("```").map(|i| start + i).unwrap_or(response.len());
+            let end = response[start..]
+                .find("```")
+                .map(|i| start + i)
+                .unwrap_or(response.len());
             response[start..end].trim().to_string()
         } else {
             // Use entire response if no code block found
@@ -215,14 +224,14 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
     /// Apply code change to file
     async fn apply_change(&self, proposal: &CodeChangeProposal) -> Result<()> {
         let file_path = Path::new(&proposal.file_path);
-        
+
         // Ensure parent directory exists
         if let Some(parent) = file_path.parent() {
             tokio::fs::create_dir_all(parent).await?;
         }
 
         tokio::fs::write(file_path, &proposal.proposed_content).await?;
-        
+
         info!("Applied change to file: {}", proposal.file_path);
         Ok(())
     }
@@ -230,7 +239,7 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
     /// Run cargo build to check compilation
     async fn check_compilation(&self) -> Result<bool> {
         let context = self.context.read().await;
-        
+
         let output = Command::new("cargo")
             .args(["check"])
             .current_dir(&context.project_root)
@@ -239,7 +248,7 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
             .map_err(|e| SidecarError::internal(format!("Failed to run cargo check: {}", e)))?;
 
         let success = output.status.success();
-        
+
         if !success {
             let stderr = String::from_utf8_lossy(&output.stderr);
             warn!("Compilation failed: {}", stderr);
@@ -251,7 +260,7 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
     /// Run cargo test
     async fn run_tests(&self) -> Result<(u32, u32)> {
         let context = self.context.read().await;
-        
+
         let output = Command::new("cargo")
             .args(["test"])
             .current_dir(&context.project_root)
@@ -260,10 +269,10 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
             .map_err(|e| SidecarError::internal(format!("Failed to run cargo test: {}", e)))?;
 
         let stdout = String::from_utf8_lossy(&output.stdout);
-        
+
         // Parse test results
         let (passed, total) = self.parse_test_output(&stdout);
-        
+
         info!("Test results: {}/{} passed", passed, total);
         Ok((passed, total))
     }
@@ -287,19 +296,20 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
     async fn create_rollback_point(&self, task_id: &str, file_path: &str) -> Result<()> {
         // Store original file content for rollback
         let content = tokio::fs::read_to_string(file_path).await?;
-        
+
         let mut rollback = self.rollback_data.write().await;
-        rollback.entry(task_id.to_string())
+        rollback
+            .entry(task_id.to_string())
             .or_insert_with(Vec::new)
             .push(content);
-        
+
         Ok(())
     }
 
     /// Rollback changes
     async fn rollback(&self, task_id: &str) -> Result<()> {
         let rollback = self.rollback_data.read().await;
-        
+
         if let Some(contents) = rollback.get(task_id) {
             // Restore original contents
             for (i, _content) in contents.iter().enumerate() {
@@ -307,7 +317,7 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
                 info!("Rolling back change {}", i);
             }
         }
-        
+
         Ok(())
     }
 
@@ -319,31 +329,40 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
     ) -> Result<ImprovementResult> {
         let start = std::time::Instant::now();
         let task_id = self.generate_task_id();
-        
+
         let context = self.context.read().await;
         let autonomy = context.autonomy_level;
         drop(context);
 
-        info!("Starting improvement cycle: {} for file: {}", task_id, file_path);
+        info!(
+            "Starting improvement cycle: {} for file: {}",
+            task_id, file_path
+        );
 
         // Read file content
         let file_content = tokio::fs::read_to_string(file_path).await?;
-        
+
         // Truncate content if too large for Groq rate limits (max ~2000 tokens to be safe)
         let max_chars = 1500; // Approx 2000 tokens
         let file_content = if file_content.len() > max_chars {
-            info!("Truncating file content from {} to {} chars to fit within rate limits", file_content.len(), max_chars);
+            info!(
+                "Truncating file content from {} to {} chars to fit within rate limits",
+                file_content.len(),
+                max_chars
+            );
             format!("{}... [truncated]", &file_content[..max_chars])
         } else {
             file_content
         };
-        
+
         // Create rollback point
         self.create_rollback_point(&task_id, file_path).await?;
 
         // Analyze and propose
-        let proposal = self.analyze_and_propose(&task, &file_content, file_path).await?;
-        
+        let proposal = self
+            .analyze_and_propose(&task, &file_content, file_path)
+            .await?;
+
         // Store proposal
         let mut proposals = self.proposals.write().await;
         proposals.insert(task_id.clone(), proposal.clone());
@@ -370,16 +389,14 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
             AutonomyLevel::Shadow => {
                 result.explanation = format!(
                     "Shadow mode: Would apply changes with confidence {:.2}. Description: {}",
-                    proposal.confidence_score,
-                    proposal.change_description
+                    proposal.confidence_score, proposal.change_description
                 );
                 result.success = true;
             }
             AutonomyLevel::Assisted => {
                 result.explanation = format!(
                     "Assisted mode: Proposed changes with confidence {:.2}. Description: {}",
-                    proposal.confidence_score,
-                    proposal.change_description
+                    proposal.confidence_score, proposal.change_description
                 );
                 result.success = true;
             }
@@ -387,16 +404,16 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
                 // Apply changes
                 if proposal.confidence_score >= 0.7 {
                     self.apply_change(&proposal).await?;
-                    
+
                     // Check compilation
                     result.compilation_success = self.check_compilation().await?;
-                    
+
                     if result.compilation_success {
                         // Run tests
                         let (passed, total) = self.run_tests().await?;
                         result.tests_run = total;
                         result.tests_passed = passed;
-                        
+
                         result.success = passed == total;
                         result.explanation = format!(
                             "Applied changes successfully. Compilation: {}, Tests: {}/{} passed. Description: {}",
@@ -425,7 +442,10 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
         let mut context = self.context.write().await;
         context.task_history.push(result.clone());
 
-        info!("Improvement cycle completed: {} - Success: {}", task_id, result.success);
+        info!(
+            "Improvement cycle completed: {} - Success: {}",
+            task_id, result.success
+        );
         Ok(result)
     }
 }
@@ -441,35 +461,46 @@ impl SwarmAgent for CodeImprovementAgent {
     ) -> Pin<Box<dyn Future<Output = Option<AgentDecision>> + Send + 'a>> {
         Box::pin(async move {
             info!("CodeImprovementAgent: Received message");
-            
+
             match &msg.payload {
                 SwarmMessagePayload::CodeImprovementRequest { task, file_path } => {
                     info!("Received code improvement request for file: {}", file_path);
-                    
+
                     // Deserialize the task
                     let improvement_task: ImprovementTask = match serde_json::from_str(task) {
                         Ok(t) => {
                             info!("Successfully deserialized task: {:?}", t);
                             t
-                        },
+                        }
                         Err(e) => {
                             error!("Failed to deserialize improvement task: {}", e);
                             return None;
                         }
                     };
-                    
+
                     info!("Starting improvement cycle...");
-                    let result = self.execute_improvement_cycle(improvement_task.clone(), file_path).await;
-                    
+                    let result = self
+                        .execute_improvement_cycle(improvement_task.clone(), file_path)
+                        .await;
+
                     match result {
                         Ok(improvement_result) => {
-                            info!("Improvement cycle completed: success={}", improvement_result.success);
-                            
+                            info!(
+                                "Improvement cycle completed: success={}",
+                                improvement_result.success
+                            );
+
                             let explanation = DecisionExplanation {
-                                summary: format!("Code improvement: {:?}", improvement_result.task_type),
+                                summary: format!(
+                                    "Code improvement: {:?}",
+                                    improvement_result.task_type
+                                ),
                                 reasoning_steps: vec![
                                     improvement_result.explanation.clone(),
-                                    format!("Execution time: {}ms", improvement_result.execution_time_ms),
+                                    format!(
+                                        "Execution time: {}ms",
+                                        improvement_result.execution_time_ms
+                                    ),
                                 ],
                                 threshold_used: improvement_result.confidence(),
                                 threshold_source: "code_improvement_agent".to_string(),
@@ -486,7 +517,10 @@ impl SwarmAgent for CodeImprovementAgent {
                                 tenant_id: msg.tenant_id.clone(),
                                 agent_role: self.role(),
                                 correlation_id: msg.correlation_id.clone(),
-                                action_proposed: format!("Apply code improvements: {}", improvement_result.task_id),
+                                action_proposed: format!(
+                                    "Apply code improvements: {}",
+                                    improvement_result.task_id
+                                ),
                                 rationale: improvement_result.explanation.clone(),
                                 confidence: improvement_result.confidence(),
                                 explanation: Some(explanation),
@@ -522,33 +556,32 @@ impl SwarmAgent for CodeImprovementAgent {
     ) -> Pin<Box<dyn Future<Output = std::result::Result<(), String>> + Send + 'a>> {
         Box::pin(async move {
             let _context = self.context.read().await;
-            
+
             // Analyze success patterns
-            let successful_tasks: Vec<_> = _context.task_history.iter()
-                .filter(|t| t.success)
-                .collect();
-            
-            let failed_tasks: Vec<_> = _context.task_history.iter()
+            let successful_tasks: Vec<_> =
+                _context.task_history.iter().filter(|t| t.success).collect();
+
+            let failed_tasks: Vec<_> = _context
+                .task_history
+                .iter()
                 .filter(|t| !t.success)
                 .collect();
-            
+
             info!(
                 "Reflection: {} successful tasks, {} failed tasks",
                 successful_tasks.len(),
                 failed_tasks.len()
             );
-            
+
             // Could implement learning patterns here
             Ok(())
         })
     }
 
-    fn status<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
+    fn status<'a>(&'a self) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
         Box::pin(async move {
             let context = self.context.read().await;
-            
+
             AgentStatusInfo {
                 role: self.role(),
                 is_active: true,
@@ -557,7 +590,11 @@ impl SwarmAgent for CodeImprovementAgent {
                 avg_latency_ms: if context.task_history.is_empty() {
                     0.0
                 } else {
-                    let total: u64 = context.task_history.iter().map(|t| t.execution_time_ms).sum();
+                    let total: u64 = context
+                        .task_history
+                        .iter()
+                        .map(|t| t.execution_time_ms)
+                        .sum();
                     total as f64 / context.task_history.len() as f64
                 },
                 confidence_avg: if context.task_history.is_empty() {
@@ -580,7 +617,10 @@ impl SwarmAgent for CodeImprovementAgent {
         Box::pin(async move {
             let mut context = self.context.write().await;
             context.autonomy_level = new_level;
-            info!("CodeImprovementAgent: Autonomy level changed to {:?}", new_level);
+            info!(
+                "CodeImprovementAgent: Autonomy level changed to {:?}",
+                new_level
+            );
         })
     }
 }
@@ -588,7 +628,8 @@ impl SwarmAgent for CodeImprovementAgent {
 impl ImprovementResult {
     pub fn confidence(&self) -> f64 {
         if self.success {
-            if self.compilation_success && self.tests_run > 0 && self.tests_passed == self.tests_run {
+            if self.compilation_success && self.tests_run > 0 && self.tests_passed == self.tests_run
+            {
                 1.0
             } else if self.compilation_success {
                 0.8
@@ -611,7 +652,7 @@ mod tests {
         let agent = create_test_agent();
         let id1 = agent.generate_task_id();
         let id2 = agent.generate_task_id();
-        
+
         assert!(id1.starts_with("code_improvement_"));
         assert_ne!(id1, id2);
     }
@@ -620,7 +661,9 @@ mod tests {
     fn test_improvement_result_confidence() {
         let result = ImprovementResult {
             task_id: "test".to_string(),
-            task_type: ImprovementTask::BugFix { description: "test".to_string() },
+            task_type: ImprovementTask::BugFix {
+                description: "test".to_string(),
+            },
             success: true,
             files_modified: vec!["test.rs".to_string()],
             tests_run: 10,
@@ -630,7 +673,7 @@ mod tests {
             rollback_available: true,
             execution_time_ms: 1000,
         };
-        
+
         assert_eq!(result.confidence(), 1.0);
     }
 
@@ -641,7 +684,7 @@ mod tests {
             model: "gpt-4".to_string(),
             ..Default::default()
         };
-        
+
         CodeImprovementAgent::new(config, "/tmp/test".to_string())
     }
 }

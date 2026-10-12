@@ -1,5 +1,5 @@
 //! Onboarding API Endpoints
-//! 
+//!
 //! REST API endpoints for user onboarding flow after registration
 
 use actix_web::{web, HttpResponse, Responder};
@@ -71,20 +71,23 @@ pub struct OnboardingProgress {
     estimated_time_remaining: u64, // seconds
 }
 
-pub async fn complete_onboarding(
-    req: web::Json<OnboardingCompleteRequest>,
-) -> impl Responder {
+pub async fn complete_onboarding(req: web::Json<OnboardingCompleteRequest>) -> impl Responder {
     // Validate onboarding data
     if req.family_name.is_empty() {
-        return HttpResponse::BadRequest().json(ApiResponse::<()>::error("Family name is required".to_string()));
+        return HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+            "Family name is required".to_string(),
+        ));
     }
 
     if req.device_code.len() < 6 {
-        return HttpResponse::BadRequest().json(ApiResponse::<()>::error("Invalid device code".to_string()));
+        return HttpResponse::BadRequest()
+            .json(ApiResponse::<()>::error("Invalid device code".to_string()));
     }
 
     if req.child_profile.age < 5 || req.child_profile.age > 18 {
-        return HttpResponse::BadRequest().json(ApiResponse::<()>::error("Child age must be between 5 and 18".to_string()));
+        return HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+            "Child age must be between 5 and 18".to_string(),
+        ));
     }
 
     // In real implementation, save to database and trigger device connection
@@ -96,8 +99,7 @@ pub async fn complete_onboarding(
     })))
 }
 
-pub async fn get_onboarding_progress(
-    // In real implementation, extract user_id from JWT
+pub async fn get_onboarding_progress(// In real implementation, extract user_id from JWT
 ) -> impl Responder {
     // Placeholder response
     HttpResponse::Ok().json(ApiResponse::success(OnboardingProgress {
@@ -108,8 +110,7 @@ pub async fn get_onboarding_progress(
     }))
 }
 
-pub async fn skip_onboarding(
-    // In real implementation, extract user_id from JWT
+pub async fn skip_onboarding(// In real implementation, extract user_id from JWT
 ) -> impl Responder {
     HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
         "message": "Onboarding skipped, can be completed later"

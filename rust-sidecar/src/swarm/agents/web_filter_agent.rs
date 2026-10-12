@@ -29,12 +29,13 @@
 //! - unknown: 0.5 (moderate risk by default)
 
 use crate::swarm::agent::SwarmAgent;
+use crate::swarm::agents::learning_agent::DayType;
 use crate::swarm::types::{
     AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, DecisionExplanation,
-    SwarmMessage, SwarmMessagePayload, LearnedThresholds,
+    LearnedThresholds, SwarmMessage, SwarmMessagePayload,
 };
-use crate::swarm::usage_data_repository::{UsageDataRepository, UsageData};
-use crate::swarm::agents::learning_agent::DayType;
+use crate::swarm::usage_data_repository::{UsageData, UsageDataRepository};
+use chrono::{DateTime, Datelike, Timelike, Utc, Weekday};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::future::Future;
@@ -44,7 +45,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
 use tracing::{info, warn};
-use chrono::{DateTime, Utc, Weekday, Timelike, Datelike};
 
 const DEFAULT_RISK_THRESHOLD: f64 = 0.70;
 const CONTEXT_CACHE_TTL_SECONDS: u64 = 30; // 30 seconds cache for context
@@ -64,11 +64,11 @@ pub enum WebFilterDecision {
 /// Time bucket for contextual decision making
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WebFilterTimeBucket {
-    SchoolMorning,   // 6:00 - 9:00 (school hours)
-    Morning,          // 9:00 - 12:00
-    Afternoon,        // 12:00 - 18:00
-    Evening,          // 18:00 - 22:00
-    Night,            // 22:00 - 6:00
+    SchoolMorning, // 6:00 - 9:00 (school hours)
+    Morning,       // 9:00 - 12:00
+    Afternoon,     // 12:00 - 18:00
+    Evening,       // 18:00 - 22:00
+    Night,         // 22:00 - 6:00
 }
 
 /// Contextual information for web filtering decisions
@@ -84,6 +84,19 @@ struct WebFilterContext {
     effective_autonomy: AutonomyLevel,
     _recent_decisions_count: u32, // Last 24 hours
     _timestamp_ms: u64,
+}
+
+struct ExplanationInput<'a> {
+    url: &'a str,
+    domain: &'a str,
+    category_hint: &'a Option<String>,
+    base_risk_score: f64,
+    adjusted_risk_score: f64,
+    threshold: f64,
+    adjusted_threshold: f64,
+    threshold_source: &'a str,
+    decision: &'a WebFilterDecision,
+    context: &'a WebFilterContext,
 }
 
 /// Cached context entry
@@ -130,7 +143,7 @@ impl WebFilterAgent {
 
     pub fn with_usage_repo(usage_repo: Option<Arc<UsageDataRepository>>) -> Self {
         let mut default_risks = HashMap::new();
-        
+
         // Initialize default category risk scores
         default_risks.insert("porn".to_string(), 1.0);
         default_risks.insert("violence".to_string(), 0.9);
@@ -142,7 +155,7 @@ impl WebFilterAgent {
         default_risks.insert("news".to_string(), 0.2);
         default_risks.insert("education".to_string(), 0.1);
         default_risks.insert("unknown".to_string(), 0.5);
-        
+
         Self {
             processed_count: Arc::new(AtomicU64::new(0)),
             decision_count: Arc::new(AtomicU64::new(0)),
@@ -174,7 +187,10 @@ impl WebFilterAgent {
         let clamped = risk.clamp(0.0, 1.0);
         let mut risks = self.category_risks.write().await;
         risks.insert(category.clone(), clamped);
-        info!("WebFilterAgent: Category '{}' risk updated to {:.4}", category, clamped);
+        info!(
+            "WebFilterAgent: Category '{}' risk updated to {:.4}",
+            category, clamped
+        );
     }
 
     async fn effective_threshold(&self) -> (f64, &'static str) {
@@ -193,17 +209,17 @@ impl WebFilterAgent {
 
     /// Get time bucket from timestamp
     fn get_time_bucket(timestamp_ms: u64) -> WebFilterTimeBucket {
-        let dt = DateTime::<Utc>::from_timestamp_millis(timestamp_ms as i64)
-            .unwrap_or_else(|| Utc::now());
+        let dt =
+            DateTime::<Utc>::from_timestamp_millis(timestamp_ms as i64).unwrap_or_else(Utc::now);
         let hour = dt.hour();
-        
-        if hour >= 6 && hour < 9 {
+
+        if (6..9).contains(&hour) {
             WebFilterTimeBucket::SchoolMorning
-        } else if hour >= 9 && hour < 12 {
+        } else if (9..12).contains(&hour) {
             WebFilterTimeBucket::Morning
-        } else if hour >= 12 && hour < 18 {
+        } else if (12..18).contains(&hour) {
             WebFilterTimeBucket::Afternoon
-        } else if hour >= 18 && hour < 22 {
+        } else if (18..22).contains(&hour) {
             WebFilterTimeBucket::Evening
         } else {
             WebFilterTimeBucket::Night
@@ -212,9 +228,9 @@ impl WebFilterAgent {
 
     /// Get day type from timestamp
     fn get_day_type(timestamp_ms: u64) -> DayType {
-        let dt = DateTime::<Utc>::from_timestamp_millis(timestamp_ms as i64)
-            .unwrap_or_else(|| Utc::now());
-        
+        let dt =
+            DateTime::<Utc>::from_timestamp_millis(timestamp_ms as i64).unwrap_or_else(Utc::now);
+
         match dt.weekday() {
             Weekday::Sat | Weekday::Sun => DayType::Weekend,
             _ => DayType::Weekday,
@@ -230,7 +246,7 @@ impl WebFilterAgent {
         timestamp_ms: u64,
     ) -> WebFilterContext {
         let cache_key = format!("{}:{}", tenant_id, device_id);
-        
+
         // Check cache first
         {
             let cache = self.context_cache.read().await;
@@ -244,7 +260,7 @@ impl WebFilterAgent {
         // Build fresh context
         let current_time_bucket = Self::get_time_bucket(timestamp_ms);
         let day_type = Self::get_day_type(timestamp_ms);
-        
+
         // Get burnout score from SentimentAgent (via usage repo)
         let (burnout_score, burnout_available) = if let Some(repo) = &self.usage_repo {
             match repo.get_usage_data(device_id, 4).await {
@@ -254,7 +270,10 @@ impl WebFilterAgent {
                     (score, true)
                 }
                 Err(e) => {
-                    warn!("WebFilterAgent: Failed to get usage data for sentiment context: {}", e);
+                    warn!(
+                        "WebFilterAgent: Failed to get usage data for sentiment context: {}",
+                        e
+                    );
                     (0.5, false) // Default medium burnout when unavailable
                 }
             }
@@ -265,8 +284,7 @@ impl WebFilterAgent {
         // Get learned threshold for WebFilter
         let learned_threshold = {
             let learned = self.learned_thresholds.read().await;
-            learned.as_ref()
-                .and_then(|l| l.get(&AgentRole::WebFilter))
+            learned.as_ref().and_then(|l| l.get(&AgentRole::WebFilter))
         };
 
         // Get recent decision count (last 24 hours)
@@ -287,10 +305,13 @@ impl WebFilterAgent {
 
         // Update cache
         let mut cache = self.context_cache.write().await;
-        cache.insert(cache_key, ContextCacheEntry {
-            context: context.clone(),
-            cached_at: Instant::now(),
-        });
+        cache.insert(
+            cache_key,
+            ContextCacheEntry {
+                context: context.clone(),
+                cached_at: Instant::now(),
+            },
+        );
 
         context
     }
@@ -314,10 +335,14 @@ impl WebFilterAgent {
         score += hour_factor * 0.3;
 
         // Low weight: app categories (0.2 weight)
-        let category_factor = if usage_data.app_categories.contains(&"social".to_string()) 
-            || usage_data.app_categories.contains(&"gaming".to_string()) {
+        let category_factor = if usage_data.app_categories.contains(&"social".to_string())
+            || usage_data.app_categories.contains(&"gaming".to_string())
+        {
             1.0
-        } else if usage_data.app_categories.contains(&"entertainment".to_string()) {
+        } else if usage_data
+            .app_categories
+            .contains(&"entertainment".to_string())
+        {
             0.7
         } else {
             0.3
@@ -334,10 +359,11 @@ impl WebFilterAgent {
     /// Get count of recent decisions for a device (last N hours)
     async fn get_recent_decision_count(&self, device_id: &str, hours_back: u32) -> u32 {
         let cutoff_ms = Self::now_ms() - (hours_back as u64 * 3600 * 1000);
-        
+
         let history = self.decision_history.read().await;
         if let Some(decisions) = history.get(device_id) {
-            decisions.iter()
+            decisions
+                .iter()
                 .filter(|&&timestamp| timestamp > cutoff_ms)
                 .count() as u32
         } else {
@@ -348,9 +374,11 @@ impl WebFilterAgent {
     /// Record a decision in history
     async fn record_decision(&self, device_id: &str, timestamp_ms: u64) {
         let mut history = self.decision_history.write().await;
-        let decisions = history.entry(device_id.to_string()).or_insert_with(Vec::new);
+        let decisions = history
+            .entry(device_id.to_string())
+            .or_insert_with(Vec::new);
         decisions.push(timestamp_ms);
-        
+
         // Cleanup old decisions (older than 48 hours)
         let cutoff_ms = timestamp_ms - (48 * 3600 * 1000);
         decisions.retain(|&ts| ts > cutoff_ms);
@@ -359,7 +387,7 @@ impl WebFilterAgent {
     /// Calculate risk score for a URL based on its category
     async fn calculate_risk_score(&self, category_hint: &Option<String>) -> f64 {
         let risks = self.category_risks.read().await;
-        
+
         match category_hint {
             Some(category) => {
                 let category_lower = category.to_lowercase();
@@ -370,10 +398,15 @@ impl WebFilterAgent {
     }
 
     /// Determine the appropriate filtering decision based on risk score and context
-    fn determine_decision(&self, risk_score: f64, threshold: f64, context: &WebFilterContext) -> WebFilterDecision {
+    fn determine_decision(
+        &self,
+        risk_score: f64,
+        threshold: f64,
+        context: &WebFilterContext,
+    ) -> WebFilterDecision {
         // Adjust threshold based on context
         let adjusted_threshold = self.adjust_threshold_by_context(threshold, context);
-        
+
         // Adjust risk score based on context
         let adjusted_risk_score = self.adjust_risk_by_context(risk_score, context);
 
@@ -411,9 +444,10 @@ impl WebFilterAgent {
         let mut adjustment = 0.0;
 
         // More permissive during school morning if burnout is low
-        if context.current_time_bucket == WebFilterTimeBucket::SchoolMorning 
-            && context.burnout_score < 0.5 
-            && context.day_type == DayType::Weekday {
+        if context.current_time_bucket == WebFilterTimeBucket::SchoolMorning
+            && context.burnout_score < 0.5
+            && context.day_type == DayType::Weekday
+        {
             adjustment -= 0.1; // Lower threshold = more permissive
         }
 
@@ -433,8 +467,8 @@ impl WebFilterAgent {
         }
 
         // Clamp adjustment to prevent extreme values
-        let adjusted = (base_threshold + adjustment).clamp(0.3, 0.9);
-        adjusted
+
+        (base_threshold + adjustment).clamp(0.3, 0.9)
     }
 
     /// Adjust risk score based on context factors
@@ -452,9 +486,10 @@ impl WebFilterAgent {
         }
 
         // Decrease perceived risk during school hours for educational content
-        if context.current_time_bucket == WebFilterTimeBucket::SchoolMorning 
-            && context.day_type == DayType::Weekday 
-            && context.burnout_score < 0.4 {
+        if context.current_time_bucket == WebFilterTimeBucket::SchoolMorning
+            && context.day_type == DayType::Weekday
+            && context.burnout_score < 0.4
+        {
             adjustment -= 0.1;
         }
 
@@ -463,29 +498,30 @@ impl WebFilterAgent {
     }
 
     /// Generate a high-quality decision explanation in Spanish with context
-    fn generate_explanation(
-        &self,
-        url: &str,
-        domain: &str,
-        category_hint: &Option<String>,
-        base_risk_score: f64,
-        adjusted_risk_score: f64,
-        threshold: f64,
-        adjusted_threshold: f64,
-        threshold_source: &str,
-        decision: &WebFilterDecision,
-        context: &WebFilterContext,
-    ) -> DecisionExplanation {
+    fn generate_explanation(&self, input: ExplanationInput<'_>) -> DecisionExplanation {
+        let ExplanationInput {
+            url,
+            domain,
+            category_hint,
+            base_risk_score,
+            adjusted_risk_score,
+            threshold,
+            adjusted_threshold,
+            threshold_source,
+            decision,
+            context,
+        } = input;
         let category_text = category_hint
             .as_ref()
             .map(|c| c.as_str())
             .unwrap_or("desconocida");
-        
+
         let decision_text = decision.as_str();
         let decision_description = match decision {
             WebFilterDecision::Allow => "permitido sin restricciones",
-            WebFilterDecision::AllowWithLimits { minutes } => 
-                &format!("permitido con límite de tiempo de {} minutos", minutes),
+            WebFilterDecision::AllowWithLimits { minutes } => {
+                &format!("permitido con límite de tiempo de {} minutos", minutes)
+            }
             WebFilterDecision::SoftBlock => "bloqueado con opción de solicitar excepción",
             WebFilterDecision::HardBlock => "bloqueado completamente",
         };
@@ -519,7 +555,7 @@ impl WebFilterAgent {
 
         // Build contextual adjustment explanation
         let mut context_factors = Vec::new();
-        
+
         if context.burnout_available {
             if context.burnout_score > 0.7 {
                 context_factors.push(format!("burnout alto ({})", burnout_text));
@@ -551,11 +587,22 @@ impl WebFilterAgent {
                  con un índice de riesgo base de {:.0}/100. {} el umbral {} de {:.0}/100. \
                  Tras ajustes contextuales ({}, {}, {}), el riesgo efectivo fue {:.0}/100 \
                  vs umbral ajustado {:.0}/100. Decisión final: {}.",
-                url, domain, category_text, base_risk_score * 100.0,
-                if base_risk_score > threshold { "Superando" } else { "Sin superar" },
-                threshold_source, threshold * 100.0,
-                time_bucket_text, day_type_text, context_adjustment_text,
-                adjusted_risk_score * 100.0, adjusted_threshold * 100.0,
+                url,
+                domain,
+                category_text,
+                base_risk_score * 100.0,
+                if base_risk_score > threshold {
+                    "Superando"
+                } else {
+                    "Sin superar"
+                },
+                threshold_source,
+                threshold * 100.0,
+                time_bucket_text,
+                day_type_text,
+                context_adjustment_text,
+                adjusted_risk_score * 100.0,
+                adjusted_threshold * 100.0,
                 decision_description
             )
         } else {
@@ -563,9 +610,17 @@ impl WebFilterAgent {
                 "He evaluado el acceso a '{}' (dominio: {}) y lo he clasificado como '{}' \
                  con un índice de riesgo de {:.0}/100. {} el umbral {} de {:.0}/100 \
                  ({}), por lo que la decisión final es: {}.",
-                url, domain, category_text, base_risk_score * 100.0,
-                if base_risk_score > threshold { "Superando" } else { "Sin superar" },
-                threshold_source, threshold * 100.0,
+                url,
+                domain,
+                category_text,
+                base_risk_score * 100.0,
+                if base_risk_score > threshold {
+                    "Superando"
+                } else {
+                    "Sin superar"
+                },
+                threshold_source,
+                threshold * 100.0,
                 context_adjustment_text,
                 decision_description
             )
@@ -576,35 +631,66 @@ impl WebFilterAgent {
             format!("1. URL analizada: {}", url),
             format!("2. Dominio extraído: {}", domain),
             format!("3. Categoría identificada: {}", category_text),
-            format!("4. Índice de riesgo base: {:.2} ({:.0}/100)", base_risk_score, base_risk_score * 100.0),
-            format!("5. Contexto temporal: {} ({})", time_bucket_text, day_type_text),
+            format!(
+                "4. Índice de riesgo base: {:.2} ({:.0}/100)",
+                base_risk_score,
+                base_risk_score * 100.0
+            ),
+            format!(
+                "5. Contexto temporal: {} ({})",
+                time_bucket_text, day_type_text
+            ),
         ];
 
         if context.burnout_available {
             reasoning_steps.push(format!("6. Estado de burnout: {}/100", burnout_text));
         } else {
-            reasoning_steps.push("6. Estado de burnout: no disponible (usando defaults)".to_string());
+            reasoning_steps
+                .push("6. Estado de burnout: no disponible (usando defaults)".to_string());
         }
 
-        reasoning_steps.push(format!("7. Umbral {} base: {:.2} ({:.0}/100)", threshold_source, threshold, threshold * 100.0));
+        reasoning_steps.push(format!(
+            "7. Umbral {} base: {:.2} ({:.0}/100)",
+            threshold_source,
+            threshold,
+            threshold * 100.0
+        ));
 
         if base_risk_score != adjusted_risk_score {
-            reasoning_steps.push(format!("8. Riesgo ajustado por contexto: {:.2} ({:.0}/100)", adjusted_risk_score, adjusted_risk_score * 100.0));
+            reasoning_steps.push(format!(
+                "8. Riesgo ajustado por contexto: {:.2} ({:.0}/100)",
+                adjusted_risk_score,
+                adjusted_risk_score * 100.0
+            ));
         }
 
         if threshold != adjusted_threshold {
-            reasoning_steps.push(format!("9. Umbral ajustado por contexto: {:.2} ({:.0}/100)", adjusted_threshold, adjusted_threshold * 100.0));
+            reasoning_steps.push(format!(
+                "9. Umbral ajustado por contexto: {:.2} ({:.0}/100)",
+                adjusted_threshold,
+                adjusted_threshold * 100.0
+            ));
         }
 
         let step_num = reasoning_steps.len() + 1;
-        reasoning_steps.push(format!("{}. Comparación final: riesgo {:.0}/100 vs umbral {:.0}/100", 
-            step_num, adjusted_risk_score * 100.0, adjusted_threshold * 100.0));
+        reasoning_steps.push(format!(
+            "{}. Comparación final: riesgo {:.0}/100 vs umbral {:.0}/100",
+            step_num,
+            adjusted_risk_score * 100.0,
+            adjusted_threshold * 100.0
+        ));
 
         let step_num = reasoning_steps.len() + 1;
-        reasoning_steps.push(format!("{}. Decisión tomada: {} ({})", step_num, decision_text, decision_description));
+        reasoning_steps.push(format!(
+            "{}. Decisión tomada: {} ({})",
+            step_num, decision_text, decision_description
+        ));
 
         let step_num = reasoning_steps.len() + 1;
-        reasoning_steps.push(format!("{}. Nivel de autonomía: {}", step_num, autonomy_text));
+        reasoning_steps.push(format!(
+            "{}. Nivel de autonomía: {}",
+            step_num, autonomy_text
+        ));
 
         DecisionExplanation {
             summary,
@@ -613,7 +699,8 @@ impl WebFilterAgent {
             threshold_source: threshold_source.to_string(),
             threshold_last_adjusted: None,
             autonomy_mode: context.effective_autonomy,
-            requires_approval: matches!(decision, WebFilterDecision::SoftBlock) || context.effective_autonomy == AutonomyLevel::Assisted,
+            requires_approval: matches!(decision, WebFilterDecision::SoftBlock)
+                || context.effective_autonomy == AutonomyLevel::Assisted,
         }
     }
 }
@@ -662,12 +749,9 @@ impl SwarmAgent for WebFilterAgent {
                     let effective_autonomy = AutonomyLevel::Off; // Will be overwritten by Orchestrator
 
                     // Build context for this decision
-                    let context = self.build_context(
-                        tenant_id,
-                        device_id,
-                        effective_autonomy,
-                        *timestamp,
-                    ).await;
+                    let context = self
+                        .build_context(tenant_id, device_id, effective_autonomy, *timestamp)
+                        .await;
 
                     // Get base threshold
                     let (base_threshold, threshold_source) = self.effective_threshold().await;
@@ -683,10 +767,11 @@ impl SwarmAgent for WebFilterAgent {
 
                     // Calculate adjusted values for explanation
                     let adjusted_threshold = self.adjust_threshold_by_context(threshold, &context);
-                    let adjusted_risk_score = self.adjust_risk_by_context(base_risk_score, &context);
+                    let adjusted_risk_score =
+                        self.adjust_risk_by_context(base_risk_score, &context);
 
                     // Generate context-aware explanation
-                    let explanation = self.generate_explanation(
+                    let explanation = self.generate_explanation(ExplanationInput {
                         url,
                         domain,
                         category_hint,
@@ -695,9 +780,9 @@ impl SwarmAgent for WebFilterAgent {
                         threshold,
                         adjusted_threshold,
                         threshold_source,
-                        &decision,
-                        &context,
-                    );
+                        decision: &decision,
+                        context: &context,
+                    });
 
                     // Record decision in history
                     self.record_decision(device_id, *timestamp).await;
@@ -733,9 +818,7 @@ impl SwarmAgent for WebFilterAgent {
         })
     }
 
-    fn reflect<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
+    fn reflect<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
         Box::pin(async move {
             // Self-reflection: could analyze patterns in blocked/allowed URLs
             // to suggest category risk adjustments to LearningAgent
@@ -748,9 +831,7 @@ impl SwarmAgent for WebFilterAgent {
         })
     }
 
-    fn status<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
+    fn status<'a>(&'a self) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
         Box::pin(async move {
             AgentStatusInfo {
                 role: AgentRole::WebFilter,
@@ -816,7 +897,10 @@ mod tests {
         let category_hint = Some("porn".to_string());
 
         let risk_score = agent.calculate_risk_score(&category_hint).await;
-        assert!(risk_score >= 0.9, "Porn category should have very high risk");
+        assert!(
+            risk_score >= 0.9,
+            "Porn category should have very high risk"
+        );
 
         let context = WebFilterContext {
             _tenant_id: "test".to_string(),
@@ -841,7 +925,10 @@ mod tests {
         let category_hint = Some("unknown_category".to_string());
 
         let risk_score = agent.calculate_risk_score(&category_hint).await;
-        assert_eq!(risk_score, 0.5, "Unknown categories should default to 0.5 risk");
+        assert_eq!(
+            risk_score, 0.5,
+            "Unknown categories should default to 0.5 risk"
+        );
 
         let context = WebFilterContext {
             _tenant_id: "test".to_string(),
@@ -864,7 +951,7 @@ mod tests {
     async fn test_context_aware_decision_morning_low_burnout() {
         let agent = WebFilterAgent::new();
         let risk_score = 0.4; // Moderate risk (social media)
-        
+
         // Morning school hours, low burnout -> more permissive
         let context = WebFilterContext {
             _tenant_id: "test".to_string(),
@@ -881,14 +968,17 @@ mod tests {
 
         let decision = agent.determine_decision(risk_score, DEFAULT_RISK_THRESHOLD, &context);
         // Should be more permissive (Allow or AllowWithLimits)
-        assert!(matches!(decision, WebFilterDecision::Allow | WebFilterDecision::AllowWithLimits { .. }));
+        assert!(matches!(
+            decision,
+            WebFilterDecision::Allow | WebFilterDecision::AllowWithLimits { .. }
+        ));
     }
 
     #[tokio::test]
     async fn test_context_aware_decision_night_high_burnout() {
         let agent = WebFilterAgent::new();
         let risk_score = 0.4; // Same moderate risk
-        
+
         // Night, high burnout -> more strict
         let context = WebFilterContext {
             _tenant_id: "test".to_string(),
@@ -905,14 +995,17 @@ mod tests {
 
         let decision = agent.determine_decision(risk_score, DEFAULT_RISK_THRESHOLD, &context);
         // Should be more strict (SoftBlock or AllowWithLimits)
-        assert!(matches!(decision, WebFilterDecision::SoftBlock | WebFilterDecision::AllowWithLimits { .. }));
+        assert!(matches!(
+            decision,
+            WebFilterDecision::SoftBlock | WebFilterDecision::AllowWithLimits { .. }
+        ));
     }
 
     #[tokio::test]
     async fn test_shadow_mode_never_blocks() {
         let agent = WebFilterAgent::new();
         let risk_score = 0.9; // Very high risk
-        
+
         let context = WebFilterContext {
             _tenant_id: "test".to_string(),
             _device_id: "test".to_string(),
@@ -935,7 +1028,7 @@ mod tests {
     async fn test_off_mode_never_blocks() {
         let agent = WebFilterAgent::new();
         let risk_score = 0.9; // Very high risk
-        
+
         let context = WebFilterContext {
             _tenant_id: "test".to_string(),
             _device_id: "test".to_string(),
@@ -981,37 +1074,54 @@ mod tests {
         let adjusted_risk = agent.adjust_risk_by_context(base_risk_score, &context);
         let adjusted_threshold = agent.adjust_threshold_by_context(threshold, &context);
 
-        let explanation = agent.generate_explanation(
+        let explanation = agent.generate_explanation(ExplanationInput {
             url,
             domain,
-            &category_hint,
+            category_hint: &category_hint,
             base_risk_score,
-            adjusted_risk,
+            adjusted_risk_score: adjusted_risk,
             threshold,
             adjusted_threshold,
             threshold_source,
-            &decision,
-            &context,
-        );
+            decision: &decision,
+            context: &context,
+        });
 
         // Verify explanation structure
-        assert!(!explanation.summary.is_empty(), "Summary should not be empty");
-        assert!(!explanation.reasoning_steps.is_empty(), "Reasoning steps should not be empty");
-        assert!(explanation.reasoning_steps.len() >= 8, "Should have at least 8 reasoning steps");
-        
+        assert!(
+            !explanation.summary.is_empty(),
+            "Summary should not be empty"
+        );
+        assert!(
+            !explanation.reasoning_steps.is_empty(),
+            "Reasoning steps should not be empty"
+        );
+        assert!(
+            explanation.reasoning_steps.len() >= 8,
+            "Should have at least 8 reasoning steps"
+        );
+
         // Verify context is mentioned in explanation
-        assert!(explanation.summary.contains("horario") || explanation.summary.contains("contexto"), 
-            "Summary should mention context");
-        
+        assert!(
+            explanation.summary.contains("horario") || explanation.summary.contains("contexto"),
+            "Summary should mention context"
+        );
+
         // Verify Spanish language content
-        assert!(explanation.summary.contains("evaluado"), "Summary should be in Spanish");
-        assert!(explanation.summary.contains("riesgo"), "Summary should mention risk");
+        assert!(
+            explanation.summary.contains("evaluado"),
+            "Summary should be in Spanish"
+        );
+        assert!(
+            explanation.summary.contains("riesgo"),
+            "Summary should mention risk"
+        );
     }
 
     #[tokio::test]
     async fn test_threshold_adjustment_by_context() {
         let agent = WebFilterAgent::new();
-        
+
         // Night context should increase threshold (more strict)
         let night_context = WebFilterContext {
             _tenant_id: "test".to_string(),
@@ -1028,7 +1138,10 @@ mod tests {
 
         let base_threshold = 0.7;
         let adjusted = agent.adjust_threshold_by_context(base_threshold, &night_context);
-        assert!(adjusted > base_threshold, "Night should increase threshold (more strict)");
+        assert!(
+            adjusted > base_threshold,
+            "Night should increase threshold (more strict)"
+        );
 
         // School morning with low burnout should decrease threshold (more permissive)
         let school_context = WebFilterContext {
@@ -1045,13 +1158,16 @@ mod tests {
         };
 
         let adjusted = agent.adjust_threshold_by_context(base_threshold, &school_context);
-        assert!(adjusted < base_threshold, "School morning with low burnout should decrease threshold (more permissive)");
+        assert!(
+            adjusted < base_threshold,
+            "School morning with low burnout should decrease threshold (more permissive)"
+        );
     }
 
     #[tokio::test]
     async fn test_risk_adjustment_by_context() {
         let agent = WebFilterAgent::new();
-        
+
         // Night context should increase risk
         let night_context = WebFilterContext {
             _tenant_id: "test".to_string(),
@@ -1085,19 +1201,36 @@ mod tests {
         };
 
         let adjusted = agent.adjust_risk_by_context(base_risk, &school_context);
-        assert!(adjusted < base_risk, "School morning with low burnout should decrease perceived risk");
+        assert!(
+            adjusted < base_risk,
+            "School morning with low burnout should decrease perceived risk"
+        );
     }
 
     #[tokio::test]
     async fn test_context_caching() {
         let agent = WebFilterAgent::new();
-        
+
         // First call should build fresh context
-        let context1 = agent.build_context("tenant1", "device1", AutonomyLevel::Full, WebFilterAgent::now_ms()).await;
-        
+        let context1 = agent
+            .build_context(
+                "tenant1",
+                "device1",
+                AutonomyLevel::Full,
+                WebFilterAgent::now_ms(),
+            )
+            .await;
+
         // Immediate second call should return cached context
-        let context2 = agent.build_context("tenant1", "device1", AutonomyLevel::Full, WebFilterAgent::now_ms()).await;
-        
+        let context2 = agent
+            .build_context(
+                "tenant1",
+                "device1",
+                AutonomyLevel::Full,
+                WebFilterAgent::now_ms(),
+            )
+            .await;
+
         // Context should be identical (cached)
         assert_eq!(context1._device_id, context2._device_id);
         assert_eq!(context1._tenant_id, context2._tenant_id);
@@ -1108,16 +1241,16 @@ mod tests {
         let agent = WebFilterAgent::new();
         let device_id = "test_device";
         let timestamp = WebFilterAgent::now_ms();
-        
+
         // Initially no decisions
         let count = agent.get_recent_decision_count(device_id, 24).await;
         assert_eq!(count, 0);
-        
+
         // Record some decisions
         agent.record_decision(device_id, timestamp).await;
         agent.record_decision(device_id, timestamp + 1000).await;
         agent.record_decision(device_id, timestamp + 2000).await;
-        
+
         // Should have 3 recent decisions
         let count = agent.get_recent_decision_count(device_id, 24).await;
         assert_eq!(count, 3);
@@ -1126,17 +1259,24 @@ mod tests {
     #[tokio::test]
     async fn test_learned_threshold_integration() {
         let agent = WebFilterAgent::new();
-        
+
         // Create learned thresholds
         let mut learned = LearnedThresholds::default();
         learned.set(AgentRole::WebFilter, 0.85); // Higher threshold
-        
+
         // Update agent with learned thresholds
         agent.update_learned_thresholds(learned).await;
-        
+
         // Build context - should include learned threshold
-        let context = agent.build_context("tenant1", "device1", AutonomyLevel::Full, WebFilterAgent::now_ms()).await;
-        
+        let context = agent
+            .build_context(
+                "tenant1",
+                "device1",
+                AutonomyLevel::Full,
+                WebFilterAgent::now_ms(),
+            )
+            .await;
+
         assert_eq!(context.learned_threshold, Some(0.85));
     }
 
@@ -1145,15 +1285,24 @@ mod tests {
         // Test morning (6-9)
         let morning_dt = DateTime::<Utc>::from_timestamp(0, 0).unwrap(); // 1970-01-01 00:00:00 UTC
         let morning_ms = morning_dt.timestamp_millis() as u64 + (7 * 3600 * 1000); // 7:00 UTC
-        assert_eq!(WebFilterAgent::get_time_bucket(morning_ms), WebFilterTimeBucket::SchoolMorning);
-        
+        assert_eq!(
+            WebFilterAgent::get_time_bucket(morning_ms),
+            WebFilterTimeBucket::SchoolMorning
+        );
+
         // Test afternoon (12-18)
         let afternoon_ms = morning_dt.timestamp_millis() as u64 + (14 * 3600 * 1000); // 14:00 UTC
-        assert_eq!(WebFilterAgent::get_time_bucket(afternoon_ms), WebFilterTimeBucket::Afternoon);
-        
+        assert_eq!(
+            WebFilterAgent::get_time_bucket(afternoon_ms),
+            WebFilterTimeBucket::Afternoon
+        );
+
         // Test night (22-6)
         let night_ms = morning_dt.timestamp_millis() as u64 + (23 * 3600 * 1000); // 23:00 UTC
-        assert_eq!(WebFilterAgent::get_time_bucket(night_ms), WebFilterTimeBucket::Night);
+        assert_eq!(
+            WebFilterAgent::get_time_bucket(night_ms),
+            WebFilterTimeBucket::Night
+        );
     }
 
     #[tokio::test]
@@ -1161,7 +1310,7 @@ mod tests {
         let epoch = DateTime::<Utc>::from_timestamp(0, 0).unwrap(); // 1970-01-01 was Thursday
         let monday_ms = epoch.timestamp_millis() as u64 + (4 * 24 * 3600 * 1000); // +4 days = Monday (1970-01-05)
         assert_eq!(WebFilterAgent::get_day_type(monday_ms), DayType::Weekday);
-        
+
         let saturday_ms = epoch.timestamp_millis() as u64 + (2 * 24 * 3600 * 1000); // +2 days = Saturday (1970-01-03)
         assert_eq!(WebFilterAgent::get_day_type(saturday_ms), DayType::Weekend);
 
@@ -1172,7 +1321,7 @@ mod tests {
     #[tokio::test]
     async fn test_burnout_score_calculation() {
         let agent = WebFilterAgent::new();
-        
+
         // High burnout scenario
         let high_burnout_data = UsageData {
             device_id: "test".to_string(),
@@ -1183,10 +1332,10 @@ mod tests {
             app_categories: vec!["social".to_string(), "gaming".to_string()],
             data_source: crate::swarm::usage_data_repository::DataSource::Fallback,
         };
-        
+
         let high_score = agent.calculate_burnout_score(&high_burnout_data);
         assert!(high_score > 0.7, "High burnout scenario should score > 0.7");
-        
+
         // Low burnout scenario
         let low_burnout_data = UsageData {
             device_id: "test".to_string(),
@@ -1197,7 +1346,7 @@ mod tests {
             app_categories: vec!["education".to_string()],
             data_source: crate::swarm::usage_data_repository::DataSource::Fallback,
         };
-        
+
         let low_score = agent.calculate_burnout_score(&low_burnout_data);
         assert!(low_score < 0.5, "Low burnout scenario should score < 0.5");
     }
@@ -1205,7 +1354,7 @@ mod tests {
     #[tokio::test]
     async fn test_message_handling_with_context() {
         let agent = WebFilterAgent::new();
-        
+
         let message = SwarmMessage {
             correlation_id: CorrelationId::new(),
             tenant_id: "test_tenant".to_string(),
@@ -1224,26 +1373,34 @@ mod tests {
         };
 
         let decision = agent.handle_message(&message).await;
-        assert!(decision.is_some(), "Should return a decision for WebAccessCheck");
+        assert!(
+            decision.is_some(),
+            "Should return a decision for WebAccessCheck"
+        );
 
         let decision = decision.unwrap();
         assert_eq!(decision.agent_role, AgentRole::WebFilter);
-        assert!(decision.explanation.is_some(), "Decision should include explanation");
-        
+        assert!(
+            decision.explanation.is_some(),
+            "Decision should include explanation"
+        );
+
         let explanation = decision.explanation.unwrap();
         assert!(!explanation.summary.is_empty());
         assert!(!explanation.reasoning_steps.is_empty());
-        
+
         // Verify explanation includes context information
         let steps_text = explanation.reasoning_steps.join(" ");
-        assert!(steps_text.contains("Contexto temporal") || steps_text.contains("horario"), 
-            "Explanation should include temporal context");
+        assert!(
+            steps_text.contains("Contexto temporal") || steps_text.contains("horario"),
+            "Explanation should include temporal context"
+        );
     }
 
     #[tokio::test]
     async fn test_threshold_override() {
         let agent = WebFilterAgent::new();
-        
+
         // Initially should use default threshold
         let (threshold, source) = agent.effective_threshold().await;
         assert_eq!(threshold, DEFAULT_RISK_THRESHOLD);
@@ -1251,7 +1408,7 @@ mod tests {
 
         // Set custom threshold
         agent.set_threshold(0.85).await;
-        
+
         // Should now use learned threshold
         let (threshold, source) = agent.effective_threshold().await;
         assert_eq!(threshold, 0.85);
@@ -1261,19 +1418,23 @@ mod tests {
     #[tokio::test]
     async fn test_category_risk_update() {
         let agent = WebFilterAgent::new();
-        
+
         // Set custom risk for a category
-        agent.set_category_risk("custom_category".to_string(), 0.75).await;
-        
+        agent
+            .set_category_risk("custom_category".to_string(), 0.75)
+            .await;
+
         // Verify the risk was updated
-        let risk_score = agent.calculate_risk_score(&Some("custom_category".to_string())).await;
+        let risk_score = agent
+            .calculate_risk_score(&Some("custom_category".to_string()))
+            .await;
         assert_eq!(risk_score, 0.75);
     }
 
     #[tokio::test]
     async fn test_risk_clamping() {
         let agent = WebFilterAgent::new();
-        
+
         // Test threshold clamping
         agent.set_threshold(1.5).await; // Above 1.0
         let (threshold, _) = agent.effective_threshold().await;

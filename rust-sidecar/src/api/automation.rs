@@ -14,13 +14,13 @@
 //! - GET /api/v1/automation/statistics - Get comprehensive statistics
 //! - GET /api/v1/automation/monetary-value - Get monetary value analysis
 
-use actix_web::{web, HttpResponse, Result};
-use serde::{Deserialize, Serialize};
-use std::sync::{Arc, Mutex};
 use crate::autonomous::continuous_learning::ContinuousLearning;
 use crate::autonomous::self_healing_orchestrator::SelfHealingOrchestrator;
 use crate::modules::console_alert_system::ConsoleAlertSystem;
 use crate::modules::imperial_intelligence_engine::ImperialIntelligenceEngine;
+use actix_web::{web, HttpResponse, Result};
+use serde::{Deserialize, Serialize};
+use std::sync::{Arc, Mutex};
 
 /// Automation metrics response
 #[derive(Debug, Serialize)]
@@ -146,14 +146,13 @@ async fn get_monetary_value(
         Ok(analysis) => Ok(HttpResponse::Ok().json(analysis)),
         Err(e) => Ok(HttpResponse::InternalServerError().json(serde_json::json!({
             "error": e
-        })))
+        }))),
     }
 }
 
 /// Configure automation routes
 pub fn configure_automation_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .route("/metrics", web::get().to(get_automation_metrics))
+    cfg.route("/metrics", web::get().to(get_automation_metrics))
         .route("/thresholds", web::get().to(get_current_thresholds))
         .route("/optimize", web::post().to(optimize_thresholds))
         .route("/healing/history", web::get().to(get_healing_history))

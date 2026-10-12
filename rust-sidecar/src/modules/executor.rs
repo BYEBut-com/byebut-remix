@@ -16,20 +16,24 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::modules::anticipation::{AnticipationEngine, RiskSignal, TaskContext, RiskCategory, RiskSeverity};
-use crate::modules::investigation::{InvestigationEngine};
-use crate::modules::web_search_bridge::WebSearchBridge;
-use crate::modules::batch_persistence::BatchPersistence;
-use crate::modules::performance_metrics::{PerformanceMetrics, ExecutionMetrics, StepMetric, CacheMetric, now_ms};
-use crate::modules::learning_engine::LearningEngine;
-use crate::modules::code_generator::CodeGenerator;
-use crate::modules::goal_validator::GoalValidator;
 use crate::autonomous::review_orchestrator::ReviewOrchestrator;
 use crate::autonomous::review_types::Verdict;
 use crate::llm_integration::local_llama::LocalLlamaProvider;
+use crate::modules::anticipation::{
+    AnticipationEngine, RiskCategory, RiskSeverity, RiskSignal, TaskContext,
+};
+use crate::modules::batch_persistence::BatchPersistence;
+use crate::modules::code_generator::CodeGenerator;
+use crate::modules::goal_validator::GoalValidator;
+use crate::modules::investigation::InvestigationEngine;
+use crate::modules::learning_engine::LearningEngine;
+use crate::modules::performance_metrics::{
+    now_ms, CacheMetric, ExecutionMetrics, PerformanceMetrics, StepMetric,
+};
+use crate::modules::web_search_bridge::WebSearchBridge;
 use crate::nervio_bridge::NervioBridge;
-use std::process::Command;
 use std::fs;
+use std::process::Command;
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -47,12 +51,12 @@ pub struct ExecutionRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExecutionPlan {
     pub request_id: String,
-    pub request_goal: String,        // Goal original del usuario
+    pub request_goal: String, // Goal original del usuario
     pub target_files: Vec<String>,
     pub dependencies: Vec<String>,
     pub estimated_duration_seconds: u64,
     pub risk_assessment: Vec<RiskSignal>,
-    pub language: Option<String>,   // Lenguaje inferido del goal
+    pub language: Option<String>, // Lenguaje inferido del goal
     pub context: HashMap<String, serde_json::Value>, // Context completo
 }
 
@@ -73,7 +77,7 @@ pub struct VerificationReport {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExecutionReport {
     pub execution_id: String,
-    pub status: String,  // success | failed | partial | cancelled
+    pub status: String, // success | failed | partial | cancelled
     pub goal: String,
     pub steps_completed: usize,
     pub retry_count: usize,
@@ -259,10 +263,7 @@ impl SevenStepExecutor {
     }
 
     /// Main execution workflow - orchestrates all 7 steps
-    pub async fn run_workflow(
-        &self,
-        request: ExecutionRequest,
-    ) -> ExecutionReport {
+    pub async fn run_workflow(&self, request: ExecutionRequest) -> ExecutionReport {
         let execution_id = uuid::Uuid::new_v4().to_string();
         let start_time = std::time::Instant::now();
         let metrics_start_ms = now_ms();
@@ -271,7 +272,9 @@ impl SevenStepExecutor {
 
         // NUEVO: Emitir evento de inicio en Nervio
         if let Some(nervio_bridge) = &self.nervio_bridge {
-            let _ = nervio_bridge.emit_adjust_event(format!("executor-start:{}", execution_id)).await;
+            let _ = nervio_bridge
+                .emit_adjust_event(format!("executor-start:{}", execution_id))
+                .await;
         }
 
         let mut report = ExecutionReport {
@@ -310,7 +313,14 @@ impl SevenStepExecutor {
             Err(e) => {
                 report.final_error = Some(format!("Step 1 failed: {}", e));
                 report.status = "failed".to_string();
-                return self.finalize_report_with_metrics(report, start_time, metrics_start_ms, step_metrics).await;
+                return self
+                    .finalize_report_with_metrics(
+                        report,
+                        start_time,
+                        metrics_start_ms,
+                        step_metrics,
+                    )
+                    .await;
             }
         }
 
@@ -332,7 +342,14 @@ impl SevenStepExecutor {
             Err(e) => {
                 report.final_error = Some(format!("Step 2 failed: {}", e));
                 report.status = "failed".to_string();
-                return self.finalize_report_with_metrics(report, start_time, metrics_start_ms, step_metrics).await;
+                return self
+                    .finalize_report_with_metrics(
+                        report,
+                        start_time,
+                        metrics_start_ms,
+                        step_metrics,
+                    )
+                    .await;
             }
         };
 
@@ -352,13 +369,23 @@ impl SevenStepExecutor {
                         status: "success".to_string(),
                         timestamp: step3_start,
                     });
-                    tracing::info!("[Executor] Step 3 (Execute) complete - Attempt {}", attempt + 1);
+                    tracing::info!(
+                        "[Executor] Step 3 (Execute) complete - Attempt {}",
+                        attempt + 1
+                    );
                     r
                 }
                 Err(e) => {
                     report.final_error = Some(format!("Step 3 failed: {}", e));
                     report.status = "failed".to_string();
-                    return self.finalize_report_with_metrics(report, start_time, metrics_start_ms, step_metrics).await;
+                    return self
+                        .finalize_report_with_metrics(
+                            report,
+                            start_time,
+                            metrics_start_ms,
+                            step_metrics,
+                        )
+                        .await;
                 }
             };
 
@@ -375,7 +402,8 @@ impl SevenStepExecutor {
                 }
 
                 // Determinar workdir
-                let workdir = request.context
+                let workdir = request
+                    .context
                     .get("base_path")
                     .and_then(|v| v.as_str())
                     .unwrap_or(".");
@@ -391,13 +419,20 @@ impl SevenStepExecutor {
                             report_review.issues.len()
                         );
                         // Convertir MergedIssue → RiskSignal para step6
-                        report_review.issues.iter().map(|mi| RiskSignal {
-                            category: RiskCategory::TypeMismatch,
-                            severity: RiskSeverity::High,
-                            description: format!("[{}:{}] {} — {}", mi.issue.file, mi.issue.line, mi.issue.title, mi.issue.why),
-                            mitigation: mi.issue.suggestion.clone(),
-                            confidence: 0.95,
-                        }).collect()
+                        report_review
+                            .issues
+                            .iter()
+                            .map(|mi| RiskSignal {
+                                category: RiskCategory::TypeMismatch,
+                                severity: RiskSeverity::High,
+                                description: format!(
+                                    "[{}:{}] {} — {}",
+                                    mi.issue.file, mi.issue.line, mi.issue.title, mi.issue.why
+                                ),
+                                mitigation: mi.issue.suggestion.clone(),
+                                confidence: 0.95,
+                            })
+                            .collect()
                     }
                     Ok(_) => {
                         tracing::info!("[Executor] Semantic review → APPROVED.");
@@ -433,7 +468,14 @@ impl SevenStepExecutor {
                 Err(e) => {
                     report.final_error = Some(format!("Step 4 failed: {}", e));
                     report.status = "failed".to_string();
-                    return self.finalize_report_with_metrics(report, start_time, metrics_start_ms, step_metrics).await;
+                    return self
+                        .finalize_report_with_metrics(
+                            report,
+                            start_time,
+                            metrics_start_ms,
+                            step_metrics,
+                        )
+                        .await;
                 }
             };
 
@@ -462,7 +504,14 @@ impl SevenStepExecutor {
                 Err(e) => {
                     report.final_error = Some(format!("Step 5 failed: {}", e));
                     report.status = "failed".to_string();
-                    return self.finalize_report_with_metrics(report, start_time, metrics_start_ms, step_metrics).await;
+                    return self
+                        .finalize_report_with_metrics(
+                            report,
+                            start_time,
+                            metrics_start_ms,
+                            step_metrics,
+                        )
+                        .await;
                 }
             };
 
@@ -493,12 +542,22 @@ impl SevenStepExecutor {
                         status: "success".to_string(),
                         timestamp: step6_start,
                     });
-                    tracing::info!("[Executor] Step 6 (Iterate) - Retrying (attempt {}/3)", attempt + 1);
+                    tracing::info!(
+                        "[Executor] Step 6 (Iterate) - Retrying (attempt {}/3)",
+                        attempt + 1
+                    );
                 }
                 Err(e) => {
                     report.final_error = Some(format!("Step 6 failed: {}", e));
                     report.status = "failed".to_string();
-                    return self.finalize_report_with_metrics(report, start_time, metrics_start_ms, step_metrics).await;
+                    return self
+                        .finalize_report_with_metrics(
+                            report,
+                            start_time,
+                            metrics_start_ms,
+                            step_metrics,
+                        )
+                        .await;
                 }
             }
         }
@@ -518,11 +577,19 @@ impl SevenStepExecutor {
                 if report.status == "in_progress" {
                     report.status = "success".to_string();
                 }
-                tracing::info!("[Executor] Step 7 (Report) complete - Status: {}", report.status);
-                
+                tracing::info!(
+                    "[Executor] Step 7 (Report) complete - Status: {}",
+                    report.status
+                );
+
                 // NUEVO: Emitir evento de completado en Nervio
                 if let Some(nervio_bridge) = &self.nervio_bridge {
-                    let _ = nervio_bridge.emit_adjust_event(format!("executor-complete:{}:{}", execution_id, report.status)).await;
+                    let _ = nervio_bridge
+                        .emit_adjust_event(format!(
+                            "executor-complete:{}:{}",
+                            execution_id, report.status
+                        ))
+                        .await;
                 }
             }
             Err(e) => {
@@ -531,7 +598,8 @@ impl SevenStepExecutor {
             }
         }
 
-        self.finalize_report_with_metrics(report, start_time, metrics_start_ms, step_metrics).await
+        self.finalize_report_with_metrics(report, start_time, metrics_start_ms, step_metrics)
+            .await
     }
 
     // ========================================================================
@@ -544,7 +612,11 @@ impl SevenStepExecutor {
             task_type: "execute_workflow".to_string(),
             target_files: vec![],
             dependencies: vec![],
-            metadata: request.context.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+            metadata: request
+                .context
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
         };
         Ok(context)
     }
@@ -557,15 +629,19 @@ impl SevenStepExecutor {
         // Use anticipation engine to assess risks
         if let Some(context) = &report.step1_understand {
             let risks = self.anticipation.anticipate_risks(context).await;
-            
+
             // Inferir lenguaje del goal
             let language = self.infer_language_from_goal(&request.goal);
-            
+
             // Determinar archivos basados en goal
             let target_files = self.determine_target_files(&request.goal, &language);
-            
-            tracing::info!("[Executor] Plan: language={}, files={:?}", language, target_files);
-            
+
+            tracing::info!(
+                "[Executor] Plan: language={}, files={:?}",
+                language,
+                target_files
+            );
+
             Ok(ExecutionPlan {
                 request_id: request.id.clone(),
                 request_goal: request.goal.clone(), // NUEVO: Propagar goal
@@ -573,7 +649,7 @@ impl SevenStepExecutor {
                 dependencies: self.infer_dependencies(&language),
                 estimated_duration_seconds: 30,
                 risk_assessment: risks.risk_signals,
-                language: Some(language), // NUEVO: Lenguaje inferido
+                language: Some(language),         // NUEVO: Lenguaje inferido
                 context: request.context.clone(), // NUEVO: Context completo
             })
         } else {
@@ -599,14 +675,20 @@ impl SevenStepExecutor {
             tracing::info!("[Executor] Generating code for goal: {}", plan.request_goal);
 
             // Generar código con lenguaje correcto (no hardcodeado)
-            match code_gen.generate(
-                &prompt,
-                plan.language.as_deref(), // Usar lenguaje inferido, no hardcodeado
-                Some(&serde_json::to_string(&plan.context).unwrap_or_default()),
-                Some(8192),
-            ).await {
+            match code_gen
+                .generate(
+                    &prompt,
+                    plan.language.as_deref(), // Usar lenguaje inferido, no hardcodeado
+                    Some(&serde_json::to_string(&plan.context).unwrap_or_default()),
+                    Some(8192),
+                )
+                .await
+            {
                 Ok(result) => {
-                    tracing::info!("[Executor] Code generation successful: {} tokens used", result.tokens_used);
+                    tracing::info!(
+                        "[Executor] Code generation successful: {} tokens used",
+                        result.tokens_used
+                    );
                     Ok(ExecutionResult {
                         success: true,
                         output: result.code,
@@ -623,7 +705,10 @@ impl SevenStepExecutor {
             tracing::warn!("[Executor] Step 3 (Execute) - No CodeGenerator, using mock");
             Ok(ExecutionResult {
                 success: true,
-                output: format!("Generated {} files (mock - no CodeGenerator)", plan.target_files.len()),
+                output: format!(
+                    "Generated {} files (mock - no CodeGenerator)",
+                    plan.target_files.len()
+                ),
                 errors: vec![],
             })
         }
@@ -639,32 +724,50 @@ impl SevenStepExecutor {
         let mut criteria_results: Vec<(String, bool)> = Vec::new();
         let mut issues_found: Vec<String> = Vec::new();
 
-        // Get landing directory from context (prefer base_path, fallback to landing_dir)
-        let landing_dir = request.context.get("base_path")
-            .and_then(|v| v.as_str())
-            .or_else(|| request.context.get("landing_dir").and_then(|v| v.as_str()))
-            .unwrap_or("landing-next");
-
-        // If base_path is provided, append landing-next to it
-        let final_landing_dir = if request.context.contains_key("base_path") {
-            format!("{}/landing-next", landing_dir)
+        let workspace_root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("Could not find workspace root")
+            .to_path_buf();
+        let landing_dir = if let Some(base_path) = request
+            .context
+            .get("base_path")
+            .and_then(|value| value.as_str())
+        {
+            std::path::PathBuf::from(base_path).join("landing-next")
+        } else if let Some(landing_dir) = request
+            .context
+            .get("landing_dir")
+            .and_then(|value| value.as_str())
+        {
+            std::path::PathBuf::from(landing_dir)
         } else {
-            landing_dir.to_string()
+            workspace_root.join("landing-next")
         };
 
-        // Convert to absolute path using current directory
-        let absolute_landing_dir = std::path::Path::new(&final_landing_dir)
-            .canonicalize()
-            .unwrap_or_else(|_| std::path::PathBuf::from(&final_landing_dir));
+        let absolute_landing_dir = if landing_dir.is_absolute() {
+            landing_dir
+        } else {
+            workspace_root.join(landing_dir)
+        };
 
-        tracing::info!("[Executor] Landing directory: {} (absolute: {})", landing_dir, absolute_landing_dir.display());
+        tracing::info!(
+            "[Executor] Landing directory: {} (absolute: {})",
+            absolute_landing_dir.display(),
+            absolute_landing_dir.display()
+        );
 
         // Check if directory exists
         if !absolute_landing_dir.exists() {
-            tracing::warn!("[Executor] Landing directory does not exist: {}", absolute_landing_dir.display());
+            tracing::warn!(
+                "[Executor] Landing directory does not exist: {}",
+                absolute_landing_dir.display()
+            );
             criteria_results.push(("TypeScript type-check".to_string(), false));
             criteria_results.push(("ESLint linting".to_string(), false));
-            issues_found.push(format!("Landing directory not found: {}", absolute_landing_dir.display()));
+            issues_found.push(format!(
+                "Landing directory not found: {}",
+                absolute_landing_dir.display()
+            ));
 
             // Check acceptance criteria from request
             for criterion in &request.acceptance_criteria {
@@ -681,14 +784,16 @@ impl SevenStepExecutor {
         // Try to find npm in common locations (Windows compatibility)
         let npm_path = if cfg!(windows) {
             // Try common Windows npm locations
-            let possible_paths = vec![
+            let possible_paths = [
                 r"C:\Program Files\nodejs\npm.cmd",
                 r"C:\Program Files\nodejs\npm",
                 r"C:\Program Files (x86)\nodejs\npm.cmd",
                 r"C:\Program Files (x86)\nodejs\npm",
             ];
 
-            possible_paths.iter().find(|path| std::path::Path::new(path).exists())
+            possible_paths
+                .iter()
+                .find(|path| std::path::Path::new(path).exists())
                 .map(|s| s.to_string())
                 .unwrap_or_else(|| "npm".to_string())
         } else {
@@ -698,9 +803,12 @@ impl SevenStepExecutor {
         tracing::info!("[Executor] Using npm from: {}", npm_path);
 
         // Run type-check
-        tracing::info!("[Executor] Running npm run type-check in {}", absolute_landing_dir.display());
+        tracing::info!(
+            "[Executor] Running npm run type-check in {}",
+            absolute_landing_dir.display()
+        );
         let type_check_result = Command::new(&npm_path)
-            .args(&["run", "type-check"])
+            .args(["run", "type-check"])
             .current_dir(&absolute_landing_dir)
             .output();
 
@@ -724,9 +832,12 @@ impl SevenStepExecutor {
         }
 
         // Run lint
-        tracing::info!("[Executor] Running npm run lint in {}", absolute_landing_dir.display());
+        tracing::info!(
+            "[Executor] Running npm run lint in {}",
+            absolute_landing_dir.display()
+        );
         let lint_result = Command::new(&npm_path)
-            .args(&["run", "lint"])
+            .args(["run", "lint"])
             .current_dir(&absolute_landing_dir)
             .output();
 
@@ -757,22 +868,26 @@ impl SevenStepExecutor {
 
         // NUEVO: Validar que el código cumple con el goal
         if let Some(goal_validator) = &self.goal_validator {
-            let goal_validation = goal_validator.validate_code_against_goal(
-                &result.output,
-                &request.goal,
-            ).await;
-            
+            let goal_validation = goal_validator
+                .validate_code_against_goal(&result.output, &request.goal)
+                .await;
+
             if !goal_validation.fulfills_goal {
                 issues_found.push(format!(
                     "Code does not fulfill goal: {} (score: {:.1})",
-                    goal_validation.reasoning,
-                    goal_validation.score
+                    goal_validation.reasoning, goal_validation.score
                 ));
                 criteria_results.push(("Goal fulfillment".to_string(), false));
-                tracing::warn!("[Executor] Goal validation failed: {}", goal_validation.reasoning);
+                tracing::warn!(
+                    "[Executor] Goal validation failed: {}",
+                    goal_validation.reasoning
+                );
             } else {
                 criteria_results.push(("Goal fulfillment".to_string(), true));
-                tracing::info!("[Executor] Goal validation passed: score={:.1}", goal_validation.score);
+                tracing::info!(
+                    "[Executor] Goal validation passed: score={:.1}",
+                    goal_validation.score
+                );
             }
         }
 
@@ -815,9 +930,11 @@ impl SevenStepExecutor {
                 };
 
                 // Find relevant issue description
-                let description = verification.issues_found.iter()
+                let description = verification
+                    .issues_found
+                    .iter()
                     .find(|issue| issue.contains(criterion) || issue.contains(error_type))
-                    .map(|s| s.clone())
+                    .cloned()
                     .unwrap_or_else(|| format!("Failed: {}", criterion));
 
                 // Create risk signal
@@ -857,7 +974,8 @@ impl SevenStepExecutor {
 
         if let Some(code_gen) = &self.code_generator {
             // Build fix prompt from diagnosis
-            let error_descriptions: Vec<String> = diagnosis.iter()
+            let error_descriptions: Vec<String> = diagnosis
+                .iter()
                 .map(|r| format!("{}: {}", r.category, r.description))
                 .collect();
 
@@ -871,12 +989,15 @@ impl SevenStepExecutor {
             tracing::info!("[Executor] Generating fixes with CodeGenerator");
 
             // Generate fixes con lenguaje correcto del plan
-            match code_gen.generate(
-                &fix_prompt,
-                plan.language.as_deref(), // Usar lenguaje del plan, no hardcodeado
-                Some(&format!("Auto-fix mode for: {}", plan.request_goal)),
-                Some(8192),
-            ).await {
+            match code_gen
+                .generate(
+                    &fix_prompt,
+                    plan.language.as_deref(), // Usar lenguaje del plan, no hardcodeado
+                    Some(&format!("Auto-fix mode for: {}", plan.request_goal)),
+                    Some(8192),
+                )
+                .await
+            {
                 Ok(result) => {
                     tracing::info!("[Executor] Fixes generated successfully");
 
@@ -884,7 +1005,11 @@ impl SevenStepExecutor {
                     if !plan.target_files.is_empty() {
                         let target_file = &plan.target_files[0];
                         if let Err(e) = fs::write(target_file, &result.code) {
-                            tracing::warn!("[Executor] Failed to write fix to {}: {}", target_file, e);
+                            tracing::warn!(
+                                "[Executor] Failed to write fix to {}: {}",
+                                target_file,
+                                e
+                            );
                             // Continue anyway - the fix might be for a different file
                         } else {
                             tracing::info!("[Executor] Wrote fixes to {}", target_file);
@@ -899,8 +1024,8 @@ impl SevenStepExecutor {
                         dependencies: plan.dependencies.clone(),
                         estimated_duration_seconds: plan.estimated_duration_seconds,
                         risk_assessment: diagnosis.to_vec(), // Update with new risks
-                        language: plan.language.clone(), // Preservar lenguaje
-                        context: plan.context.clone(), // Preservar context
+                        language: plan.language.clone(),     // Preservar lenguaje
+                        context: plan.context.clone(),       // Preservar context
                     })
                 }
                 Err(e) => {
@@ -937,7 +1062,7 @@ impl SevenStepExecutor {
         // Build performance metrics record
         let metrics = ExecutionMetrics {
             execution_id: report.execution_id.clone(),
-            user_id: "unknown".to_string(),  // Would come from auth context
+            user_id: "unknown".to_string(), // Would come from auth context
             total_duration_ms: start_time.elapsed().as_millis() as u64,
             steps: step_metrics,
             cache: CacheMetric {
@@ -953,12 +1078,20 @@ impl SevenStepExecutor {
         };
 
         // Record metrics
-        self.performance_metrics.record_execution(metrics.clone()).await;
+        self.performance_metrics
+            .record_execution(metrics.clone())
+            .await;
 
         // Queue for batch persistence (if configured)
         if let Some(batch_svc) = &self.batch_persistence {
-            if let Err(e) = batch_svc.queue_execution("unknown".to_string(), report.clone()).await {
-                tracing::warn!("[Executor] Failed to queue execution for batch persistence: {}", e);
+            if let Err(e) = batch_svc
+                .queue_execution("unknown".to_string(), report.clone())
+                .await
+            {
+                tracing::warn!(
+                    "[Executor] Failed to queue execution for batch persistence: {}",
+                    e
+                );
             }
         }
 
@@ -990,7 +1123,6 @@ impl SevenStepExecutor {
     }
 
     #[allow(dead_code)]
-
     /// Get execution status by ID
     pub async fn get_execution(&self, execution_id: &str) -> Option<ExecutionReport> {
         let executions = self.executions.lock().await;
@@ -1004,12 +1136,15 @@ impl SevenStepExecutor {
     /// Inferir lenguaje de programación desde el goal
     fn infer_language_from_goal(&self, goal: &str) -> String {
         let goal_lower = goal.to_lowercase();
-        
+
         if goal_lower.contains("rust") || goal_lower.contains("sidecar") {
             "rust".to_string()
         } else if goal_lower.contains("python") || goal_lower.contains("device") {
             "python".to_string()
-        } else if goal_lower.contains("typescript") || goal_lower.contains("next") || goal_lower.contains("react") {
+        } else if goal_lower.contains("typescript")
+            || goal_lower.contains("next")
+            || goal_lower.contains("react")
+        {
             "typescript".to_string()
         } else if goal_lower.contains("javascript") {
             "javascript".to_string()
@@ -1021,7 +1156,7 @@ impl SevenStepExecutor {
     /// Determinar archivos target basados en el goal y lenguaje
     fn determine_target_files(&self, goal: &str, language: &str) -> Vec<String> {
         let goal_lower = goal.to_lowercase();
-        
+
         if goal_lower.contains("video") {
             match language {
                 "rust" => vec![
@@ -1047,8 +1182,16 @@ impl SevenStepExecutor {
     /// Inferir dependencias basadas en el lenguaje
     fn infer_dependencies(&self, language: &str) -> Vec<String> {
         match language {
-            "rust" => vec!["serde".to_string(), "tokio".to_string(), "actix-web".to_string()],
-            "typescript" => vec!["react".to_string(), "next".to_string(), "typescript".to_string()],
+            "rust" => vec![
+                "serde".to_string(),
+                "tokio".to_string(),
+                "actix-web".to_string(),
+            ],
+            "typescript" => vec![
+                "react".to_string(),
+                "next".to_string(),
+                "typescript".to_string(),
+            ],
             "python" => vec!["fastapi".to_string(), "sqlalchemy".to_string()],
             _ => vec!["serde".to_string(), "tokio".to_string()],
         }
@@ -1079,12 +1222,19 @@ mod tests {
     #[tokio::test]
     async fn test_workflow_execution() {
         let executor = SevenStepExecutor::default();
+        let workspace_root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("Could not find workspace root")
+            .to_path_buf();
         let request = ExecutionRequest {
             id: "test-1".to_string(),
             goal: "Create a wellness app".to_string(),
             template: "wellness".to_string(),
             acceptance_criteria: vec!["Should compile".to_string()],
-            context: HashMap::new(),
+            context: HashMap::from([(
+                "base_path".to_string(),
+                serde_json::Value::String(workspace_root.display().to_string()),
+            )]),
         };
 
         let report = executor.run_workflow(request).await;
@@ -1105,7 +1255,7 @@ mod tests {
 
         let report = executor.run_workflow(request).await;
         let retrieved = executor.get_execution(&report.execution_id).await;
-        
+
         assert!(retrieved.is_some());
         assert_eq!(retrieved.unwrap().goal, "Test retrieval");
     }

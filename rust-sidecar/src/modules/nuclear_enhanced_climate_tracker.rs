@@ -16,11 +16,11 @@ use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing::info;
 
-use crate::modules::nuclear_common::{
-    IsotopicData, NuclearAnalysisResult, NuclearCalculations,
-    IaeaComplianceStatus, ComplianceIssue, IssueSeverity, VerificationMethod
-};
 use crate::modules::iaea_data_client::IaeaDataClient;
+use crate::modules::nuclear_common::{
+    ComplianceIssue, IaeaComplianceStatus, IsotopicData, IssueSeverity, NuclearAnalysisResult,
+    NuclearCalculations, VerificationMethod,
+};
 
 /// Análisis de fuentes de N2O con N-15
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -194,12 +194,18 @@ impl NuclearEnhancedClimateTracker {
         sample_id: &str,
         isotopic_data: IsotopicData,
     ) -> Result<NuclearClimateAnalysis, String> {
-        info!("[NECT] Iniciando análisis climático nuclear para muestra: {}", sample_id);
+        info!(
+            "[NECT] Iniciando análisis climático nuclear para muestra: {}",
+            sample_id
+        );
 
         // Verificar cache primero
         let cache_key = format!("climate_{}", sample_id);
         if let Some(cached) = self.analysis_cache.read().await.get(&cache_key) {
-            info!("[NECT] Análisis encontrado en cache para muestra: {}", sample_id);
+            info!(
+                "[NECT] Análisis encontrado en cache para muestra: {}",
+                sample_id
+            );
             return Ok(cached.clone());
         }
 
@@ -232,17 +238,22 @@ impl NuclearEnhancedClimateTracker {
         };
 
         // Generar resultado de análisis nuclear
-        let nuclear_result = self.generate_nuclear_result(
-            sample_id,
-            &isotopic_data,
-            &n15_analysis,
-            &c13_analysis,
-            &o18_analysis,
-        ).await?;
+        let nuclear_result = self
+            .generate_nuclear_result(
+                sample_id,
+                &isotopic_data,
+                &n15_analysis,
+                &c13_analysis,
+                &o18_analysis,
+            )
+            .await?;
 
         // Crédito de carbono validado (si aplica)
         let nuclear_carbon_credit = if nuclear_result.iaea_compliance {
-            Some(self.generate_nuclear_carbon_credit(&isotopic_data, &nuclear_result).await?)
+            Some(
+                self.generate_nuclear_carbon_credit(&isotopic_data, &nuclear_result)
+                    .await?,
+            )
         } else {
             None
         };
@@ -257,9 +268,15 @@ impl NuclearEnhancedClimateTracker {
         };
 
         // Guardar en cache
-        self.analysis_cache.write().await.insert(cache_key, analysis.clone());
+        self.analysis_cache
+            .write()
+            .await
+            .insert(cache_key, analysis.clone());
 
-        info!("[NECT] Análisis climático nuclear completado para muestra: {}", sample_id);
+        info!(
+            "[NECT] Análisis climático nuclear completado para muestra: {}",
+            sample_id
+        );
         Ok(analysis)
     }
 
@@ -269,10 +286,15 @@ impl NuclearEnhancedClimateTracker {
         credit_id: &str,
         isotopic_data: IsotopicData,
     ) -> Result<NuclearCarbonCredit, String> {
-        info!("[NECT] Validando crédito de carbono con técnicas nucleares: {}", credit_id);
+        info!(
+            "[NECT] Validando crédito de carbono con técnicas nucleares: {}",
+            credit_id
+        );
 
         // Realizar análisis completo
-        let analysis = self.analyze_climate_nuclear(credit_id, isotopic_data).await?;
+        let analysis = self
+            .analyze_climate_nuclear(credit_id, isotopic_data)
+            .await?;
 
         if let Some(credit) = analysis.nuclear_carbon_credit {
             Ok(credit)
@@ -287,7 +309,7 @@ impl NuclearEnhancedClimateTracker {
         analysis: &NuclearClimateAnalysis,
     ) -> Result<IaeaComplianceStatus, String> {
         let verification_id = format!("IAEA-VERIF-{}", uuid::Uuid::new_v4());
-        
+
         let compliance_level = if analysis.nuclear_result.iaea_compliance {
             1.0
         } else {
@@ -321,7 +343,8 @@ impl NuclearEnhancedClimateTracker {
         }
 
         if analysis.water_efficiency.water_use_efficiency < 0.5 {
-            recommendations.push("Optimize irrigation systems to improve water efficiency".to_string());
+            recommendations
+                .push("Optimize irrigation systems to improve water efficiency".to_string());
         }
 
         Ok(IaeaComplianceStatus {
@@ -342,15 +365,19 @@ impl NuclearEnhancedClimateTracker {
 
     // ========== Métodos privados ==========
 
-    async fn analyze_n15_sources(&self, isotopic_data: &IsotopicData) -> Result<N15Analysis, String> {
+    async fn analyze_n15_sources(
+        &self,
+        isotopic_data: &IsotopicData,
+    ) -> Result<N15Analysis, String> {
         // Calcular fracciones de fuentes basadas en ratio N-15
-        let n15_fraction = NuclearCalculations::calculate_enrichment_fraction(isotopic_data.n15_ratio);
-        
+        let n15_fraction =
+            NuclearCalculations::calculate_enrichment_fraction(isotopic_data.n15_ratio);
+
         // Modelado simplificado de fuentes de N2O
         let source_atmospheric = n15_fraction * 0.3;
         let source_fertilizer = n15_fraction * 0.4;
         let source_biological = n15_fraction * 0.3;
-        
+
         // Calcular confianza basada en incertidumbre
         let confidence = 1.0 - (isotopic_data.uncertainty / 10.0).min(1.0);
 
@@ -363,15 +390,18 @@ impl NuclearEnhancedClimateTracker {
         })
     }
 
-    async fn analyze_c13_degradation(&self, isotopic_data: &IsotopicData) -> Result<C13Analysis, String> {
+    async fn analyze_c13_degradation(
+        &self,
+        isotopic_data: &IsotopicData,
+    ) -> Result<C13Analysis, String> {
         // Valor esperado para suelo saludable (aprox -25‰)
         let expected_healthy = -25.0;
         let observed = isotopic_data.c13_signature;
-        
+
         // Calcular índice de degradación
         let deviation = (observed - expected_healthy).abs();
         let degradation_index = (deviation / 10.0).min(1.0);
-        
+
         // Determinar severidad
         let severity = match degradation_index {
             x if x < 0.2 => DegradationSeverity::None,
@@ -380,7 +410,7 @@ impl NuclearEnhancedClimateTracker {
             x if x < 0.8 => DegradationSeverity::Severe,
             _ => DegradationSeverity::Critical,
         };
-        
+
         // Generar recomendaciones
         let mut recommendations = Vec::new();
         if severity != DegradationSeverity::None {
@@ -400,15 +430,19 @@ impl NuclearEnhancedClimateTracker {
         })
     }
 
-    async fn analyze_o18_efficiency(&self, isotopic_data: &IsotopicData) -> Result<O18Analysis, String> {
+    async fn analyze_o18_efficiency(
+        &self,
+        isotopic_data: &IsotopicData,
+    ) -> Result<O18Analysis, String> {
         // Calcular eficiencia basada en enriquecimiento O-18
-        let o18_fraction = NuclearCalculations::calculate_enrichment_fraction(isotopic_data.o18_enrichment);
-        
+        let o18_fraction =
+            NuclearCalculations::calculate_enrichment_fraction(isotopic_data.o18_enrichment);
+
         // Modelado simplificado de eficiencia hídrica
         let water_use_efficiency = 1.0 - (o18_fraction * 0.5);
         let evaporation_loss = o18_fraction * 0.3;
         let plant_transpiration = 1.0 - evaporation_loss;
-        
+
         // Generar recomendaciones
         let mut recommendations = Vec::new();
         if water_use_efficiency < 0.6 {
@@ -433,7 +467,7 @@ impl NuclearEnhancedClimateTracker {
         let energies = vec![511.0, 662.0, 1173.0, 1332.0]; // Energías gamma comunes
         let intensities = vec![0.8, 0.6, 0.4, 0.3];
         let identified_isotopes = vec!["Co-60".to_string(), "Cs-137".to_string()];
-        
+
         Ok(GammaSpectrum {
             energies,
             intensities,
@@ -451,17 +485,13 @@ impl NuclearEnhancedClimateTracker {
         _o18_analysis: &O18Analysis,
     ) -> Result<NuclearAnalysisResult, String> {
         use crate::modules::nuclear_common::RadiationMeasurement;
-        
+
         // Verificar compliance basado en confianza y severidad
         let iaea_compliance = n15_analysis.confidence >= self.config.required_confidence
             && c13_analysis.degradation_severity != DegradationSeverity::Critical;
 
-        let confidence_interval = NuclearCalculations::calculate_confidence_interval(
-            0.8,
-            0.1,
-            100,
-            0.95,
-        );
+        let confidence_interval =
+            NuclearCalculations::calculate_confidence_interval(0.8, 0.1, 100, 0.95);
 
         Ok(NuclearAnalysisResult {
             isotopic_signature: isotopic_data.clone(),
@@ -554,7 +584,7 @@ mod tests {
     async fn test_n15_analysis() {
         let iaea_client = Arc::new(IaeaDataClient::default());
         let nect = NuclearEnhancedClimateTracker::default(iaea_client);
-        
+
         let isotopic_data = IsotopicData {
             n15_ratio: 5.0,
             c13_signature: -25.0,

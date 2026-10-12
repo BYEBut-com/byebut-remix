@@ -3,15 +3,12 @@
 //! REST API endpoints for W3C Verifiable Credentials
 //! Integrates with VerifiableCredentialsEngine module
 
+use crate::modules::verifiable_credentials::{
+    VcError, VcIssuanceRequest, VcRevocationRequest, VcVerificationRequest,
+    VerifiableCredentialsEngine,
+};
 use actix_web::{web, HttpResponse, Responder};
 use uuid::Uuid;
-use crate::modules::verifiable_credentials::{
-    VerifiableCredentialsEngine,
-    VcError,
-    VcIssuanceRequest,
-    VcVerificationRequest,
-    VcRevocationRequest,
-};
 
 /// Issue a new Verifiable Credential
 #[actix_web::post("/issue")]
@@ -21,24 +18,20 @@ async fn issue_credential(
 ) -> impl Responder {
     match engine.issue_credential(req.into_inner()) {
         Ok(response) => HttpResponse::Ok().json(response),
-        Err(VcError::Serialization(msg)) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "serialization_error",
-                "message": msg
-            }))
-        }
+        Err(VcError::Serialization(msg)) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "serialization_error",
+            "message": msg
+        })),
         Err(VcError::Internal(msg)) => {
             HttpResponse::InternalServerError().json(serde_json::json!({
                 "error": "internal_error",
                 "message": msg
             }))
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "issuance_error",
-                "message": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "issuance_error",
+            "message": e.to_string()
+        })),
     }
 }
 
@@ -50,24 +43,20 @@ async fn verify_credential(
 ) -> impl Responder {
     match engine.verify_credential(req.into_inner()) {
         Ok(response) => HttpResponse::Ok().json(response),
-        Err(VcError::InvalidCredential) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "invalid_credential",
-                "message": "Invalid credential format"
-            }))
-        }
+        Err(VcError::InvalidCredential) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "invalid_credential",
+            "message": "Invalid credential format"
+        })),
         Err(VcError::Internal(msg)) => {
             HttpResponse::InternalServerError().json(serde_json::json!({
                 "error": "internal_error",
                 "message": msg
             }))
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "verification_error",
-                "message": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "verification_error",
+            "message": e.to_string()
+        })),
     }
 }
 
@@ -78,27 +67,23 @@ async fn get_credential(
     path: web::Path<String>,
 ) -> impl Responder {
     let vc_id = path.into_inner();
-    
+
     match engine.get_credential(vc_id) {
         Ok(credential) => HttpResponse::Ok().json(credential),
-        Err(VcError::CredentialNotFound) => {
-            HttpResponse::NotFound().json(serde_json::json!({
-                "error": "credential_not_found",
-                "message": "Verifiable Credential not found"
-            }))
-        }
+        Err(VcError::CredentialNotFound) => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "credential_not_found",
+            "message": "Verifiable Credential not found"
+        })),
         Err(VcError::Internal(msg)) => {
             HttpResponse::InternalServerError().json(serde_json::json!({
                 "error": "internal_error",
                 "message": msg
             }))
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "get_error",
-                "message": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "get_error",
+            "message": e.to_string()
+        })),
     }
 }
 
@@ -110,24 +95,20 @@ async fn revoke_credential(
 ) -> impl Responder {
     match engine.revoke_credential(req.into_inner()) {
         Ok(response) => HttpResponse::Ok().json(response),
-        Err(VcError::CredentialNotFound) => {
-            HttpResponse::NotFound().json(serde_json::json!({
-                "error": "credential_not_found",
-                "message": "Verifiable Credential not found"
-            }))
-        }
+        Err(VcError::CredentialNotFound) => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "credential_not_found",
+            "message": "Verifiable Credential not found"
+        })),
         Err(VcError::Internal(msg)) => {
             HttpResponse::InternalServerError().json(serde_json::json!({
                 "error": "internal_error",
                 "message": msg
             }))
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "revocation_error",
-                "message": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "revocation_error",
+            "message": e.to_string()
+        })),
     }
 }
 
@@ -138,7 +119,7 @@ async fn list_user_credentials(
     path: web::Path<Uuid>,
 ) -> impl Responder {
     let user_id = path.into_inner();
-    
+
     match engine.list_user_credentials(user_id) {
         Ok(credentials) => HttpResponse::Ok().json(serde_json::json!({
             "credentials": credentials,
@@ -150,20 +131,16 @@ async fn list_user_credentials(
                 "message": msg
             }))
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "list_error",
-                "message": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "list_error",
+            "message": e.to_string()
+        })),
     }
 }
 
 /// Get DID document
 #[actix_web::get("/did/document")]
-async fn get_did_document(
-    engine: web::Data<VerifiableCredentialsEngine>,
-) -> impl Responder {
+async fn get_did_document(engine: web::Data<VerifiableCredentialsEngine>) -> impl Responder {
     let did_document = engine.get_did_document();
     HttpResponse::Ok().json(did_document)
 }
@@ -192,12 +169,12 @@ async fn generate_carbon_vc(
             }));
         }
     };
-    
+
     let organization_id = match req.get("organization_id").and_then(|v| v.as_str()) {
         Some(s) if !s.is_empty() => Some(Uuid::parse_str(s).unwrap()),
         _ => None,
     };
-    
+
     let co2_saved_kg = match req.get("co2_saved_kg").and_then(|v| v.as_f64()) {
         Some(f) => f,
         None => {
@@ -207,7 +184,7 @@ async fn generate_carbon_vc(
             }));
         }
     };
-    
+
     let energy_saved_kwh = match req.get("energy_saved_kwh").and_then(|v| v.as_f64()) {
         Some(f) => f,
         None => {
@@ -217,7 +194,7 @@ async fn generate_carbon_vc(
             }));
         }
     };
-    
+
     let merkle_root = match req.get("merkle_root").and_then(|v| v.as_str()) {
         Some(s) => s.to_string(),
         None => {
@@ -227,7 +204,7 @@ async fn generate_carbon_vc(
             }));
         }
     };
-    
+
     let certificate_id = match req.get("certificate_id").and_then(|v| v.as_str()) {
         Some(s) => s.to_string(),
         None => {
@@ -237,7 +214,7 @@ async fn generate_carbon_vc(
             }));
         }
     };
-    
+
     match engine.generate_carbon_vc(
         user_id,
         organization_id,
@@ -247,24 +224,20 @@ async fn generate_carbon_vc(
         certificate_id,
     ) {
         Ok(response) => HttpResponse::Ok().json(response),
-        Err(VcError::Serialization(msg)) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "serialization_error",
-                "message": msg
-            }))
-        }
+        Err(VcError::Serialization(msg)) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "serialization_error",
+            "message": msg
+        })),
         Err(VcError::Internal(msg)) => {
             HttpResponse::InternalServerError().json(serde_json::json!({
                 "error": "internal_error",
                 "message": msg
             }))
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "generation_error",
-                "message": e.to_string()
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "generation_error",
+            "message": e.to_string()
+        })),
     }
 }
 
@@ -280,8 +253,7 @@ async fn health_check() -> impl Responder {
 
 /// Configure VC routes
 pub fn configure_vc_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .service(issue_credential)
+    cfg.service(issue_credential)
         .service(verify_credential)
         .service(get_credential)
         .service(revoke_credential)

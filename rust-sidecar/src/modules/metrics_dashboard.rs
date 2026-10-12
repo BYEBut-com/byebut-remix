@@ -15,7 +15,6 @@
 /// - DELETE /api/v1/metrics/reset - Reset contadores
 /// - WebSocket /ws/metrics - Stream live de métricas
 /// - GET /api/v1/metrics/export - Exporta en formato prometheus
-
 use dashmap::DashMap;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -117,10 +116,14 @@ impl MetricsDashboard {
         };
 
         let mut output = String::new();
-        output.push_str("# HELP byebut_requests_total Total de requests registradas en MetricsDashboard\n");
+        output.push_str(
+            "# HELP byebut_requests_total Total de requests registradas en MetricsDashboard\n",
+        );
         output.push_str("# TYPE byebut_requests_total counter\n");
         output.push_str(&format!("byebut_requests_total {}\n", requests));
-        output.push_str("# HELP byebut_errors_total Total de errores registrados en MetricsDashboard\n");
+        output.push_str(
+            "# HELP byebut_errors_total Total de errores registrados en MetricsDashboard\n",
+        );
         output.push_str("# TYPE byebut_errors_total counter\n");
         output.push_str(&format!("byebut_errors_total {}\n", errors));
         output.push_str("# HELP byebut_error_rate_pct Porcentaje de error (0-100)\n");
@@ -193,11 +196,29 @@ mod tests {
 
         let output = dashboard.export_prometheus().await;
 
-        assert!(output.contains("# TYPE byebut_requests_total counter"), "Falta header requests_total");
-        assert!(output.contains("byebut_requests_total 1"), "Falta metric requests_total con valor 1");
-        assert!(output.contains("# TYPE byebut_errors_total counter"), "Falta header errors_total");
-        assert!(output.contains("byebut_errors_total 1"), "Falta metric errors_total con valor 1");
-        assert!(output.contains("byebut_error_rate_pct"), "Falta metric error_rate_pct");
-        assert!(output.contains("byebut_custom{name=\"cpu_usage\"} 45.5"), "Falta métrica dinámica cpu_usage");
+        assert!(
+            output.contains("# TYPE byebut_requests_total counter"),
+            "Falta header requests_total"
+        );
+        assert!(
+            output.contains("byebut_requests_total 1"),
+            "Falta metric requests_total con valor 1"
+        );
+        assert!(
+            output.contains("# TYPE byebut_errors_total counter"),
+            "Falta header errors_total"
+        );
+        assert!(
+            output.contains("byebut_errors_total 1"),
+            "Falta metric errors_total con valor 1"
+        );
+        assert!(
+            output.contains("byebut_error_rate_pct"),
+            "Falta metric error_rate_pct"
+        );
+        assert!(
+            output.contains("byebut_custom{name=\"cpu_usage\"} 45.5"),
+            "Falta métrica dinámica cpu_usage"
+        );
     }
 }

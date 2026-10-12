@@ -2,10 +2,10 @@
 //!
 //! Este sistema investiga mercado, competidores, trends y oportunidades.
 
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
-use serde::{Deserialize, Serialize};
-use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 /// Resultado de investigación de mercado
@@ -80,11 +80,11 @@ pub enum TrendType {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AdoptionStage {
-    Emerging, // < 5% market penetration
-    EarlyAdopter, // 5-15%
+    Emerging,      // < 5% market penetration
+    EarlyAdopter,  // 5-15%
     EarlyMajority, // 15-50%
-    LateMajority, // 50-80%
-    Mature, // > 80%
+    LateMajority,  // 50-80%
+    Mature,        // > 80%
 }
 
 /// Análisis de competidor
@@ -121,31 +121,37 @@ pub struct MarketResearchEngine {
 
 impl MarketResearchEngine {
     // ✅ OPTIMIZATION Phase 3: Constants to avoid repeated string allocations
-    
-    const PARENTAL_CONTROL_OPPS: &'static [(&'static str, &'static str)] = &[
-        ("AI-powered content filtering", "Use ML for real-time content analysis"),
-    ];
-    
-    const DIGITAL_WELLNESS_OPPS: &'static [(&'static str, &'static str)] = &[
-        ("Enterprise wellbeing platforms", "Expand from B2C to B2B market"),
-    ];
-    
-    const CARBON_ESG_OPPS: &'static [(&'static str, &'static str)] = &[
-        ("Carbon credit marketplace", "Platform for trading carbon credits"),
-    ];
-    
-    const PARENTAL_CONTROL_TRENDS: &'static [(&'static str, &'static str)] = &[
-        ("AI-driven parental controls", "Shift from rule-based to AI-based filtering"),
-    ];
-    
-    const DIGITAL_WELLNESS_TRENDS: &'static [(&'static str, &'static str)] = &[
-        ("Burnout prevention as a service", "Companies investing in employee mental health"),
-    ];
-    
-    const CARBON_ESG_TRENDS: &'static [(&'static str, &'static str)] = &[
-        ("Mandatory ESG reporting", "Regulatory requirements driving demand"),
-    ];
-    
+
+    const PARENTAL_CONTROL_OPPS: &'static [(&'static str, &'static str)] = &[(
+        "AI-powered content filtering",
+        "Use ML for real-time content analysis",
+    )];
+
+    const DIGITAL_WELLNESS_OPPS: &'static [(&'static str, &'static str)] = &[(
+        "Enterprise wellbeing platforms",
+        "Expand from B2C to B2B market",
+    )];
+
+    const CARBON_ESG_OPPS: &'static [(&'static str, &'static str)] = &[(
+        "Carbon credit marketplace",
+        "Platform for trading carbon credits",
+    )];
+
+    const PARENTAL_CONTROL_TRENDS: &'static [(&'static str, &'static str)] = &[(
+        "AI-driven parental controls",
+        "Shift from rule-based to AI-based filtering",
+    )];
+
+    const DIGITAL_WELLNESS_TRENDS: &'static [(&'static str, &'static str)] = &[(
+        "Burnout prevention as a service",
+        "Companies investing in employee mental health",
+    )];
+
+    const CARBON_ESG_TRENDS: &'static [(&'static str, &'static str)] = &[(
+        "Mandatory ESG reporting",
+        "Regulatory requirements driving demand",
+    )];
+
     pub fn new() -> Self {
         Self {
             research_history: Arc::new(RwLock::new(Vec::new())),
@@ -154,7 +160,7 @@ impl MarketResearchEngine {
             trends: Arc::new(RwLock::new(HashMap::new())),
         }
     }
-    
+
     // ✅ OPTIMIZATION Phase 3: Helper function for opportunity creation
     fn create_opportunities(
         titles_descs: &[(&str, &str)],
@@ -165,8 +171,9 @@ impl MarketResearchEngine {
         investment: f64,
         roi: f64,
     ) -> Vec<MarketOpportunity> {
-        titles_descs.iter().map(|(title, desc)| {
-            MarketOpportunity {
+        titles_descs
+            .iter()
+            .map(|(title, desc)| MarketOpportunity {
                 id: Uuid::new_v4(),
                 title: title.to_string(),
                 description: desc.to_string(),
@@ -176,10 +183,10 @@ impl MarketResearchEngine {
                 time_to_market_months: time_to_market,
                 required_investment_usd: investment,
                 expected_roi_pct: roi,
-            }
-        }).collect()
+            })
+            .collect()
     }
-    
+
     // ✅ OPTIMIZATION Phase 3: Helper function for trend creation
     fn create_trends(
         names_descs: &[(&str, &str)],
@@ -188,8 +195,9 @@ impl MarketResearchEngine {
         relevance: f64,
         growth_months: u32,
     ) -> Vec<MarketTrend> {
-        names_descs.iter().map(|(name, desc)| {
-            MarketTrend {
+        names_descs
+            .iter()
+            .map(|(name, desc)| MarketTrend {
                 id: Uuid::new_v4(),
                 name: name.to_string(),
                 description: desc.to_string(),
@@ -197,22 +205,22 @@ impl MarketResearchEngine {
                 adoption_stage: adoption.clone(),
                 relevance_score: relevance,
                 projected_growth_months: growth_months,
-            }
-        }).collect()
+            })
+            .collect()
     }
 
     /// Investigar un nicho específico
     pub fn research_niche(&self, niche: String) -> Result<MarketResearchResult, String> {
         let research_id = Uuid::new_v4();
         let timestamp = Utc::now();
-        
+
         // TODO: Implementar investigación real usando web scraping y APIs
         // Por ahora, simulamos con datos basados en ByeBut
         // ✅ OPTIMIZATION Phase 3: Use constants instead of inline allocations
         let (market_size, growth_rate, opportunities, trends) = match niche.as_str() {
             "parental_control" => (
                 2.5e9, // $2.5B market
-                12.5, // 12.5% CAGR
+                12.5,  // 12.5% CAGR
                 Self::create_opportunities(
                     Self::PARENTAL_CONTROL_OPPS,
                     DemandLevel::VeryHigh,
@@ -232,7 +240,7 @@ impl MarketResearchEngine {
             ),
             "digital_wellness" => (
                 1.8e9, // $1.8B market
-                15.2, // 15.2% CAGR
+                15.2,  // 15.2% CAGR
                 Self::create_opportunities(
                     Self::DIGITAL_WELLNESS_OPPS,
                     DemandLevel::High,
@@ -252,7 +260,7 @@ impl MarketResearchEngine {
             ),
             "carbon_esg" => (
                 3.2e9, // $3.2B market
-                18.7, // 18.7% CAGR
+                18.7,  // 18.7% CAGR
                 Self::create_opportunities(
                     Self::CARBON_ESG_OPPS,
                     DemandLevel::VeryHigh,
@@ -272,7 +280,7 @@ impl MarketResearchEngine {
             ),
             _ => (
                 500_000_000.0, // Default $500M
-                10.0, // Default 10% CAGR
+                10.0,          // Default 10% CAGR
                 vec![],
                 vec![],
             ),
@@ -290,7 +298,9 @@ impl MarketResearchEngine {
         };
 
         // Guardar en historial
-        let mut history = self.research_history.write()
+        let mut history = self
+            .research_history
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
         history.push(result.clone());
 
@@ -298,9 +308,12 @@ impl MarketResearchEngine {
     }
 
     /// Analizar competidor específico
-    pub fn analyze_competitor(&self, competitor_name: String) -> Result<CompetitorAnalysis, String> {
+    pub fn analyze_competitor(
+        &self,
+        competitor_name: String,
+    ) -> Result<CompetitorAnalysis, String> {
         let id = Uuid::new_v4();
-        
+
         // TODO: Implementar análisis real usando web scraping
         // Por ahora, simulamos con datos conocidos
         // ✅ OPTIMIZATION Phase 3: Use constants to reduce string allocations
@@ -328,10 +341,7 @@ impl MarketResearchEngine {
                 competitor_name: "FamilyTime".to_string(),
                 product_focus: "Parental control app".to_string(),
                 market_share_pct: 8.5,
-                strengths: vec![
-                    "Affordable pricing".to_string(),
-                    "Simple UI".to_string(),
-                ],
+                strengths: vec!["Affordable pricing".to_string(), "Simple UI".to_string()],
                 weaknesses: vec![
                     "Limited platform support".to_string(),
                     "No AI features".to_string(),
@@ -353,7 +363,9 @@ impl MarketResearchEngine {
             },
         };
 
-        let mut competitors = self.competitors.write()
+        let mut competitors = self
+            .competitors
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
         competitors.insert(id, analysis.clone());
 
@@ -362,14 +374,18 @@ impl MarketResearchEngine {
 
     /// Obtener todas las oportunidades
     pub fn get_all_opportunities(&self) -> Result<Vec<MarketOpportunity>, String> {
-        let ops = self.opportunities.read()
+        let ops = self
+            .opportunities
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
         Ok(ops.values().cloned().collect())
     }
 
     /// Obtener todas las tendencias
     pub fn get_all_trends(&self) -> Result<Vec<MarketTrend>, String> {
-        let trends = self.trends.read()
+        let trends = self
+            .trends
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
         Ok(trends.values().cloned().collect())
     }
@@ -388,9 +404,11 @@ mod tests {
     #[test]
     fn test_research_niche() {
         let engine = MarketResearchEngine::new();
-        
-        let result = engine.research_niche("parental_control".to_string()).unwrap();
-        
+
+        let result = engine
+            .research_niche("parental_control".to_string())
+            .unwrap();
+
         assert_eq!(result.niche, "parental_control");
         assert!(result.market_size_estimate_usd > 0.0);
         assert!(result.growth_rate_pct > 0.0);
@@ -401,9 +419,9 @@ mod tests {
     #[test]
     fn test_analyze_competitor() {
         let engine = MarketResearchEngine::new();
-        
+
         let analysis = engine.analyze_competitor("Qustodio".to_string()).unwrap();
-        
+
         assert_eq!(analysis.competitor_name, "Qustodio");
         assert!(!analysis.strengths.is_empty());
         assert!(!analysis.weaknesses.is_empty());

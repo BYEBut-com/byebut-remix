@@ -5,23 +5,17 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use uuid::Uuid;
 
-use crate::modules::imperial_intelligence_engine::{
-    ImperialIntelligenceEngine, 
-    CodeScanResult,
-};
+use crate::modules::business_context::BusinessContext;
+use crate::modules::imperial_intelligence_engine::{CodeScanResult, ImperialIntelligenceEngine};
 use crate::modules::market_research_engine::{
-    MarketResearchEngine,
-    MarketResearchResult,
-    CompetitorAnalysis,
+    CompetitorAnalysis, MarketResearchEngine, MarketResearchResult,
 };
 use crate::modules::prediction_engine::{
-    PredictionEngine,
-    OptimizationPrediction,
-    PredictionBatch,
-    PredictionExecutionResult,
+    OptimizationPrediction, PredictionBatch, PredictionEngine, PredictionExecutionResult,
 };
-use crate::modules::prediction_orchestrator::{PredictionOrchestrator, PredictionScope, ComprehensivePredictionBatch};
-use crate::modules::business_context::BusinessContext;
+use crate::modules::prediction_orchestrator::{
+    ComprehensivePredictionBatch, PredictionOrchestrator, PredictionScope,
+};
 // use crate::modules::activation_report_generator::{
 //     ActivationReportGenerator,
 //     ReportType,
@@ -188,7 +182,7 @@ pub struct IterativeLoopResponse {
 /// Request para predicciones comprehensivas
 #[derive(Debug, Deserialize)]
 pub struct ComprehensivePredictionsRequest {
-    pub scope: String, // "code", "code_knowledge", "domain", "comprehensive"
+    pub scope: String,           // "code", "code_knowledge", "domain", "comprehensive"
     pub segment: Option<String>, // "families", "schools", etc.
     pub limit: Option<usize>,
 }
@@ -207,7 +201,7 @@ pub async fn scan_codebase(
     _request: web::Json<ScanRequest>,
 ) -> impl Responder {
     let result = engine.scan_codebase();
-    
+
     match result {
         Ok(scan_result) => HttpResponse::Ok().json(ScanResponse {
             success: true,
@@ -227,7 +221,7 @@ pub async fn get_scan_history(
     engine: web::Data<Arc<ImperialIntelligenceEngine>>,
 ) -> impl Responder {
     let result = engine.get_scan_history();
-    
+
     match result {
         Ok(history) => HttpResponse::Ok().json(history),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
@@ -241,12 +235,13 @@ pub async fn get_recent_vulnerabilities(
     engine: web::Data<Arc<ImperialIntelligenceEngine>>,
     query: web::Query<std::collections::HashMap<String, String>>,
 ) -> impl Responder {
-    let limit: usize = query.get("limit")
+    let limit: usize = query
+        .get("limit")
         .and_then(|s| s.parse().ok())
         .unwrap_or(10);
-    
+
     let result = engine.get_recent_vulnerabilities(limit);
-    
+
     match result {
         Ok(vulnerabilities) => HttpResponse::Ok().json(vulnerabilities),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
@@ -260,12 +255,13 @@ pub async fn get_recent_opportunities(
     engine: web::Data<Arc<ImperialIntelligenceEngine>>,
     query: web::Query<std::collections::HashMap<String, String>>,
 ) -> impl Responder {
-    let limit: usize = query.get("limit")
+    let limit: usize = query
+        .get("limit")
         .and_then(|s| s.parse().ok())
         .unwrap_or(10);
-    
+
     let result = engine.get_recent_opportunities(limit);
-    
+
     match result {
         Ok(opportunities) => HttpResponse::Ok().json(opportunities),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
@@ -280,7 +276,7 @@ pub async fn research_niche(
     request: web::Json<MarketResearchRequest>,
 ) -> impl Responder {
     let result = engine.research_niche(request.niche.clone());
-    
+
     match result {
         Ok(research_result) => HttpResponse::Ok().json(MarketResearchResponse {
             success: true,
@@ -330,19 +326,29 @@ pub async fn analyze_frontend(
 
             match opportunities {
                 Ok(ops) => {
-                    let frontend_ops: Vec<_> = ops.iter()
+                    let frontend_ops: Vec<_> = ops
+                        .iter()
                         .filter(|op| op.frontend_specific.is_some())
                         .collect();
 
-                    let issues_found: Vec<String> = frontend_ops.iter()
+                    let issues_found: Vec<String> = frontend_ops
+                        .iter()
                         .flat_map(|op| {
-                            op.frontend_specific.as_ref()
-                                .map(|fs| fs.issues.iter()
-                                    .map(|issue| format!("{}: {} in {}",
-                                        format!("{:?}", issue.issue_type),
-                                        issue.description,
-                                        issue.affected_component))
-                                    .collect::<Vec<_>>())
+                            op.frontend_specific
+                                .as_ref()
+                                .map(|fs| {
+                                    fs.issues
+                                        .iter()
+                                        .map(|issue| {
+                                            format!(
+                                                "{:?}: {} in {}",
+                                                issue.issue_type,
+                                                issue.description,
+                                                issue.affected_component
+                                            )
+                                        })
+                                        .collect::<Vec<_>>()
+                                })
                                 .unwrap_or_default()
                                 .into_iter()
                         })
@@ -351,10 +357,12 @@ pub async fn analyze_frontend(
                     let visual_consistency_score = if frontend_ops.is_empty() {
                         None
                     } else {
-                        let avg_score: f64 = frontend_ops.iter()
+                        let avg_score: f64 = frontend_ops
+                            .iter()
                             .filter_map(|op| op.frontend_specific.as_ref())
                             .filter_map(|fs| fs.accessibility_score)
-                            .sum::<f64>() / frontend_ops.len() as f64;
+                            .sum::<f64>()
+                            / frontend_ops.len() as f64;
                         Some(avg_score)
                     };
 
@@ -362,8 +370,13 @@ pub async fn analyze_frontend(
                         success: true,
                         opportunities_count: frontend_ops.len(),
                         issues_found,
-                        performance_summary: Some("Performance metrics generated for all frontend components".to_string()),
-                        accessibility_summary: Some(format!("Average accessibility score: {:.1}", visual_consistency_score.unwrap_or(0.0))),
+                        performance_summary: Some(
+                            "Performance metrics generated for all frontend components".to_string(),
+                        ),
+                        accessibility_summary: Some(format!(
+                            "Average accessibility score: {:.1}",
+                            visual_consistency_score.unwrap_or(0.0)
+                        )),
                         visual_consistency_score,
                         error: None,
                     })
@@ -376,7 +389,7 @@ pub async fn analyze_frontend(
                     accessibility_summary: None,
                     visual_consistency_score: None,
                     error: Some(e),
-                })
+                }),
             }
         }
         Err(e) => HttpResponse::InternalServerError().json(FrontendAnalysisResponse {
@@ -400,29 +413,34 @@ pub async fn generate_predictions(
 ) -> impl Responder {
     let predictions = match request.source.as_str() {
         "code" => {
-            let opportunities = intelligence_engine.get_recent_opportunities(request.limit.unwrap_or(10));
+            let opportunities =
+                intelligence_engine.get_recent_opportunities(request.limit.unwrap_or(10));
             match opportunities {
                 Ok(ops) => prediction_engine.generate_predictions_from_opportunities(ops),
-                Err(e) => return HttpResponse::InternalServerError().json(GeneratePredictionsResponse {
-                    success: false,
-                    predictions: vec![],
-                    error: Some(e),
-                }),
+                Err(e) => {
+                    return HttpResponse::InternalServerError().json(GeneratePredictionsResponse {
+                        success: false,
+                        predictions: vec![],
+                        error: Some(e),
+                    })
+                }
             }
-        },
+        }
         "market" => {
             let opportunities = market_engine.get_all_opportunities();
             match opportunities {
                 Ok(ops) => prediction_engine.generate_predictions_from_market(
                     ops.into_iter().take(request.limit.unwrap_or(10)).collect(),
                 ),
-                Err(e) => return HttpResponse::InternalServerError().json(GeneratePredictionsResponse {
-                    success: false,
-                    predictions: vec![],
-                    error: Some(e),
-                }),
+                Err(e) => {
+                    return HttpResponse::InternalServerError().json(GeneratePredictionsResponse {
+                        success: false,
+                        predictions: vec![],
+                        error: Some(e),
+                    })
+                }
             }
-        },
+        }
         _ => {
             return HttpResponse::BadRequest().json(GeneratePredictionsResponse {
                 success: false,
@@ -454,11 +472,13 @@ pub async fn create_batch(
     // Obtener predicciones por ID
     let all_predictions = match engine.get_all_predictions() {
         Ok(preds) => preds,
-        Err(e) => return HttpResponse::InternalServerError().json(CreateBatchResponse {
-            success: false,
-            batch: None,
-            error: Some(e),
-        }),
+        Err(e) => {
+            return HttpResponse::InternalServerError().json(CreateBatchResponse {
+                success: false,
+                batch: None,
+                error: Some(e),
+            })
+        }
     };
 
     let selected_predictions: Vec<_> = all_predictions
@@ -467,7 +487,7 @@ pub async fn create_batch(
         .collect();
 
     let result = engine.create_batch(selected_predictions);
-    
+
     match result {
         Ok(batch) => HttpResponse::Ok().json(CreateBatchResponse {
             success: true,
@@ -488,7 +508,7 @@ pub async fn execute_prediction(
     request: web::Json<ExecutePredictionRequest>,
 ) -> impl Responder {
     let result = engine.execute_prediction(request.prediction_id);
-    
+
     match result {
         Ok(execution_result) => HttpResponse::Ok().json(ExecutePredictionResponse {
             success: true,
@@ -514,22 +534,28 @@ pub async fn handoff_prediction_to_agent(
     let generated = match request.source.as_str() {
         "code" => intelligence_engine
             .get_recent_opportunities(request.limit.unwrap_or(10))
-            .and_then(|opportunities| prediction_engine.generate_predictions_from_opportunities(opportunities)),
+            .and_then(|opportunities| {
+                prediction_engine.generate_predictions_from_opportunities(opportunities)
+            }),
         "market" => market_engine
             .get_all_opportunities()
-            .and_then(|opportunities| prediction_engine.generate_predictions_from_market(opportunities)),
+            .and_then(|opportunities| {
+                prediction_engine.generate_predictions_from_market(opportunities)
+            }),
         _ => Err("Invalid source. Use 'code' or 'market'".to_string()),
     };
 
     let mut predictions = match generated {
         Ok(predictions) => predictions,
-        Err(error) => return HttpResponse::BadRequest().json(AgentHandoffResponse {
-            success: false,
-            prediction: None,
-            agent_prompt: None,
-            plan: None,
-            error: Some(error),
-        }),
+        Err(error) => {
+            return HttpResponse::BadRequest().json(AgentHandoffResponse {
+                success: false,
+                prediction: None,
+                agent_prompt: None,
+                plan: None,
+                error: Some(error),
+            })
+        }
     };
 
     let prediction = match predictions
@@ -537,13 +563,15 @@ pub async fn handoff_prediction_to_agent(
         .max_by(|left, right| left.priority_score.total_cmp(&right.priority_score))
     {
         Some(prediction) => prediction,
-        None => return HttpResponse::NotFound().json(AgentHandoffResponse {
-            success: false,
-            prediction: None,
-            agent_prompt: None,
-            plan: None,
-            error: Some("No predictions were generated".to_string()),
-        }),
+        None => {
+            return HttpResponse::NotFound().json(AgentHandoffResponse {
+                success: false,
+                prediction: None,
+                agent_prompt: None,
+                plan: None,
+                error: Some("No predictions were generated".to_string()),
+            })
+        }
     };
 
     let agent_prompt = format!(
@@ -555,13 +583,15 @@ pub async fn handoff_prediction_to_agent(
     );
     let plan = match agent.lock() {
         Ok(agent) => agent.build_plan(&prediction.title, &agent_prompt),
-        Err(error) => return HttpResponse::InternalServerError().json(AgentHandoffResponse {
-            success: false,
-            prediction: Some(prediction),
-            agent_prompt: Some(agent_prompt),
-            plan: None,
-            error: Some(format!("Agent lock error: {error}")),
-        }),
+        Err(error) => {
+            return HttpResponse::InternalServerError().json(AgentHandoffResponse {
+                success: false,
+                prediction: Some(prediction),
+                agent_prompt: Some(agent_prompt),
+                plan: None,
+                error: Some(format!("Agent lock error: {error}")),
+            })
+        }
     };
 
     HttpResponse::Ok().json(AgentHandoffResponse {
@@ -578,12 +608,13 @@ pub async fn get_predictions_by_priority(
     engine: web::Data<Arc<PredictionEngine>>,
     query: web::Query<std::collections::HashMap<String, String>>,
 ) -> impl Responder {
-    let limit: usize = query.get("limit")
+    let limit: usize = query
+        .get("limit")
         .and_then(|s| s.parse().ok())
         .unwrap_or(20);
-    
+
     let result = engine.get_predictions_by_priority(limit);
-    
+
     match result {
         Ok(predictions) => HttpResponse::Ok().json(predictions),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
@@ -602,7 +633,10 @@ pub async fn run_iterative_loop(
 ) -> impl Responder {
     let max_iterations = request.max_iterations.unwrap_or(5);
     let auto_execute = request.auto_execute.unwrap_or(false);
-    let objective = request.objective.as_deref().unwrap_or("optimizar el producto");
+    let objective = request
+        .objective
+        .as_deref()
+        .unwrap_or("optimizar el producto");
 
     let mut iterations = Vec::new();
     let mut final_state = "completed".to_string();
@@ -630,7 +664,10 @@ pub async fn run_iterative_loop(
                     error: Some(format!("Failed to get opportunities: {}", error)),
                 });
                 final_state = "error".to_string();
-                summary = format!("Loop stopped at iteration {} due to opportunity retrieval error", iteration + 1);
+                summary = format!(
+                    "Loop stopped at iteration {} due to opportunity retrieval error",
+                    iteration + 1
+                );
                 break;
             }
         };
@@ -647,22 +684,22 @@ pub async fn run_iterative_loop(
                 error: Some("No unprocessed opportunities available".to_string()),
             });
             final_state = "all_processed".to_string();
-            summary = format!("Loop stopped at iteration {} - all opportunities processed", iteration + 1);
+            summary = format!(
+                "Loop stopped at iteration {} - all opportunities processed",
+                iteration + 1
+            );
             break;
         }
 
         // 2. Obtener la oportunidad de mayor prioridad directamente
-        let selected_opportunity = match opportunities
-            .iter()
-            .max_by(|a, b| {
-                // Priorizar por impacto combinado (simplificado)
-                let score_a = a.impact_estimate.performance_improvement_pct.unwrap_or(0.0) +
-                             a.impact_estimate.cost_savings_usd_per_month.unwrap_or(0.0) / 100.0;
-                let score_b = b.impact_estimate.performance_improvement_pct.unwrap_or(0.0) +
-                             b.impact_estimate.cost_savings_usd_per_month.unwrap_or(0.0) / 100.0;
-                score_a.partial_cmp(&score_b).unwrap()
-            })
-        {
+        let selected_opportunity = match opportunities.iter().max_by(|a, b| {
+            // Priorizar por impacto combinado (simplificado)
+            let score_a = a.impact_estimate.performance_improvement_pct.unwrap_or(0.0)
+                + a.impact_estimate.cost_savings_usd_per_month.unwrap_or(0.0) / 100.0;
+            let score_b = b.impact_estimate.performance_improvement_pct.unwrap_or(0.0)
+                + b.impact_estimate.cost_savings_usd_per_month.unwrap_or(0.0) / 100.0;
+            score_a.partial_cmp(&score_b).unwrap()
+        }) {
             Some(opp) => opp.clone(),
             None => {
                 iterations.push(IterationResult {
@@ -676,20 +713,27 @@ pub async fn run_iterative_loop(
                     error: Some("No opportunities available".to_string()),
                 });
                 final_state = "no_opportunities".to_string();
-                summary = format!("Loop stopped at iteration {} - no opportunities available", iteration + 1);
+                summary = format!(
+                    "Loop stopped at iteration {} - no opportunities available",
+                    iteration + 1
+                );
                 break;
             }
         };
 
         // Crear una predicción desde la oportunidad seleccionada
-        let prediction = prediction_engine.opportunity_to_prediction(selected_opportunity.clone())
+        let prediction = prediction_engine
+            .opportunity_to_prediction(selected_opportunity.clone())
             .unwrap_or_else(|_| {
                 // Fallback: crear predicción manual si falla
                 crate::modules::prediction_engine::OptimizationPrediction {
                     id: selected_opportunity.id,
                     timestamp: chrono::Utc::now(),
                     title: selected_opportunity.description.clone(),
-                    description: format!("Optimize {:?} in {}", selected_opportunity.category, selected_opportunity.file_path),
+                    description: format!(
+                        "Optimize {:?} in {}",
+                        selected_opportunity.category, selected_opportunity.file_path
+                    ),
                     category: crate::modules::prediction_engine::PredictionCategory::Performance,
                     impact_score: 50.0,
                     risk_score: 30.0,
@@ -700,7 +744,11 @@ pub async fn run_iterative_loop(
                     roi_months: 6.0,
                     confidence_pct: 70.0,
                     source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
-                    implementation_steps: vec!["Analyze".to_string(), "Implement".to_string(), "Test".to_string()],
+                    implementation_steps: vec![
+                        "Analyze".to_string(),
+                        "Implement".to_string(),
+                        "Test".to_string(),
+                    ],
                 }
             });
 
@@ -730,7 +778,10 @@ pub async fn run_iterative_loop(
                     error: Some(format!("Agent lock error: {}", error)),
                 });
                 final_state = "agent_error".to_string();
-                summary = format!("Loop stopped at iteration {} due to agent error", iteration + 1);
+                summary = format!(
+                    "Loop stopped at iteration {} due to agent error",
+                    iteration + 1
+                );
                 break;
             }
         };
@@ -738,14 +789,19 @@ pub async fn run_iterative_loop(
         // 4. Ejecutar acción si auto_execute está activado
         let execution_result = if auto_execute {
             // Tomar la primera acción del plan
-            let first_action = plan.actions.first().map(|a| a.title.as_str()).unwrap_or("analyze");
+            let first_action = plan
+                .actions
+                .first()
+                .map(|a| a.title.as_str())
+                .unwrap_or("analyze");
 
             match agent.lock() {
                 Ok(mut agent) => {
                     let result = agent.execute_action(first_action, &prediction.description);
                     // Marcar la oportunidad original como procesada después de ejecución exitosa
                     if result.outcome.success {
-                        let _ = intelligence_engine.mark_opportunity_processed(selected_opportunity.id);
+                        let _ =
+                            intelligence_engine.mark_opportunity_processed(selected_opportunity.id);
                     }
                     Some(result)
                 }
@@ -759,13 +815,20 @@ pub async fn run_iterative_loop(
         let next_step_suggestion = if execution_result.is_some() {
             Some("Acción ejecutada exitosamente. Generando nueva predicción basada en el resultado...".to_string())
         } else {
-            Some("Acción pendiente de ejecución manual. Continuar con siguiente predicción...".to_string())
+            Some(
+                "Acción pendiente de ejecución manual. Continuar con siguiente predicción..."
+                    .to_string(),
+            )
         };
 
         // 6. Determinar si continuar
-        let should_continue = iteration + 1 < max_iterations &&
-            prediction.confidence_pct > 50.0 &&
-            (execution_result.is_none() || execution_result.as_ref().map(|r| r.outcome.success).unwrap_or(false));
+        let should_continue = iteration + 1 < max_iterations
+            && prediction.confidence_pct > 50.0
+            && (execution_result.is_none()
+                || execution_result
+                    .as_ref()
+                    .map(|r| r.outcome.success)
+                    .unwrap_or(false));
 
         iterations.push(IterationResult {
             iteration_number: iteration + 1,
@@ -780,13 +843,19 @@ pub async fn run_iterative_loop(
 
         if !should_continue {
             final_state = "stopped_by_criteria".to_string();
-            summary = format!("Loop stopped at iteration {} by completion criteria", iteration + 1);
+            summary = format!(
+                "Loop stopped at iteration {} by completion criteria",
+                iteration + 1
+            );
             break;
         }
     }
 
     if final_state == "completed" {
-        summary = format!("Loop completado exitosamente después de {} iteraciones", iterations.len());
+        summary = format!(
+            "Loop completado exitosamente después de {} iteraciones",
+            iterations.len()
+        );
     }
 
     let total_iterations = iterations.len();
@@ -809,7 +878,7 @@ pub async fn run_iterative_loop(
 pub struct GenerateActivationReportRequest {
     pub report_type: Option<String>, // "activation", "status", "comparison", "audit"
     pub include_copyright: Option<bool>,
-    pub format: Option<String>, // "markdown", "json", "html"
+    pub format: Option<String>,    // "markdown", "json", "html"
     pub repo_root: Option<String>, // Path al repo (default: current dir)
 }
 
@@ -843,46 +912,47 @@ pub async fn generate_comprehensive_predictions(
     orchestrator: web::Data<Arc<PredictionOrchestrator>>,
     request: web::Json<ComprehensivePredictionsRequest>,
 ) -> impl Responder {
-    let scope = match request.scope.as_str() {
-        "code" => PredictionScope::CodeOnly,
-        "code_knowledge" => PredictionScope::CodeWithKnowledge,
-        "domain" => PredictionScope::DomainSpecific,
-        "comprehensive" => PredictionScope::Comprehensive,
-        _ => return HttpResponse::BadRequest().json(serde_json::json!({
-            "error": "Invalid scope. Use 'code', 'code_knowledge', 'domain', or 'comprehensive'"
-        })),
-    };
-    
-    let context = request.segment.as_ref().and_then(|seg| {
-        Some(BusinessContext {
-            segment: match seg.as_str() {
-                "families" => crate::modules::business_context::BusinessSegment::Families,
-                "schools" => crate::modules::business_context::BusinessSegment::Schools,
-                "government" => crate::modules::business_context::BusinessSegment::Government,
-                "healthcare" => crate::modules::business_context::BusinessSegment::Healthcare,
-                "casino" => crate::modules::business_context::BusinessSegment::Casino,
-                "retail" => crate::modules::business_context::BusinessSegment::Retail,
-                "office" => crate::modules::business_context::BusinessSegment::Office,
-                "enterprise" => crate::modules::business_context::BusinessSegment::Enterprise,
-                _ => crate::modules::business_context::BusinessSegment::Families,
-            },
-            market_tier: crate::modules::business_context::MarketTier::SMB,
-            regulatory_requirements: vec![],
-            user_base_metrics: crate::modules::business_context::UserBaseMetrics {
-                total_users: 1000,
-                active_users_30d: 500,
-                churn_rate_pct: 5.0,
-                ltv_usd: 120.0,
-                cac_usd: 30.0,
-            },
-            revenue_model: crate::modules::business_context::RevenueModel::Subscription,
-            current_mrr_usd: 10000.0,
-            growth_target_pct: 10.0,
-        })
+    let scope =
+        match request.scope.as_str() {
+            "code" => PredictionScope::CodeOnly,
+            "code_knowledge" => PredictionScope::CodeWithKnowledge,
+            "domain" => PredictionScope::DomainSpecific,
+            "comprehensive" => PredictionScope::Comprehensive,
+            _ => return HttpResponse::BadRequest().json(serde_json::json!({
+                "error": "Invalid scope. Use 'code', 'code_knowledge', 'domain', or 'comprehensive'"
+            })),
+        };
+
+    let context = request.segment.as_ref().map(|seg| BusinessContext {
+        segment: match seg.as_str() {
+            "families" => crate::modules::business_context::BusinessSegment::Families,
+            "schools" => crate::modules::business_context::BusinessSegment::Schools,
+            "government" => crate::modules::business_context::BusinessSegment::Government,
+            "healthcare" => crate::modules::business_context::BusinessSegment::Healthcare,
+            "casino" => crate::modules::business_context::BusinessSegment::Casino,
+            "retail" => crate::modules::business_context::BusinessSegment::Retail,
+            "office" => crate::modules::business_context::BusinessSegment::Office,
+            "enterprise" => crate::modules::business_context::BusinessSegment::Enterprise,
+            _ => crate::modules::business_context::BusinessSegment::Families,
+        },
+        market_tier: crate::modules::business_context::MarketTier::SMB,
+        regulatory_requirements: vec![],
+        user_base_metrics: crate::modules::business_context::UserBaseMetrics {
+            total_users: 1000,
+            active_users_30d: 500,
+            churn_rate_pct: 5.0,
+            ltv_usd: 120.0,
+            cac_usd: 30.0,
+        },
+        revenue_model: crate::modules::business_context::RevenueModel::Subscription,
+        current_mrr_usd: 10000.0,
+        growth_target_pct: 10.0,
     });
-    
-    let result = orchestrator.generate_comprehensive_predictions(scope, context).await;
-    
+
+    let result = orchestrator
+        .generate_comprehensive_predictions(scope, context)
+        .await;
+
     match result {
         Ok(batch) => HttpResponse::Ok().json(ComprehensivePredictionsResponse {
             success: true,
@@ -902,17 +972,38 @@ pub fn imperial_intelligence_routes() -> actix_web::Scope {
     web::scope("/imperial-intelligence")
         .route("/scan", web::post().to(scan_codebase))
         .route("/scan/history", web::get().to(get_scan_history))
-        .route("/vulnerabilities", web::get().to(get_recent_vulnerabilities))
+        .route(
+            "/vulnerabilities",
+            web::get().to(get_recent_vulnerabilities),
+        )
         .route("/opportunities", web::get().to(get_recent_opportunities))
-        .route("/activation-report", web::get().to(generate_activation_report))
+        .route(
+            "/activation-report",
+            web::get().to(generate_activation_report),
+        )
         .route("/market/research", web::post().to(research_niche))
         .route("/market/competitor", web::post().to(analyze_competitor))
-        .route("/predictions/generate", web::post().to(generate_predictions))
+        .route(
+            "/predictions/generate",
+            web::post().to(generate_predictions),
+        )
         .route("/predictions/batch", web::post().to(create_batch))
         .route("/predictions/execute", web::post().to(execute_prediction))
-        .route("/predictions/handoff-agent", web::post().to(handoff_prediction_to_agent))
-        .route("/predictions/priority", web::get().to(get_predictions_by_priority))
-        .route("/predictions/iterative-loop", web::post().to(run_iterative_loop))
-        .route("/predictions/comprehensive", web::post().to(generate_comprehensive_predictions))
+        .route(
+            "/predictions/handoff-agent",
+            web::post().to(handoff_prediction_to_agent),
+        )
+        .route(
+            "/predictions/priority",
+            web::get().to(get_predictions_by_priority),
+        )
+        .route(
+            "/predictions/iterative-loop",
+            web::post().to(run_iterative_loop),
+        )
+        .route(
+            "/predictions/comprehensive",
+            web::post().to(generate_comprehensive_predictions),
+        )
         .route("/frontend/analyze", web::post().to(analyze_frontend))
 }

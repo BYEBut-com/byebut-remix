@@ -6,9 +6,11 @@
 //! - Get evolution statistics
 //! - Configure auto-evolution settings
 
+use crate::evolution::{
+    AutoEvolutionEngine, EvolutionOpportunity, EvolutionResult, EvolutionStatistics,
+};
 use actix_web::{web, HttpResponse};
 use serde::{Deserialize, Serialize};
-use crate::evolution::{AutoEvolutionEngine, EvolutionOpportunity, EvolutionResult, EvolutionStatistics};
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
@@ -80,17 +82,19 @@ pub async fn scan_opportunities(
 ) -> std::result::Result<HttpResponse, actix_web::Error> {
     let engine = match handler.check_engine_available().await {
         Some(e) => e,
-        None => return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
-            "success": false,
-            "message": "Evolution engine not available. Set ENABLE_ADVANCED_SYSTEMS=true"
-        })))
+        None => {
+            return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "message": "Evolution engine not available. Set ENABLE_ADVANCED_SYSTEMS=true"
+            })))
+        }
     };
-    
+
     let start = std::time::Instant::now();
     let opportunities = engine.scan_opportunities().await.unwrap_or_default();
     let duration = start.elapsed().as_millis() as u64;
     let total_count = opportunities.len();
-    
+
     Ok(HttpResponse::Ok().json(ScanOpportunitiesResponse {
         success: true,
         opportunities,
@@ -106,14 +110,16 @@ pub async fn execute_evolution(
 ) -> std::result::Result<HttpResponse, actix_web::Error> {
     let engine = match handler.check_engine_available().await {
         Some(e) => e,
-        None => return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
-            "success": false,
-            "message": "Evolution engine not available. Set ENABLE_ADVANCED_SYSTEMS=true"
-        })))
+        None => {
+            return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "message": "Evolution engine not available. Set ENABLE_ADVANCED_SYSTEMS=true"
+            })))
+        }
     };
-    
+
     let result = engine.execute_evolution(req.opportunity_id.clone()).await;
-    
+
     match result {
         Ok(result) => {
             let success = result.success;
@@ -127,12 +133,14 @@ pub async fn execute_evolution(
                 result: Some(result),
                 message,
             }))
-        },
-        Err(e) => Ok(HttpResponse::InternalServerError().json(ExecuteEvolutionResponse {
-            success: false,
-            result: None,
-            message: format!("Evolution execution error: {}", e),
-        })),
+        }
+        Err(e) => Ok(
+            HttpResponse::InternalServerError().json(ExecuteEvolutionResponse {
+                success: false,
+                result: None,
+                message: format!("Evolution execution error: {}", e),
+            }),
+        ),
     }
 }
 
@@ -142,14 +150,16 @@ pub async fn get_statistics(
 ) -> std::result::Result<HttpResponse, actix_web::Error> {
     let engine = match handler.check_engine_available().await {
         Some(e) => e,
-        None => return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
-            "success": false,
-            "message": "Evolution engine not available. Set ENABLE_ADVANCED_SYSTEMS=true"
-        })))
+        None => {
+            return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "message": "Evolution engine not available. Set ENABLE_ADVANCED_SYSTEMS=true"
+            })))
+        }
     };
-    
+
     let statistics = engine.get_statistics().await;
-    
+
     Ok(HttpResponse::Ok().json(EvolutionStatisticsResponse {
         success: true,
         statistics,
@@ -163,18 +173,20 @@ pub async fn configure_evolution(
 ) -> std::result::Result<HttpResponse, actix_web::Error> {
     let engine = match handler.check_engine_available().await {
         Some(e) => e,
-        None => return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
-            "success": false,
-            "message": "Evolution engine not available. Set ENABLE_ADVANCED_SYSTEMS=true"
-        })))
+        None => {
+            return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "message": "Evolution engine not available. Set ENABLE_ADVANCED_SYSTEMS=true"
+            })))
+        }
     };
-    
+
     engine.set_auto_evolution(req.auto_evolution_enabled).await;
-    
+
     if let Some(threshold) = req.confidence_threshold {
         engine.set_confidence_threshold(threshold).await;
     }
-    
+
     Ok(HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "message": "Evolution configuration updated",
@@ -189,14 +201,16 @@ pub async fn get_history(
 ) -> std::result::Result<HttpResponse, actix_web::Error> {
     let engine = match handler.check_engine_available().await {
         Some(e) => e,
-        None => return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
-            "success": false,
-            "message": "Evolution engine not available. Set ENABLE_ADVANCED_SYSTEMS=true"
-        })))
+        None => {
+            return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "message": "Evolution engine not available. Set ENABLE_ADVANCED_SYSTEMS=true"
+            })))
+        }
     };
-    
+
     let history = engine.get_history().await;
-    
+
     Ok(HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "history": history,
@@ -210,14 +224,16 @@ pub async fn clear_history(
 ) -> std::result::Result<HttpResponse, actix_web::Error> {
     let engine = match handler.check_engine_available().await {
         Some(e) => e,
-        None => return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
-            "success": false,
-            "message": "Evolution engine not available. Set ENABLE_ADVANCED_SYSTEMS=true"
-        })))
+        None => {
+            return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "message": "Evolution engine not available. Set ENABLE_ADVANCED_SYSTEMS=true"
+            })))
+        }
     };
-    
+
     engine.clear_history().await;
-    
+
     Ok(HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "message": "Evolution history cleared",

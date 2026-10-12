@@ -1,22 +1,22 @@
 //! Performance benchmarks for wellness_engine module
-//! 
+//!
 //! These benchmarks measure critical performance characteristics
 
-use criterion::{black_box, criterion_group, criterion_main, Criterion, BenchmarkId};
-use byebut_sidecar::modules::wellness_engine::{WellnessEngine, CurfewRule};
+use byebut_sidecar::modules::wellness_engine::{CurfewRule, WellnessEngine};
 use chrono::Utc;
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
 
 fn bench_curfew_validation(c: &mut Criterion) {
     let engine = WellnessEngine::new();
     let rule = create_test_rule();
     engine.add_curfew_rule(rule.clone()).unwrap();
-    
+
     c.bench_function("curfew_validation", |b| {
         b.iter(|| {
             let _ = engine.check_curfew_violation(
-                black_box("test-user-1"), 
-                black_box("device-1"), 
-                black_box(Utc::now())
+                black_box("test-user-1"),
+                black_box("device-1"),
+                black_box(Utc::now()),
             );
         })
     });
@@ -40,18 +40,18 @@ fn bench_curfew_validation_multiple_configs(c: &mut Criterion) {
             updated_at: Utc::now(),
         })
         .collect();
-    
+
     for rule in &rules {
         engine.add_curfew_rule(rule.clone()).unwrap();
     }
-    
+
     c.bench_function("curfew_validation_100_configs", |b| {
         b.iter(|| {
             for rule in &rules {
                 let _ = black_box(engine.check_curfew_violation(
-                    black_box(&rule.user_id), 
-                    black_box(&rule.device_id), 
-                    black_box(Utc::now())
+                    black_box(&rule.user_id),
+                    black_box(&rule.device_id),
+                    black_box(Utc::now()),
                 ));
             }
         })
@@ -60,22 +60,18 @@ fn bench_curfew_validation_multiple_configs(c: &mut Criterion) {
 
 fn bench_curfew_serialization(c: &mut Criterion) {
     let rule = create_test_rule();
-    
+
     c.bench_function("curfew_serialization", |b| {
-        b.iter(|| {
-            black_box(serde_json::to_string(black_box(&rule)))
-        })
+        b.iter(|| black_box(serde_json::to_string(black_box(&rule))))
     });
 }
 
 fn bench_curfew_deserialization(c: &mut Criterion) {
     let rule = create_test_rule();
     let json = serde_json::to_string(&rule).unwrap();
-    
+
     c.bench_function("curfew_deserialization", |b| {
-        b.iter(|| {
-            black_box(serde_json::from_str::<CurfewRule>(black_box(&json)))
-        })
+        b.iter(|| black_box(serde_json::from_str::<CurfewRule>(black_box(&json))))
     });
 }
 
@@ -83,23 +79,23 @@ fn bench_curfew_validation_scaling(c: &mut Criterion) {
     let engine = WellnessEngine::new();
     let rule = create_test_rule();
     engine.add_curfew_rule(rule.clone()).unwrap();
-    
+
     let mut group = c.benchmark_group("curfew_scaling");
-    
+
     for size in [1, 10, 100, 1000].iter() {
         group.bench_with_input(BenchmarkId::from_parameter(size), size, |b, &size| {
             b.iter(|| {
                 for _ in 0..size {
                     let _ = black_box(engine.check_curfew_violation(
-                        black_box("test-user-1"), 
-                        black_box("device-1"), 
-                        black_box(Utc::now())
+                        black_box("test-user-1"),
+                        black_box("device-1"),
+                        black_box(Utc::now()),
                     ));
                 }
             })
         });
     }
-    
+
     group.finish();
 }
 

@@ -16,14 +16,14 @@
 //! - Implements TickTask for Nervio group (1ms budget, must complete)
 //! - DRP monitoring respects tick budget to ensure heartbeat always responds
 
-use std::sync::atomic::{AtomicU32, AtomicBool, Ordering};
+use crate::tick_scheduler::{TickGroup, TickResult, TickTask};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use serde::{Deserialize, Serialize};
-use tracing::{info, warn, error};
 use tokio::time::sleep;
-use chrono::{DateTime, Utc};
-use crate::tick_scheduler::{TickGroup, TickResult, TickTask};
+use tracing::{debug, error, info, warn};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TIPOS PÚBLICOS
@@ -134,6 +134,12 @@ pub struct HealthSensor {
     rust_self_url: String, // http://localhost:8080/health
 }
 
+impl Default for HealthSensor {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl HealthSensor {
     pub fn new() -> Self {
         Self {
@@ -149,7 +155,8 @@ impl HealthSensor {
 
     /// Verifica si Express está respondiendo
     pub async fn check_express(&self) -> bool {
-        match self.http_client
+        match self
+            .http_client
             .get(format!("{}/health", self.express_url))
             .send()
             .await
@@ -161,7 +168,8 @@ impl HealthSensor {
 
     /// Verifica si el Rust Sidecar responde a sí mismo (self-check)
     pub async fn check_rust_self(&self) -> bool {
-        match self.http_client
+        match self
+            .http_client
             .get(format!("{}/health", self.rust_self_url))
             .send()
             .await
@@ -200,9 +208,15 @@ impl HealthSnapshot {
 
     pub fn failure_score(&self) -> u32 {
         let mut score = 0u32;
-        if !self.express_ok { score += 3; }         // Express caído = crítico
-        if !self.supabase_reachable { score += 2; } // Supabase caído = importante
-        if !self.rust_sidecar_ok { score += 5; }    // Rust caído = catastrófico
+        if !self.express_ok {
+            score += 3;
+        } // Express caído = crítico
+        if !self.supabase_reachable {
+            score += 2;
+        } // Supabase caído = importante
+        if !self.rust_sidecar_ok {
+            score += 5;
+        } // Rust caído = catastrófico
         score
     }
 }
@@ -213,6 +227,12 @@ impl HealthSnapshot {
 
 pub struct SandboxTestExecutor {
     sandbox_port: u16, // Puerto 3099, aislado de producción (3002/8080)
+}
+
+impl Default for SandboxTestExecutor {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl SandboxTestExecutor {
@@ -227,27 +247,50 @@ impl SandboxTestExecutor {
         let mut failures = Vec::new();
         let mut passed = 0u32;
 
-        info!("DRP Smoke Phase: iniciando 5 tests críticos en sandbox :{}", self.sandbox_port);
+        info!(
+            "DRP Smoke Phase: iniciando 5 tests críticos en sandbox :{}",
+            self.sandbox_port
+        );
 
         // Test 1: Rust Sidecar responde en <500ms
         let t1 = self.test_rust_sidecar_alive().await;
-        if t1 { passed += 1; } else { failures.push("T1: Rust Sidecar no responde".to_string()); }
+        if t1 {
+            passed += 1;
+        } else {
+            failures.push("T1: Rust Sidecar no responde".to_string());
+        }
 
         // Test 2: JWT de device puede ser validado
         let t2 = self.test_jwt_validation().await;
-        if t2 { passed += 1; } else { failures.push("T2: JWT device validation fallida".to_string()); }
+        if t2 {
+            passed += 1;
+        } else {
+            failures.push("T2: JWT device validation fallida".to_string());
+        }
 
         // Test 3: Co2Tracker puede calcular sin panic
         let t3 = self.test_co2_tracker_calculation();
-        if t3 { passed += 1; } else { failures.push("T3: Co2Tracker cálculo fallido".to_string()); }
+        if t3 {
+            passed += 1;
+        } else {
+            failures.push("T3: Co2Tracker cálculo fallido".to_string());
+        }
 
         // Test 4: IntelligenceEngine (NLP local) evalúa en <1ms
         let t4 = self.test_nlp_latency().await;
-        if t4 { passed += 1; } else { failures.push("T4: NLP latency >1ms (Rust performance degraded)".to_string()); }
+        if t4 {
+            passed += 1;
+        } else {
+            failures.push("T4: NLP latency >1ms (Rust performance degraded)".to_string());
+        }
 
         // Test 5: CurfewEngine determina estado sin acceso a BD (modo local)
         let t5 = self.test_curfew_local_mode();
-        if t5 { passed += 1; } else { failures.push("T5: CurfewEngine local mode fallido".to_string()); }
+        if t5 {
+            passed += 1;
+        } else {
+            failures.push("T5: CurfewEngine local mode fallido".to_string());
+        }
 
         DrpTestResult {
             phase: TestPhase::Smoke,
@@ -316,7 +359,10 @@ impl SandboxTestExecutor {
             .timeout(Duration::from_millis(500))
             .build()
             .unwrap_or_default();
-        client.get("http://localhost:8080/health").send().await
+        client
+            .get("http://localhost:8080/health")
+            .send()
+            .await
             .map(|r| r.status().is_success())
             .unwrap_or(false)
     }
@@ -354,11 +400,11 @@ impl SandboxTestExecutor {
     fn test_curfew_local_mode(&self) -> bool {
         // CurfewEngine puede determinar si es hora de toque de queda
         // con una regla hard-coded (sin acceso a BD)
-        use chrono::{Timelike, Local};
+        use chrono::{Local, Timelike};
         let now = Local::now();
         let hour = now.hour();
         // Simular regla: 22:00 - 07:00 es curfew
-        let is_curfew = hour >= 22 || hour < 7;
+        let is_curfew = !(7..22).contains(&hour);
         // El test pasa si la función compila y devuelve un booleano válido
         let _ = is_curfew;
         true
@@ -374,7 +420,8 @@ impl SandboxTestExecutor {
             .timeout(Duration::from_secs(2))
             .build()
             .unwrap_or_default();
-        match client.post("http://localhost:8080/api/v1/heartbeat")
+        match client
+            .post("http://localhost:8080/api/v1/heartbeat")
             .json(&serde_json::json!({"device_id": "drp-test", "timestamp": 0}))
             .send()
             .await
@@ -395,7 +442,7 @@ impl SandboxTestExecutor {
 
     fn test_merkle_certificate(&self) -> bool {
         // Verificar que compute_merkle_root funciona con hashes reales
-        use sha2::{Sha256, Digest};
+        use sha2::{Digest, Sha256};
         let mut hasher = Sha256::new();
         hasher.update(b"drp-test-event-1");
         let hash1 = hex::encode(hasher.finalize());
@@ -425,6 +472,12 @@ impl SandboxTestExecutor {
 
 pub struct RecoveryCoordinator {
     local_mode_active: AtomicBool,
+}
+
+impl Default for RecoveryCoordinator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl RecoveryCoordinator {
@@ -486,6 +539,12 @@ pub struct DrpOrchestrator {
     recovery_started_at: std::sync::Mutex<Option<Instant>>,
 }
 
+impl Default for DrpOrchestrator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DrpOrchestrator {
     pub fn new() -> Self {
         Self {
@@ -512,7 +571,10 @@ impl DrpOrchestrator {
             SystemHealth::DisasterRecovery => TestPhase::Full,
         };
         RecoveryStatus {
-            started_at: self.recovery_started_at.lock().unwrap()
+            started_at: self
+                .recovery_started_at
+                .lock()
+                .unwrap()
                 .map(|_| Utc::now())
                 .unwrap_or_else(Utc::now),
             current_phase: phase,
@@ -545,7 +607,9 @@ impl DrpOrchestrator {
 
                 warn!(
                     "DRP: Fallo detectado (score={}) — failure_count={} — nivel={}",
-                    score, total, health.label()
+                    score,
+                    total,
+                    health.label()
                 );
 
                 match health {
@@ -606,30 +670,23 @@ impl TickTask for DrpOrchestrator {
     fn tick(&self, budget_ms: u16) -> TickResult {
         let start = Instant::now();
 
-        // Quick health check (should be <1ms)
-        let snapshot = {
-            // Use blocking runtime for quick check in tick context
-            let rt = tokio::runtime::Runtime::new().unwrap();
-            rt.block_on(self.sensor.snapshot())
-        };
-
-        let score = snapshot.failure_score();
+        let failure_count = self.failure_count.load(Ordering::Relaxed);
+        let health = SystemHealth::from_failure_count(failure_count);
+        debug!(
+            failure_count,
+            health = health.label(),
+            "DRP Tick: cached health status"
+        );
         let duration = start.elapsed().as_millis() as u64;
-
-        if score > 0 {
-            // Log but don't take action in tick (action happens in separate monitoring loop)
-            warn!(
-                "DRP Tick: Fallo detectado (score={}) — logged in tick",
-                score
-            );
-        }
 
         if duration > budget_ms as u64 {
             TickResult::OverBudget {
                 exceeded_ms: duration - budget_ms as u64,
             }
         } else {
-            TickResult::Completed { duration_ms: duration }
+            TickResult::Completed {
+                duration_ms: duration,
+            }
         }
     }
 
@@ -662,7 +719,10 @@ mod tests {
         assert_eq!(SystemHealth::from_failure_count(5), SystemHealth::Warning);
         assert_eq!(SystemHealth::from_failure_count(6), SystemHealth::Critical);
         assert_eq!(SystemHealth::from_failure_count(10), SystemHealth::Critical);
-        assert_eq!(SystemHealth::from_failure_count(11), SystemHealth::DisasterRecovery);
+        assert_eq!(
+            SystemHealth::from_failure_count(11),
+            SystemHealth::DisasterRecovery
+        );
     }
 
     #[test]
@@ -733,5 +793,12 @@ mod tests {
         assert_eq!(status.failure_count, 0);
         assert!(!status.local_mode_active);
         assert_eq!(status.estimated_recovery_minutes, 0);
+    }
+
+    #[tokio::test]
+    async fn drp_tick_does_not_start_a_nested_runtime() {
+        let orchestrator = DrpOrchestrator::new();
+
+        assert!(matches!(orchestrator.tick(1), TickResult::Completed { .. }));
     }
 }

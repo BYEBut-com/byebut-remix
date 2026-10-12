@@ -54,7 +54,8 @@ impl SwarmMetricsTracker {
 
     pub fn record_message_processed(&self, latency_micros: u64) {
         self.messages_processed.fetch_add(1, Ordering::Relaxed);
-        self.total_latency_micros.fetch_add(latency_micros, Ordering::Relaxed);
+        self.total_latency_micros
+            .fetch_add(latency_micros, Ordering::Relaxed);
     }
 
     pub fn record_decision(&self) {

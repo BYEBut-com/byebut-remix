@@ -100,17 +100,17 @@ impl GeneralKnowledgeEngine {
     pub fn new() -> Self {
         let knowledge_base = Self::load_builtin_knowledge();
         let stack_knowledge = Self::load_stack_knowledge();
-        
+
         Self {
             knowledge_base,
             stack_knowledge,
         }
     }
-    
+
     /// Cargar conocimiento builtin (hardcoded, actualizable via knowledge_ingester)
     fn load_builtin_knowledge() -> HashMap<String, GeneralKnowledgeChunk> {
         let mut kb = HashMap::new();
-        
+
         // Rust Best Practices
         kb.insert("rust-ownership-001".to_string(), GeneralKnowledgeChunk {
             id: "rust-ownership-001".to_string(),
@@ -124,7 +124,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["Rust Book".to_string(), "Rust Async Book".to_string()],
             confidence: 95.0,
         });
-        
+
         kb.insert("rust-borrowing-001".to_string(), GeneralKnowledgeChunk {
             id: "rust-borrowing-001".to_string(),
             category: KnowledgeCategory::RustBestPractices,
@@ -137,7 +137,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["Rust Book".to_string()],
             confidence: 98.0,
         });
-        
+
         kb.insert("rust-lifetimes-001".to_string(), GeneralKnowledgeChunk {
             id: "rust-lifetimes-001".to_string(),
             category: KnowledgeCategory::RustBestPractices,
@@ -150,7 +150,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["Rust Book".to_string()],
             confidence: 90.0,
         });
-        
+
         // Architecture Patterns
         kb.insert("arch-hexagonal-001".to_string(), GeneralKnowledgeChunk {
             id: "arch-hexagonal-001".to_string(),
@@ -164,7 +164,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["Hexagonal Architecture - Alistair Cockburn".to_string()],
             confidence: 90.0,
         });
-        
+
         kb.insert("arch-clean-001".to_string(), GeneralKnowledgeChunk {
             id: "arch-clean-001".to_string(),
             category: KnowledgeCategory::ArchitecturePatterns,
@@ -177,7 +177,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["Clean Architecture - Robert C. Martin".to_string()],
             confidence: 88.0,
         });
-        
+
         // Performance Optimization
         kb.insert("perf-allocation-001".to_string(), GeneralKnowledgeChunk {
             id: "perf-allocation-001".to_string(),
@@ -191,7 +191,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["Rust Performance Book".to_string()],
             confidence: 95.0,
         });
-        
+
         kb.insert("perf-copy-001".to_string(), GeneralKnowledgeChunk {
             id: "perf-copy-001".to_string(),
             category: KnowledgeCategory::PerformanceOptimization,
@@ -204,7 +204,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["Rust Performance Book".to_string()],
             confidence: 97.0,
         });
-        
+
         // Security Best Practices
         kb.insert("sec-input-001".to_string(), GeneralKnowledgeChunk {
             id: "sec-input-001".to_string(),
@@ -218,7 +218,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["OWASP Top 10".to_string(), "Rust Security Best Practices".to_string()],
             confidence: 99.0,
         });
-        
+
         kb.insert("sec-secrets-001".to_string(), GeneralKnowledgeChunk {
             id: "sec-secrets-001".to_string(),
             category: KnowledgeCategory::SecurityBestPractices,
@@ -231,7 +231,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["OWASP Top 10".to_string(), "12-Factor App".to_string()],
             confidence: 100.0,
         });
-        
+
         // Database Optimization
         kb.insert("db-index-001".to_string(), GeneralKnowledgeChunk {
             id: "db-index-001".to_string(),
@@ -245,7 +245,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["PostgreSQL Documentation".to_string()],
             confidence: 92.0,
         });
-        
+
         kb.insert("db-n-plus-one-001".to_string(), GeneralKnowledgeChunk {
             id: "db-n-plus-one-001".to_string(),
             category: KnowledgeCategory::DatabaseOptimization,
@@ -258,7 +258,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["PostgreSQL Documentation".to_string()],
             confidence: 95.0,
         });
-        
+
         // DevOps Practices
         kb.insert("devops-ci-cd-001".to_string(), GeneralKnowledgeChunk {
             id: "devops-ci-cd-001".to_string(),
@@ -272,7 +272,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["Continuous Delivery".to_string()],
             confidence: 95.0,
         });
-        
+
         kb.insert("devops-immutable-001".to_string(), GeneralKnowledgeChunk {
             id: "devops-immutable-001".to_string(),
             category: KnowledgeCategory::DevOpsPractices,
@@ -285,7 +285,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["12-Factor App".to_string()],
             confidence: 93.0,
         });
-        
+
         // Cloud Architecture
         kb.insert("cloud-serverless-001".to_string(), GeneralKnowledgeChunk {
             id: "cloud-serverless-001".to_string(),
@@ -299,7 +299,7 @@ impl GeneralKnowledgeEngine {
             sources: vec!["AWS Well-Architected Framework".to_string()],
             confidence: 88.0,
         });
-        
+
         kb.insert("cloud-microservices-001".to_string(), GeneralKnowledgeChunk {
             id: "cloud-microservices-001".to_string(),
             category: KnowledgeCategory::CloudArchitecture,
@@ -312,10 +312,10 @@ impl GeneralKnowledgeEngine {
             sources: vec!["Microservices Patterns".to_string()],
             confidence: 85.0,
         });
-        
+
         kb
     }
-    
+
     /// Cargar conocimiento específico del stack ByeBut
     fn load_stack_knowledge() -> StackKnowledge {
         StackKnowledge {
@@ -469,22 +469,28 @@ impl GeneralKnowledgeEngine {
                 ArchitecturePattern {
                     name: "Repository Pattern".to_string(),
                     description: "Abstract data access logic behind interfaces".to_string(),
-                    when_to_use: "When you need to swap data sources or test business logic independently".to_string(),
+                    when_to_use:
+                        "When you need to swap data sources or test business logic independently"
+                            .to_string(),
                 },
                 ArchitecturePattern {
                     name: "Service Layer Pattern".to_string(),
-                    description: "Separate business logic from controllers and data access".to_string(),
-                    when_to_use: "When business logic is complex and reused across multiple endpoints".to_string(),
+                    description: "Separate business logic from controllers and data access"
+                        .to_string(),
+                    when_to_use:
+                        "When business logic is complex and reused across multiple endpoints"
+                            .to_string(),
                 },
                 ArchitecturePattern {
                     name: "Event Sourcing".to_string(),
-                    description: "Store state changes as events instead of current state".to_string(),
+                    description: "Store state changes as events instead of current state"
+                        .to_string(),
                     when_to_use: "When you need audit trails or need to replay events".to_string(),
                 },
             ],
         }
     }
-    
+
     /// Buscar conocimiento por categoría
     pub fn search_by_category(&self, category: KnowledgeCategory) -> Vec<&GeneralKnowledgeChunk> {
         self.knowledge_base
@@ -492,7 +498,7 @@ impl GeneralKnowledgeEngine {
             .filter(|k| k.category == category)
             .collect()
     }
-    
+
     /// Buscar conocimiento por keywords
     pub fn search_by_keywords(&self, keywords: &[String]) -> Vec<&GeneralKnowledgeChunk> {
         self.knowledge_base
@@ -507,7 +513,7 @@ impl GeneralKnowledgeEngine {
             })
             .collect()
     }
-    
+
     /// Obtener stack knowledge
     pub fn get_stack_knowledge(&self) -> &StackKnowledge {
         &self.stack_knowledge

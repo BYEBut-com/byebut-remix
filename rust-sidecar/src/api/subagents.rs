@@ -7,10 +7,10 @@
 //! - GET /api/v1/subagents/list: List all registered subagents and their capabilities
 //! - GET /api/v1/subagents/health: Subagent subsystem health status
 
+use crate::autonomous::subagents::{SubagentOrchestrator, Task};
 use actix_web::{web, HttpResponse};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use crate::autonomous::subagents::{SubagentOrchestrator, Task};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SubmitTaskRequest {
@@ -98,9 +98,7 @@ pub async fn list_subagents_handler(
 }
 
 /// GET /api/v1/subagents/health
-pub async fn health_handler(
-    orchestrator: web::Data<Arc<SubagentOrchestrator>>,
-) -> HttpResponse {
+pub async fn health_handler(orchestrator: web::Data<Arc<SubagentOrchestrator>>) -> HttpResponse {
     let count = orchestrator.registered_subagents_count().await;
     let queue = orchestrator.queue_depth().await;
     HttpResponse::Ok().json(serde_json::json!({

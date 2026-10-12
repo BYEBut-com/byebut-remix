@@ -1,5 +1,5 @@
 //! PHASE 2: LOCK CONTENTION OPTIMIZATION
-//! 
+//!
 //! Target: Eliminate RwLock bottlenecks in SwarmOrchestrator
 //! Technique: parking_lot::RwLock for faster synchronization
 //! Expected Gain: +1-2% throughput improvement
@@ -11,11 +11,11 @@
 //! 4. Move expensive computations outside lock boundaries
 //! 5. Measure contention with atomic counters
 
+use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::sync::{RwLock, RwLockReadGuard, RwLockWriteGuard};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
-use serde::{Serialize, Deserialize};
 
 /// Metrics for lock contention analysis
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -32,6 +32,12 @@ pub struct LockContentionMetrics {
     pub contention_ratio: f64,
     /// Timestamp of measurement
     pub measured_at: String,
+}
+
+impl Default for LockContentionMetrics {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl LockContentionMetrics {
@@ -85,7 +91,7 @@ impl Drop for LockTimer {
     fn drop(&mut self) {
         let elapsed_ms = self.start.elapsed().as_millis() as u64;
         self.total_wait_ms.fetch_add(elapsed_ms, Ordering::Relaxed);
-        
+
         let current_max = self.max_wait_ms.load(Ordering::Relaxed);
         if elapsed_ms > current_max {
             self.max_wait_ms.store(elapsed_ms, Ordering::Relaxed);
@@ -128,7 +134,7 @@ impl<T> ContentionTrackedLock<T> {
             avg_acquisition_ms,
             max_acquisition_ms: max_wait_ms,
             contention_ratio: if acquisitions > 100 {
-                (avg_acquisition_ms / 1.0) * 100.0  // Normalize to 1ms baseline
+                (avg_acquisition_ms / 1.0) * 100.0 // Normalize to 1ms baseline
             } else {
                 0.0
             },
@@ -165,7 +171,7 @@ impl<T> ContentionTrackedLock<T> {
 }
 
 /// PHASE 2 OPTIMIZATION RECOMMENDATIONS
-/// 
+///
 /// Current bottlenecks in SwarmOrchestrator:
 ///
 /// 1. **agents: Arc<RwLock<HashMap<AgentRole, Arc<dyn SwarmAgent>>>**
@@ -194,7 +200,7 @@ impl<T> ContentionTrackedLock<T> {
 ///    - Code: Replace with parking_lot + Arc<AtomicU64>
 ///
 /// IMPLEMENTATION STRATEGY:
-/// 
+///
 /// Step 1: Add parking_lot to Cargo.toml
 /// ```toml
 /// parking_lot = "0.12"
@@ -240,6 +246,7 @@ mod tests {
                 Arc::clone(&max_wait),
             );
             timer.record_acquisition();
+            std::thread::sleep(std::time::Duration::from_millis(1));
         }
 
         assert_eq!(acquisitions.load(Ordering::Relaxed), 1);
@@ -252,7 +259,7 @@ mod tests {
         assert_eq!(*lock.read().unwrap(), 42);
         *lock.write().unwrap() = 43;
         let metrics = lock.get_metrics();
-        
+
         assert_eq!(metrics.rwlock_acquisitions, 2);
     }
 }

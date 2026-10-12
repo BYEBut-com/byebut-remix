@@ -14,8 +14,8 @@
 
 use crate::swarm::agent::SwarmAgent;
 use crate::swarm::types::{
-    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, DecisionExplanation,
-    SwarmMessage, SwarmMessagePayload,
+    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, DecisionExplanation, SwarmMessage,
+    SwarmMessagePayload,
 };
 use std::collections::HashMap;
 use std::future::Future;
@@ -184,9 +184,7 @@ impl SwarmAgent for RelayAgent {
         })
     }
 
-    fn reflect<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
+    fn reflect<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
         Box::pin(async move {
             let mut counters = self.session_counters.write().await;
             counters.clear(); // Reset session rate counters every reflection cycle
@@ -195,9 +193,7 @@ impl SwarmAgent for RelayAgent {
         })
     }
 
-    fn status<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
+    fn status<'a>(&'a self) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
         Box::pin(async move {
             AgentStatusInfo {
                 role: AgentRole::Relay,

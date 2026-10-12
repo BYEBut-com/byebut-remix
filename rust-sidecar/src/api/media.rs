@@ -9,14 +9,14 @@
 //! - Ambos sin API key. Sin dependencias externas de modelos.
 //! - Content-Type apropiado en la respuesta (image/png, video/mp4).
 
-use actix_web::{web, HttpResponse, HttpRequest};
+use actix_web::{web, HttpRequest, HttpResponse};
 use serde::{Deserialize, Serialize};
-use tracing::{info, error};
+use tracing::{error, info};
 
 use crate::modules::media_generation::{
-    LocalImageGenerator,
-    provider_adapter::{MediaGenerationRequest, MediaType, GenerationMode, OutputFormat, Quality},
-    VideoRequest, generate_video,
+    generate_video,
+    provider_adapter::{GenerationMode, MediaGenerationRequest, MediaType, OutputFormat, Quality},
+    LocalImageGenerator, VideoRequest,
 };
 
 // ─────────────────────────────────────────────
@@ -27,37 +27,53 @@ use crate::modules::media_generation::{
 pub struct ImageGenRequest {
     pub prompt: String,
     #[serde(default = "default_format")]
-    pub format: String,   // "square" | "portrait" | "landscape" | "story"
+    pub format: String, // "square" | "portrait" | "landscape" | "story"
     #[serde(default = "default_quality")]
-    pub quality: String,  // "standard" | "hd"
+    pub quality: String, // "standard" | "hd"
     #[serde(default = "default_model")]
-    pub model: String,    // "flux" | "flux-pro" | "turbo"
+    pub model: String, // "flux" | "flux-pro" | "turbo"
     #[serde(default = "default_style")]
     pub style_preset: Option<String>,
 }
 
-fn default_format() -> String { "square".to_string() }
-fn default_quality() -> String { "standard".to_string() }
-fn default_model() -> String { "flux".to_string() }
-fn default_style() -> Option<String> { Some("marketing".to_string()) }
+fn default_format() -> String {
+    "square".to_string()
+}
+fn default_quality() -> String {
+    "standard".to_string()
+}
+fn default_model() -> String {
+    "flux".to_string()
+}
+fn default_style() -> Option<String> {
+    Some("marketing".to_string())
+}
 
 #[derive(Debug, Deserialize)]
 pub struct VideoGenRequest {
     pub prompt: String,
     #[serde(default = "default_duration")]
-    pub duration_seconds: u32,   // 1–30
+    pub duration_seconds: u32, // 1–30
     #[serde(default = "default_fps")]
-    pub fps: u32,                // 8, 15, 24
+    pub fps: u32, // 8, 15, 24
     #[serde(default = "default_width")]
     pub width: u32,
     #[serde(default = "default_height")]
     pub height: u32,
 }
 
-fn default_duration() -> u32 { 3 }
-fn default_fps() -> u32 { 15 }
-fn default_width() -> u32 { 854 }
-fn default_height() -> u32 { 480 }
+fn default_duration() -> u32 {
+    3
+}
+fn default_fps() -> u32 {
+    15
+}
+fn default_width() -> u32 {
+    854
+}
+fn default_height() -> u32 {
+    480
+}
 
 #[derive(Debug, Serialize)]
 pub struct ErrorResponse {
@@ -75,7 +91,8 @@ pub async fn generate_image(
     _req: HttpRequest,
     payload: web::Json<ImageGenRequest>,
 ) -> HttpResponse {
-    info!("Image generation request: prompt='{}' format={} quality={} model={}",
+    info!(
+        "Image generation request: prompt='{}' format={} quality={} model={}",
         &payload.prompt[..payload.prompt.len().min(80)],
         payload.format,
         payload.quality,
@@ -136,10 +153,16 @@ pub async fn generate_image(
             // Cabeceras de metadatos para el cliente
             HttpResponse::Ok()
                 .content_type("image/png")
-                .append_header(("X-Generation-Time-Ms", result.generation_time_ms.to_string()))
+                .append_header((
+                    "X-Generation-Time-Ms",
+                    result.generation_time_ms.to_string(),
+                ))
                 .append_header(("X-Provider", result.provider.clone()))
                 .append_header(("X-Model", result.model.clone()))
-                .append_header(("X-Resolution", format!("{}x{}", result.width, result.height)))
+                .append_header((
+                    "X-Resolution",
+                    format!("{}x{}", result.width, result.height),
+                ))
                 .body(result.media_data)
         }
         Err(e) => {
@@ -167,7 +190,8 @@ pub async fn generate_video_endpoint(
     _req: HttpRequest,
     payload: web::Json<VideoGenRequest>,
 ) -> HttpResponse {
-    info!("Video generation request: prompt='{}' {}s @{}fps {}x{}",
+    info!(
+        "Video generation request: prompt='{}' {}s @{}fps {}x{}",
         &payload.prompt[..payload.prompt.len().min(80)],
         payload.duration_seconds,
         payload.fps,
@@ -195,8 +219,8 @@ pub async fn generate_video_endpoint(
         fps: payload.fps,
         width: payload.width,
         height: payload.height,
-        quality_preset: None,   // usa fps/width/height del payload directamente
-        include_audio: false,   // audio opt-in, deshabilitado por defecto en endpoint
+        quality_preset: None, // usa fps/width/height del payload directamente
+        include_audio: false, // audio opt-in, deshabilitado por defecto en endpoint
     };
 
     // generate_video usa ffmpeg (subprocess bloqueante + FS IO).
@@ -208,7 +232,8 @@ pub async fn generate_video_endpoint(
             .build()
             .map_err(|e| format!("Failed to create tokio runtime: {}", e))
             .and_then(|rt| rt.block_on(generate_video(request)))
-    }).await;
+    })
+    .await;
 
     match result {
         Ok(Ok(video)) => {
@@ -222,7 +247,10 @@ pub async fn generate_video_endpoint(
 
             HttpResponse::Ok()
                 .content_type("video/mp4")
-                .append_header(("Content-Disposition", "inline; filename=\"byebut_video.mp4\""))
+                .append_header((
+                    "Content-Disposition",
+                    "inline; filename=\"byebut_video.mp4\"",
+                ))
                 .append_header(("X-Generation-Time-Ms", video.generation_time_ms.to_string()))
                 .append_header(("X-Frame-Count", video.frame_count.to_string()))
                 .append_header(("X-Codec", video.codec.clone()))
@@ -304,7 +332,12 @@ pub async fn get_capabilities(_req: HttpRequest) -> HttpResponse {
         image: ImageCapabilities {
             provider: "Local Algorithmic Generator".to_string(),
             models: vec!["algorithmic".to_string()],
-            formats: vec!["square".to_string(), "portrait".to_string(), "landscape".to_string(), "story".to_string()],
+            formats: vec![
+                "square".to_string(),
+                "portrait".to_string(),
+                "landscape".to_string(),
+                "story".to_string(),
+            ],
             qualities: vec!["standard".to_string(), "hd".to_string()],
             max_resolution: "1920x1920".to_string(),
             api_key_required: false,
@@ -329,8 +362,7 @@ pub async fn get_capabilities(_req: HttpRequest) -> HttpResponse {
 
 /// Configura las rutas del módulo media bajo /api/v1/media/
 pub fn configure(cfg: &mut web::ServiceConfig) {
-    cfg
-        .route("/image/generate", web::post().to(generate_image))
+    cfg.route("/image/generate", web::post().to(generate_image))
         .route("/video/generate", web::post().to(generate_video_endpoint))
         .route("/capabilities", web::get().to(get_capabilities));
 }

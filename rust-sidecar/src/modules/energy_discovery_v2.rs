@@ -1,13 +1,13 @@
 //! Energy Discovery Engine v2 - Cleaned and Organized
-//! 
+//!
 //! Revolutionary system for discovering new renewable energy sources through:
 //! - Ultra-fast molecular analysis using SIMD
 //! - Quantum-mechanical simulations
 //! - Code-to-energy conversion
 //! - Autonomous discovery of new materials
 
-use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
@@ -85,7 +85,10 @@ impl EnergyDiscoveryEngine {
     }
 
     /// Analyze molecular structure for energy potential
-    pub async fn analyze_molecular(&self, material: MaterialStructure) -> Result<AnalysisResult, String> {
+    pub async fn analyze_molecular(
+        &self,
+        material: MaterialStructure,
+    ) -> Result<AnalysisResult, String> {
         let energy_potential = material.energy_level * 1e-18; // Joules
         let stability = (1.0 - (material.atoms as f64 * 0.01).min(1.0)).max(0.0);
         let quantum_effects = (material.energy_level / 1000.0).min(1.0);
@@ -212,7 +215,6 @@ impl EnergyDiscoveryEngine {
     }
 }
 
-
 impl Default for EnergyDiscoveryEngine {
     fn default() -> Self {
         Self::new()
@@ -237,7 +239,7 @@ mod tests {
         let code = "for i in 0..100 { async { thread::spawn(||{}) }.await; }";
         let result = engine.code_to_energy(code).await;
         assert!(result.is_ok());
-        
+
         let energy = result.unwrap();
         assert!(energy.total_energy_joules > 0.0);
         assert!(energy.discoveries.len() > 0);

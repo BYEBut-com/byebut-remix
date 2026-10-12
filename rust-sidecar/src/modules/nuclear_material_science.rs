@@ -113,10 +113,6 @@ impl NuclearMaterialScience {
         }
     }
 
-    pub fn default() -> Self {
-        Self::new(NmsConfig::default())
-    }
-
     /// Simular mutación inducida por radiación
     pub async fn simulate_mutation(
         &self,
@@ -124,20 +120,23 @@ impl NuclearMaterialScience {
         _radiation_type: RadiationType,
         dose_gy: f64,
     ) -> Result<MutationProfile, String> {
-        info!("[NMS] Simulando mutación inducida por radiación para: {} con dosis: {} Gy", material_id, dose_gy);
-        
+        info!(
+            "[NMS] Simulando mutación inducida por radiación para: {} con dosis: {} Gy",
+            material_id, dose_gy
+        );
+
         // Modelado simplificado de tasa de mutación basada en dosis
         let mutation_rate = (dose_gy / 1000.0).min(0.1);
         let genetic_variability = mutation_rate * 15.0;
         let beneficial_mutations = (mutation_rate * 100.0) as u32;
         let success_probability = 1.0 - (dose_gy / 5000.0).max(0.0);
-        
+
         let target_traits = vec![
             "thermal_resistance".to_string(),
             "radiation_resistance".to_string(),
             "chemical_stability".to_string(),
         ];
-        
+
         Ok(MutationProfile {
             mutation_rate,
             genetic_variability,
@@ -153,16 +152,21 @@ impl NuclearMaterialScience {
         material_id: &str,
         test_conditions: StabilityTestConditions,
     ) -> Result<StabilityAnalysis, String> {
-        info!("[NMS] Analizando estabilidad radiactiva para: {}", material_id);
-        
+        info!(
+            "[NMS] Analizando estabilidad radiactiva para: {}",
+            material_id
+        );
+
         // Modelado simplificado de estabilidad bajo diferentes condiciones
         let thermal_stability = 1.0 - (test_conditions.temperature_celsius / 1000.0).max(0.0);
         let radiation_stability = 1.0 - (test_conditions.radiation_dose / 10000.0).max(0.0);
         let chemical_stability = 0.95; // Base chemical stability
         let structural_integrity = (thermal_stability + radiation_stability) / 2.0;
-        
-        let overall_stability = (thermal_stability + radiation_stability + chemical_stability + structural_integrity) / 4.0;
-        
+
+        let overall_stability =
+            (thermal_stability + radiation_stability + chemical_stability + structural_integrity)
+                / 4.0;
+
         Ok(StabilityAnalysis {
             thermal_stability,
             radiation_stability,
@@ -178,8 +182,11 @@ impl NuclearMaterialScience {
         material_id: &str,
         target_traits: Vec<String>,
     ) -> Result<IrradiationData, String> {
-        info!("[NMS] Optimizando irradiación para: {} con traits objetivo: {:?}", material_id, target_traits);
-        
+        info!(
+            "[NMS] Optimizando irradiación para: {} con traits objetivo: {:?}",
+            material_id, target_traits
+        );
+
         // Calcular dosis óptima basada en traits objetivo
         let dose_gy = if target_traits.contains(&"thermal_resistance".to_string()) {
             50.0
@@ -188,7 +195,7 @@ impl NuclearMaterialScience {
         } else {
             25.0
         };
-        
+
         Ok(IrradiationData {
             radiation_type: RadiationType::Gamma,
             dose_gy,
@@ -201,7 +208,7 @@ impl NuclearMaterialScience {
     /// Descubrir materiales bio-energéticos
     pub async fn discover_bio_energy_materials(&self) -> Result<Vec<BioEnergyMaterial>, String> {
         info!("[NMS] Descubriendo materiales bio-energéticos");
-        
+
         Ok(vec![
             BioEnergyMaterial {
                 material_name: "Algae Biofuel".to_string(),
@@ -228,31 +235,46 @@ impl NuclearMaterialScience {
     }
 
     /// Análisis de material nuclear completo
-    pub async fn analyze_material_nuclear(&self, material_id: &str) -> Result<NuclearMaterialAnalysis, String> {
-        info!("[NMS] Iniciando análisis de material nuclear para: {}", material_id);
-        
+    pub async fn analyze_material_nuclear(
+        &self,
+        material_id: &str,
+    ) -> Result<NuclearMaterialAnalysis, String> {
+        info!(
+            "[NMS] Iniciando análisis de material nuclear para: {}",
+            material_id
+        );
+
         // Verificar cache
         if let Some(cached) = self.materials_cache.read().await.get(material_id) {
             info!("[NMS] Análisis encontrado en cache para: {}", material_id);
             return Ok(cached.clone());
         }
-        
+
         // Simular mutación
-        let mutation_profile = self.simulate_mutation(material_id, RadiationType::Gamma, 50.0).await?;
-        
+        let mutation_profile = self
+            .simulate_mutation(material_id, RadiationType::Gamma, 50.0)
+            .await?;
+
         // Analizar estabilidad
-        let stability_analysis = self.analyze_stability(material_id, StabilityTestConditions {
-            temperature_celsius: 500.0,
-            radiation_dose: 1000.0,
-            pressure_atm: 1.0,
-        }).await?;
-        
+        let stability_analysis = self
+            .analyze_stability(
+                material_id,
+                StabilityTestConditions {
+                    temperature_celsius: 500.0,
+                    radiation_dose: 1000.0,
+                    pressure_atm: 1.0,
+                },
+            )
+            .await?;
+
         // Optimizar irradiación
-        let irradiation_effects = self.optimize_irradiation(material_id, mutation_profile.target_traits.clone()).await?;
-        
+        let irradiation_effects = self
+            .optimize_irradiation(material_id, mutation_profile.target_traits.clone())
+            .await?;
+
         // Calcular potencial energético
         let energy_potential = stability_analysis.overall_stability_index * 1000.0;
-        
+
         let material_analysis = NuclearMaterialAnalysis {
             material_id: material_id.to_string(),
             radiation_induced_mutation: mutation_profile,
@@ -263,11 +285,17 @@ impl NuclearMaterialScience {
             energy_potential,
             analysis_timestamp: Utc::now(),
         };
-        
+
         // Guardar en cache
-        self.materials_cache.write().await.insert(material_id.to_string(), material_analysis.clone());
-        
-        info!("[NMS] Análisis de material nuclear completado para: {}", material_id);
+        self.materials_cache
+            .write()
+            .await
+            .insert(material_id.to_string(), material_analysis.clone());
+
+        info!(
+            "[NMS] Análisis de material nuclear completado para: {}",
+            material_id
+        );
         Ok(material_analysis)
     }
 }

@@ -3,12 +3,12 @@
 //! Este sistema detecta fusiones de tecnología entre diferentes nichos
 //! y sugiere innovaciones híbridas para ByeBut.
 
+use chrono::{DateTime, Utc};
+use once_cell::sync::Lazy;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
-use serde::{Deserialize, Serialize};
-use chrono::{DateTime, Utc};
 use uuid::Uuid;
-use once_cell::sync::Lazy;
 
 // ============================================================================
 // STATIC LOOKUP TABLES — feature strings keyed by Debug repr of enum variants
@@ -17,137 +17,206 @@ use once_cell::sync::Lazy;
 /// Maps `format!("{:?}", TechnologyCategory)` → recommended feature strings.
 static TECH_FEATURES: Lazy<HashMap<&'static str, Vec<&'static str>>> = Lazy::new(|| {
     let mut m: HashMap<&'static str, Vec<&'static str>> = HashMap::new();
-    m.insert("AI", vec![
-        "AI-powered content filtering",
-        "Predictive usage analytics",
-    ]);
-    m.insert("Privacy", vec![
-        "Zero-knowledge data encryption",
-        "Differential privacy for analytics",
-    ]);
-    m.insert("Blockchain", vec![
-        "Blockchain-based audit trail",
-        "Smart contract automation",
-    ]);
-    m.insert("IoT", vec![
-        "Smart home device integration",
-        "IoT sensor monitoring",
-    ]);
-    m.insert("Security", vec![
-        "Biometric authentication",
-        "Zero-trust architecture",
-    ]);
-    m.insert("MultimediaSynthesis", vec![
-        "Procedural audio generation engine",
-        "Custom low-latency video codec pipeline",
-        "Real-time audio fingerprinting & matching",
-    ]);
-    m.insert("ProceduralGraphics", vec![
-        "GPU-accelerated SDF ray marching",
-        "Procedural texture & asset generation",
-        "Runtime shader compilation & hot-reload",
-    ]);
-    m.insert("SovereignEdge", vec![
-        "CRDT-based offline-first data sync",
-        "Peer-to-peer mesh networking",
-        "Zero-cloud sovereign data storage",
-    ]);
-    m.insert("ESG", vec![
-        "Automated carbon footprint calculation",
-        "Merkle-sealed ESG certificate issuance",
-        "Regulatory ESG compliance dashboard",
-    ]);
-    m.insert("Robotics", vec![
-        "PID-controlled autonomous actuators",
-        "Visual SLAM for indoor/outdoor navigation",
-    ]);
-    m.insert("QuantumSafe", vec![
-        "Post-quantum lattice-based encryption",
-        "Hash-based quantum-resistant digital signatures",
-    ]);
-    m.insert("NeuralInterface", vec![
-        "EMG gesture recognition & control",
-        "Real-time biofeedback loop integration",
-    ]);
-    m.insert("SpatialComputing", vec![
-        "LiDAR 3D point cloud processing",
-        "Digital twin synchronized simulation",
-        "Spatial anchor persistence & sharing",
-    ]);
-    m.insert("PredictiveEngineering", vec![
-        "Anticipatory causal modeling engine",
-        "Non-linear chaos trajectory prediction",
-    ]);
-    m.insert("EnergyDynamics", vec![
-        "Vibrational signature matching",
-        "Energy flow topology mapping",
-    ]);
-    m.insert("WaveFrequencies", vec![
-        "Harmonic resonance detection",
-        "Cymatic algorithmic rendering",
-    ]);
-    m.insert("DesignScience", vec![
-        "Biomimetic material generation AI",
-        "Fractal efficiency optimization",
-    ]);
+    m.insert(
+        "AI",
+        vec!["AI-powered content filtering", "Predictive usage analytics"],
+    );
+    m.insert(
+        "Privacy",
+        vec![
+            "Zero-knowledge data encryption",
+            "Differential privacy for analytics",
+        ],
+    );
+    m.insert(
+        "Blockchain",
+        vec!["Blockchain-based audit trail", "Smart contract automation"],
+    );
+    m.insert(
+        "IoT",
+        vec!["Smart home device integration", "IoT sensor monitoring"],
+    );
+    m.insert(
+        "Security",
+        vec!["Biometric authentication", "Zero-trust architecture"],
+    );
+    m.insert(
+        "MultimediaSynthesis",
+        vec![
+            "Procedural audio generation engine",
+            "Custom low-latency video codec pipeline",
+            "Real-time audio fingerprinting & matching",
+        ],
+    );
+    m.insert(
+        "ProceduralGraphics",
+        vec![
+            "GPU-accelerated SDF ray marching",
+            "Procedural texture & asset generation",
+            "Runtime shader compilation & hot-reload",
+        ],
+    );
+    m.insert(
+        "SovereignEdge",
+        vec![
+            "CRDT-based offline-first data sync",
+            "Peer-to-peer mesh networking",
+            "Zero-cloud sovereign data storage",
+        ],
+    );
+    m.insert(
+        "ESG",
+        vec![
+            "Automated carbon footprint calculation",
+            "Merkle-sealed ESG certificate issuance",
+            "Regulatory ESG compliance dashboard",
+        ],
+    );
+    m.insert(
+        "Robotics",
+        vec![
+            "PID-controlled autonomous actuators",
+            "Visual SLAM for indoor/outdoor navigation",
+        ],
+    );
+    m.insert(
+        "QuantumSafe",
+        vec![
+            "Post-quantum lattice-based encryption",
+            "Hash-based quantum-resistant digital signatures",
+        ],
+    );
+    m.insert(
+        "NeuralInterface",
+        vec![
+            "EMG gesture recognition & control",
+            "Real-time biofeedback loop integration",
+        ],
+    );
+    m.insert(
+        "SpatialComputing",
+        vec![
+            "LiDAR 3D point cloud processing",
+            "Digital twin synchronized simulation",
+            "Spatial anchor persistence & sharing",
+        ],
+    );
+    m.insert(
+        "PredictiveEngineering",
+        vec![
+            "Anticipatory causal modeling engine",
+            "Non-linear chaos trajectory prediction",
+        ],
+    );
+    m.insert(
+        "EnergyDynamics",
+        vec![
+            "Vibrational signature matching",
+            "Energy flow topology mapping",
+        ],
+    );
+    m.insert(
+        "WaveFrequencies",
+        vec![
+            "Harmonic resonance detection",
+            "Cymatic algorithmic rendering",
+        ],
+    );
+    m.insert(
+        "DesignScience",
+        vec![
+            "Biomimetic material generation AI",
+            "Fractal efficiency optimization",
+        ],
+    );
     m
 });
 
 /// Maps `format!("{:?}", Niche)` → recommended feature strings.
 static NICHE_FEATURES: Lazy<HashMap<&'static str, Vec<&'static str>>> = Lazy::new(|| {
     let mut m: HashMap<&'static str, Vec<&'static str>> = HashMap::new();
-    m.insert("Healthcare", vec![
-        "HIPAA-compliant data handling",
-        "Integration with EHR systems",
-    ]);
-    m.insert("Enterprise", vec![
-        "SOC 2 compliance",
-        "Enterprise SSO integration",
-    ]);
-    m.insert("Casino", vec![
-        "Responsible gambling AI",
-        "Gaming license compliance",
-    ]);
-    m.insert("Logistics", vec![
-        "Real-time fleet GPS tracking",
-        "Last-mile delivery optimization AI",
-    ]);
-    m.insert("Agriculture", vec![
-        "Precision farming sensor dashboard",
-        "Drone-based crop health analysis",
-    ]);
-    m.insert("Energy", vec![
-        "Smart grid demand-response management",
-        "Renewable energy forecasting engine",
-    ]);
-    m.insert("LegalTech", vec![
-        "AI contract clause extraction",
-        "Multi-jurisdiction compliance automator",
-    ]);
-    m.insert("CreativeArts", vec![
-        "Generative art pipeline with IP attribution",
-        "Real-time collaborative canvas & DAW",
-    ]);
-    m.insert("SpaceTech", vec![
-        "Satellite telemetry processing & alerts",
-        "Orbital debris prediction & avoidance",
-    ]);
-    m.insert("CyberDefense", vec![
-        "SIEM/SOAR integration with AI triage",
-        "Zero-day threat hunting automation",
-    ]);
-    m.insert("SmartCity", vec![
-        "Urban mobility traffic optimization",
-        "Civic infrastructure digital twin",
-    ]);
-    m.insert("Medicine",     vec!["Cellular resonance therapy tracking"]);
-    m.insert("Philosophy",   vec!["Ethical alignment verification network"]);
-    m.insert("Astronomy",    vec!["Exoplanetary spectral analysis"]);
-    m.insert("History",      vec!["Chronological metadata linking"]);
-    m.insert("Geography",    vec!["Topological drift monitoring"]);
-    m.insert("Meteorology",  vec!["Atmospheric chaos prediction"]);
-    m.insert("Biology",      vec!["Genomic expression modeling"]);
-    m.insert("Ecology",      vec!["Flora & Fauna vibratory ecosystem dashboard"]);
+    m.insert(
+        "Healthcare",
+        vec![
+            "HIPAA-compliant data handling",
+            "Integration with EHR systems",
+        ],
+    );
+    m.insert(
+        "Enterprise",
+        vec!["SOC 2 compliance", "Enterprise SSO integration"],
+    );
+    m.insert(
+        "Casino",
+        vec!["Responsible gambling AI", "Gaming license compliance"],
+    );
+    m.insert(
+        "Logistics",
+        vec![
+            "Real-time fleet GPS tracking",
+            "Last-mile delivery optimization AI",
+        ],
+    );
+    m.insert(
+        "Agriculture",
+        vec![
+            "Precision farming sensor dashboard",
+            "Drone-based crop health analysis",
+        ],
+    );
+    m.insert(
+        "Energy",
+        vec![
+            "Smart grid demand-response management",
+            "Renewable energy forecasting engine",
+        ],
+    );
+    m.insert(
+        "LegalTech",
+        vec![
+            "AI contract clause extraction",
+            "Multi-jurisdiction compliance automator",
+        ],
+    );
+    m.insert(
+        "CreativeArts",
+        vec![
+            "Generative art pipeline with IP attribution",
+            "Real-time collaborative canvas & DAW",
+        ],
+    );
+    m.insert(
+        "SpaceTech",
+        vec![
+            "Satellite telemetry processing & alerts",
+            "Orbital debris prediction & avoidance",
+        ],
+    );
+    m.insert(
+        "CyberDefense",
+        vec![
+            "SIEM/SOAR integration with AI triage",
+            "Zero-day threat hunting automation",
+        ],
+    );
+    m.insert(
+        "SmartCity",
+        vec![
+            "Urban mobility traffic optimization",
+            "Civic infrastructure digital twin",
+        ],
+    );
+    m.insert("Medicine", vec!["Cellular resonance therapy tracking"]);
+    m.insert("Philosophy", vec!["Ethical alignment verification network"]);
+    m.insert("Astronomy", vec!["Exoplanetary spectral analysis"]);
+    m.insert("History", vec!["Chronological metadata linking"]);
+    m.insert("Geography", vec!["Topological drift monitoring"]);
+    m.insert("Meteorology", vec!["Atmospheric chaos prediction"]);
+    m.insert("Biology", vec!["Genomic expression modeling"]);
+    m.insert(
+        "Ecology",
+        vec!["Flora & Fauna vibratory ecosystem dashboard"],
+    );
     m.insert("Anthropology", vec!["Civilizational lifecycle forecasting"]);
     m
 });
@@ -273,7 +342,7 @@ pub enum Niche {
     Geography,
     Meteorology,
     Biology,
-    Ecology, // Fauna y flora
+    Ecology,      // Fauna y flora
     Anthropology, // Civilizaciones
 }
 
@@ -290,7 +359,7 @@ pub enum ComplexityLevel {
 /// Oportunidad de mercado
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MarketOpportunity {
-    pub tam_usd: f64, // Total Addressable Market
+    pub tam_usd: f64,  // Total Addressable Market
     pub cagr_pct: f64, // Compound Annual Growth Rate
     pub competition_level: CompetitionLevel,
     pub entry_barriers: Vec<String>,
@@ -353,73 +422,111 @@ pub struct FusionPattern {
 fn build_known_technologies() -> HashMap<String, Technology> {
     macro_rules! tech {
         ($name:expr, $cat:expr, $mat:expr, $rate:expr) => {
-            ($name.to_string(), Technology {
-                name: $name.to_string(),
-                category: $cat,
-                maturity_level: $mat,
-                adoption_rate: $rate,
-            })
+            (
+                $name.to_string(),
+                Technology {
+                    name: $name.to_string(),
+                    category: $cat,
+                    maturity_level: $mat,
+                    adoption_rate: $rate,
+                },
+            )
         };
     }
 
-    use TechnologyCategory::*;
     use MaturityLevel::*;
+    use TechnologyCategory::*;
 
     HashMap::from([
         // AI
-        tech!("Local AI NLP",            AI,         Growing,  45.0),
-        tech!("Computer Vision",         AI,         Mature,   65.0),
+        tech!("Local AI NLP", AI, Growing, 45.0),
+        tech!("Computer Vision", AI, Mature, 65.0),
         // Analytics
-        tech!("Predictive Analytics",    Analytics,  Mature,   70.0),
+        tech!("Predictive Analytics", Analytics, Mature, 70.0),
         // Blockchain
-        tech!("Zero-Knowledge Proofs",   Blockchain, Growing,  25.0),
-        tech!("Smart Contracts",         Blockchain, Mature,   40.0),
+        tech!("Zero-Knowledge Proofs", Blockchain, Growing, 25.0),
+        tech!("Smart Contracts", Blockchain, Mature, 40.0),
         // IoT
-        tech!("Edge Computing",          IoT,        Growing,  35.0),
-        tech!("Smart Home Integration",  IoT,        Mature,   55.0),
+        tech!("Edge Computing", IoT, Growing, 35.0),
+        tech!("Smart Home Integration", IoT, Mature, 55.0),
         // AR/VR
-        tech!("Augmented Reality",       ArVr,       Growing,  30.0),
-        tech!("Virtual Reality",         ArVr,       Growing,  25.0),
+        tech!("Augmented Reality", ArVr, Growing, 30.0),
+        tech!("Virtual Reality", ArVr, Growing, 25.0),
         // Security
-        tech!("Biometric Authentication",Security,   Mature,   60.0),
-        tech!("Zero-Trust Architecture", Security,   Growing,  45.0),
+        tech!("Biometric Authentication", Security, Mature, 60.0),
+        tech!("Zero-Trust Architecture", Security, Growing, 45.0),
         // Privacy
-        tech!("Differential Privacy",    Privacy,    Growing,  20.0),
-        tech!("Homomorphic Encryption",  Privacy,    Emerging, 10.0),
+        tech!("Differential Privacy", Privacy, Growing, 20.0),
+        tech!("Homomorphic Encryption", Privacy, Emerging, 10.0),
         // MultimediaSynthesis
-        tech!("Procedural Audio Engine",         MultimediaSynthesis, Emerging, 8.0),
-        tech!("Custom Video Codec Pipeline",     MultimediaSynthesis, Emerging, 5.0),
-        tech!("Real-Time Audio Fingerprinting",  MultimediaSynthesis, Growing,  22.0),
+        tech!(
+            "Procedural Audio Engine",
+            MultimediaSynthesis,
+            Emerging,
+            8.0
+        ),
+        tech!(
+            "Custom Video Codec Pipeline",
+            MultimediaSynthesis,
+            Emerging,
+            5.0
+        ),
+        tech!(
+            "Real-Time Audio Fingerprinting",
+            MultimediaSynthesis,
+            Growing,
+            22.0
+        ),
         // ProceduralGraphics
-        tech!("GPU Shader Compiler",             ProceduralGraphics, Growing,  18.0),
-        tech!("SDF Ray Marching Engine",         ProceduralGraphics, Emerging, 7.0),
-        tech!("Procedural Texture Generator",    ProceduralGraphics, Growing,  15.0),
+        tech!("GPU Shader Compiler", ProceduralGraphics, Growing, 18.0),
+        tech!("SDF Ray Marching Engine", ProceduralGraphics, Emerging, 7.0),
+        tech!(
+            "Procedural Texture Generator",
+            ProceduralGraphics,
+            Growing,
+            15.0
+        ),
         // SovereignEdge
-        tech!("CRDT Sync Engine",                SovereignEdge, Growing,  12.0),
-        tech!("Mesh Networking Protocol",        SovereignEdge, Emerging, 6.0),
-        tech!("Local-First Storage Engine",      SovereignEdge, Growing,  18.0),
+        tech!("CRDT Sync Engine", SovereignEdge, Growing, 12.0),
+        tech!("Mesh Networking Protocol", SovereignEdge, Emerging, 6.0),
+        tech!("Local-First Storage Engine", SovereignEdge, Growing, 18.0),
         // ESG
-        tech!("Carbon Footprint Calculator",     ESG, Growing,  28.0),
-        tech!("Merkle Certificate Sealer",       ESG, Emerging, 9.0),
-        tech!("ESG Compliance Auditor",          ESG, Growing,  22.0),
+        tech!("Carbon Footprint Calculator", ESG, Growing, 28.0),
+        tech!("Merkle Certificate Sealer", ESG, Emerging, 9.0),
+        tech!("ESG Compliance Auditor", ESG, Growing, 22.0),
         // Robotics
-        tech!("PID Control System",              Robotics, Mature,   55.0),
-        tech!("Visual SLAM",                     Robotics, Growing,  20.0),
+        tech!("PID Control System", Robotics, Mature, 55.0),
+        tech!("Visual SLAM", Robotics, Growing, 20.0),
         // QuantumSafe
-        tech!("Lattice-Based Cryptography",      QuantumSafe, Emerging, 4.0),
-        tech!("Hash-Based Signatures",           QuantumSafe, Emerging, 3.0),
+        tech!("Lattice-Based Cryptography", QuantumSafe, Emerging, 4.0),
+        tech!("Hash-Based Signatures", QuantumSafe, Emerging, 3.0),
         // NeuralInterface
-        tech!("EMG Gesture Recognition",         NeuralInterface, Emerging, 5.0),
-        tech!("Biofeedback Loop Engine",         NeuralInterface, Emerging, 4.0),
+        tech!("EMG Gesture Recognition", NeuralInterface, Emerging, 5.0),
+        tech!("Biofeedback Loop Engine", NeuralInterface, Emerging, 4.0),
         // SpatialComputing
-        tech!("LiDAR Point Cloud Processor",     SpatialComputing, Growing,  15.0),
-        tech!("Digital Twin Engine",             SpatialComputing, Growing,  18.0),
-        tech!("Spatial Anchor System",           SpatialComputing, Emerging, 8.0),
+        tech!(
+            "LiDAR Point Cloud Processor",
+            SpatialComputing,
+            Growing,
+            15.0
+        ),
+        tech!("Digital Twin Engine", SpatialComputing, Growing, 18.0),
+        tech!("Spatial Anchor System", SpatialComputing, Emerging, 8.0),
         // PredictiveEngineering / EnergyDynamics / WaveFrequencies / DesignScience
-        tech!("Complex System Anticipation Engine", PredictiveEngineering, Emerging, 2.0),
-        tech!("Vibrational Resonance Analyzer",     EnergyDynamics,        Emerging, 1.5),
-        tech!("Cymatic Waveform Generator",         WaveFrequencies,       Growing,  4.0),
-        tech!("Biomimetic Structural AI",           DesignScience,         Growing,  6.0),
+        tech!(
+            "Complex System Anticipation Engine",
+            PredictiveEngineering,
+            Emerging,
+            2.0
+        ),
+        tech!(
+            "Vibrational Resonance Analyzer",
+            EnergyDynamics,
+            Emerging,
+            1.5
+        ),
+        tech!("Cymatic Waveform Generator", WaveFrequencies, Growing, 4.0),
+        tech!("Biomimetic Structural AI", DesignScience, Growing, 6.0),
     ])
 }
 
@@ -440,103 +547,251 @@ fn build_niche_insights() -> HashMap<Niche, NicheInsight> {
     use Niche::*;
 
     HashMap::from([
-        insight!(Family,      5_200_000_000.0,  12.5,
-            ["Privacy concerns", "Trust issues", "Balancing control vs autonomy"],
+        insight!(
+            Family,
+            5_200_000_000.0,
+            12.5,
+            [
+                "Privacy concerns",
+                "Trust issues",
+                "Balancing control vs autonomy"
+            ],
             ["Mobile apps", "Cloud analytics", "Machine learning"],
-            ["COPPA compliance", "GDPR compliance"]),
-        insight!(Healthcare,  15_800_000_000.0, 18.2,
+            ["COPPA compliance", "GDPR compliance"]
+        ),
+        insight!(
+            Healthcare,
+            15_800_000_000.0,
+            18.2,
             ["HIPAA compliance", "Data security", "Integration with EHR"],
             ["Medical devices", "Secure messaging", "AI diagnostics"],
-            ["HIPAA compliance", "FDA approval"]),
-        insight!(Enterprise,  8_500_000_000.0,  15.0,
-            ["Scalability", "Integration with existing systems", "ROI demonstration"],
-            ["Enterprise software", "Cloud infrastructure", "API integration"],
-            ["SOC 2 compliance", "GDPR compliance"]),
-        insight!(Casino,      2_100_000_000.0,  8.5,
-            ["Regulatory compliance", "Responsible gambling", "Integration with gaming systems"],
-            ["Gaming platforms", "Real-time analytics", "Machine learning"],
-            ["Gaming license", "AML compliance"]),
-        insight!(Retail,      3_400_000_000.0,  10.0,
-            ["Employee adoption", "Cost justification", "Integration with POS"],
-            ["Retail management systems", "Mobile apps", "Cloud analytics"],
-            ["Labor laws", "Data privacy"]),
+            ["HIPAA compliance", "FDA approval"]
+        ),
+        insight!(
+            Enterprise,
+            8_500_000_000.0,
+            15.0,
+            [
+                "Scalability",
+                "Integration with existing systems",
+                "ROI demonstration"
+            ],
+            [
+                "Enterprise software",
+                "Cloud infrastructure",
+                "API integration"
+            ],
+            ["SOC 2 compliance", "GDPR compliance"]
+        ),
+        insight!(
+            Casino,
+            2_100_000_000.0,
+            8.5,
+            [
+                "Regulatory compliance",
+                "Responsible gambling",
+                "Integration with gaming systems"
+            ],
+            [
+                "Gaming platforms",
+                "Real-time analytics",
+                "Machine learning"
+            ],
+            ["Gaming license", "AML compliance"]
+        ),
+        insight!(
+            Retail,
+            3_400_000_000.0,
+            10.0,
+            [
+                "Employee adoption",
+                "Cost justification",
+                "Integration with POS"
+            ],
+            [
+                "Retail management systems",
+                "Mobile apps",
+                "Cloud analytics"
+            ],
+            ["Labor laws", "Data privacy"]
+        ),
         // Expanded
-        insight!(Logistics,   12_600_000_000.0, 14.8,
-            ["Last-mile optimization", "Fleet visibility", "Real-time tracking accuracy"],
+        insight!(
+            Logistics,
+            12_600_000_000.0,
+            14.8,
+            [
+                "Last-mile optimization",
+                "Fleet visibility",
+                "Real-time tracking accuracy"
+            ],
             ["GPS/GNSS", "RFID", "Route optimization AI"],
-            ["DOT compliance", "Customs regulations"]),
-        insight!(Agriculture, 6_300_000_000.0,  16.4,
-            ["Connectivity in rural areas", "Sensor calibration drift", "Climate variability"],
+            ["DOT compliance", "Customs regulations"]
+        ),
+        insight!(
+            Agriculture,
+            6_300_000_000.0,
+            16.4,
+            [
+                "Connectivity in rural areas",
+                "Sensor calibration drift",
+                "Climate variability"
+            ],
             ["Drones", "Soil sensors", "Satellite imagery"],
-            ["Pesticide tracking", "Organic certification"]),
-        insight!(Energy,      18_900_000_000.0, 20.1,
-            ["Grid stability", "Intermittent renewables", "Legacy SCADA integration"],
+            ["Pesticide tracking", "Organic certification"]
+        ),
+        insight!(
+            Energy,
+            18_900_000_000.0,
+            20.1,
+            [
+                "Grid stability",
+                "Intermittent renewables",
+                "Legacy SCADA integration"
+            ],
             ["Smart meters", "SCADA", "Battery management"],
-            ["NERC CIP", "EPA compliance"]),
-        insight!(LegalTech,   4_200_000_000.0,  11.3,
-            ["Attorney-client privilege", "Document volume", "Multi-jurisdiction compliance"],
+            ["NERC CIP", "EPA compliance"]
+        ),
+        insight!(
+            LegalTech,
+            4_200_000_000.0,
+            11.3,
+            [
+                "Attorney-client privilege",
+                "Document volume",
+                "Multi-jurisdiction compliance"
+            ],
             ["NLP for contracts", "E-discovery", "Case management"],
-            ["Bar association rules", "Data retention laws"]),
-        insight!(CreativeArts,7_800_000_000.0,  22.5,
-            ["IP attribution", "Real-time collaboration", "Rendering performance"],
+            ["Bar association rules", "Data retention laws"]
+        ),
+        insight!(
+            CreativeArts,
+            7_800_000_000.0,
+            22.5,
+            [
+                "IP attribution",
+                "Real-time collaboration",
+                "Rendering performance"
+            ],
             ["Procedural generation", "DAWs", "GPU compute"],
-            ["Copyright compliance", "Content licensing"]),
-        insight!(SpaceTech,   9_400_000_000.0,  25.0,
-            ["Radiation-hardened software", "Latency-tolerant networking", "Debris tracking"],
-            ["Satellite telemetry", "Orbital mechanics", "Ground station SDR"],
-            ["ITAR compliance", "ITU spectrum allocation"]),
-        insight!(CyberDefense,22_100_000_000.0, 19.7,
+            ["Copyright compliance", "Content licensing"]
+        ),
+        insight!(
+            SpaceTech,
+            9_400_000_000.0,
+            25.0,
+            [
+                "Radiation-hardened software",
+                "Latency-tolerant networking",
+                "Debris tracking"
+            ],
+            [
+                "Satellite telemetry",
+                "Orbital mechanics",
+                "Ground station SDR"
+            ],
+            ["ITAR compliance", "ITU spectrum allocation"]
+        ),
+        insight!(
+            CyberDefense,
+            22_100_000_000.0,
+            19.7,
             ["Alert fatigue", "APT detection", "Zero-day response time"],
             ["SIEM/SOAR", "Threat intelligence", "Sandboxing"],
-            ["NIST CSF", "ISO 27001"]),
-        insight!(SmartCity,   14_200_000_000.0, 17.3,
-            ["Interoperability", "Citizen privacy", "Legacy infrastructure"],
+            ["NIST CSF", "ISO 27001"]
+        ),
+        insight!(
+            SmartCity,
+            14_200_000_000.0,
+            17.3,
+            [
+                "Interoperability",
+                "Citizen privacy",
+                "Legacy infrastructure"
+            ],
             ["IoT mesh", "Digital twins", "Civic APIs"],
-            ["Municipal data laws", "Accessibility mandates"]),
+            ["Municipal data laws", "Accessibility mandates"]
+        ),
         // Universal sciences
-        insight!(Medicine,    50_000_000_000.0, 12.0,
+        insight!(
+            Medicine,
+            50_000_000_000.0,
+            12.0,
             ["Personalized treatment efficacy", "Data siloes"],
             ["Genomics AI", "Telemedicine"],
-            ["FDA/EMA", "Clinical Trials"]),
-        insight!(Philosophy,  1_000_000_000.0,  5.0,
+            ["FDA/EMA", "Clinical Trials"]
+        ),
+        insight!(
+            Philosophy,
+            1_000_000_000.0,
+            5.0,
             ["AI Alignment", "Ethics computation"],
             ["Ontology mapping", "Semantic networks"],
-            ["AI Ethics frameworks"]),
-        insight!(Astronomy,   8_000_000_000.0,  15.0,
+            ["AI Ethics frameworks"]
+        ),
+        insight!(
+            Astronomy,
+            8_000_000_000.0,
+            15.0,
             ["Deep space noise filtering", "Exoplanet detection"],
             ["Radio telemetry", "Spectroscopy AI"],
-            ["International Space Treaties"]),
-        insight!(History,     2_500_000_000.0,  6.0,
+            ["International Space Treaties"]
+        ),
+        insight!(
+            History,
+            2_500_000_000.0,
+            6.0,
             ["Pattern recognition in timelines", "Artifact dating"],
             ["Chronological big data", "NLP on ancient texts"],
-            ["Cultural heritage laws"]),
-        insight!(Geography,   11_000_000_000.0, 10.0,
+            ["Cultural heritage laws"]
+        ),
+        insight!(
+            Geography,
+            11_000_000_000.0,
+            10.0,
             ["Climate shifts", "Resource mapping"],
             ["GIS", "Satellite topology"],
-            ["Geospatial data restrictions"]),
-        insight!(Meteorology, 9_000_000_000.0,  13.0,
+            ["Geospatial data restrictions"]
+        ),
+        insight!(
+            Meteorology,
+            9_000_000_000.0,
+            13.0,
             ["Chaos theory modeling", "Micro-climate prediction"],
             ["Fluid dynamics AI", "Radar networks"],
-            ["Aviation weather standards"]),
-        insight!(Biology,     35_000_000_000.0, 18.0,
+            ["Aviation weather standards"]
+        ),
+        insight!(
+            Biology,
+            35_000_000_000.0,
+            18.0,
             ["Protein folding", "Synthetic biology ethics"],
             ["CRISPR simulation", "Bioinformatics"],
-            ["Biosafety levels"]),
-        insight!(Ecology,     14_000_000_000.0, 22.0,
+            ["Biosafety levels"]
+        ),
+        insight!(
+            Ecology,
+            14_000_000_000.0,
+            22.0,
             ["Fauna/Flora behavior mapping", "Biodiversity loss"],
             ["Acoustic wildlife monitoring", "Population dynamics AI"],
-            ["Endangered species acts"]),
-        insight!(Anthropology,3_000_000_000.0,  8.0,
+            ["Endangered species acts"]
+        ),
+        insight!(
+            Anthropology,
+            3_000_000_000.0,
+            8.0,
             ["Civilization lifecycle modeling", "Cultural drift analysis"],
             ["Societal trend prediction", "Ethno-informatics"],
-            ["Indigenous data sovereignty"]),
+            ["Indigenous data sovereignty"]
+        ),
     ])
 }
 
 fn build_fusion_patterns() -> Vec<FusionPattern> {
     // Alias to avoid ambiguity: both TechnologyCategory and Niche have a Healthcare variant.
-    use TechnologyCategory as TC;
     use Niche::*;
+    use TechnologyCategory as TC;
 
     macro_rules! pattern {
         ($name:expr, $desc:expr, [[$($tc:expr),+]], [[$($nc:expr),+]], $prob:expr) => {
@@ -631,15 +886,17 @@ impl TechnologyFusionEngine {
     pub fn new() -> Self {
         Self {
             known_technologies: Arc::new(RwLock::new(build_known_technologies())),
-            niche_insights:     Arc::new(RwLock::new(build_niche_insights())),
-            fusion_patterns:    Arc::new(RwLock::new(build_fusion_patterns())),
-            generated_fusions:  Arc::new(RwLock::new(Vec::new())),
+            niche_insights: Arc::new(RwLock::new(build_niche_insights())),
+            fusion_patterns: Arc::new(RwLock::new(build_fusion_patterns())),
+            generated_fusions: Arc::new(RwLock::new(Vec::new())),
         }
     }
 
     /// Detectar fusiones de tecnología
     pub fn detect_fusions(&self) -> Result<Vec<TechnologyFusion>, String> {
-        let patterns = self.fusion_patterns.read()
+        let patterns = self
+            .fusion_patterns
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
 
         let mut fusions = Vec::new();
@@ -647,14 +904,18 @@ impl TechnologyFusionEngine {
         for pattern in patterns.iter() {
             for tech_combo in pattern.tech_combinations.iter() {
                 for niche_combo in pattern.niche_combinations.iter() {
-                    if let Some(fusion) = self.generate_fusion_from_pattern(pattern, tech_combo, niche_combo)? {
+                    if let Some(fusion) =
+                        self.generate_fusion_from_pattern(pattern, tech_combo, niche_combo)?
+                    {
                         fusions.push(fusion);
                     }
                 }
             }
         }
 
-        let mut generated_fusions = self.generated_fusions.write()
+        let mut generated_fusions = self
+            .generated_fusions
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
         generated_fusions.extend(fusions.clone());
 
@@ -675,25 +936,33 @@ impl TechnologyFusionEngine {
             return Ok(None);
         }
 
-        let niche_insights = self.niche_insights.read()
+        let niche_insights = self
+            .niche_insights
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
 
-        let total_market_size: f64 = niches.iter()
+        let total_market_size: f64 = niches
+            .iter()
             .filter_map(|n| niche_insights.get(n))
             .map(|insight| insight.market_size_usd)
             .sum();
 
         let avg_growth_rate: f64 = {
-            let rates: Vec<f64> = niches.iter()
+            let rates: Vec<f64> = niches
+                .iter()
                 .filter_map(|n| niche_insights.get(n))
                 .map(|insight| insight.growth_rate_pct)
                 .collect();
-            if rates.is_empty() { 0.0 } else { rates.iter().sum::<f64>() / rates.len() as f64 }
+            if rates.is_empty() {
+                0.0
+            } else {
+                rates.iter().sum::<f64>() / rates.len() as f64
+            }
         };
 
-        let innovation_score       = self.calculate_innovation_score(&technologies, &niches);
-        let complexity             = self.calculate_complexity(&technologies);
-        let competitive_advantage  = self.determine_competitive_advantage(&technologies, &niches);
+        let innovation_score = self.calculate_innovation_score(&technologies, &niches);
+        let complexity = self.calculate_complexity(&technologies);
+        let competitive_advantage = self.determine_competitive_advantage(&technologies, &niches);
 
         let fusion = TechnologyFusion {
             id: Uuid::new_v4(),
@@ -722,11 +991,17 @@ impl TechnologyFusionEngine {
     }
 
     /// Obtener tecnologías por categorías
-    fn get_technologies_by_categories(&self, categories: &[TechnologyCategory]) -> Result<Vec<Technology>, String> {
-        let known_technologies = self.known_technologies.read()
+    fn get_technologies_by_categories(
+        &self,
+        categories: &[TechnologyCategory],
+    ) -> Result<Vec<Technology>, String> {
+        let known_technologies = self
+            .known_technologies
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
 
-        let technologies: Vec<_> = known_technologies.values()
+        let technologies: Vec<_> = known_technologies
+            .values()
             .filter(|tech| categories.contains(&tech.category))
             .cloned()
             .collect();
@@ -736,16 +1011,18 @@ impl TechnologyFusionEngine {
 
     /// Calcular score de innovación
     fn calculate_innovation_score(&self, technologies: &[Technology], niches: &[Niche]) -> f64 {
-        let tech_diversity  = technologies.len() as f64;
+        let tech_diversity = technologies.len() as f64;
         let niche_diversity = niches.len() as f64;
-        let avg_maturity = technologies.iter()
+        let avg_maturity = technologies
+            .iter()
             .map(|t| match t.maturity_level {
-                MaturityLevel::Emerging  => 1.0,
-                MaturityLevel::Growing   => 0.7,
-                MaturityLevel::Mature    => 0.4,
+                MaturityLevel::Emerging => 1.0,
+                MaturityLevel::Growing => 0.7,
+                MaturityLevel::Mature => 0.4,
                 MaturityLevel::Declining => 0.2,
             })
-            .sum::<f64>() / technologies.len() as f64;
+            .sum::<f64>()
+            / technologies.len() as f64;
 
         let score = (tech_diversity * 0.3 + niche_diversity * 0.2 + avg_maturity * 0.5) * 100.0;
         score.min(100.0)
@@ -753,23 +1030,41 @@ impl TechnologyFusionEngine {
 
     /// Calcular complejidad
     fn calculate_complexity(&self, technologies: &[Technology]) -> ComplexityLevel {
-        let avg_adoption = technologies.iter()
-            .map(|t| t.adoption_rate)
-            .sum::<f64>() / technologies.len() as f64;
+        let avg_adoption =
+            technologies.iter().map(|t| t.adoption_rate).sum::<f64>() / technologies.len() as f64;
 
-        if avg_adoption > 60.0      { ComplexityLevel::Low }
-        else if avg_adoption > 40.0 { ComplexityLevel::Medium }
-        else if avg_adoption > 20.0 { ComplexityLevel::High }
-        else                         { ComplexityLevel::VeryHigh }
+        if avg_adoption > 60.0 {
+            ComplexityLevel::Low
+        } else if avg_adoption > 40.0 {
+            ComplexityLevel::Medium
+        } else if avg_adoption > 20.0 {
+            ComplexityLevel::High
+        } else {
+            ComplexityLevel::VeryHigh
+        }
     }
 
     /// Determinar ventaja competitiva
-    fn determine_competitive_advantage(&self, technologies: &[Technology], _niches: &[Niche]) -> CompetitiveAdvantage {
-        let has_emerging_tech   = technologies.iter().any(|t| t.maturity_level == MaturityLevel::Emerging);
-        let has_privacy_tech    = technologies.iter().any(|t| t.category == TechnologyCategory::Privacy);
-        let has_quantum_safe    = technologies.iter().any(|t| t.category == TechnologyCategory::QuantumSafe);
-        let has_sovereign_edge  = technologies.iter().any(|t| t.category == TechnologyCategory::SovereignEdge);
-        let has_neural_interface= technologies.iter().any(|t| t.category == TechnologyCategory::NeuralInterface);
+    fn determine_competitive_advantage(
+        &self,
+        technologies: &[Technology],
+        _niches: &[Niche],
+    ) -> CompetitiveAdvantage {
+        let has_emerging_tech = technologies
+            .iter()
+            .any(|t| t.maturity_level == MaturityLevel::Emerging);
+        let has_privacy_tech = technologies
+            .iter()
+            .any(|t| t.category == TechnologyCategory::Privacy);
+        let has_quantum_safe = technologies
+            .iter()
+            .any(|t| t.category == TechnologyCategory::QuantumSafe);
+        let has_sovereign_edge = technologies
+            .iter()
+            .any(|t| t.category == TechnologyCategory::SovereignEdge);
+        let has_neural_interface = technologies
+            .iter()
+            .any(|t| t.category == TechnologyCategory::NeuralInterface);
 
         if has_quantum_safe && has_emerging_tech {
             CompetitiveAdvantage {
@@ -804,7 +1099,8 @@ impl TechnologyFusionEngine {
         } else if has_emerging_tech {
             CompetitiveAdvantage {
                 advantage_type: AdvantageType::NetworkEffect,
-                description: "Early adopter network effect with emerging technology stack".to_string(),
+                description: "Early adopter network effect with emerging technology stack"
+                    .to_string(),
                 sustainability_months: 16.0,
             }
         } else {
@@ -817,7 +1113,11 @@ impl TechnologyFusionEngine {
     }
 
     /// Generar features recomendadas — table-driven, O(n) lookups via static maps
-    fn generate_recommended_features(&self, technologies: &[Technology], niches: &[Niche]) -> Vec<String> {
+    fn generate_recommended_features(
+        &self,
+        technologies: &[Technology],
+        niches: &[Niche],
+    ) -> Vec<String> {
         let mut features = Vec::new();
 
         for tech in technologies {
@@ -839,17 +1139,22 @@ impl TechnologyFusionEngine {
 
     /// Obtener fusiones generadas
     pub fn get_generated_fusions(&self) -> Result<Vec<TechnologyFusion>, String> {
-        let fusions = self.generated_fusions.read()
+        let fusions = self
+            .generated_fusions
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
         Ok(fusions.clone())
     }
 
     /// Obtener insights de nicho
     pub fn get_niche_insights(&self, niche: Niche) -> Result<NicheInsight, String> {
-        let insights = self.niche_insights.read()
+        let insights = self
+            .niche_insights
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
 
-        insights.get(&niche)
+        insights
+            .get(&niche)
             .cloned()
             .ok_or_else(|| format!("Niche not found: {:?}", niche))
     }
@@ -876,7 +1181,10 @@ mod tests {
         let fusions = engine.detect_fusions().unwrap();
 
         println!("\n=======================================================");
-        println!("🚀 LEVEL GOD ENGINE PREDICTIONS ({} FUSIONS DETECTED)", fusions.len());
+        println!(
+            "🚀 LEVEL GOD ENGINE PREDICTIONS ({} FUSIONS DETECTED)",
+            fusions.len()
+        );
         println!("=======================================================\n");
 
         for (i, fusion) in fusions.iter().enumerate() {
@@ -885,10 +1193,15 @@ mod tests {
             println!("Description: {}", fusion.description);
             println!("Niches: {:?}", fusion.niches);
             println!("Innovation Score: {:.2}", fusion.innovation_score);
-            println!("Market Opportunity: ${}B TAM", fusion.market_opportunity.tam_usd / 1_000_000_000.0);
-            println!("Competitive Advantage: {} ({} months sustainability)",
-                     fusion.competitive_advantage.description,
-                     fusion.competitive_advantage.sustainability_months);
+            println!(
+                "Market Opportunity: ${}B TAM",
+                fusion.market_opportunity.tam_usd / 1_000_000_000.0
+            );
+            println!(
+                "Competitive Advantage: {} ({} months sustainability)",
+                fusion.competitive_advantage.description,
+                fusion.competitive_advantage.sustainability_months
+            );
             println!("Recommended Features:");
             for feature in &fusion.recommended_features {
                 println!("  - {}", feature);
@@ -913,14 +1226,12 @@ mod tests {
     fn test_calculate_innovation_score() {
         let engine = TechnologyFusionEngine::new();
 
-        let technologies = vec![
-            Technology {
-                name: "Local AI".to_string(),
-                category: TechnologyCategory::AI,
-                maturity_level: MaturityLevel::Growing,
-                adoption_rate: 45.0,
-            },
-        ];
+        let technologies = vec![Technology {
+            name: "Local AI".to_string(),
+            category: TechnologyCategory::AI,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 45.0,
+        }];
 
         let niches = vec![Niche::Family];
 

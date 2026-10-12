@@ -1,8 +1,10 @@
 //! Unit tests for wellness_engine module
-//! 
+//!
 //! These tests follow TDD principles and validate core curfew functionality
 
-use byebut_sidecar::modules::wellness_engine::{WellnessEngine, CurfewRule, CurfewViolation, ViolationSeverity};
+use byebut_sidecar::modules::wellness_engine::{
+    CurfewRule, CurfewViolation, ViolationSeverity, WellnessEngine,
+};
 use chrono::Utc;
 
 #[test]
@@ -17,7 +19,7 @@ fn test_curfew_violation_check() {
     let engine = WellnessEngine::new();
     let rule = create_test_rule();
     engine.add_curfew_rule(rule).unwrap();
-    
+
     let result = engine.check_curfew_violation("test-user-1", "test-device-1", Utc::now());
     assert!(result.is_ok());
 }
@@ -27,7 +29,7 @@ fn test_multiple_curfew_violation_checks() {
     let engine = WellnessEngine::new();
     let rule = create_test_rule();
     engine.add_curfew_rule(rule).unwrap();
-    
+
     for _ in 0..10 {
         let result = engine.check_curfew_violation("test-user-1", "test-device-1", Utc::now());
         assert!(result.is_ok());
@@ -39,7 +41,7 @@ fn test_curfew_rule_serialization() {
     let rule = create_test_rule();
     let json = serde_json::to_string(&rule).unwrap();
     let deserialized: CurfewRule = serde_json::from_str(&json).unwrap();
-    
+
     assert_eq!(rule.id, deserialized.id);
     assert_eq!(rule.user_id, deserialized.user_id);
     assert_eq!(rule.device_id, deserialized.device_id);
@@ -59,10 +61,10 @@ fn test_curfew_violation_serialization() {
         detected_tampering: false,
         remediation_action: "Block app".to_string(),
     };
-    
+
     let json = serde_json::to_string(&violation).unwrap();
     let deserialized: CurfewViolation = serde_json::from_str(&json).unwrap();
-    
+
     assert_eq!(violation.id, deserialized.id);
     assert_eq!(violation.user_id, deserialized.user_id);
     // ViolationSeverity doesn't implement PartialEq, just verify it deserialized correctly
@@ -82,7 +84,7 @@ fn test_record_curfew_violation() {
         detected_tampering: false,
         remediation_action: "Block app".to_string(),
     };
-    
+
     let result = engine.record_curfew_violation(violation);
     assert!(result.is_ok());
 }
@@ -99,9 +101,9 @@ fn test_wellness_score_calculation() {
         target_frequency: 7,
         created_at: Utc::now(),
     };
-    
+
     engine.add_habit(habit).unwrap();
-    
+
     let completion = byebut_sidecar::modules::wellness_engine::HabitCompletion {
         id: "comp-1".to_string(),
         habit_id: "habit-1".to_string(),
@@ -110,9 +112,9 @@ fn test_wellness_score_calculation() {
         xp_earned: 0,
         streak_increment: true,
     };
-    
+
     engine.complete_habit(completion).unwrap();
-    
+
     let score = engine.get_wellness_score("test-user-1");
     assert!(score.is_ok());
     let score_value = score.unwrap();

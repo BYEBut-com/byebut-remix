@@ -2,8 +2,8 @@
 //!
 //! Provides zero-cloud-egress text and risk evaluation.
 
-use actix_web::{web, HttpResponse, Responder, Scope};
 use crate::modules::intelligence_engine::{IntelligenceEngine, RiskCategory, RiskLevel};
+use actix_web::{web, HttpResponse, Responder, Scope};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
@@ -92,13 +92,18 @@ fn map_response(text: &str, engine: &IntelligenceEngine) -> AnalyzeRiskResponse 
     let classification = engine.classify_safety(text);
     let sentiment = engine.analyze_sentiment(text);
     let highest_severity = map_severity(&classification.risk_level);
-    let detected_risks = classification.categories.iter().map(|category| ApiRiskIndicator {
-        category: map_category(category),
-        severity: highest_severity,
-        confidence: classification.confidence as f32,
-        trigger_pattern: String::new(),
-        explanation: "Risk category detected by the consolidated intelligence engine".to_string(),
-    }).collect();
+    let detected_risks = classification
+        .categories
+        .iter()
+        .map(|category| ApiRiskIndicator {
+            category: map_category(category),
+            severity: highest_severity,
+            confidence: classification.confidence as f32,
+            trigger_pattern: String::new(),
+            explanation: "Risk category detected by the consolidated intelligence engine"
+                .to_string(),
+        })
+        .collect();
     let recommended_action = match highest_severity {
         ApiRiskSeverity::Critical => ApiLocalAiAction::ImmediateInterventionRequired,
         ApiRiskSeverity::High => ApiLocalAiAction::AlertParentDiscreetly,
@@ -168,7 +173,10 @@ mod tests {
 
         assert_eq!(response.text_length, 5);
         assert!(matches!(response.highest_severity, ApiRiskSeverity::Safe));
-        assert!(matches!(response.recommended_action, ApiLocalAiAction::AllowQuietly));
+        assert!(matches!(
+            response.recommended_action,
+            ApiLocalAiAction::AllowQuietly
+        ));
     }
 
     #[test]
@@ -177,7 +185,10 @@ mod tests {
         let response = map_response("I want to die", &engine);
 
         assert!(!response.detected_risks.is_empty());
-        assert!(matches!(response.highest_severity, ApiRiskSeverity::Moderate | ApiRiskSeverity::Critical));
+        assert!(matches!(
+            response.highest_severity,
+            ApiRiskSeverity::Moderate | ApiRiskSeverity::Critical
+        ));
     }
 }
 

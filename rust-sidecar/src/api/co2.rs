@@ -1,7 +1,7 @@
 //! CO2 Tracker API endpoints
 
+use crate::modules::co2_tracker::{CarbonCredit, Co2CalculationParams, Co2Tracker, EsgMetrics};
 use actix_web::{web, HttpResponse, Responder};
-use crate::modules::co2_tracker::{Co2Tracker, Co2CalculationParams, CarbonCredit, EsgMetrics};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -111,13 +111,15 @@ pub async fn generate_report(
     query: web::Query<std::collections::HashMap<String, String>>,
 ) -> impl Responder {
     let organization_id = path.into_inner();
-    
-    let period_start = query.get("period_start")
+
+    let period_start = query
+        .get("period_start")
         .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
         .map(|dt| dt.with_timezone(&Utc))
         .unwrap_or_else(Utc::now);
-    
-    let period_end = query.get("period_end")
+
+    let period_end = query
+        .get("period_end")
         .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
         .map(|dt| dt.with_timezone(&Utc))
         .unwrap_or_else(|| Utc::now() + chrono::Duration::days(30));
@@ -145,7 +147,9 @@ pub async fn batch_process(
     req: web::Json<BatchProcessRequest>,
 ) -> impl Responder {
     let region = match req.region.as_deref() {
-        Some("north_america") | Some("us") => crate::modules::co2_tracker::RegionalGridIntensity::NorthAmerica,
+        Some("north_america") | Some("us") => {
+            crate::modules::co2_tracker::RegionalGridIntensity::NorthAmerica
+        }
         Some("europe") | Some("eu") => crate::modules::co2_tracker::RegionalGridIntensity::Europe,
         Some("global") => crate::modules::co2_tracker::RegionalGridIntensity::GlobalAverage,
         _ => crate::modules::co2_tracker::RegionalGridIntensity::Latam,
@@ -164,6 +168,9 @@ pub fn co2_routes() -> actix_web::Scope {
         .route("/calculate-savings", web::post().to(calculate_savings))
         .route("/validate-credit", web::post().to(validate_credit))
         .route("/batch-process", web::post().to(batch_process))
-        .route("/{organization_id}/esg-metrics", web::get().to(get_esg_metrics))
+        .route(
+            "/{organization_id}/esg-metrics",
+            web::get().to(get_esg_metrics),
+        )
         .route("/{organization_id}/report", web::get().to(generate_report))
 }

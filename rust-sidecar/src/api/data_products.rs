@@ -1,15 +1,15 @@
 //! Data Products API
-//! 
+//!
 //! Endpoints for:
 //! - Listing available data products
 //! - Purchasing data products
 //! - Accessing purchased insights
 //! - Managing data product licenses
 
+use crate::data_aggregation::LicenseManager;
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use crate::data_aggregation::LicenseManager;
 
 /// Data product listing
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -63,7 +63,8 @@ pub async fn list_data_products() -> impl Responder {
         DataProduct {
             id: "benchmark_productivity_2026".to_string(),
             name: "Productivity Benchmark 2026".to_string(),
-            description: "Compare your organization's productivity with industry averages".to_string(),
+            description: "Compare your organization's productivity with industry averages"
+                .to_string(),
             category: "benchmarking".to_string(),
             target_audience: "enterprise".to_string(),
             price: 50000.0,
@@ -118,18 +119,19 @@ pub async fn purchase_data_product(
         _ => crate::data_aggregation::LicenseType::Annual,
     };
 
-    match license_manager.generate_license(
-        req.product_id.clone(),
-        req.organization_id.clone(),
-        license_type,
-    ).await {
+    match license_manager
+        .generate_license(
+            req.product_id.clone(),
+            req.organization_id.clone(),
+            license_type,
+        )
+        .await
+    {
         Ok(license) => {
-            let expires_at = license.expires_at.map(|t| {
-                chrono::DateTime::from_timestamp(t, 0)
-                    .unwrap()
-                    .to_rfc3339()
-            });
-            
+            let expires_at = license
+                .expires_at
+                .map(|t| chrono::DateTime::from_timestamp(t, 0).unwrap().to_rfc3339());
+
             HttpResponse::Ok().json(DataProductPurchaseResponse {
                 success: true,
                 license_key: license.license_key.clone(),
@@ -140,7 +142,7 @@ pub async fn purchase_data_product(
         Err(_) => HttpResponse::InternalServerError().json(serde_json::json!({
             "success": false,
             "error": "Failed to generate license"
-        }))
+        })),
     }
 }
 
@@ -151,7 +153,7 @@ pub async fn get_insights(
 ) -> impl Responder {
     // Validate license
     let is_valid = license_manager.validate_license(&req.license_key).await;
-    
+
     if is_valid.is_err() || !is_valid.unwrap() {
         return HttpResponse::Unauthorized().json(serde_json::json!({
             "error": "Invalid or expired license"

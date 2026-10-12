@@ -1,4 +1,4 @@
-﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// BYEBUT PROPRIETARY - TRADE SECRET
 // Copyright (c) 2026 ByeBut. All rights reserved.
 // Unauthorized use, distribution, or modification is strictly prohibited.
 
@@ -16,11 +16,11 @@
 //! - EsgMerkle: Batch CO₂ async - 50ms, can defer
 //! - Automation: Doc, Quality, Security, CI/CD - 50ms, can defer
 
-use std::collections::HashMap;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
 use tracing::{debug, info, warn};
 
@@ -52,9 +52,9 @@ impl TickGroup {
 
     pub fn can_defer(&self) -> bool {
         match self {
-            TickGroup::Nervio { .. } => false,  // Never defer critical events
-            TickGroup::Policy { .. } => false,  // Never defer policy
-            TickGroup::Swarm { .. } => false,   // Never defer swarm dispatch
+            TickGroup::Nervio { .. } => false,   // Never defer critical events
+            TickGroup::Policy { .. } => false,   // Never defer policy
+            TickGroup::Swarm { .. } => false,    // Never defer swarm dispatch
             TickGroup::EsgMerkle { .. } => true, // Can defer batch processing
             TickGroup::Automation { .. } => true, // Can defer automation tasks
         }
@@ -163,7 +163,10 @@ impl TickScheduler {
     }
     /// Run the tick loop (call this in a tokio::spawn)
     pub async fn run_loop(&self) {
-        info!("TickScheduler: Starting tick loop with interval {}ms", self.frame_interval_ms);
+        info!(
+            "TickScheduler: Starting tick loop with interval {}ms",
+            self.frame_interval_ms
+        );
 
         // Verify running flag is true at startup
         self.running.store(true, Ordering::SeqCst);
@@ -203,8 +206,10 @@ impl TickScheduler {
                 let can_defer = group.can_defer();
 
                 if let Some(tasks) = grouped_tasks.get(&group) {
-                    let mut group_metric = GroupMetrics::default();
-                    group_metric.total_ticks = tasks.len() as u64;
+                    let mut group_metric = GroupMetrics {
+                        total_ticks: tasks.len() as u64,
+                        ..GroupMetrics::default()
+                    };
 
                     for task in tasks {
                         let task_start = Instant::now();
@@ -214,10 +219,10 @@ impl TickScheduler {
                         match result {
                             TickResult::Completed { duration_ms } => {
                                 let completed_count = group_metric.completed as f64;
-                                group_metric.avg_duration_ms =
-                                    (group_metric.avg_duration_ms * completed_count
-                                        + duration as f64)
-                                        / (completed_count + 1.0);
+                                group_metric.avg_duration_ms = (group_metric.avg_duration_ms
+                                    * completed_count
+                                    + duration as f64)
+                                    / (completed_count + 1.0);
                                 group_metric.completed += 1;
                                 debug!(
                                     "TickScheduler: Task '{}' completed in {}ms (budget: {}ms)",
@@ -253,8 +258,7 @@ impl TickScheduler {
                             }
                         }
 
-                        group_metric.max_duration_ms =
-                            group_metric.max_duration_ms.max(duration);
+                        group_metric.max_duration_ms = group_metric.max_duration_ms.max(duration);
                     }
 
                     frame_metrics.insert(group.name().to_string(), group_metric);
@@ -279,8 +283,9 @@ impl TickScheduler {
                     global_group.deferred += group_metric.deferred;
                     global_group.overbudget += group_metric.overbudget;
                     global_group.avg_duration_ms = group_metric.avg_duration_ms;
-                    global_group.max_duration_ms =
-                        global_group.max_duration_ms.max(group_metric.max_duration_ms);
+                    global_group.max_duration_ms = global_group
+                        .max_duration_ms
+                        .max(group_metric.max_duration_ms);
                 }
             }
 
@@ -318,10 +323,10 @@ impl TickScheduler {
     /// Stop the tick loop gracefully and wait for active tasks to complete
     pub async fn stop(&self) {
         info!("TickScheduler: Stopping tick loop...");
-        
+
         // Signal loop to stop
         self.running.store(false, Ordering::SeqCst);
-        
+
         // Wait for active tasks to drain with timeout
         let max_wait_secs = 10;
         let start = Instant::now();
@@ -335,7 +340,7 @@ impl TickScheduler {
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
-        
+
         info!("TickScheduler: Graceful shutdown completed");
     }
 }
@@ -443,7 +448,10 @@ mod tests {
         let decoded_metrics: TickMetrics = serde_json::from_str(&encoded_metrics).unwrap();
         assert_eq!(decoded_metrics.total_frames, 7);
         assert_eq!(decoded_metrics.group_metrics["EsgMerkle"].total_ticks, 3);
-        assert_eq!(decoded_metrics.group_metrics["EsgMerkle"].avg_duration_ms, 4.5);
+        assert_eq!(
+            decoded_metrics.group_metrics["EsgMerkle"].avg_duration_ms,
+            4.5
+        );
     }
 
     #[test]
@@ -542,6 +550,7 @@ mod tests {
         // Verify it stops (timeout 2s)
         tokio::time::timeout(Duration::from_secs(2), handle)
             .await
-            .expect("Scheduler should stop within 2 seconds");
+            .expect("Scheduler should stop within 2 seconds")
+            .expect("Scheduler task should not panic");
     }
 }

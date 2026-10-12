@@ -504,7 +504,6 @@ mod tests {
     }
 }
 #[allow(dead_code)]
-
 // Simple MD5 for pattern signature (in production, use proper crypto)
 fn compute_md5(bytes: &[u8]) -> [u8; 16] {
     use std::collections::hash_map::DefaultHasher;

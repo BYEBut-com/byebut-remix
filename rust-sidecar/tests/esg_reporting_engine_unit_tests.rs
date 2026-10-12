@@ -2,10 +2,8 @@
 //! Track A — test suite completo
 //! Criterio: ≥5 tests pasan en `cargo test --test esg_reporting_engine_unit_tests`
 
-use byebut_sidecar::modules::esg_reporting_engine::{
-    EsgReportingEngine, ReportPeriod,
-};
 use byebut_sidecar::modules::co2_tracker::{BatchScreenTimeEvent, DeviceType};
+use byebut_sidecar::modules::esg_reporting_engine::{EsgReportingEngine, ReportPeriod};
 use chrono::{TimeZone, Utc};
 use proptest::prelude::*;
 
@@ -82,12 +80,20 @@ fn test_merkle_root_determinism_10_runs() {
     let events = make_events_fixed_timestamp(100);
 
     let first_root = engine
-        .generate_gri_305("org-determinism", ReportPeriod::current_quarter(), events.clone())
+        .generate_gri_305(
+            "org-determinism",
+            ReportPeriod::current_quarter(),
+            events.clone(),
+        )
         .merkle_root;
 
     for run in 1..10 {
         let root = engine
-            .generate_gri_305("org-determinism", ReportPeriod::current_quarter(), events.clone())
+            .generate_gri_305(
+                "org-determinism",
+                ReportPeriod::current_quarter(),
+                events.clone(),
+            )
             .merkle_root;
         assert_eq!(
             root, first_root,
@@ -324,11 +330,7 @@ fn test_esg_score_range() {
 #[test]
 fn test_empty_batch_no_panic() {
     let engine = EsgReportingEngine::new();
-    let report = engine.generate_gri_305(
-        "empty-org",
-        ReportPeriod::current_quarter(),
-        Vec::new(),
-    );
+    let report = engine.generate_gri_305("empty-org", ReportPeriod::current_quarter(), Vec::new());
 
     // Must not panic and must return valid values
     assert_eq!(report.events_verified, 0);
@@ -353,11 +355,7 @@ fn test_gri_305_merkle_root_determinism_exploration() {
     let roots: Vec<String> = (0..5)
         .map(|_| {
             engine
-                .generate_gri_305(
-                    "det-org",
-                    ReportPeriod::current_quarter(),
-                    events.clone(),
-                )
+                .generate_gri_305("det-org", ReportPeriod::current_quarter(), events.clone())
                 .merkle_root
         })
         .collect();
@@ -389,11 +387,7 @@ fn test_gri_305_co2_calculation_precision_exploration() {
         timestamp: Utc::now(),
     }];
 
-    let report = engine.generate_gri_305(
-        "precision-org",
-        ReportPeriod::current_quarter(),
-        events,
-    );
+    let report = engine.generate_gri_305("precision-org", ReportPeriod::current_quarter(), events);
 
     let expected_kwh = 0.005_f64;
     let expected_co2_tonnes = 0.000_001_4_f64;
@@ -495,11 +489,7 @@ fn test_gri_305_merkle_root_determinism_10_runs() {
     let roots: Vec<String> = (0..10)
         .map(|_| {
             engine
-                .generate_gri_305(
-                    "det10-org",
-                    ReportPeriod::current_quarter(),
-                    events.clone(),
-                )
+                .generate_gri_305("det10-org", ReportPeriod::current_quarter(), events.clone())
                 .merkle_root
         })
         .collect();
@@ -540,12 +530,14 @@ fn test_gri_305_co2_precision_smartphone_latam() {
     assert!(
         float_approx_eq(report.total_kwh_avoided, expected_kwh, 0.05),
         "kWh: expected ~{}, got {}",
-        expected_kwh, report.total_kwh_avoided
+        expected_kwh,
+        report.total_kwh_avoided
     );
     assert!(
         float_approx_eq(report.total_co2_saved_tonnes, expected_co2_t, 0.05),
         "CO2 tonnes: expected ~{}, got {}",
-        expected_co2_t, report.total_co2_saved_tonnes
+        expected_co2_t,
+        report.total_co2_saved_tonnes
     );
     assert_eq!(report.events_verified, n);
 }
@@ -563,21 +555,17 @@ fn test_gri_305_regional_breakdown_accuracy() {
         timestamp: Utc::now(),
     }];
 
-    let report = engine.generate_gri_305(
-        "regional-org",
-        ReportPeriod::current_quarter(),
-        events,
-    );
+    let report = engine.generate_gri_305("regional-org", ReportPeriod::current_quarter(), events);
 
     let total_kg = report.total_co2_saved_tonnes * 1000.0;
-    let regional_sum = report.latam_co2_saved_kg
-        + report.europe_co2_saved_kg
-        + report.north_america_co2_saved_kg;
+    let regional_sum =
+        report.latam_co2_saved_kg + report.europe_co2_saved_kg + report.north_america_co2_saved_kg;
 
     assert!(
         float_approx_eq(regional_sum, total_kg, 0.001),
         "Regional breakdown ({}) does not sum to total CO2 kg ({})",
-        regional_sum, total_kg
+        regional_sum,
+        total_kg
     );
     assert!(
         report.latam_co2_saved_kg > 0.0,
@@ -588,11 +576,7 @@ fn test_gri_305_regional_breakdown_accuracy() {
 #[test]
 fn test_gri_305_empty_batch_edge_case() {
     let engine = EsgReportingEngine::new();
-    let report = engine.generate_gri_305(
-        "empty-edge-org",
-        ReportPeriod::current_quarter(),
-        vec![],
-    );
+    let report = engine.generate_gri_305("empty-edge-org", ReportPeriod::current_quarter(), vec![]);
 
     assert_eq!(report.events_verified, 0);
     assert_eq!(report.total_co2_saved_tonnes, 0.0);
@@ -623,11 +607,7 @@ fn test_gri_305_large_batch_performance() {
     let events = make_events(10_000);
 
     let start = Instant::now();
-    let report = engine.generate_gri_305(
-        "perf-org",
-        ReportPeriod::current_quarter(),
-        events,
-    );
+    let report = engine.generate_gri_305("perf-org", ReportPeriod::current_quarter(), events);
     let elapsed = start.elapsed();
 
     assert_eq!(report.events_verified, 10_000);
@@ -647,22 +627,32 @@ fn test_gri_305_large_batch_performance() {
 fn test_gri_305_json_schema_validation() {
     let engine = EsgReportingEngine::new();
     let events = make_events(25);
-    let report = engine.generate_gri_305(
-        "schema-org",
-        ReportPeriod::current_quarter(),
-        events,
-    );
+    let report = engine.generate_gri_305("schema-org", ReportPeriod::current_quarter(), events);
 
-    let json = serde_json::to_string_pretty(&report)
-        .expect("Gri305Report must serialize to JSON");
+    let json = serde_json::to_string_pretty(&report).expect("Gri305Report must serialize to JSON");
 
     assert!(json.contains("\"merkle_root\""), "JSON missing merkle_root");
-    assert!(json.contains("\"total_co2_saved_tonnes\""), "JSON missing total_co2_saved_tonnes");
-    assert!(json.contains("\"events_verified\""), "JSON missing events_verified");
+    assert!(
+        json.contains("\"total_co2_saved_tonnes\""),
+        "JSON missing total_co2_saved_tonnes"
+    );
+    assert!(
+        json.contains("\"events_verified\""),
+        "JSON missing events_verified"
+    );
     assert!(json.contains("\"period\""), "JSON missing period");
-    assert!(json.contains("\"auditable_hash\""), "JSON missing auditable_hash");
-    assert!(json.contains("\"latam_co2_saved_kg\""), "JSON missing latam_co2_saved_kg");
-    assert!(json.contains("\"carbon_credits_generated\""), "JSON missing carbon_credits_generated");
+    assert!(
+        json.contains("\"auditable_hash\""),
+        "JSON missing auditable_hash"
+    );
+    assert!(
+        json.contains("\"latam_co2_saved_kg\""),
+        "JSON missing latam_co2_saved_kg"
+    );
+    assert!(
+        json.contains("\"carbon_credits_generated\""),
+        "JSON missing carbon_credits_generated"
+    );
 
     let deserialized: byebut_sidecar::modules::esg_reporting_engine::Gri305Report =
         serde_json::from_str(&json).expect("JSON must round-trip");
@@ -679,13 +669,7 @@ fn test_gri_305_json_schema_validation() {
 #[test]
 fn test_sasb_uptime_and_incidents_passthrough() {
     let engine = EsgReportingEngine::new();
-    let report = engine.generate_sasb(
-        "sasb-pt-org",
-        ReportPeriod::current_quarter(),
-        99.5,
-        3,
-        8.0,
-    );
+    let report = engine.generate_sasb("sasb-pt-org", ReportPeriod::current_quarter(), 99.5, 3, 8.0);
 
     assert!((report.system_uptime_percentage - 99.5).abs() < 0.001);
     assert_eq!(report.incidents_count, 3);
@@ -698,10 +682,15 @@ fn test_sasb_security_flags_always_true() {
     let report = engine.generate_sasb(
         "sasb-flags-org",
         ReportPeriod::current_quarter(),
-        95.0, 10, 30.0,
+        95.0,
+        10,
+        30.0,
     );
 
-    assert!(report.zero_knowledge_encryption, "zero_knowledge_encryption must be true");
+    assert!(
+        report.zero_knowledge_encryption,
+        "zero_knowledge_encryption must be true"
+    );
     assert!(report.coppa_compliance, "coppa_compliance must be true");
     assert!(report.gdpr_k_compliance, "gdpr_k_compliance must be true");
     assert!(report.local_processing, "local_processing must be true");
@@ -713,7 +702,9 @@ fn test_sasb_breach_fields_always_zero() {
     let report = engine.generate_sasb(
         "sasb-breach-org",
         ReportPeriod::current_quarter(),
-        99.9, 0, 12.0,
+        99.9,
+        0,
+        12.0,
     );
 
     assert_eq!(report.data_breaches_count, 0);
@@ -731,18 +722,20 @@ fn test_sasb_json_round_trip() {
     let report = engine.generate_sasb(
         "sasb-json-org",
         ReportPeriod::current_quarter(),
-        99.9, 0, 12.0,
+        99.9,
+        0,
+        12.0,
     );
 
-    let json = serde_json::to_string(&report)
-        .expect("SasbReport must serialize");
+    let json = serde_json::to_string(&report).expect("SasbReport must serialize");
     let deserialized: byebut_sidecar::modules::esg_reporting_engine::SasbReport =
-        serde_json::from_str(&json)
-            .expect("SasbReport must deserialize");
+        serde_json::from_str(&json).expect("SasbReport must deserialize");
 
     assert_eq!(deserialized.data_breaches_count, report.data_breaches_count);
     assert_eq!(deserialized.coppa_compliance, report.coppa_compliance);
-    assert!((deserialized.system_uptime_percentage - report.system_uptime_percentage).abs() < 0.001);
+    assert!(
+        (deserialized.system_uptime_percentage - report.system_uptime_percentage).abs() < 0.001
+    );
 }
 
 // ── TCFD (3 tests) ────────────────────────────────────────────────────────────
@@ -750,11 +743,7 @@ fn test_sasb_json_round_trip() {
 #[test]
 fn test_tcfd_four_pillars_populated() {
     let engine = EsgReportingEngine::new();
-    let report = engine.generate_tcfd(
-        "tcfd-pillars-org",
-        ReportPeriod::current_quarter(),
-        10.0,
-    );
+    let report = engine.generate_tcfd("tcfd-pillars-org", ReportPeriod::current_quarter(), 10.0);
 
     // Pilar 1: Gobernanza
     assert!(report.governance_board_oversight);
@@ -782,22 +771,16 @@ fn test_tcfd_four_pillars_populated() {
 fn test_tcfd_co2_target_and_progress() {
     let engine = EsgReportingEngine::new();
 
-    let report_full = engine.generate_tcfd(
-        "tcfd-progress-org",
-        ReportPeriod::current_quarter(),
-        51.0,
-    );
+    let report_full =
+        engine.generate_tcfd("tcfd-progress-org", ReportPeriod::current_quarter(), 51.0);
     assert!(
         (report_full.current_progress_percentage - 100.0).abs() < 0.01,
         "At 51t, progress should be ~100%, got {}",
         report_full.current_progress_percentage
     );
 
-    let report_half = engine.generate_tcfd(
-        "tcfd-progress-org",
-        ReportPeriod::current_quarter(),
-        25.5,
-    );
+    let report_half =
+        engine.generate_tcfd("tcfd-progress-org", ReportPeriod::current_quarter(), 25.5);
     assert!(
         float_approx_eq(report_half.current_progress_percentage, 50.0, 0.05),
         "At 25.5t, progress should be ~50%, got {}",
@@ -814,22 +797,21 @@ fn test_tcfd_co2_target_and_progress() {
 #[test]
 fn test_tcfd_json_round_trip() {
     let engine = EsgReportingEngine::new();
-    let report = engine.generate_tcfd(
-        "tcfd-json-org",
-        ReportPeriod::current_quarter(),
-        5.0,
-    );
+    let report = engine.generate_tcfd("tcfd-json-org", ReportPeriod::current_quarter(), 5.0);
 
-    let json = serde_json::to_string(&report)
-        .expect("TcfdReport must serialize");
+    let json = serde_json::to_string(&report).expect("TcfdReport must serialize");
     let deserialized: byebut_sidecar::modules::esg_reporting_engine::TcfdReport =
-        serde_json::from_str(&json)
-            .expect("TcfdReport must deserialize");
+        serde_json::from_str(&json).expect("TcfdReport must deserialize");
 
-    assert_eq!(deserialized.transition_risks.len(), report.transition_risks.len());
+    assert_eq!(
+        deserialized.transition_risks.len(),
+        report.transition_risks.len()
+    );
     assert_eq!(deserialized.opportunities.len(), report.opportunities.len());
     assert!(
-        (deserialized.scope2_emissions_avoided_tonnes - report.scope2_emissions_avoided_tonnes).abs() < 0.0001
+        (deserialized.scope2_emissions_avoided_tonnes - report.scope2_emissions_avoided_tonnes)
+            .abs()
+            < 0.0001
     );
 }
 
@@ -839,11 +821,8 @@ fn test_tcfd_json_round_trip() {
 fn test_consolidated_report_hash_is_sha256() {
     let engine = EsgReportingEngine::new();
     let events = make_events(30);
-    let report = engine.generate_consolidated(
-        "cons-hash-org",
-        ReportPeriod::current_quarter(),
-        events,
-    );
+    let report =
+        engine.generate_consolidated("cons-hash-org", ReportPeriod::current_quarter(), events);
 
     assert!(
         is_valid_sha256(&report.report_hash),
@@ -860,15 +839,12 @@ fn test_consolidated_esg_score_bounds() {
 
     for n in [0usize, 1, 10, 100, 5000] {
         let events = make_events(n);
-        let report = engine.generate_consolidated(
-            "cons-bounds-org",
-            period.clone(),
-            events,
-        );
+        let report = engine.generate_consolidated("cons-bounds-org", period.clone(), events);
         assert!(
             report.esg_score >= 0.0 && report.esg_score <= 100.0,
             "ESG score out of [0, 100] for {} events: {}",
-            n, report.esg_score
+            n,
+            report.esg_score
         );
         assert!(
             !report.esg_rating.is_empty(),
@@ -879,7 +855,8 @@ fn test_consolidated_esg_score_bounds() {
         assert!(
             valid_ratings.contains(&report.esg_rating.as_str()),
             "esg_rating '{}' not in {:?}",
-            report.esg_rating, valid_ratings
+            report.esg_rating,
+            valid_ratings
         );
     }
 }
@@ -888,11 +865,8 @@ fn test_consolidated_esg_score_bounds() {
 fn test_consolidated_key_achievements_not_empty() {
     let engine = EsgReportingEngine::new();
     let events = make_events(50);
-    let report = engine.generate_consolidated(
-        "cons-ach-org",
-        ReportPeriod::current_quarter(),
-        events,
-    );
+    let report =
+        engine.generate_consolidated("cons-ach-org", ReportPeriod::current_quarter(), events);
 
     assert!(
         !report.key_achievements.is_empty(),
@@ -903,8 +877,7 @@ fn test_consolidated_key_achievements_not_empty() {
         "improvement_areas must not be empty"
     );
     assert_eq!(
-        report.tcfd.scope2_emissions_avoided_tonnes,
-        report.gri_305.total_co2_saved_tonnes,
+        report.tcfd.scope2_emissions_avoided_tonnes, report.gri_305.total_co2_saved_tonnes,
         "TCFD scope2 avoided must equal GRI 305 CO2 saved"
     );
 }
@@ -913,24 +886,20 @@ fn test_consolidated_key_achievements_not_empty() {
 fn test_consolidated_json_round_trip() {
     let engine = EsgReportingEngine::new();
     let events = make_events(20);
-    let report = engine.generate_consolidated(
-        "cons-json-org",
-        ReportPeriod::current_quarter(),
-        events,
-    );
+    let report =
+        engine.generate_consolidated("cons-json-org", ReportPeriod::current_quarter(), events);
 
-    let json = serde_json::to_string(&report)
-        .expect("ConsolidatedEsgReport must serialize");
+    let json = serde_json::to_string(&report).expect("ConsolidatedEsgReport must serialize");
     let deserialized: byebut_sidecar::modules::esg_reporting_engine::ConsolidatedEsgReport =
-        serde_json::from_str(&json)
-            .expect("ConsolidatedEsgReport must deserialize");
+        serde_json::from_str(&json).expect("ConsolidatedEsgReport must deserialize");
 
     assert_eq!(deserialized.esg_rating, report.esg_rating);
     assert_eq!(deserialized.report_hash, report.report_hash);
     assert!(
         (deserialized.esg_score - report.esg_score).abs() < 0.001,
         "esg_score mismatch after round-trip: {} vs {}",
-        deserialized.esg_score, report.esg_score
+        deserialized.esg_score,
+        report.esg_score
     );
 }
 

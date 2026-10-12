@@ -129,14 +129,13 @@ impl NuclearOrchestrator {
         }
     }
 
-    pub fn default() -> Self {
-        Self::new(NoConfig::default())
-    }
-
     /// Orquestar tarea nuclear
-    pub async fn orchestrate_nuclear(&self, task: &str) -> Result<NuclearOrchestrationStatus, String> {
+    pub async fn orchestrate_nuclear(
+        &self,
+        task: &str,
+    ) -> Result<NuclearOrchestrationStatus, String> {
         info!("[NO] Orquestando tarea nuclear: {}", task);
-        
+
         let task_type = match task {
             "climate_analysis" => TaskType::ClimateAnalysis,
             "water_optimization" => TaskType::WaterOptimization,
@@ -146,9 +145,9 @@ impl NuclearOrchestrator {
             "compliance_check" => TaskType::ComplianceCheck,
             _ => TaskType::ClimateAnalysis,
         };
-        
+
         let assigned_module = self.assign_module_for_task(task_type);
-        
+
         let orchestration_task = OrchestrationTask {
             task_id: format!("TASK-{}", uuid::Uuid::new_v4()),
             task_type,
@@ -158,13 +157,17 @@ impl NuclearOrchestrator {
             started_at: Utc::now(),
             estimated_completion: Utc::now() + chrono::Duration::hours(1),
         };
-        
+
         // Agregar tarea activa
-        self.active_tasks.write().await.push(orchestration_task.clone());
-        
+        self.active_tasks
+            .write()
+            .await
+            .push(orchestration_task.clone());
+
         // Simular progreso de tarea
-        self.simulate_task_progress(orchestration_task.task_id.clone()).await;
-        
+        self.simulate_task_progress(orchestration_task.task_id.clone())
+            .await;
+
         let status = NuclearOrchestrationStatus {
             nuclear_modules_active: vec![
                 "nuclear_enhanced_climate_tracker".to_string(),
@@ -180,29 +183,36 @@ impl NuclearOrchestrator {
             orchestration_health: 0.95,
             active_tasks: self.active_tasks.read().await.clone(),
         };
-        
+
         info!("[NO] Orquestación nuclear completada para tarea: {}", task);
         Ok(status)
     }
 
     /// Detectar patrones nucleares
-    pub async fn detect_nuclear_patterns(&self, data_stream: &[u8]) -> Result<Vec<NuclearPattern>, String> {
-        info!("[NO] Detectando patrones nucleares en {} bytes de datos", data_stream.len());
-        
+    pub async fn detect_nuclear_patterns(
+        &self,
+        data_stream: &[u8],
+    ) -> Result<Vec<NuclearPattern>, String> {
+        info!(
+            "[NO] Detectando patrones nucleares en {} bytes de datos",
+            data_stream.len()
+        );
+
         // Simular detección de patrones
-        let patterns = vec![
-            NuclearPattern {
-                pattern_id: format!("PATTERN-{}", uuid::Uuid::new_v4()),
-                pattern_type: PatternType::IsotopicAnomaly,
-                confidence: 0.85,
-                first_detected: Utc::now(),
-                frequency: 1,
-                is_anomaly: false,
-            },
-        ];
-        
-        self.detected_patterns.write().await.extend(patterns.clone());
-        
+        let patterns = vec![NuclearPattern {
+            pattern_id: format!("PATTERN-{}", uuid::Uuid::new_v4()),
+            pattern_type: PatternType::IsotopicAnomaly,
+            confidence: 0.85,
+            first_detected: Utc::now(),
+            frequency: 1,
+            is_anomaly: false,
+        }];
+
+        self.detected_patterns
+            .write()
+            .await
+            .extend(patterns.clone());
+
         info!("[NO] {} patrones nucleares detectados", patterns.len());
         Ok(patterns)
     }
@@ -210,7 +220,7 @@ impl NuclearOrchestrator {
     /// Auto-optimizar algoritmos nucleares
     pub async fn auto_optimize_nuclear(&self) -> Result<OptimizationResult, String> {
         info!("[NO] Iniciando auto-optimización de algoritmos nucleares");
-        
+
         let result = OptimizationResult {
             optimizations_applied: vec![
                 "climate_algorithm_efficiency_improved".to_string(),
@@ -220,15 +230,18 @@ impl NuclearOrchestrator {
             performance_improvement: 15.0,
             optimization_timestamp: Utc::now(),
         };
-        
-        info!("[NO] Auto-optimización completada: {}% mejora", result.performance_improvement);
+
+        info!(
+            "[NO] Auto-optimización completada: {}% mejora",
+            result.performance_improvement
+        );
         Ok(result)
     }
 
     /// Verificar compliance IAEA
     pub async fn verify_iaea_compliance(&self) -> Result<ComplianceResult, String> {
         info!("[NO] Verificando compliance IAEA");
-        
+
         let result = ComplianceResult {
             is_compliant: true,
             compliance_score: 0.94,
@@ -236,27 +249,34 @@ impl NuclearOrchestrator {
             last_verification: Utc::now(),
             next_verification: Utc::now() + chrono::Duration::days(30),
         };
-        
-        info!("[NO] Compliance IAEA verificado: score {}", result.compliance_score);
+
+        info!(
+            "[NO] Compliance IAEA verificado: score {}",
+            result.compliance_score
+        );
         Ok(result)
     }
 
     /// Iniciar detección de patrones en tiempo real
     pub async fn start_pattern_detection(&self) -> Result<(), String> {
         let detection_interval = self.config.orchestration_interval_seconds;
-        
+
         tokio::spawn(async move {
-            let mut interval = tokio::time::interval(tokio::time::Duration::from_secs(detection_interval));
-            
+            let mut interval =
+                tokio::time::interval(tokio::time::Duration::from_secs(detection_interval));
+
             loop {
                 interval.tick().await;
-                
+
                 // Simular detección de patrones
                 info!("[NO] Detectando patrones nucleares en tiempo real");
             }
         });
-        
-        info!("[NO] Detección de patrones iniciada con intervalo de {} segundos", detection_interval);
+
+        info!(
+            "[NO] Detección de patrones iniciada con intervalo de {} segundos",
+            detection_interval
+        );
         Ok(())
     }
 
@@ -275,7 +295,7 @@ impl NuclearOrchestrator {
 
     async fn simulate_task_progress(&self, task_id: String) {
         let mut tasks = self.active_tasks.write().await;
-        
+
         if let Some(task) = tasks.iter_mut().find(|t| t.task_id == task_id) {
             task.progress = 100.0;
             task.status = TaskStatus::Completed;

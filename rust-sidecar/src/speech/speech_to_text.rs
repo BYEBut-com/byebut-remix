@@ -1,35 +1,26 @@
-//! # Estado de implementación — Whisper / Candle 0.11
+//! # Speech-to-Text with Whisper (Candle 0.11)
 //!
-//! La implementación está **desactivada** (todo el código de inferencia está commentado).
-//! Candle 0.11 está declarado en Cargo.toml pero no se usa actualmente.
+//! Implementación de transcripción de audio local usando Whisper con Candle 0.11.
+//! Zero-egress: todo el procesamiento es local, sin envío de audio a servicios externos.
 //!
-//! ## Para reactivar
-//! 1. Descomentar los imports de `candle_core`, `candle_nn`, `candle_transformers`.
-//! 2. Usar la API de candle 0.11:
-//!    ```rust
-//!    use candle_transformers::models::whisper::{self, Config};
-//!    use candle_core::{Device, Tensor};
-//!    // El modelo se carga desde HuggingFace Hub o path local.
-//!    ```
-//! 3. Requiere modelo `openai/whisper-base` descargado vía `hf-hub` (ya en deps).
-//! 4. Habilitar feature flag `speech-recognition` en Cargo.toml (aún no existe).
+//! ## Modelo
+//! - Modelo: `openai/whisper-tiny` (versión ligera para baja latencia)
+//! - Descarga automática desde HuggingFace Hub al primer uso
+//! - Cache local en `~/.cache/huggingface/hub/`
 //!
-// TODO [2026-10-11][pending]: Implementar inferencia Whisper con candle 0.11
-//   Owner: asignar al módulo speech cuando se defina el modelo a usar
-//   Fecha revisión: 2026-11-01
-//   Prerrequisito: definir modelo (whisper-tiny, whisper-base) y política de descarga
+//! La implementación está integrada en el módulo público `speech` del Sidecar.
+//! El banco de filtros mel se distribuye junto al ejemplo Whisper de Candle 0.11.
 
-// Speech-to-Text module using Whisper with Candle (local, zero-egress)
-use anyhow::Result;
-// Relevant types when implementing:
-//   use candle_core::{Device, Tensor};
-//   use candle_nn::VarBuilder;
-//   use candle_transformers::models::whisper::{self, Config as WhisperConfig};
-//   use std::path::Path;
-//   use tokenizers::Tokenizer;
+use anyhow::{Context, Result};
+use candle_core::{Device, IndexOp, Tensor};
+use candle_nn::VarBuilder;
+use candle_transformers::models::whisper::{self as m, audio, Config};
+use hf_hub::{api::sync::Api, Repo, RepoType};
+use std::path::PathBuf;
+use tokenizers::Tokenizer;
 
 /// Audio data from frontend
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct AudioData {
     pub samples: Vec<f32>,
     pub sample_rate: u32,
@@ -38,33 +29,244 @@ pub struct AudioData {
 
 /// Whisper transcription engine
 pub struct WhisperEngine {
-    // model: Option<whisper::Whisper>,
-    // tokenizer: Option<Tokenizer>,
-    // device: Device,
+    model: Option<m::model::Whisper>,
+    tokenizer: Option<Tokenizer>,
+    device: Device,
+    model_path: PathBuf,
+    config: Option<Config>,
 }
 
 impl WhisperEngine {
     /// Create a new Whisper engine
     pub fn new() -> Self {
         Self {
-            // model: None,
-            // tokenizer: None,
-            // device: Device::Cpu,
+            model: None,
+            tokenizer: None,
+            device: Device::Cpu,
+            model_path: PathBuf::new(),
+            config: None,
         }
+    }
+
+    /// Download Whisper model from HuggingFace Hub if not cached
+    fn download_model(model_id: &str) -> Result<PathBuf> {
+        let api = Api::new()?;
+        let repo = Repo::with_revision(model_id.to_string(), RepoType::Model, "main".to_string());
+
+        let api_repo = api.repo(repo);
+        api_repo.get("config.json")?;
+        api_repo.get("tokenizer.json")?;
+        let model_file = api_repo.get("model.safetensors")?;
+        model_file
+            .parent()
+            .map(PathBuf::from)
+            .context("HuggingFace model file has no parent directory")
     }
 
     /// Load Whisper model (lazy loading)
     pub async fn load_model(&mut self) -> Result<()> {
-        // TODO [2026-10-11][pending]: Implementar con candle 0.11 — ver docstring del módulo
-        anyhow::bail!("Whisper: implementación pendiente (ver TODO en speech_to_text.rs)")
+        if self.model.is_some() {
+            tracing::info!("Whisper model already loaded");
+            return Ok(());
+        }
+
+        tracing::info!("Loading Whisper model from HuggingFace Hub...");
+
+        // Model ID: openai/whisper-tiny (lightweight, ~75MB)
+        let model_id = "openai/whisper-tiny";
+
+        // Download model if not cached
+        let model_dir =
+            Self::download_model(model_id).context("Failed to download Whisper model")?;
+        self.model_path = model_dir.clone();
+
+        // Load tokenizer
+        let tokenizer_path = model_dir.join("tokenizer.json");
+        let tokenizer = Tokenizer::from_file(tokenizer_path)
+            .map_err(|e| anyhow::anyhow!("Failed to load Whisper tokenizer: {}", e))?;
+        self.tokenizer = Some(tokenizer);
+
+        // Load config
+        let config_path = model_dir.join("config.json");
+        let config: Config = serde_json::from_str(
+            &std::fs::read_to_string(config_path).context("Failed to read Whisper config")?,
+        )
+        .context("Failed to parse Whisper config")?;
+        self.config = Some(config.clone());
+
+        // Load model weights using candle 0.11 API
+        let model_path = model_dir.join("model.safetensors");
+        let vb = unsafe {
+            VarBuilder::from_mmaped_safetensors(&[model_path.as_path()], m::DTYPE, &self.device)
+        }
+        .context("Failed to load Whisper model weights")?;
+
+        // Initialize Whisper model
+        let model = m::model::Whisper::load(&vb, config.clone())
+            .context("Failed to initialize Whisper model")?;
+        self.model = Some(model);
+
+        tracing::info!("Whisper model loaded successfully");
+        Ok(())
     }
 
     /// Transcribe audio to text
-    pub async fn transcribe(&mut self, _audio_data: &AudioData) -> Result<String> {
-        // TODO [2026-10-11][pending]: Implementar con candle 0.11 — ver docstring del módulo
-        anyhow::bail!("Whisper: implementación pendiente (ver TODO en speech_to_text.rs)")
+    pub async fn transcribe(&mut self, audio_data: &AudioData) -> Result<String> {
+        anyhow::ensure!(
+            audio_data.sample_rate > 0,
+            "Audio sample rate must be positive"
+        );
+        anyhow::ensure!(
+            audio_data.channels > 0,
+            "Audio must have at least one channel"
+        );
+        anyhow::ensure!(
+            !audio_data.samples.is_empty(),
+            "Audio samples must not be empty"
+        );
+        anyhow::ensure!(
+            audio_data.samples.len() % audio_data.channels as usize == 0,
+            "Audio sample count must be divisible by the channel count"
+        );
+        anyhow::ensure!(
+            audio_data.samples.iter().all(|sample| sample.is_finite()),
+            "Audio samples must all be finite"
+        );
+
+        if self.model.is_none() {
+            self.load_model().await?;
+        }
+
+        let tokenizer = self
+            .tokenizer
+            .as_ref()
+            .context("Whisper tokenizer not loaded")?;
+        let config = self.config.as_ref().context("Whisper config not loaded")?;
+        let mono_samples = if audio_data.channels > 1 {
+            self.stereo_to_mono(&audio_data.samples, audio_data.channels)?
+        } else {
+            audio_data.samples.clone()
+        };
+        let samples = if audio_data.sample_rate != m::SAMPLE_RATE as u32 {
+            self.resample_audio(&mono_samples, audio_data.sample_rate, m::SAMPLE_RATE as u32)?
+        } else {
+            mono_samples
+        };
+
+        let mut samples = samples;
+        samples.truncate(m::N_SAMPLES);
+        samples.resize(m::N_SAMPLES, 0.0);
+        let audio_tensor = Tensor::from_vec(samples, (1, m::N_SAMPLES), &self.device)
+            .context("Failed to create audio tensor")?;
+        let mel_filters = parse_mel_filters(include_bytes!("melfilters.bytes"))?;
+        anyhow::ensure!(
+            mel_filters.len() == config.num_mel_bins * (m::N_FFT / 2 + 1),
+            "Whisper mel filter asset does not match the model configuration"
+        );
+        let mel = audio::pcm_to_mel(config, &audio_tensor.to_vec1::<f32>()?, &mel_filters);
+        anyhow::ensure!(
+            mel.len() % config.num_mel_bins == 0,
+            "Whisper mel spectrogram has an invalid shape"
+        );
+        let mel_frames = mel.len() / config.num_mel_bins;
+        let mel_tensor = Tensor::from_vec(mel, (1, config.num_mel_bins, mel_frames), &self.device)
+            .context("Failed to create mel tensor")?;
+
+        let model = self.model.as_mut().context("Whisper model not loaded")?;
+        let audio_features = model
+            .encoder
+            .forward(&mel_tensor, true)
+            .context("Failed to run Whisper encoder")?;
+        let token_id = |token: &str| {
+            tokenizer
+                .token_to_id(token)
+                .with_context(|| format!("Whisper tokenizer is missing token {token}"))
+        };
+        let eot_token = token_id(m::EOT_TOKEN)?;
+        let mut tokens = vec![token_id(m::SOT_TOKEN)?];
+        let max_steps = config.max_target_positions.saturating_sub(tokens.len());
+
+        for step in 0..max_steps {
+            let tokens_t = Tensor::new(tokens.as_slice(), &self.device)?.unsqueeze(0)?;
+            let decoded = model
+                .decoder
+                .forward(&tokens_t, &audio_features, step == 0)
+                .context("Failed to run Whisper decoder")?;
+            let (_, seq_len, _) = decoded.dims3()?;
+            let logits = model
+                .decoder
+                .final_linear(&decoded.i((..1, seq_len - 1..))?)?
+                .i(0)?
+                .i(0)?;
+            let logits_v = logits.to_vec1::<f32>()?;
+            let next_token = logits_v
+                .iter()
+                .enumerate()
+                .max_by(|(_, left), (_, right)| left.total_cmp(right))
+                .map(|(index, _)| index as u32)
+                .context("Whisper decoder returned no token scores")?;
+            if next_token == eot_token {
+                break;
+            }
+            tokens.push(next_token);
+        }
+
+        let text = tokenizer
+            .decode(&tokens[1..], true)
+            .map_err(|error| anyhow::anyhow!("Failed to decode Whisper tokens: {error}"))?;
+        tracing::info!("Transcription completed: {} chars", text.len());
+        Ok(text)
     }
 
+    /// Resample audio from source sample rate to target sample rate
+    fn resample_audio(&self, samples: &[f32], from_rate: u32, to_rate: u32) -> Result<Vec<f32>> {
+        anyhow::ensure!(
+            from_rate > 0 && to_rate > 0,
+            "Audio sample rates must be positive"
+        );
+        if from_rate == to_rate {
+            return Ok(samples.to_vec());
+        }
+
+        let ratio = to_rate as f64 / from_rate as f64;
+        let new_len = (samples.len() as f64 * ratio) as usize;
+        let mut resampled = Vec::with_capacity(new_len);
+
+        for i in 0..new_len {
+            let src_idx = (i as f64 / ratio) as usize;
+            if src_idx < samples.len() {
+                resampled.push(samples[src_idx]);
+            }
+        }
+
+        Ok(resampled)
+    }
+
+    /// Convert stereo audio to mono by averaging channels
+    fn stereo_to_mono(&self, samples: &[f32], channels: u16) -> Result<Vec<f32>> {
+        if channels == 1 {
+            return Ok(samples.to_vec());
+        }
+
+        let mut mono = Vec::with_capacity(samples.len() / channels as usize);
+        for chunk in samples.chunks(channels as usize) {
+            let avg: f32 = chunk.iter().sum::<f32>() / chunk.len() as f32;
+            mono.push(avg);
+        }
+
+        Ok(mono)
+    }
+}
+
+fn parse_mel_filters(bytes: &[u8]) -> Result<Vec<f32>> {
+    anyhow::ensure!(
+        bytes.len() % std::mem::size_of::<f32>() == 0,
+        "Whisper mel filter asset has an invalid byte length"
+    );
+    Ok(bytes
+        .chunks_exact(std::mem::size_of::<f32>())
+        .map(|chunk| f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
+        .collect())
 }
 
 impl Default for WhisperEngine {
@@ -84,4 +286,41 @@ pub async fn transcribe_audio(audio_data: &AudioData) -> Result<String> {
         .get_or_insert_with(WhisperEngine::new)
         .transcribe(audio_data)
         .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_mel_filters, AudioData, WhisperEngine};
+
+    #[test]
+    fn parses_candle_mel_filter_asset_as_little_endian_f32() {
+        let filters = parse_mel_filters(include_bytes!("melfilters.bytes"))
+            .expect("the bundled Candle asset should be valid");
+
+        assert_eq!(filters.len(), 80 * 201);
+        assert!(filters.iter().all(|value| value.is_finite()));
+        assert!(filters.iter().any(|value| *value > 0.0));
+    }
+
+    #[test]
+    fn rejects_mel_filter_assets_with_partial_float_bytes() {
+        assert!(parse_mel_filters(&[0, 0, 0]).is_err());
+    }
+
+    #[tokio::test]
+    async fn rejects_invalid_audio_before_loading_the_model() {
+        let mut engine = WhisperEngine::new();
+        let audio = AudioData {
+            samples: Vec::new(),
+            sample_rate: 16_000,
+            channels: 1,
+        };
+
+        let error = engine
+            .transcribe(&audio)
+            .await
+            .expect_err("empty audio must be rejected");
+
+        assert!(error.to_string().contains("must not be empty"));
+    }
 }

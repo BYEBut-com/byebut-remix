@@ -30,8 +30,8 @@
 
 // ── Existing modules ───────────────────────────────────────────────────────
 
-pub mod immune_system;
 pub mod biomimesis_simulator;
+pub mod immune_system;
 
 // ── NEW: Biological Architecture Patterns (2026-10-10) ─────────────────────
 
@@ -53,85 +53,45 @@ pub mod octopus_brain;
 // ── Re-exports: Existing ───────────────────────────────────────────────────
 
 pub use immune_system::{
-    BiologicalImmuneSystem,
-    ImmuneSystemState,
-    SecurityThreat,
-    ThreatType,
-    ThreatSeverity,
-    Vulnerability,
-    VulnerabilityType,
-    ThreatMemory,
-    RepairResult,
-    RepairAction,
-    DefenseAction,
+    BiologicalImmuneSystem, DefenseAction, ImmuneSystemState, RepairAction, RepairResult,
+    SecurityThreat, ThreatMemory, ThreatSeverity, ThreatType, Vulnerability, VulnerabilityType,
 };
 
 pub use biomimesis_simulator::{
-    BiomimesisSimulator,
-    BiomimeticStructureType,
-    BiomimeticSimulationResult,
-    BiomimeticStructuralMetrics,
-    SimulationConfig,
+    BiomimesisSimulator, BiomimeticSimulationResult, BiomimeticStructuralMetrics,
+    BiomimeticStructureType, SimulationConfig,
 };
 
 // ── Re-exports: Swarm Consensus (Honeybee Democracy) ───────────────────────
 
 pub use swarm_consensus::{
-    SwarmConsensusEngine,
-    SwarmConfig,
-    ConsensusResult,
-    CandidateSummary,
-    ConsensusOutcome,
-    Discovery,
-    DiscoveryDomain,
-    Evidence,
-    ScoutVote,
-    Scout,
+    CandidateSummary, ConsensusOutcome, ConsensusResult, Discovery, DiscoveryDomain, Evidence,
+    Scout, ScoutVote, SwarmConfig, SwarmConsensusEngine,
 };
 
 // ── Re-exports: Shark Immune (IgNAR Antibodies) ───────────────────────────
 
 pub use shark_immune::{
-    SharkImmuneSystem,
-    DebtAntibody,
-    DebtSeverity,
-    FixStrategy,
-    ImmuneResponse,
-    ScanReport,
-    SeverityBreakdown,
-    universal_antibodies,
+    universal_antibodies, DebtAntibody, DebtSeverity, FixStrategy, ImmuneResponse, ScanReport,
+    SeverityBreakdown, SharkImmuneSystem,
 };
 
 // ── Re-exports: Mitochondrial System ──────────────────────────────────────
 
 pub use mitochondrial::{
-    MitochondrialSystem,
-    MitoConfig,
-    MitoHealthStatus,
-    SystemHealthMetrics,
-    ProcessStage,
-    EnergyGradient,
-    ApoptosisDecision,
+    ApoptosisDecision, EnergyGradient, MitoConfig, MitoHealthStatus, MitochondrialSystem,
+    ProcessStage, SystemHealthMetrics,
 };
 
 // ── Re-exports: Bacterial Module Architecture ─────────────────────────────
 
 pub use bacterial_module::{
-    ModuleGenome,
-    ModuleRegistry,
-    ModuleRegistryEntry,
-    ModuleStatus,
-    ModuleHealthCheck,
+    ModuleGenome, ModuleHealthCheck, ModuleRegistry, ModuleRegistryEntry, ModuleStatus,
 };
 
 // ── Re-exports: Octopus Brain ─────────────────────────────────────────────
 
 pub use octopus_brain::{
-    OctopusBrain,
-    OctopusBrainStats,
-    Tentacle,
+    CentralDecision, OctopusBrain, OctopusBrainStats, OctopusTask, TaskCategory, Tentacle,
     TentacleOutcome,
-    OctopusTask,
-    TaskCategory,
-    CentralDecision,
 };

@@ -11,13 +11,13 @@
 //! - VC revocation
 //! - Integration with CO2 Tracker for carbon certificates
 
-use serde::{Deserialize, Serialize};
+use base64::prelude::*;
 use chrono::{DateTime, Utc};
-use thiserror::Error;
-use uuid::Uuid;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Mutex;
-use base64::prelude::*;
+use thiserror::Error;
+use uuid::Uuid;
 
 #[derive(Error, Debug)]
 pub enum VcError {
@@ -197,7 +197,7 @@ impl VerifiableCredentialsEngine {
     pub fn new(config: VcConfig) -> Self {
         // Generate DID using did:web method
         let did = format!("did:web:{}", config.domain);
-        
+
         // Create DID document (simplified)
         let did_document = DidDocument {
             context: "https://www.w3.org/ns/did/v1".to_string(),
@@ -210,18 +210,13 @@ impl VerifiableCredentialsEngine {
             }],
             authentication: vec![format!("{}#key-1", did)],
         };
-        
+
         Self {
             config,
             credentials: Mutex::new(HashMap::new()),
             revoked_credentials: Mutex::new(HashMap::new()),
             did_document,
         }
-    }
-
-    /// Create a new VC engine with default configuration
-    pub fn default() -> Self {
-        Self::new(VcConfig::default())
     }
 
     /// Generate DID for a domain using did:web method
@@ -233,24 +228,26 @@ impl VerifiableCredentialsEngine {
     pub fn issue_credential(&self, request: VcIssuanceRequest) -> VcResult<VcIssuanceResponse> {
         let vc_id = format!("urn:uuid:{}", Uuid::new_v4());
         let did = &self.did_document.id;
-        
+
         // Calculate expiration date
-        let expiration_days = request.expiration_days.unwrap_or(self.config.default_expiration_days);
+        let expiration_days = request
+            .expiration_days
+            .unwrap_or(self.config.default_expiration_days);
         let expiration_date = Utc::now() + chrono::Duration::days(expiration_days as i64);
-        
+
         // Create credential status
         let status_id = format!("{}/status/{}", did, Uuid::new_v4());
         let credential_status = Some(CredentialStatus {
             id: status_id,
             type_: "StatusList2021".to_string(),
         });
-        
+
         // Create credential subject with VC ID
         let mut credential_subject = request.credential_subject.clone();
         credential_subject.id = format!("did:example:{}", request.user_id);
-        
+
         // Create VC without proof
-        let vc_without_proof = serde_json::to_value(&serde_json::json!({
+        let vc_without_proof = serde_json::to_value(serde_json::json!({
             "@context": vec![
                 "https://www.w3.org/2018/credentials/v1",
                 "https://www.w3.org/2018/credentials/examples/v1"
@@ -262,11 +259,12 @@ impl VerifiableCredentialsEngine {
             "expirationDate": expiration_date.to_rfc3339(),
             "credentialSubject": credential_subject,
             "credentialStatus": credential_status,
-        })).map_err(|e| VcError::Serialization(format!("Failed to serialize VC: {}", e)))?;
-        
+        }))
+        .map_err(|e| VcError::Serialization(format!("Failed to serialize VC: {}", e)))?;
+
         // Create proof
         let proof = self.create_proof(&vc_without_proof, did)?;
-        
+
         // Create final VC
         let verifiable_credential = VerifiableCredential {
             context: vec![
@@ -282,13 +280,13 @@ impl VerifiableCredentialsEngine {
             credential_status,
             proof,
         };
-        
+
         // Store credential
         {
             let mut credentials = self.credentials.lock().unwrap();
             credentials.insert(vc_id.clone(), verifiable_credential.clone());
         }
-        
+
         Ok(VcIssuanceResponse {
             vc_id,
             verifiable_credential,
@@ -297,10 +295,13 @@ impl VerifiableCredentialsEngine {
     }
 
     /// Verify a Verifiable Credential
-    pub fn verify_credential(&self, request: VcVerificationRequest) -> VcResult<VcVerificationResponse> {
+    pub fn verify_credential(
+        &self,
+        request: VcVerificationRequest,
+    ) -> VcResult<VcVerificationResponse> {
         let vc = request.verifiable_credential;
         let vc_id = vc.id.clone();
-        
+
         // Check if revoked
         {
             let revoked = self.revoked_credentials.lock().unwrap();
@@ -317,7 +318,7 @@ impl VerifiableCredentialsEngine {
                 });
             }
         }
-        
+
         // Check expiration
         if let Some(expiration_date) = vc.expiration_date {
             if Utc::now() > expiration_date {
@@ -333,10 +334,10 @@ impl VerifiableCredentialsEngine {
                 });
             }
         }
-        
+
         // Verify signature
         let is_signature_valid = self.verify_signature(&vc)?;
-        
+
         if !is_signature_valid {
             return Ok(VcVerificationResponse {
                 is_valid: false,
@@ -349,10 +350,10 @@ impl VerifiableCredentialsEngine {
                 verification_details: "Cryptographic signature verification failed".to_string(),
             });
         }
-        
+
         // Verify DID
         let is_did_valid = self.verify_did(&vc.issuer)?;
-        
+
         if !is_did_valid {
             return Ok(VcVerificationResponse {
                 is_valid: false,
@@ -365,7 +366,7 @@ impl VerifiableCredentialsEngine {
                 verification_details: "Issuer DID is invalid or not recognized".to_string(),
             });
         }
-        
+
         Ok(VcVerificationResponse {
             is_valid: true,
             vc_id,
@@ -379,7 +380,10 @@ impl VerifiableCredentialsEngine {
     }
 
     /// Revoke a Verifiable Credential
-    pub fn revoke_credential(&self, request: VcRevocationRequest) -> VcResult<VcRevocationResponse> {
+    pub fn revoke_credential(
+        &self,
+        request: VcRevocationRequest,
+    ) -> VcResult<VcRevocationResponse> {
         // Check if credential exists
         {
             let credentials = self.credentials.lock().unwrap();
@@ -387,14 +391,14 @@ impl VerifiableCredentialsEngine {
                 return Err(VcError::CredentialNotFound);
             }
         }
-        
+
         // Add to revocation registry
         let revoked_at = Utc::now();
         {
             let mut revoked = self.revoked_credentials.lock().unwrap();
             revoked.insert(request.vc_id.clone(), revoked_at);
         }
-        
+
         Ok(VcRevocationResponse {
             vc_id: request.vc_id,
             revoked_at,
@@ -405,7 +409,8 @@ impl VerifiableCredentialsEngine {
     /// Get a credential by ID
     pub fn get_credential(&self, vc_id: String) -> VcResult<VerifiableCredential> {
         let credentials = self.credentials.lock().unwrap();
-        credentials.get(&vc_id)
+        credentials
+            .get(&vc_id)
             .cloned()
             .ok_or(VcError::CredentialNotFound)
     }
@@ -414,13 +419,13 @@ impl VerifiableCredentialsEngine {
     pub fn list_user_credentials(&self, user_id: Uuid) -> VcResult<Vec<VerifiableCredential>> {
         let credentials = self.credentials.lock().unwrap();
         let user_subject = format!("did:example:{}", user_id);
-        
+
         let user_credentials: Vec<VerifiableCredential> = credentials
             .values()
             .filter(|vc| vc.credential_subject.id == user_subject)
             .cloned()
             .collect();
-        
+
         Ok(user_credentials)
     }
 
@@ -434,10 +439,10 @@ impl VerifiableCredentialsEngine {
         // Serialize VC to JSON
         let vc_json = serde_json::to_string(vc_without_proof)
             .map_err(|e| VcError::Serialization(format!("Failed to serialize VC: {}", e)))?;
-        
+
         // Create mock signature (in production, use real crypto)
         let jws = BASE64_STANDARD.encode(vc_json.as_bytes());
-        
+
         Ok(Proof {
             type_: "Ed25519Signature2020".to_string(),
             created: Utc::now(),
@@ -452,16 +457,16 @@ impl VerifiableCredentialsEngine {
     fn verify_signature(&self, vc: &VerifiableCredential) -> VcResult<bool> {
         // In production, verify the JWS signature using the DID's public key
         // For now, we'll do a simplified check
-        
+
         // Extract verification method ID
         let verification_method_id = &vc.proof.verification_method;
-        
+
         // Check if it matches our DID document
         let expected_method_id = format!("{}#key-1", self.did_document.id);
         if verification_method_id != &expected_method_id {
             return Ok(false);
         }
-        
+
         // In production, decode JWS and verify signature
         // For now, we'll return true (mock verification)
         Ok(true)
@@ -470,10 +475,10 @@ impl VerifiableCredentialsEngine {
     /// Verify DID
     fn verify_did(&self, did: &str) -> VcResult<bool> {
         // Check if DID matches our issuer
-        if did != &self.did_document.id {
+        if did != self.did_document.id {
             return Ok(false);
         }
-        
+
         // In production, resolve DID document and verify
         Ok(true)
     }
@@ -498,7 +503,7 @@ impl VerifiableCredentialsEngine {
             issued_date: Utc::now(),
             certificate_id: Some(certificate_id),
         };
-        
+
         let request = VcIssuanceRequest {
             user_id,
             organization_id,
@@ -506,7 +511,7 @@ impl VerifiableCredentialsEngine {
             credential_subject,
             expiration_days: Some(365), // 1 year
         };
-        
+
         self.issue_credential(request)
     }
 }
@@ -531,7 +536,7 @@ mod tests {
     #[test]
     fn test_issue_credential() {
         let engine = VerifiableCredentialsEngine::default();
-        
+
         let credential_subject = CredentialSubject {
             id: String::new(),
             type_: "TestCredential".to_string(),
@@ -542,7 +547,7 @@ mod tests {
             issued_date: Utc::now(),
             certificate_id: None,
         };
-        
+
         let request = VcIssuanceRequest {
             user_id: Uuid::new_v4(),
             organization_id: None,
@@ -550,10 +555,10 @@ mod tests {
             credential_subject,
             expiration_days: Some(30),
         };
-        
+
         let response = engine.issue_credential(request);
         assert!(response.is_ok());
-        
+
         let response = response.unwrap();
         assert!(!response.vc_id.is_empty());
         assert_eq!(response.verifiable_credential.type_.len(), 2);
@@ -562,7 +567,7 @@ mod tests {
     #[test]
     fn test_verify_credential() {
         let engine = VerifiableCredentialsEngine::default();
-        
+
         // Issue a credential
         let credential_subject = CredentialSubject {
             id: String::new(),
@@ -574,7 +579,7 @@ mod tests {
             issued_date: Utc::now(),
             certificate_id: None,
         };
-        
+
         let request = VcIssuanceRequest {
             user_id: Uuid::new_v4(),
             organization_id: None,
@@ -582,17 +587,17 @@ mod tests {
             credential_subject,
             expiration_days: Some(30),
         };
-        
+
         let issuance_response = engine.issue_credential(request).unwrap();
-        
+
         // Verify the credential
         let verify_request = VcVerificationRequest {
             verifiable_credential: issuance_response.verifiable_credential,
         };
-        
+
         let verify_response = engine.verify_credential(verify_request);
         assert!(verify_response.is_ok());
-        
+
         let verify_response = verify_response.unwrap();
         assert!(verify_response.is_valid);
         assert_eq!(verify_response.revocation_status, "active");
@@ -601,7 +606,7 @@ mod tests {
     #[test]
     fn test_revoke_credential() {
         let engine = VerifiableCredentialsEngine::default();
-        
+
         // Issue a credential
         let credential_subject = CredentialSubject {
             id: String::new(),
@@ -613,7 +618,7 @@ mod tests {
             issued_date: Utc::now(),
             certificate_id: None,
         };
-        
+
         let request = VcIssuanceRequest {
             user_id: Uuid::new_v4(),
             organization_id: None,
@@ -621,24 +626,24 @@ mod tests {
             credential_subject,
             expiration_days: Some(30),
         };
-        
+
         let issuance_response = engine.issue_credential(request).unwrap();
         let vc_id = issuance_response.vc_id.clone();
-        
+
         // Revoke the credential
         let revoke_request = VcRevocationRequest {
             vc_id: vc_id.clone(),
             reason: Some("Test revocation".to_string()),
         };
-        
+
         let revoke_response = engine.revoke_credential(revoke_request);
         assert!(revoke_response.is_ok());
-        
+
         // Verify that it's revoked
         let verify_request = VcVerificationRequest {
             verifiable_credential: issuance_response.verifiable_credential,
         };
-        
+
         let verify_response = engine.verify_credential(verify_request).unwrap();
         assert!(!verify_response.is_valid);
         assert_eq!(verify_response.revocation_status, "revoked");
@@ -647,7 +652,7 @@ mod tests {
     #[test]
     fn test_generate_carbon_vc() {
         let engine = VerifiableCredentialsEngine::default();
-        
+
         let response = engine.generate_carbon_vc(
             Uuid::new_v4(),
             Some(Uuid::new_v4()),
@@ -656,20 +661,26 @@ mod tests {
             "abc123".to_string(),
             "cert_001".to_string(),
         );
-        
+
         assert!(response.is_ok());
-        
+
         let response = response.unwrap();
         assert_eq!(response.verifiable_credential.type_[1], "CarbonCredit");
-        assert_eq!(response.verifiable_credential.credential_subject.co2_saved_kg, Some(100.0));
+        assert_eq!(
+            response
+                .verifiable_credential
+                .credential_subject
+                .co2_saved_kg,
+            Some(100.0)
+        );
     }
 
     #[test]
     fn test_list_user_credentials() {
         let engine = VerifiableCredentialsEngine::default();
-        
+
         let user_id = Uuid::new_v4();
-        
+
         // Issue two credentials for the same user
         for _ in 0..2 {
             let credential_subject = CredentialSubject {
@@ -682,7 +693,7 @@ mod tests {
                 issued_date: Utc::now(),
                 certificate_id: None,
             };
-            
+
             let request = VcIssuanceRequest {
                 user_id,
                 organization_id: None,
@@ -690,12 +701,18 @@ mod tests {
                 credential_subject,
                 expiration_days: Some(30),
             };
-            
+
             let _ = engine.issue_credential(request);
         }
-        
+
         // List credentials
         let credentials = engine.list_user_credentials(user_id).unwrap();
         assert_eq!(credentials.len(), 2);
+    }
+}
+
+impl Default for VerifiableCredentialsEngine {
+    fn default() -> Self {
+        Self::new(VcConfig::default())
     }
 }

@@ -63,7 +63,10 @@ impl DatabaseService {
     }
 
     /// Save or update a record in `generated_apps`
-    pub async fn save_generated_app(&self, app: &GeneratedAppRecord) -> Result<String, DatabaseError> {
+    pub async fn save_generated_app(
+        &self,
+        app: &GeneratedAppRecord,
+    ) -> Result<String, DatabaseError> {
         let app_id = if app.id.is_empty() {
             uuid::Uuid::new_v4().to_string()
         } else {
@@ -110,12 +113,20 @@ impl DatabaseService {
             .await
             .map_err(|e| DatabaseError::QueryFailed(e.to_string()))?;
 
-        tracing::info!("[DatabaseService] Saved generated_app: {} ({})", app.app_name, app_id);
+        tracing::info!(
+            "[DatabaseService] Saved generated_app: {} ({})",
+            app.app_name,
+            app_id
+        );
         Ok(app_id)
     }
 
     /// Save a complete execution report to database
-    pub async fn save_execution(&self, report: ExecutionReport, user_id: &str) -> Result<String, DatabaseError> {
+    pub async fn save_execution(
+        &self,
+        report: ExecutionReport,
+        user_id: &str,
+    ) -> Result<String, DatabaseError> {
         let execution_id = report.execution_id.clone();
 
         let query = r#"
@@ -171,7 +182,7 @@ impl DatabaseService {
             .bind(execution_id.clone())
             .bind(user_id)
             .bind(&report.goal)
-            .bind("generic")  // template
+            .bind("generic") // template
             .bind(acceptance_criteria_json)
             .bind(step1_json)
             .bind(step2_json)
@@ -193,7 +204,11 @@ impl DatabaseService {
     }
 
     /// Retrieve an execution report by ID
-    pub async fn get_execution(&self, execution_id: &str, user_id: &str) -> Result<ExecutionReport, DatabaseError> {
+    pub async fn get_execution(
+        &self,
+        execution_id: &str,
+        user_id: &str,
+    ) -> Result<ExecutionReport, DatabaseError> {
         let query = r#"
             SELECT
                 id, goal, final_status, error_message, retry_count,
@@ -208,7 +223,9 @@ impl DatabaseService {
             .fetch_optional(&self.pool)
             .await
             .map_err(|e| DatabaseError::QueryFailed(e.to_string()))?
-            .ok_or_else(|| DatabaseError::NotFound(format!("Execution {} not found", execution_id)))?;
+            .ok_or_else(|| {
+                DatabaseError::NotFound(format!("Execution {} not found", execution_id))
+            })?;
 
         let status: String = row.get("final_status");
         let steps_completed = if status == "success" { 7 } else { 5 };
@@ -232,7 +249,11 @@ impl DatabaseService {
     }
 
     /// List all executions for a user
-    pub async fn list_executions(&self, user_id: &str, limit: i64) -> Result<Vec<ExecutionReport>, DatabaseError> {
+    pub async fn list_executions(
+        &self,
+        user_id: &str,
+        limit: i64,
+    ) -> Result<Vec<ExecutionReport>, DatabaseError> {
         let query = r#"
             SELECT
                 id, goal, final_status, error_message, retry_count,
@@ -288,7 +309,11 @@ impl DatabaseService {
             5 => "step5_diagnose",
             6 => "step6_iterate",
             7 => "step7_report",
-            _ => return Err(DatabaseError::QueryFailed("Invalid step number".to_string())),
+            _ => {
+                return Err(DatabaseError::QueryFailed(
+                    "Invalid step number".to_string(),
+                ))
+            }
         };
 
         let query = format!(
@@ -303,7 +328,11 @@ impl DatabaseService {
             .await
             .map_err(|e| DatabaseError::QueryFailed(e.to_string()))?;
 
-        tracing::debug!("[DatabaseService] Updated {} for execution: {}", column_name, execution_id);
+        tracing::debug!(
+            "[DatabaseService] Updated {} for execution: {}",
+            column_name,
+            execution_id
+        );
         Ok(())
     }
 
@@ -394,7 +423,7 @@ mod tests {
     // Skipped in CI unless database is available
 
     #[tokio::test]
-    #[ignore]  // Run with: cargo test -- --ignored
+    #[ignore] // Run with: cargo test -- --ignored
     async fn test_health_check() {
         // let pool = PgPool::connect(&std::env::var("DATABASE_URL").unwrap())
         //     .await

@@ -1,5 +1,5 @@
 //! Tenant Router
-//! 
+//!
 //! Coordina routing de subdominios a productos específicos
 //! Detecta subdominio y rutea al producto correcto
 //! Basado en Next.js multi-tenant architecture 2026
@@ -15,10 +15,10 @@ use super::multi_product_pricing_engine::ProductType;
 pub enum TenantRouterError {
     #[error("Invalid subdomain: {0}")]
     InvalidSubdomain(String),
-    
+
     #[error("Product not configured for subdomain: {0}")]
     ProductNotConfigured(String),
-    
+
     #[error("Domain not found: {0}")]
     DomainNotFound(String),
 }
@@ -69,75 +69,114 @@ pub struct TenantRouter {
     tenant_configs: Arc<RwLock<HashMap<String, TenantInfo>>>,
 }
 
+impl Default for TenantRouter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl TenantRouter {
     pub fn new() -> Self {
         let mut subdomain_mappings = HashMap::new();
-        
+
         // Initialize subdomain mappings for all 8 products
-        subdomain_mappings.insert("familydigital".to_string(), SubdomainMapping {
-            subdomain: "familydigital".to_string(),
-            product_type: ProductType::FamilyDigital,
-            tenant_id: "family_default".to_string(),
-            custom_domain: None,
-        });
+        subdomain_mappings.insert(
+            "familydigital".to_string(),
+            SubdomainMapping {
+                subdomain: "familydigital".to_string(),
+                product_type: ProductType::FamilyDigital,
+                tenant_id: "family_default".to_string(),
+                custom_domain: None,
+            },
+        );
 
-        subdomain_mappings.insert("school".to_string(), SubdomainMapping {
-            subdomain: "school".to_string(),
-            product_type: ProductType::SchoolEducation,
-            tenant_id: "school_default".to_string(),
-            custom_domain: None,
-        });
+        subdomain_mappings.insert(
+            "school".to_string(),
+            SubdomainMapping {
+                subdomain: "school".to_string(),
+                product_type: ProductType::SchoolEducation,
+                tenant_id: "school_default".to_string(),
+                custom_domain: None,
+            },
+        );
 
-        subdomain_mappings.insert("enterprise".to_string(), SubdomainMapping {
-            subdomain: "enterprise".to_string(),
-            product_type: ProductType::EnterpriseCorporate,
-            tenant_id: "enterprise_default".to_string(),
-            custom_domain: None,
-        });
+        subdomain_mappings.insert(
+            "enterprise".to_string(),
+            SubdomainMapping {
+                subdomain: "enterprise".to_string(),
+                product_type: ProductType::EnterpriseCorporate,
+                tenant_id: "enterprise_default".to_string(),
+                custom_domain: None,
+            },
+        );
 
-        subdomain_mappings.insert("government".to_string(), SubdomainMapping {
-            subdomain: "government".to_string(),
-            product_type: ProductType::GovernmentPublic,
-            tenant_id: "government_default".to_string(),
-            custom_domain: None,
-        });
+        subdomain_mappings.insert(
+            "government".to_string(),
+            SubdomainMapping {
+                subdomain: "government".to_string(),
+                product_type: ProductType::GovernmentPublic,
+                tenant_id: "government_default".to_string(),
+                custom_domain: None,
+            },
+        );
 
-        subdomain_mappings.insert("healthcare".to_string(), SubdomainMapping {
-            subdomain: "healthcare".to_string(),
-            product_type: ProductType::HealthcareHospital,
-            tenant_id: "healthcare_default".to_string(),
-            custom_domain: None,
-        });
+        subdomain_mappings.insert(
+            "healthcare".to_string(),
+            SubdomainMapping {
+                subdomain: "healthcare".to_string(),
+                product_type: ProductType::HealthcareHospital,
+                tenant_id: "healthcare_default".to_string(),
+                custom_domain: None,
+            },
+        );
 
-        subdomain_mappings.insert("casino".to_string(), SubdomainMapping {
-            subdomain: "casino".to_string(),
-            product_type: ProductType::CasinoEcoDimming,
-            tenant_id: "casino_default".to_string(),
-            custom_domain: None,
-        });
+        subdomain_mappings.insert(
+            "casino".to_string(),
+            SubdomainMapping {
+                subdomain: "casino".to_string(),
+                product_type: ProductType::CasinoEcoDimming,
+                tenant_id: "casino_default".to_string(),
+                custom_domain: None,
+            },
+        );
 
-        subdomain_mappings.insert("retail".to_string(), SubdomainMapping {
-            subdomain: "retail".to_string(),
-            product_type: ProductType::RetailCommerce,
-            tenant_id: "retail_default".to_string(),
-            custom_domain: None,
-        });
+        subdomain_mappings.insert(
+            "retail".to_string(),
+            SubdomainMapping {
+                subdomain: "retail".to_string(),
+                product_type: ProductType::RetailCommerce,
+                tenant_id: "retail_default".to_string(),
+                custom_domain: None,
+            },
+        );
 
-        subdomain_mappings.insert("office".to_string(), SubdomainMapping {
-            subdomain: "office".to_string(),
-            product_type: ProductType::OfficeProductivity,
-            tenant_id: "office_default".to_string(),
-            custom_domain: None,
-        });
+        subdomain_mappings.insert(
+            "office".to_string(),
+            SubdomainMapping {
+                subdomain: "office".to_string(),
+                product_type: ProductType::OfficeProductivity,
+                tenant_id: "office_default".to_string(),
+                custom_domain: None,
+            },
+        );
 
         let mut tenant_configs = HashMap::new();
-        
+
         // Initialize default tenant configs
         tenant_configs.insert("family_default".to_string(), Self::default_family_config());
         tenant_configs.insert("school_default".to_string(), Self::default_school_config());
-        tenant_configs.insert("enterprise_default".to_string(), Self::default_enterprise_config());
-        tenant_configs.insert("government_default".to_string(), Self::default_government_config());
-        tenant_configs.insert("healthcare_default".to_string(), Self::default_healthcare_config());
+        tenant_configs.insert(
+            "enterprise_default".to_string(),
+            Self::default_enterprise_config(),
+        );
+        tenant_configs.insert(
+            "government_default".to_string(),
+            Self::default_government_config(),
+        );
+        tenant_configs.insert(
+            "healthcare_default".to_string(),
+            Self::default_healthcare_config(),
+        );
         tenant_configs.insert("casino_default".to_string(), Self::default_casino_config());
         tenant_configs.insert("retail_default".to_string(), Self::default_retail_config());
         tenant_configs.insert("office_default".to_string(), Self::default_office_config());
@@ -153,25 +192,37 @@ impl TenantRouter {
     pub fn resolve_tenant(&self, hostname: &str) -> TenantRouterResult<TenantInfo> {
         // Extract subdomain from hostname
         let subdomain = self.extract_subdomain(hostname)?;
-        
-        let mappings = self.subdomain_mappings.read()
+
+        let mappings = self
+            .subdomain_mappings
+            .read()
             .map_err(|e| TenantRouterError::ProductNotConfigured(format!("Lock error: {}", e)))?;
 
-        let mapping = mappings.get(&subdomain)
+        let mapping = mappings
+            .get(&subdomain)
             .ok_or_else(|| TenantRouterError::ProductNotConfigured(subdomain.clone()))?;
 
-        let tenant_configs = self.tenant_configs.read()
+        let tenant_configs = self
+            .tenant_configs
+            .read()
             .map_err(|e| TenantRouterError::ProductNotConfigured(format!("Lock error: {}", e)))?;
 
-        let tenant_info = tenant_configs.get(&mapping.tenant_id)
+        let tenant_info = tenant_configs
+            .get(&mapping.tenant_id)
             .ok_or_else(|| TenantRouterError::ProductNotConfigured(mapping.tenant_id.clone()))?;
 
         Ok(tenant_info.clone())
     }
 
     /// Register custom domain for tenant
-    pub fn register_custom_domain(&self, custom_domain: String, subdomain: String) -> TenantRouterResult<()> {
-        let mut custom_domains = self.custom_domains.write()
+    pub fn register_custom_domain(
+        &self,
+        custom_domain: String,
+        subdomain: String,
+    ) -> TenantRouterResult<()> {
+        let mut custom_domains = self
+            .custom_domains
+            .write()
             .map_err(|e| TenantRouterError::ProductNotConfigured(format!("Lock error: {}", e)))?;
 
         custom_domains.insert(custom_domain, subdomain);
@@ -181,11 +232,14 @@ impl TenantRouter {
     /// Get product type from hostname
     pub fn get_product_type(&self, hostname: &str) -> TenantRouterResult<ProductType> {
         let subdomain = self.extract_subdomain(hostname)?;
-        
-        let mappings = self.subdomain_mappings.read()
+
+        let mappings = self
+            .subdomain_mappings
+            .read()
             .map_err(|e| TenantRouterError::ProductNotConfigured(format!("Lock error: {}", e)))?;
 
-        let mapping = mappings.get(&subdomain)
+        let mapping = mappings
+            .get(&subdomain)
             .ok_or_else(|| TenantRouterError::ProductNotConfigured(subdomain.clone()))?;
 
         Ok(mapping.product_type.clone())
@@ -200,14 +254,14 @@ impl TenantRouter {
 
         // Parse hostname to extract subdomain
         let parts: Vec<&str> = hostname.split('.').collect();
-        
+
         if parts.len() < 2 {
             return Err(TenantRouterError::InvalidSubdomain(hostname.to_string()));
         }
 
         // Subdomain is the first part
         let subdomain = parts[0].to_lowercase();
-        
+
         // Validate subdomain
         if subdomain.is_empty() || subdomain == "www" {
             return Err(TenantRouterError::InvalidSubdomain(hostname.to_string()));
@@ -217,8 +271,14 @@ impl TenantRouter {
     }
 
     /// Update tenant configuration
-    pub fn update_tenant_config(&self, tenant_id: String, config: TenantInfo) -> TenantRouterResult<()> {
-        let mut tenant_configs = self.tenant_configs.write()
+    pub fn update_tenant_config(
+        &self,
+        tenant_id: String,
+        config: TenantInfo,
+    ) -> TenantRouterResult<()> {
+        let mut tenant_configs = self
+            .tenant_configs
+            .write()
             .map_err(|e| TenantRouterError::ProductNotConfigured(format!("Lock error: {}", e)))?;
 
         tenant_configs.insert(tenant_id, config);
@@ -475,28 +535,54 @@ mod tests {
     #[test]
     fn test_subdomain_extraction() {
         let router = TenantRouter::new();
-        
-        assert_eq!(router.extract_subdomain("familydigital.byebut.com").unwrap(), "familydigital");
-        assert_eq!(router.extract_subdomain("school.byebut.com").unwrap(), "school");
-        assert_eq!(router.extract_subdomain("enterprise.byebut.com").unwrap(), "enterprise");
+
+        assert_eq!(
+            router
+                .extract_subdomain("familydigital.byebut.com")
+                .unwrap(),
+            "familydigital"
+        );
+        assert_eq!(
+            router.extract_subdomain("school.byebut.com").unwrap(),
+            "school"
+        );
+        assert_eq!(
+            router.extract_subdomain("enterprise.byebut.com").unwrap(),
+            "enterprise"
+        );
         assert!(router.extract_subdomain("www.byebut.com").is_err());
     }
 
     #[test]
     fn test_product_type_resolution() {
         let router = TenantRouter::new();
-        
-        assert_eq!(router.get_product_type("familydigital.byebut.com").unwrap(), ProductType::FamilyDigital);
-        assert_eq!(router.get_product_type("healthcare.byebut.com").unwrap(), ProductType::HealthcareHospital);
-        assert_eq!(router.get_product_type("casino.byebut.com").unwrap(), ProductType::CasinoEcoDimming);
+
+        assert_eq!(
+            router.get_product_type("familydigital.byebut.com").unwrap(),
+            ProductType::FamilyDigital
+        );
+        assert_eq!(
+            router.get_product_type("healthcare.byebut.com").unwrap(),
+            ProductType::HealthcareHospital
+        );
+        assert_eq!(
+            router.get_product_type("casino.byebut.com").unwrap(),
+            ProductType::CasinoEcoDimming
+        );
     }
 
     #[test]
     fn test_localhost_fallback() {
         let router = TenantRouter::new();
-        
+
         // Localhost should default to family
-        assert_eq!(router.get_product_type("localhost").unwrap(), ProductType::FamilyDigital);
-        assert_eq!(router.get_product_type("127.0.0.1").unwrap(), ProductType::FamilyDigital);
+        assert_eq!(
+            router.get_product_type("localhost").unwrap(),
+            ProductType::FamilyDigital
+        );
+        assert_eq!(
+            router.get_product_type("127.0.0.1").unwrap(),
+            ProductType::FamilyDigital
+        );
     }
 }

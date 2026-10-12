@@ -1,15 +1,15 @@
 //! Iterative Refinement Module
 //! Provides test execution, failure analysis, fix generation, and re-test loops.
 
-use actix_web::{post, web, HttpResponse, Responder, ResponseError};
-use actix_web::http::StatusCode;
-use serde::{Deserialize, Serialize};
-use std::sync::Arc;
-use std::fmt;
-use tracing::{info, debug};
-use crate::llm_integration::{AdvancedLLMClient, ChatMessage, MessageRole, GenerationParams};
+use crate::llm_integration::{AdvancedLLMClient, ChatMessage, GenerationParams, MessageRole};
 use crate::modules::command_executor::CommandExecutor;
+use actix_web::http::StatusCode;
+use actix_web::{post, web, HttpResponse, Responder, ResponseError};
 use once_cell::sync::OnceCell;
+use serde::{Deserialize, Serialize};
+use std::fmt;
+use std::sync::Arc;
+use tracing::{debug, info};
 
 use serde_json::Result as JsonResult;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -80,22 +80,30 @@ fn validate_refine_request(req: &RefineRequest) -> Result<(), RefineError> {
         return Err(RefineError::InvalidRequest("code cannot be empty".into()));
     }
     if req.test_command.trim().is_empty() {
-        return Err(RefineError::InvalidRequest("test_command cannot be empty".into()));
+        return Err(RefineError::InvalidRequest(
+            "test_command cannot be empty".into(),
+        ));
     }
     if req.language.trim().is_empty() {
-        return Err(RefineError::InvalidRequest("language cannot be empty".into()));
+        return Err(RefineError::InvalidRequest(
+            "language cannot be empty".into(),
+        ));
     }
     let allowed = ["rust", "python", "javascript", "typescript", "go", "java"];
     if !allowed.contains(&req.language.as_str()) {
-        return Err(RefineError::InvalidRequest(format!("unsupported language '{}', allowed: {:?}", req.language, allowed)));
+        return Err(RefineError::InvalidRequest(format!(
+            "unsupported language '{}', allowed: {:?}",
+            req.language, allowed
+        )));
     }
     let max_iter = req.max_iterations.unwrap_or(5);
     if max_iter == 0 || max_iter > 20 {
-        return Err(RefineError::InvalidRequest("max_iterations must be between 1 and 20".into()));
+        return Err(RefineError::InvalidRequest(
+            "max_iterations must be between 1 and 20".into(),
+        ));
     }
     Ok(())
 }
-
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct RefineResult {
@@ -157,7 +165,10 @@ pub struct IterativeRefinement {
 
 impl IterativeRefinement {
     pub fn new(llm_client: Arc<AdvancedLLMClient>) -> Self {
-        Self { llm_client, command_executor: CommandExecutor::new() }
+        Self {
+            llm_client,
+            command_executor: CommandExecutor::new(),
+        }
     }
 
     /// Run iterative refinement loop
@@ -180,8 +191,14 @@ impl IterativeRefinement {
         for iteration in 0..max_iterations {
             info!("Iteration {}", iteration + 1);
 
-            let test_result = self.run_test(&current_code, test_command, working_dir, iteration + 1).await?;
-            debug!("Iteration {} completed, test passed: {}", iteration + 1, test_result.passed);
+            let test_result = self
+                .run_test(&current_code, test_command, working_dir, iteration + 1)
+                .await?;
+            debug!(
+                "Iteration {} completed, test passed: {}",
+                iteration + 1,
+                test_result.passed
+            );
             test_results.push(test_result.clone());
 
             // Check if test passed
@@ -192,7 +209,9 @@ impl IterativeRefinement {
             }
 
             // Analyze failure and generate fix
-            let fix = self.generate_fix(&current_code, &test_result.error, language).await?;
+            let fix = self
+                .generate_fix(&current_code, &test_result.error, language)
+                .await?;
             fixes_applied.push(fix.explanation.clone());
             current_code = fix.fixed_code;
 
@@ -237,13 +256,9 @@ impl IterativeRefinement {
         let args: Vec<String> = parts[1..].iter().map(|s| s.to_string()).collect();
 
         // Ejecutar usando CommandExecutor con timeout (30s por defecto)
-        let exec_result = self.command_executor
-            .execute(
-                command,
-                &args,
-                Some(30_000),
-                working_dir.map(|d| d as &str),
-            )
+        let exec_result = self
+            .command_executor
+            .execute(command, &args, Some(30_000), working_dir.map(|d| d as &str))
             .await
             .map_err(|e| RefineError::TestRun(format!("Failed to run test command: {}", e)))?;
 
@@ -298,7 +313,10 @@ impl IterativeRefinement {
             ..Default::default()
         };
 
-        let result = self.llm_client.generate(messages, params, None).await
+        let result = self
+            .llm_client
+            .generate(messages, params, None)
+            .await
             .map_err(|e| {
                 LLM_FAILURE_COUNT.fetch_add(1, Ordering::Relaxed);
                 RefineError::LLMGeneration(format!("LLM generation failed: {}", e))
@@ -316,7 +334,10 @@ impl IterativeRefinement {
             Ok(r) => r,
             Err(e) => {
                 LLM_FAILURE_COUNT.fetch_add(1, Ordering::Relaxed);
-                return Err(RefineError::LLMGeneration(format!("Failed to parse LLM response: {}. Raw: {}", e, result.content)));
+                return Err(RefineError::LLMGeneration(format!(
+                    "Failed to parse LLM response: {}. Raw: {}",
+                    e, result.content
+                )));
             }
         };
         Ok(FixResult {
@@ -345,7 +366,9 @@ impl IterativeRefinement {
 
         let threshold_val = threshold.unwrap_or(0.9);
         if !(0.0..=1.0).contains(&threshold_val) {
-            return Err(RefineError::Convergence("threshold must be between 0.0 and 1.0".into()));
+            return Err(RefineError::Convergence(
+                "threshold must be between 0.0 and 1.0".into(),
+            ));
         }
         // Simple convergence check: si el último test pasó
         let last_result = results.last().unwrap();
@@ -370,35 +393,43 @@ impl IterativeRefinement {
         repo_path: &str,
         commit_hash: &str,
     ) -> Result<RollbackResult, RefineError> {
-        info!("Rolling back to commit: {} in repo {}", commit_hash, repo_path);
+        info!(
+            "Rolling back to commit: {} in repo {}",
+            commit_hash, repo_path
+        );
 
         // Use git command to checkout the specific commit
         // Use git command to checkout the specific commit
         // Verificar que git esté disponible
-        let which_res = self.command_executor
-            .execute("where", &vec!["git".to_string()], None, None)
+        let which_res = self
+            .command_executor
+            .execute("where", &["git".to_string()], None, None)
             .await;
         if which_res.is_err() {
-            return Err(RefineError::Rollback("'git' command not found in PATH".into()));
+            return Err(RefineError::Rollback(
+                "'git' command not found in PATH".into(),
+            ));
         }
         // Verificar que el directorio exista
         if !std::path::Path::new(repo_path).is_dir() {
-            return Err(RefineError::Rollback(format!("repo_path '{}' no es un directorio válido", repo_path)));
+            return Err(RefineError::Rollback(format!(
+                "repo_path '{}' no es un directorio válido",
+                repo_path
+            )));
         }
 
         let args: Vec<String> = vec!["checkout".to_string(), commit_hash.to_string()];
-        let exec_result = self.command_executor
-            .execute(
-                "git",
-                &args,
-                None,
-                Some(repo_path),
-            )
+        let exec_result = self
+            .command_executor
+            .execute("git", &args, None, Some(repo_path))
             .await
             .map_err(|e| RefineError::Rollback(format!("Git rollback failed: {}", e)))?;
 
         if exec_result.exit_code != 0 {
-            return Err(RefineError::Rollback(format!("Git rollback failed with exit code {}: {}", exec_result.exit_code, exec_result.stderr)));
+            return Err(RefineError::Rollback(format!(
+                "Git rollback failed with exit code {}: {}",
+                exec_result.exit_code, exec_result.stderr
+            )));
         }
 
         Ok(RollbackResult {
@@ -408,8 +439,6 @@ impl IterativeRefinement {
     }
 }
 
-
-
 // Global LLM client (initialized once)
 static LLM_CLIENT: OnceCell<Arc<AdvancedLLMClient>> = OnceCell::new();
 
@@ -418,7 +447,8 @@ pub fn set_llm_client(client: Arc<AdvancedLLMClient>) {
 }
 
 fn get_llm_client() -> Result<Arc<AdvancedLLMClient>, RefineError> {
-    LLM_CLIENT.get()
+    LLM_CLIENT
+        .get()
         .cloned()
         .ok_or_else(|| RefineError::Internal("LLM client not initialized".to_string()))
 }
@@ -434,7 +464,13 @@ async fn refine(req: web::Json<RefineRequest>) -> Result<impl Responder, RefineE
     let working_dir = req.working_dir.as_deref();
 
     let result = refinement
-        .refine(&req.code, &req.test_command, &req.language, max_iterations, working_dir)
+        .refine(
+            &req.code,
+            &req.test_command,
+            &req.language,
+            max_iterations,
+            working_dir,
+        )
         .await?;
 
     Ok(HttpResponse::Ok().json(result))
@@ -446,9 +482,7 @@ async fn convergence(req: web::Json<ConvergenceRequest>) -> Result<impl Responde
     let refinement = IterativeRefinement::new(llm_client);
     let threshold = req.threshold;
 
-    let result = refinement
-        .check_convergence(&req.results, threshold)
-        .await;
+    let result = refinement.check_convergence(&req.results, threshold).await;
 
     match result {
         Ok(res) => Ok(HttpResponse::Ok().json(res)),
@@ -474,8 +508,8 @@ async fn rollback(req: web::Json<RollbackRequest>) -> Result<impl Responder, Ref
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(refine)
         .service(convergence)
-    .service(rollback)
-    .service(metrics);
+        .service(rollback)
+        .service(metrics);
 }
 
 #[cfg(test)]

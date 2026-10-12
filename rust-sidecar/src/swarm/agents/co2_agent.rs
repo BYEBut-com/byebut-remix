@@ -4,8 +4,8 @@
 
 use crate::swarm::agent::SwarmAgent;
 use crate::swarm::types::{
-    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, DecisionExplanation,
-    SwarmMessage, SwarmMessagePayload,
+    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, DecisionExplanation, SwarmMessage,
+    SwarmMessagePayload,
 };
 use std::future::Future;
 use std::pin::Pin;
@@ -135,18 +135,14 @@ impl SwarmAgent for Co2Agent {
         })
     }
 
-    fn reflect<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
+    fn reflect<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
         Box::pin(async move {
             info!("Co2Agent: Reflection cycle completed. Carbon intensity factors updated.");
             Ok(())
         })
     }
 
-    fn status<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
+    fn status<'a>(&'a self) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
         Box::pin(async move {
             AgentStatusInfo {
                 role: AgentRole::CO2,

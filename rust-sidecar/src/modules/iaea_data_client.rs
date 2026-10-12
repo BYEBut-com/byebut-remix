@@ -19,7 +19,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::RwLock;
-use tracing::{info, warn, debug};
+use tracing::{debug, info, warn};
 
 /// Configuración del cliente IAEA
 #[derive(Debug, Clone)]
@@ -90,15 +90,10 @@ impl IaeaDataClient {
         }
     }
 
-    /// Crear cliente con configuración default
-    pub fn default() -> Self {
-        Self::new(IaeaConfig::default())
-    }
-
     /// Obtener datos isotópicos de un elemento
     pub async fn get_isotopic_data(&self, element: &str) -> Result<IsotopicDataResponse, String> {
         let cache_key = format!("isotopic_{}", element);
-        
+
         // Verificar cache primero
         if let Some(cached) = self.get_from_cache(&cache_key).await {
             info!("Retrieved isotopic data for {} from cache", element);
@@ -107,21 +102,27 @@ impl IaeaDataClient {
         }
 
         // Si no está en cache, hacer request
-        let url = format!("{}nuds/isotope?element={}", self.config.nndc_base_url, element);
-        
+        let url = format!(
+            "{}nuds/isotope?element={}",
+            self.config.nndc_base_url, element
+        );
+
         match self.fetch_with_retry(&url).await {
             Ok(content) => {
                 let response: IsotopicDataResponse = serde_json::from_str(&content)
                     .map_err(|e| format!("Failed to parse isotopic data: {}", e))?;
-                
+
                 // Guardar en cache
                 self.save_to_cache(&cache_key, &content, "nndc").await;
-                
+
                 Ok(response)
             }
             Err(e) => {
                 // Retornar datos simulados si falla la API
-                warn!("Failed to fetch isotopic data from NNDC: {}, using fallback", e);
+                warn!(
+                    "Failed to fetch isotopic data from NNDC: {}, using fallback",
+                    e
+                );
                 Ok(self.get_fallback_isotopic_data(element))
             }
         }
@@ -130,25 +131,31 @@ impl IaeaDataClient {
     /// Obtener datos de secciones eficaces nucleares
     pub async fn get_cross_section_data(&self, isotope: &str) -> Result<CrossSectionData, String> {
         let cache_key = format!("cross_section_{}", isotope);
-        
+
         if let Some(cached) = self.get_from_cache(&cache_key).await {
             info!("Retrieved cross-section data for {} from cache", isotope);
             return serde_json::from_str(&cached.content)
                 .map_err(|e| format!("Failed to parse cached data: {}", e));
         }
 
-        let url = format!("{}endf/cross-section?isotope={}", self.config.endf_base_url, isotope);
-        
+        let url = format!(
+            "{}endf/cross-section?isotope={}",
+            self.config.endf_base_url, isotope
+        );
+
         match self.fetch_with_retry(&url).await {
             Ok(content) => {
                 let response: CrossSectionData = serde_json::from_str(&content)
                     .map_err(|e| format!("Failed to parse cross-section data: {}", e))?;
-                
+
                 self.save_to_cache(&cache_key, &content, "endf").await;
                 Ok(response)
             }
             Err(e) => {
-                warn!("Failed to fetch cross-section data from ENDF: {}, using fallback", e);
+                warn!(
+                    "Failed to fetch cross-section data from ENDF: {}, using fallback",
+                    e
+                );
                 Ok(self.get_fallback_cross_section_data(isotope))
             }
         }
@@ -157,25 +164,31 @@ impl IaeaDataClient {
     /// Obtener publicaciones IAEA por categoría
     pub async fn get_publications(&self, category: &str) -> Result<Vec<IaeaPublication>, String> {
         let cache_key = format!("publications_{}", category);
-        
+
         if let Some(cached) = self.get_from_cache(&cache_key).await {
             info!("Retrieved publications for {} from cache", category);
             return serde_json::from_str(&cached.content)
                 .map_err(|e| format!("Failed to parse cached data: {}", e));
         }
 
-        let url = format!("{}publications?category={}", self.config.inis_base_url, category);
-        
+        let url = format!(
+            "{}publications?category={}",
+            self.config.inis_base_url, category
+        );
+
         match self.fetch_with_retry(&url).await {
             Ok(content) => {
                 let response: Vec<IaeaPublication> = serde_json::from_str(&content)
                     .map_err(|e| format!("Failed to parse publications: {}", e))?;
-                
+
                 self.save_to_cache(&cache_key, &content, "inis").await;
                 Ok(response)
             }
             Err(e) => {
-                warn!("Failed to fetch publications from INIS: {}, using fallback", e);
+                warn!(
+                    "Failed to fetch publications from INIS: {}, using fallback",
+                    e
+                );
                 Ok(self.get_fallback_publications(category))
             }
         }
@@ -184,7 +197,7 @@ impl IaeaDataClient {
     /// Obtener protocolos de cambio climático IAEA
     pub async fn get_climate_protocols(&self) -> Result<ClimateProtocolData, String> {
         let cache_key = "climate_protocols".to_string();
-        
+
         if let Some(cached) = self.get_from_cache(&cache_key).await {
             info!("Retrieved climate protocols from cache");
             return serde_json::from_str(&cached.content)
@@ -192,13 +205,14 @@ impl IaeaDataClient {
         }
 
         let url = format!("{}climate/protocols", self.config.inis_base_url);
-        
+
         match self.fetch_with_retry(&url).await {
             Ok(content) => {
                 let response: ClimateProtocolData = serde_json::from_str(&content)
                     .map_err(|e| format!("Failed to parse climate protocols: {}", e))?;
-                
-                self.save_to_cache(&cache_key, &content, "iaea_climate").await;
+
+                self.save_to_cache(&cache_key, &content, "iaea_climate")
+                    .await;
                 Ok(response)
             }
             Err(e) => {
@@ -211,7 +225,7 @@ impl IaeaDataClient {
     /// Obtener protocolos de gestión hídrica IAEA
     pub async fn get_water_protocols(&self) -> Result<WaterProtocolData, String> {
         let cache_key = "water_protocols".to_string();
-        
+
         if let Some(cached) = self.get_from_cache(&cache_key).await {
             info!("Retrieved water protocols from cache");
             return serde_json::from_str(&cached.content)
@@ -219,12 +233,12 @@ impl IaeaDataClient {
         }
 
         let url = format!("{}water/protocols", self.config.inis_base_url);
-        
+
         match self.fetch_with_retry(&url).await {
             Ok(content) => {
                 let response: WaterProtocolData = serde_json::from_str(&content)
                     .map_err(|e| format!("Failed to parse water protocols: {}", e))?;
-                
+
                 self.save_to_cache(&cache_key, &content, "iaea_water").await;
                 Ok(response)
             }
@@ -240,12 +254,10 @@ impl IaeaDataClient {
         let mut cache = self.cache.write().await;
         let now = Utc::now();
         let ttl_duration = chrono::Duration::hours(self.config.cache_ttl_hours as i64);
-        
+
         let initial_count = cache.len();
-        cache.retain(|_, cached| {
-            now.signed_duration_since(cached.cached_at) < ttl_duration
-        });
-        
+        cache.retain(|_, cached| now.signed_duration_since(cached.cached_at) < ttl_duration);
+
         let removed = initial_count - cache.len();
         if removed > 0 {
             info!("Cleaned {} expired cache entries", removed);
@@ -267,7 +279,7 @@ impl IaeaDataClient {
     async fn get_from_cache(&self, key: &str) -> Option<CachedData> {
         let cache = self.cache.read().await;
         let cached = cache.get(key)?;
-        
+
         // Verificar si no ha expirado
         let ttl_duration = chrono::Duration::hours(self.config.cache_ttl_hours as i64);
         if Utc::now().signed_duration_since(cached.cached_at) < ttl_duration {
@@ -279,7 +291,7 @@ impl IaeaDataClient {
                 warn!("Cache integrity check failed for key: {}", key);
             }
         }
-        
+
         None
     }
 
@@ -306,7 +318,7 @@ impl IaeaDataClient {
     /// Fetch con retry
     async fn fetch_with_retry(&self, url: &str) -> Result<String, String> {
         let mut last_error = String::new();
-        
+
         for attempt in 1..=self.config.max_retries {
             match self.http_client.get(url).send().await {
                 Ok(response) => {
@@ -328,14 +340,14 @@ impl IaeaDataClient {
                     warn!("Attempt {}: {}", attempt, last_error);
                 }
             }
-            
+
             // Exponential backoff
             if attempt < self.config.max_retries {
                 let delay = Duration::from_millis(100 * 2_u64.pow(attempt - 1));
                 tokio::time::sleep(delay).await;
             }
         }
-        
+
         Err(format!("All retries failed: {}", last_error))
     }
 
@@ -379,16 +391,14 @@ impl IaeaDataClient {
     }
 
     fn get_fallback_publications(&self, category: &str) -> Vec<IaeaPublication> {
-        vec![
-            IaeaPublication {
-                id: format!("PUB_{}", uuid::Uuid::new_v4()),
-                title: format!("Nuclear Techniques for {}", category),
-                authors: vec!["IAEA Research Team".to_string()],
-                year: 2024,
-                category: category.to_string(),
-                url: format!("https://www.iaea.org/publications/{}", category),
-            },
-        ]
+        vec![IaeaPublication {
+            id: format!("PUB_{}", uuid::Uuid::new_v4()),
+            title: format!("Nuclear Techniques for {}", category),
+            authors: vec!["IAEA Research Team".to_string()],
+            year: 2024,
+            category: category.to_string(),
+            url: format!("https://www.iaea.org/publications/{}", category),
+        }]
     }
 
     fn get_fallback_climate_protocols(&self) -> ClimateProtocolData {
@@ -482,7 +492,10 @@ mod tests {
     #[tokio::test]
     async fn test_iaea_client_creation() {
         let client = IaeaDataClient::default();
-        assert_eq!(client.config.endf_base_url, "https://www.nndc.bnl.gov/endf/");
+        assert_eq!(
+            client.config.endf_base_url,
+            "https://www.nndc.bnl.gov/endf/"
+        );
     }
 
     #[tokio::test]
@@ -496,11 +509,13 @@ mod tests {
     #[tokio::test]
     async fn test_cache_operations() {
         let client = IaeaDataClient::default();
-        client.save_to_cache("test_key", "test_content", "test_source").await;
-        
+        client
+            .save_to_cache("test_key", "test_content", "test_source")
+            .await;
+
         let cached = client.get_from_cache("test_key").await;
         assert!(cached.is_some());
-        
+
         let stats = client.get_cache_stats().await;
         assert!(stats.total_entries > 0);
     }
@@ -511,5 +526,11 @@ mod tests {
         let hash1 = IaeaDataClient::calculate_hash(content);
         let hash2 = IaeaDataClient::calculate_hash(content);
         assert_eq!(hash1, hash2);
+    }
+}
+
+impl Default for IaeaDataClient {
+    fn default() -> Self {
+        Self::new(IaeaConfig::default())
     }
 }

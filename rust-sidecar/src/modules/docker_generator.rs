@@ -49,7 +49,10 @@ pub struct DockerOutput {
 
 /// Generate Docker configuration for the app
 pub fn generate_docker_config(config: &DockerConfig) -> DockerOutput {
-    info!("Generating Docker config for {} ({})", config.app_name, config.app_type);
+    info!(
+        "Generating Docker config for {} ({})",
+        config.app_name, config.app_type
+    );
 
     let dockerfile = generate_dockerfile(config);
     let docker_compose = generate_docker_compose(config);
@@ -82,7 +85,7 @@ fn generate_nodejs_dockerfile(config: &DockerConfig) -> String {
     let port = config.port;
 
     format!(
-r#"# Multi-stage build for {}
+        r#"# Multi-stage build for {}
 # Stage 1: Build
 FROM node:{}-alpine AS builder
 
@@ -139,7 +142,7 @@ fn generate_python_dockerfile(config: &DockerConfig) -> String {
     let port = config.port;
 
     format!(
-r#"# Multi-stage build for {}
+        r#"# Multi-stage build for {}
 # Stage 1: Build
 FROM python:{}-alpine AS builder
 
@@ -193,7 +196,7 @@ fn generate_go_dockerfile(config: &DockerConfig) -> String {
     let port = config.port;
 
     format!(
-r#"# Multi-stage build for {}
+        r#"# Multi-stage build for {}
 # Stage 1: Build
 FROM golang:{}-alpine AS builder
 
@@ -248,7 +251,7 @@ fn generate_rust_dockerfile(config: &DockerConfig) -> String {
     let port = config.port;
 
     format!(
-r#"# Multi-stage build for {}
+        r#"# Multi-stage build for {}
 # Stage 1: Build
 FROM rust:{}-alpine AS builder
 
@@ -301,7 +304,12 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
 # Start application
 CMD ["./{}"]
 "#,
-        config.app_name, rust_version, config.app_name.replace("-", "_"), port, port, config.app_name.replace("-", "_")
+        config.app_name,
+        rust_version,
+        config.app_name.replace("-", "_"),
+        port,
+        port,
+        config.app_name.replace("-", "_")
     )
 }
 
@@ -310,7 +318,7 @@ fn generate_static_dockerfile(config: &DockerConfig) -> String {
     let port = config.port;
 
     format!(
-r#"# Static site Dockerfile for {}
+        r#"# Static site Dockerfile for {}
 FROM nginx:alpine
 
 # Copy static files
@@ -338,7 +346,7 @@ fn generate_docker_compose(config: &DockerConfig) -> String {
     let mut compose = String::new();
 
     compose.push_str(&format!(
-r#"version: '3.8'
+        r#"version: '3.8'
 
 services:
   app:
@@ -355,7 +363,7 @@ services:
 
     if config.enable_postgres {
         compose.push_str(&format!(
-r#"      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/{}
+            r#"      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/{}
   postgres:
     image: postgres:15-alpine
     container_name: {}-postgres
@@ -380,7 +388,7 @@ r#"      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/{}
 
     if config.enable_redis {
         compose.push_str(&format!(
-r#"      - REDIS_URL=redis://redis:6379
+            r#"      - REDIS_URL=redis://redis:6379
   redis:
     image: redis:7-alpine
     container_name: {}-redis
@@ -457,13 +465,14 @@ build/
 docs/
 *.md
 !README.md
-"#.to_string()
+"#
+    .to_string()
 }
 
 /// Generate README section for Docker
 fn generate_readme_section(config: &DockerConfig) -> String {
     format!(
-r#"
+        r#"
 ## Docker Deployment
 
 ### Prerequisites
@@ -501,11 +510,19 @@ docker run -v $(pwd):/app -p {}:{} {}
 ```
 "#,
         config.app_name,
-        config.port, config.port, config.app_name,
         config.port,
         config.port,
-        if config.enable_postgres { "- `DATABASE_URL`: PostgreSQL connection string\n" } else { "" },
-        config.port, config.port, config.app_name
+        config.app_name,
+        config.port,
+        config.port,
+        if config.enable_postgres {
+            "- `DATABASE_URL`: PostgreSQL connection string\n"
+        } else {
+            ""
+        },
+        config.port,
+        config.port,
+        config.app_name
     )
 }
 

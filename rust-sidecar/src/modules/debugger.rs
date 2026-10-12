@@ -1,5 +1,5 @@
 //! Debugger Module - Powered by Quantum Debugging
-//! 
+//!
 //! ⚡ PODERES CUÁNTICOS ACTIVADOS ⚡
 //!
 //! This module handles:
@@ -18,17 +18,16 @@
 //! - Automated fix generation
 //! - Test generation from errors
 
+use crate::llm_integration::{AdvancedLLMClient, ChatMessage, GenerationParams, MessageRole};
+use crate::modules::command_executor::CommandExecutor;
 use actix_web::{post, web, HttpResponse, Responder};
+use chrono::{DateTime, Utc};
+use once_cell::sync::OnceCell;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
-use tracing::{info, error};
-use crate::llm_integration::{AdvancedLLMClient, ChatMessage, MessageRole, GenerationParams};
-use crate::modules::command_executor::CommandExecutor;
-use once_cell::sync::OnceCell;
-use chrono::{DateTime, Utc};
 use std::collections::HashMap;
-
+use std::sync::Arc;
+use tracing::{error, info};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct AnalyzeRequest {
@@ -271,9 +270,15 @@ impl Debugger {
         let severity = self.assess_severity(error_message);
 
         let user_prompt = if let Some(ctx) = context {
-            format!("Error:\n{}\n\nContext:\n{}\n\nAnalyze this error and provide a fix.", error_message, ctx)
+            format!(
+                "Error:\n{}\n\nContext:\n{}\n\nAnalyze this error and provide a fix.",
+                error_message, ctx
+            )
         } else {
-            format!("Error:\n{}\n\nAnalyze this error and provide a fix.", error_message)
+            format!(
+                "Error:\n{}\n\nAnalyze this error and provide a fix.",
+                error_message
+            )
         };
 
         let system_prompt = "You are an expert debugger. Analyze errors and provide fixes. \
@@ -300,7 +305,10 @@ impl Debugger {
             ..Default::default()
         };
 
-        let result = self.llm_client.generate(messages, params, None).await
+        let result = self
+            .llm_client
+            .generate(messages, params, None)
+            .await
             .map_err(|e| format!("LLM generation failed: {}", e))?;
 
         // Simplified parsing - in production would parse JSON response
@@ -320,7 +328,7 @@ impl Debugger {
     /// Detect error type from message
     fn detect_error_type(&self, error_message: &str) -> String {
         let error_lower = error_message.to_lowercase();
-        
+
         if error_lower.contains("null") || error_lower.contains("nil") {
             "NullReferenceError".to_string()
         } else if error_lower.contains("undefined") {
@@ -341,7 +349,7 @@ impl Debugger {
     /// Assess error severity
     fn assess_severity(&self, error_message: &str) -> String {
         let error_lower = error_message.to_lowercase();
-        
+
         if error_lower.contains("critical") || error_lower.contains("fatal") {
             "Critical".to_string()
         } else if error_lower.contains("error") {
@@ -358,22 +366,34 @@ impl Debugger {
         info!("Parsing stack trace");
 
         let mut frames = Vec::new();
-        
+
         // Simple regex-based parsing for common stack trace formats
         let frame_regex = Regex::new(r"at\s+(\w+)\s+\(([^:]+):(\d+):(\d+)\)")
             .map_err(|e| format!("Failed to create regex: {}", e))?;
-        
+
         for cap in frame_regex.captures_iter(stack_trace) {
             frames.push(StackFrame {
-                function: cap.get(1).map(|m| m.as_str().to_string()).unwrap_or_default(),
-                file: cap.get(2).map(|m| m.as_str().to_string()).unwrap_or_default(),
-                line: cap.get(3).and_then(|m| m.as_str().parse().ok()).unwrap_or(0),
+                function: cap
+                    .get(1)
+                    .map(|m| m.as_str().to_string())
+                    .unwrap_or_default(),
+                file: cap
+                    .get(2)
+                    .map(|m| m.as_str().to_string())
+                    .unwrap_or_default(),
+                line: cap
+                    .get(3)
+                    .and_then(|m| m.as_str().parse().ok())
+                    .unwrap_or(0),
                 module: "unknown".to_string(),
             });
         }
 
         let root_cause = if let Some(first_frame) = frames.first() {
-            format!("Error in {} at {}:{}", first_frame.function, first_frame.file, first_frame.line)
+            format!(
+                "Error in {} at {}:{}",
+                first_frame.function, first_frame.file, first_frame.line
+            )
         } else {
             "Unknown root cause".to_string()
         };
@@ -428,7 +448,10 @@ impl Debugger {
             ..Default::default()
         };
 
-        let result = self.llm_client.generate(messages, params, None).await
+        let result = self
+            .llm_client
+            .generate(messages, params, None)
+            .await
             .map_err(|e| format!("LLM generation failed: {}", e))?;
 
         let fixed_code = result.content;
@@ -449,17 +472,23 @@ impl Debugger {
         test_command: &str,
         repo_path: &str,
     ) -> Result<RegressionResult, String> {
-        info!("Running regression tests with command: {} in {}", test_command, repo_path);
+        info!(
+            "Running regression tests with command: {} in {}",
+            test_command, repo_path
+        );
 
         // Split command into program and args
         let mut parts = test_command.split_whitespace();
-        let command = parts.next().ok_or_else(|| "Empty test command".to_string())?;
+        let command = parts
+            .next()
+            .ok_or_else(|| "Empty test command".to_string())?;
         let args_slice: Vec<&str> = parts.collect();
         // Convert args to Vec<String> as required by CommandExecutor
         let args_vec: Vec<String> = args_slice.iter().map(|s| s.to_string()).collect();
 
         // Execute using CommandExecutor with a default timeout of 60 seconds
-        let exec_result = self.command_executor
+        let exec_result = self
+            .command_executor
             .execute(command, &args_vec, Some(60_000), Some(repo_path))
             .await
             .map_err(|e| format!("Regression test execution failed: {}", e))?;
@@ -468,7 +497,11 @@ impl Debugger {
         let success = exec_result.success;
         let tests_passed = if success { 1 } else { 0 };
         let tests_failed = if success { 0 } else { 1 };
-        let failed_tests = if success { vec![] } else { vec![test_command.to_string()] };
+        let failed_tests = if success {
+            vec![]
+        } else {
+            vec![test_command.to_string()]
+        };
 
         Ok(RegressionResult {
             tests_passed,
@@ -488,12 +521,19 @@ impl Debugger {
     }
 
     /// 🔍 Evaluar condición de breakpoint
-    pub fn evaluate_breakpoint_condition(&self, breakpoint_id: &str, context: &serde_json::Value) -> bool {
+    pub fn evaluate_breakpoint_condition(
+        &self,
+        breakpoint_id: &str,
+        context: &serde_json::Value,
+    ) -> bool {
         let breakpoints = self.quantum_breakpoints.lock().unwrap();
         if let Some(bp) = breakpoints.get(breakpoint_id) {
             if let Some(condition) = &bp.condition {
                 // Simplified evaluation - in production would use proper expression parser
-                context.get(condition).and_then(|v| v.as_bool()).unwrap_or(false)
+                context
+                    .get(condition)
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false)
             } else {
                 true // No condition means always hit
             }
@@ -510,20 +550,27 @@ impl Debugger {
     }
 
     /// 📊 Evaluar watch y detectar cambios
-    pub fn evaluate_watch(&self, watch_id: &str, context: &serde_json::Value) -> Option<IntelligentWatch> {
+    pub fn evaluate_watch(
+        &self,
+        watch_id: &str,
+        context: &serde_json::Value,
+    ) -> Option<IntelligentWatch> {
         let mut watches = self.intelligent_watches.lock().unwrap();
         if let Some(watch) = watches.get_mut(watch_id) {
             let start = std::time::Instant::now();
-            
+
             // Evaluate expression (simplified)
-            let new_value = context.get(&watch.expression).cloned().unwrap_or(serde_json::Value::Null);
+            let new_value = context
+                .get(&watch.expression)
+                .cloned()
+                .unwrap_or(serde_json::Value::Null);
             let evaluation_time = start.elapsed().as_secs_f64();
-            
+
             let has_changed = new_value != watch.current_value;
             watch.current_value = new_value.clone();
             watch.has_changed = has_changed;
             watch.evaluation_time_ms = evaluation_time;
-            
+
             Some(watch.clone())
         } else {
             None
@@ -552,7 +599,8 @@ impl Debugger {
             perf_data.iter().map(|p| p.execution_time_ms).sum::<f64>() / perf_data.len() as f64
         };
 
-        perf_data.iter()
+        perf_data
+            .iter()
             .filter(|p| p.execution_time_ms > avg_time * 2.0)
             .cloned()
             .collect()
@@ -561,14 +609,19 @@ impl Debugger {
     /// 🧠 Detectar memory leaks
     pub fn detect_memory_leaks(&self) -> Vec<MemoryLeak> {
         let leaks = self.memory_leaks.lock().unwrap();
-        leaks.iter()
+        leaks
+            .iter()
             .filter(|l| l.confidence > 0.7)
             .cloned()
             .collect()
     }
 
     /// 🔗 Analizar threads y detectar deadlocks
-    pub fn analyze_threads(&self, thread_id: String, analysis: ThreadAnalysis) -> Result<(), String> {
+    pub fn analyze_threads(
+        &self,
+        thread_id: String,
+        analysis: ThreadAnalysis,
+    ) -> Result<(), String> {
         let mut thread_data = self.thread_analysis.lock().unwrap();
         thread_data.insert(thread_id, analysis);
         Ok(())
@@ -577,7 +630,8 @@ impl Debugger {
     /// 🔍 Detectar deadlocks activos
     pub fn detect_deadlocks(&self) -> Vec<ThreadAnalysis> {
         let thread_data = self.thread_analysis.lock().unwrap();
-        thread_data.values()
+        thread_data
+            .values()
             .filter(|t| t.deadlock_detected)
             .cloned()
             .collect()
@@ -586,14 +640,17 @@ impl Debugger {
     /// 🎯 Generar sugerencia de paso predictivo
     pub fn generate_step_suggestion(&self, current_context: &serde_json::Value) -> StepSuggestion {
         let _suggestions = self.step_suggestions.lock().unwrap();
-        
+
         // Simplified - in production would use ML model
         if current_context.get("error").is_some() {
             StepSuggestion {
                 suggestion_type: StepType::StepInto,
                 confidence: 0.8,
                 reason: "Error detected - step into to investigate".to_string(),
-                target_function: current_context.get("function").and_then(|f| f.as_str()).map(|s| s.to_string()),
+                target_function: current_context
+                    .get("function")
+                    .and_then(|f| f.as_str())
+                    .map(|s| s.to_string()),
             }
         } else if current_context.get("loop").is_some() {
             StepSuggestion {
@@ -632,15 +689,18 @@ impl Debugger {
     /// 📹 Iniciar sesión de debug con recording
     pub fn start_debug_session(&self, session_id: String) -> Result<(), String> {
         let mut sessions = self.debug_sessions.lock().unwrap();
-        sessions.insert(session_id.clone(), DebugSession {
-            session_id: session_id.clone(),
-            started_at: Utc::now(),
-            ended_at: None,
-            breakpoints_hit: Vec::new(),
-            watches_evaluated: Vec::new(),
-            performance_data: Vec::new(),
-            memory_profile: Vec::new(),
-        });
+        sessions.insert(
+            session_id.clone(),
+            DebugSession {
+                session_id: session_id.clone(),
+                started_at: Utc::now(),
+                ended_at: None,
+                breakpoints_hit: Vec::new(),
+                watches_evaluated: Vec::new(),
+                performance_data: Vec::new(),
+                memory_profile: Vec::new(),
+            },
+        );
         Ok(())
     }
 
@@ -667,7 +727,11 @@ impl Debugger {
     }
 
     /// 💬 Agregar mensaje a sesión colaborativa
-    pub fn add_collaborative_message(&self, session_id: &str, message: ChatMessage) -> Result<(), String> {
+    pub fn add_collaborative_message(
+        &self,
+        session_id: &str,
+        message: ChatMessage,
+    ) -> Result<(), String> {
         let mut collab_sessions = self.collaborative_sessions.lock().unwrap();
         if let Some(session) = collab_sessions.get_mut(session_id) {
             session.chat_messages.push(message);
@@ -714,12 +778,18 @@ impl Debugger {
             ..Default::default()
         };
 
-        let result = self.llm_client.generate(messages, params, None).await
+        let result = self
+            .llm_client
+            .generate(messages, params, None)
+            .await
             .map_err(|e| format!("LLM generation failed: {}", e))?;
 
         Ok(GeneratedTest {
             test_id: uuid::Uuid::new_v4().to_string(),
-            test_name: format!("test_{}", error_message.split_whitespace().next().unwrap_or("error")),
+            test_name: format!(
+                "test_{}",
+                error_message.split_whitespace().next().unwrap_or("error")
+            ),
             test_code: result.content,
             language: language.to_string(),
             covers_error: error_message.to_string(),
@@ -730,7 +800,8 @@ impl Debugger {
     /// 🎯 Obtener todos los breakpoints activos
     pub fn get_active_breakpoints(&self) -> Vec<QuantumBreakpoint> {
         let breakpoints = self.quantum_breakpoints.lock().unwrap();
-        breakpoints.values()
+        breakpoints
+            .values()
             .filter(|bp| bp.enabled)
             .cloned()
             .collect()
@@ -745,7 +816,7 @@ impl Debugger {
     /// 📊 Obtener resumen de performance
     pub fn get_performance_summary(&self) -> serde_json::Value {
         let perf_data = self.performance_data.lock().unwrap();
-        
+
         if perf_data.is_empty() {
             return serde_json::json!({
                 "total_functions": 0,
@@ -774,7 +845,8 @@ pub fn set_llm_client(client: Arc<AdvancedLLMClient>) {
 }
 
 fn get_llm_client() -> Result<Arc<AdvancedLLMClient>, String> {
-    LLM_CLIENT.get()
+    LLM_CLIENT
+        .get()
         .cloned()
         .ok_or_else(|| "LLM client not initialized".to_string())
 }
@@ -795,7 +867,10 @@ async fn analyze(req: web::Json<AnalyzeRequest>) -> impl Responder {
     let language = req.language.as_deref();
     let context = req.context.as_deref();
 
-    match debugger.analyze_error(&req.error_message, language, context).await {
+    match debugger
+        .analyze_error(&req.error_message, language, context)
+        .await
+    {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
             error!("Error analysis failed: {}", e);
@@ -823,14 +898,26 @@ async fn stacktrace(req: web::Json<StackTraceRequest>) -> impl Responder {
     let mut frames: Vec<StackFrame> = Vec::new();
     for cap in frame_regex.captures_iter(&req.stack_trace) {
         frames.push(StackFrame {
-            function: cap.get(1).map(|m| m.as_str().to_string()).unwrap_or_default(),
-            file: cap.get(2).map(|m| m.as_str().to_string()).unwrap_or_default(),
-            line: cap.get(3).and_then(|m| m.as_str().parse::<u32>().ok()).unwrap_or(0),
+            function: cap
+                .get(1)
+                .map(|m| m.as_str().to_string())
+                .unwrap_or_default(),
+            file: cap
+                .get(2)
+                .map(|m| m.as_str().to_string())
+                .unwrap_or_default(),
+            line: cap
+                .get(3)
+                .and_then(|m| m.as_str().parse::<u32>().ok())
+                .unwrap_or(0),
             module: "unknown".to_string(),
         });
     }
     let root_cause = if let Some(first) = frames.first() {
-        format!("Error in {} at {}:{}", first.function, first.file, first.line)
+        format!(
+            "Error in {} at {}:{}",
+            first.function, first.file, first.line
+        )
     } else {
         "Unknown root cause".to_string()
     };
@@ -841,7 +928,6 @@ async fn stacktrace(req: web::Json<StackTraceRequest>) -> impl Responder {
         summary,
     })
 }
-
 
 #[post("/fix")]
 async fn fix(req: web::Json<FixRequest>) -> impl Responder {
@@ -856,7 +942,10 @@ async fn fix(req: web::Json<FixRequest>) -> impl Responder {
     };
     let debugger = Debugger::new(llm_client);
 
-    match debugger.suggest_fix(&req.code, &req.error_message, &req.language).await {
+    match debugger
+        .suggest_fix(&req.code, &req.error_message, &req.language)
+        .await
+    {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
             error!("Fix suggestion failed: {}", e);
@@ -880,10 +969,10 @@ async fn regression(req: web::Json<RegressionRequest>) -> impl Responder {
     };
     let debugger = Debugger::new(llm_client);
 
-
-
-
-    match debugger.run_regression_tests(&req.test_command, &req.repo_path).await {
+    match debugger
+        .run_regression_tests(&req.test_command, &req.repo_path)
+        .await
+    {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
             error!("Regression tests failed: {}", e);

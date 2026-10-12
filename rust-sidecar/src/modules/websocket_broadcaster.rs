@@ -1,17 +1,17 @@
 //! WebSocket State Broadcaster
-//! 
+//!
 //! Real-time state synchronization across all connected frontends
 //! When user state changes in Rust, all connected clients receive updates instantly
 
-use serde::{Deserialize, Serialize};
-use uuid::Uuid;
-use std::collections::HashMap;
-use std::sync::{Arc, RwLock};
-use actix::{Actor, AsyncContext, ActorContext, Message, StreamHandler};
+use actix::Addr;
+use actix::{Actor, ActorContext, AsyncContext, Message, StreamHandler};
 use actix_web::{web, HttpRequest, HttpResponse};
 use actix_web_actors::ws;
-use actix::Addr;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
+use uuid::Uuid;
 
 /// WebSocket message types
 #[derive(Message, Clone, Serialize, Deserialize)]
@@ -48,7 +48,7 @@ impl Actor for MyWebSocket {
     fn started(&mut self, ctx: &mut Self::Context) {
         // Register with broadcaster
         self.broadcaster.register(self.user_id, ctx.address());
-        
+
         // Send initial state
         if let Some(state) = self.broadcaster.get_user_state(self.user_id) {
             let update = StateUpdate {
@@ -62,7 +62,7 @@ impl Actor for MyWebSocket {
             };
             ctx.text(serde_json::to_string(&update).unwrap());
         }
-        
+
         // Start heartbeat
         self.start_heartbeat(ctx);
     }
@@ -159,6 +159,12 @@ pub struct Broadcaster {
     state_store: Arc<RwLock<HashMap<Uuid, serde_json::Value>>>,
 }
 
+impl Default for Broadcaster {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Broadcaster {
     pub fn new() -> Self {
         Self {
@@ -170,7 +176,7 @@ impl Broadcaster {
     /// Register a new client connection
     pub fn register(&self, user_id: Uuid, addr: Addr<MyWebSocket>) {
         let mut clients = self.clients.write().unwrap();
-        clients.entry(user_id).or_insert_with(Vec::new).push(addr);
+        clients.entry(user_id).or_default().push(addr);
     }
 
     /// Unregister a client connection
@@ -182,14 +188,19 @@ impl Broadcaster {
     /// Broadcast state update to all clients for a user
     pub fn broadcast(&self, user_id: Uuid, update: StateUpdate) {
         let clients = self.clients.read().unwrap();
-        
+
         if let Some(client_addrs) = clients.get(&user_id) {
             // Serialize update to JSON string
             let message = serde_json::to_string(&update).unwrap();
-            
+
             // For now, just log - will need proper WebSocket message handling
             // This is a simplified version that doesn't use actor messaging
-            tracing::info!("Broadcasting to {} clients for user {}: {}", client_addrs.len(), user_id, message);
+            tracing::info!(
+                "Broadcasting to {} clients for user {}: {}",
+                client_addrs.len(),
+                user_id,
+                message
+            );
         }
     }
 

@@ -3,19 +3,19 @@
 //! Este sistema genera predicciones de optimizaciones con impacto calculado,
 //! riesgo estimado, y tiempo de implementación.
 
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::sync::{Arc, RwLock};
 use std::fs;
 use std::path::Path;
-use serde::{Deserialize, Serialize};
-use chrono::{DateTime, Utc};
+use std::sync::{Arc, RwLock};
+use tracing::{error, info, warn};
 use uuid::Uuid;
-use tracing::{info, warn, error};
 
-use super::imperial_intelligence_engine::{OptimizationOpportunity, Complexity, ImpactEstimate};
-use super::market_research_engine::{MarketOpportunity, DemandLevel, CompetitionLevel};
-use super::general_knowledge::{GeneralKnowledgeEngine, KnowledgeCategory};
 use super::business_context::BusinessContext;
+use super::general_knowledge::{GeneralKnowledgeEngine, KnowledgeCategory};
+use super::imperial_intelligence_engine::{Complexity, ImpactEstimate, OptimizationOpportunity};
+use super::market_research_engine::{CompetitionLevel, DemandLevel, MarketOpportunity};
 use super::prediction_learning::PredictionLearningEngine;
 
 /// Predicción de optimización
@@ -26,13 +26,13 @@ pub struct OptimizationPrediction {
     pub title: String,
     pub description: String,
     pub category: PredictionCategory,
-    pub impact_score: f64, // 0-100, más alto = más impacto
-    pub risk_score: f64, // 0-100, más alto = más riesgo
-    pub effort_score: f64, // 0-100, más alto = más esfuerzo
+    pub impact_score: f64,   // 0-100, más alto = más impacto
+    pub risk_score: f64,     // 0-100, más alto = más riesgo
+    pub effort_score: f64,   // 0-100, más alto = más esfuerzo
     pub priority_score: f64, // 0-100, más alto = más prioridad
     pub estimated_cost_usd: f64,
     pub estimated_time_hours: f64,
-    pub roi_months: f64, // Meses para recuperar inversión
+    pub roi_months: f64,     // Meses para recuperar inversión
     pub confidence_pct: f64, // 0-100, confianza en la predicción
     pub source: PredictionSource,
     pub implementation_steps: Vec<String>,
@@ -117,7 +117,7 @@ pub struct FeatureImpact {
     pub estimated_adoption_rate: f64, // % de usuarios
     pub impact_on_revenue_usd: f64,
     pub impact_on_user_retention: f64, // % de mejora
-    pub technical_risk: f64, // 0-100
+    pub technical_risk: f64,           // 0-100
     pub implementation_cost_usd: f64,
     pub time_to_market_months: f64,
     pub confidence_pct: f64,
@@ -174,7 +174,7 @@ pub struct ComplianceRisk {
     pub id: Uuid,
     pub timestamp: DateTime<Utc>,
     pub horizon: TimeHorizon,
-    pub regulatory_framework: String, // "COPPA", "GDPR-K", "HIPAA"
+    pub regulatory_framework: String,  // "COPPA", "GDPR-K", "HIPAA"
     pub current_compliance_score: f64, // 0-100
     pub risk_factors: Vec<String>,
     pub potential_fines_usd: f64,
@@ -190,7 +190,7 @@ pub struct SecurityVulnerability {
     pub timestamp: DateTime<Utc>,
     pub horizon: TimeHorizon,
     pub vulnerability_type: String,
-    pub likelihood: f64, // 0-100
+    pub likelihood: f64,       // 0-100
     pub potential_impact: f64, // 0-100
     pub attack_vector: String,
     pub recommended_mitigation: String,
@@ -243,20 +243,20 @@ pub enum PredictionCategory {
     TechnologyUpgrade,
     RegulatoryCompliance,
     Innovation,
-    
+
     // Nuevas - Negocio
     RevenueGrowth,
     CustomerRetention,
     MarketPenetration,
     CompetitiveAdvantage,
-    
+
     // Nuevas - Técnico
     Scalability,
     Reliability,
     Observability,
     TestCoverage,
     Documentation,
-    
+
     // Nuevas - Dominio ByeBut
     COPPACompliance,
     GDPRKCompliance,
@@ -265,7 +265,7 @@ pub enum PredictionCategory {
     DigitalWellnessImpact,
     CarbonFootprint,
     DeviceAgentSecurity,
-    
+
     // Nuevas - Infraestructura
     CloudCostOptimization,
     DatabasePerformance,
@@ -336,18 +336,21 @@ impl Default for PredictionTuner {
 }
 
 impl PredictionTuner {
-    pub fn tune_hyperparameters(&mut self, metrics: &super::prediction_learning::PredictionAccuracyMetrics) {
+    pub fn tune_hyperparameters(
+        &mut self,
+        metrics: &super::prediction_learning::PredictionAccuracyMetrics,
+    ) {
         if metrics.total_predictions_executed < 5 {
             return; // Not enough data yet
         }
-        
+
         // Si el motor falla mucho en confianza (overconfident), ser más estrictos
         if metrics.confidence_calibration > 0.1 {
             self.base_confidence_threshold = (self.base_confidence_threshold + 5.0).min(90.0);
         } else if metrics.confidence_calibration < -0.1 {
             self.base_confidence_threshold = (self.base_confidence_threshold - 5.0).max(50.0);
         }
-        
+
         // Ajustar pesos de prioridad según si los impactos se subestiman o sobrestiman
         if metrics.impact_estimate_accuracy_pct < 60.0 {
             self.priority_weight = 0.8; // Menos peso al impacto si no es preciso
@@ -362,7 +365,7 @@ pub struct PredictionEngine {
     predictions: Arc<RwLock<HashMap<Uuid, OptimizationPrediction>>>,
     execution_history: Arc<RwLock<HashMap<Uuid, PredictionExecutionResult>>>,
     batches: Arc<RwLock<HashMap<Uuid, PredictionBatch>>>,
-    
+
     // NUEVOS: Integración con conocimiento general y contexto de negocio
     general_knowledge: Arc<GeneralKnowledgeEngine>,
     business_context: Option<BusinessContext>,
@@ -380,15 +383,15 @@ impl PredictionEngine {
             batches: Arc::new(RwLock::new(HashMap::new())),
             general_knowledge: Arc::new(GeneralKnowledgeEngine::new()),
             business_context: None,
-            feedback_loop: Arc::new(super::prediction_learning::PredictionFeedbackLoop::new(learning_engine.clone())),
+            feedback_loop: Arc::new(super::prediction_learning::PredictionFeedbackLoop::new(
+                learning_engine.clone(),
+            )),
             learning_engine,
             tuner: Arc::new(RwLock::new(PredictionTuner::default())),
         }
     }
-    
-    pub fn with_knowledge_integration(
-        business_context: Option<BusinessContext>,
-    ) -> Self {
+
+    pub fn with_knowledge_integration(business_context: Option<BusinessContext>) -> Self {
         let learning_engine = Arc::new(PredictionLearningEngine::new());
         Self {
             predictions: Arc::new(RwLock::new(HashMap::new())),
@@ -396,19 +399,21 @@ impl PredictionEngine {
             batches: Arc::new(RwLock::new(HashMap::new())),
             general_knowledge: Arc::new(GeneralKnowledgeEngine::new()),
             business_context,
-            feedback_loop: Arc::new(super::prediction_learning::PredictionFeedbackLoop::new(learning_engine.clone())),
+            feedback_loop: Arc::new(super::prediction_learning::PredictionFeedbackLoop::new(
+                learning_engine.clone(),
+            )),
             learning_engine,
             tuner: Arc::new(RwLock::new(PredictionTuner::default())),
         }
     }
-    
+
     pub fn set_business_context(&mut self, context: BusinessContext) {
         self.business_context = Some(context);
     }
-    
+
     pub fn process_feedback(&self, record: super::prediction_learning::PredictionExecutionRecord) {
         self.feedback_loop.process_feedback(record);
-        
+
         let metrics = self.learning_engine.get_metrics();
         if let Ok(mut tuner) = self.tuner.write() {
             tuner.tune_hyperparameters(&metrics);
@@ -418,7 +423,7 @@ impl PredictionEngine {
     /// Generar predicciones desde oportunidades de código
     pub fn generate_predictions_from_opportunities(
         &self,
-        opportunities: Vec<OptimizationOpportunity>
+        opportunities: Vec<OptimizationOpportunity>,
     ) -> Result<Vec<OptimizationPrediction>, String> {
         // ✅ OPTIMIZATION Phase 1: Pre-allocate vector to reduce reallocations
         let mut predictions = Vec::with_capacity(opportunities.len());
@@ -438,7 +443,7 @@ impl PredictionEngine {
     /// Generar predicciones desde oportunidades de mercado
     pub fn generate_predictions_from_market(
         &self,
-        opportunities: Vec<MarketOpportunity>
+        opportunities: Vec<MarketOpportunity>,
     ) -> Result<Vec<OptimizationPrediction>, String> {
         // ✅ OPTIMIZATION Phase 1: Pre-allocate vector to reduce reallocations
         let mut predictions = Vec::with_capacity(opportunities.len());
@@ -456,24 +461,32 @@ impl PredictionEngine {
     }
 
     // ✅ OPTIMIZATION Phase 1: Batch write to reduce lock contention
-    fn store_predictions_batch(&self, predictions: Vec<OptimizationPrediction>) -> Result<(), String> {
+    fn store_predictions_batch(
+        &self,
+        predictions: Vec<OptimizationPrediction>,
+    ) -> Result<(), String> {
         if predictions.is_empty() {
             return Ok(());
         }
-        
+
         // Single lock acquisition for all insertions
-        let mut preds = self.predictions.write()
+        let mut preds = self
+            .predictions
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
-        
+
         for prediction in predictions {
             preds.insert(prediction.id, prediction);
         }
-        
+
         Ok(())
     }
 
     /// Convertir oportunidad de código a predicción
-    pub fn opportunity_to_prediction(&self, opportunity: OptimizationOpportunity) -> Result<OptimizationPrediction, String> {
+    pub fn opportunity_to_prediction(
+        &self,
+        opportunity: OptimizationOpportunity,
+    ) -> Result<OptimizationPrediction, String> {
         let id = Uuid::new_v4();
         let timestamp = Utc::now();
 
@@ -486,7 +499,10 @@ impl PredictionEngine {
         let file_type_multiplier = self.get_file_type_multiplier(&opportunity.file_path);
         let execution_penalty = (opportunity.execution_count as f64 * 5.0).min(30.0); // Penalizar ya ejecutadas
 
-        let priority_score = ((impact_score * 0.5) - (risk_score * 0.3) - (effort_score * 0.1)) * category_multiplier * file_type_multiplier - execution_penalty;
+        let priority_score = ((impact_score * 0.5) - (risk_score * 0.3) - (effort_score * 0.1))
+            * category_multiplier
+            * file_type_multiplier
+            - execution_penalty;
 
         let estimated_cost_usd = self.estimate_cost(&opportunity.implementation_complexity);
         let estimated_time_hours = opportunity.estimated_time_minutes as f64 / 60.0;
@@ -506,7 +522,8 @@ impl PredictionEngine {
             id,
             timestamp,
             title: opportunity.description.clone(),
-            description: format!("Optimize {} in {}",
+            description: format!(
+                "Optimize {} in {}",
                 self.get_category_noun(&opportunity.category),
                 opportunity.file_path
             ),
@@ -525,7 +542,10 @@ impl PredictionEngine {
     }
 
     /// Obtener multiplicador basado en categoría para diferenciar prioridades
-    fn get_category_multiplier(&self, category: &super::imperial_intelligence_engine::OptimizationCategory) -> f64 {
+    fn get_category_multiplier(
+        &self,
+        category: &super::imperial_intelligence_engine::OptimizationCategory,
+    ) -> f64 {
         match category {
             super::imperial_intelligence_engine::OptimizationCategory::Security => 1.5, // Seguridad tiene más prioridad
             super::imperial_intelligence_engine::OptimizationCategory::Performance => 1.2,
@@ -539,7 +559,10 @@ impl PredictionEngine {
 
     /// Obtener multiplicador basado en tipo de archivo
     fn get_file_type_multiplier(&self, file_path: &str) -> f64 {
-        if file_path.contains("middleware/") || file_path.contains("auth") || file_path.contains("security") {
+        if file_path.contains("middleware/")
+            || file_path.contains("auth")
+            || file_path.contains("security")
+        {
             1.3 // Críticos
         } else if file_path.contains("routes/") || file_path.contains("services/") {
             1.1 // Importantes
@@ -551,33 +574,60 @@ impl PredictionEngine {
     }
 
     /// Mapear categoría de optimización a categoría de predicción
-    fn map_optimization_category(&self, category: &super::imperial_intelligence_engine::OptimizationCategory) -> PredictionCategory {
+    fn map_optimization_category(
+        &self,
+        category: &super::imperial_intelligence_engine::OptimizationCategory,
+    ) -> PredictionCategory {
         match category {
-            super::imperial_intelligence_engine::OptimizationCategory::Security => PredictionCategory::Security,
-            super::imperial_intelligence_engine::OptimizationCategory::Performance => PredictionCategory::Performance,
-            super::imperial_intelligence_engine::OptimizationCategory::Cost => PredictionCategory::Cost,
-            super::imperial_intelligence_engine::OptimizationCategory::UserExperience => PredictionCategory::UserExperience,
-            super::imperial_intelligence_engine::OptimizationCategory::Scalability => PredictionCategory::TechnologyUpgrade,
-            super::imperial_intelligence_engine::OptimizationCategory::Maintainability => PredictionCategory::Performance,
-            super::imperial_intelligence_engine::OptimizationCategory::Innovation => PredictionCategory::Innovation,
+            super::imperial_intelligence_engine::OptimizationCategory::Security => {
+                PredictionCategory::Security
+            }
+            super::imperial_intelligence_engine::OptimizationCategory::Performance => {
+                PredictionCategory::Performance
+            }
+            super::imperial_intelligence_engine::OptimizationCategory::Cost => {
+                PredictionCategory::Cost
+            }
+            super::imperial_intelligence_engine::OptimizationCategory::UserExperience => {
+                PredictionCategory::UserExperience
+            }
+            super::imperial_intelligence_engine::OptimizationCategory::Scalability => {
+                PredictionCategory::TechnologyUpgrade
+            }
+            super::imperial_intelligence_engine::OptimizationCategory::Maintainability => {
+                PredictionCategory::Performance
+            }
+            super::imperial_intelligence_engine::OptimizationCategory::Innovation => {
+                PredictionCategory::Innovation
+            }
         }
     }
 
     /// Obtener sustantivo de categoría para descripción
-    fn get_category_noun(&self, category: &super::imperial_intelligence_engine::OptimizationCategory) -> &'static str {
+    fn get_category_noun(
+        &self,
+        category: &super::imperial_intelligence_engine::OptimizationCategory,
+    ) -> &'static str {
         match category {
             super::imperial_intelligence_engine::OptimizationCategory::Security => "security",
             super::imperial_intelligence_engine::OptimizationCategory::Performance => "performance",
             super::imperial_intelligence_engine::OptimizationCategory::Cost => "cost efficiency",
-            super::imperial_intelligence_engine::OptimizationCategory::UserExperience => "user experience",
+            super::imperial_intelligence_engine::OptimizationCategory::UserExperience => {
+                "user experience"
+            }
             super::imperial_intelligence_engine::OptimizationCategory::Scalability => "scalability",
-            super::imperial_intelligence_engine::OptimizationCategory::Maintainability => "maintainability",
+            super::imperial_intelligence_engine::OptimizationCategory::Maintainability => {
+                "maintainability"
+            }
             super::imperial_intelligence_engine::OptimizationCategory::Innovation => "innovation",
         }
     }
 
     /// Convertir oportunidad de mercado a predicción
-    fn market_opportunity_to_prediction(&self, opportunity: MarketOpportunity) -> Result<OptimizationPrediction, String> {
+    fn market_opportunity_to_prediction(
+        &self,
+        opportunity: MarketOpportunity,
+    ) -> Result<OptimizationPrediction, String> {
         let id = Uuid::new_v4();
         let timestamp = Utc::now();
 
@@ -598,7 +648,8 @@ impl PredictionEngine {
         };
 
         let effort_score = (opportunity.time_to_market_months as f64 / 12.0) * 100.0; // Normalizar a 0-100
-        let priority_score = (impact_score * 0.5) - (risk_score * 0.3) + (opportunity.expected_roi_pct * 0.2);
+        let priority_score =
+            (impact_score * 0.5) - (risk_score * 0.3) + (opportunity.expected_roi_pct * 0.2);
 
         let estimated_cost_usd = opportunity.required_investment_usd;
         let estimated_time_hours = opportunity.time_to_market_months as f64 * 160.0; // 160 horas/mes
@@ -692,7 +743,7 @@ impl PredictionEngine {
     /// Calcular meses para ROI
     fn calculate_roi_months(&self, impact: &ImpactEstimate, cost_usd: f64) -> f64 {
         let monthly_savings = impact.cost_savings_usd_per_month.unwrap_or(0.0);
-        
+
         if monthly_savings > 0.0 && cost_usd > 0.0 {
             cost_usd / monthly_savings
         } else {
@@ -769,7 +820,10 @@ impl PredictionEngine {
     }
 
     /// Crear batch de predicciones
-    pub fn create_batch(&self, predictions: Vec<OptimizationPrediction>) -> Result<PredictionBatch, String> {
+    pub fn create_batch(
+        &self,
+        predictions: Vec<OptimizationPrediction>,
+    ) -> Result<PredictionBatch, String> {
         let batch_id = Uuid::new_v4();
         let timestamp = Utc::now();
 
@@ -791,14 +845,18 @@ impl PredictionEngine {
         };
 
         // Guardar predicciones individuales
-        let mut preds = self.predictions.write()
+        let mut preds = self
+            .predictions
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
         for prediction in predictions {
             preds.insert(prediction.id, prediction);
         }
 
         // Guardar batch
-        let mut batches = self.batches.write()
+        let mut batches = self
+            .batches
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
         batches.insert(batch_id, batch.clone());
 
@@ -806,21 +864,33 @@ impl PredictionEngine {
     }
 
     /// Ejecutar predicción (implementación real para cambios simples)
-    pub fn execute_prediction(&self, prediction_id: Uuid) -> Result<PredictionExecutionResult, String> {
+    pub fn execute_prediction(
+        &self,
+        prediction_id: Uuid,
+    ) -> Result<PredictionExecutionResult, String> {
         let prediction = {
-            let preds = self.predictions.read()
+            let preds = self
+                .predictions
+                .read()
                 .map_err(|e| format!("Lock error: {}", e))?;
-            preds.get(&prediction_id).cloned()
+            preds
+                .get(&prediction_id)
+                .cloned()
                 .ok_or_else(|| format!("Prediction not found: {}", prediction_id))?
         };
 
-        info!("[PredictionEngine] Executing prediction: {}", prediction.title);
+        info!(
+            "[PredictionEngine] Executing prediction: {}",
+            prediction.title
+        );
 
         // Ejecutar según el tipo de predicción
         let execution_result = match prediction.category {
             PredictionCategory::Performance => self.execute_performance_prediction(&prediction),
             PredictionCategory::Security => self.execute_security_prediction(&prediction),
-            PredictionCategory::UserExperience => self.execute_maintainability_prediction(&prediction),
+            PredictionCategory::UserExperience => {
+                self.execute_maintainability_prediction(&prediction)
+            }
             _ => {
                 // Para categorías complejas, mantener simulación por ahora
                 warn!("[PredictionEngine] Category {} not yet implemented for real execution, using simulation", 
@@ -851,7 +921,9 @@ impl PredictionEngine {
             }
         };
 
-        let mut history = self.execution_history.write()
+        let mut history = self
+            .execution_history
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
         history.insert(prediction_id, result.clone());
 
@@ -859,12 +931,18 @@ impl PredictionEngine {
     }
 
     /// Ejecutar predicción de performance (implementación real)
-    fn execute_performance_prediction(&self, prediction: &OptimizationPrediction) -> Result<PredictionExecutionResult, String> {
-        info!("[PredictionEngine] Executing performance prediction: {}", prediction.title);
+    fn execute_performance_prediction(
+        &self,
+        prediction: &OptimizationPrediction,
+    ) -> Result<PredictionExecutionResult, String> {
+        info!(
+            "[PredictionEngine] Executing performance prediction: {}",
+            prediction.title
+        );
 
         // Ejecutar cambios de performance simples
         let file_path = self.extract_file_path(&prediction.description);
-        
+
         if let Some(path) = file_path {
             if Path::new(&path).exists() {
                 // Leer el archivo
@@ -872,13 +950,17 @@ impl PredictionEngine {
                     .map_err(|e| format!("Failed to read file {}: {}", path, e))?;
 
                 // Aplicar optimización simple (ej: agregar comentario de performance)
-                let optimized_content = self.apply_performance_optimization(&content, &prediction.description);
+                let optimized_content =
+                    self.apply_performance_optimization(&content, &prediction.description);
 
                 // Escribir el archivo modificado
                 fs::write(&path, optimized_content)
                     .map_err(|e| format!("Failed to write file {}: {}", path, e))?;
 
-                info!("[PredictionEngine] Successfully optimized performance in {}", path);
+                info!(
+                    "[PredictionEngine] Successfully optimized performance in {}",
+                    path
+                );
 
                 Ok(PredictionExecutionResult {
                     prediction_id: prediction.id,
@@ -905,8 +987,14 @@ impl PredictionEngine {
     }
 
     /// Ejecutar predicción de seguridad (implementación real)
-    fn execute_security_prediction(&self, prediction: &OptimizationPrediction) -> Result<PredictionExecutionResult, String> {
-        info!("[PredictionEngine] Executing security prediction: {}", prediction.title);
+    fn execute_security_prediction(
+        &self,
+        prediction: &OptimizationPrediction,
+    ) -> Result<PredictionExecutionResult, String> {
+        info!(
+            "[PredictionEngine] Executing security prediction: {}",
+            prediction.title
+        );
 
         // Para seguridad, solo simulamos por ahora (muy arriesgado modificar código de seguridad automáticamente)
         warn!("[PredictionEngine] Security predictions require manual review, using simulation");
@@ -914,11 +1002,17 @@ impl PredictionEngine {
     }
 
     /// Ejecutar predicción de mantenibilidad (implementación real)
-    fn execute_maintainability_prediction(&self, prediction: &OptimizationPrediction) -> Result<PredictionExecutionResult, String> {
-        info!("[PredictionEngine] Executing maintainability prediction: {}", prediction.title);
+    fn execute_maintainability_prediction(
+        &self,
+        prediction: &OptimizationPrediction,
+    ) -> Result<PredictionExecutionResult, String> {
+        info!(
+            "[PredictionEngine] Executing maintainability prediction: {}",
+            prediction.title
+        );
 
         let file_path = self.extract_file_path(&prediction.description);
-        
+
         if let Some(path) = file_path {
             if Path::new(&path).exists() {
                 let content = fs::read_to_string(&path)
@@ -930,7 +1024,10 @@ impl PredictionEngine {
                 fs::write(&path, improved_content)
                     .map_err(|e| format!("Failed to write file {}: {}", path, e))?;
 
-                info!("[PredictionEngine] Successfully improved maintainability in {}", path);
+                info!(
+                    "[PredictionEngine] Successfully improved maintainability in {}",
+                    path
+                );
 
                 Ok(PredictionExecutionResult {
                     prediction_id: prediction.id,
@@ -957,7 +1054,10 @@ impl PredictionEngine {
 
     /// Simular ejecución (fallback para predicciones complejas)
     fn simulate_execution(&self, prediction: &OptimizationPrediction) -> PredictionExecutionResult {
-        info!("[PredictionEngine] Simulating execution for: {}", prediction.title);
+        info!(
+            "[PredictionEngine] Simulating execution for: {}",
+            prediction.title
+        );
 
         PredictionExecutionResult {
             prediction_id: prediction.id,
@@ -996,7 +1096,7 @@ impl PredictionEngine {
             description,
             Utc::now().format("%Y-%m-%d %H:%M:%S UTC")
         );
-        
+
         format!("{}\n{}", performance_comment, content)
     }
 
@@ -1007,31 +1107,41 @@ impl PredictionEngine {
             "// Maintainability improvement applied\n// Code quality enhanced by ByeBut Prediction Engine - {}\n",
             Utc::now().format("%Y-%m-%d %H:%M:%S UTC")
         );
-        
+
         format!("{}\n{}", maintainability_comment, content)
     }
 
     /// Obtener todas las predicciones
     pub fn get_all_predictions(&self) -> Result<Vec<OptimizationPrediction>, String> {
-        let preds = self.predictions.read()
+        let preds = self
+            .predictions
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
         Ok(preds.values().cloned().collect())
     }
 
     /// Obtener predicciones ordenadas por prioridad
-    pub fn get_predictions_by_priority(&self, limit: usize) -> Result<Vec<OptimizationPrediction>, String> {
-        let preds = self.predictions.read()
+    pub fn get_predictions_by_priority(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<OptimizationPrediction>, String> {
+        let preds = self
+            .predictions
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
-        
+
         let mut sorted: Vec<_> = preds.values().cloned().collect();
         sorted.sort_by(|a, b| b.priority_score.partial_cmp(&a.priority_score).unwrap());
         sorted.truncate(limit);
-        
+
         Ok(sorted)
     }
-    
+
     /// Mapear categoría de predicción a categoría de conocimiento general
-    fn map_to_knowledge_category(&self, prediction_category: &PredictionCategory) -> KnowledgeCategory {
+    fn map_to_knowledge_category(
+        &self,
+        prediction_category: &PredictionCategory,
+    ) -> KnowledgeCategory {
         match prediction_category {
             PredictionCategory::Performance => KnowledgeCategory::PerformanceOptimization,
             PredictionCategory::Security => KnowledgeCategory::SecurityBestPractices,
@@ -1044,14 +1154,18 @@ impl PredictionEngine {
             _ => KnowledgeCategory::ArchitecturePatterns,
         }
     }
-    
+
     /// Convertir chunk de conocimiento a predicción
-    fn knowledge_to_prediction(&self, chunk: &crate::modules::general_knowledge::GeneralKnowledgeChunk, category: &PredictionCategory) -> Result<OptimizationPrediction, String> {
+    fn knowledge_to_prediction(
+        &self,
+        chunk: &crate::modules::general_knowledge::GeneralKnowledgeChunk,
+        category: &PredictionCategory,
+    ) -> Result<OptimizationPrediction, String> {
         let id = Uuid::new_v4();
         let timestamp = Utc::now();
-        
+
         let confidence = self.learning_engine.calibrate_confidence(chunk.confidence);
-        
+
         Ok(OptimizationPrediction {
             id,
             timestamp,
@@ -1059,7 +1173,11 @@ impl PredictionEngine {
             description: format!("{}: {}", chunk.best_practice, chunk.content),
             category: category.clone(),
             impact_score: chunk.confidence,
-            risk_score: if chunk.anti_pattern.is_some() { 50.0 } else { 20.0 },
+            risk_score: if chunk.anti_pattern.is_some() {
+                50.0
+            } else {
+                20.0
+            },
             effort_score: 40.0,
             priority_score: chunk.confidence * 0.8,
             estimated_cost_usd: 500.0,
@@ -1074,54 +1192,67 @@ impl PredictionEngine {
             ],
         })
     }
-    
+
     /// Generar predicciones adicionales desde conocimiento general
-    pub fn generate_predictions_from_knowledge(&self, base_category: &PredictionCategory) -> Result<Vec<OptimizationPrediction>, String> {
+    pub fn generate_predictions_from_knowledge(
+        &self,
+        base_category: &PredictionCategory,
+    ) -> Result<Vec<OptimizationPrediction>, String> {
         let knowledge_category = self.map_to_knowledge_category(base_category);
-        let knowledge_chunks = self.general_knowledge.search_by_category(knowledge_category);
-        
+        let knowledge_chunks = self
+            .general_knowledge
+            .search_by_category(knowledge_category);
+
         let mut predictions = Vec::with_capacity(knowledge_chunks.len());
-        
+
         for chunk in knowledge_chunks {
             let prediction = self.knowledge_to_prediction(chunk, base_category)?;
             predictions.push(prediction);
         }
-        
+
         self.store_predictions_batch(predictions.clone())?;
-        
+
         Ok(predictions)
     }
-    
+
     /// Generar predicciones comprehensivas con conocimiento general
-    pub fn generate_comprehensive_predictions(&self, opportunities: Vec<OptimizationOpportunity>) -> Result<Vec<OptimizationPrediction>, String> {
+    pub fn generate_comprehensive_predictions(
+        &self,
+        opportunities: Vec<OptimizationOpportunity>,
+    ) -> Result<Vec<OptimizationPrediction>, String> {
         let mut predictions = Vec::with_capacity(opportunities.len() * 2);
-        
+
         // 1. Generar predicciones base desde oportunidades
         for opportunity in opportunities.clone() {
             let base_prediction = self.opportunity_to_prediction(opportunity)?;
             predictions.push(base_prediction);
         }
-        
+
         // 2. Generar predicciones adicionales desde conocimiento general
         if !predictions.is_empty() {
-            let general_knowledge_preds = self.generate_predictions_from_knowledge(&predictions[0].category)?;
+            let general_knowledge_preds =
+                self.generate_predictions_from_knowledge(&predictions[0].category)?;
             predictions.extend(general_knowledge_preds);
         }
-        
+
         // 3. Calibrar confianzas con learning engine
         for prediction in &mut predictions {
-            prediction.confidence_pct = self.learning_engine.calibrate_confidence(prediction.confidence_pct);
+            prediction.confidence_pct = self
+                .learning_engine
+                .calibrate_confidence(prediction.confidence_pct);
         }
-        
+
         // 4. Ordenar por prioridad
         predictions.sort_by(|a, b| {
             let score_a = a.priority_score * (a.confidence_pct / 100.0);
             let score_b = b.priority_score * (b.confidence_pct / 100.0);
-            score_b.partial_cmp(&score_a).unwrap_or(std::cmp::Ordering::Equal)
+            score_b
+                .partial_cmp(&score_a)
+                .unwrap_or(std::cmp::Ordering::Equal)
         });
-        
+
         self.store_predictions_batch(predictions.clone())?;
-        
+
         Ok(predictions)
     }
 
@@ -1145,15 +1276,30 @@ impl PredictionEngine {
             TimeHorizon::LongTerm => 36,
         };
 
-        let projected_users = (current_users as f64 * (1.0 + (growth_rate_pct / 100.0) * (months as f64 / 12.0))) as u64;
+        let projected_users = (current_users as f64
+            * (1.0 + (growth_rate_pct / 100.0) * (months as f64 / 12.0)))
+            as u64;
 
-        let (bottleneck, recommended_scaling, estimated_cost) = if projected_users > current_users * 2 {
-            ("Database connection pool", "Add read replicas + connection pooling", 15000.0)
-        } else if projected_users > current_users * 3 {
-            ("Single-region deployment", "Implement multi-region with load balancing", 50000.0)
-        } else {
-            ("Current architecture near limits", "Add horizontal scaling with Kubernetes", 25000.0)
-        };
+        let (bottleneck, recommended_scaling, estimated_cost) =
+            if projected_users > current_users * 2 {
+                (
+                    "Database connection pool",
+                    "Add read replicas + connection pooling",
+                    15000.0,
+                )
+            } else if projected_users > current_users * 3 {
+                (
+                    "Single-region deployment",
+                    "Implement multi-region with load balancing",
+                    50000.0,
+                )
+            } else {
+                (
+                    "Current architecture near limits",
+                    "Add horizontal scaling with Kubernetes",
+                    25000.0,
+                )
+            };
 
         Ok(ScalabilityForecast {
             id,
@@ -1259,7 +1405,8 @@ impl PredictionEngine {
             RiskLevel::High => "Plan upgrade within 2 weeks",
             RiskLevel::Medium => "Schedule upgrade next sprint",
             RiskLevel::Low => "Monitor for updates",
-        }.to_string();
+        }
+        .to_string();
 
         let migration_cost = match risk_level {
             RiskLevel::Critical => 15000.0,
@@ -1393,7 +1540,10 @@ impl PredictionEngine {
             ),
             _ => (
                 vec!["User feedback".to_string(), "Usage patterns".to_string()],
-                vec!["Analyze user journeys".to_string(), "A/B test variations".to_string()],
+                vec![
+                    "Analyze user journeys".to_string(),
+                    "A/B test variations".to_string(),
+                ],
             ),
         };
 
@@ -1428,45 +1578,47 @@ impl PredictionEngine {
 
         let growth_factor: f64 = match cost_category.as_str() {
             "infrastructure" => 1.15, // 15% growth
-            "licensing" => 1.05, // 5% growth
-            "personnel" => 1.10, // 10% growth
-            _ => 1.08, // 8% growth default
+            "licensing" => 1.05,      // 5% growth
+            "personnel" => 1.10,      // 10% growth
+            _ => 1.08,                // 8% growth default
         };
 
-        let projected_monthly_cost_usd = current_monthly_cost_usd * growth_factor.powf(months as f64 / 12.0);
+        let projected_monthly_cost_usd =
+            current_monthly_cost_usd * growth_factor.powf(months as f64 / 12.0);
 
-        let (cost_drivers, optimization_opportunities, estimated_savings) = match cost_category.as_str() {
-            "infrastructure" => (
-                vec![
-                    "Increased user base".to_string(),
-                    "Storage growth".to_string(),
-                    "Bandwidth usage".to_string(),
-                ],
-                vec![
-                    "Implement auto-scaling".to_string(),
-                    "Optimize data retention policies".to_string(),
-                    "Use reserved instances".to_string(),
-                ],
-                projected_monthly_cost_usd * 0.20, // 20% savings
-            ),
-            "licensing" => (
-                vec![
-                    "Seat count growth".to_string(),
-                    "Feature additions".to_string(),
-                ],
-                vec![
-                    "Review license utilization".to_string(),
-                    "Negotiate volume discounts".to_string(),
-                    "Consider open-source alternatives".to_string(),
-                ],
-                projected_monthly_cost_usd * 0.15, // 15% savings
-            ),
-            _ => (
-                vec!["Business growth".to_string()],
-                vec!["Process optimization".to_string()],
-                projected_monthly_cost_usd * 0.10, // 10% savings
-            ),
-        };
+        let (cost_drivers, optimization_opportunities, estimated_savings) =
+            match cost_category.as_str() {
+                "infrastructure" => (
+                    vec![
+                        "Increased user base".to_string(),
+                        "Storage growth".to_string(),
+                        "Bandwidth usage".to_string(),
+                    ],
+                    vec![
+                        "Implement auto-scaling".to_string(),
+                        "Optimize data retention policies".to_string(),
+                        "Use reserved instances".to_string(),
+                    ],
+                    projected_monthly_cost_usd * 0.20, // 20% savings
+                ),
+                "licensing" => (
+                    vec![
+                        "Seat count growth".to_string(),
+                        "Feature additions".to_string(),
+                    ],
+                    vec![
+                        "Review license utilization".to_string(),
+                        "Negotiate volume discounts".to_string(),
+                        "Consider open-source alternatives".to_string(),
+                    ],
+                    projected_monthly_cost_usd * 0.15, // 15% savings
+                ),
+                _ => (
+                    vec!["Business growth".to_string()],
+                    vec!["Process optimization".to_string()],
+                    projected_monthly_cost_usd * 0.10, // 10% savings
+                ),
+            };
 
         Ok(CostProjection {
             id,
@@ -1552,28 +1704,29 @@ impl PredictionEngine {
         let id = Uuid::new_v4();
         let timestamp = Utc::now();
 
-        let (attack_vector, recommended_mitigation, estimated_cost) = match vulnerability_type.as_str() {
-            "sql_injection" => (
-                "Unsanitized user input in database queries",
-                "Implement parameterized queries + input validation",
-                5000.0,
-            ),
-            "xss" => (
-                "Unescaped user content in web pages",
-                "Implement Content Security Policy + output encoding",
-                3000.0,
-            ),
-            "authentication" => (
-                "Weak password policies or session management",
-                "Implement MFA + secure session handling",
-                8000.0,
-            ),
-            _ => (
-                "Generic security vulnerability",
-                "Conduct security audit + implement OWASP controls",
-                10000.0,
-            ),
-        };
+        let (attack_vector, recommended_mitigation, estimated_cost) =
+            match vulnerability_type.as_str() {
+                "sql_injection" => (
+                    "Unsanitized user input in database queries",
+                    "Implement parameterized queries + input validation",
+                    5000.0,
+                ),
+                "xss" => (
+                    "Unescaped user content in web pages",
+                    "Implement Content Security Policy + output encoding",
+                    3000.0,
+                ),
+                "authentication" => (
+                    "Weak password policies or session management",
+                    "Implement MFA + secure session handling",
+                    8000.0,
+                ),
+                _ => (
+                    "Generic security vulnerability",
+                    "Conduct security audit + implement OWASP controls",
+                    10000.0,
+                ),
+            };
 
         Ok(SecurityVulnerability {
             id,
@@ -1677,36 +1830,38 @@ impl Default for PredictionEngine {
 
 #[cfg(test)]
 mod tests {
+    use super::super::imperial_intelligence_engine::{
+        OptimizationCategory, OptimizationOpportunity,
+    };
     use super::*;
-    use super::super::imperial_intelligence_engine::{OptimizationCategory, OptimizationOpportunity};
 
     #[test]
     fn test_generate_predictions_from_opportunities() {
         let engine = PredictionEngine::new();
-        
-        let opportunities = vec![
-            OptimizationOpportunity {
-                id: Uuid::new_v4(),
-                category: OptimizationCategory::Performance,
-                file_path: "src/test.ts".to_string(),
-                description: "Add caching".to_string(),
-                impact_estimate: ImpactEstimate {
-                    performance_improvement_pct: Some(45.0),
-                    security_improvement_pct: None,
-                    cost_savings_usd_per_month: None,
-                    time_savings_per_developer_per_week_hours: None,
-                    user_satisfaction_improvement_pct: None,
-                },
-                implementation_complexity: Complexity::Simple,
-                estimated_time_minutes: 120,
-                processed: false,
-                execution_count: 0,
-                frontend_specific: None,
+
+        let opportunities = vec![OptimizationOpportunity {
+            id: Uuid::new_v4(),
+            category: OptimizationCategory::Performance,
+            file_path: "src/test.ts".to_string(),
+            description: "Add caching".to_string(),
+            impact_estimate: ImpactEstimate {
+                performance_improvement_pct: Some(45.0),
+                security_improvement_pct: None,
+                cost_savings_usd_per_month: None,
+                time_savings_per_developer_per_week_hours: None,
+                user_satisfaction_improvement_pct: None,
             },
-        ];
-        
-        let predictions = engine.generate_predictions_from_opportunities(opportunities).unwrap();
-        
+            implementation_complexity: Complexity::Simple,
+            estimated_time_minutes: 120,
+            processed: false,
+            execution_count: 0,
+            frontend_specific: None,
+        }];
+
+        let predictions = engine
+            .generate_predictions_from_opportunities(opportunities)
+            .unwrap();
+
         assert_eq!(predictions.len(), 1);
         assert!(predictions[0].impact_score > 0.0);
         assert!(predictions[0].confidence_pct > 0.0);
@@ -1716,28 +1871,28 @@ mod tests {
     fn test_generated_predictions_are_persisted() {
         let engine = PredictionEngine::new();
 
-        let opportunities = vec![
-            OptimizationOpportunity {
-                id: Uuid::new_v4(),
-                category: OptimizationCategory::Performance,
-                file_path: "src/test.ts".to_string(),
-                description: "Add caching".to_string(),
-                impact_estimate: ImpactEstimate {
-                    performance_improvement_pct: Some(45.0),
-                    security_improvement_pct: None,
-                    cost_savings_usd_per_month: None,
-                    time_savings_per_developer_per_week_hours: None,
-                    user_satisfaction_improvement_pct: None,
-                },
-                implementation_complexity: Complexity::Simple,
-                estimated_time_minutes: 120,
-                processed: false,
-                execution_count: 0,
-                frontend_specific: None,
+        let opportunities = vec![OptimizationOpportunity {
+            id: Uuid::new_v4(),
+            category: OptimizationCategory::Performance,
+            file_path: "src/test.ts".to_string(),
+            description: "Add caching".to_string(),
+            impact_estimate: ImpactEstimate {
+                performance_improvement_pct: Some(45.0),
+                security_improvement_pct: None,
+                cost_savings_usd_per_month: None,
+                time_savings_per_developer_per_week_hours: None,
+                user_satisfaction_improvement_pct: None,
             },
-        ];
+            implementation_complexity: Complexity::Simple,
+            estimated_time_minutes: 120,
+            processed: false,
+            execution_count: 0,
+            frontend_specific: None,
+        }];
 
-        let predictions = engine.generate_predictions_from_opportunities(opportunities).unwrap();
+        let predictions = engine
+            .generate_predictions_from_opportunities(opportunities)
+            .unwrap();
         let stored = engine.get_all_predictions().unwrap();
 
         assert_eq!(predictions.len(), 1);
@@ -1748,29 +1903,27 @@ mod tests {
     #[test]
     fn test_create_batch() {
         let engine = PredictionEngine::new();
-        
-        let predictions = vec![
-            OptimizationPrediction {
-                id: Uuid::new_v4(),
-                timestamp: Utc::now(),
-                title: "Test".to_string(),
-                description: "Test prediction".to_string(),
-                category: PredictionCategory::Performance,
-                impact_score: 75.0,
-                risk_score: 25.0,
-                effort_score: 30.0,
-                priority_score: 50.0,
-                estimated_cost_usd: 2000.0,
-                estimated_time_hours: 2.0,
-                roi_months: 8.0,
-                confidence_pct: 85.0,
-                source: PredictionSource::Manual,
-                implementation_steps: vec![],
-            },
-        ];
-        
+
+        let predictions = vec![OptimizationPrediction {
+            id: Uuid::new_v4(),
+            timestamp: Utc::now(),
+            title: "Test".to_string(),
+            description: "Test prediction".to_string(),
+            category: PredictionCategory::Performance,
+            impact_score: 75.0,
+            risk_score: 25.0,
+            effort_score: 30.0,
+            priority_score: 50.0,
+            estimated_cost_usd: 2000.0,
+            estimated_time_hours: 2.0,
+            roi_months: 8.0,
+            confidence_pct: 85.0,
+            source: PredictionSource::Manual,
+            implementation_steps: vec![],
+        }];
+
         let batch = engine.create_batch(predictions).unwrap();
-        
+
         assert!(batch.total_estimated_cost_usd > 0.0);
         assert!(batch.total_estimated_time_hours > 0.0);
         assert!(batch.average_confidence_pct > 0.0);

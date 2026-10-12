@@ -3,10 +3,10 @@
 //! Este sistema consulta leyes, genera contenido seguro, y protege el proyecto
 //! sin bloquear creatividad. Enfoque proactivo: prevenir antes que bloquear.
 
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
-use serde::{Deserialize, Serialize};
-use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 /// Resultado de compliance check
@@ -155,7 +155,7 @@ pub enum Severity {
 impl LegalComplianceEngine {
     pub fn new() -> Self {
         let mut legal_knowledge = HashMap::new();
-        
+
         // GDPR - General Data Protection Regulation
         legal_knowledge.insert("GDPR".to_string(), LegalFramework {
             name: "GDPR".to_string(),
@@ -165,7 +165,7 @@ impl LegalComplianceEngine {
             description: "Reglamento general de protección de datos de la UE. Aplica a cualquier negocio que procesa datos de ciudadanos de la UE.".to_string(),
             url: Some("https://gdpr.europa.eu/".to_string()),
         });
-        
+
         // COPPA - Children's Online Privacy Protection Act
         legal_knowledge.insert("COPPA".to_string(), LegalFramework {
             name: "COPPA".to_string(),
@@ -175,7 +175,7 @@ impl LegalComplianceEngine {
             description: "Ley de protección de privacidad infantil en línea de EE.UU. Aplica a servicios dirigidos a menores de 13 años.".to_string(),
             url: Some("https://www.ftc.gov/enforcement/rules/rulemaking-program-under-childrens-online-privacy-protection-rule".to_string()),
         });
-        
+
         // LGPD - Lei Geral de Proteção de Dados (Brasil)
         legal_knowledge.insert("LGPD".to_string(), LegalFramework {
             name: "LGPD".to_string(),
@@ -185,7 +185,7 @@ impl LegalComplianceEngine {
             description: "Lei general de protección de datos personales de Brasil. Similar a GDPR pero con especificidades brasileñas.".to_string(),
             url: Some("https://www.gov.br/anp/".to_string()),
         });
-        
+
         // CCPA - California Consumer Privacy Act
         legal_knowledge.insert("CCPA".to_string(), LegalFramework {
             name: "CCPA".to_string(),
@@ -195,7 +195,7 @@ impl LegalComplianceEngine {
             description: "Ley de privacidad del consumidor de California. Da derechos de privacidad a los residentes de California.".to_string(),
             url: Some("https://oag.ca.gov/ccpa/".to_string()),
         });
-        
+
         // EU AI Act - European Union AI Act
         legal_knowledge.insert("EU_AI_Act".to_string(), LegalFramework {
             name: "EU AI Act".to_string(),
@@ -242,7 +242,8 @@ impl LegalComplianceEngine {
                 framework: "General".to_string(),
                 content_type: ContentType::SocialMediaPost,
                 rule_type: RuleType::Prohibited,
-                condition: "content makes medical diagnoses or treatment recommendations".to_string(),
+                condition: "content makes medical diagnoses or treatment recommendations"
+                    .to_string(),
                 action: ComplianceAction::Block,
                 severity: Severity::Critical,
             },
@@ -252,7 +253,8 @@ impl LegalComplianceEngine {
                 framework: "General".to_string(),
                 content_type: ContentType::SocialMediaPost,
                 rule_type: RuleType::Prohibited,
-                condition: "content gives specific investment advice or trading recommendations".to_string(),
+                condition: "content gives specific investment advice or trading recommendations"
+                    .to_string(),
                 action: ComplianceAction::Block,
                 severity: Severity::Critical,
             },
@@ -267,18 +269,25 @@ impl LegalComplianceEngine {
 
     /// Consultar marco legal específico
     pub fn consult_framework(&self, framework_name: String) -> Result<LegalFramework, String> {
-        let knowledge = self.legal_knowledge.read()
+        let knowledge = self
+            .legal_knowledge
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
-        
-        knowledge.get(&framework_name)
+
+        knowledge
+            .get(&framework_name)
             .cloned()
             .ok_or_else(|| format!("Framework not found: {}", framework_name))
     }
 
     /// Consultar pregunta legal
-    pub fn consult_legal_question(&self, question: String, topic: LegalTopic) -> Result<LegalConsultation, String> {
+    pub fn consult_legal_question(
+        &self,
+        question: String,
+        topic: LegalTopic,
+    ) -> Result<LegalConsultation, String> {
         let consultation_id = Uuid::new_v4();
-        
+
         // Determinar qué framework aplicar
         let framework = match topic {
             LegalTopic::DataPrivacy => self.consult_framework("GDPR".to_string())?,
@@ -289,13 +298,16 @@ impl LegalComplianceEngine {
                 region: "Global".to_string(),
                 relevance: RelevanceLevel::Informational,
                 last_updated: Utc::now(),
-                description: "Consultoría general sobre el tema. Consulta abogado para asesoría específica.".to_string(),
+                description:
+                    "Consultoría general sobre el tema. Consulta abogado para asesoría específica."
+                        .to_string(),
                 url: None,
             },
         };
 
         // Generar respuesta basada en conocimiento legal
-        let (answer, disclaimer, recommendation) = self.generate_legal_response(&question, &topic, &framework)?;
+        let (answer, disclaimer, recommendation) =
+            self.generate_legal_response(&question, &topic, &framework)?;
 
         let consultation = LegalConsultation {
             consultation_id,
@@ -309,7 +321,9 @@ impl LegalComplianceEngine {
             source_url: framework.url.clone(),
         };
 
-        let mut consultations = self.consultations.write()
+        let mut consultations = self
+            .consultations
+            .write()
             .map_err(|e| format!("Lock error: {}", e))?;
         consultations.push(consultation.clone());
 
@@ -317,12 +331,17 @@ impl LegalComplianceEngine {
     }
 
     /// Verificar compliance de contenido
-    pub fn check_compliance(&self, content: &str, content_type: ContentType, platform: Platform) -> Result<ComplianceCheckResult, String> {
+    pub fn check_compliance(
+        &self,
+        content: &str,
+        content_type: ContentType,
+        platform: Platform,
+    ) -> Result<ComplianceCheckResult, String> {
         let check_id = Uuid::new_v4();
         let timestamp = Utc::now();
-        
+
         let content_lower = content.to_lowercase();
-        
+
         let mut is_compliant = true;
         let mut disclaimers = Vec::new();
         let mut warnings = Vec::new();
@@ -330,43 +349,55 @@ impl LegalComplianceEngine {
         let mut applicable_frameworks = Vec::new();
 
         // Obtener reglas aplicables
-        let rules = self.compliance_rules.read()
+        let rules = self
+            .compliance_rules
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
-        
+
         for rule in rules.iter() {
             // Verificar si la regla aplica
             if self.rule_applies(rule, &content_type, &content_lower) {
                 applicable_frameworks.push(self.consult_framework(rule.framework.clone())?);
-                
+
                 match rule.action {
                     ComplianceAction::AddDisclaimer => {
                         let disclaimer = self.generate_disclaimer(&rule.framework);
                         disclaimers.push(disclaimer);
-                    },
+                    }
                     ComplianceAction::AddWarning => {
                         warnings.push(format!("⚠️ {}: {}", rule.framework, rule.condition));
-                    },
+                    }
                     ComplianceAction::AddReference => {
                         suggestions.push(format!("📚 Consultar: {}", rule.framework));
-                    },
+                    }
                     ComplianceAction::SuggestModification => {
                         suggestions.push(format!("💡 Sugerencia: {}", rule.condition));
-                    },
+                    }
                     ComplianceAction::Block => {
                         is_compliant = false;
-                        warnings.push(format!("🚫 BLOQUEADO: {} - {}", rule.framework, rule.condition));
-                    },
+                        warnings.push(format!(
+                            "🚫 BLOQUEADO: {} - {}",
+                            rule.framework, rule.condition
+                        ));
+                    }
                 }
             }
         }
 
         // Si menciona niños o características familiares, agregar disclaimer COPPA
-        if content_lower.contains("niño") || content_lower.contains("niña") || content_lower.contains("hijo") || content_lower.contains("hija") {
+        if content_lower.contains("niño")
+            || content_lower.contains("niña")
+            || content_lower.contains("hijo")
+            || content_lower.contains("hija")
+        {
             disclaimers.push("⚠️ Este contenido menciona características familiares. Asegúrate de cumplir con COPPA si colectas datos de menores.".to_string());
         }
 
         // Si menciona IA, agregar disclaimer EU AI Act
-        if content_lower.contains("ia") || content_lower.contains("ai") || content_lower.contains("artificial intelligence") {
+        if content_lower.contains("ia")
+            || content_lower.contains("ai")
+            || content_lower.contains("artificial intelligence")
+        {
             disclaimers.push("⚠️ Este contenido menciona IA. Consulta EU AI Act para requisitos de transparencia y disclosure.".to_string());
         }
 
@@ -391,7 +422,12 @@ impl LegalComplianceEngine {
     }
 
     /// Generar respuesta legal
-    fn generate_legal_response(&self, _question: &str, topic: &LegalTopic, framework: &LegalFramework) -> Result<(String, String, String), String> {
+    fn generate_legal_response(
+        &self,
+        _question: &str,
+        topic: &LegalTopic,
+        framework: &LegalFramework,
+    ) -> Result<(String, String, String), String> {
         let answer = match topic {
             LegalTopic::DataPrivacy => {
                 format!(
@@ -440,14 +476,19 @@ impl LegalComplianceEngine {
         let recommendation = format!(
             "Para mayor seguridad, consulta el sitio oficial de {}: {}",
             framework.name,
-            framework.url.as_ref().map(|u| u.as_str()).unwrap_or("búscalo en línea")
+            framework.url.as_deref().unwrap_or("búscalo en línea")
         );
 
         Ok((answer, disclaimer, recommendation))
     }
 
     /// Verificar si una regla aplica
-    fn rule_applies(&self, rule: &ComplianceRule, content_type: &ContentType, content: &str) -> bool {
+    fn rule_applies(
+        &self,
+        rule: &ComplianceRule,
+        content_type: &ContentType,
+        content: &str,
+    ) -> bool {
         // Verificar si el tipo de contenido coincide
         if rule.content_type != *content_type {
             return false;
@@ -462,9 +503,16 @@ impl LegalComplianceEngine {
             && rule.framework == "General"
             && rule.condition.contains("medical")
         {
-            return ["curar", "cura", "ansiedad", "diagnóstico", "diagnostico", "tratamiento"]
-                .iter()
-                .any(|term| content.contains(term));
+            return [
+                "curar",
+                "cura",
+                "ansiedad",
+                "diagnóstico",
+                "diagnostico",
+                "tratamiento",
+            ]
+            .iter()
+            .any(|term| content.contains(term));
         }
 
         false
@@ -480,21 +528,26 @@ impl LegalComplianceEngine {
 
     /// Obtener todas las consultas
     pub fn get_consultations(&self) -> Result<Vec<LegalConsultation>, String> {
-        let consultations = self.consultations.read()
+        let consultations = self
+            .consultations
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
         Ok(consultations.clone())
     }
 
     /// Obtener frameworks relevantes por región
     pub fn get_frameworks_by_region(&self, region: &str) -> Result<Vec<LegalFramework>, String> {
-        let knowledge = self.legal_knowledge.read()
+        let knowledge = self
+            .legal_knowledge
+            .read()
             .map_err(|e| format!("Lock error: {}", e))?;
-        
-        let frameworks: Vec<_> = knowledge.values()
+
+        let frameworks: Vec<_> = knowledge
+            .values()
             .filter(|f| f.region == region || f.region == "Global")
             .cloned()
             .collect();
-        
+
         Ok(frameworks)
     }
 }
@@ -512,9 +565,9 @@ mod tests {
     #[test]
     fn test_consult_framework() {
         let engine = LegalComplianceEngine::new();
-        
+
         let framework = engine.consult_framework("GDPR".to_string()).unwrap();
-        
+
         assert_eq!(framework.name, "GDPR");
         assert_eq!(framework.region, "EU");
         assert!(framework.relevance == RelevanceLevel::Critical);
@@ -523,12 +576,14 @@ mod tests {
     #[test]
     fn test_consult_legal_question() {
         let engine = LegalComplianceEngine::new();
-        
-        let consultation = engine.consult_legal_question(
-            "Qué datos puedo colectar de usuarios?".to_string(),
-            LegalTopic::DataPrivacy
-        ).unwrap();
-        
+
+        let consultation = engine
+            .consult_legal_question(
+                "Qué datos puedo colectar de usuarios?".to_string(),
+                LegalTopic::DataPrivacy,
+            )
+            .unwrap();
+
         assert!(!consultation.answer.is_empty());
         assert!(!consultation.disclaimer.is_empty());
         assert!(!consultation.recommendation.is_empty());
@@ -538,13 +593,15 @@ mod tests {
     #[test]
     fn test_check_compliance() {
         let engine = LegalComplianceEngine::new();
-        
-        let result = engine.check_compliance(
-            "Ofrecemos control parental para familias",
-            ContentType::SocialMediaPost,
-            Platform::Website
-        ).unwrap();
-        
+
+        let result = engine
+            .check_compliance(
+                "Ofrecemos control parental para familias",
+                ContentType::SocialMediaPost,
+                Platform::Website,
+            )
+            .unwrap();
+
         assert!(result.is_compliant);
         assert!(!result.disclaimers.is_empty()); // Debería agregar disclaimer COPPA
     }
@@ -552,13 +609,15 @@ mod tests {
     #[test]
     fn test_blocked_content() {
         let engine = LegalComplianceEngine::new();
-        
-        let result = engine.check_compliance(
-            "Usa nuestro producto y curarás tu ansiedad en 3 días",
-            ContentType::SocialMediaPost,
-            Platform::Website
-        ).unwrap();
-        
+
+        let result = engine
+            .check_compliance(
+                "Usa nuestro producto y curarás tu ansiedad en 3 días",
+                ContentType::SocialMediaPost,
+                Platform::Website,
+            )
+            .unwrap();
+
         assert!(!result.is_compliant); // Debería bloquear por claim médico
         assert!(!result.warnings.is_empty());
     }

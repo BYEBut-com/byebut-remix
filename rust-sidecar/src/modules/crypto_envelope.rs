@@ -184,7 +184,9 @@ impl BlindCryptoRelayEngine {
                 }
                 _ => {
                     return EnvelopeValidationResult {
-                        status: EnvelopeValidationStatus::MalformedEnvelope("Invalid public key format".into()),
+                        status: EnvelopeValidationStatus::MalformedEnvelope(
+                            "Invalid public key format".into(),
+                        ),
                         envelope_id: envelope.envelope_id.clone(),
                         sender_device_id: envelope.sender_device_id.clone(),
                         recipient_device_id: envelope.recipient_device_id.clone(),
@@ -198,7 +200,9 @@ impl BlindCryptoRelayEngine {
                 Ok(vk) => vk,
                 Err(_) => {
                     return EnvelopeValidationResult {
-                        status: EnvelopeValidationStatus::MalformedEnvelope("Invalid Ed25519 public key".into()),
+                        status: EnvelopeValidationStatus::MalformedEnvelope(
+                            "Invalid Ed25519 public key".into(),
+                        ),
                         envelope_id: envelope.envelope_id.clone(),
                         sender_device_id: envelope.sender_device_id.clone(),
                         recipient_device_id: envelope.recipient_device_id.clone(),
@@ -330,7 +334,10 @@ mod tests {
 
         // Second submission with exact same sender & nonce -> must be detected as replay attack
         let second = engine.verify_envelope(&envelope, None);
-        assert_eq!(second.status, EnvelopeValidationStatus::ReplayAttackDetected);
+        assert_eq!(
+            second.status,
+            EnvelopeValidationStatus::ReplayAttackDetected
+        );
     }
 
     #[test]
@@ -352,6 +359,9 @@ mod tests {
         };
 
         let result = engine.verify_envelope(&envelope, None);
-        assert_eq!(result.status, EnvelopeValidationStatus::PayloadChecksumMismatch);
+        assert_eq!(
+            result.status,
+            EnvelopeValidationStatus::PayloadChecksumMismatch
+        );
     }
 }

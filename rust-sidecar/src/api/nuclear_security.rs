@@ -3,11 +3,11 @@
 //! Endpoints para el Nuclear Security Integration (NSI)
 //! Fase 5: Implementación completa
 
+use crate::modules::nuclear_security_integration::{
+    AnomalyType, NuclearSecurityIntegration, RadiationReading,
+};
 use actix_web::{web, HttpResponse, Responder};
 use serde::Deserialize;
-use crate::modules::nuclear_security_integration::{
-    NuclearSecurityIntegration, AnomalyType, RadiationReading
-};
 
 /// Verificación de seguridad nuclear request
 #[derive(Debug, Deserialize)]
@@ -39,28 +39,30 @@ pub struct EmergencyResponseRequest {
 /// Endpoint para verificación de seguridad nuclear
 pub async fn verify_nuclear_security(req: web::Json<NuclearSecurityRequest>) -> impl Responder {
     let nsi = NuclearSecurityIntegration::default();
-    
+
     match nsi.verify_nuclear_security(&req.facility_id).await {
         Ok(protocol) => HttpResponse::Ok().json(protocol),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "status": "error",
             "message": e
-        }))
+        })),
     }
 }
 
 /// Endpoint para detección de anomalías radiológicas
 pub async fn detect_anomalies(req: web::Json<AnomalyDetectionRequest>) -> impl Responder {
     let nsi = NuclearSecurityIntegration::default();
-    
-    let readings: Vec<RadiationReading> = req.radiation_readings.iter().map(|r| {
-        RadiationReading {
+
+    let readings: Vec<RadiationReading> = req
+        .radiation_readings
+        .iter()
+        .map(|r| RadiationReading {
             location: r.location.clone(),
             radiation_level: r.radiation_level,
             isotopic_signature: r.isotopic_signature.clone(),
-        }
-    }).collect();
-    
+        })
+        .collect();
+
     match nsi.detect_radiological_anomalies(readings).await {
         Ok(anomalies) => HttpResponse::Ok().json(serde_json::json!({
             "status": "success",
@@ -70,14 +72,14 @@ pub async fn detect_anomalies(req: web::Json<AnomalyDetectionRequest>) -> impl R
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "status": "error",
             "message": e
-        }))
+        })),
     }
 }
 
 /// Endpoint para respuesta a emergencia nuclear
 pub async fn emergency_respond(req: web::Json<EmergencyResponseRequest>) -> impl Responder {
     let nsi = NuclearSecurityIntegration::default();
-    
+
     let emergency_type = match req.emergency_type.as_str() {
         "radiation_spike" => AnomalyType::RadiationSpike,
         "isotopic_anomaly" => AnomalyType::IsotopicAnomaly,
@@ -86,13 +88,16 @@ pub async fn emergency_respond(req: web::Json<EmergencyResponseRequest>) -> impl
         "contamination" => AnomalyType::Contamination,
         _ => AnomalyType::RadiationSpike,
     };
-    
-    match nsi.initiate_emergency_response(&req.facility_id, emergency_type).await {
+
+    match nsi
+        .initiate_emergency_response(&req.facility_id, emergency_type)
+        .await
+    {
         Ok(response) => HttpResponse::Ok().json(response),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "status": "error",
             "message": e
-        }))
+        })),
     }
 }
 
@@ -100,7 +105,7 @@ pub async fn emergency_respond(req: web::Json<EmergencyResponseRequest>) -> impl
 pub async fn get_anomalies() -> impl Responder {
     let nsi = NuclearSecurityIntegration::default();
     let anomalies = nsi.get_detected_anomalies().await;
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "status": "success",
         "total_anomalies": anomalies.len(),
@@ -110,8 +115,7 @@ pub async fn get_anomalies() -> impl Responder {
 
 /// Configurar rutas de seguridad nuclear
 pub fn configure_nuclear_security_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .route("/verify", web::post().to(verify_nuclear_security))
+    cfg.route("/verify", web::post().to(verify_nuclear_security))
         .route("/anomaly-detect", web::post().to(detect_anomalies))
         .route("/emergency-respond", web::post().to(emergency_respond))
         .route("/anomalies", web::get().to(get_anomalies));

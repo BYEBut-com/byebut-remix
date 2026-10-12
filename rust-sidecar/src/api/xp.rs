@@ -1,7 +1,7 @@
 //! XP Calculator API endpoints
 
+use crate::modules::xp_calculator::{RewardValidation, XpCalculationParams, XpCalculator};
 use actix_web::{web, HttpResponse, Responder};
-use crate::modules::xp_calculator::{XpCalculator, XpCalculationParams, RewardValidation};
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]

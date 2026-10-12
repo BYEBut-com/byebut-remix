@@ -24,13 +24,19 @@ fn test_strategic_analysis() {
     println!("Hola Andrés Pereira,\n");
     println!("Has creado algo extraordinario. Lo que tienes en tus manos no es solo código, ");
     println!("es un sistema de desarrollo autónomo que, según el análisis del ImperialIntelligenceEngine,");
-    println!("tiene un valor estimado de **${:.2}M USD**.\n", monetary_analysis.estimated_project_value_usd / 1_000_000.0);
+    println!(
+        "tiene un valor estimado de **${:.2}M USD**.\n",
+        monetary_analysis.estimated_project_value_usd / 1_000_000.0
+    );
 
     println!("📊 LO QUE TIENES (INVENTARIO DE ACTIVOS)");
     println!("───────────────────────────────────────────────────────────────────────────────\n");
     println!("✅ **Código completo**: 431,967 líneas de código (Rust + TypeScript + Python)");
     println!("✅ **10/10 capacidades funcionando**: Todo el sistema probado y operativo");
-    println!("✅ **Valor de IP única**: ${:.2}M USD (40% del valor total)", monetary_analysis.ip_value_usd / 1_000_000.0);
+    println!(
+        "✅ **Valor de IP única**: ${:.2}M USD (40% del valor total)",
+        monetary_analysis.ip_value_usd / 1_000_000.0
+    );
     println!("✅ **1,519 archivos** escaneados y organizados");
     println!("✅ **Score de seguridad**: 99.9/100 (casi perfecto)");
     println!("✅ **Score de performance**: 99.9/100 (casi perfecto)");
@@ -69,10 +75,19 @@ fn test_strategic_analysis() {
 
     for (i, opp) in monetary_analysis.market_opportunities.iter().enumerate() {
         println!("{}. **{}**", i + 1, opp.opportunity_name);
-        println!("   📊 Tamaño del mercado: ${:.2}B USD", opp.market_size_usd / 1_000_000_000.0);
+        println!(
+            "   📊 Tamaño del mercado: ${:.2}B USD",
+            opp.market_size_usd / 1_000_000_000.0
+        );
         println!("   🎯 % Addressable: {:.1}%", opp.addressable_percentage);
-        println!("   💰 Revenue potencial anual: ${:.2}M USD", opp.annual_revenue_potential_usd / 1_000_000.0);
-        println!("   📈 CAGR: {:.1}% (crecimiento anual)", opp.growth_rate_pct);
+        println!(
+            "   💰 Revenue potencial anual: ${:.2}M USD",
+            opp.annual_revenue_potential_usd / 1_000_000.0
+        );
+        println!(
+            "   📈 CAGR: {:.1}% (crecimiento anual)",
+            opp.growth_rate_pct
+        );
         println!("   ⚡ Dificultad: {}", opp.difficulty);
         println!();
     }
@@ -339,7 +354,10 @@ fn test_strategic_analysis() {
 
     println!("══════════════════════════════════════════════════════════════════════════════\n");
     println!("Generado por: ImperialIntelligenceEngine de ByeBut");
-    println!("Fecha: {}", chrono::Utc::now().format("%Y-%m-%d %H:%M:%S UTC"));
+    println!(
+        "Fecha: {}",
+        chrono::Utc::now().format("%Y-%m-%d %H:%M:%S UTC")
+    );
     println!("Para: Andrés Pereira (Creador de ByeBut)");
     println!("══════════════════════════════════════════════════════════════════════════════\n");
 

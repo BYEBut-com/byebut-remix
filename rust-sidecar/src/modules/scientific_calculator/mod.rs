@@ -9,31 +9,28 @@
 //! This is NOT a migration of CalcPro - it's a Rust-native implementation from scratch
 //! designed specifically for the Autonomous Development Agent's internal use.
 
-pub mod standard;
-pub mod scientific;
-pub mod programmer;
+pub mod converters;
 pub mod date;
 pub mod graphing;
-pub mod converters;
 pub mod performance;
+pub mod programmer;
+pub mod scientific;
+pub mod standard;
 pub mod types;
 
 // Re-export main types
 pub use types::{
-    CalculationMode,
-    CalculatorInput,
-    CalculatorOutput,
-    ConverterType,
-    ConversionInput,
-    ConversionOutput,
-    PerformanceMetrics,
+    CalculationMode, CalculatorInput, CalculatorOutput, ConversionInput, ConversionOutput,
+    ConverterType, PerformanceMetrics,
 };
 
 // Re-export sub-module types
-pub use programmer::NumberBase;
 pub use date::{DateCalculationType, DateDifference};
-pub use graphing::{GraphConfig, PlotResult, PlotMetadata};
-pub use performance::{MemoryTracker, CpuOptimizer, GpuAccelerator, PerformanceProfiler, BenchmarkResult};
+pub use graphing::{GraphConfig, PlotMetadata, PlotResult};
+pub use performance::{
+    BenchmarkResult, CpuOptimizer, GpuAccelerator, MemoryTracker, PerformanceProfiler,
+};
+pub use programmer::NumberBase;
 
 /// Main scientific calculator struct
 #[derive(Clone)]
@@ -101,21 +98,31 @@ impl ScientificCalculator {
     }
 
     /// Perform standard calculation
-    pub fn calculate_standard(&mut self, input: &CalculatorInput) -> Result<CalculatorOutput, String> {
+    pub fn calculate_standard(
+        &mut self,
+        input: &CalculatorInput,
+    ) -> Result<CalculatorOutput, String> {
         let result = standard::calculate_standard(input).map_err(|e| e.to_string())?;
         self.history.push(result.clone());
         Ok(result)
     }
 
     /// Perform scientific calculation
-    pub fn calculate_scientific(&mut self, input: &CalculatorInput) -> Result<CalculatorOutput, String> {
-        let result = scientific::calculate_scientific(input, self.angle_mode).map_err(|e| e.to_string())?;
+    pub fn calculate_scientific(
+        &mut self,
+        input: &CalculatorInput,
+    ) -> Result<CalculatorOutput, String> {
+        let result =
+            scientific::calculate_scientific(input, self.angle_mode).map_err(|e| e.to_string())?;
         self.history.push(result.clone());
         Ok(result)
     }
 
     /// Perform programmer calculation
-    pub fn calculate_programmer(&mut self, input: &CalculatorInput) -> Result<CalculatorOutput, String> {
+    pub fn calculate_programmer(
+        &mut self,
+        input: &CalculatorInput,
+    ) -> Result<CalculatorOutput, String> {
         let result = programmer::calculate_programmer(input).map_err(|e| e.to_string())?;
         self.history.push(result.clone());
         Ok(result)
@@ -162,13 +169,13 @@ mod tests {
     #[test]
     fn test_memory_operations() {
         let mut calc = ScientificCalculator::new();
-        
+
         calc.add_to_memory(100.0);
         assert_eq!(calc.recall_memory(), 100.0);
-        
+
         calc.subtract_from_memory(50.0);
         assert_eq!(calc.recall_memory(), 50.0);
-        
+
         calc.clear_memory();
         assert_eq!(calc.recall_memory(), 0.0);
     }
@@ -176,9 +183,9 @@ mod tests {
     #[test]
     fn test_angle_mode() {
         let mut calc = ScientificCalculator::new();
-        
+
         assert_eq!(calc.get_angle_mode(), AngleMode::Degrees);
-        
+
         calc.set_angle_mode(AngleMode::Radians);
         assert_eq!(calc.get_angle_mode(), AngleMode::Radians);
     }
@@ -186,10 +193,10 @@ mod tests {
     #[test]
     fn test_history() {
         let mut calc = ScientificCalculator::new();
-        
+
         // History starts empty
         assert!(calc.get_history().is_empty());
-        
+
         // Clear empty history (should not panic)
         calc.clear_history();
         assert!(calc.get_history().is_empty());

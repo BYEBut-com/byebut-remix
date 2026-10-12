@@ -52,7 +52,9 @@ impl fmt::Display for IsotopicMethod {
             IsotopicMethod::InfraredSpectroscopy => write!(f, "Infrared Spectroscopy"),
             IsotopicMethod::NuclearMagneticResonance => write!(f, "Nuclear Magnetic Resonance"),
             IsotopicMethod::NeutronActivation => write!(f, "Neutron Activation"),
-            IsotopicMethod::AcceleratorMassSpectrometry => write!(f, "Accelerator Mass Spectrometry"),
+            IsotopicMethod::AcceleratorMassSpectrometry => {
+                write!(f, "Accelerator Mass Spectrometry")
+            }
         }
     }
 }
@@ -247,15 +249,11 @@ impl NuclearCalculations {
     }
 
     /// Calcular tasa de dosis efectiva
-    pub fn calculate_effective_dose_rate(
-        alpha_bq: f64,
-        beta_bq: f64,
-        gamma_bq: f64,
-    ) -> f64 {
+    pub fn calculate_effective_dose_rate(alpha_bq: f64, beta_bq: f64, gamma_bq: f64) -> f64 {
         // Factores de ponderación de radiación (ICRP)
-        let alpha_weight = 20.0;  // Alfa tiene 20x más impacto
-        let beta_weight = 1.0;   // Beta es estándar
-        let gamma_weight = 1.0;  // Gamma es estándar
+        let alpha_weight = 20.0; // Alfa tiene 20x más impacto
+        let beta_weight = 1.0; // Beta es estándar
+        let gamma_weight = 1.0; // Gamma es estándar
 
         (alpha_bq * alpha_weight + beta_bq * beta_weight + gamma_bq * gamma_weight) / 3600.0
     }
@@ -310,14 +308,24 @@ mod tests {
 
     #[test]
     fn test_confidence_interval() {
-        let (lower, upper) = NuclearCalculations::calculate_confidence_interval(10.0, 2.0, 100, 0.95);
+        let (lower, upper) =
+            NuclearCalculations::calculate_confidence_interval(10.0, 2.0, 100, 0.95);
         assert!(lower < 10.0 && upper > 10.0);
     }
 
     #[test]
     fn test_dose_limits() {
-        assert!(NuclearCalculations::verify_dose_limits(15.0, NuclearCategory::NuclearSafety));
-        assert!(!NuclearCalculations::verify_dose_limits(25.0, NuclearCategory::NuclearSafety));
-        assert!(NuclearCalculations::verify_dose_limits(0.5, NuclearCategory::EnvironmentalProtection));
+        assert!(NuclearCalculations::verify_dose_limits(
+            15.0,
+            NuclearCategory::NuclearSafety
+        ));
+        assert!(!NuclearCalculations::verify_dose_limits(
+            25.0,
+            NuclearCategory::NuclearSafety
+        ));
+        assert!(NuclearCalculations::verify_dose_limits(
+            0.5,
+            NuclearCategory::EnvironmentalProtection
+        ));
     }
 }

@@ -102,7 +102,11 @@ impl BinaryProtocol {
     /// [5+L..7+L]: CHECKSUM (u16 BE)
     pub fn encode(payload: &BinaryPayload) -> Vec<u8> {
         let (opcode, mut raw_body) = match payload {
-            BinaryPayload::HeartbeatPing { device_id, battery_pct, is_screen_on } => {
+            BinaryPayload::HeartbeatPing {
+                device_id,
+                battery_pct,
+                is_screen_on,
+            } => {
                 let mut buf = Vec::new();
                 let dev_bytes = device_id.as_bytes();
                 buf.push(dev_bytes.len().min(255) as u8);
@@ -111,13 +115,20 @@ impl BinaryProtocol {
                 buf.push(if *is_screen_on { 1 } else { 0 });
                 (BinaryOpcode::HeartbeatPing, buf)
             }
-            BinaryPayload::HeartbeatPong { server_timestamp_secs, ack_sequence } => {
+            BinaryPayload::HeartbeatPong {
+                server_timestamp_secs,
+                ack_sequence,
+            } => {
                 let mut buf = Vec::with_capacity(6);
                 buf.extend_from_slice(&server_timestamp_secs.to_be_bytes());
                 buf.extend_from_slice(&ack_sequence.to_be_bytes());
                 (BinaryOpcode::HeartbeatPong, buf)
             }
-            BinaryPayload::ScreenTimeTelemetry { device_id, category_code, duration_seconds } => {
+            BinaryPayload::ScreenTimeTelemetry {
+                device_id,
+                category_code,
+                duration_seconds,
+            } => {
                 let mut buf = Vec::new();
                 let dev_bytes = device_id.as_bytes();
                 buf.push(dev_bytes.len().min(255) as u8);
@@ -126,7 +137,12 @@ impl BinaryProtocol {
                 buf.extend_from_slice(&duration_seconds.to_be_bytes());
                 (BinaryOpcode::ScreenTimeTelemetry, buf)
             }
-            BinaryPayload::LocalRiskAlert { device_id, severity_code, category_code, confidence_pct } => {
+            BinaryPayload::LocalRiskAlert {
+                device_id,
+                severity_code,
+                category_code,
+                confidence_pct,
+            } => {
                 let mut buf = Vec::new();
                 let dev_bytes = device_id.as_bytes();
                 buf.push(dev_bytes.len().min(255) as u8);
@@ -136,7 +152,11 @@ impl BinaryProtocol {
                 buf.push(*confidence_pct);
                 (BinaryOpcode::LocalRiskAlert, buf)
             }
-            BinaryPayload::EnforceAction { action_code, duration_minutes, reason } => {
+            BinaryPayload::EnforceAction {
+                action_code,
+                duration_minutes,
+                reason,
+            } => {
                 let mut buf = Vec::new();
                 buf.push(*action_code);
                 buf.extend_from_slice(&duration_minutes.to_be_bytes());
@@ -145,7 +165,11 @@ impl BinaryProtocol {
                 buf.extend_from_slice(&reason_bytes[..reason_bytes.len().min(255)]);
                 (BinaryOpcode::EnforceAction, buf)
             }
-            BinaryPayload::EsgMetricPush { device_id, milli_kwh_avoided, grams_co2_saved } => {
+            BinaryPayload::EsgMetricPush {
+                device_id,
+                milli_kwh_avoided,
+                grams_co2_saved,
+            } => {
                 let mut buf = Vec::new();
                 let dev_bytes = device_id.as_bytes();
                 buf.push(dev_bytes.len().min(255) as u8);
@@ -188,7 +212,11 @@ impl BinaryProtocol {
         let length = u16::from_be_bytes([bytes[3], bytes[4]]) as usize;
 
         if bytes.len() < 5 + length + 2 {
-            return Err(format!("Packet truncated: expected {} bytes, got {}", 5 + length + 2, bytes.len()));
+            return Err(format!(
+                "Packet truncated: expected {} bytes, got {}",
+                5 + length + 2,
+                bytes.len()
+            ));
         }
 
         let body = &bytes[5..5 + length];
@@ -214,15 +242,23 @@ impl BinaryProtocol {
                 let device_id = String::from_utf8_lossy(&body[1..1 + id_len]).to_string();
                 let battery_pct = body[1 + id_len];
                 let is_screen_on = body[1 + id_len + 1] != 0;
-                Ok(BinaryPayload::HeartbeatPing { device_id, battery_pct, is_screen_on })
+                Ok(BinaryPayload::HeartbeatPing {
+                    device_id,
+                    battery_pct,
+                    is_screen_on,
+                })
             }
             BinaryOpcode::HeartbeatPong => {
                 if body.len() < 6 {
                     return Err("Malformed HeartbeatPong body".into());
                 }
-                let server_timestamp_secs = u32::from_be_bytes([body[0], body[1], body[2], body[3]]);
+                let server_timestamp_secs =
+                    u32::from_be_bytes([body[0], body[1], body[2], body[3]]);
                 let ack_sequence = u16::from_be_bytes([body[4], body[5]]);
-                Ok(BinaryPayload::HeartbeatPong { server_timestamp_secs, ack_sequence })
+                Ok(BinaryPayload::HeartbeatPong {
+                    server_timestamp_secs,
+                    ack_sequence,
+                })
             }
             BinaryOpcode::ScreenTimeTelemetry => {
                 if body.is_empty() {
@@ -235,8 +271,13 @@ impl BinaryProtocol {
                 let device_id = String::from_utf8_lossy(&body[1..1 + id_len]).to_string();
                 let category_code = body[1 + id_len];
                 let dur_bytes = &body[1 + id_len + 1..1 + id_len + 5];
-                let duration_seconds = u32::from_be_bytes([dur_bytes[0], dur_bytes[1], dur_bytes[2], dur_bytes[3]]);
-                Ok(BinaryPayload::ScreenTimeTelemetry { device_id, category_code, duration_seconds })
+                let duration_seconds =
+                    u32::from_be_bytes([dur_bytes[0], dur_bytes[1], dur_bytes[2], dur_bytes[3]]);
+                Ok(BinaryPayload::ScreenTimeTelemetry {
+                    device_id,
+                    category_code,
+                    duration_seconds,
+                })
             }
             BinaryOpcode::LocalRiskAlert => {
                 if body.is_empty() {
@@ -250,7 +291,12 @@ impl BinaryProtocol {
                 let severity_code = body[1 + id_len];
                 let category_code = body[1 + id_len + 1];
                 let confidence_pct = body[1 + id_len + 2];
-                Ok(BinaryPayload::LocalRiskAlert { device_id, severity_code, category_code, confidence_pct })
+                Ok(BinaryPayload::LocalRiskAlert {
+                    device_id,
+                    severity_code,
+                    category_code,
+                    confidence_pct,
+                })
             }
             BinaryOpcode::EnforceAction => {
                 if body.len() < 4 {
@@ -264,7 +310,11 @@ impl BinaryProtocol {
                 } else {
                     "".to_string()
                 };
-                Ok(BinaryPayload::EnforceAction { action_code, duration_minutes, reason })
+                Ok(BinaryPayload::EnforceAction {
+                    action_code,
+                    duration_minutes,
+                    reason,
+                })
             }
             BinaryOpcode::EsgMetricPush => {
                 if body.is_empty() {
@@ -277,9 +327,15 @@ impl BinaryProtocol {
                 let device_id = String::from_utf8_lossy(&body[1..1 + id_len]).to_string();
                 let kwh_bytes = &body[1 + id_len..1 + id_len + 4];
                 let co2_bytes = &body[1 + id_len + 4..1 + id_len + 8];
-                let milli_kwh_avoided = u32::from_be_bytes([kwh_bytes[0], kwh_bytes[1], kwh_bytes[2], kwh_bytes[3]]);
-                let grams_co2_saved = u32::from_be_bytes([co2_bytes[0], co2_bytes[1], co2_bytes[2], co2_bytes[3]]);
-                Ok(BinaryPayload::EsgMetricPush { device_id, milli_kwh_avoided, grams_co2_saved })
+                let milli_kwh_avoided =
+                    u32::from_be_bytes([kwh_bytes[0], kwh_bytes[1], kwh_bytes[2], kwh_bytes[3]]);
+                let grams_co2_saved =
+                    u32::from_be_bytes([co2_bytes[0], co2_bytes[1], co2_bytes[2], co2_bytes[3]]);
+                Ok(BinaryPayload::EsgMetricPush {
+                    device_id,
+                    milli_kwh_avoided,
+                    grams_co2_saved,
+                })
             }
             BinaryOpcode::Unknown => Err("Unknown opcode".into()),
         }
@@ -299,7 +355,10 @@ mod tests {
         };
 
         let encoded = BinaryProtocol::encode(&payload);
-        assert!(encoded.len() < 30, "Binary frame must be compact (<30 bytes)");
+        assert!(
+            encoded.len() < 30,
+            "Binary frame must be compact (<30 bytes)"
+        );
 
         let decoded = BinaryProtocol::decode(&encoded).expect("Decoding must succeed");
         assert_eq!(payload, decoded);

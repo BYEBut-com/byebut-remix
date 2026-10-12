@@ -8,9 +8,9 @@
 //!
 //! Applied by ByeBut Autonomous Agent - 2026-09-28 Week 6
 
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use chrono::Utc;
 
 use crate::modules::learning_engine::{LearningEngine, ModelState};
 use crate::modules::performance_metrics::now_ms;
@@ -23,10 +23,10 @@ use crate::modules::performance_metrics::now_ms;
 pub struct ModelCheckpoint {
     pub id: String,
     pub version: i32,
-    pub model_data: String,  // JSON blob of ModelState
+    pub model_data: String, // JSON blob of ModelState
     pub user_id: String,
-    pub checkpoint_reason: String,  // "startup", "interval", "manual", "anomaly_spike"
-    pub created_at: String,  // RFC3339
+    pub checkpoint_reason: String, // "startup", "interval", "manual", "anomaly_spike"
+    pub created_at: String,        // RFC3339
     pub created_at_ms: i64,
 }
 
@@ -48,7 +48,9 @@ pub enum PersistenceError {
 impl std::fmt::Display for PersistenceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            PersistenceError::SerializationFailed(msg) => write!(f, "Serialization failed: {}", msg),
+            PersistenceError::SerializationFailed(msg) => {
+                write!(f, "Serialization failed: {}", msg)
+            }
             PersistenceError::DatabaseError(msg) => write!(f, "Database error: {}", msg),
             PersistenceError::NotFound => write!(f, "Checkpoint not found"),
         }
@@ -78,7 +80,7 @@ impl ModelPersistence {
             learning_engine,
             max_versions,
             checkpoint_interval_seconds,
-            last_checkpoint_ms: Arc::new(tokio::sync::Mutex::new(0)),
+            last_checkpoint_ms: Arc::new(tokio::sync::Mutex::new(now_ms())),
         }
     }
 
@@ -96,7 +98,7 @@ impl ModelPersistence {
 
             let checkpoint = ModelCheckpoint {
                 id: uuid::Uuid::new_v4().to_string(),
-                version: (model_state.learning_stats.total_feedback_collected as i32) / 10,  // Simple versioning
+                version: (model_state.learning_stats.total_feedback_collected as i32) / 10, // Simple versioning
                 model_data: model_json.clone(),
                 user_id,
                 checkpoint_reason: reason,
@@ -134,7 +136,7 @@ impl ModelPersistence {
     pub async fn should_checkpoint_by_interval(&self) -> bool {
         let last_checkpoint = self.last_checkpoint_ms.lock().await;
         let elapsed_ms = now_ms() - *last_checkpoint;
-        let interval_ms = (self.checkpoint_interval_seconds * 1000) as u64;
+        let interval_ms = self.checkpoint_interval_seconds * 1000;
 
         elapsed_ms >= interval_ms
     }
@@ -144,10 +146,10 @@ impl ModelPersistence {
         let last_checkpoint = self.last_checkpoint_ms.lock().await;
 
         CheckpointStats {
-            total_checkpoints: 0,  // Would query DB in production
-            latest_version: 0,     // Would query DB in production
+            total_checkpoints: 0, // Would query DB in production
+            latest_version: 0,    // Would query DB in production
             latest_checkpoint_at: *last_checkpoint,
-            checkpoint_size_bytes: 0,  // Would calculate from model state
+            checkpoint_size_bytes: 0, // Would calculate from model state
         }
     }
 
@@ -159,9 +161,8 @@ impl ModelPersistence {
         let last_checkpoint = self.last_checkpoint_ms.clone();
 
         tokio::spawn(async move {
-            let mut interval = tokio::time::interval(
-                std::time::Duration::from_secs(interval_seconds)
-            );
+            let mut interval =
+                tokio::time::interval(std::time::Duration::from_secs(interval_seconds));
 
             loop {
                 interval.tick().await;
@@ -171,7 +172,10 @@ impl ModelPersistence {
                     let model_json = match serde_json::to_string(&model_state) {
                         Ok(json) => json,
                         Err(e) => {
-                            tracing::error!("[ModelPersistence] Checkpoint serialization failed: {}", e);
+                            tracing::error!(
+                                "[ModelPersistence] Checkpoint serialization failed: {}",
+                                e
+                            );
                             continue;
                         }
                     };
@@ -200,15 +204,15 @@ impl ModelPersistence {
 
 impl Default for ModelPersistence {
     fn default() -> Self {
-        ModelPersistence::new(None, 5, 3600)  // Default: 5 versions, 1 hour interval
+        ModelPersistence::new(None, 5, 3600) // Default: 5 versions, 1 hour interval
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::timing_predictor::TimingPredictor;
     use crate::modules::anomaly_detector::AnomalyDetector;
+    use crate::modules::timing_predictor::TimingPredictor;
 
     #[tokio::test]
     async fn test_model_persistence_creation() {
@@ -235,7 +239,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_should_checkpoint_by_interval() {
-        let persistence = ModelPersistence::new(None, 5, 1);  // 1 second interval
+        let persistence = ModelPersistence::new(None, 5, 1); // 1 second interval
 
         // First check: should not checkpoint (just created)
         assert!(!persistence.should_checkpoint_by_interval().await);

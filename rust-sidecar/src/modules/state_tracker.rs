@@ -8,10 +8,10 @@
 //! - Calcular porcentaje de completitud de módulos
 //! - Generar reportes de estado priorizados
 
+use regex::Regex;
 use std::fs;
 use std::path::Path;
-use tracing::{info, warn, error};
-use regex::Regex;
+use tracing::{error, info, warn};
 
 /// Estado de un módulo
 #[derive(Debug, Clone)]
@@ -29,10 +29,10 @@ pub struct ModuleState {
 /// Prioridad de módulo
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ModulePriority {
-    Critical,   // Placeholders críticos (system_bridge, prediction_engine, etc.)
-    High,       // Módulos importantes con algunos placeholders
-    Medium,     // Módulos secundarios
-    Low,        // Módulos opcionales
+    Critical, // Placeholders críticos (system_bridge, prediction_engine, etc.)
+    High,     // Módulos importantes con algunos placeholders
+    Medium,   // Módulos secundarios
+    Low,      // Módulos opcionales
 }
 
 /// State Tracker
@@ -58,7 +58,10 @@ impl StateTracker {
         info!("Scanning modules for state tracking");
 
         if !Path::new(&self.modules_path).exists() {
-            return Err(format!("Modules directory not found: {}", self.modules_path));
+            return Err(format!(
+                "Modules directory not found: {}",
+                self.modules_path
+            ));
         }
 
         let entries = fs::read_dir(&self.modules_path)
@@ -72,7 +75,10 @@ impl StateTracker {
                 if let Some(module_name) = path.file_stem().and_then(|s| s.to_str()) {
                     match self.scan_module(&path, module_name) {
                         Ok(state) => {
-                            info!("Scanned module: {} - {:.1}% complete", state.name, state.completeness_percentage);
+                            info!(
+                                "Scanned module: {} - {:.1}% complete",
+                                state.name, state.completeness_percentage
+                            );
                             module_states.push(state);
                         }
                         Err(e) => {
@@ -85,8 +91,11 @@ impl StateTracker {
 
         // Ordenar por prioridad y completitud
         module_states.sort_by(|a, b| {
-            b.priority.cmp(&a.priority)
-                .then_with(|| a.completeness_percentage.partial_cmp(&b.completeness_percentage).unwrap_or(std::cmp::Ordering::Equal))
+            b.priority.cmp(&a.priority).then_with(|| {
+                a.completeness_percentage
+                    .partial_cmp(&b.completeness_percentage)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
         });
 
         Ok(module_states)
@@ -94,15 +103,15 @@ impl StateTracker {
 
     /// Escanear un módulo específico
     fn scan_module(&self, path: &Path, module_name: &str) -> Result<ModuleState, String> {
-        let content = fs::read_to_string(path)
-            .map_err(|e| format!("Failed to read module file: {}", e))?;
+        let content =
+            fs::read_to_string(path).map_err(|e| format!("Failed to read module file: {}", e))?;
 
         let total_functions = self.count_functions(&content);
         let implemented_functions = self.count_implemented_functions(&content);
         let placeholders = self.find_placeholders(&content);
         let todos = self.find_todos(&content);
         let fixmes = self.find_fixmes(&content);
-        
+
         let completeness_percentage = if total_functions > 0 {
             (implemented_functions as f64 / total_functions as f64) * 100.0
         } else {
@@ -125,8 +134,11 @@ impl StateTracker {
 
     /// Contar funciones en un módulo
     fn count_functions(&self, content: &str) -> usize {
-        content.lines()
-            .filter(|line| line.trim().starts_with("pub fn") || line.trim().starts_with("pub async fn"))
+        content
+            .lines()
+            .filter(|line| {
+                line.trim().starts_with("pub fn") || line.trim().starts_with("pub async fn")
+            })
             .count()
     }
 
@@ -161,9 +173,11 @@ impl StateTracker {
 
     /// Encontrar placeholders en código
     fn find_placeholders(&self, content: &str) -> Vec<String> {
-        let re = Regex::new(r"placeholder|Por ahora, es un placeholder|return true as placeholder").unwrap();
-        
-        content.lines()
+        let re = Regex::new(r"placeholder|Por ahora, es un placeholder|return true as placeholder")
+            .unwrap();
+
+        content
+            .lines()
             .filter(|line| re.is_match(line))
             .map(|line| line.trim().to_string())
             .collect()
@@ -172,8 +186,9 @@ impl StateTracker {
     /// Encontrar TODOs en código
     fn find_todos(&self, content: &str) -> Vec<String> {
         let re = Regex::new(r"TODO:|// TODO").unwrap();
-        
-        content.lines()
+
+        content
+            .lines()
             .filter(|line| re.is_match(line))
             .map(|line| line.trim().to_string())
             .collect()
@@ -182,17 +197,23 @@ impl StateTracker {
     /// Encontrar FIXMEs en código
     fn find_fixmes(&self, content: &str) -> Vec<String> {
         let re = Regex::new(r"FIXME:|// FIXME").unwrap();
-        
-        content.lines()
+
+        content
+            .lines()
             .filter(|line| re.is_match(line))
             .map(|line| line.trim().to_string())
             .collect()
     }
 
     /// Determinar prioridad del módulo
-    fn determine_priority(&self, module_name: &str, placeholders: &[String], todos: &[String]) -> ModulePriority {
+    fn determine_priority(
+        &self,
+        module_name: &str,
+        placeholders: &[String],
+        todos: &[String],
+    ) -> ModulePriority {
         // Módulos críticos identificados en el plan
-        let critical_modules = vec![
+        let critical_modules = [
             "system_bridge",
             "prediction_engine",
             "market_research_engine",
@@ -201,10 +222,10 @@ impl StateTracker {
             "layer2_token_engine",
         ];
 
-        if critical_modules.contains(&module_name) {
-            if !placeholders.is_empty() || !todos.is_empty() {
-                return ModulePriority::Critical;
-            }
+        if critical_modules.contains(&module_name)
+            && (!placeholders.is_empty() || !todos.is_empty())
+        {
+            return ModulePriority::Critical;
         }
 
         if !placeholders.is_empty() {
@@ -236,9 +257,13 @@ impl StateTracker {
         };
 
         let total_modules = module_states.len();
-        let complete_modules = module_states.iter().filter(|m| m.completeness_percentage >= 100.0).count();
+        let complete_modules = module_states
+            .iter()
+            .filter(|m| m.completeness_percentage >= 100.0)
+            .count();
         let incomplete_modules = total_modules - complete_modules;
-        let critical_placeholders = module_states.iter()
+        let critical_placeholders = module_states
+            .iter()
             .filter(|m| m.priority == ModulePriority::Critical && !m.placeholders.is_empty())
             .count();
 
@@ -283,46 +308,68 @@ impl DocumentationReport {
     /// Generar reporte en formato Markdown
     pub fn to_markdown(&self) -> String {
         let mut report = String::new();
-        
+
         report.push_str("# Module State Report\n\n");
-        report.push_str(&format!("**Generated**: {}\n\n", self.generated_at.format("%Y-%m-%d %H:%M:%S UTC")));
-        
+        report.push_str(&format!(
+            "**Generated**: {}\n\n",
+            self.generated_at.format("%Y-%m-%d %H:%M:%S UTC")
+        ));
+
         report.push_str("## Summary\n\n");
         report.push_str(&format!("- Total Modules: {}\n", self.total_modules));
-        report.push_str(&format!("- Complete Modules: {} ({:.1}%)\n", self.complete_modules, self.completion_percentage()));
-        report.push_str(&format!("- Incomplete Modules: {}\n", self.incomplete_modules));
-        report.push_str(&format!("- Critical Placeholders: {}\n", self.critical_placeholders));
-        
+        report.push_str(&format!(
+            "- Complete Modules: {} ({:.1}%)\n",
+            self.complete_modules,
+            self.completion_percentage()
+        ));
+        report.push_str(&format!(
+            "- Incomplete Modules: {}\n",
+            self.incomplete_modules
+        ));
+        report.push_str(&format!(
+            "- Critical Placeholders: {}\n",
+            self.critical_placeholders
+        ));
+
         if !self.module_states.is_empty() {
             report.push_str("\n## Module Details\n\n");
-            
+
             for state in &self.module_states {
                 report.push_str(&format!("### {}\n\n", state.name));
-                report.push_str(&format!("- Completeness: {:.1}%\n", state.completeness_percentage));
+                report.push_str(&format!(
+                    "- Completeness: {:.1}%\n",
+                    state.completeness_percentage
+                ));
                 report.push_str(&format!("- Priority: {:?}\n", state.priority));
-                report.push_str(&format!("- Functions: {}/{}\n", state.implemented_functions, state.total_functions));
-                
+                report.push_str(&format!(
+                    "- Functions: {}/{}\n",
+                    state.implemented_functions, state.total_functions
+                ));
+
                 if !state.placeholders.is_empty() {
                     report.push_str("- Placeholders:\n");
                     for placeholder in &state.placeholders {
                         report.push_str(&format!("  - {}\n", placeholder));
                     }
                 }
-                
+
                 if !state.todos.is_empty() {
                     report.push_str("- TODOs:\n");
                     for todo in &state.todos {
                         report.push_str(&format!("  - {}\n", todo));
                     }
                 }
-                
-                report.push_str("\n");
+
+                report.push('\n');
             }
         }
 
         if self.critical_placeholders > 0 {
             report.push_str("## Critical Issues\n\n");
-            report.push_str(&format!("⚠️ {} critical modules have placeholders requiring immediate attention.\n", self.critical_placeholders));
+            report.push_str(&format!(
+                "⚠️ {} critical modules have placeholders requiring immediate attention.\n",
+                self.critical_placeholders
+            ));
         }
 
         report
@@ -352,16 +399,18 @@ mod tests {
     #[test]
     fn test_determine_priority_critical() {
         let tracker = StateTracker::new("test_path".to_string());
-        let priority = tracker.determine_priority("system_bridge", &["placeholder".to_string()], &[]);
-        
+        let priority =
+            tracker.determine_priority("system_bridge", &["placeholder".to_string()], &[]);
+
         assert_eq!(priority, ModulePriority::Critical);
     }
 
     #[test]
     fn test_determine_priority_high() {
         let tracker = StateTracker::new("test_path".to_string());
-        let priority = tracker.determine_priority("other_module", &["placeholder".to_string()], &[]);
-        
+        let priority =
+            tracker.determine_priority("other_module", &["placeholder".to_string()], &[]);
+
         assert_eq!(priority, ModulePriority::High);
     }
 }

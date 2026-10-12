@@ -11,11 +11,11 @@
 //!
 //! Applied by ByeBut Autonomous Agent - 2026-09-28 Week 4
 
+use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::Mutex;
-use serde::{Deserialize, Serialize};
 
 // ============================================================================
 // TYPES
@@ -25,8 +25,8 @@ use serde::{Deserialize, Serialize};
 pub struct StepMetric {
     pub step_name: String,
     pub duration_ms: u64,
-    pub status: String,  // "success", "failed", "timeout"
-    pub timestamp: u64,  // unix ms
+    pub status: String, // "success", "failed", "timeout"
+    pub timestamp: u64, // unix ms
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -39,7 +39,7 @@ pub struct CacheMetric {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApiCallMetric {
-    pub service: String,  // "brave_search", "database", "supabase"
+    pub service: String, // "brave_search", "database", "supabase"
     pub total_calls: u64,
     pub failed_calls: u64,
     pub avg_latency_ms: u64,
@@ -67,7 +67,7 @@ pub struct PerformanceMetrics {
     total_executions: Arc<AtomicU64>,
     total_cache_hits: Arc<AtomicU64>,
     total_cache_misses: Arc<AtomicU64>,
-    max_history: usize,  // Keep last N execution records
+    max_history: usize, // Keep last N execution records
 }
 
 impl PerformanceMetrics {
@@ -115,12 +115,12 @@ impl PerformanceMetrics {
     pub async fn get_aggregate_metrics(&self) -> AggregateMetrics {
         let executions = self.executions.lock().await;
 
-        if executions.is_empty() {
-            return AggregateMetrics::default();
-        }
-
         let total_duration: u64 = executions.iter().map(|e| e.total_duration_ms).sum();
-        let avg_duration = total_duration / executions.len() as u64;
+        let avg_duration = if executions.is_empty() {
+            0
+        } else {
+            total_duration / executions.len() as u64
+        };
 
         let total_errors: u64 = executions.iter().map(|e| e.error_count).sum();
 
@@ -150,29 +150,28 @@ impl PerformanceMetrics {
     /// Get metrics for specific execution
     pub async fn get_execution_metrics(&self, execution_id: &str) -> Option<ExecutionMetrics> {
         let executions = self.executions.lock().await;
-        executions.iter().find(|e| e.execution_id == execution_id).cloned()
+        executions
+            .iter()
+            .find(|e| e.execution_id == execution_id)
+            .cloned()
     }
 
     /// Get recent executions (last N)
     pub async fn get_recent_executions(&self, limit: usize) -> Vec<ExecutionMetrics> {
         let executions = self.executions.lock().await;
-        executions
-            .iter()
-            .rev()
-            .take(limit)
-            .cloned()
-            .collect()
+        executions.iter().rev().take(limit).cloned().collect()
     }
 
     /// Aggregate step timings across all executions
     fn aggregate_step_timings(&self, executions: &[ExecutionMetrics]) -> Vec<StepTimingAggregate> {
-        let mut step_map: std::collections::HashMap<String, Vec<u64>> = std::collections::HashMap::new();
+        let mut step_map: std::collections::HashMap<String, Vec<u64>> =
+            std::collections::HashMap::new();
 
         for exec in executions {
             for step in &exec.steps {
                 step_map
                     .entry(step.step_name.clone())
-                    .or_insert_with(Vec::new)
+                    .or_default()
                     .push(step.duration_ms);
             }
         }
@@ -298,7 +297,7 @@ mod tests {
         let agg = metrics.get_aggregate_metrics().await;
         assert_eq!(agg.cache_hits, 2);
         assert_eq!(agg.cache_misses, 1);
-        assert!((agg.cache_hit_rate - 66.66).abs() < 1.0);  // ~66.66%
+        assert!((agg.cache_hit_rate - 66.66).abs() < 1.0); // ~66.66%
     }
 
     #[tokio::test]

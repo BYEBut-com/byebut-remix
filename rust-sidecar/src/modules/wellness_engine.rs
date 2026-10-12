@@ -12,7 +12,7 @@
 //! Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
 
 use crate::error::{Result, SidecarError};
-use crate::modules::fatigue_predictor::{FatiguePredictor, FatiguePrediction, UsageSample};
+use crate::modules::fatigue_predictor::{FatiguePrediction, FatiguePredictor, UsageSample};
 use chrono::{DateTime, Datelike, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -66,6 +66,12 @@ pub struct CurfewEngine {
     _inner: Arc<RwLock<()>>, // Placeholder for future implementation
 }
 
+impl Default for CurfewEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl CurfewEngine {
     pub fn new() -> Self {
         Self {
@@ -74,7 +80,11 @@ impl CurfewEngine {
     }
 
     /// Check curfew status (stub implementation for compatibility)
-    pub fn check_curfew_status(&self, _config: &CurfewConfig, _current_time: DateTime<Utc>) -> CurfewStatus {
+    pub fn check_curfew_status(
+        &self,
+        _config: &CurfewConfig,
+        _current_time: DateTime<Utc>,
+    ) -> CurfewStatus {
         // Stub implementation - should be replaced with actual logic
         CurfewStatus::Inactive {
             next_start: Utc::now(),
@@ -83,7 +93,11 @@ impl CurfewEngine {
     }
 
     /// Validate curfew (stub implementation for compatibility)
-    pub fn validate_curfew(&self, _config: &CurfewConfig, _current_time: DateTime<Utc>) -> CurfewStatus {
+    pub fn validate_curfew(
+        &self,
+        _config: &CurfewConfig,
+        _current_time: DateTime<Utc>,
+    ) -> CurfewStatus {
         // Stub implementation - should be replaced with actual logic
         CurfewStatus::Inactive {
             next_start: Utc::now(),
@@ -222,7 +236,9 @@ impl WellnessEngine {
     // ═══════════════════════════════════════════════════════════════════════════════
 
     pub fn add_curfew_rule(&self, rule: CurfewRule) -> Result<()> {
-        let mut rules = self.curfew_rules.write()
+        let mut rules = self
+            .curfew_rules
+            .write()
             .map_err(|e| SidecarError::LockError(e.to_string()))?;
         rules.insert(rule.id.clone(), rule);
         Ok(())
@@ -234,10 +250,13 @@ impl WellnessEngine {
         device_id: &str,
         current_time: DateTime<Utc>,
     ) -> Result<bool> {
-        let rules = self.curfew_rules.read()
+        let rules = self
+            .curfew_rules
+            .read()
             .map_err(|e| SidecarError::LockError(e.to_string()))?;
-        
-        let user_rules: Vec<&CurfewRule> = rules.values()
+
+        let user_rules: Vec<&CurfewRule> = rules
+            .values()
             .filter(|r| r.user_id == user_id && r.device_id == device_id)
             .collect();
 
@@ -262,12 +281,16 @@ impl WellnessEngine {
         }
 
         // Parse start and end times
-        let start_hour: u8 = rule.start_time.split(':')
+        let start_hour: u8 = rule
+            .start_time
+            .split(':')
             .next()
             .and_then(|s| s.parse().ok())
             .unwrap_or(0);
-        
-        let end_hour: u8 = rule.end_time.split(':')
+
+        let end_hour: u8 = rule
+            .end_time
+            .split(':')
             .next()
             .and_then(|s| s.parse().ok())
             .unwrap_or(23);
@@ -281,7 +304,9 @@ impl WellnessEngine {
     }
 
     pub fn record_curfew_violation(&self, violation: CurfewViolation) -> Result<()> {
-        let mut violations = self.violations.write()
+        let mut violations = self
+            .violations
+            .write()
             .map_err(|e| SidecarError::LockError(e.to_string()))?;
         violations.push(violation);
         Ok(())
@@ -292,20 +317,25 @@ impl WellnessEngine {
     // ═══════════════════════════════════════════════════════════════════════════════
 
     pub fn add_habit(&self, habit: Habit) -> Result<()> {
-        let mut habits = self.habits.write()
+        let mut habits = self
+            .habits
+            .write()
             .map_err(|e| SidecarError::LockError(e.to_string()))?;
         habits.insert(habit.id.clone(), habit);
         Ok(())
     }
 
     pub fn complete_habit(&self, completion: HabitCompletion) -> Result<u32> {
-        let habits = self.habits.read()
+        let habits = self
+            .habits
+            .read()
             .map_err(|e| SidecarError::LockError(e.to_string()))?;
-        
-        let habit = habits.get(&completion.habit_id)
-            .ok_or_else(|| SidecarError::Validation { 
-                message: "Habit not found".to_string(), 
-                context: None 
+
+        let habit = habits
+            .get(&completion.habit_id)
+            .ok_or_else(|| SidecarError::Validation {
+                message: "Habit not found".to_string(),
+                context: None,
             })?;
 
         // Validate completion (anti-fraud)
@@ -315,23 +345,28 @@ impl WellnessEngine {
 
         // Calculate XP
         let xp_earned = habit.xp_reward;
-        
+
         // Update completion with calculated XP
         let mut updated_completion = completion.clone();
         updated_completion.xp_earned = xp_earned;
-        
-        let mut completions = self.habit_completions.write()
+
+        let mut completions = self
+            .habit_completions
+            .write()
             .map_err(|e| SidecarError::LockError(e.to_string()))?;
         completions.push(updated_completion);
-        
+
         Ok(xp_earned)
     }
 
     pub fn get_habit_streak(&self, habit_id: &str) -> Result<StreakInfo> {
-        let completions = self.habit_completions.read()
+        let completions = self
+            .habit_completions
+            .read()
             .map_err(|e| SidecarError::LockError(e.to_string()))?;
-        
-        let habit_completions: Vec<&HabitCompletion> = completions.iter()
+
+        let habit_completions: Vec<&HabitCompletion> = completions
+            .iter()
             .filter(|c| c.habit_id == habit_id)
             .collect();
 
@@ -365,13 +400,18 @@ impl WellnessEngine {
     }
 
     fn detect_habit_fraud(&self, completion: &HabitCompletion) -> Result<bool> {
-        let completions = self.habit_completions.read()
+        let completions = self
+            .habit_completions
+            .read()
             .map_err(|e| SidecarError::LockError(e.to_string()))?;
-        
+
         // Basic fraud detection: check for unrealistic timing patterns
-        let recent_completions: Vec<&HabitCompletion> = completions.iter()
+        let recent_completions: Vec<&HabitCompletion> = completions
+            .iter()
             .filter(|c| {
-                let time_diff = completion.completed_at.signed_duration_since(c.completed_at);
+                let time_diff = completion
+                    .completed_at
+                    .signed_duration_since(c.completed_at);
                 time_diff.num_seconds() < 60 // Less than 1 minute apart
             })
             .collect();
@@ -383,10 +423,17 @@ impl WellnessEngine {
     // FATIGUE PREDICTION METHODS
     // ═══════════════════════════════════════════════════════════════════════════════
 
-    pub fn predict_fatigue(&self, _samples: Vec<UsageSample>, daily_limit_minutes: u32) -> Result<FatiguePrediction> {
-        let predictor = self.fatigue_predictor.read()
+    pub fn predict_fatigue(
+        &self,
+        _samples: Vec<UsageSample>,
+        daily_limit_minutes: u32,
+    ) -> Result<FatiguePrediction> {
+        let predictor = self
+            .fatigue_predictor
+            .read()
             .map_err(|e| SidecarError::LockError(e.to_string()))?;
-        predictor.predict_threshold(daily_limit_minutes)
+        predictor
+            .predict_threshold(daily_limit_minutes)
             .ok_or_else(|| SidecarError::validation("Insufficient samples for prediction"))
     }
 
@@ -395,29 +442,28 @@ impl WellnessEngine {
     // ═══════════════════════════════════════════════════════════════════════════════
 
     pub fn get_wellness_score(&self, user_id: &str) -> Result<f64> {
-        let violations = self.violations.read()
-            .map_err(|e| SidecarError::LockError(e.to_string()))?;
-        
-        let habits = self.habits.read()
-            .map_err(|e| SidecarError::LockError(e.to_string()))?;
-        
-        let completions = self.habit_completions.read()
+        let violations = self
+            .violations
+            .read()
             .map_err(|e| SidecarError::LockError(e.to_string()))?;
 
-        let user_violations = violations.iter()
-            .filter(|v| v.user_id == user_id)
-            .count();
+        let habits = self
+            .habits
+            .read()
+            .map_err(|e| SidecarError::LockError(e.to_string()))?;
 
-        let user_habits: Vec<&Habit> = habits.values()
-            .filter(|h| h.user_id == user_id)
-            .collect();
+        let completions = self
+            .habit_completions
+            .read()
+            .map_err(|e| SidecarError::LockError(e.to_string()))?;
 
-        let total_habit_completions = user_habits.iter()
-            .map(|h| {
-                completions.iter()
-                    .filter(|c| c.habit_id == h.id)
-                    .count()
-            })
+        let user_violations = violations.iter().filter(|v| v.user_id == user_id).count();
+
+        let user_habits: Vec<&Habit> = habits.values().filter(|h| h.user_id == user_id).collect();
+
+        let total_habit_completions = user_habits
+            .iter()
+            .map(|h| completions.iter().filter(|c| c.habit_id == h.id).count())
             .sum::<usize>();
 
         let potential_completions = user_habits.len() * 7; // Weekly basis
@@ -428,12 +474,16 @@ impl WellnessEngine {
         };
 
         // Simple wellness score calculation
-        let curfew_score = if user_violations == 0 { 100.0 } else { 100.0 - (user_violations as f64 * 10.0) };
+        let curfew_score = if user_violations == 0 {
+            100.0
+        } else {
+            100.0 - (user_violations as f64 * 10.0)
+        };
         let habit_score = completion_rate * 100.0;
-        
+
         let wellness_score: f64 = (curfew_score * 0.4) + (habit_score * 0.6);
-        
-        Ok(wellness_score.max(0.0).min(100.0))
+
+        Ok(wellness_score.clamp(0.0, 100.0))
     }
 }
 
@@ -502,7 +552,7 @@ mod tests {
     #[test]
     fn test_complete_habit() {
         let engine = WellnessEngine::new();
-        
+
         let habit = Habit {
             id: "habit1".to_string(),
             user_id: "user1".to_string(),
@@ -532,7 +582,7 @@ mod tests {
     #[test]
     fn test_wellness_score() {
         let engine = WellnessEngine::new();
-        
+
         let habit = Habit {
             id: "habit1".to_string(),
             user_id: "user1".to_string(),

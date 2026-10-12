@@ -9,11 +9,11 @@
 //! Performance optimization applied: Optimize maintainability
 //! Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
 
+use crate::error::{Result, SidecarError};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use crate::error::{Result, SidecarError};
 
 // Constants
 #[allow(dead_code)]
@@ -111,7 +111,11 @@ impl PolicyValidator {
     }
 
     /// Validate policy compliance
-    pub fn validate_compliance(&self, _organization_id: &str, rules: &[PolicyRule]) -> Result<PolicyValidation> {
+    pub fn validate_compliance(
+        &self,
+        _organization_id: &str,
+        rules: &[PolicyRule],
+    ) -> Result<PolicyValidation> {
         let mut violations = Vec::new();
         let mut warnings = Vec::new();
         let mut total_rules = 0;
@@ -130,11 +134,15 @@ impl PolicyValidator {
                     if let Some(start) = rule.parameters.get("start").and_then(|v| v.as_str()) {
                         if let Some(end) = rule.parameters.get("end").and_then(|v| v.as_str()) {
                             // Validate time range format
-                            if !self.is_valid_time_format(start) || !self.is_valid_time_format(end) {
+                            if !self.is_valid_time_format(start) || !self.is_valid_time_format(end)
+                            {
                                 violations.push(PolicyViolation {
                                     rule_id: rule.id.clone(),
                                     severity: ViolationSeverity::Medium,
-                                    description: format!("Invalid time format for curfew: {}-{}", start, end),
+                                    description: format!(
+                                        "Invalid time format for curfew: {}-{}",
+                                        start, end
+                                    ),
                                     detected_at: Utc::now(),
                                 });
                             } else {
@@ -144,8 +152,12 @@ impl PolicyValidator {
                     }
                 }
                 RuleType::DeepFocus => {
-                    if let Some(duration) = rule.parameters.get("duration_minutes").and_then(|v| v.as_u64()) {
-                        if duration < 15 || duration > 480 {
+                    if let Some(duration) = rule
+                        .parameters
+                        .get("duration_minutes")
+                        .and_then(|v| v.as_u64())
+                    {
+                        if !(15..=480).contains(&duration) {
                             warnings.push(PolicyWarning {
                                 rule_id: rule.id.clone(),
                                 description: format!("Deep focus duration {} minutes is outside recommended range (15-480)", duration),
@@ -156,8 +168,12 @@ impl PolicyValidator {
                     }
                 }
                 RuleType::ErgonomicBreak => {
-                    if let Some(interval) = rule.parameters.get("interval_minutes").and_then(|v| v.as_u64()) {
-                        if interval < 20 || interval > 120 {
+                    if let Some(interval) = rule
+                        .parameters
+                        .get("interval_minutes")
+                        .and_then(|v| v.as_u64())
+                    {
+                        if !(20..=120).contains(&interval) {
                             violations.push(PolicyViolation {
                                 rule_id: rule.id.clone(),
                                 severity: ViolationSeverity::Low,
@@ -175,8 +191,12 @@ impl PolicyValidator {
                 RuleType::Custom(custom_type) => {
                     warnings.push(PolicyWarning {
                         rule_id: rule.id.clone(),
-                        description: format!("Custom rule type '{}' requires manual validation", custom_type),
-                        recommendation: "Implement custom validation logic for this rule type".to_string(),
+                        description: format!(
+                            "Custom rule type '{}' requires manual validation",
+                            custom_type
+                        ),
+                        recommendation: "Implement custom validation logic for this rule type"
+                            .to_string(),
                     });
                     compliant_rules += 1;
                 }
@@ -240,9 +260,10 @@ impl PolicyValidator {
     /// Generate audit log entry
     pub fn create_audit_log(&mut self, log: AuditLog) -> Result<()> {
         // Generate SHA-256 hash for immutability
-        let log_json = serde_json::to_string(&log)
-            .map_err(|e| SidecarError::validation(format!("Failed to serialize audit log: {}", e)))?;
-        
+        let log_json = serde_json::to_string(&log).map_err(|e| {
+            SidecarError::validation(format!("Failed to serialize audit log: {}", e))
+        })?;
+
         let hash = Self::compute_sha256(&log_json);
 
         // Create immutable audit log entry
@@ -263,8 +284,14 @@ impl PolicyValidator {
     }
 
     /// Generate compliance report
-    pub fn generate_report(&self, organization_id: &str, period_start: DateTime<Utc>, period_end: DateTime<Utc>) -> Result<String> {
-        let organization_logs: Vec<&AuditLog> = self.audit_logs
+    pub fn generate_report(
+        &self,
+        organization_id: &str,
+        period_start: DateTime<Utc>,
+        period_end: DateTime<Utc>,
+    ) -> Result<String> {
+        let organization_logs: Vec<&AuditLog> = self
+            .audit_logs
             .iter()
             .filter(|log| log.organization_id == organization_id)
             .filter(|log| log.timestamp >= period_start && log.timestamp <= period_end)
@@ -272,28 +299,31 @@ impl PolicyValidator {
 
         let total_actions = organization_logs.len();
         let actions_by_type = self.group_actions_by_type(&organization_logs);
-        
-        let mut report = format!(
-            "# Compliance Report for {}\n\n", organization_id
-        );
-        report.push_str(&format!("**Period**: {} to {}\n\n", period_start, period_end));
+
+        let mut report = format!("# Compliance Report for {}\n\n", organization_id);
+        report.push_str(&format!(
+            "**Period**: {} to {}\n\n",
+            period_start, period_end
+        ));
         report.push_str(&format!("**Total Actions**: {}\n\n", total_actions));
-        
+
         report.push_str("## Actions by Type\n\n");
         for (action_type, count) in actions_by_type {
             report.push_str(&format!("- {}: {}\n", action_type, count));
         }
-        
+
         report.push_str("\n## Compliance Status\n\n");
         if total_actions > 0 {
             report.push_str("✅ Audit trail is active and being recorded.\n");
         } else {
             report.push_str("⚠️ No audit logs found for this period.\n");
         }
-        
+
         report.push_str("\n## Recommendations\n\n");
         if total_actions == 0 {
-            report.push_str("- Review audit log configuration to ensure compliance tracking is active.\n");
+            report.push_str(
+                "- Review audit log configuration to ensure compliance tracking is active.\n",
+            );
         } else {
             report.push_str("- Continue monitoring audit logs for compliance issues.\n");
             report.push_str("- Review audit logs regularly for any policy violations.\n");
@@ -350,11 +380,11 @@ impl PolicyValidator {
 
     fn group_actions_by_type(&self, logs: &[&AuditLog]) -> Vec<(String, usize)> {
         let mut action_counts: HashMap<String, usize> = HashMap::new();
-        
+
         for log in logs {
             *action_counts.entry(log.action.clone()).or_insert(0) += 1;
         }
-        
+
         let mut counts: Vec<(String, usize)> = action_counts.into_iter().collect();
         counts.sort_by(|a, b| b.1.cmp(&a.1)); // Sort by count descending
         counts
@@ -487,7 +517,7 @@ mod tests {
     #[test]
     fn test_generate_report() {
         let mut validator = PolicyValidator::new();
-        
+
         // Add some audit logs
         let log1 = AuditLog {
             id: "log1".to_string(),
@@ -518,10 +548,12 @@ mod tests {
 
         let period_start = Utc::now() - chrono::Duration::days(1);
         let period_end = Utc::now();
-        
-        let report = validator.generate_report("org1", period_start, period_end).unwrap();
+
+        let report = validator
+            .generate_report("org1", period_start, period_end)
+            .unwrap();
         assert!(report.contains("Compliance Report"));
-        assert!(report.contains("Total Actions: 2"));
+        assert!(report.contains("**Total Actions**: 2"));
     }
 
     #[test]

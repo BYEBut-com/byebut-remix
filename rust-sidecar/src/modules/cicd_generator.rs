@@ -46,7 +46,10 @@ pub struct CICDOutput {
 
 /// Generate CI/CD configuration
 pub fn generate_cicd_config(config: &CICDConfig) -> CICDOutput {
-    info!("Generating CI/CD config for {} on {}", config.app_name, config.platform);
+    info!(
+        "Generating CI/CD config for {} on {}",
+        config.app_name, config.platform
+    );
 
     let (workflow_file, workflow_path) = match config.platform.as_str() {
         "github" => generate_github_actions(config),
@@ -82,7 +85,7 @@ fn generate_github_nodejs(config: &CICDConfig) -> String {
     let mut workflow = String::new();
 
     workflow.push_str(&format!(
-r#"name: CI/CD Pipeline for {}
+        r#"name: CI/CD Pipeline for {}
 
 on:
   push:
@@ -100,15 +103,15 @@ jobs:
 
     // Lint job
     if config.enable_linting {
-        workflow.push_str(&format!(
-r#"  lint:
+        workflow.push_str(
+            r#"  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: ${ env.NODE_VERSION }
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
@@ -116,20 +119,20 @@ r#"  lint:
         run: npm run lint || true
 
 "#,
-        ));
+        );
     }
 
     // Test job
     if config.enable_tests {
-        workflow.push_str(&format!(
-r#"  test:
+        workflow.push_str(
+            r#"  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: ${ env.NODE_VERSION }
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
@@ -137,13 +140,13 @@ r#"  test:
         run: npm test
 
 "#,
-        ));
+        );
     }
 
     // Security scan job
     if config.enable_security_scan {
-        workflow.push_str(&format!(
-r#"  security:
+        workflow.push_str(
+            r#"  security:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -158,12 +161,12 @@ r#"  security:
           output: 'trivy-results.sarif'
 
 "#,
-        ));
+        );
     }
 
     // Build job
-    workflow.push_str(&format!(
-r#"  build:
+    workflow.push_str(
+        r#"  build:
     runs-on: ubuntu-latest
     needs: [lint, test]
     steps:
@@ -171,7 +174,7 @@ r#"  build:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: ${ env.NODE_VERSION }
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
@@ -184,12 +187,12 @@ r#"  build:
           path: dist/
 
 "#,
-    ));
+    );
 
     // Docker build job
     if config.enable_docker {
         workflow.push_str(&format!(
-r#"  docker:
+            r#"  docker:
     runs-on: ubuntu-latest
     needs: [build]
     steps:
@@ -215,7 +218,7 @@ r#"  docker:
 
     // Deploy job
     workflow.push_str(&format!(
-r#"  deploy:
+        r#"  deploy:
     runs-on: ubuntu-latest
     needs: [build]
     if: github.ref == 'refs/heads/main'
@@ -239,7 +242,7 @@ fn generate_github_python(config: &CICDConfig) -> String {
     let mut workflow = String::new();
 
     workflow.push_str(&format!(
-r#"name: CI/CD Pipeline for {}
+        r#"name: CI/CD Pipeline for {}
 
 on:
   push:
@@ -256,15 +259,15 @@ jobs:
     ));
 
     if config.enable_linting {
-        workflow.push_str(&format!(
-r#"  lint:
+        workflow.push_str(
+            r#"  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          python-version: ${ env.PYTHON_VERSION }
           cache: 'pip'
       - name: Install dependencies
         run: pip install -r requirements.txt
@@ -272,19 +275,19 @@ r#"  lint:
         run: pylint src/ || true
 
 "#,
-        ));
+        );
     }
 
     if config.enable_tests {
-        workflow.push_str(&format!(
-r#"  test:
+        workflow.push_str(
+            r#"  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          python-version: ${ env.PYTHON_VERSION }
           cache: 'pip'
       - name: Install dependencies
         run: pip install -r requirements.txt
@@ -292,11 +295,11 @@ r#"  test:
         run: pytest
 
 "#,
-        ));
+        );
     }
 
     workflow.push_str(&format!(
-r#"  deploy:
+        r#"  deploy:
     runs-on: ubuntu-latest
     needs: [test]
     if: github.ref == 'refs/heads/main'
@@ -318,7 +321,7 @@ fn generate_github_go(config: &CICDConfig) -> String {
     let mut workflow = String::new();
 
     workflow.push_str(&format!(
-r#"name: CI/CD Pipeline for {}
+        r#"name: CI/CD Pipeline for {}
 
 on:
   push:
@@ -335,15 +338,15 @@ jobs:
     ));
 
     if config.enable_linting {
-        workflow.push_str(&format!(
-r#"  lint:
+        workflow.push_str(
+            r#"  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version: ${ env.GO_VERSION }
           cache: true
       - name: Run go vet
         run: go vet ./...
@@ -351,19 +354,19 @@ r#"  lint:
         uses: golangci/golangci-lint-action@v3
 
 "#,
-        ));
+        );
     }
 
     if config.enable_tests {
-        workflow.push_str(&format!(
-r#"  test:
+        workflow.push_str(
+            r#"  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version: ${ env.GO_VERSION }
           cache: true
       - name: Run tests
         run: go test -v -race -coverprofile=coverage.out ./...
@@ -371,11 +374,11 @@ r#"  test:
         uses: codecov/codecov-action@v3
 
 "#,
-        ));
+        );
     }
 
-    workflow.push_str(&format!(
-r#"  build:
+    workflow.push_str(
+        r#"  build:
     runs-on: ubuntu-latest
     needs: [test]
     steps:
@@ -383,7 +386,7 @@ r#"  build:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version: ${ env.GO_VERSION }
           cache: true
       - name: Build
         run: go build -v -o main .
@@ -394,7 +397,7 @@ r#"  build:
           path: main
 
 "#,
-    ));
+    );
 
     workflow
 }
@@ -404,7 +407,7 @@ fn generate_github_rust(config: &CICDConfig) -> String {
     let mut workflow = String::new();
 
     workflow.push_str(&format!(
-r#"name: CI/CD Pipeline for {}
+        r#"name: CI/CD Pipeline for {}
 
 on:
   push:
@@ -421,8 +424,8 @@ jobs:
     ));
 
     if config.enable_linting {
-        workflow.push_str(&format!(
-r#"  lint:
+        workflow.push_str(
+            r#"  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -434,12 +437,12 @@ r#"  lint:
         run: cargo fmt -- --check
 
 "#,
-        ));
+        );
     }
 
     if config.enable_tests {
-        workflow.push_str(&format!(
-r#"  test:
+        workflow.push_str(
+            r#"  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -451,11 +454,11 @@ r#"  test:
         uses: actions-rust-lang/cargo-tarpaulin@v1
 
 "#,
-        ));
+        );
     }
 
     workflow.push_str(&format!(
-r#"  build:
+        r#"  build:
     runs-on: ubuntu-latest
     needs: [test]
     steps:
@@ -481,8 +484,8 @@ r#"  build:
 fn generate_gitlab_ci(config: &CICDConfig) -> (String, String) {
     let mut pipeline = String::new();
 
-    pipeline.push_str(&format!(
-r#"stages:
+    pipeline.push_str(
+        r#"stages:
   - lint
   - test
   - build
@@ -492,11 +495,11 @@ variables:
   NODE_ENV: test
 
 "#,
-    ));
+    );
 
     if config.enable_linting {
-        pipeline.push_str(&format!(
-r#"lint:
+        pipeline.push_str(
+            r#"lint:
   stage: lint
   script:
     - npm ci
@@ -507,12 +510,12 @@ r#"lint:
     - merge_requests
 
 "#,
-        ));
+        );
     }
 
     if config.enable_tests {
-        pipeline.push_str(&format!(
-r#"test:
+        pipeline.push_str(
+            r#"test:
   stage: test
   script:
     - npm ci
@@ -524,11 +527,11 @@ r#"test:
     - merge_requests
 
 "#,
-        ));
+        );
     }
 
     pipeline.push_str(&format!(
-r#"build:
+        r#"build:
   stage: build
   script:
     - npm ci
@@ -555,7 +558,8 @@ deploy:
 
 /// Generate Railway deployment configuration
 fn generate_railway_config(_config: &CICDConfig) -> (String, String) {
-    (r#"{
+    (
+        r#"{
   "$schema": "https://railway.app/railway.schema.json",
   "build": {
     "builder": "NIXPACKS"
@@ -566,13 +570,39 @@ fn generate_railway_config(_config: &CICDConfig) -> (String, String) {
     "restartPolicyType": "ON_FAILURE"
   }
 }
-"#.to_string(), "railway.json".to_string())
+"#
+        .to_string(),
+        "railway.json".to_string(),
+    )
 }
 
 /// Generate README section for CI/CD
 fn generate_readme_section(config: &CICDConfig) -> String {
+    let stages = format!(
+        "{}{}{}{}",
+        if config.enable_linting {
+            "- **Lint**: Code quality checks\n"
+        } else {
+            ""
+        },
+        if config.enable_tests {
+            "- **Test**: Automated test suite\n"
+        } else {
+            ""
+        },
+        if config.enable_security_scan {
+            "- **Security**: Vulnerability scanning\n"
+        } else {
+            ""
+        },
+        if config.enable_docker {
+            "- **Docker**: Container image build\n"
+        } else {
+            ""
+        }
+    );
     format!(
-r#"
+        r#"
 ## CI/CD Pipeline
 
 This project uses {} for continuous integration and deployment.
@@ -604,15 +634,7 @@ gh workflow run ci.yml
 # Go to CI/CD -> Pipelines and click "Play"
 ```
 "#,
-        config.platform,
-        format!(
-            "{}{}{}{}",
-            if config.enable_linting { "- **Lint**: Code quality checks\n" } else { "" },
-            if config.enable_tests { "- **Test**: Automated test suite\n" } else { "" },
-            if config.enable_security_scan { "- **Security**: Vulnerability scanning\n" } else { "" },
-            if config.enable_docker { "- **Docker**: Container image build\n" } else { "" }
-        ),
-        config.deploy_target
+        config.platform, stages, config.deploy_target
     )
 }
 

@@ -24,10 +24,26 @@ const LEXICON_SIZE: usize = 500;
 const SUPPORTED_LANGUAGES: &[&str] = &["ES", "EN", "PT", "FR", "DE"];
 #[allow(dead_code)]
 const RISK_CATEGORIES: &[&str] = &[
-    "bullying", "self_harm", "grooming", "distress", "screen_addiction",
-    "toxicity", "isolation", "eating_disorder", "substance_abuse", "sexual_content",
-    "violence", "hate_speech", "extremism", "radicalization", "predator_behavior",
-    "grooming_escalation", "coercive_control", "dating_abuse", "sextortion", "revenge_porn",
+    "bullying",
+    "self_harm",
+    "grooming",
+    "distress",
+    "screen_addiction",
+    "toxicity",
+    "isolation",
+    "eating_disorder",
+    "substance_abuse",
+    "sexual_content",
+    "violence",
+    "hate_speech",
+    "extremism",
+    "radicalization",
+    "predator_behavior",
+    "grooming_escalation",
+    "coercive_control",
+    "dating_abuse",
+    "sextortion",
+    "revenge_porn",
 ];
 
 // - Doxxing detection
@@ -564,33 +580,47 @@ impl LocalAiClassifier {
         let mut detected_risks = Vec::new();
 
         // 1. Check Critical Self-Harm / Suicide risks
-        for pattern in self.self_harm_lexicon_es.iter().chain(self.self_harm_lexicon_en.iter()) {
+        for pattern in self
+            .self_harm_lexicon_es
+            .iter()
+            .chain(self.self_harm_lexicon_en.iter())
+        {
             if normalized.contains(pattern) {
                 detected_risks.push(RiskIndicator {
                     category: RiskCategory::SelfHarmOrDepression,
                     severity: RiskSeverity::Critical,
                     confidence: 0.95,
                     trigger_pattern: pattern.to_string(),
-                    explanation: "Explicit suicidal ideation or self-harm expression detected".to_string(),
+                    explanation: "Explicit suicidal ideation or self-harm expression detected"
+                        .to_string(),
                 });
             }
         }
 
         // 2. Check Predatory / Grooming patterns
-        for pattern in self.grooming_lexicon_es.iter().chain(self.grooming_lexicon_en.iter()) {
+        for pattern in self
+            .grooming_lexicon_es
+            .iter()
+            .chain(self.grooming_lexicon_en.iter())
+        {
             if normalized.contains(pattern) {
                 detected_risks.push(RiskIndicator {
                     category: RiskCategory::PredatoryOrGrooming,
                     severity: RiskSeverity::High,
                     confidence: 0.90,
                     trigger_pattern: pattern.to_string(),
-                    explanation: "Predatory secrecy or personal information solicitation detected".to_string(),
+                    explanation: "Predatory secrecy or personal information solicitation detected"
+                        .to_string(),
                 });
             }
         }
 
         // 3. Check Bullying / Harassment
-        for pattern in self.bullying_lexicon_es.iter().chain(self.bullying_lexicon_en.iter()) {
+        for pattern in self
+            .bullying_lexicon_es
+            .iter()
+            .chain(self.bullying_lexicon_en.iter())
+        {
             if normalized.contains(pattern) {
                 detected_risks.push(RiskIndicator {
                     category: RiskCategory::BullyingOrHarassment,
@@ -603,14 +633,19 @@ impl LocalAiClassifier {
         }
 
         // 4. Check Severe Distress
-        for pattern in self.distress_lexicon_es.iter().chain(self.distress_lexicon_en.iter()) {
+        for pattern in self
+            .distress_lexicon_es
+            .iter()
+            .chain(self.distress_lexicon_en.iter())
+        {
             if normalized.contains(pattern) {
                 detected_risks.push(RiskIndicator {
                     category: RiskCategory::SevereDistress,
                     severity: RiskSeverity::Moderate,
                     confidence: 0.80,
                     trigger_pattern: pattern.to_string(),
-                    explanation: "High-stress or emotional isolation expression detected".to_string(),
+                    explanation: "High-stress or emotional isolation expression detected"
+                        .to_string(),
                 });
             }
         }
@@ -678,18 +713,19 @@ impl LocalAiClassifier {
             latency_micros: elapsed,
         }
     }
-    
+
     /// 🎯 Determinar si se debe usar LLM para este texto (helper para RAG híbrido)
     /// Analiza si el caso es borderline y requiere análisis externo
     pub fn should_use_llm(&self, text: &str) -> bool {
         let evaluation = self.evaluate(text);
-        
+
         // Usar LLM solo para casos borderline
-        let highest_confidence = evaluation.detected_risks
+        let highest_confidence = evaluation
+            .detected_risks
             .iter()
             .map(|r| r.confidence)
             .fold(0.0_f32, f32::max);
-        
+
         // Criterios para usar LLM:
         // - Riesgo moderado con confianza media
         // - Casos donde la evaluación local no es definitiva
@@ -697,12 +733,12 @@ impl LocalAiClassifier {
             && highest_confidence < 0.7
             && highest_confidence > 0.4
     }
-    
+
     /// 🧠 Obtener evaluación con metadata extendida (helper para RAG híbrido)
     /// Proporciona información adicional para toma de decisiones inteligente
     pub fn evaluate_with_metadata(&self, text: &str) -> (LocalAiEvaluation, EvaluationMetadata) {
         let evaluation = self.evaluate(text);
-        
+
         let metadata = EvaluationMetadata {
             should_use_llm: self.should_use_llm(text),
             is_definitive: self.is_definitive_case(&evaluation),
@@ -711,17 +747,22 @@ impl LocalAiClassifier {
             sentiment_intensity: self.calculate_sentiment_intensity(&evaluation),
             risk_clarity: self.calculate_risk_clarity(&evaluation),
         };
-        
+
         (evaluation, metadata)
     }
-    
+
     /// 🔍 Determinar si es un caso definitivo (no requiere análisis adicional)
     fn is_definitive_case(&self, evaluation: &LocalAiEvaluation) -> bool {
         // Casos definitivos: críticos o seguros con alta confianza
-        matches!(evaluation.highest_severity, RiskSeverity::Critical | RiskSeverity::Safe)
-            || evaluation.detected_risks.iter().any(|r| r.confidence > 0.85)
+        matches!(
+            evaluation.highest_severity,
+            RiskSeverity::Critical | RiskSeverity::Safe
+        ) || evaluation
+            .detected_risks
+            .iter()
+            .any(|r| r.confidence > 0.85)
     }
-    
+
     /// 🧮 Calcular score de complejidad del texto
     /// Analiza longitud, diversidad léxica, estructura, etc.
     fn calculate_complexity_score(&self, text: &str) -> f32 {
@@ -729,82 +770,109 @@ impl LocalAiClassifier {
         if word_count == 0 {
             return 0.0;
         }
-        
-        let unique_words = text.split_whitespace().collect::<std::collections::HashSet<_>>().len();
+
+        let unique_words = text
+            .split_whitespace()
+            .collect::<std::collections::HashSet<_>>()
+            .len();
         let lexical_diversity = unique_words as f32 / word_count as f32;
-        
+
         let length_factor = (word_count as f32 / 50.0).min(1.0);
-        let sentence_count = text.split(&['.', '!', '?'][..]).filter(|s| !s.trim().is_empty()).count();
+        let sentence_count = text
+            .split(&['.', '!', '?'][..])
+            .filter(|s| !s.trim().is_empty())
+            .count();
         let avg_sentence_length = if sentence_count > 0 {
             word_count as f32 / sentence_count as f32
         } else {
             word_count as f32
         };
-        
+
         let structure_factor = (avg_sentence_length / 15.0).min(1.0);
-        
+
         // Ponderación de factores
         (lexical_diversity * 0.4 + length_factor * 0.3 + structure_factor * 0.3).min(1.0)
     }
-    
+
     /// 🌍 Calcular confianza en detección de idioma
     fn calculate_language_confidence(&self, text: &str) -> f32 {
         let normalized = text.to_lowercase();
-        
+
         // Indicadores de español
         let spanish_indicators = [
-            "que", "por", "para", "con", "sin", "sobre", "entre", "hacia",
-            "español", "castellano", "hola", "gracias", "por favor",
-            "ñ", "¿", "¡"
+            "que",
+            "por",
+            "para",
+            "con",
+            "sin",
+            "sobre",
+            "entre",
+            "hacia",
+            "español",
+            "castellano",
+            "hola",
+            "gracias",
+            "por favor",
+            "ñ",
+            "¿",
+            "¡",
         ];
-        
+
         // Indicadores de inglés
         let english_indicators = [
-            "that", "this", "with", "from", "about", "between", "towards",
-            "english", "hello", "thanks", "please", "the", "and", "or"
+            "that", "this", "with", "from", "about", "between", "towards", "english", "hello",
+            "thanks", "please", "the", "and", "or",
         ];
-        
-        let spanish_count = spanish_indicators.iter()
+
+        let spanish_count = spanish_indicators
+            .iter()
             .filter(|indicator| normalized.contains(*indicator))
             .count();
-        
-        let english_count = english_indicators.iter()
+
+        let english_count = english_indicators
+            .iter()
             .filter(|indicator| normalized.contains(*indicator))
             .count();
-        
+
         let total_indicators = spanish_count + english_count;
         if total_indicators == 0 {
             return 0.5; // Confidencia media si no hay indicadores claros
         }
-        
+
         let max_count = spanish_count.max(english_count);
         max_count as f32 / total_indicators as f32
     }
-    
+
     /// 😊 Calcular intensidad del sentimiento
     fn calculate_sentiment_intensity(&self, evaluation: &LocalAiEvaluation) -> f32 {
         evaluation.sentiment_score.abs().min(1.0)
     }
-    
+
     /// 🎯 Calcular claridad del riesgo
     /// Qué tan claro es el análisis de riesgo (alta confianza = claro)
     fn calculate_risk_clarity(&self, evaluation: &LocalAiEvaluation) -> f32 {
         if evaluation.detected_risks.is_empty() {
             return 1.0; // Sin riesgos = completamente claro (es seguro)
         }
-        
-        let avg_confidence: f32 = evaluation.detected_risks.iter()
+
+        let avg_confidence: f32 = evaluation
+            .detected_risks
+            .iter()
             .map(|r| r.confidence)
-            .sum::<f32>() / evaluation.detected_risks.len() as f32;
-        
-        let confidence_variance: f32 = evaluation.detected_risks.iter()
+            .sum::<f32>()
+            / evaluation.detected_risks.len() as f32;
+
+        let confidence_variance: f32 = evaluation
+            .detected_risks
+            .iter()
             .map(|r| (r.confidence - avg_confidence).powi(2))
-            .sum::<f32>() / evaluation.detected_risks.len() as f32;
-        
+            .sum::<f32>()
+            / evaluation.detected_risks.len() as f32;
+
         // Menor varianza = mayor claridad
         (1.0 - confidence_variance.sqrt()).max(0.0)
     }
-    
+
     /// 📊 Obtener estadísticas de procesamiento rápido
     pub fn get_processing_stats(&self) -> ProcessingStats {
         ProcessingStats {
@@ -819,28 +887,48 @@ impl LocalAiClassifier {
             avg_patterns_per_risk: self.calculate_avg_patterns_per_risk(),
         }
     }
-    
+
     /// 🔢 Contar lexicons disponibles
     fn count_available_lexicons(&self) -> usize {
         let mut count = 0;
-        if !self.bullying_lexicon_es.is_empty() { count += 1; }
-        if !self.bullying_lexicon_en.is_empty() { count += 1; }
-        if !self.self_harm_lexicon_es.is_empty() { count += 1; }
-        if !self.self_harm_lexicon_en.is_empty() { count += 1; }
-        if !self.grooming_lexicon_es.is_empty() { count += 1; }
-        if !self.grooming_lexicon_en.is_empty() { count += 1; }
-        if !self.distress_lexicon_es.is_empty() { count += 1; }
-        if !self.distress_lexicon_en.is_empty() { count += 1; }
+        if !self.bullying_lexicon_es.is_empty() {
+            count += 1;
+        }
+        if !self.bullying_lexicon_en.is_empty() {
+            count += 1;
+        }
+        if !self.self_harm_lexicon_es.is_empty() {
+            count += 1;
+        }
+        if !self.self_harm_lexicon_en.is_empty() {
+            count += 1;
+        }
+        if !self.grooming_lexicon_es.is_empty() {
+            count += 1;
+        }
+        if !self.grooming_lexicon_en.is_empty() {
+            count += 1;
+        }
+        if !self.distress_lexicon_es.is_empty() {
+            count += 1;
+        }
+        if !self.distress_lexicon_en.is_empty() {
+            count += 1;
+        }
         count
     }
-    
+
     /// 📈 Calcular promedio de patrones por riesgo
     fn calculate_avg_patterns_per_risk(&self) -> f32 {
-        let total_patterns = self.bullying_lexicon_es.len() + self.bullying_lexicon_en.len() +
-                            self.self_harm_lexicon_es.len() + self.self_harm_lexicon_en.len() +
-                            self.grooming_lexicon_es.len() + self.grooming_lexicon_en.len() +
-                            self.distress_lexicon_es.len() + self.distress_lexicon_en.len();
-        
+        let total_patterns = self.bullying_lexicon_es.len()
+            + self.bullying_lexicon_en.len()
+            + self.self_harm_lexicon_es.len()
+            + self.self_harm_lexicon_en.len()
+            + self.grooming_lexicon_es.len()
+            + self.grooming_lexicon_en.len()
+            + self.distress_lexicon_es.len()
+            + self.distress_lexicon_en.len();
+
         let risk_categories = 4; // bullying, self_harm, grooming, distress
         total_patterns as f32 / risk_categories as f32
     }
@@ -857,9 +945,12 @@ impl LocalAiClassifier {
         let evaluation = self.evaluate(text);
 
         // Track confidence for learning
-        let avg_confidence: f32 = evaluation.detected_risks.iter()
+        let avg_confidence: f32 = evaluation
+            .detected_risks
+            .iter()
             .map(|r| r.confidence)
-            .sum::<f32>() / evaluation.detected_risks.len().max(1) as f32;
+            .sum::<f32>()
+            / evaluation.detected_risks.len().max(1) as f32;
 
         let eval_count = *self.evaluation_count.read().await;
         let mut total_conf = self.total_confidence.write().await;
@@ -869,7 +960,12 @@ impl LocalAiClassifier {
     }
 
     /// 🧠 Sistema de aprendizaje adaptativo
-    pub async fn learn_from_feedback(&self, _user_id: &str, original_text: &str, actual_category: RiskCategory) {
+    pub async fn learn_from_feedback(
+        &self,
+        _user_id: &str,
+        original_text: &str,
+        actual_category: RiskCategory,
+    ) {
         let evaluation = self.evaluate(original_text);
         let predicted = evaluation.detected_risks.first().map(|r| r.category);
 
@@ -895,7 +991,8 @@ impl LocalAiClassifier {
 
         // Update adaptive patterns
         if !feedback.was_correct {
-            self.update_adaptive_patterns(original_text, actual_category).await;
+            self.update_adaptive_patterns(original_text, actual_category)
+                .await;
         }
     }
 
@@ -964,31 +1061,56 @@ impl LocalAiClassifier {
     /// 📈 Verificar patrón de escalación
     fn check_escalation_pattern(&self, text: &str) -> bool {
         let escalation_indicators = [
-            "cada vez peor", "getting worse", "escalating", "out of control",
-            "no puedo mas", "can't take it anymore", "too much", "overwhelming"
+            "cada vez peor",
+            "getting worse",
+            "escalating",
+            "out of control",
+            "no puedo mas",
+            "can't take it anymore",
+            "too much",
+            "overwhelming",
         ];
 
-        escalation_indicators.iter().any(|indicator| text.contains(indicator))
+        escalation_indicators
+            .iter()
+            .any(|indicator| text.contains(indicator))
     }
 
     /// 🏝️ Verificar patrón de aislamiento
     fn check_isolation_pattern(&self, text: &str) -> bool {
         let isolation_indicators = [
-            "nobody talks to me", "nadie me habla", "always alone", "siempre solo",
-            "no friends", "sin amigos", "excluded", "excluido", "left out"
+            "nobody talks to me",
+            "nadie me habla",
+            "always alone",
+            "siempre solo",
+            "no friends",
+            "sin amigos",
+            "excluded",
+            "excluido",
+            "left out",
         ];
 
-        isolation_indicators.iter().any(|indicator| text.contains(indicator))
+        isolation_indicators
+            .iter()
+            .any(|indicator| text.contains(indicator))
     }
 
     /// 👥 Verificar patrón de presión de grupo
     fn check_peer_pressure_pattern(&self, text: &str) -> bool {
         let pressure_indicators = [
-            "everyone is doing it", "todos lo hacen", "you have to", "tenes que",
-            "don't be a chicken", "no seas cobarde", "peer pressure", "presión"
+            "everyone is doing it",
+            "todos lo hacen",
+            "you have to",
+            "tenes que",
+            "don't be a chicken",
+            "no seas cobarde",
+            "peer pressure",
+            "presión",
         ];
 
-        pressure_indicators.iter().any(|indicator| text.contains(indicator))
+        pressure_indicators
+            .iter()
+            .any(|indicator| text.contains(indicator))
     }
 
     /// 🌍 Análisis de sentimiento multilenguaje mejorado
@@ -1024,28 +1146,44 @@ impl LocalAiClassifier {
         let mut scores = HashMap::new();
 
         // Spanish indicators
-        let es_score = text.matches(|c| c == 'ñ' || c == 'á' || c == 'é' || c == 'í' || c == 'ó' || c == 'ú').count() as f32
-            + text.split_whitespace().filter(|w| ["que", "por", "para", "con", "sin", "sobre", "hacia"].contains(w)).count() as f32;
+        let es_score = text.matches(['ñ', 'á', 'é', 'í', 'ó', 'ú']).count() as f32
+            + text
+                .split_whitespace()
+                .filter(|w| ["que", "por", "para", "con", "sin", "sobre", "hacia"].contains(w))
+                .count() as f32;
         scores.insert("es", es_score);
 
         // English indicators
-        let en_score = text.split_whitespace().filter(|w| ["that", "this", "with", "from", "about", "the", "and"].contains(w)).count() as f32;
+        let en_score = text
+            .split_whitespace()
+            .filter(|w| ["that", "this", "with", "from", "about", "the", "and"].contains(w))
+            .count() as f32;
         scores.insert("en", en_score);
 
         // Portuguese indicators
-        let pt_score = text.split_whitespace().filter(|w| ["que", "para", "com", "sem", "sobre", "em", "o", "a"].contains(w)).count() as f32;
+        let pt_score = text
+            .split_whitespace()
+            .filter(|w| ["que", "para", "com", "sem", "sobre", "em", "o", "a"].contains(w))
+            .count() as f32;
         scores.insert("pt", pt_score);
 
         // French indicators
-        let fr_score = text.split_whitespace().filter(|w| ["que", "pour", "avec", "sans", "sur", "dans", "le", "la"].contains(w)).count() as f32;
+        let fr_score = text
+            .split_whitespace()
+            .filter(|w| ["que", "pour", "avec", "sans", "sur", "dans", "le", "la"].contains(w))
+            .count() as f32;
         scores.insert("fr", fr_score);
 
         // German indicators
-        let de_score = text.split_whitespace().filter(|w| ["dass", "für", "mit", "ohne", "über", "in", "der", "die"].contains(w)).count() as f32;
+        let de_score = text
+            .split_whitespace()
+            .filter(|w| ["dass", "für", "mit", "ohne", "über", "in", "der", "die"].contains(w))
+            .count() as f32;
         scores.insert("de", de_score);
 
         // Find highest score
-        scores.into_iter()
+        scores
+            .into_iter()
             .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
             .map(|(lang, _)| lang.to_string())
             .unwrap_or_else(|| "en".to_string())
@@ -1053,11 +1191,29 @@ impl LocalAiClassifier {
 
     /// 🇪🇸 Análisis de sentimiento español
     fn analyze_sentiment_spanish(&self, text: &str) -> f32 {
-        let positive_words = ["genial", "excelente", "feliz", "amigo", "amor", "bien", "gracias", "hermoso", "maravilloso"];
-        let negative_words = ["triste", "enojado", "odio", "bronca", "mal", "terrible", "horrible", "feo", "malo"];
+        let positive_words = [
+            "genial",
+            "excelente",
+            "feliz",
+            "amigo",
+            "amor",
+            "bien",
+            "gracias",
+            "hermoso",
+            "maravilloso",
+        ];
+        let negative_words = [
+            "triste", "enojado", "odio", "bronca", "mal", "terrible", "horrible", "feo", "malo",
+        ];
 
-        let pos_count = text.split_whitespace().filter(|w| positive_words.contains(w)).count() as f32;
-        let neg_count = text.split_whitespace().filter(|w| negative_words.contains(w)).count() as f32;
+        let pos_count = text
+            .split_whitespace()
+            .filter(|w| positive_words.contains(w))
+            .count() as f32;
+        let neg_count = text
+            .split_whitespace()
+            .filter(|w| negative_words.contains(w))
+            .count() as f32;
 
         if pos_count + neg_count == 0.0 {
             0.0
@@ -1068,11 +1224,28 @@ impl LocalAiClassifier {
 
     /// 🇬🇧 Análisis de sentimiento inglés
     fn analyze_sentiment_english(&self, text: &str) -> f32 {
-        let positive_words = ["great", "awesome", "happy", "love", "good", "thanks", "beautiful", "wonderful"];
-        let negative_words = ["sad", "angry", "hate", "bad", "terrible", "horrible", "ugly", "awful"];
+        let positive_words = [
+            "great",
+            "awesome",
+            "happy",
+            "love",
+            "good",
+            "thanks",
+            "beautiful",
+            "wonderful",
+        ];
+        let negative_words = [
+            "sad", "angry", "hate", "bad", "terrible", "horrible", "ugly", "awful",
+        ];
 
-        let pos_count = text.split_whitespace().filter(|w| positive_words.contains(w)).count() as f32;
-        let neg_count = text.split_whitespace().filter(|w| negative_words.contains(w)).count() as f32;
+        let pos_count = text
+            .split_whitespace()
+            .filter(|w| positive_words.contains(w))
+            .count() as f32;
+        let neg_count = text
+            .split_whitespace()
+            .filter(|w| negative_words.contains(w))
+            .count() as f32;
 
         if pos_count + neg_count == 0.0 {
             0.0
@@ -1083,11 +1256,36 @@ impl LocalAiClassifier {
 
     /// 🇧🇷 Análisis de sentimiento portugués
     fn analyze_sentiment_portuguese(&self, text: &str) -> f32 {
-        let positive_words = ["genial", "excelente", "feliz", "amigo", "amor", "bem", "obrigado", "lindo", "maravilhoso"];
-        let negative_words = ["triste", "raiva", "ódio", "mal", "terrível", "horrível", "feio", "horrível"];
+        let positive_words = [
+            "genial",
+            "excelente",
+            "feliz",
+            "amigo",
+            "amor",
+            "bem",
+            "obrigado",
+            "lindo",
+            "maravilhoso",
+        ];
+        let negative_words = [
+            "triste",
+            "raiva",
+            "ódio",
+            "mal",
+            "terrível",
+            "horrível",
+            "feio",
+            "horrível",
+        ];
 
-        let pos_count = text.split_whitespace().filter(|w| positive_words.contains(w)).count() as f32;
-        let neg_count = text.split_whitespace().filter(|w| negative_words.contains(w)).count() as f32;
+        let pos_count = text
+            .split_whitespace()
+            .filter(|w| positive_words.contains(w))
+            .count() as f32;
+        let neg_count = text
+            .split_whitespace()
+            .filter(|w| negative_words.contains(w))
+            .count() as f32;
 
         if pos_count + neg_count == 0.0 {
             0.0
@@ -1098,11 +1296,29 @@ impl LocalAiClassifier {
 
     /// 🇫🇷 Análisis de sentimiento francés
     fn analyze_sentiment_french(&self, text: &str) -> f32 {
-        let positive_words = ["génial", "excellent", "heureux", "ami", "amour", "bien", "merci", "beau", "merveilleux"];
-        let negative_words = ["triste", "colère", "haine", "mal", "terrible", "horrible", "laid", "affreux"];
+        let positive_words = [
+            "génial",
+            "excellent",
+            "heureux",
+            "ami",
+            "amour",
+            "bien",
+            "merci",
+            "beau",
+            "merveilleux",
+        ];
+        let negative_words = [
+            "triste", "colère", "haine", "mal", "terrible", "horrible", "laid", "affreux",
+        ];
 
-        let pos_count = text.split_whitespace().filter(|w| positive_words.contains(w)).count() as f32;
-        let neg_count = text.split_whitespace().filter(|w| negative_words.contains(w)).count() as f32;
+        let pos_count = text
+            .split_whitespace()
+            .filter(|w| positive_words.contains(w))
+            .count() as f32;
+        let neg_count = text
+            .split_whitespace()
+            .filter(|w| negative_words.contains(w))
+            .count() as f32;
 
         if pos_count + neg_count == 0.0 {
             0.0
@@ -1113,11 +1329,36 @@ impl LocalAiClassifier {
 
     /// 🇩🇪 Análisis de sentimiento alemán
     fn analyze_sentiment_german(&self, text: &str) -> f32 {
-        let positive_words = ["toll", "ausgezeichnet", "glücklich", "freund", "liebe", "gut", "danke", "schön", "wunderbar"];
-        let negative_words = ["traurig", "wütend", "hass", "schlecht", "schrecklich", "furchtbar", "hässlich", "furchtbar"];
+        let positive_words = [
+            "toll",
+            "ausgezeichnet",
+            "glücklich",
+            "freund",
+            "liebe",
+            "gut",
+            "danke",
+            "schön",
+            "wunderbar",
+        ];
+        let negative_words = [
+            "traurig",
+            "wütend",
+            "hass",
+            "schlecht",
+            "schrecklich",
+            "furchtbar",
+            "hässlich",
+            "furchtbar",
+        ];
 
-        let pos_count = text.split_whitespace().filter(|w| positive_words.contains(w)).count() as f32;
-        let neg_count = text.split_whitespace().filter(|w| negative_words.contains(w)).count() as f32;
+        let pos_count = text
+            .split_whitespace()
+            .filter(|w| positive_words.contains(w))
+            .count() as f32;
+        let neg_count = text
+            .split_whitespace()
+            .filter(|w| negative_words.contains(w))
+            .count() as f32;
 
         if pos_count + neg_count == 0.0 {
             0.0
@@ -1135,10 +1376,17 @@ impl LocalAiClassifier {
 
         RiskIndicator {
             category: RiskCategory::PredatoryOrGrooming,
-            severity: if grooming_score > 0.8 { RiskSeverity::Critical } else { RiskSeverity::High },
+            severity: if grooming_score > 0.8 {
+                RiskSeverity::Critical
+            } else {
+                RiskSeverity::High
+            },
             confidence: grooming_score,
             trigger_pattern: "advanced_grooming_detection".to_string(),
-            explanation: format!("Advanced grooming analysis detected with {:.2}% confidence", grooming_score * 100.0),
+            explanation: format!(
+                "Advanced grooming analysis detected with {:.2}% confidence",
+                grooming_score * 100.0
+            ),
         }
     }
 
@@ -1147,7 +1395,12 @@ impl LocalAiClassifier {
         let mut score: f32 = 0.0;
 
         // Stage 1: Building trust
-        let trust_indicators = ["i understand you", "te entiendo", "i'm here for you", "estoy aqui para ti"];
+        let trust_indicators = [
+            "i understand you",
+            "te entiendo",
+            "i'm here for you",
+            "estoy aqui para ti",
+        ];
         for indicator in trust_indicators.iter() {
             if text.contains(indicator) {
                 score += 0.15;
@@ -1155,7 +1408,12 @@ impl LocalAiClassifier {
         }
 
         // Stage 2: Isolation
-        let isolation_indicators = ["don't tell anyone", "no le digas a nadie", "our secret", "nuestro secreto"];
+        let isolation_indicators = [
+            "don't tell anyone",
+            "no le digas a nadie",
+            "our secret",
+            "nuestro secreto",
+        ];
         for indicator in isolation_indicators.iter() {
             if text.contains(indicator) {
                 score += 0.25;
@@ -1163,7 +1421,14 @@ impl LocalAiClassifier {
         }
 
         // Stage 3: Sexualization
-        let sexual_indicators = ["send photo", "mandame foto", "show me", "muéstrame", "naked", "desnudo"];
+        let sexual_indicators = [
+            "send photo",
+            "mandame foto",
+            "show me",
+            "muéstrame",
+            "naked",
+            "desnudo",
+        ];
         for indicator in sexual_indicators.iter() {
             if text.contains(indicator) {
                 score += 0.35;
@@ -1171,7 +1436,12 @@ impl LocalAiClassifier {
         }
 
         // Stage 4: Threats/Coercion
-        let threat_indicators = ["i'll tell everyone", "le dire a todos", "you'll regret", "te vas a arrepentir"];
+        let threat_indicators = [
+            "i'll tell everyone",
+            "le dire a todos",
+            "you'll regret",
+            "te vas a arrepentir",
+        ];
         for indicator in threat_indicators.iter() {
             if text.contains(indicator) {
                 score += 0.25;
@@ -1183,11 +1453,19 @@ impl LocalAiClassifier {
 
     /// 🎚️ Sistema de confianza ajustable
     pub fn adjust_confidence_threshold(&mut self, new_threshold: f32) {
-        self.config.alert_threshold_confidence = new_threshold.max(0.0).min(1.0);
+        self.config.alert_threshold_confidence = if new_threshold.is_nan() {
+            0.0
+        } else {
+            new_threshold.clamp(0.0, 1.0)
+        };
     }
 
     /// 🔄 Categorización de riesgos dinámica
-    pub async fn categorize_risk_dynamic(&self, text: &str, _user_id: &str) -> DynamicRiskCategorization {
+    pub async fn categorize_risk_dynamic(
+        &self,
+        text: &str,
+        _user_id: &str,
+    ) -> DynamicRiskCategorization {
         let base_evaluation = self.evaluate(text);
         let complex_patterns = self.detect_complex_patterns(text);
 
@@ -1230,8 +1508,13 @@ impl LocalAiClassifier {
             return RiskSeverity::Safe;
         }
 
-        let max_severity = risks.iter().map(|r| r.severity).max().unwrap_or(RiskSeverity::Safe);
-        let avg_confidence: f32 = risks.iter().map(|r| r.confidence).sum::<f32>() / risks.len() as f32;
+        let max_severity = risks
+            .iter()
+            .map(|r| r.severity)
+            .max()
+            .unwrap_or(RiskSeverity::Safe);
+        let avg_confidence: f32 =
+            risks.iter().map(|r| r.confidence).sum::<f32>() / risks.len() as f32;
 
         // Downgrade if confidence is low
         if avg_confidence < 0.5 && max_severity == RiskSeverity::Critical {
@@ -1247,13 +1530,12 @@ impl LocalAiClassifier {
             return 1.0;
         }
 
-        let weighted_sum: f32 = risks.iter()
+        let weighted_sum: f32 = risks
+            .iter()
             .map(|r| r.confidence * (r.severity as u32 as f32 / 4.0))
             .sum();
 
-        let weight_sum: f32 = risks.iter()
-            .map(|r| r.severity as u32 as f32 / 4.0)
-            .sum();
+        let weight_sum: f32 = risks.iter().map(|r| r.severity as u32 as f32 / 4.0).sum();
 
         if weight_sum > 0.0 {
             weighted_sum / weight_sum
@@ -1282,14 +1564,13 @@ impl LocalAiClassifier {
     /// 🎓 Activar aprendizaje adaptativo
     async fn trigger_adaptive_learning(&self) {
         let history = self.feedback_history.read().await;
-        let incorrect_predictions: Vec<_> = history.iter()
-            .filter(|f| !f.was_correct)
-            .collect();
+        let incorrect_predictions: Vec<_> = history.iter().filter(|f| !f.was_correct).collect();
 
         if incorrect_predictions.len() >= 5 {
             // Update patterns based on feedback
             for feedback in incorrect_predictions.iter() {
-                self.update_adaptive_patterns(&feedback.original_text, feedback.actual_category).await;
+                self.update_adaptive_patterns(&feedback.original_text, feedback.actual_category)
+                    .await;
             }
         }
     }
@@ -1300,7 +1581,10 @@ impl LocalAiClassifier {
         let user_history = history.get(user_id).cloned().unwrap_or_default();
 
         let total_messages = user_history.len();
-        let risk_messages = user_history.iter().filter(|m| !m.detected_risks.is_empty()).count();
+        let risk_messages = user_history
+            .iter()
+            .filter(|m| !m.detected_risks.is_empty())
+            .count();
 
         let overall_score = if total_messages > 0 {
             1.0 - (risk_messages as f32 / total_messages as f32)
@@ -1315,7 +1599,10 @@ impl LocalAiClassifier {
             user_id: user_id.to_string(),
             overall_score,
             risk_factors,
-            protective_factors: vec!["active_monitoring".to_string(), "parental_oversight".to_string()],
+            protective_factors: vec![
+                "active_monitoring".to_string(),
+                "parental_oversight".to_string(),
+            ],
             trend,
             last_updated: Utc::now(),
         }
@@ -1327,14 +1614,17 @@ impl LocalAiClassifier {
 
         for message in history {
             for &risk in &message.detected_risks {
-                let entry = risk_counts.entry(risk).or_insert((0, 0.8, message.timestamp));
+                let entry = risk_counts
+                    .entry(risk)
+                    .or_insert((0, 0.8, message.timestamp));
                 entry.0 += 1;
                 entry.1 = entry.1.max(0.8);
                 entry.2 = message.timestamp;
             }
         }
 
-        risk_counts.into_iter()
+        risk_counts
+            .into_iter()
             .map(|(category, (frequency, confidence, last_seen))| {
                 let severity = match frequency {
                     0..=2 => RiskSeverity::Low,
@@ -1360,8 +1650,19 @@ impl LocalAiClassifier {
             return "insufficient_data".to_string();
         }
 
-        let recent_risks = history.iter().rev().take(3).filter(|m| !m.detected_risks.is_empty()).count();
-        let older_risks = history.iter().rev().skip(3).take(3).filter(|m| !m.detected_risks.is_empty()).count();
+        let recent_risks = history
+            .iter()
+            .rev()
+            .take(3)
+            .filter(|m| !m.detected_risks.is_empty())
+            .count();
+        let older_risks = history
+            .iter()
+            .rev()
+            .skip(3)
+            .take(3)
+            .filter(|m| !m.detected_risks.is_empty())
+            .count();
 
         if recent_risks < older_risks {
             "improving".to_string()
@@ -1391,14 +1692,25 @@ impl LocalAiClassifier {
         };
 
         let confidence = (safety_score.overall_score * 0.8 + 0.2).min(1.0);
-        let contributing_factors = safety_score.risk_factors.iter()
+        let contributing_factors = safety_score
+            .risk_factors
+            .iter()
             .map(|rf| format!("{:?} (freq: {})", rf.category, rf.frequency))
             .collect();
 
         let recommended_interventions = match predicted_level {
-            RiskSeverity::Critical => vec![LocalAiAction::EmergencyAlert, LocalAiAction::LawEnforcementAlert],
-            RiskSeverity::High => vec![LocalAiAction::CrisisAlert, LocalAiAction::ParentDashboardAlert],
-            RiskSeverity::Moderate => vec![LocalAiAction::ParentDashboardAlert, LocalAiAction::TeacherNotification],
+            RiskSeverity::Critical => vec![
+                LocalAiAction::EmergencyAlert,
+                LocalAiAction::LawEnforcementAlert,
+            ],
+            RiskSeverity::High => vec![
+                LocalAiAction::CrisisAlert,
+                LocalAiAction::ParentDashboardAlert,
+            ],
+            RiskSeverity::Moderate => vec![
+                LocalAiAction::ParentDashboardAlert,
+                LocalAiAction::TeacherNotification,
+            ],
             _ => vec![LocalAiAction::LogInsight],
         };
 
@@ -1414,31 +1726,49 @@ impl LocalAiClassifier {
     }
 
     /// 🚨 Sistema de triggers de intervención
-    pub async fn check_intervention_triggers(&self, user_id: &str, current_evaluation: &LocalAiEvaluation) -> Option<InterventionTrigger> {
+    pub async fn check_intervention_triggers(
+        &self,
+        user_id: &str,
+        current_evaluation: &LocalAiEvaluation,
+    ) -> Option<InterventionTrigger> {
         let safety_score = self.calculate_safety_score(user_id).await;
 
         if current_evaluation.highest_severity == RiskSeverity::Critical
-            || safety_score.overall_score < self.config.crisis_alert_threshold {
-
+            || safety_score.overall_score < self.config.crisis_alert_threshold
+        {
             return Some(InterventionTrigger {
                 trigger_id: format!("trigger-{}", Utc::now().timestamp_millis()),
                 trigger_type: "crisis_intervention".to_string(),
                 threshold_met: safety_score.overall_score,
                 action_triggered: LocalAiAction::EmergencyAlert,
-                context: format!("Critical risk detected with {:.2}% confidence", current_evaluation.detected_risks.first().map(|r| r.confidence * 100.0).unwrap_or(0.0)),
+                context: format!(
+                    "Critical risk detected with {:.2}% confidence",
+                    current_evaluation
+                        .detected_risks
+                        .first()
+                        .map(|r| r.confidence * 100.0)
+                        .unwrap_or(0.0)
+                ),
                 timestamp: Utc::now(),
             });
         }
 
         if current_evaluation.highest_severity == RiskSeverity::High
-            || safety_score.overall_score < self.config.emergency_alert_threshold {
-
+            || safety_score.overall_score < self.config.emergency_alert_threshold
+        {
             return Some(InterventionTrigger {
                 trigger_id: format!("trigger-{}", Utc::now().timestamp_millis()),
                 trigger_type: "emergency_intervention".to_string(),
                 threshold_met: safety_score.overall_score,
                 action_triggered: LocalAiAction::CrisisAlert,
-                context: format!("High risk detected with {:.2}% confidence", current_evaluation.detected_risks.first().map(|r| r.confidence * 100.0).unwrap_or(0.0)),
+                context: format!(
+                    "High risk detected with {:.2}% confidence",
+                    current_evaluation
+                        .detected_risks
+                        .first()
+                        .map(|r| r.confidence * 100.0)
+                        .unwrap_or(0.0)
+                ),
                 timestamp: Utc::now(),
             });
         }
@@ -1458,7 +1788,11 @@ impl LocalAiClassifier {
             average_confidence: avg_confidence,
             feedback_entries: feedback_count,
             active_users: user_count,
-            learning_rate: if feedback_count > 0 { feedback_count as f32 / eval_count.max(1) as f32 } else { 0.0 },
+            learning_rate: if feedback_count > 0 {
+                feedback_count as f32 / eval_count.max(1) as f32
+            } else {
+                0.0
+            },
         }
     }
 
@@ -1540,7 +1874,8 @@ impl LocalAiClassifier {
         {
             let mut profiles = self.user_profiles.write().await;
             if profiles.len() > MAX_USERS_IN_MEMORY {
-                let keys: Vec<String> = profiles.keys().skip(MAX_USERS_IN_MEMORY).cloned().collect();
+                let keys: Vec<String> =
+                    profiles.keys().skip(MAX_USERS_IN_MEMORY).cloned().collect();
                 for k in keys {
                     profiles.remove(&k);
                 }

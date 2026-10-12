@@ -6,9 +6,11 @@
 //! - Impact score calculation
 //! - Priority score calculation
 
-use criterion::{black_box, criterion_group, criterion_main, Criterion, BenchmarkId};
+use byebut_sidecar::modules::imperial_intelligence_engine::{
+    Complexity, ImpactEstimate, OptimizationCategory, OptimizationOpportunity,
+};
 use byebut_sidecar::modules::prediction_engine::PredictionEngine;
-use byebut_sidecar::modules::imperial_intelligence_engine::{OptimizationOpportunity, OptimizationCategory, Complexity, ImpactEstimate};
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
 
 fn bench_batch_prediction_generation(c: &mut Criterion) {
     let engine = PredictionEngine::new();
@@ -20,7 +22,13 @@ fn bench_batch_prediction_generation(c: &mut Criterion) {
             |b, &count| {
                 let opportunities = create_test_opportunities(count);
                 b.iter(|| {
-                    black_box(engine.generate_predictions_from_opportunities(black_box(opportunities.clone())).unwrap());
+                    black_box(
+                        engine
+                            .generate_predictions_from_opportunities(black_box(
+                                opportunities.clone(),
+                            ))
+                            .unwrap(),
+                    );
                 });
             },
         );
@@ -33,7 +41,11 @@ fn bench_single_prediction_conversion(c: &mut Criterion) {
 
     c.bench_function("single_prediction", |b| {
         b.iter(|| {
-            black_box(engine.opportunity_to_prediction(black_box(opportunity.clone())).unwrap());
+            black_box(
+                engine
+                    .opportunity_to_prediction(black_box(opportunity.clone()))
+                    .unwrap(),
+            );
         });
     });
 }
@@ -53,7 +65,9 @@ fn bench_priority_score_calculation(c: &mut Criterion) {
         |b, opportunities| {
             b.iter(|| {
                 for opp in opportunities {
-                    let prediction = engine.opportunity_to_prediction(black_box(opp.clone())).unwrap();
+                    let prediction = engine
+                        .opportunity_to_prediction(black_box(opp.clone()))
+                        .unwrap();
                     black_box(prediction.priority_score);
                 }
             });
@@ -72,7 +86,13 @@ fn bench_lock_contention(c: &mut Criterion) {
                 let opportunities = create_test_opportunities(size);
                 b.iter(|| {
                     // This tests the optimized batch write (single lock instead of N locks)
-                    black_box(engine.generate_predictions_from_opportunities(black_box(opportunities.clone())).unwrap());
+                    black_box(
+                        engine
+                            .generate_predictions_from_opportunities(black_box(
+                                opportunities.clone(),
+                            ))
+                            .unwrap(),
+                    );
                 });
             },
         );
@@ -95,7 +115,10 @@ fn create_test_opportunities(count: usize) -> Vec<OptimizationOpportunity> {
         .collect()
 }
 
-fn create_test_opportunity(file_path: &str, category: OptimizationCategory) -> OptimizationOpportunity {
+fn create_test_opportunity(
+    file_path: &str,
+    category: OptimizationCategory,
+) -> OptimizationOpportunity {
     OptimizationOpportunity {
         id: uuid::Uuid::new_v4(),
         category,
@@ -116,5 +139,11 @@ fn create_test_opportunity(file_path: &str, category: OptimizationCategory) -> O
     }
 }
 
-criterion_group!(benches, bench_batch_prediction_generation, bench_single_prediction_conversion, bench_priority_score_calculation, bench_lock_contention);
+criterion_group!(
+    benches,
+    bench_batch_prediction_generation,
+    bench_single_prediction_conversion,
+    bench_priority_score_calculation,
+    bench_lock_contention
+);
 criterion_main!(benches);

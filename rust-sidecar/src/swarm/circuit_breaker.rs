@@ -121,7 +121,7 @@ impl AgentCircuitBreaker {
     /// Check if a request should be allowed through
     pub async fn allow_request(&self) -> bool {
         let mut state = self.state.write().await;
-        
+
         match *state {
             CircuitState::Closed => true,
             CircuitState::Open => {
@@ -153,11 +153,11 @@ impl AgentCircuitBreaker {
     /// Record a successful operation
     pub async fn record_success(&self) {
         let mut state = self.state.write().await;
-        
+
         // Update timestamps and counters
         *self.last_success_time.write().await = Some(Instant::now());
         *self.total_successes.write().await += 1;
-        
+
         match *state {
             CircuitState::Closed => {
                 // Reset failure counter on success in closed state
@@ -167,7 +167,7 @@ impl AgentCircuitBreaker {
                 // Increment success counter
                 let mut successes = self.consecutive_successes.write().await;
                 *successes += 1;
-                
+
                 // Check if we should close the circuit
                 if *successes >= self.config.success_threshold {
                     info!(
@@ -192,16 +192,16 @@ impl AgentCircuitBreaker {
     /// Record a failed operation
     pub async fn record_failure(&self) {
         let mut state = self.state.write().await;
-        
+
         // Update timestamps and counters
         *self.last_failure_time.write().await = Some(Instant::now());
         *self.total_failures.write().await += 1;
-        
+
         match *state {
             CircuitState::Closed => {
                 let mut failures = self.consecutive_failures.write().await;
                 *failures += 1;
-                
+
                 // Check if we should open the circuit
                 if *failures >= self.config.failure_threshold {
                     warn!(
@@ -210,7 +210,7 @@ impl AgentCircuitBreaker {
                     );
                     *state = CircuitState::Open;
                     *failures = 0;
-                    
+
                     // Set cooldown
                     let cooldown = Duration::from_secs(self.config.cooldown_seconds);
                     *self.cooldown_until.write().await = Some(Instant::now() + cooldown);
@@ -224,7 +224,7 @@ impl AgentCircuitBreaker {
                 );
                 *state = CircuitState::Open;
                 *self.consecutive_successes.write().await = 0;
-                
+
                 // Reset cooldown
                 let cooldown = Duration::from_secs(self.config.cooldown_seconds);
                 *self.cooldown_until.write().await = Some(Instant::now() + cooldown);
@@ -263,7 +263,10 @@ impl AgentCircuitBreaker {
     /// Manually reset the circuit breaker to Closed state
     pub async fn reset(&self) {
         let mut state = self.state.write().await;
-        info!("CircuitBreaker[{}]: Manually resetting to Closed state", self.role);
+        info!(
+            "CircuitBreaker[{}]: Manually resetting to Closed state",
+            self.role
+        );
         *state = CircuitState::Closed;
         *self.consecutive_failures.write().await = 0;
         *self.consecutive_successes.write().await = 0;
@@ -297,10 +300,13 @@ impl CircuitBreakerRegistry {
     /// Register a circuit breaker for an agent
     pub async fn register(&self, role: AgentRole) {
         let mut breakers = self.breakers.write().await;
-        if !breakers.contains_key(&role) {
+        if let std::collections::hash_map::Entry::Vacant(e) = breakers.entry(role) {
             let breaker = Arc::new(AgentCircuitBreaker::new(role, self.config.clone()));
-            breakers.insert(role, breaker);
-            info!("CircuitBreakerRegistry: Registered breaker for agent {}", role);
+            e.insert(breaker);
+            info!(
+                "CircuitBreakerRegistry: Registered breaker for agent {}",
+                role
+            );
         }
     }
 
@@ -314,11 +320,11 @@ impl CircuitBreakerRegistry {
     pub async fn get_all_statuses(&self) -> Vec<CircuitBreakerStatus> {
         let breakers = self.breakers.read().await;
         let mut statuses = Vec::new();
-        
+
         for breaker in breakers.values() {
             statuses.push(breaker.get_status().await);
         }
-        
+
         statuses
     }
 
@@ -326,13 +332,13 @@ impl CircuitBreakerRegistry {
     pub async fn open_circuits_count(&self) -> usize {
         let breakers = self.breakers.read().await;
         let mut count = 0;
-        
+
         for breaker in breakers.values() {
             if breaker.get_state().await == CircuitState::Open {
                 count += 1;
             }
         }
-        
+
         count
     }
 
@@ -352,16 +358,16 @@ mod tests {
     #[tokio::test]
     async fn test_circuit_breaker_closed_to_open() {
         let breaker = AgentCircuitBreaker::with_defaults(AgentRole::Curfew);
-        
+
         // Initially closed
         assert_eq!(breaker.get_state().await, CircuitState::Closed);
         assert!(breaker.allow_request().await);
-        
+
         // Record failures up to threshold
         for _ in 0..5 {
             breaker.record_failure().await;
         }
-        
+
         // Should be open now
         assert_eq!(breaker.get_state().await, CircuitState::Open);
         assert!(!breaker.allow_request().await);
@@ -370,26 +376,26 @@ mod tests {
     #[tokio::test]
     async fn test_circuit_breaker_half_open_recovery() {
         let breaker = AgentCircuitBreaker::with_defaults(AgentRole::Sentiment);
-        
+
         // Open the circuit
         for _ in 0..5 {
             breaker.record_failure().await;
         }
         assert_eq!(breaker.get_state().await, CircuitState::Open);
-        
+
         // Wait for cooldown (set to 0 for test)
         let mut _config = breaker.config.clone();
         _config.cooldown_seconds = 0;
-        
+
         // Force transition to HalfOpen by manipulating state
         {
             let mut state = breaker.state.write().await;
             *state = CircuitState::HalfOpen;
         }
-        
+
         // Record success
         breaker.record_success().await;
-        
+
         // Should be closed now
         assert_eq!(breaker.get_state().await, CircuitState::Closed);
     }
@@ -397,21 +403,21 @@ mod tests {
     #[tokio::test]
     async fn test_circuit_breaker_half_open_failure() {
         let breaker = AgentCircuitBreaker::with_defaults(AgentRole::Learning);
-        
+
         // Open the circuit
         for _ in 0..5 {
             breaker.record_failure().await;
         }
-        
+
         // Force transition to HalfOpen
         {
             let mut state = breaker.state.write().await;
             *state = CircuitState::HalfOpen;
         }
-        
+
         // Record failure
         breaker.record_failure().await;
-        
+
         // Should be open again
         assert_eq!(breaker.get_state().await, CircuitState::Open);
     }
@@ -419,16 +425,16 @@ mod tests {
     #[tokio::test]
     async fn test_circuit_breaker_reset() {
         let breaker = AgentCircuitBreaker::with_defaults(AgentRole::Curfew);
-        
+
         // Open the circuit
         for _ in 0..5 {
             breaker.record_failure().await;
         }
         assert_eq!(breaker.get_state().await, CircuitState::Open);
-        
+
         // Reset
         breaker.reset().await;
-        
+
         // Should be closed again
         assert_eq!(breaker.get_state().await, CircuitState::Closed);
         assert!(breaker.allow_request().await);
@@ -437,13 +443,13 @@ mod tests {
     #[tokio::test]
     async fn test_registry() {
         let registry = CircuitBreakerRegistry::with_defaults();
-        
+
         registry.register(AgentRole::Curfew).await;
         registry.register(AgentRole::Sentiment).await;
-        
+
         let curfew_breaker = registry.get(&AgentRole::Curfew).await;
         assert!(curfew_breaker.is_some());
-        
+
         let statuses = registry.get_all_statuses().await;
         assert_eq!(statuses.len(), 2);
     }

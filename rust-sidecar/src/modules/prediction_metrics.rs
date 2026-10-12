@@ -1,7 +1,7 @@
 //! Prediction Metrics Integration - Integración con métricas de producción
 
-use serde::{Deserialize, Serialize};
 use chrono::Utc;
+use serde::{Deserialize, Serialize};
 
 /// Fuente de datos de métricas
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -47,10 +47,12 @@ impl PredictionMetricsEngine {
             ],
         }
     }
-    
+
     /// Generar predicciones basadas en métricas reales
-    pub fn generate_metrics_based_predictions(&self) -> Vec<crate::modules::prediction_engine::OptimizationPrediction> {
-        // TODO: Integrar con Prometheus/Datadog/Sentry real
+    pub fn generate_metrics_based_predictions(
+        &self,
+    ) -> Vec<crate::modules::prediction_engine::OptimizationPrediction> {
+        // TODO [2026-10-10][devin]: Integrar con Prometheus/Datadog/Sentry real
         // Por ahora, simulamos
         vec![
             crate::modules::prediction_engine::OptimizationPrediction {
@@ -58,7 +60,8 @@ impl PredictionMetricsEngine {
                 timestamp: Utc::now(),
                 title: "Optimize database queries based on slow query logs".to_string(),
                 description: "Detected 15 queries > 500ms in production logs.".to_string(),
-                category: crate::modules::prediction_engine::PredictionCategory::DatabasePerformance,
+                category:
+                    crate::modules::prediction_engine::PredictionCategory::DatabasePerformance,
                 impact_score: 80.0,
                 risk_score: 25.0,
                 effort_score: 45.0,
@@ -78,7 +81,9 @@ impl PredictionMetricsEngine {
                 id: uuid::Uuid::new_v4(),
                 timestamp: Utc::now(),
                 title: "Reduce memory usage in high-traffic endpoints".to_string(),
-                description: "Memory usage spikes to 85% during peak hours. Implement response streaming.".to_string(),
+                description:
+                    "Memory usage spikes to 85% during peak hours. Implement response streaming."
+                        .to_string(),
                 category: crate::modules::prediction_engine::PredictionCategory::Scalability,
                 impact_score: 75.0,
                 risk_score: 30.0,
@@ -99,7 +104,9 @@ impl PredictionMetricsEngine {
                 id: uuid::Uuid::new_v4(),
                 timestamp: Utc::now(),
                 title: "Implement CDN caching for static assets".to_string(),
-                description: "Static assets not cached. CDN integration would reduce load times by 40%.".to_string(),
+                description:
+                    "Static assets not cached. CDN integration would reduce load times by 40%."
+                        .to_string(),
                 category: crate::modules::prediction_engine::PredictionCategory::CDNOptimization,
                 impact_score: 85.0,
                 risk_score: 20.0,

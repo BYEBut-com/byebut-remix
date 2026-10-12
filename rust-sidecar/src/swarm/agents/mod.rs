@@ -10,9 +10,11 @@ pub mod sentiment_agent;
 pub mod web_filter_agent;
 
 pub use co2_agent::Co2Agent;
-pub use code_improvement_agent::{CodeImprovementAgent, ImprovementTask, ImprovementResult};
+pub use code_improvement_agent::{CodeImprovementAgent, ImprovementResult, ImprovementTask};
 pub use curfew_agent::CurfewAgent;
-pub use learning_agent::{LearningAgent, DecisionContext, TimeBucket, DayType, format_context_description};
+pub use learning_agent::{
+    format_context_description, DayType, DecisionContext, LearningAgent, TimeBucket,
+};
 pub use relay_agent::RelayAgent;
 pub use security_agent::SecurityAgent;
 pub use sentiment_agent::SentimentAgent;

@@ -1,17 +1,23 @@
 //! WebSocket server implementation
-//! 
+//!
 //! Handles WebSocket connections, broadcasting, and connection management
 
 use actix_web::{web, HttpRequest, HttpResponse};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use uuid::Uuid;
 use tracing::info;
+use uuid::Uuid;
 
 /// Connection manager for tracking active WebSocket connections
 #[derive(Clone)]
 pub struct ConnectionManager {
     connections: Arc<Mutex<HashMap<String, String>>>, // Simplified: just track client IDs
+}
+
+impl Default for ConnectionManager {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ConnectionManager {
@@ -47,9 +53,9 @@ pub async fn websocket_route(
 ) -> Result<HttpResponse, actix_web::Error> {
     let client_id = Uuid::new_v4().to_string();
     connection_manager.add_connection(client_id.clone());
-    
+
     info!("WebSocket connection requested: {}", client_id);
-    
+
     // For now, return a simple response
     // Full WebSocket implementation would require more complex actor setup
     Ok(HttpResponse::Ok().body("WebSocket endpoint - simplified implementation"))

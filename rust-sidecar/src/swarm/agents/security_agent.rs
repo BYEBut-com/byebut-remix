@@ -4,8 +4,8 @@
 
 use crate::swarm::agent::SwarmAgent;
 use crate::swarm::types::{
-    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, DecisionExplanation,
-    SwarmMessage, SwarmMessagePayload,
+    AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, DecisionExplanation, SwarmMessage,
+    SwarmMessagePayload,
 };
 use std::future::Future;
 use std::pin::Pin;
@@ -75,7 +75,11 @@ impl SwarmAgent for SecurityAgent {
 
                     let is_critical = severity == "high" || severity == "critical";
                     let action = format!("BLOCK_IP_TEMP: {}", source_ip);
-                    let block_duration = if is_critical { "60 minutos" } else { "15 minutos" };
+                    let block_duration = if is_critical {
+                        "60 minutos"
+                    } else {
+                        "15 minutos"
+                    };
 
                     let explanation = DecisionExplanation {
                         summary: format!(
@@ -125,18 +129,16 @@ impl SwarmAgent for SecurityAgent {
         })
     }
 
-    fn reflect<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
+    fn reflect<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
         Box::pin(async move {
-            info!("SecurityAgent: Reflection cycle completed. Threat signatures and keys verified.");
+            info!(
+                "SecurityAgent: Reflection cycle completed. Threat signatures and keys verified."
+            );
             Ok(())
         })
     }
 
-    fn status<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
+    fn status<'a>(&'a self) -> Pin<Box<dyn Future<Output = AgentStatusInfo> + Send + 'a>> {
         Box::pin(async move {
             AgentStatusInfo {
                 role: AgentRole::Security,

@@ -1,11 +1,13 @@
 //! Orchestrator API Endpoints
-//! 
+//!
 //! REST API endpoints for the User Flow Orchestrator
 //! This is the single source of truth for user state across all frontends
 
+use crate::modules::orchestrator::{
+    FlowState, OnboardingData, TransitionTrigger, UserFlowOrchestrator, UserPreferences,
+};
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
-use crate::modules::orchestrator::{UserFlowOrchestrator, FlowState, TransitionTrigger, UserPreferences, OnboardingData};
 use std::sync::Arc;
 
 pub fn orchestrator_routes() -> actix_web::Scope {
@@ -67,14 +69,14 @@ pub async fn initialize_user(
     orchestrator: web::Data<Arc<UserFlowOrchestrator>>,
     req: web::Json<InitializeUserRequest>,
 ) -> impl Responder {
-    let user_id = uuid::Uuid::parse_str(&req.user_id)
-        .map_err(|_| "Invalid user_id format".to_string());
-    
+    let user_id =
+        uuid::Uuid::parse_str(&req.user_id).map_err(|_| "Invalid user_id format".to_string());
+
     let user_id = match user_id {
         Ok(id) => id,
         Err(e) => return HttpResponse::BadRequest().json(ApiResponse::<()>::error(e)),
     };
-    
+
     match orchestrator.initialize_user(user_id, req.preferences.clone()) {
         Ok(_) => HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
             "message": "User initialized successfully",
@@ -91,14 +93,21 @@ pub async fn get_user_state(
 ) -> impl Responder {
     let user_id = match query.get("user_id") {
         Some(id) => id,
-        None => return HttpResponse::BadRequest().json(ApiResponse::<()>::error("user_id required".to_string())),
+        None => {
+            return HttpResponse::BadRequest()
+                .json(ApiResponse::<()>::error("user_id required".to_string()))
+        }
     };
-    
+
     let user_id = match uuid::Uuid::parse_str(user_id) {
         Ok(id) => id,
-        Err(_) => return HttpResponse::BadRequest().json(ApiResponse::<()>::error("Invalid user_id format".to_string())),
+        Err(_) => {
+            return HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+                "Invalid user_id format".to_string(),
+            ))
+        }
     };
-    
+
     match orchestrator.get_state(user_id) {
         Ok(state) => HttpResponse::Ok().json(ApiResponse::success(state)),
         Err(e) => HttpResponse::NotFound().json(ApiResponse::<()>::error(e.to_string())),
@@ -112,9 +121,13 @@ pub async fn transition_user(
 ) -> impl Responder {
     let user_id = match uuid::Uuid::parse_str(&req.user_id) {
         Ok(id) => id,
-        Err(_) => return HttpResponse::BadRequest().json(ApiResponse::<()>::error("Invalid user_id format".to_string())),
+        Err(_) => {
+            return HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+                "Invalid user_id format".to_string(),
+            ))
+        }
     };
-    
+
     match orchestrator.transition(user_id, req.to_state.clone(), req.trigger.clone()) {
         Ok(state) => HttpResponse::Ok().json(ApiResponse::success(state)),
         Err(e) => HttpResponse::BadRequest().json(ApiResponse::<()>::error(e.to_string())),
@@ -128,14 +141,21 @@ pub async fn get_next_states(
 ) -> impl Responder {
     let user_id = match query.get("user_id") {
         Some(id) => id,
-        None => return HttpResponse::BadRequest().json(ApiResponse::<()>::error("user_id required".to_string())),
+        None => {
+            return HttpResponse::BadRequest()
+                .json(ApiResponse::<()>::error("user_id required".to_string()))
+        }
     };
-    
+
     let user_id = match uuid::Uuid::parse_str(user_id) {
         Ok(id) => id,
-        Err(_) => return HttpResponse::BadRequest().json(ApiResponse::<()>::error("Invalid user_id format".to_string())),
+        Err(_) => {
+            return HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+                "Invalid user_id format".to_string(),
+            ))
+        }
     };
-    
+
     match orchestrator.get_next_states(user_id) {
         Ok(states) => HttpResponse::Ok().json(ApiResponse::success(states)),
         Err(e) => HttpResponse::NotFound().json(ApiResponse::<()>::error(e.to_string())),
@@ -149,22 +169,37 @@ pub async fn can_access(
 ) -> impl Responder {
     let user_id = match query.get("user_id") {
         Some(id) => id,
-        None => return HttpResponse::BadRequest().json(ApiResponse::<()>::error("user_id required".to_string())),
+        None => {
+            return HttpResponse::BadRequest()
+                .json(ApiResponse::<()>::error("user_id required".to_string()))
+        }
     };
-    
+
     let required_state = match query.get("required_state") {
         Some(state) => match serde_json::from_str::<FlowState>(state) {
             Ok(s) => s,
-            Err(_) => return HttpResponse::BadRequest().json(ApiResponse::<()>::error("Invalid required_state".to_string())),
+            Err(_) => {
+                return HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+                    "Invalid required_state".to_string(),
+                ))
+            }
         },
-        None => return HttpResponse::BadRequest().json(ApiResponse::<()>::error("required_state required".to_string())),
+        None => {
+            return HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+                "required_state required".to_string(),
+            ))
+        }
     };
-    
+
     let user_id = match uuid::Uuid::parse_str(user_id) {
         Ok(id) => id,
-        Err(_) => return HttpResponse::BadRequest().json(ApiResponse::<()>::error("Invalid user_id format".to_string())),
+        Err(_) => {
+            return HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+                "Invalid user_id format".to_string(),
+            ))
+        }
     };
-    
+
     match orchestrator.can_access(user_id, required_state) {
         Ok(can_access) => HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
             "can_access": can_access
@@ -180,9 +215,13 @@ pub async fn update_onboarding_data(
 ) -> impl Responder {
     let user_id = match uuid::Uuid::parse_str(&req.user_id) {
         Ok(id) => id,
-        Err(_) => return HttpResponse::BadRequest().json(ApiResponse::<()>::error("Invalid user_id format".to_string())),
+        Err(_) => {
+            return HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+                "Invalid user_id format".to_string(),
+            ))
+        }
     };
-    
+
     match orchestrator.update_onboarding_data(user_id, req.onboarding_data.clone()) {
         Ok(state) => HttpResponse::Ok().json(ApiResponse::success(state)),
         Err(e) => HttpResponse::NotFound().json(ApiResponse::<()>::error(e.to_string())),

@@ -10,9 +10,9 @@
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-use crate::modules::timing_predictor::TimingPredictor;
 use crate::modules::anomaly_detector::AnomalyDetector;
 use crate::modules::performance_metrics::ExecutionMetrics;
+use crate::modules::timing_predictor::TimingPredictor;
 
 // ============================================================================
 // TYPES
@@ -22,7 +22,7 @@ use crate::modules::performance_metrics::ExecutionMetrics;
 pub struct LearningFeedback {
     pub execution_id: String,
     pub prediction_error_ms: i64,
-    pub prediction_accuracy: f64,  // 0-100
+    pub prediction_accuracy: f64, // 0-100
     pub was_anomaly: bool,
     pub learned_at: u64,
 }
@@ -87,11 +87,7 @@ impl LearningEngine {
             // Get current stats from timing predictor
             if let Some(stats) = self.timing_predictor.get_step_stats(&step.step_name).await {
                 self.anomaly_detector
-                    .update_baseline(
-                        step.step_name.clone(),
-                        stats.mean_ms,
-                        stats.stddev_ms,
-                    )
+                    .update_baseline(step.step_name.clone(), stats.mean_ms, stats.stddev_ms)
                     .await;
             }
         }
@@ -130,7 +126,7 @@ impl LearningEngine {
             let feedback = LearningFeedback {
                 execution_id: execution_metrics.execution_id.clone(),
                 prediction_error_ms: error_ms,
-                prediction_accuracy: accuracy.max(0.0).min(100.0),
+                prediction_accuracy: accuracy.clamp(0.0, 100.0),
                 was_anomaly: anomaly.is_anomaly,
                 learned_at: crate::modules::performance_metrics::now_ms(),
             };
@@ -200,12 +196,7 @@ impl LearningEngine {
     /// Get recent feedback
     pub async fn get_recent_feedback(&self, limit: usize) -> Vec<LearningFeedback> {
         let history = self.feedback_history.lock().await;
-        history
-            .iter()
-            .rev()
-            .take(limit)
-            .cloned()
-            .collect()
+        history.iter().rev().take(limit).cloned().collect()
     }
 
     /// Export model state (for persistence)
@@ -260,7 +251,7 @@ pub struct ModelState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::performance_metrics::{now_ms, ExecutionMetrics, StepMetric, CacheMetric};
+    use crate::modules::performance_metrics::{now_ms, CacheMetric, ExecutionMetrics, StepMetric};
 
     #[tokio::test]
     async fn test_learning_engine_creation() {
@@ -292,6 +283,36 @@ mod tests {
                 StepMetric {
                     step_name: "Plan".to_string(),
                     duration_ms: 200,
+                    status: "success".to_string(),
+                    timestamp: now_ms(),
+                },
+                StepMetric {
+                    step_name: "Execute".to_string(),
+                    duration_ms: 300,
+                    status: "success".to_string(),
+                    timestamp: now_ms(),
+                },
+                StepMetric {
+                    step_name: "Verify".to_string(),
+                    duration_ms: 400,
+                    status: "success".to_string(),
+                    timestamp: now_ms(),
+                },
+                StepMetric {
+                    step_name: "Diagnose".to_string(),
+                    duration_ms: 500,
+                    status: "success".to_string(),
+                    timestamp: now_ms(),
+                },
+                StepMetric {
+                    step_name: "Iterate".to_string(),
+                    duration_ms: 600,
+                    status: "success".to_string(),
+                    timestamp: now_ms(),
+                },
+                StepMetric {
+                    step_name: "Report".to_string(),
+                    duration_ms: 700,
                     status: "success".to_string(),
                     timestamp: now_ms(),
                 },

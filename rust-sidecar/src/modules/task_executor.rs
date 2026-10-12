@@ -15,7 +15,6 @@
 /// - POST /api/v1/tasks/{task_id}/retry - Reintenta
 /// - GET /api/v1/tasks/stats - Estadísticas
 /// - GET /api/v1/tasks/health - Health check
-
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -188,7 +187,10 @@ impl TaskExecutor {
             } else {
                 task.status = TaskStatus::Pending;
                 task.updated_at = get_unix_timestamp();
-                debug!("Task retrying ({}/{}): {}", task.retries, MAX_RETRIES, task_id);
+                debug!(
+                    "Task retrying ({}/{}): {}",
+                    task.retries, MAX_RETRIES, task_id
+                );
             }
             return Ok(());
         }

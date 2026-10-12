@@ -137,7 +137,11 @@ pub struct TrainingEngine {
 /// Trait para cliente LLM
 #[async_trait::async_trait]
 pub trait LLMClient: Send + Sync {
-    async fn analyze_text(&self, text: &str, prompt: &str) -> Result<LLMAnalysisResult, Box<dyn std::error::Error>>;
+    async fn analyze_text(
+        &self,
+        text: &str,
+        prompt: &str,
+    ) -> Result<LLMAnalysisResult, Box<dyn std::error::Error>>;
     async fn get_model_info(&self) -> Result<String, Box<dyn std::error::Error>>;
 }
 
@@ -185,13 +189,21 @@ impl TrainingEngine {
     fn create_llm_client(config: &TrainingConfig) -> Arc<dyn LLMClient> {
         match config.llm_provider {
             LLMProvider::Groq => Arc::new(GroqClient::new(&config.llm_api_key, &config.llm_model)),
-            LLMProvider::OpenAI => Arc::new(OpenAIClient::new(&config.llm_api_key, &config.llm_model)),
-            LLMProvider::TogetherAI => Arc::new(TogetherAIClient::new(&config.llm_api_key, &config.llm_model)),
+            LLMProvider::OpenAI => {
+                Arc::new(OpenAIClient::new(&config.llm_api_key, &config.llm_model))
+            }
+            LLMProvider::TogetherAI => Arc::new(TogetherAIClient::new(
+                &config.llm_api_key,
+                &config.llm_model,
+            )),
         }
     }
 
     /// Iniciar sesión de entrenamiento
-    pub async fn start_training_session(&self, scraped_data: &[String]) -> Result<TrainingSession, Box<dyn std::error::Error>> {
+    pub async fn start_training_session(
+        &self,
+        scraped_data: &[String],
+    ) -> Result<TrainingSession, Box<dyn std::error::Error>> {
         if !self.config.enabled {
             return Err("Training engine disabled".into());
         }
@@ -210,7 +222,10 @@ impl TrainingEngine {
                 status: TrainingStatus::InProgress,
             };
 
-            info!("[TrainingEngine] Iniciando sesión de entrenamiento: {}", session_id);
+            info!(
+                "[TrainingEngine] Iniciando sesión de entrenamiento: {}",
+                session_id
+            );
             info!("[TrainingEngine] Datos a analizar: {}", scraped_data.len());
 
             let mut all_validated_patterns = Vec::new();
@@ -219,7 +234,10 @@ impl TrainingEngine {
             // Analizar cada dato recolectado
             for (index, text) in scraped_data.iter().enumerate() {
                 if index >= self.config.max_patterns_per_training {
-                    info!("[TrainingEngine] Límite de patrones alcanzado: {}", self.config.max_patterns_per_training);
+                    info!(
+                        "[TrainingEngine] Límite de patrones alcanzado: {}",
+                        self.config.max_patterns_per_training
+                    );
                     break;
                 }
 
@@ -229,7 +247,7 @@ impl TrainingEngine {
                     Ok(result) => {
                         session.patterns_extracted += result.patterns.len();
                         total_llm_cost += self.estimate_llm_cost(text.len());
-                        
+
                         // Validar patrones extraídos
                         for pattern in &result.patterns {
                             if pattern.confidence >= self.config.min_confidence_threshold {
@@ -259,7 +277,7 @@ impl TrainingEngine {
                     Ok(result) => {
                         session.patterns_extracted += result.patterns.len();
                         total_llm_cost += self.estimate_llm_cost(text.len());
-                        
+
                         for pattern in &result.patterns {
                             if pattern.confidence >= self.config.min_confidence_threshold {
                                 let validated = ValidatedPattern {
@@ -278,7 +296,10 @@ impl TrainingEngine {
                         }
                     }
                     Err(e) => {
-                        warn!("[TrainingEngine] Error analizando cyberbullying en texto {}: {}", index, e);
+                        warn!(
+                            "[TrainingEngine] Error analizando cyberbullying en texto {}: {}",
+                            index, e
+                        );
                     }
                 }
             }
@@ -306,8 +327,10 @@ impl TrainingEngine {
             // Guardar historial
             self.training_history.write().await.push(session.clone());
 
-            info!("[TrainingEngine] Sesión completada: {} patrones validados, costo estimado: ${}", 
-                  session.patterns_validated, session.llm_cost_estimate);
+            info!(
+                "[TrainingEngine] Sesión completada: {} patrones validados, costo estimado: ${}",
+                session.patterns_validated, session.llm_cost_estimate
+            );
 
             Ok(session)
         } else {
@@ -320,8 +343,8 @@ impl TrainingEngine {
         // Estimación aproximada basada en precio de tokens
         // Groq: ~$0.00059/1K tokens
         // OpenAI: ~$0.15/1M tokens (gpt-4o-mini)
-        let estimated_tokens = (text_length as f32 / 4.0) as f32; // ~4 chars por token
-        
+        let estimated_tokens = text_length as f32 / 4.0; // ~4 chars por token
+
         match self.config.llm_provider {
             LLMProvider::Groq => (estimated_tokens / 1000.0) * 0.00059,
             LLMProvider::OpenAI => (estimated_tokens / 1_000_000.0) * 0.15,
@@ -330,23 +353,33 @@ impl TrainingEngine {
     }
 
     /// Deploy patrones validados al sistema de producción
-    async fn deploy_patterns(&self, patterns: &[ValidatedPattern]) -> Result<usize, Box<dyn std::error::Error>> {
+    async fn deploy_patterns(
+        &self,
+        patterns: &[ValidatedPattern],
+    ) -> Result<usize, Box<dyn std::error::Error>> {
         let mut deployed_count = 0;
-        
+
         for pattern in patterns {
             // Aquí se integraría con el Local AI Engine para actualizar lexicos
             // Por ahora, simulamos el deployment
-            info!("[TrainingEngine] Deploying pattern: {} (confidence: {})", 
-                  pattern.pattern, pattern.confidence);
+            info!(
+                "[TrainingEngine] Deploying pattern: {} (confidence: {})",
+                pattern.pattern, pattern.confidence
+            );
             deployed_count += 1;
         }
-        
+
         Ok(deployed_count)
     }
 
     /// Obtener patrones validados actuales
     pub async fn get_validated_patterns(&self) -> Vec<ValidatedPattern> {
-        self.validated_patterns.read().await.values().cloned().collect()
+        self.validated_patterns
+            .read()
+            .await
+            .values()
+            .cloned()
+            .collect()
     }
 
     /// Obtener historial de entrenamiento
@@ -380,10 +413,15 @@ impl GroqClient {
 
 #[async_trait::async_trait]
 impl LLMClient for GroqClient {
-    async fn analyze_text(&self, text: &str, prompt: &str) -> Result<LLMAnalysisResult, Box<dyn std::error::Error>> {
+    async fn analyze_text(
+        &self,
+        text: &str,
+        prompt: &str,
+    ) -> Result<LLMAnalysisResult, Box<dyn std::error::Error>> {
         let full_prompt = prompt.replace("{text}", text);
-        
-        let response = self.client
+
+        let response = self
+            .client
             .post("https://api.groq.com/openai/v1/chat/completions")
             .header("Authorization", format!("Bearer {}", self.api_key))
             .header("Content-Type", "application/json")
@@ -403,16 +441,14 @@ impl LLMClient for GroqClient {
 
         let response_text = response.text().await?;
         let _json_response: serde_json::Value = serde_json::from_str(&response_text)?;
-        
+
         // Parsear respuesta (simulado - en producción sería más robusto)
-        let patterns = vec![
-            LLMPattern {
-                pattern: "ejemplo_patron".to_string(),
-                category: "grooming".to_string(),
-                confidence: 0.8,
-                explanation: "explicación ejemplo".to_string(),
-            }
-        ];
+        let patterns = vec![LLMPattern {
+            pattern: "ejemplo_patron".to_string(),
+            category: "grooming".to_string(),
+            confidence: 0.8,
+            explanation: "explicación ejemplo".to_string(),
+        }];
 
         Ok(LLMAnalysisResult {
             patterns,
@@ -448,10 +484,15 @@ impl OpenAIClient {
 
 #[async_trait::async_trait]
 impl LLMClient for OpenAIClient {
-    async fn analyze_text(&self, text: &str, prompt: &str) -> Result<LLMAnalysisResult, Box<dyn std::error::Error>> {
+    async fn analyze_text(
+        &self,
+        text: &str,
+        prompt: &str,
+    ) -> Result<LLMAnalysisResult, Box<dyn std::error::Error>> {
         let full_prompt = prompt.replace("{text}", text);
-        
-        let response = self.client
+
+        let response = self
+            .client
             .post("https://api.openai.com/v1/chat/completions")
             .header("Authorization", format!("Bearer {}", self.api_key))
             .header("Content-Type", "application/json")
@@ -471,16 +512,14 @@ impl LLMClient for OpenAIClient {
 
         let response_text = response.text().await?;
         let _json_response: serde_json::Value = serde_json::from_str(&response_text)?;
-        
+
         // Parsear respuesta (simulado)
-        let patterns = vec![
-            LLMPattern {
-                pattern: "ejemplo_patron".to_string(),
-                category: "grooming".to_string(),
-                confidence: 0.85,
-                explanation: "explicación ejemplo".to_string(),
-            }
-        ];
+        let patterns = vec![LLMPattern {
+            pattern: "ejemplo_patron".to_string(),
+            category: "grooming".to_string(),
+            confidence: 0.85,
+            explanation: "explicación ejemplo".to_string(),
+        }];
 
         Ok(LLMAnalysisResult {
             patterns,
@@ -516,10 +555,15 @@ impl TogetherAIClient {
 
 #[async_trait::async_trait]
 impl LLMClient for TogetherAIClient {
-    async fn analyze_text(&self, text: &str, prompt: &str) -> Result<LLMAnalysisResult, Box<dyn std::error::Error>> {
+    async fn analyze_text(
+        &self,
+        text: &str,
+        prompt: &str,
+    ) -> Result<LLMAnalysisResult, Box<dyn std::error::Error>> {
         let full_prompt = prompt.replace("{text}", text);
-        
-        let response = self.client
+
+        let response = self
+            .client
             .post("https://api.together.xyz/v1/chat/completions")
             .header("Authorization", format!("Bearer {}", self.api_key))
             .header("Content-Type", "application/json")
@@ -539,16 +583,14 @@ impl LLMClient for TogetherAIClient {
 
         let response_text = response.text().await?;
         let _json_response: serde_json::Value = serde_json::from_str(&response_text)?;
-        
+
         // Parsear respuesta (simulado)
-        let patterns = vec![
-            LLMPattern {
-                pattern: "ejemplo_patron".to_string(),
-                category: "grooming".to_string(),
-                confidence: 0.82,
-                explanation: "explicación ejemplo".to_string(),
-            }
-        ];
+        let patterns = vec![LLMPattern {
+            pattern: "ejemplo_patron".to_string(),
+            category: "grooming".to_string(),
+            confidence: 0.82,
+            explanation: "explicación ejemplo".to_string(),
+        }];
 
         Ok(LLMAnalysisResult {
             patterns,
@@ -581,7 +623,7 @@ mod tests {
             max_patterns_per_training: 100,
             auto_deploy: false,
         };
-        
+
         assert!(!config.enabled);
         assert_eq!(config.min_confidence_threshold, 0.7);
     }
@@ -598,7 +640,7 @@ mod tests {
             max_patterns_per_training: 100,
             auto_deploy: false,
         };
-        
+
         let engine = TrainingEngine::new(config);
         let cost = engine.estimate_llm_cost(1000); // 1000 chars
         assert!(cost > 0.0);

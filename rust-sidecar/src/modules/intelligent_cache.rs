@@ -1,5 +1,5 @@
 //! Intelligent Caching Layer with Predictive Scoring
-//! 
+//!
 //! This module provides an intelligent caching system that:
 //! - Uses LRU with predictive scoring based on access patterns
 //! - Configurable TTL per data type
@@ -7,12 +7,12 @@
 //! - In-memory with optional persistence
 //! - Integration with error handling
 
+use crate::error_handler::SidecarError;
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
-use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
-use crate::error_handler::SidecarError;
 
 /// Cache entry with metadata for predictive scoring
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -45,7 +45,7 @@ impl<T> CacheEntry<T> {
     fn accessed(&mut self) {
         self.last_accessed = Utc::now();
         self.access_count += 1;
-        
+
         // Predictive scoring based on:
         // - Recent access frequency (decay factor)
         // - Total access count
@@ -53,13 +53,15 @@ impl<T> CacheEntry<T> {
         let time_since_creation = (Utc::now() - self.created_at).num_seconds() as f64;
         let recency_bonus = 1.0 / (1.0 + time_since_creation / 3600.0); // Decay over hours
         let frequency_bonus = (self.access_count as f64).ln_1p(); // Log scale for frequency
-        
+
         self.predictive_score = recency_bonus * frequency_bonus;
     }
 
     /// Check if entry has expired
     fn is_expired(&self, ttl: Duration) -> bool {
-        let age = (Utc::now() - self.created_at).to_std().unwrap_or(Duration::ZERO);
+        let age = (Utc::now() - self.created_at)
+            .to_std()
+            .unwrap_or(Duration::ZERO);
         age > ttl
     }
 }
@@ -81,10 +83,10 @@ impl CacheDataType {
     /// Get default TTL for this data type
     fn default_ttl(&self) -> Duration {
         match self {
-            CacheDataType::ShortLived => Duration::from_secs(300),    // 5 minutes
-            CacheDataType::MediumLived => Duration::from_secs(1800),   // 30 minutes
-            CacheDataType::LongLived => Duration::from_secs(7200),     // 2 hours
-            CacheDataType::Static => Duration::from_secs(86400),       // 24 hours
+            CacheDataType::ShortLived => Duration::from_secs(300), // 5 minutes
+            CacheDataType::MediumLived => Duration::from_secs(1800), // 30 minutes
+            CacheDataType::LongLived => Duration::from_secs(7200), // 2 hours
+            CacheDataType::Static => Duration::from_secs(86400),   // 24 hours
         }
     }
 }
@@ -139,10 +141,14 @@ impl<T: Clone + Send + Sync + 'static> IntelligentCache<T> {
 
     /// Get a value from cache
     pub fn get(&self, key: &str) -> Result<Option<T>, SidecarError> {
-        let mut storage = self.storage.write()
+        let mut storage = self
+            .storage
+            .write()
             .map_err(|e| SidecarError::new(format!("Cache lock poisoned: {}", e)))?;
-        
-        let mut metrics = self.metrics.write()
+
+        let mut metrics = self
+            .metrics
+            .write()
             .map_err(|e| SidecarError::new(format!("Metrics lock poisoned: {}", e)))?;
 
         if let Some(entry) = storage.get_mut(key) {
@@ -153,7 +159,7 @@ impl<T: Clone + Send + Sync + 'static> IntelligentCache<T> {
                 metrics.total_entries = storage.len();
                 return Ok(None);
             }
-            
+
             // Update access info
             entry.accessed();
             metrics.hits += 1;
@@ -166,10 +172,14 @@ impl<T: Clone + Send + Sync + 'static> IntelligentCache<T> {
 
     /// Put a value into cache
     pub fn put(&self, key: String, value: T) -> Result<(), SidecarError> {
-        let mut storage = self.storage.write()
+        let mut storage = self
+            .storage
+            .write()
             .map_err(|e| SidecarError::new(format!("Cache lock poisoned: {}", e)))?;
-        
-        let mut metrics = self.metrics.write()
+
+        let mut metrics = self
+            .metrics
+            .write()
             .map_err(|e| SidecarError::new(format!("Metrics lock poisoned: {}", e)))?;
 
         // Check if we need to evict entries
@@ -179,43 +189,52 @@ impl<T: Clone + Send + Sync + 'static> IntelligentCache<T> {
 
         storage.insert(key, CacheEntry::new(value));
         metrics.total_entries = storage.len();
-        
+
         Ok(())
     }
 
     /// Remove a value from cache
     pub fn remove(&self, key: &str) -> Result<bool, SidecarError> {
-        let mut storage = self.storage.write()
+        let mut storage = self
+            .storage
+            .write()
             .map_err(|e| SidecarError::new(format!("Cache lock poisoned: {}", e)))?;
-        
-        let mut metrics = self.metrics.write()
+
+        let mut metrics = self
+            .metrics
+            .write()
             .map_err(|e| SidecarError::new(format!("Metrics lock poisoned: {}", e)))?;
 
         let removed = storage.remove(key).is_some();
         if removed {
             metrics.total_entries = storage.len();
         }
-        
+
         Ok(removed)
     }
 
     /// Clear all entries from cache
     pub fn clear(&self) -> Result<(), SidecarError> {
-        let mut storage = self.storage.write()
+        let mut storage = self
+            .storage
+            .write()
             .map_err(|e| SidecarError::new(format!("Cache lock poisoned: {}", e)))?;
-        
-        let mut metrics = self.metrics.write()
+
+        let mut metrics = self
+            .metrics
+            .write()
             .map_err(|e| SidecarError::new(format!("Metrics lock poisoned: {}", e)))?;
 
         storage.clear();
         metrics.total_entries = 0;
-        
+
         Ok(())
     }
 
     /// Get cache metrics
     pub fn metrics(&self) -> Result<CacheMetrics, SidecarError> {
-        self.metrics.read()
+        self.metrics
+            .read()
             .map_err(|e| SidecarError::new(format!("Metrics lock poisoned: {}", e)))
             .map(|m| m.clone())
     }
@@ -237,7 +256,7 @@ impl<T: Clone + Send + Sync + 'static> IntelligentCache<T> {
             .filter(|(_, entry)| entry.is_expired(self.default_ttl))
             .map(|(key, _)| key.clone())
             .collect();
-        
+
         for key in expired_keys {
             storage.remove(&key);
             metrics.evictions += 1;
@@ -255,8 +274,12 @@ impl<T: Clone + Send + Sync + 'static> IntelligentCache<T> {
 
             // Remove bottom 10% of entries
             let to_remove = (self.max_entries / 10).max(1);
-            let keys_to_remove: Vec<String> = entries.into_iter().take(to_remove).map(|(key, _)| key.clone()).collect();
-            
+            let keys_to_remove: Vec<String> = entries
+                .into_iter()
+                .take(to_remove)
+                .map(|(key, _)| key.clone())
+                .collect();
+
             for key in keys_to_remove {
                 storage.remove(&key);
                 metrics.evictions += 1;
@@ -266,10 +289,14 @@ impl<T: Clone + Send + Sync + 'static> IntelligentCache<T> {
 
     /// Cleanup expired entries (call periodically)
     pub fn cleanup_expired(&self) -> Result<usize, SidecarError> {
-        let mut storage = self.storage.write()
+        let mut storage = self
+            .storage
+            .write()
             .map_err(|e| SidecarError::new(format!("Cache lock poisoned: {}", e)))?;
-        
-        let mut metrics = self.metrics.write()
+
+        let mut metrics = self
+            .metrics
+            .write()
             .map_err(|e| SidecarError::new(format!("Metrics lock poisoned: {}", e)))?;
 
         let initial_count = storage.len();
@@ -278,7 +305,7 @@ impl<T: Clone + Send + Sync + 'static> IntelligentCache<T> {
             .filter(|(_, entry)| entry.is_expired(self.default_ttl))
             .map(|(key, _)| key.clone())
             .collect();
-        
+
         for key in expired_keys {
             storage.remove(&key);
             metrics.evictions += 1;
@@ -296,13 +323,13 @@ mod tests {
     #[test]
     fn test_cache_hit_miss() {
         let cache = IntelligentCache::new(10, CacheDataType::MediumLived);
-        
+
         assert!(cache.get("key1").unwrap().is_none());
-        
+
         cache.put("key1".to_string(), "value1").unwrap();
-        
+
         assert_eq!(cache.get("key1").unwrap(), Some("value1"));
-        
+
         let metrics = cache.metrics().unwrap();
         assert_eq!(metrics.hits, 1);
         assert_eq!(metrics.misses, 1);
@@ -311,19 +338,19 @@ mod tests {
     #[test]
     fn test_cache_eviction() {
         let cache = IntelligentCache::new(3, CacheDataType::ShortLived);
-        
+
         cache.put("key1".to_string(), "value1").unwrap();
         cache.put("key2".to_string(), "value2").unwrap();
         cache.put("key3".to_string(), "value3").unwrap();
-        
+
         // Access key1 multiple times to increase its score
         for _ in 0..10 {
             cache.get("key1").unwrap();
         }
-        
+
         // Add 4th entry, should evict lowest scoring
         cache.put("key4".to_string(), "value4").unwrap();
-        
+
         // key1 should still be there (high score)
         assert!(cache.get("key1").unwrap().is_some());
     }
@@ -331,17 +358,17 @@ mod tests {
     #[test]
     fn test_cache_hit_rate() {
         let cache = IntelligentCache::new(10, CacheDataType::MediumLived);
-        
+
         cache.put("key1".to_string(), "value1").unwrap();
-        
+
         for _ in 0..5 {
             cache.get("key1").unwrap();
         }
-        
+
         for _ in 0..5 {
             cache.get("nonexistent").unwrap();
         }
-        
+
         let metrics = cache.metrics().unwrap();
         assert_eq!(metrics.hit_rate(), 0.5);
     }

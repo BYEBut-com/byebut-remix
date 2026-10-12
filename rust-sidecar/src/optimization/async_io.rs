@@ -9,7 +9,7 @@
 //! 3. Implement batched writes (reduce flush calls)
 //! 4. Add timeout guards to all I/O operations
 
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
 /// Metrics for async I/O performance
@@ -33,6 +33,12 @@ pub struct AsyncIOMetrics {
     pub measured_at: String,
 }
 
+impl Default for AsyncIOMetrics {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AsyncIOMetrics {
     pub fn new() -> Self {
         Self {
@@ -50,7 +56,10 @@ impl AsyncIOMetrics {
     pub fn summary(&self) -> String {
         format!(
             "IO Ops: {}, Avg Latency: {:.2}ms, Batched: {}, Flushes: {}",
-            self.io_operations, self.avg_io_latency_ms, self.batched_operations, self.flush_operations
+            self.io_operations,
+            self.avg_io_latency_ms,
+            self.batched_operations,
+            self.flush_operations
         )
     }
 
@@ -191,7 +200,7 @@ impl BatchedWriteBuffer {
 /// [ ] Measure I/O latency before/after
 /// [ ] Document timeout policies
 /// [ ] Add metrics collection to I/O hot paths
-
+///
 /// Timeout configuration for different I/O operations
 pub struct IOTimeoutConfig {
     pub file_read: Duration,
@@ -225,12 +234,12 @@ mod tests {
     #[test]
     fn test_batched_write_buffer() {
         let mut buffer = BatchedWriteBuffer::new(1024);
-        
+
         let data = b"test data";
         assert!(buffer.queue_write(data));
         assert_eq!(buffer.size(), data.len());
         assert_eq!(buffer.operations_queued, 1);
-        
+
         buffer.clear();
         assert_eq!(buffer.size(), 0);
         assert_eq!(buffer.operations_queued, 0);
@@ -239,20 +248,20 @@ mod tests {
     #[test]
     fn test_buffer_flush_threshold() {
         let mut buffer = BatchedWriteBuffer::new(1024);
-        
+
         // Fill buffer to 60%
         for _ in 0..100 {
             buffer.queue_write(b"x");
         }
-        
+
         // Should not flush yet
         assert!(!buffer.should_flush());
-        
+
         // Queue 50 more to exceed 100 operations
         for _ in 0..50 {
             buffer.queue_write(b"x");
         }
-        
+
         // Should flush now (operations > 100)
         assert!(buffer.should_flush());
     }

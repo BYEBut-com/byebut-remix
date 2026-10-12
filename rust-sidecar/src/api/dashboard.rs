@@ -333,7 +333,10 @@ impl DashboardHandler {
     }
 
     /// Fetch family dashboard metrics from database
-    async fn fetch_family_metrics(&self, user_id: &str) -> Result<FamilyDashboardMetrics, sqlx::Error> {
+    async fn fetch_family_metrics(
+        &self,
+        user_id: &str,
+    ) -> Result<FamilyDashboardMetrics, sqlx::Error> {
         let pool = self.db_pool.clone();
 
         // Fetch devices from devices_unified
@@ -347,39 +350,48 @@ impl DashboardHandler {
                 du.metadata
             FROM devices_unified du
             WHERE du.owner_id = $1::uuid
-            "#
+            "#,
         )
         .bind(user_id)
         .fetch_all(pool.as_ref())
         .await?;
 
-        let devices: Vec<DeviceStatus> = devices_query.into_iter().map(|row| {
-            let id: Option<String> = row.try_get("id").ok();
-            let device_id: String = row.try_get("device_id").unwrap_or_default();
-            let device_name: Option<String> = row.try_get("device_name").ok();
-            let status: String = row.try_get("status").unwrap_or_else(|_| "offline".to_string());
-            let metadata: Option<serde_json::Value> = row.try_get("metadata").ok();
+        let devices: Vec<DeviceStatus> = devices_query
+            .into_iter()
+            .map(|row| {
+                let id: Option<String> = row.try_get("id").ok();
+                let device_id: String = row.try_get("device_id").unwrap_or_default();
+                let device_name: Option<String> = row.try_get("device_name").ok();
+                let status: String = row
+                    .try_get("status")
+                    .unwrap_or_else(|_| "offline".to_string());
+                let metadata: Option<serde_json::Value> = row.try_get("metadata").ok();
 
-            let metadata_val = metadata.unwrap_or_default();
-            let screen_time = metadata_val.get("screen_time_current")
-                .and_then(|v| v.as_i64())
-                .unwrap_or(0) as i32;
-            let limit = metadata_val.get("screen_time_limit")
-                .and_then(|v| v.as_i64())
-                .unwrap_or(180) as i32;
-            let curfew = metadata_val.get("curfew_time")
-                .and_then(|v| v.as_str())
-                .unwrap_or("21:00").to_string();
+                let metadata_val = metadata.unwrap_or_default();
+                let screen_time = metadata_val
+                    .get("screen_time_current")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(0) as i32;
+                let limit = metadata_val
+                    .get("screen_time_limit")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(180) as i32;
+                let curfew = metadata_val
+                    .get("curfew_time")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("21:00")
+                    .to_string();
 
-            DeviceStatus {
-                id: id.unwrap_or_default().parse().unwrap_or(0),
-                name: device_name.unwrap_or_else(|| device_id.clone()),
-                status,
-                screen_time,
-                limit,
-                curfew,
-            }
-        }).collect();
+                DeviceStatus {
+                    id: id.unwrap_or_default().parse().unwrap_or(0),
+                    name: device_name.unwrap_or_else(|| device_id.clone()),
+                    status,
+                    screen_time,
+                    limit,
+                    curfew,
+                }
+            })
+            .collect();
 
         // Fetch carbon savings from carbon_savings_log
         let carbon_query = sqlx::query(
@@ -390,7 +402,7 @@ impl DashboardHandler {
             FROM carbon_savings_log csl
             JOIN devices_unified du ON csl.device_id = du.device_id
             WHERE du.owner_id = $1::uuid
-            "#
+            "#,
         )
         .bind(user_id)
         .fetch_one(pool.as_ref())
@@ -413,7 +425,7 @@ impl DashboardHandler {
             WHERE user_id = $1::uuid
             ORDER BY issued_date DESC
             LIMIT 1
-            "#
+            "#,
         )
         .bind(user_id)
         .fetch_optional(pool.as_ref())
@@ -454,7 +466,10 @@ impl DashboardHandler {
     }
 
     /// Fetch enterprise dashboard metrics from database
-    async fn fetch_enterprise_metrics(&self, organization_id: &str) -> Result<EnterpriseDashboardMetrics, sqlx::Error> {
+    async fn fetch_enterprise_metrics(
+        &self,
+        organization_id: &str,
+    ) -> Result<EnterpriseDashboardMetrics, sqlx::Error> {
         let pool = self.db_pool.clone();
 
         // Fetch organization details
@@ -466,7 +481,7 @@ impl DashboardHandler {
                 subscription_renews_at
             FROM organizations
             WHERE id = $1::uuid
-            "#
+            "#,
         )
         .bind(organization_id)
         .fetch_optional(pool.as_ref())
@@ -476,7 +491,8 @@ impl DashboardHandler {
 
         let plan_type: Option<String> = org.try_get("plan_type").ok();
         let subscription_status: Option<String> = org.try_get("subscription_status").ok();
-        let subscription_renews_at: Option<chrono::DateTime<chrono::Utc>> = org.try_get("subscription_renews_at").ok();
+        let subscription_renews_at: Option<chrono::DateTime<chrono::Utc>> =
+            org.try_get("subscription_renews_at").ok();
 
         // Fetch member count by department
         let members_query = sqlx::query(
@@ -487,17 +503,22 @@ impl DashboardHandler {
             FROM organization_members
             WHERE organization_id = $1::uuid AND is_active = true
             GROUP BY department
-            "#
+            "#,
         )
         .bind(organization_id)
         .fetch_all(pool.as_ref())
         .await?;
 
-        let departments: Vec<String> = members_query.iter()
-            .map(|row| row.try_get::<String, _>("department").unwrap_or_else(|_| "General".to_string()))
+        let departments: Vec<String> = members_query
+            .iter()
+            .map(|row| {
+                row.try_get::<String, _>("department")
+                    .unwrap_or_else(|_| "General".to_string())
+            })
             .collect();
 
-        let seats_used: i32 = members_query.iter()
+        let seats_used: i32 = members_query
+            .iter()
             .map(|row| row.try_get::<i64, _>("count").unwrap_or(0) as i32)
             .sum();
 
@@ -510,7 +531,7 @@ impl DashboardHandler {
             FROM carbon_savings_log csl
             JOIN devices_unified du ON csl.device_id = du.device_id
             WHERE du.organization_id = $1::uuid
-            "#
+            "#,
         )
         .bind(organization_id)
         .fetch_one(pool.as_ref())
@@ -532,7 +553,7 @@ impl DashboardHandler {
             )
             ORDER BY issued_date DESC
             LIMIT 1
-            "#
+            "#,
         )
         .bind(organization_id)
         .fetch_optional(pool.as_ref())
@@ -601,7 +622,10 @@ impl DashboardHandler {
     }
 
     /// Fetch school dashboard metrics from database
-    async fn fetch_school_metrics(&self, school_id: &str) -> Result<SchoolDashboardMetrics, sqlx::Error> {
+    async fn fetch_school_metrics(
+        &self,
+        school_id: &str,
+    ) -> Result<SchoolDashboardMetrics, sqlx::Error> {
         let pool = self.db_pool.clone();
 
         // Fetch devices for the school
@@ -613,7 +637,7 @@ impl DashboardHandler {
                 COUNT(*) FILTER (WHERE status = 'offline') as offline
             FROM devices_unified
             WHERE organization_id = $1::uuid
-            "#
+            "#,
         )
         .bind(school_id)
         .fetch_one(pool.as_ref())
@@ -632,7 +656,7 @@ impl DashboardHandler {
             FROM carbon_savings_log csl
             JOIN devices_unified du ON csl.device_id = du.device_id
             WHERE du.organization_id = $1::uuid
-            "#
+            "#,
         )
         .bind(school_id)
         .fetch_one(pool.as_ref())
@@ -683,7 +707,10 @@ impl DashboardHandler {
     }
 
     /// Fetch government dashboard metrics from database
-    async fn fetch_government_metrics(&self, government_id: &str) -> Result<GovernmentDashboardMetrics, sqlx::Error> {
+    async fn fetch_government_metrics(
+        &self,
+        government_id: &str,
+    ) -> Result<GovernmentDashboardMetrics, sqlx::Error> {
         let pool = self.db_pool.clone();
 
         // Fetch carbon savings
@@ -695,7 +722,7 @@ impl DashboardHandler {
             FROM carbon_savings_log csl
             JOIN devices_unified du ON csl.device_id = du.device_id
             WHERE du.organization_id = $1::uuid
-            "#
+            "#,
         )
         .bind(government_id)
         .fetch_one(pool.as_ref())
@@ -741,7 +768,10 @@ impl DashboardHandler {
     }
 
     /// Fetch healthcare dashboard metrics from database
-    async fn fetch_healthcare_metrics(&self, hospital_id: &str) -> Result<HealthcareDashboardMetrics, sqlx::Error> {
+    async fn fetch_healthcare_metrics(
+        &self,
+        hospital_id: &str,
+    ) -> Result<HealthcareDashboardMetrics, sqlx::Error> {
         let pool = self.db_pool.clone();
 
         // Fetch devices for the hospital
@@ -753,7 +783,7 @@ impl DashboardHandler {
                 COUNT(*) FILTER (WHERE status = 'offline') as offline
             FROM devices_unified
             WHERE organization_id = $1::uuid
-            "#
+            "#,
         )
         .bind(hospital_id)
         .fetch_one(pool.as_ref())
@@ -772,7 +802,7 @@ impl DashboardHandler {
             FROM carbon_savings_log csl
             JOIN devices_unified du ON csl.device_id = du.device_id
             WHERE du.organization_id = $1::uuid
-            "#
+            "#,
         )
         .bind(hospital_id)
         .fetch_one(pool.as_ref())
@@ -810,7 +840,11 @@ impl DashboardHandler {
                 devices_offline,
             },
             patient_analytics: PatientAnalytics {
-                department_breakdown: vec!["Emergency".to_string(), "ICU".to_string(), "Surgery".to_string()],
+                department_breakdown: vec![
+                    "Emergency".to_string(),
+                    "ICU".to_string(),
+                    "Surgery".to_string(),
+                ],
                 patient_feedback: 74,
                 recovery_trends: 78,
             },
@@ -818,7 +852,10 @@ impl DashboardHandler {
     }
 
     /// Fetch casino dashboard metrics from database
-    async fn fetch_casino_metrics(&self, casino_id: &str) -> Result<CasinoDashboardMetrics, sqlx::Error> {
+    async fn fetch_casino_metrics(
+        &self,
+        casino_id: &str,
+    ) -> Result<CasinoDashboardMetrics, sqlx::Error> {
         let pool = self.db_pool.clone();
 
         // Fetch carbon savings
@@ -830,7 +867,7 @@ impl DashboardHandler {
             FROM carbon_savings_log csl
             JOIN devices_unified du ON csl.device_id = du.device_id
             WHERE du.organization_id = $1::uuid
-            "#
+            "#,
         )
         .bind(casino_id)
         .fetch_one(pool.as_ref())
@@ -880,7 +917,10 @@ impl DashboardHandler {
     }
 
     /// Fetch retail dashboard metrics from database
-    async fn fetch_retail_metrics(&self, store_id: &str) -> Result<RetailDashboardMetrics, sqlx::Error> {
+    async fn fetch_retail_metrics(
+        &self,
+        store_id: &str,
+    ) -> Result<RetailDashboardMetrics, sqlx::Error> {
         let pool = self.db_pool.clone();
 
         // Fetch devices for the store
@@ -892,7 +932,7 @@ impl DashboardHandler {
                 COUNT(*) FILTER (WHERE status = 'offline') as offline
             FROM devices_unified
             WHERE organization_id = $1::uuid
-            "#
+            "#,
         )
         .bind(store_id)
         .fetch_one(pool.as_ref())
@@ -911,7 +951,7 @@ impl DashboardHandler {
             FROM carbon_savings_log csl
             JOIN devices_unified du ON csl.device_id = du.device_id
             WHERE du.organization_id = $1::uuid
-            "#
+            "#,
         )
         .bind(store_id)
         .fetch_one(pool.as_ref())
@@ -939,7 +979,11 @@ impl DashboardHandler {
                 compliance_status: "compliant".to_string(),
             },
             staff_analytics: StaffAnalytics {
-                department_breakdown: vec!["Sales".to_string(), "Inventory".to_string(), "Management".to_string()],
+                department_breakdown: vec![
+                    "Sales".to_string(),
+                    "Inventory".to_string(),
+                    "Management".to_string(),
+                ],
                 employee_engagement: 71,
                 turnover_rate: 15.2,
             },
@@ -957,7 +1001,10 @@ impl DashboardHandler {
     }
 
     /// Fetch office dashboard metrics from database
-    async fn fetch_office_metrics(&self, office_id: &str) -> Result<OfficeDashboardMetrics, sqlx::Error> {
+    async fn fetch_office_metrics(
+        &self,
+        office_id: &str,
+    ) -> Result<OfficeDashboardMetrics, sqlx::Error> {
         let pool = self.db_pool.clone();
 
         // Fetch carbon savings
@@ -969,7 +1016,7 @@ impl DashboardHandler {
             FROM carbon_savings_log csl
             JOIN devices_unified du ON csl.device_id = du.device_id
             WHERE du.organization_id = $1::uuid
-            "#
+            "#,
         )
         .bind(office_id)
         .fetch_one(pool.as_ref())
@@ -1041,7 +1088,10 @@ pub async fn enterprise_dashboard_handler(
     handler: web::Data<DashboardHandler>,
 ) -> impl Responder {
     let organization_id = path.into_inner();
-    info!("[Dashboard] Fetching enterprise metrics for organization: {}", organization_id);
+    info!(
+        "[Dashboard] Fetching enterprise metrics for organization: {}",
+        organization_id
+    );
 
     match handler.fetch_enterprise_metrics(&organization_id).await {
         Ok(metrics) => HttpResponse::Ok().json(metrics),
@@ -1061,7 +1111,10 @@ pub async fn school_dashboard_handler(
     handler: web::Data<DashboardHandler>,
 ) -> impl Responder {
     let school_id = path.into_inner();
-    info!("[Dashboard] Fetching school metrics for school: {}", school_id);
+    info!(
+        "[Dashboard] Fetching school metrics for school: {}",
+        school_id
+    );
 
     match handler.fetch_school_metrics(&school_id).await {
         Ok(metrics) => HttpResponse::Ok().json(metrics),
@@ -1081,7 +1134,10 @@ pub async fn government_dashboard_handler(
     handler: web::Data<DashboardHandler>,
 ) -> impl Responder {
     let government_id = path.into_inner();
-    info!("[Dashboard] Fetching government metrics for government: {}", government_id);
+    info!(
+        "[Dashboard] Fetching government metrics for government: {}",
+        government_id
+    );
 
     match handler.fetch_government_metrics(&government_id).await {
         Ok(metrics) => HttpResponse::Ok().json(metrics),
@@ -1101,7 +1157,10 @@ pub async fn healthcare_dashboard_handler(
     handler: web::Data<DashboardHandler>,
 ) -> impl Responder {
     let hospital_id = path.into_inner();
-    info!("[Dashboard] Fetching healthcare metrics for hospital: {}", hospital_id);
+    info!(
+        "[Dashboard] Fetching healthcare metrics for hospital: {}",
+        hospital_id
+    );
 
     match handler.fetch_healthcare_metrics(&hospital_id).await {
         Ok(metrics) => HttpResponse::Ok().json(metrics),
@@ -1148,7 +1207,10 @@ pub async fn retail_dashboard_handler(
     handler: web::Data<DashboardHandler>,
 ) -> impl Responder {
     let store_id = path.into_inner();
-    info!("[Dashboard] Fetching retail metrics for store: {}", store_id);
+    info!(
+        "[Dashboard] Fetching retail metrics for store: {}",
+        store_id
+    );
 
     match handler.fetch_retail_metrics(&store_id).await {
         Ok(metrics) => HttpResponse::Ok().json(metrics),
@@ -1168,7 +1230,10 @@ pub async fn office_dashboard_handler(
     handler: web::Data<DashboardHandler>,
 ) -> impl Responder {
     let office_id = path.into_inner();
-    info!("[Dashboard] Fetching office metrics for office: {}", office_id);
+    info!(
+        "[Dashboard] Fetching office metrics for office: {}",
+        office_id
+    );
 
     match handler.fetch_office_metrics(&office_id).await {
         Ok(metrics) => HttpResponse::Ok().json(metrics),
@@ -1186,11 +1251,32 @@ pub async fn office_dashboard_handler(
 pub fn configure_dashboard_routes(cfg: &mut web::ServiceConfig, handler: Arc<DashboardHandler>) {
     cfg.app_data(handler)
         .route("/family/{user_id}", web::get().to(family_dashboard_handler))
-        .route("/enterprise/{organization_id}", web::get().to(enterprise_dashboard_handler))
-        .route("/school/{school_id}", web::get().to(school_dashboard_handler))
-        .route("/government/{government_id}", web::get().to(government_dashboard_handler))
-        .route("/healthcare/{hospital_id}", web::get().to(healthcare_dashboard_handler))
-        .route("/casino/{casino_id}", web::get().to(casino_dashboard_handler))
-        .route("/retail/{store_id}", web::get().to(retail_dashboard_handler))
-        .route("/office/{office_id}", web::get().to(office_dashboard_handler));
+        .route(
+            "/enterprise/{organization_id}",
+            web::get().to(enterprise_dashboard_handler),
+        )
+        .route(
+            "/school/{school_id}",
+            web::get().to(school_dashboard_handler),
+        )
+        .route(
+            "/government/{government_id}",
+            web::get().to(government_dashboard_handler),
+        )
+        .route(
+            "/healthcare/{hospital_id}",
+            web::get().to(healthcare_dashboard_handler),
+        )
+        .route(
+            "/casino/{casino_id}",
+            web::get().to(casino_dashboard_handler),
+        )
+        .route(
+            "/retail/{store_id}",
+            web::get().to(retail_dashboard_handler),
+        )
+        .route(
+            "/office/{office_id}",
+            web::get().to(office_dashboard_handler),
+        );
 }

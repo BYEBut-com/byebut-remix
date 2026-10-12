@@ -22,15 +22,15 @@
 //! - Comparison Report (comparación entre estados)
 //! - Audit Report (verificación de copyright, secrets, compliance)
 
+use chrono::{DateTime, Utc};
+use regex::Regex;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
-use regex::Regex;
-use walkdir::WalkDir;
-use serde::{Deserialize, Serialize};
-use chrono::{DateTime, Utc};
-use uuid::Uuid;
 use tracing::info;
+use uuid::Uuid;
+use walkdir::WalkDir;
 
 use super::prediction_engine::{OptimizationPrediction, PredictionCategory};
 
@@ -45,10 +45,10 @@ const COPYRIGHT_HEADER: &str = r#"
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ReportType {
-    Activation,  // Tipo RESUMEN_ACTIVACION_COMPLETA.md
-    Status,      // Tipo VERIFICACION_COMPLETADA.txt
-    Comparison,  // Comparación entre estados
-    Audit,       // Verificación de copyright, secrets, compliance
+    Activation, // Tipo RESUMEN_ACTIVACION_COMPLETA.md
+    Status,     // Tipo VERIFICACION_COMPLETADA.txt
+    Comparison, // Comparación entre estados
+    Audit,      // Verificación de copyright, secrets, compliance
 }
 
 /// Formato de output
@@ -203,9 +203,9 @@ impl ActivationReportGenerator {
     /// Escanear workflows GitHub (.github/workflows/)
     pub fn scan_workflows(&self) -> Result<WorkflowStatus, String> {
         info!("Scanning GitHub workflows...");
-        
+
         let workflows_dir = self.repo_root.join(".github/workflows");
-        
+
         if !workflows_dir.exists() {
             return Ok(WorkflowStatus {
                 total_workflows: 0,
@@ -228,7 +228,11 @@ impl ActivationReportGenerator {
             .max_depth(1)
             .into_iter()
             .filter_map(|e| e.ok())
-            .filter(|e| e.path().extension().map_or(false, |ext| ext == "yml" || ext == "yaml"));
+            .filter(|e| {
+                e.path()
+                    .extension()
+                    .is_some_and(|ext| ext == "yml" || ext == "yaml")
+            });
 
         for entry in entries {
             total += 1;
@@ -260,10 +264,10 @@ impl ActivationReportGenerator {
     /// Escanear variables de entorno (.env.example, .env.production)
     pub fn scan_env_vars(&self) -> Result<EnvVarStatus, String> {
         info!("Scanning environment variables...");
-        
+
         let env_example = self.repo_root.join("landing-next/.env.example");
         let env_production = self.repo_root.join("landing-next/.env.production");
-        
+
         let mut web3_enabled_example = false;
         let mut web3_enabled_production = false;
         let mut websocket_enabled = false;
@@ -281,7 +285,7 @@ impl ActivationReportGenerator {
         // Escanear .env.production
         if let Ok(content) = fs::read_to_string(&env_production) {
             web3_enabled_production = content.contains("NEXT_PUBLIC_ENABLE_WEB3=true");
-            
+
             // Detectar variables sensibles expuestas (pattern matching)
             let sensitive_patterns = vec![
                 (r"SECRET_KEY=.+", "SECRET_KEY"),
@@ -289,7 +293,7 @@ impl ActivationReportGenerator {
                 (r"PASSWORD=.+", "PASSWORD"),
                 (r"TOKEN=.+", "TOKEN"),
             ];
-            
+
             for (pattern, var_name) in sensitive_patterns {
                 if let Ok(re) = Regex::new(pattern) {
                     if re.is_match(&content) {
@@ -403,7 +407,7 @@ impl ActivationReportGenerator {
                 .into_iter()
                 .filter_map(|e| e.ok())
             {
-                if entry.path().extension().map_or(false, |ext| ext == "rs") {
+                if entry.path().extension().is_some_and(|ext| ext == "rs") {
                     total_modules += 1;
                     let module_name = entry.file_name().to_string_lossy().to_string();
                     let module_name = module_name.replace(".rs", "");
@@ -549,7 +553,7 @@ impl ActivationReportGenerator {
     fn get_repo_metadata(&self, scan_duration_ms: u64) -> Result<RepoMetadata, String> {
         let git_branch = self.get_git_branch();
         let git_commit = self.get_git_commit();
-        
+
         // Contar archivos escaneados (estimado)
         let files_scanned = self.count_files()?;
 
@@ -578,7 +582,7 @@ impl ActivationReportGenerator {
     /// Contar archivos en el repo
     fn count_files(&self) -> Result<usize, String> {
         let mut count = 0;
-        
+
         for entry in WalkDir::new(&self.repo_root)
             .max_depth(self.scan_options.max_depth)
             .into_iter()
@@ -588,7 +592,7 @@ impl ActivationReportGenerator {
                 count += 1;
             }
         }
-        
+
         Ok(count)
     }
 
@@ -619,33 +623,55 @@ impl ActivationReportGenerator {
     /// Generar reporte de activación (tipo RESUMEN_ACTIVACION_COMPLETA.md)
     fn generate_activation_report(&self, state: &RepoState, report: &mut String) {
         report.push_str("# ✅ ACTIVACIÓN COMPLETA EJECUTADA - ByeBut Remix\n\n");
-        report.push_str(&format!("**Fecha de Ejecución:** {}\n", state.metadata.scan_timestamp.format("%d de %B, %Y")));
-        report.push_str(&format!("**Duración del Escaneo:** {} ms\n", state.metadata.scan_duration_ms));
-        report.push_str(&format!("**Archivos Escaneados:** {}\n", state.metadata.files_scanned));
+        report.push_str(&format!(
+            "**Fecha de Ejecución:** {}\n",
+            state.metadata.scan_timestamp.format("%d de %B, %Y")
+        ));
+        report.push_str(&format!(
+            "**Duración del Escaneo:** {} ms\n",
+            state.metadata.scan_duration_ms
+        ));
+        report.push_str(&format!(
+            "**Archivos Escaneados:** {}\n",
+            state.metadata.files_scanned
+        ));
         report.push_str("**Status:** ✅ COMPLETADO\n\n");
         report.push_str("---\n\n");
 
         // Resumen ejecutivo
         report.push_str("## 🎯 RESUMEN EJECUTIVO\n\n");
-        report.push_str("Se han analizado las features, workflows, y configuración del repositorio.\n\n");
+        report.push_str(
+            "Se han analizado las features, workflows, y configuración del repositorio.\n\n",
+        );
         report.push_str("---\n\n");
 
         // Workflows
         report.push_str("## 🔗 GitHub Actions Workflows\n\n");
-        report.push_str(&format!("**Total Workflows:** {}\n", state.workflows.total_workflows));
-        report.push_str(&format!("**Activos:** {} ({:.1}%)\n",
-            state.workflows.active_workflows,
-            state.workflows.active_workflows as f64 / state.workflows.total_workflows as f64 * 100.0
+        report.push_str(&format!(
+            "**Total Workflows:** {}\n",
+            state.workflows.total_workflows
         ));
-        report.push_str(&format!("**Deshabilitados:** {}\n", state.workflows.disabled_workflows));
-        report.push_str(&format!("**God Mode Deshabilitados:** {}\n\n", state.workflows.god_mode_disabled));
+        report.push_str(&format!(
+            "**Activos:** {} ({:.1}%)\n",
+            state.workflows.active_workflows,
+            state.workflows.active_workflows as f64 / state.workflows.total_workflows as f64
+                * 100.0
+        ));
+        report.push_str(&format!(
+            "**Deshabilitados:** {}\n",
+            state.workflows.disabled_workflows
+        ));
+        report.push_str(&format!(
+            "**God Mode Deshabilitados:** {}\n\n",
+            state.workflows.god_mode_disabled
+        ));
 
         if !state.workflows.active_workflow_names.is_empty() {
             report.push_str("### Workflows Activos:\n\n");
             for name in &state.workflows.active_workflow_names {
                 report.push_str(&format!("- ✅ {}\n", name));
             }
-            report.push_str("\n");
+            report.push('\n');
         }
 
         if !state.workflows.disabled_workflow_names.is_empty() {
@@ -653,70 +679,165 @@ impl ActivationReportGenerator {
             for name in &state.workflows.disabled_workflow_names {
                 report.push_str(&format!("- ❌ {}\n", name));
             }
-            report.push_str("\n");
+            report.push('\n');
         }
 
         // Variables de entorno
         report.push_str("---\n\n");
         report.push_str("## ⚙️ Variables de Entorno\n\n");
-        report.push_str(&format!("**Web3 (example):** {}\n", if state.env_vars.web3_enabled_example { "✅ HABILITADO" } else { "❌ DESHABILITADO" }));
-        report.push_str(&format!("**Web3 (production):** {}\n", if state.env_vars.web3_enabled_production { "✅ HABILITADO" } else { "❌ DESHABILITADO" }));
-        report.push_str(&format!("**WebSocket:** {}\n", if state.env_vars.websocket_enabled { "✅ HABILITADO" } else { "❌ DESHABILITADO" }));
-        report.push_str(&format!("**CRM:** {}\n\n", if state.env_vars.crm_enabled { "✅ HABILITADO" } else { "❌ DESHABILITADO" }));
+        report.push_str(&format!(
+            "**Web3 (example):** {}\n",
+            if state.env_vars.web3_enabled_example {
+                "✅ HABILITADO"
+            } else {
+                "❌ DESHABILITADO"
+            }
+        ));
+        report.push_str(&format!(
+            "**Web3 (production):** {}\n",
+            if state.env_vars.web3_enabled_production {
+                "✅ HABILITADO"
+            } else {
+                "❌ DESHABILITADO"
+            }
+        ));
+        report.push_str(&format!(
+            "**WebSocket:** {}\n",
+            if state.env_vars.websocket_enabled {
+                "✅ HABILITADO"
+            } else {
+                "❌ DESHABILITADO"
+            }
+        ));
+        report.push_str(&format!(
+            "**CRM:** {}\n\n",
+            if state.env_vars.crm_enabled {
+                "✅ HABILITADO"
+            } else {
+                "❌ DESHABILITADO"
+            }
+        ));
 
         if !state.env_vars.missing_vars.is_empty() {
             report.push_str("### Variables Faltantes:\n\n");
             for var in &state.env_vars.missing_vars {
                 report.push_str(&format!("- ⚠️ {}\n", var));
             }
-            report.push_str("\n");
+            report.push('\n');
         }
 
         if !state.env_vars.sensitive_vars_exposed.is_empty() {
             report.push_str("### ⚠️ Variables Sensibles Expuestas:\n\n");
             for var in &state.env_vars.sensitive_vars_exposed {
-                report.push_str(&format!("- 🔴 {} (NO DEBERÍA ESTAR EN .env.production)\n", var));
+                report.push_str(&format!(
+                    "- 🔴 {} (NO DEBERÍA ESTAR EN .env.production)\n",
+                    var
+                ));
             }
-            report.push_str("\n");
+            report.push('\n');
         }
 
         // Features
         report.push_str("---\n\n");
         report.push_str("## 🚀 Features Implementadas\n\n");
-        report.push_str(&format!("**Stripe Checkout:** {}\n", if state.features.stripe_checkout { "✅ IMPLEMENTADO" } else { "❌ NO IMPLEMENTADO" }));
-        report.push_str(&format!("**Pix (Brasil):** {}\n", if state.features.pix_brazil { "✅ IMPLEMENTADO" } else { "❌ NO IMPLEMENTADO" }));
-        report.push_str(&format!("**Solana Pay:** {}\n", if state.features.solana_pay { "✅ IMPLEMENTADO" } else { "❌ NO IMPLEMENTADO" }));
-        report.push_str(&format!("**Smart TV API:** {}\n", if state.features.smart_tv_api { "✅ IMPLEMENTADO" } else { "❌ NO IMPLEMENTADO" }));
-        report.push_str(&format!("**NFT Dashboard:** {}\n", if state.features.nft_dashboard { "✅ IMPLEMENTADO" } else { "❌ NO IMPLEMENTADO" }));
-        report.push_str(&format!("**Carbon NFT Marketplace:** {}\n", if state.features.carbon_nft_marketplace { "✅ IMPLEMENTADO" } else { "❌ NO IMPLEMENTADO" }));
-        report.push_str(&format!("**Web3 Wallet Integration:** {}\n\n", if state.features.web3_wallet_integration { "✅ IMPLEMENTADO" } else { "❌ NO IMPLEMENTADO" }));
+        report.push_str(&format!(
+            "**Stripe Checkout:** {}\n",
+            if state.features.stripe_checkout {
+                "✅ IMPLEMENTADO"
+            } else {
+                "❌ NO IMPLEMENTADO"
+            }
+        ));
+        report.push_str(&format!(
+            "**Pix (Brasil):** {}\n",
+            if state.features.pix_brazil {
+                "✅ IMPLEMENTADO"
+            } else {
+                "❌ NO IMPLEMENTADO"
+            }
+        ));
+        report.push_str(&format!(
+            "**Solana Pay:** {}\n",
+            if state.features.solana_pay {
+                "✅ IMPLEMENTADO"
+            } else {
+                "❌ NO IMPLEMENTADO"
+            }
+        ));
+        report.push_str(&format!(
+            "**Smart TV API:** {}\n",
+            if state.features.smart_tv_api {
+                "✅ IMPLEMENTADO"
+            } else {
+                "❌ NO IMPLEMENTADO"
+            }
+        ));
+        report.push_str(&format!(
+            "**NFT Dashboard:** {}\n",
+            if state.features.nft_dashboard {
+                "✅ IMPLEMENTADO"
+            } else {
+                "❌ NO IMPLEMENTADO"
+            }
+        ));
+        report.push_str(&format!(
+            "**Carbon NFT Marketplace:** {}\n",
+            if state.features.carbon_nft_marketplace {
+                "✅ IMPLEMENTADO"
+            } else {
+                "❌ NO IMPLEMENTADO"
+            }
+        ));
+        report.push_str(&format!(
+            "**Web3 Wallet Integration:** {}\n\n",
+            if state.features.web3_wallet_integration {
+                "✅ IMPLEMENTADO"
+            } else {
+                "❌ NO IMPLEMENTADO"
+            }
+        ));
 
         // Predicciones
         report.push_str("---\n\n");
         report.push_str("## 🧠 Predicciones de Optimización\n\n");
-        
+
         if state.predictions.is_empty() {
             report.push_str("No se generaron predicciones. El sistema está en estado óptimo.\n\n");
         } else {
             for (i, prediction) in state.predictions.iter().enumerate() {
                 report.push_str(&format!("### {}. {}\n\n", i + 1, prediction.title));
-                report.push_str(&format!("**Impacto:** {:.1}/100\n", prediction.impact_score));
+                report.push_str(&format!(
+                    "**Impacto:** {:.1}/100\n",
+                    prediction.impact_score
+                ));
                 report.push_str(&format!("**Riesgo:** {:.1}/100\n", prediction.risk_score));
-                report.push_str(&format!("**Esfuerzo:** {:.1}/100\n", prediction.effort_score));
-                report.push_str(&format!("**Prioridad:** {:.1}/100\n", prediction.priority_score));
-                report.push_str(&format!("**Tiempo Estimado:** {:.1} horas\n", prediction.estimated_time_hours));
-                report.push_str(&format!("**Confianza:** {:.1}%\n\n", prediction.confidence_pct));
+                report.push_str(&format!(
+                    "**Esfuerzo:** {:.1}/100\n",
+                    prediction.effort_score
+                ));
+                report.push_str(&format!(
+                    "**Prioridad:** {:.1}/100\n",
+                    prediction.priority_score
+                ));
+                report.push_str(&format!(
+                    "**Tiempo Estimado:** {:.1} horas\n",
+                    prediction.estimated_time_hours
+                ));
+                report.push_str(&format!(
+                    "**Confianza:** {:.1}%\n\n",
+                    prediction.confidence_pct
+                ));
                 report.push_str("**Descripción:**\n\n");
                 report.push_str(&format!("{}\n\n", prediction.description));
-                
+
                 if !prediction.implementation_steps.is_empty() {
                     report.push_str("**Pasos de Implementación:**\n\n");
                     for (j, step) in prediction.implementation_steps.iter().enumerate() {
                         report.push_str(&format!("{}. {}\n", j + 1, step));
                     }
-                    report.push_str("\n");
+                    report.push('\n');
                 }
-                
+
                 report.push_str("---\n\n");
             }
         }
@@ -724,8 +845,17 @@ impl ActivationReportGenerator {
         // Metadata
         report.push_str("---\n\n");
         report.push_str("## 📊 Metadatos del Escaneo\n\n");
-        report.push_str(&format!("**Timestamp:** {}\n", state.metadata.scan_timestamp.format("%Y-%m-%d %H:%M:%S UTC")));
-        report.push_str(&format!("**Duración:** {} ms\n", state.metadata.scan_duration_ms));
+        report.push_str(&format!(
+            "**Timestamp:** {}\n",
+            state
+                .metadata
+                .scan_timestamp
+                .format("%Y-%m-%d %H:%M:%S UTC")
+        ));
+        report.push_str(&format!(
+            "**Duración:** {} ms\n",
+            state.metadata.scan_duration_ms
+        ));
         report.push_str(&format!("**Archivos:** {}\n", state.metadata.files_scanned));
         report.push_str(&format!("**Repo Root:** {}\n", state.metadata.repo_root));
         if let Some(branch) = &state.metadata.git_branch {
@@ -734,36 +864,55 @@ impl ActivationReportGenerator {
         if let Some(commit) = &state.metadata.git_commit {
             report.push_str(&format!("**Git Commit:** {}\n", commit));
         }
-        report.push_str("\n");
+        report.push('\n');
 
         report.push_str("---\n\n");
         report.push_str("**Generado por:** Rust Activation Report Generator (Fusión: PredictionEngine + Subagents + DocumentationGenerator)\n");
-        report.push_str(&format!("**Fecha:** {}\n", state.metadata.scan_timestamp.format("%d de %B, %Y")));
+        report.push_str(&format!(
+            "**Fecha:** {}\n",
+            state.metadata.scan_timestamp.format("%d de %B, %Y")
+        ));
         report.push_str("**Ejecutado:** ✅ SÍ\n");
         report.push_str("**Verificado:** ✅ SÍ\n");
     }
 
     /// Generar reporte de estado (tipo VERIFICACION_COMPLETADA.txt)
     fn generate_status_report(&self, state: &RepoState, report: &mut String) {
-        report.push_str("╔══════════════════════════════════════════════════════════════════════════════╗\n");
+        report.push_str(
+            "╔══════════════════════════════════════════════════════════════════════════════╗\n",
+        );
         report.push_str("║         ✅ VERIFICACIÓN DE ESTADO - COMPLETADA                    ║\n");
-        report.push_str(&format!("║                     {}                            ║\n", state.metadata.scan_timestamp.format("%d de %B, %Y")));
-        report.push_str("╚══════════════════════════════════════════════════════════════════════════════╝\n\n");
+        report.push_str(&format!(
+            "║                     {}                            ║\n",
+            state.metadata.scan_timestamp.format("%d de %B, %Y")
+        ));
+        report.push_str(
+            "╚══════════════════════════════════════════════════════════════════════════════╝\n\n",
+        );
 
         report.push_str("📊 ESTADO GENERAL:\n");
         report.push_str("   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n");
-        
+
         let workflow_pct = if state.workflows.total_workflows > 0 {
             state.workflows.active_workflows as f64 / state.workflows.total_workflows as f64 * 100.0
         } else {
             0.0
         };
-        
-        report.push_str(&format!("   Workflows Activos:      {}/{} ({:.1}%)\n", 
-            state.workflows.active_workflows, state.workflows.total_workflows, workflow_pct));
-        report.push_str(&format!("   Web3 Habilitado:         {}\n", 
-            if state.env_vars.web3_enabled_production { "✅ SÍ" } else { "❌ NO" }));
-        report.push_str(&format!("   Features Implementadas: {}/7\n", 
+
+        report.push_str(&format!(
+            "   Workflows Activos:      {}/{} ({:.1}%)\n",
+            state.workflows.active_workflows, state.workflows.total_workflows, workflow_pct
+        ));
+        report.push_str(&format!(
+            "   Web3 Habilitado:         {}\n",
+            if state.env_vars.web3_enabled_production {
+                "✅ SÍ"
+            } else {
+                "❌ NO"
+            }
+        ));
+        report.push_str(&format!(
+            "   Features Implementadas: {}/7\n",
             [
                 state.features.stripe_checkout as u8,
                 state.features.pix_brazil as u8,
@@ -772,7 +921,10 @@ impl ActivationReportGenerator {
                 state.features.nft_dashboard as u8,
                 state.features.carbon_nft_marketplace as u8,
                 state.features.web3_wallet_integration as u8,
-            ].iter().sum::<u8>()));
+            ]
+            .iter()
+            .sum::<u8>()
+        ));
         report.push_str("   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n");
 
         report.push_str("🎯 HALLAZGOS PRINCIPALES:\n\n");
@@ -784,12 +936,18 @@ impl ActivationReportGenerator {
             gaps.push("Web3 deshabilitado en producción".to_string());
         }
         if state.workflows.disabled_workflows > 0 {
-            gaps.push(format!("{} workflows deshabilitados", state.workflows.disabled_workflows));
+            gaps.push(format!(
+                "{} workflows deshabilitados",
+                state.workflows.disabled_workflows
+            ));
         }
         if !state.env_vars.missing_vars.is_empty() {
-            gaps.push(format!("{} variables de entorno faltantes", state.env_vars.missing_vars.len()));
+            gaps.push(format!(
+                "{} variables de entorno faltantes",
+                state.env_vars.missing_vars.len()
+            ));
         }
-        
+
         if gaps.is_empty() {
             report.push_str("   ✅ SISTEMA EN ESTADO ÓPTIMO - No se detectaron gaps críticos\n\n");
         } else {
@@ -797,52 +955,78 @@ impl ActivationReportGenerator {
             for (i, gap) in gaps.iter().enumerate() {
                 report.push_str(&format!("      GAP #{}: {}\n", i + 1, gap));
             }
-            report.push_str("\n");
+            report.push('\n');
         }
 
         report.push_str("⏱️ TIEMPO DE ESCANEO:\n");
-        report.push_str(&format!("   {} ms ({} archivos)\n\n", state.metadata.scan_duration_ms, state.metadata.files_scanned));
+        report.push_str(&format!(
+            "   {} ms ({} archivos)\n\n",
+            state.metadata.scan_duration_ms, state.metadata.files_scanned
+        ));
 
-        report.push_str("══════════════════════════════════════════════════════════════════════════════\n\n");
-        report.push_str(&format!("Generado por: Rust Activation Report Generator\n"));
-        report.push_str(&format!("Fecha: {}\n", state.metadata.scan_timestamp.format("%d de %B, %Y")));
-        report.push_str(&format!("Escaneo: {} archivos en {} ms\n", state.metadata.files_scanned, state.metadata.scan_duration_ms));
+        report.push_str(
+            "══════════════════════════════════════════════════════════════════════════════\n\n",
+        );
+        report.push_str("Generado por: Rust Activation Report Generator\n");
+        report.push_str(&format!(
+            "Fecha: {}\n",
+            state.metadata.scan_timestamp.format("%d de %B, %Y")
+        ));
+        report.push_str(&format!(
+            "Escaneo: {} archivos en {} ms\n",
+            state.metadata.files_scanned, state.metadata.scan_duration_ms
+        ));
     }
 
     /// Generar reporte de comparación (placeholder)
     fn generate_comparison_report(&self, _state: &RepoState, report: &mut String) {
         report.push_str("# 📊 Reporte de Comparación\n\n");
-        report.push_str("Este reporte compara el estado actual del repositorio con un estado anterior.\n\n");
+        report.push_str(
+            "Este reporte compara el estado actual del repositorio con un estado anterior.\n\n",
+        );
         report.push_str("TODO: Implementar comparación entre dos estados del repo.\n");
     }
 
     /// Generar reporte de auditoría (verificación de copyright, secrets, compliance)
     fn generate_audit_report(&self, state: &RepoState, report: &mut String) {
         report.push_str("# 🔒 Reporte de Auditoría - Compliance & Security\n\n");
-        report.push_str(&format!("**Fecha:** {}\n\n", state.metadata.scan_timestamp.format("%d de %B, %Y")));
+        report.push_str(&format!(
+            "**Fecha:** {}\n\n",
+            state.metadata.scan_timestamp.format("%d de %B, %Y")
+        ));
 
         report.push_str("## 🔍 Verificación de Copyright\n\n");
         report.push_str("TODO: Implementar verificación de copyright en archivos fuente.\n\n");
 
         report.push_str("## 🔐 Verificación de Secrets\n\n");
         if state.env_vars.sensitive_vars_exposed.is_empty() {
-            report.push_str("✅ No se detectaron variables sensibles expuestas en .env.production\n\n");
+            report.push_str(
+                "✅ No se detectaron variables sensibles expuestas en .env.production\n\n",
+            );
         } else {
             report.push_str("❌ Variables sensibles detectadas:\n\n");
             for var in &state.env_vars.sensitive_vars_exposed {
                 report.push_str(&format!("- 🔴 {}\n", var));
             }
-            report.push_str("\n");
+            report.push('\n');
         }
 
         report.push_str("## 📋 Verificación de .gitignore\n\n");
         report.push_str("TODO: Implementar verificación de .gitignore compliance.\n\n");
 
         report.push_str("## 🎯 Verificación de Documentación\n\n");
-        report.push_str(&format!("**Documentación:** {:.1}% de módulos documentados\n", 
-            state.documentation.documentation_percentage()));
-        report.push_str(&format!("**Documentos desactualizados:** {}\n", state.documentation.outdated_modules));
-        report.push_str(&format!("**Documentos faltantes:** {}\n\n", state.documentation.missing_docs.len()));
+        report.push_str(&format!(
+            "**Documentación:** {:.1}% de módulos documentados\n",
+            state.documentation.documentation_percentage()
+        ));
+        report.push_str(&format!(
+            "**Documentos desactualizados:** {}\n",
+            state.documentation.outdated_modules
+        ));
+        report.push_str(&format!(
+            "**Documentos faltantes:** {}\n\n",
+            state.documentation.missing_docs.len()
+        ));
     }
 }
 

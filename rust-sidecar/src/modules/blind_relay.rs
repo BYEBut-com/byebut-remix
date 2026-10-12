@@ -31,7 +31,7 @@
 //! - The relay CANNOT store messages (all forwarding is real-time)
 //! - The relay CAN be audited (documented protocol, security certifications)
 
-use actix::{Actor, StreamHandler, Handler, Message as ActixMessage, AsyncContext, ActorContext};
+use actix::{Actor, ActorContext, AsyncContext, Handler, Message as ActixMessage, StreamHandler};
 use actix_web::{web, Error, HttpRequest, HttpResponse};
 use actix_web_actors::ws;
 use chrono::{DateTime, Utc};
@@ -46,20 +46,20 @@ use uuid::Uuid;
 pub struct EncryptedEnvelope {
     /// Unique message ID (for deduplication)
     pub message_id: String,
-    
+
     /// Sender device ID (public, for routing)
     pub from_device_id: String,
-    
+
     /// Recipient device ID (public, for routing)
     pub to_device_id: String,
-    
+
     /// Timestamp (public, for ordering)
     pub timestamp: DateTime<Utc>,
-    
+
     /// Encrypted payload (opaque to relay)
     /// This contains the actual data encrypted with the recipient's public key
     pub encrypted_payload: Vec<u8>,
-    
+
     /// Message type hint (public, for prioritization)
     /// Examples: "sync_request", "alert", "ack"
     pub message_type: String,
@@ -78,15 +78,21 @@ pub struct RelaySession {
 pub struct BlindRelayState {
     /// Active sessions: session_id -> RelaySession
     sessions: HashMap<String, RelaySession>,
-    
+
     /// Device to session mapping: device_id -> session_id
     device_to_session: HashMap<String, String>,
-    
+
     /// Active WebSocket connections: device_id -> actix Addr
     connections: HashMap<String, actix::Addr<RelayWebSocket>>,
 
     /// SwarmOrchestrator instance for Zero-Knowledge envelope telemetry
     swarm_orchestrator: Option<Arc<crate::swarm::SwarmOrchestrator>>,
+}
+
+impl Default for BlindRelayState {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl BlindRelayState {
@@ -104,7 +110,7 @@ impl BlindRelayState {
         self.swarm_orchestrator = Some(orchestrator);
         tracing::info!("BlindRelayState: SwarmOrchestrator attached (ZK telemetry enabled).");
     }
-    
+
     /// Create a new relay session for a family
     pub fn create_session(&mut self, device_ids: Vec<String>) -> String {
         let session_id = Uuid::new_v4().to_string();
@@ -114,39 +120,41 @@ impl BlindRelayState {
             device_ids: device_ids.clone(),
             messages_relayed: 0,
         };
-        
+
         self.sessions.insert(session_id.clone(), session);
-        
+
         // Map each device to this session
         for device_id in device_ids {
             self.device_to_session.insert(device_id, session_id.clone());
         }
-        
+
         session_id
     }
-    
+
     /// Forward an encrypted message to the recipient
     /// The relay does NOT decrypt or inspect the payload
     pub fn relay_message(&mut self, envelope: EncryptedEnvelope) -> Result<(), String> {
         // Verify sender is in a session
-        let session_id = self.device_to_session
+        let session_id = self
+            .device_to_session
             .get(&envelope.from_device_id)
             .ok_or("Sender not in any session")?;
-        
+
         // Verify recipient is in the SAME session
-        let recipient_session = self.device_to_session
+        let recipient_session = self
+            .device_to_session
             .get(&envelope.to_device_id)
             .ok_or("Recipient not in any session")?;
-        
+
         if session_id != recipient_session {
             return Err("Sender and recipient not in same session".to_string());
         }
-        
+
         // Update relay counter (metadata only)
         if let Some(session) = self.sessions.get_mut(session_id) {
             session.messages_relayed += 1;
         }
-        
+
         // Forward to recipient (if connected)
         if let Some(recipient_conn) = self.connections.get(&envelope.to_device_id) {
             recipient_conn.do_send(RelayMessage(envelope.clone()));
@@ -168,20 +176,20 @@ impl BlindRelayState {
                 orch_clone.dispatch(msg).await;
             });
         }
-        
+
         Ok(())
     }
-    
+
     /// Get session statistics (for monitoring)
     pub fn get_session_stats(&self, session_id: &str) -> Option<RelaySessionStats> {
-        self.sessions.get(session_id).map(|session| {
-            RelaySessionStats {
+        self.sessions
+            .get(session_id)
+            .map(|session| RelaySessionStats {
                 session_id: session.session_id.clone(),
                 created_at: session.created_at,
                 device_count: session.device_ids.len(),
                 messages_relayed: session.messages_relayed,
-            }
-        })
+            })
     }
 }
 
@@ -211,11 +219,11 @@ impl RelayWebSocket {
 
 impl Actor for RelayWebSocket {
     type Context = ws::WebsocketContext<Self>;
-    
+
     fn started(&mut self, _ctx: &mut Self::Context) {
         tracing::info!("WebSocket connection started");
     }
-    
+
     fn stopped(&mut self, _ctx: &mut Self::Context) {
         // Clean up connection mapping
         if let Some(device_id) = &self.device_id {
@@ -233,7 +241,7 @@ struct RelayMessage(EncryptedEnvelope);
 
 impl Handler<RelayMessage> for RelayWebSocket {
     type Result = ();
-    
+
     fn handle(&mut self, msg: RelayMessage, ctx: &mut Self::Context) {
         let json = serde_json::to_string(&msg.0).unwrap();
         ctx.text(json);
@@ -250,10 +258,12 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for RelayWebSocket {
                     if self.device_id.is_none() {
                         self.device_id = Some(envelope.from_device_id.clone());
                         let mut state = self.state.lock().unwrap();
-                        state.connections.insert(envelope.from_device_id.clone(), ctx.address());
+                        state
+                            .connections
+                            .insert(envelope.from_device_id.clone(), ctx.address());
                         tracing::info!("Device {} registered", envelope.from_device_id);
                     }
-                    
+
                     // Relay the message (without decrypting)
                     let mut state = self.state.lock().unwrap();
                     if let Err(e) = state.relay_message(envelope) {
@@ -278,11 +288,7 @@ pub async fn ws_connect(
     stream: web::Payload,
     state: web::Data<Arc<Mutex<BlindRelayState>>>,
 ) -> Result<HttpResponse, Error> {
-    let resp = ws::start(
-        RelayWebSocket::new(state.get_ref().clone()),
-        &req,
-        stream,
-    )?;
+    let resp = ws::start(RelayWebSocket::new(state.get_ref().clone()), &req, stream)?;
     Ok(resp)
 }
 
@@ -303,7 +309,7 @@ pub async fn create_session(
 ) -> HttpResponse {
     let mut state = state.lock().unwrap();
     let session_id = state.create_session(req.device_ids.clone());
-    
+
     HttpResponse::Ok().json(CreateSessionResponse { session_id })
 }
 
@@ -313,7 +319,7 @@ pub async fn get_session_stats(
     state: web::Data<Arc<Mutex<BlindRelayState>>>,
 ) -> HttpResponse {
     let state = state.lock().unwrap();
-    
+
     match state.get_session_stats(&session_id) {
         Some(stats) => HttpResponse::Ok().json(stats),
         None => HttpResponse::NotFound().json(serde_json::json!({
@@ -334,24 +340,24 @@ pub async fn health_check() -> HttpResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_create_session() {
         let mut state = BlindRelayState::new();
         let devices = vec!["device_a".to_string(), "device_b".to_string()];
         let session_id = state.create_session(devices.clone());
-        
+
         assert!(state.sessions.contains_key(&session_id));
         assert_eq!(state.device_to_session.get("device_a"), Some(&session_id));
         assert_eq!(state.device_to_session.get("device_b"), Some(&session_id));
     }
-    
+
     #[test]
     fn test_relay_message_same_session() {
         let mut state = BlindRelayState::new();
         let devices = vec!["device_a".to_string(), "device_b".to_string()];
         state.create_session(devices);
-        
+
         let envelope = EncryptedEnvelope {
             message_id: Uuid::new_v4().to_string(),
             from_device_id: "device_a".to_string(),
@@ -360,17 +366,17 @@ mod tests {
             encrypted_payload: vec![1, 2, 3, 4], // Fake encrypted data
             message_type: "sync_request".to_string(),
         };
-        
+
         // Should succeed (same session)
         assert!(state.relay_message(envelope).is_ok());
     }
-    
+
     #[test]
     fn test_relay_message_different_session() {
         let mut state = BlindRelayState::new();
         state.create_session(vec!["device_a".to_string()]);
         state.create_session(vec!["device_b".to_string()]);
-        
+
         let envelope = EncryptedEnvelope {
             message_id: Uuid::new_v4().to_string(),
             from_device_id: "device_a".to_string(),
@@ -379,7 +385,7 @@ mod tests {
             encrypted_payload: vec![1, 2, 3, 4],
             message_type: "sync_request".to_string(),
         };
-        
+
         // Should fail (different sessions)
         assert!(state.relay_message(envelope).is_err());
     }

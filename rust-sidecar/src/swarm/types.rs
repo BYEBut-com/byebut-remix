@@ -3,9 +3,9 @@
 //! Strongly typed inter-agent messages, priorities, correlation IDs, decisions,
 //! autonomy levels, multi-tenant structures, and explainability models.
 
+use chrono::Timelike;
 use serde::{Deserialize, Serialize};
 use std::fmt;
-use chrono::Timelike;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Agent Roles
@@ -88,14 +88,18 @@ impl AutonomyLevel {
     pub fn auto_executes(&self) -> bool {
         matches!(self, AutonomyLevel::Full)
     }
+}
 
-    pub fn from_str(s: &str) -> Option<Self> {
-        match s.to_lowercase().as_str() {
-            "off" => Some(AutonomyLevel::Off),
-            "shadow" => Some(AutonomyLevel::Shadow),
-            "assisted" => Some(AutonomyLevel::Assisted),
-            "full" => Some(AutonomyLevel::Full),
-            _ => None,
+impl std::str::FromStr for AutonomyLevel {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_ascii_lowercase().as_str() {
+            "off" => Ok(AutonomyLevel::Off),
+            "shadow" => Ok(AutonomyLevel::Shadow),
+            "assisted" => Ok(AutonomyLevel::Assisted),
+            "full" => Ok(AutonomyLevel::Full),
+            _ => Err(()),
         }
     }
 }
@@ -240,7 +244,7 @@ impl SwarmAutonomyConfig {
     /// Simplified version that uses current time in UTC
     pub fn get_effective_level_now(&self, agent_role: &AgentRole) -> AutonomyLevel {
         let now = chrono::Utc::now();
-        let current_minutes = now.hour() as u32 * 60 + now.minute() as u32;
+        let current_minutes = now.hour() * 60 + now.minute();
         self.get_effective_level(agent_role, current_minutes)
     }
 }
@@ -416,10 +420,7 @@ pub enum SwarmMessagePayload {
         confidence: f64,
     },
     /// Heartbeat signal
-    Heartbeat {
-        sender: AgentRole,
-        timestamp: u64,
-    },
+    Heartbeat { sender: AgentRole, timestamp: u64 },
     /// Web access attempt or URL check for filtering
     WebAccessCheck {
         tenant_id: String,

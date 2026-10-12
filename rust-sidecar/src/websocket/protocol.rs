@@ -1,11 +1,11 @@
 //! WebSocket message protocol for React-Rust communication
-//! 
+//!
 //! Defines the message format and types for bidirectional communication
 
-use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
-use uuid::Uuid;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use uuid::Uuid;
 
 /// WebSocket message wrapper
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -29,7 +29,7 @@ pub enum MessageType {
         user_id: String,
         status: CurfewStatusData,
     },
-    
+
     // Agent command messages
     AgentCommand {
         command: String,
@@ -43,7 +43,7 @@ pub enum MessageType {
         requires_approval: bool,
         auto_executed: bool,
     },
-    
+
     // Chat messages
     ChatMessage {
         role: String, // "user" or "agent"
@@ -189,10 +189,10 @@ impl MessageType {
     pub fn requires_auth(&self) -> bool {
         matches!(
             self,
-            MessageType::CurfewStatusRequest { .. } |
-            MessageType::CurfewConfigUpdate { .. } |
-            MessageType::HabitCompletionRequest { .. } |
-            MessageType::XpCalculationRequest { .. }
+            MessageType::CurfewStatusRequest { .. }
+                | MessageType::CurfewConfigUpdate { .. }
+                | MessageType::HabitCompletionRequest { .. }
+                | MessageType::XpCalculationRequest { .. }
         )
     }
 }
@@ -211,11 +211,8 @@ mod tests {
 
     #[test]
     fn test_websocket_message_creation() {
-        let message = WebSocketMessage::new(
-            MessageType::Heartbeat,
-            Some("client-123".to_string())
-        );
-        
+        let message = WebSocketMessage::new(MessageType::Heartbeat, Some("client-123".to_string()));
+
         assert!(!message.id.is_empty());
         assert!(message.client_id.is_some());
     }
@@ -225,7 +222,7 @@ mod tests {
         let message = WebSocketMessage::heartbeat(None);
         let json = message.to_json().unwrap();
         let deserialized: WebSocketMessage = WebSocketMessage::from_json(&json).unwrap();
-        
+
         assert_eq!(message.id, deserialized.id);
     }
 
@@ -234,9 +231,9 @@ mod tests {
         let message = WebSocketMessage::error(
             "TEST_ERROR".to_string(),
             "Test error message".to_string(),
-            None
+            None,
         );
-        
+
         match message.message_type {
             MessageType::Error { code, message } => {
                 assert_eq!(code, "TEST_ERROR");
@@ -248,7 +245,10 @@ mod tests {
 
     #[test]
     fn test_auth_requirement_check() {
-        assert!(MessageType::CurfewStatusRequest { user_id: "test".to_string() }.requires_auth());
+        assert!(MessageType::CurfewStatusRequest {
+            user_id: "test".to_string()
+        }
+        .requires_auth());
         assert!(MessageType::Heartbeat.requires_auth() == false);
     }
 }

@@ -6,8 +6,8 @@
 //! - Anti-replay protection (nonce uniqueness)
 //! - Payload integrity verification
 
+use base64::{engine::general_purpose, Engine as _};
 use byebut_sidecar::modules::crypto_envelope::{BlindCryptoRelayEngine, ZeroKnowledgeEnvelope};
-use base64::{Engine as _, engine::general_purpose};
 use proptest::prelude::*;
 
 // Propiedad: SHA-256 hash es determinista

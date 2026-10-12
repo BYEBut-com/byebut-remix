@@ -1,8 +1,8 @@
 //! Common utilities and shared functionality for modules
 
-use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 /// Storage utility for in-memory data structures
 pub struct InMemoryStorage<T> {
@@ -17,7 +17,7 @@ impl<T: Clone> InMemoryStorage<T> {
     }
 
     pub fn add(&mut self, key: String, value: T) {
-        self.data.entry(key).or_insert_with(Vec::new).push(value);
+        self.data.entry(key).or_default().push(value);
     }
 
     pub fn get(&self, key: &str) -> Option<&Vec<T>> {
@@ -62,7 +62,11 @@ impl TimeValidator {
     }
 
     /// Check if time difference is suspiciously short
-    pub fn is_suspiciously_rapid(a: DateTime<Utc>, b: DateTime<Utc>, threshold_minutes: i64) -> bool {
+    pub fn is_suspiciously_rapid(
+        a: DateTime<Utc>,
+        b: DateTime<Utc>,
+        threshold_minutes: i64,
+    ) -> bool {
         let time_diff = (a - b).num_minutes().abs();
         time_diff < threshold_minutes
     }
@@ -127,11 +131,9 @@ impl ScoringUtils {
         if total_weight == 0.0 {
             return 0.0;
         }
-        
-        let weighted_sum: f64 = scores.iter()
-            .map(|(score, weight)| score * weight)
-            .sum();
-        
+
+        let weighted_sum: f64 = scores.iter().map(|(score, weight)| score * weight).sum();
+
         weighted_sum / total_weight
     }
 
@@ -154,7 +156,7 @@ mod tests {
         let mut storage: InMemoryStorage<String> = InMemoryStorage::new();
         storage.add("key1".to_string(), "value1".to_string());
         storage.add("key1".to_string(), "value2".to_string());
-        
+
         assert_eq!(storage.len(), 1);
         assert_eq!(storage.get("key1").unwrap().len(), 2);
     }

@@ -8,7 +8,7 @@
 //! Performance optimization applied: Optimize maintainability
 //! Applied by ByeBut Autonomous Agent - 2026-09-28 Week 4
 
-use serde::{Serialize};
+use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -148,19 +148,16 @@ pub struct RedisCacheService {
 
 impl RedisCacheService {
     pub fn new(redis_url: Option<&str>, default_ttl_seconds: u64) -> Self {
-        let redis_client = redis_url
-            .and_then(|url| {
-                match redis::Client::open(url) {
-                    Ok(client) => {
-                        tracing::info!("[RedisCache] Connected to Redis: {}", url);
-                        Some(client)
-                    }
-                    Err(e) => {
-                        tracing::warn!("[RedisCache] Failed to connect to Redis: {}", e);
-                        None
-                    }
-                }
-            });
+        let redis_client = redis_url.and_then(|url| match redis::Client::open(url) {
+            Ok(client) => {
+                tracing::info!("[RedisCache] Connected to Redis: {}", url);
+                Some(client)
+            }
+            Err(e) => {
+                tracing::warn!("[RedisCache] Failed to connect to Redis: {}", e);
+                None
+            }
+        });
 
         RedisCacheService {
             redis_client,
@@ -170,23 +167,24 @@ impl RedisCacheService {
     }
 
     /// Get value from cache (Redis → fallback)
-    pub async fn get<T: serde::de::DeserializeOwned>(&self, key: &str) -> Result<Option<T>, CacheError> {
+    pub async fn get<T: serde::de::DeserializeOwned>(
+        &self,
+        key: &str,
+    ) -> Result<Option<T>, CacheError> {
         // Try Redis first
         if let Some(client) = &self.redis_client {
             let mut conn = client
                 .get_connection()
                 .map_err(|e| CacheError::ConnectionFailed(e.to_string()))?;
 
-            if let Ok(data) = redis::cmd("GET")
+            if let Ok(Some(bytes)) = redis::cmd("GET")
                 .arg(key)
                 .query::<Option<Vec<u8>>>(&mut conn)
             {
-                if let Some(bytes) = data {
-                    let value = serde_json::from_slice(&bytes)
-                        .map_err(|e| CacheError::SerializationFailed(e.to_string()))?;
-                    tracing::debug!("[RedisCache] Redis HIT: {}", key);
-                    return Ok(Some(value));
-                }
+                let value = serde_json::from_slice(&bytes)
+                    .map_err(|e| CacheError::SerializationFailed(e.to_string()))?;
+                tracing::debug!("[RedisCache] Redis HIT: {}", key);
+                return Ok(Some(value));
             }
         }
 
@@ -221,14 +219,22 @@ impl RedisCacheService {
                     .arg(ttl_seconds as usize)
                     .arg(&bytes)
                     .query::<()>(&mut conn);
-                tracing::debug!("[RedisCache] Cached in Redis: {} ({} seconds)", key, ttl_seconds);
+                tracing::debug!(
+                    "[RedisCache] Cached in Redis: {} ({} seconds)",
+                    key,
+                    ttl_seconds
+                );
             }
         }
 
         // Also cache in memory (fallback)
         let mut fallback = self.fallback.lock().await;
         fallback.set(key.to_string(), bytes, ttl_seconds);
-        tracing::debug!("[RedisCache] Cached in memory: {} ({} seconds)", key, ttl_seconds);
+        tracing::debug!(
+            "[RedisCache] Cached in memory: {} ({} seconds)",
+            key,
+            ttl_seconds
+        );
 
         Ok(())
     }
@@ -240,11 +246,15 @@ impl RedisCacheService {
         results: Vec<SearchResult>,
     ) -> Result<(), CacheError> {
         let cache_key = format!("web_search:{}", query);
-        self.set(&cache_key, &results, self.default_ttl_seconds).await
+        self.set(&cache_key, &results, self.default_ttl_seconds)
+            .await
     }
 
     /// Get cached web search results
-    pub async fn get_cached_web_search(&self, query: &str) -> Result<Option<Vec<SearchResult>>, CacheError> {
+    pub async fn get_cached_web_search(
+        &self,
+        query: &str,
+    ) -> Result<Option<Vec<SearchResult>>, CacheError> {
         let cache_key = format!("web_search:{}", query);
         self.get(&cache_key).await
     }
@@ -316,7 +326,10 @@ mod tests {
             source_type: "test".to_string(),
         }];
 
-        service.cache_web_search("test query", results.clone()).await.unwrap();
+        service
+            .cache_web_search("test query", results.clone())
+            .await
+            .unwrap();
 
         let cached = service.get_cached_web_search("test query").await.unwrap();
         assert!(cached.is_some());

@@ -11,22 +11,20 @@
 //!
 //! ## Certificaciones de Créditos de Carbono:
 //! - Verra VCS (Voluntary Carbon Standard)
-//! - Gold Standard  
+//! - Gold Standard
 //! - CDM (Clean Development Mechanism)
 //!
 //! ## Endpoint asociado: POST /api/v1/esg/report
 //! ## Dashboard: /dashboard/esg
 
 use crate::modules::co2_tracker::{
-    BatchScreenTimeEvent,
-    DeviceType, RegionalGridIntensity,
-    compute_merkle_root, Co2Tracker,
+    compute_merkle_root, BatchScreenTimeEvent, Co2Tracker, DeviceType, RegionalGridIntensity,
 };
-use chrono::{DateTime, Utc, Datelike};
+use chrono::{DateTime, Datelike, Utc};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use uuid::Uuid;
 use tracing::info;
+use uuid::Uuid;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TIPOS DE REPORTE
@@ -70,9 +68,9 @@ pub struct ReportPeriod {
 impl ReportPeriod {
     pub fn current_year() -> Self {
         let now = Utc::now();
-        let start = DateTime::parse_from_rfc3339(
-            &format!("{}-01-01T00:00:00Z", now.year())
-        ).unwrap().with_timezone(&Utc);
+        let start = DateTime::parse_from_rfc3339(&format!("{}-01-01T00:00:00Z", now.year()))
+            .unwrap()
+            .with_timezone(&Utc);
         Self {
             start,
             end: now,
@@ -99,35 +97,35 @@ impl ReportPeriod {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Gri305Report {
     pub report_id: String,
-    pub standard: String,            // "GRI 305-2 (2016)"
-    pub scope: String,               // "Scope 2 - Location-based"
-    pub methodology: String,         // "Screen Time Reduction Method v1.0"
+    pub standard: String,    // "GRI 305-2 (2016)"
+    pub scope: String,       // "Scope 2 - Location-based"
+    pub methodology: String, // "Screen Time Reduction Method v1.0"
     pub period: ReportPeriod,
     pub organization_id: String,
-    
+
     // Métricas verificables
     pub total_screen_hours_reduced: f64,
     pub total_kwh_avoided: f64,
     pub total_co2_saved_tonnes: f64, // toneladas (no kg)
     pub equivalent_trees: u32,
     pub equivalent_car_km: u32,
-    
+
     // Desglose por región (RegionalGridIntensity)
     pub latam_co2_saved_kg: f64,
     pub europe_co2_saved_kg: f64,
     pub north_america_co2_saved_kg: f64,
-    
+
     // Certificación criptográfica
-    pub merkle_root: String,         // SHA-256 Merkle root del batch
-    pub certificate_id: String,      // UUID del EsgAuditCertificate
+    pub merkle_root: String,    // SHA-256 Merkle root del batch
+    pub certificate_id: String, // UUID del EsgAuditCertificate
     pub events_verified: usize,
-    
+
     // Créditos de carbono (Verra VCS, Gold Standard, CDM)
-    pub carbon_credits_generated: f64, // toneladas equivalentes
+    pub carbon_credits_generated: f64,  // toneladas equivalentes
     pub certification_standard: String, // "Verra VCS VM0042"
-    
+
     pub generated_at: DateTime<Utc>,
-    pub auditable_hash: String,      // SHA-256 del reporte completo
+    pub auditable_hash: String, // SHA-256 del reporte completo
 }
 
 /// Reporte SASB TC-SI — Seguridad de datos (control parental / menores)
@@ -137,24 +135,24 @@ pub struct SasbReport {
     pub standard: String,
     pub period: ReportPeriod,
     pub organization_id: String,
-    
+
     // TC-SI-230a.1: (1) Número de brechas de datos, (2) usuarios afectados, (3) % notificados
-    pub data_breaches_count: u32,           // Target: 0
-    pub users_affected_by_breaches: u32,    // Target: 0
-    pub breach_notification_rate: f64,      // Target: 100%
-    
+    pub data_breaches_count: u32,        // Target: 0
+    pub users_affected_by_breaches: u32, // Target: 0
+    pub breach_notification_rate: f64,   // Target: 100%
+
     // TC-SI-230a.2: Descripción de enfoque de seguridad
     pub security_approach: String,
-    pub zero_knowledge_encryption: bool,    // crypto_envelope.rs
-    pub coppa_compliance: bool,             // policy_validator.rs
-    pub gdpr_k_compliance: bool,            // policy_validator.rs
-    pub local_processing: bool,             // NLP local, Zero Egress
-    
+    pub zero_knowledge_encryption: bool, // crypto_envelope.rs
+    pub coppa_compliance: bool,          // policy_validator.rs
+    pub gdpr_k_compliance: bool,         // policy_validator.rs
+    pub local_processing: bool,          // NLP local, Zero Egress
+
     // Métricas de disponibilidad
-    pub system_uptime_percentage: f64,      // Target: 99.9%
+    pub system_uptime_percentage: f64, // Target: 99.9%
     pub incidents_count: u32,
-    pub mean_recovery_time_minutes: f64,    // DRP target: <15 min
-    
+    pub mean_recovery_time_minutes: f64, // DRP target: <15 min
+
     pub generated_at: DateTime<Utc>,
 }
 
@@ -164,26 +162,26 @@ pub struct TcfdReport {
     pub report_id: String,
     pub standard: String,
     pub period: ReportPeriod,
-    
+
     // Pilar 1: Gobernanza
     pub governance_board_oversight: bool,
     pub governance_management_role: String,
-    
+
     // Pilar 2: Estrategia
     pub climate_scenarios_analyzed: Vec<String>,
     pub business_impact_assessment: String,
-    
+
     // Pilar 3: Gestión de Riesgos
-    pub physical_risks: Vec<String>,        // e.g. "Disponibilidad de energía renovable"
-    pub transition_risks: Vec<String>,      // e.g. "Regulación CSRD en UE"
+    pub physical_risks: Vec<String>, // e.g. "Disponibilidad de energía renovable"
+    pub transition_risks: Vec<String>, // e.g. "Regulación CSRD en UE"
     pub opportunities: Vec<String>,
-    
+
     // Pilar 4: Métricas y Objetivos
     pub scope2_emissions_avoided_tonnes: f64, // De GRI 305
     pub renewable_energy_percentage: f64,
-    pub co2_reduction_target_2030: f64,     // kg por usuario/año
+    pub co2_reduction_target_2030: f64, // kg por usuario/año
     pub current_progress_percentage: f64,
-    
+
     pub generated_at: DateTime<Utc>,
 }
 
@@ -194,19 +192,19 @@ pub struct ConsolidatedEsgReport {
     pub organization_id: String,
     pub period: ReportPeriod,
     pub generated_at: DateTime<Utc>,
-    
+
     pub gri_305: Gri305Report,
     pub sasb: SasbReport,
     pub tcfd: TcfdReport,
-    
+
     // Resumen ejecutivo para inversores
-    pub esg_score: f64,             // 0.0-100.0 (calculado internamente)
-    pub esg_rating: String,         // "AA", "A", "BBB", etc.
+    pub esg_score: f64,     // 0.0-100.0 (calculado internamente)
+    pub esg_rating: String, // "AA", "A", "BBB", etc.
     pub key_achievements: Vec<String>,
     pub improvement_areas: Vec<String>,
-    
+
     // Verificación criptográfica del reporte completo
-    pub report_hash: String,        // SHA-256 del JSON serializado
+    pub report_hash: String, // SHA-256 del JSON serializado
     pub is_auditable: bool,
 }
 
@@ -217,6 +215,12 @@ pub struct ConsolidatedEsgReport {
 pub struct EsgReportingEngine {
     #[allow(dead_code)]
     co2_tracker: Co2Tracker,
+}
+
+impl Default for EsgReportingEngine {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl EsgReportingEngine {
@@ -236,7 +240,10 @@ impl EsgReportingEngine {
         period: ReportPeriod,
         events: Vec<BatchScreenTimeEvent>,
     ) -> Gri305Report {
-        info!("ESG: Generando reporte GRI 305 para org={} período={}", org_id, period.period_label);
+        info!(
+            "ESG: Generando reporte GRI 305 para org={} período={}",
+            org_id, period.period_label
+        );
 
         // Computar métricas del batch
         let total_events = events.len();
@@ -268,7 +275,9 @@ impl EsgReportingEngine {
 
             // Hoja del árbol Merkle: hash del evento
             let mut hasher = Sha256::new();
-            hasher.update(format!("{}-{}-{}", event.event_id, event.user_id, event.timestamp).as_bytes());
+            hasher.update(
+                format!("{}-{}-{}", event.event_id, event.user_id, event.timestamp).as_bytes(),
+            );
             leaf_hashes.push(hex::encode(hasher.finalize()));
         }
 
@@ -291,17 +300,22 @@ impl EsgReportingEngine {
 
         // Hash auditable del reporte completo
         let mut report_hasher = Sha256::new();
-        report_hasher.update(format!(
-            "{}-{}-{:.6}-{}",
-            certificate_id, org_id, total_co2_tonnes, merkle_root
-        ).as_bytes());
+        report_hasher.update(
+            format!(
+                "{}-{}-{:.6}-{}",
+                certificate_id, org_id, total_co2_tonnes, merkle_root
+            )
+            .as_bytes(),
+        );
         let auditable_hash = hex::encode(report_hasher.finalize());
 
         Gri305Report {
             report_id,
             standard: "GRI 305-2 (2016) - Indirect (Scope 2) GHG Emissions".to_string(),
             scope: "Scope 2 - Location-based (kWh avoided via screen time reduction)".to_string(),
-            methodology: "ByeBut Screen Time Reduction Method v1.0 — Verified by Merkle Tree SHA-256".to_string(),
+            methodology:
+                "ByeBut Screen Time Reduction Method v1.0 — Verified by Merkle Tree SHA-256"
+                    .to_string(),
             period,
             organization_id: org_id.to_string(),
             total_screen_hours_reduced: total_minutes_reduced / 60.0,
@@ -316,7 +330,8 @@ impl EsgReportingEngine {
             certificate_id,
             events_verified: total_events,
             carbon_credits_generated: total_co2_tonnes, // 1 crédito = 1 tCO2e
-            certification_standard: "Verra VCS VM0042 - Improved Agricultural Land Management".to_string(),
+            certification_standard: "Verra VCS VM0042 - Improved Agricultural Land Management"
+                .to_string(),
             generated_at: Utc::now(),
             auditable_hash,
         }
@@ -341,27 +356,27 @@ impl EsgReportingEngine {
             standard: "SASB TC-SI (2023) — Software & IT Services".to_string(),
             period,
             organization_id: org_id.to_string(),
-            
+
             // ByeBut tiene 0 brechas: Zero Egress, datos de menores nunca salen del dispositivo
             data_breaches_count: 0,
             users_affected_by_breaches: 0,
             breach_notification_rate: 100.0,
-            
+
             security_approach: "Zero-Knowledge Local Processing Architecture: \
                 All child content analysis is performed on-device via Rust NLP engine \
                 (>50,000 evaluations/sec, <50μs latency). No personal data transmitted to cloud. \
                 Cryptographic envelope with SHA-256 anti-replay protection on all device telemetry. \
                 COPPA/GDPR-K compliant by design, not by policy.".to_string(),
-            
+
             zero_knowledge_encryption: true,   // crypto_envelope.rs
             coppa_compliance: true,             // policy_validator.rs
             gdpr_k_compliance: true,            // policy_validator.rs
             local_processing: true,             // local_ai.rs / intelligence_engine.rs
-            
+
             system_uptime_percentage: uptime_pct,
             incidents_count: incidents,
             mean_recovery_time_minutes: mean_recovery_minutes,
-            
+
             generated_at: Utc::now(),
         }
     }
@@ -376,53 +391,53 @@ impl EsgReportingEngine {
         co2_avoided_tonnes: f64,
     ) -> TcfdReport {
         info!("ESG: Generando reporte TCFD para org={}", org_id);
-        
+
         let _ = org_id; // usado en producción para query a BD
-        
+
         TcfdReport {
             report_id: Uuid::new_v4().to_string(),
             standard: "TCFD (2021) — Final Report: Recommendations of the Task Force".to_string(),
             period,
-            
+
             governance_board_oversight: true,
             governance_management_role: "CTO responsable de estrategia climática. \
                 Métricas ESG incluidas en OKRs trimestrales del equipo técnico.".to_string(),
-            
+
             climate_scenarios_analyzed: vec![
                 "IEA Net-Zero 2050 — Escenario de transición energética total".to_string(),
                 "IPCC SSP2-4.5 — Política climática moderada".to_string(),
                 "IPCC SSP1-1.9 — Escenario de 1.5°C".to_string(),
             ],
-            
+
             business_impact_assessment: "ByeBut reduce el consumo energético \
                 de dispositivos digitales domésticos. Cada hora de pantalla reducida \
                 en un smartphone evita 0.0014 kg CO2 (grid LATAM 0.28 kgCO2/kWh). \
                 Con 100k usuarios activos reduciendo 1h/día, la reducción anual \
                 es de ~51 tCO2e/año verificables.".to_string(),
-            
+
             physical_risks: vec![
                 "Inestabilidad de red eléctrica en LATAM afecta disponibilidad del servicio".to_string(),
                 "Calor extremo incrementa consumo de centros de datos en región".to_string(),
             ],
-            
+
             transition_risks: vec![
                 "CSRD UE requiere reporte de emisiones para empresas con >250 empleados o €40M facturación".to_string(),
                 "Taxonomía verde UE puede requerir calificación formal de actividades sostenibles".to_string(),
                 "Impuesto al carbono en mercados emergentes puede afectar costos de infraestructura".to_string(),
             ],
-            
+
             opportunities: vec![
                 "Posicionamiento como único control parental con huella de carbono verificable".to_string(),
                 "Acceso a fondos de impacto ESG (Breakthrough, Lowercarbon Capital)".to_string(),
                 "B2B con telcos que necesitan créditos Scope 3 para objetivos Net-Zero 2030".to_string(),
                 "Contratos con escuelas públicas europeas que exigen cumplimiento CSRD".to_string(),
             ],
-            
+
             scope2_emissions_avoided_tonnes: co2_avoided_tonnes,
             renewable_energy_percentage: 85.0, // Railway/Vercel usan energía renovable
             co2_reduction_target_2030: 100.0,  // kg CO2 evitados por usuario/año para 2030
             current_progress_percentage: (co2_avoided_tonnes / 51.0 * 100.0).min(100.0),
-            
+
             generated_at: Utc::now(),
         }
     }
@@ -436,7 +451,10 @@ impl EsgReportingEngine {
         period: ReportPeriod,
         events: Vec<BatchScreenTimeEvent>,
     ) -> ConsolidatedEsgReport {
-        info!("ESG: Generando reporte consolidado para org={} período={}", org_id, period.period_label);
+        info!(
+            "ESG: Generando reporte consolidado para org={} período={}",
+            org_id, period.period_label
+        );
 
         let gri = self.generate_gri_305(org_id, period.clone(), events);
         let co2_tonnes = gri.total_co2_saved_tonnes;
@@ -445,25 +463,36 @@ impl EsgReportingEngine {
 
         // Calcular ESG Score (0-100) ponderado
         let environmental_score = (co2_tonnes / 51.0 * 100.0).min(100.0) * 0.4;
-        let social_score = if sasb.coppa_compliance && sasb.gdpr_k_compliance { 100.0 } else { 50.0 } * 0.3;
-        let governance_score = if sasb.data_breaches_count == 0 { 100.0 } else { 70.0 } * 0.3;
+        let social_score = if sasb.coppa_compliance && sasb.gdpr_k_compliance {
+            100.0
+        } else {
+            50.0
+        } * 0.3;
+        let governance_score = if sasb.data_breaches_count == 0 {
+            100.0
+        } else {
+            70.0
+        } * 0.3;
         let esg_score = environmental_score + social_score + governance_score;
 
         let esg_rating = match esg_score as u32 {
             90..=100 => "AAA".to_string(),
-            80..=89  => "AA".to_string(),
-            70..=79  => "A".to_string(),
-            60..=69  => "BBB".to_string(),
-            _        => "BB".to_string(),
+            80..=89 => "AA".to_string(),
+            70..=79 => "A".to_string(),
+            60..=69 => "BBB".to_string(),
+            _ => "BB".to_string(),
         };
 
         // Hash del reporte completo
         let report_id = Uuid::new_v4().to_string();
         let mut hasher = Sha256::new();
-        hasher.update(format!(
-            "{}-{}-{:.6}-{:.2}-{}",
-            report_id, org_id, co2_tonnes, esg_score, gri.merkle_root
-        ).as_bytes());
+        hasher.update(
+            format!(
+                "{}-{}-{:.6}-{:.2}-{}",
+                report_id, org_id, co2_tonnes, esg_score, gri.merkle_root
+            )
+            .as_bytes(),
+        );
         let report_hash = hex::encode(hasher.finalize());
 
         ConsolidatedEsgReport {
@@ -477,14 +506,18 @@ impl EsgReportingEngine {
             esg_score,
             esg_rating,
             key_achievements: vec![
-                format!("{:.2} tCO2e evitadas — verificadas con Merkle Root SHA-256", co2_tonnes),
+                format!(
+                    "{:.2} tCO2e evitadas — verificadas con Merkle Root SHA-256",
+                    co2_tonnes
+                ),
                 "0 brechas de datos — arquitectura Zero-Knowledge Local Processing".to_string(),
                 "100% cumplimiento COPPA/GDPR-K por diseño de arquitectura".to_string(),
                 "Uptime 99.9% con DRP automatizado (<15 min recovery)".to_string(),
                 "NLP de seguridad infantil >50k evaluaciones/seg sin egreso de datos".to_string(),
             ],
             improvement_areas: vec![
-                "Integrar API Verra Registry para registro formal de créditos de carbono".to_string(),
+                "Integrar API Verra Registry para registro formal de créditos de carbono"
+                    .to_string(),
                 "Implementar auditoría externa GRI Standards self-declaration".to_string(),
                 "Expandir cobertura de datos a regiones Europe y North America".to_string(),
             ],
@@ -504,7 +537,11 @@ impl EsgReportingEngine {
                     event_id: Uuid::new_v4().to_string(),
                     user_id: format!("user-{:04}", user_idx),
                     device_id: format!("device-{:04}", user_idx),
-                    device_type: if user_idx % 2 == 0 { DeviceType::Smartphone } else { DeviceType::Tablet },
+                    device_type: if user_idx % 2 == 0 {
+                        DeviceType::Smartphone
+                    } else {
+                        DeviceType::Tablet
+                    },
                     screen_time_reduced_minutes: 45.0 + (day as f64 * 0.5), // 45-60 min/día
                     timestamp: Utc::now() - chrono::Duration::days(day as i64),
                 });
@@ -523,14 +560,16 @@ mod tests {
     use super::*;
 
     fn make_test_events(n: usize) -> Vec<BatchScreenTimeEvent> {
-        (0..n).map(|i| BatchScreenTimeEvent {
-            event_id: format!("evt-{}", i),
-            user_id: format!("user-{}", i),
-            device_id: format!("device-{}", i),
-            device_type: DeviceType::Smartphone,
-            screen_time_reduced_minutes: 60.0, // 1 hora reducida
-            timestamp: Utc::now(),
-        }).collect()
+        (0..n)
+            .map(|i| BatchScreenTimeEvent {
+                event_id: format!("evt-{}", i),
+                user_id: format!("user-{}", i),
+                device_id: format!("device-{}", i),
+                device_type: DeviceType::Smartphone,
+                screen_time_reduced_minutes: 60.0, // 1 hora reducida
+                timestamp: Utc::now(),
+            })
+            .collect()
     }
 
     #[test]
@@ -571,11 +610,8 @@ mod tests {
     #[test]
     fn test_sasb_security_compliance() {
         let engine = EsgReportingEngine::new();
-        let report = engine.generate_sasb(
-            "org-test", 
-            ReportPeriod::current_quarter(),
-            99.9, 0, 12.0
-        );
+        let report =
+            engine.generate_sasb("org-test", ReportPeriod::current_quarter(), 99.9, 0, 12.0);
 
         assert_eq!(report.data_breaches_count, 0);
         assert_eq!(report.users_affected_by_breaches, 0);
@@ -590,11 +626,8 @@ mod tests {
     fn test_consolidated_esg_score() {
         let engine = EsgReportingEngine::new();
         let events = make_test_events(100); // 100 eventos = más CO2 evitado
-        let report = engine.generate_consolidated(
-            "org-test", 
-            ReportPeriod::current_quarter(),
-            events
-        );
+        let report =
+            engine.generate_consolidated("org-test", ReportPeriod::current_quarter(), events);
 
         assert!(report.esg_score >= 0.0);
         assert!(report.esg_score <= 100.0);

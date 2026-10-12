@@ -1,16 +1,16 @@
 //! Performance benchmarks for Local AI module
-//! 
+//!
 //! Validates that Local AI meets performance requirements:
 //! - >50,000 evaluations/second
 //! - <50 microseconds per evaluation
 //! - Zero privacy egress (no external API calls)
 
-use criterion::{black_box, criterion_group, criterion_main, Criterion, BenchmarkId};
 use byebut_sidecar::modules::intelligence_engine::IntelligenceEngine;
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
 
 fn bench_local_ai_classification(c: &mut Criterion) {
     let ai = IntelligenceEngine::new();
-    
+
     let test_messages = vec![
         "This is safe content for children",
         "I'm feeling bullied at school today",
@@ -21,7 +21,7 @@ fn bench_local_ai_classification(c: &mut Criterion) {
         "This website has inappropriate content",
         "I'm playing Minecraft with friends",
     ];
-    
+
     c.bench_function("local_ai_batch_classify", |b| {
         b.iter(|| {
             for msg in &test_messages {
@@ -29,7 +29,7 @@ fn bench_local_ai_classification(c: &mut Criterion) {
             }
         });
     });
-    
+
     c.bench_with_input(
         BenchmarkId::new("local_ai_single_classify", test_messages.len()),
         &test_messages,
@@ -45,7 +45,7 @@ fn bench_local_ai_classification(c: &mut Criterion) {
 
 fn bench_local_ai_sentiment_analysis(c: &mut Criterion) {
     let ai = IntelligenceEngine::new();
-    
+
     let sentiment_messages = vec![
         "I'm so happy today!",
         "This makes me sad",
@@ -53,7 +53,7 @@ fn bench_local_ai_sentiment_analysis(c: &mut Criterion) {
         "I feel neutral about it",
         "I'm excited and happy",
     ];
-    
+
     c.bench_function("local_ai_sentiment_batch", |b| {
         b.iter(|| {
             for msg in &sentiment_messages {
@@ -63,5 +63,9 @@ fn bench_local_ai_sentiment_analysis(c: &mut Criterion) {
     });
 }
 
-criterion_group!(benches, bench_local_ai_classification, bench_local_ai_sentiment_analysis);
+criterion_group!(
+    benches,
+    bench_local_ai_classification,
+    bench_local_ai_sentiment_analysis
+);
 criterion_main!(benches);

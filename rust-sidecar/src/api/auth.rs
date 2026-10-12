@@ -5,9 +5,12 @@
 //! Performance optimization applied: Optimize maintainability
 //! Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
 
+use crate::modules::auth::{
+    AuthEngine, AuthError, LoginRequest, PasswordResetConfirm, PasswordResetRequest,
+    RegisterRequest, SsoRequest,
+};
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
-use crate::modules::auth::{AuthEngine, RegisterRequest, LoginRequest, PasswordResetRequest, PasswordResetConfirm, SsoRequest, AuthError};
 
 // Route constants
 const AUTH_ROUTE_BASE: &str = "/auth";
@@ -19,7 +22,10 @@ pub fn auth_routes() -> actix_web::Scope {
         .route("/logout", web::post().to(logout))
         .route("/refresh", web::post().to(refresh_token))
         .route("/password-reset", web::post().to(initiate_password_reset))
-        .route("/password-reset/confirm", web::post().to(confirm_password_reset))
+        .route(
+            "/password-reset/confirm",
+            web::post().to(confirm_password_reset),
+        )
         .route("/mfa/setup", web::post().to(setup_mfa))
         .route("/mfa/verify", web::post().to(verify_mfa))
         .route("/sso", web::post().to(sso_authenticate))
@@ -62,15 +68,16 @@ pub async fn register(
 ) -> impl Responder {
     match auth_engine.register(req.into_inner()) {
         Ok(user) => HttpResponse::Created().json(ApiResponse::success(user)),
-        Err(AuthError::EmailAlreadyExists) => {
-            HttpResponse::Conflict().json(ApiResponse::<()>::error("Email already registered".to_string()))
-        }
-        Err(AuthError::WeakPassword) => {
-            HttpResponse::BadRequest().json(ApiResponse::<()>::error("Password does not meet security requirements".to_string()))
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!("Registration failed: {}", e)))
-        }
+        Err(AuthError::EmailAlreadyExists) => HttpResponse::Conflict().json(
+            ApiResponse::<()>::error("Email already registered".to_string()),
+        ),
+        Err(AuthError::WeakPassword) => HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+            "Password does not meet security requirements".to_string(),
+        )),
+        Err(e) => HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
+            "Registration failed: {}",
+            e
+        ))),
     }
 }
 
@@ -80,22 +87,15 @@ pub async fn login(
     req: web::Json<LoginRequest>,
 ) -> impl Responder {
     match auth_engine.login(req.into_inner()) {
-        Ok(response) => {
-            if response.requires_mfa {
-                HttpResponse::Ok().json(ApiResponse::success(response))
-            } else {
-                HttpResponse::Ok().json(ApiResponse::success(response))
-            }
-        }
-        Err(AuthError::InvalidCredentials) => {
-            HttpResponse::Unauthorized().json(ApiResponse::<()>::error("Invalid email or password".to_string()))
-        }
+        Ok(response) => HttpResponse::Ok().json(ApiResponse::success(response)),
+        Err(AuthError::InvalidCredentials) => HttpResponse::Unauthorized().json(
+            ApiResponse::<()>::error("Invalid email or password".to_string()),
+        ),
         Err(AuthError::MfaRequired) => {
             HttpResponse::Ok().json(ApiResponse::<()>::error("MFA code required".to_string()))
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!("Login failed: {}", e)))
-        }
+        Err(e) => HttpResponse::InternalServerError()
+            .json(ApiResponse::<()>::error(format!("Login failed: {}", e))),
     }
 }
 
@@ -105,10 +105,11 @@ pub async fn logout(
     req: web::Json<LogoutRequest>,
 ) -> impl Responder {
     match auth_engine.logout(req.access_token.clone()) {
-        Ok(_) => HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({"message": "Logged out successfully"}))),
-        Err(e) => {
-            HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!("Logout failed: {}", e)))
-        }
+        Ok(_) => HttpResponse::Ok().json(ApiResponse::success(
+            serde_json::json!({"message": "Logged out successfully"}),
+        )),
+        Err(e) => HttpResponse::InternalServerError()
+            .json(ApiResponse::<()>::error(format!("Logout failed: {}", e))),
     }
 }
 
@@ -124,15 +125,16 @@ pub async fn refresh_token(
 ) -> impl Responder {
     match auth_engine.refresh_token(req.refresh_token.clone()) {
         Ok(response) => HttpResponse::Ok().json(ApiResponse::success(response)),
-        Err(AuthError::InvalidToken) => {
-            HttpResponse::Unauthorized().json(ApiResponse::<()>::error("Invalid refresh token".to_string()))
-        }
-        Err(AuthError::TokenExpired) => {
-            HttpResponse::Unauthorized().json(ApiResponse::<()>::error("Refresh token expired".to_string()))
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!("Token refresh failed: {}", e)))
-        }
+        Err(AuthError::InvalidToken) => HttpResponse::Unauthorized().json(
+            ApiResponse::<()>::error("Invalid refresh token".to_string()),
+        ),
+        Err(AuthError::TokenExpired) => HttpResponse::Unauthorized().json(
+            ApiResponse::<()>::error("Refresh token expired".to_string()),
+        ),
+        Err(e) => HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
+            "Token refresh failed: {}",
+            e
+        ))),
     }
 }
 
@@ -153,9 +155,10 @@ pub async fn initiate_password_reset(
                 "message": "If the email exists, a reset link has been sent"
             })))
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!("Password reset failed: {}", e)))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
+            "Password reset failed: {}",
+            e
+        ))),
     }
 }
 
@@ -165,20 +168,19 @@ pub async fn confirm_password_reset(
     req: web::Json<PasswordResetConfirm>,
 ) -> impl Responder {
     match auth_engine.confirm_password_reset(req.into_inner()) {
-        Ok(_) => {
-            HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
-                "message": "Password reset successfully"
-            })))
-        }
-        Err(AuthError::InvalidToken) => {
-            HttpResponse::BadRequest().json(ApiResponse::<()>::error("Invalid or expired reset token".to_string()))
-        }
-        Err(AuthError::WeakPassword) => {
-            HttpResponse::BadRequest().json(ApiResponse::<()>::error("New password does not meet security requirements".to_string()))
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!("Password reset failed: {}", e)))
-        }
+        Ok(_) => HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
+            "message": "Password reset successfully"
+        }))),
+        Err(AuthError::InvalidToken) => HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+            "Invalid or expired reset token".to_string(),
+        )),
+        Err(AuthError::WeakPassword) => HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+            "New password does not meet security requirements".to_string(),
+        )),
+        Err(e) => HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
+            "Password reset failed: {}",
+            e
+        ))),
     }
 }
 
@@ -189,12 +191,11 @@ pub async fn setup_mfa(
 ) -> impl Responder {
     // In real implementation, extract user_id from JWT token
     let user_id = uuid::Uuid::new_v4(); // Placeholder
-    
+
     match auth_engine.setup_mfa(user_id) {
         Ok(response) => HttpResponse::Ok().json(ApiResponse::success(response)),
-        Err(e) => {
-            HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!("MFA setup failed: {}", e)))
-        }
+        Err(e) => HttpResponse::InternalServerError()
+            .json(ApiResponse::<()>::error(format!("MFA setup failed: {}", e))),
     }
 }
 
@@ -209,19 +210,17 @@ pub async fn verify_mfa(
     req: web::Json<MfaVerifyRequest>,
 ) -> impl Responder {
     let user_id = uuid::Uuid::new_v4(); // Placeholder from JWT
-    
+
     match auth_engine.verify_mfa_setup(user_id, req.code.clone()) {
-        Ok(_) => {
-            HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
-                "message": "MFA enabled successfully"
-            })))
-        }
-        Err(AuthError::InvalidToken) => {
-            HttpResponse::BadRequest().json(ApiResponse::<()>::error("Invalid MFA code".to_string()))
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!("MFA verification failed: {}", e)))
-        }
+        Ok(_) => HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
+            "message": "MFA enabled successfully"
+        }))),
+        Err(AuthError::InvalidToken) => HttpResponse::BadRequest()
+            .json(ApiResponse::<()>::error("Invalid MFA code".to_string())),
+        Err(e) => HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
+            "MFA verification failed: {}",
+            e
+        ))),
     }
 }
 
@@ -237,18 +236,17 @@ pub async fn sso_authenticate(
 ) -> impl Responder {
     match auth_engine.sso_authenticate(req.into_inner()) {
         Ok(response) => HttpResponse::Ok().json(ApiResponse::success(response)),
-        Err(AuthError::InvalidToken) => {
-            HttpResponse::Unauthorized().json(ApiResponse::<()>::error("Invalid SSO token".to_string()))
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!("SSO authentication failed: {}", e)))
-        }
+        Err(AuthError::InvalidToken) => HttpResponse::Unauthorized()
+            .json(ApiResponse::<()>::error("Invalid SSO token".to_string())),
+        Err(e) => HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
+            "SSO authentication failed: {}",
+            e
+        ))),
     }
 }
 
 // Get current user
-pub async fn get_current_user(
-    // In real implementation, extract user_id from JWT
+pub async fn get_current_user(// In real implementation, extract user_id from JWT
 ) -> impl Responder {
     // Placeholder response
     HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
@@ -262,7 +260,7 @@ pub async fn validate_password(
     req: web::Json<PasswordValidationRequest>,
 ) -> impl Responder {
     let validation = auth_engine.validate_password_strength_detailed(&req.password);
-    
+
     HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
         "valid": validation.is_valid,
         "strength_score": validation.strength_score,
@@ -283,7 +281,7 @@ pub async fn validate_email(
     req: web::Json<EmailValidationRequest>,
 ) -> impl Responder {
     let validation = auth_engine.validate_email_format(&req.email);
-    
+
     HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
         "valid": validation.is_valid,
         "errors": validation.errors,

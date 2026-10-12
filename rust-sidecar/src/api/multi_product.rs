@@ -1,18 +1,15 @@
 //! Multi-Product API Endpoints
-//! 
+//!
 //! Unified API endpoints for all 8 ByeBut products
 //! Coordinated by Rust Sidecar as the central brain
 
-use actix_web::{web, HttpResponse, Responder, HttpRequest};
+use actix_web::{web, HttpRequest, HttpResponse, Responder};
 use serde::Deserialize;
-use uuid::Uuid;
 use std::sync::Arc;
+use uuid::Uuid;
 
 use crate::modules::multi_product_pricing_engine::{
-    MultiProductPricingEngine, 
-    PricingRequest, 
-    ProductType, 
-    UserSubscription,
+    MultiProductPricingEngine, PricingRequest, ProductType, UserSubscription,
 };
 use crate::modules::tenant_router::TenantRouter;
 
@@ -44,9 +41,11 @@ pub async fn get_product_pricing(
         "casino" => ProductType::CasinoEcoDimming,
         "retail" => ProductType::RetailCommerce,
         "office" => ProductType::OfficeProductivity,
-        _ => return HttpResponse::BadRequest().json(serde_json::json!({
-            "error": "Invalid product type"
-        })),
+        _ => {
+            return HttpResponse::BadRequest().json(serde_json::json!({
+                "error": "Invalid product type"
+            }))
+        }
     };
 
     match engine.get_product_pricing(product_type) {
@@ -118,7 +117,7 @@ pub async fn get_user_subscriptions(
     path: web::Path<Uuid>,
 ) -> impl Responder {
     let user_id = path.into_inner();
-    
+
     match engine.get_user_subscriptions(user_id) {
         Ok(subscriptions) => HttpResponse::Ok().json(subscriptions),
         Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
@@ -154,15 +153,15 @@ pub fn multi_product_routes() -> actix_web::Scope {
         // Pricing endpoints
         .route("/calculate", web::post().to(calculate_pricing))
         .route("/pricing/{product}", web::get().to(get_product_pricing))
-        
         // Tenant routing endpoints
         .route("/resolve-tenant", web::get().to(resolve_tenant))
         .route("/product-type", web::get().to(get_product_type))
-        
         // Subscription endpoints
         .route("/subscription", web::post().to(create_subscription))
-        .route("/subscriptions/{user_id}", web::get().to(get_user_subscriptions))
-        
+        .route(
+            "/subscriptions/{user_id}",
+            web::get().to(get_user_subscriptions),
+        )
         // Custom domain endpoints
         .route("/custom-domain", web::post().to(register_custom_domain))
 }
@@ -171,16 +170,14 @@ pub fn multi_product_routes() -> actix_web::Scope {
 mod tests {
     use super::*;
     use crate::modules::multi_product_pricing_engine::{
-        SubscriptionStatus, 
-        BillingCycle,
-        SubscriptionTier,
+        BillingCycle, SubscriptionStatus, SubscriptionTier,
     };
     use chrono::Utc;
 
     #[test]
     fn test_family_pricing() {
         let engine = MultiProductPricingEngine::new();
-        
+
         let request = PricingRequest {
             product_type: ProductType::FamilyDigital,
             tier: SubscriptionTier::Premium,
@@ -198,7 +195,7 @@ mod tests {
     #[test]
     fn test_healthcare_pricing() {
         let engine = MultiProductPricingEngine::new();
-        
+
         let request = PricingRequest {
             product_type: ProductType::HealthcareHospital,
             tier: SubscriptionTier::Basic,
@@ -215,7 +212,7 @@ mod tests {
     #[test]
     fn test_casino_performance_pricing() {
         let engine = MultiProductPricingEngine::new();
-        
+
         let request = PricingRequest {
             product_type: ProductType::CasinoEcoDimming,
             tier: SubscriptionTier::Custom,
@@ -232,7 +229,7 @@ mod tests {
     #[test]
     fn test_currency_conversion() {
         let engine = MultiProductPricingEngine::new();
-        
+
         let request = PricingRequest {
             product_type: ProductType::FamilyDigital,
             tier: SubscriptionTier::Premium,
@@ -250,7 +247,7 @@ mod tests {
     #[test]
     fn test_annual_discount() {
         let engine = MultiProductPricingEngine::new();
-        
+
         let request = PricingRequest {
             product_type: ProductType::FamilyDigital,
             tier: SubscriptionTier::Premium,
@@ -267,7 +264,7 @@ mod tests {
     #[test]
     fn test_retail_pricing_with_multiple_employees() {
         let engine = MultiProductPricingEngine::new();
-        
+
         let request = PricingRequest {
             product_type: ProductType::RetailCommerce,
             tier: SubscriptionTier::Basic,
@@ -285,7 +282,7 @@ mod tests {
     fn test_subscription_duplicate_prevention() {
         let engine = MultiProductPricingEngine::new();
         let user_id = Uuid::new_v4();
-        
+
         let subscription = UserSubscription {
             user_id,
             product_type: ProductType::FamilyDigital,
@@ -298,8 +295,10 @@ mod tests {
         };
 
         // First subscription should succeed
-        assert!(engine.create_subscription(user_id, subscription.clone()).is_ok());
-        
+        assert!(engine
+            .create_subscription(user_id, subscription.clone())
+            .is_ok());
+
         // Duplicate subscription should fail
         assert!(engine.create_subscription(user_id, subscription).is_err());
     }
@@ -308,7 +307,7 @@ mod tests {
     fn test_get_user_subscriptions() {
         let engine = MultiProductPricingEngine::new();
         let user_id = Uuid::new_v4();
-        
+
         let subscription = UserSubscription {
             user_id,
             product_type: ProductType::EnterpriseCorporate,
@@ -321,9 +320,12 @@ mod tests {
         };
 
         engine.create_subscription(user_id, subscription).unwrap();
-        
+
         let subscriptions = engine.get_user_subscriptions(user_id).unwrap();
         assert_eq!(subscriptions.len(), 1);
-        assert_eq!(subscriptions[0].product_type, ProductType::EnterpriseCorporate);
+        assert_eq!(
+            subscriptions[0].product_type,
+            ProductType::EnterpriseCorporate
+        );
     }
 }

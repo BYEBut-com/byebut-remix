@@ -7,12 +7,12 @@
 //! Applied by ByeBut Autonomous Agent - 2026-09-28 Week 4
 
 use std::sync::Arc;
-use tokio::sync::Mutex;
 use std::time::Duration;
+use tokio::sync::Mutex;
 
+use crate::modules::adaptive_batching::AdaptiveBatching;
 use crate::modules::database_service::DatabaseService;
 use crate::modules::executor::ExecutionReport;
-use crate::modules::adaptive_batching::AdaptiveBatching;
 use crate::modules::performance_metrics::now_ms;
 
 // ============================================================================
@@ -44,7 +44,7 @@ impl std::error::Error for BatchError {}
 
 pub struct BatchPersistence {
     db_service: Arc<DatabaseService>,
-    queue: Arc<Mutex<Vec<(String, ExecutionReport)>>>,  // (user_id, report)
+    queue: Arc<Mutex<Vec<(String, ExecutionReport)>>>, // (user_id, report)
     app_queue: Arc<Mutex<Vec<crate::modules::database_service::GeneratedAppRecord>>>,
     flush_interval_ms: u64,
     max_batch_size: usize,
@@ -89,10 +89,16 @@ impl BatchPersistence {
     }
 
     /// Queue a generated app record for batch persistence
-    pub async fn queue_app(&self, app: crate::modules::database_service::GeneratedAppRecord) -> Result<(), BatchError> {
+    pub async fn queue_app(
+        &self,
+        app: crate::modules::database_service::GeneratedAppRecord,
+    ) -> Result<(), BatchError> {
         let mut app_queue = self.app_queue.lock().await;
         if app_queue.len() >= self.max_batch_size {
-            tracing::warn!("[BatchPersistence] App queue full ({}), flushing directly", self.max_batch_size);
+            tracing::warn!(
+                "[BatchPersistence] App queue full ({}), flushing directly",
+                self.max_batch_size
+            );
             return Err(BatchError::QueueFull);
         }
         app_queue.push(app);
@@ -100,7 +106,11 @@ impl BatchPersistence {
     }
 
     /// Queue an execution report for batch persistence
-    pub async fn queue_execution(&self, user_id: String, report: ExecutionReport) -> Result<(), BatchError> {
+    pub async fn queue_execution(
+        &self,
+        user_id: String,
+        report: ExecutionReport,
+    ) -> Result<(), BatchError> {
         let mut queue = self.queue.lock().await;
 
         // Check adaptive batch size if available
@@ -132,7 +142,10 @@ impl BatchPersistence {
             adaptive.record_queue_depth(queue.len());
         }
 
-        tracing::trace!("[BatchPersistence] Queued execution (queue size: {})", queue.len());
+        tracing::trace!(
+            "[BatchPersistence] Queued execution (queue size: {})",
+            queue.len()
+        );
 
         Ok(())
     }
@@ -149,7 +162,10 @@ impl BatchPersistence {
         }
 
         let total_items = queue.len() + app_queue.len();
-        tracing::info!("[BatchPersistence] Flushing {} items to database", total_items);
+        tracing::info!(
+            "[BatchPersistence] Flushing {} items to database",
+            total_items
+        );
 
         let mut success_count = 0;
 
@@ -173,7 +189,7 @@ impl BatchPersistence {
 
         // Record flush metrics in adaptive batching
         if let Some(adaptive) = &self.adaptive_batching {
-            let latency_ms = (now_ms() - start_ms) as u64;
+            let latency_ms = now_ms() - start_ms;
             adaptive.record_flush(latency_ms, success_count).await;
         }
 

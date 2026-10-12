@@ -110,8 +110,16 @@ fn evaluate_function(expression: &str, x: f64) -> Result<f64, String> {
     while i < len {
         let c = chars[i];
         if c == 'x' || c == 'X' {
-            let prev_alpha = if i > 0 { chars[i - 1].is_alphabetic() } else { false };
-            let next_alpha = if i + 1 < len { chars[i + 1].is_alphabetic() } else { false };
+            let prev_alpha = if i > 0 {
+                chars[i - 1].is_alphabetic()
+            } else {
+                false
+            };
+            let next_alpha = if i + 1 < len {
+                chars[i + 1].is_alphabetic()
+            } else {
+                false
+            };
             if !prev_alpha && !next_alpha {
                 replaced.push_str(&x_str);
                 i += 1;

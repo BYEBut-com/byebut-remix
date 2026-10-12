@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 use crate::modules::batch_persistence::BatchPersistence;
 use crate::modules::biological::biomimesis_simulator::{
-    BiomimesisSimulator, BiomimeticStructureType, BiomimeticSimulationResult, SimulationConfig,
+    BiomimesisSimulator, BiomimeticSimulationResult, BiomimeticStructureType, SimulationConfig,
 };
 use crate::modules::database_service::{DatabaseService, GeneratedAppRecord};
 
@@ -62,13 +62,27 @@ pub struct SimulateRequest {
     pub user_id: String,
 }
 
-fn default_structure_type() -> String { "gyroid".to_string() }
-fn default_grid() -> usize { 64 }
-fn default_cell_density() -> f64 { 0.35 }
-fn default_wall_thickness() -> f64 { 1.2 }
-fn default_turing_feed() -> f64 { 0.055 }
-fn default_turing_kill() -> f64 { 0.062 }
-fn default_iterations() -> usize { 150 }
+fn default_structure_type() -> String {
+    "gyroid".to_string()
+}
+fn default_grid() -> usize {
+    64
+}
+fn default_cell_density() -> f64 {
+    0.35
+}
+fn default_wall_thickness() -> f64 {
+    1.2
+}
+fn default_turing_feed() -> f64 {
+    0.055
+}
+fn default_turing_kill() -> f64 {
+    0.062
+}
+fn default_iterations() -> usize {
+    150
+}
 
 #[derive(Debug, Deserialize)]
 pub struct GenerateAppRequest {
@@ -147,7 +161,8 @@ pub async fn simulate_handler(
         }
     };
 
-    if req.grid_width == 0 || req.grid_height == 0 || req.grid_width > 512 || req.grid_height > 512 {
+    if req.grid_width == 0 || req.grid_height == 0 || req.grid_width > 512 || req.grid_height > 512
+    {
         return HttpResponse::BadRequest().json(serde_json::json!({
             "error": "grid dimensions must be between 1 and 512"
         }));
@@ -166,7 +181,9 @@ pub async fn simulate_handler(
 
     tracing::info!(
         "[Biomimesis] Running {:?} simulation ({}x{})",
-        config.structure_type, config.grid_width, config.grid_height
+        config.structure_type,
+        config.grid_width,
+        config.grid_height
     );
 
     let result: BiomimeticSimulationResult =
@@ -194,7 +211,10 @@ pub async fn simulate_handler(
             simulation_id.clone(),
             user_id,
             format!("biomimesis-{}", &req.structure_type),
-            format!("Biomimetic {:?} simulation ({}x{})", result.structure_type, result.width, result.height),
+            format!(
+                "Biomimetic {:?} simulation ({}x{})",
+                result.structure_type, result.width, result.height
+            ),
             &result,
         );
 
@@ -226,9 +246,12 @@ pub async fn simulate_handler(
         persisted,
         generated_at: result.generated_at.clone(),
         binary_lattice_preview: Some(
-            result.binary_lattice.into_iter().take(16)
+            result
+                .binary_lattice
+                .into_iter()
+                .take(16)
                 .map(|row| row.into_iter().take(16).collect())
-                .collect()
+                .collect(),
         ),
     };
 
@@ -257,7 +280,8 @@ pub async fn generate_app_handler(
         }
     };
 
-    if req.grid_width == 0 || req.grid_height == 0 || req.grid_width > 512 || req.grid_height > 512 {
+    if req.grid_width == 0 || req.grid_height == 0 || req.grid_width > 512 || req.grid_height > 512
+    {
         return HttpResponse::BadRequest().json(serde_json::json!({
             "error": "grid dimensions must be between 1 and 512"
         }));
@@ -274,7 +298,11 @@ pub async fn generate_app_handler(
         iterations: req.iterations.min(2000),
     };
 
-    tracing::info!("[Biomimesis] Generating app '{}' with {:?}", req.app_name, config.structure_type);
+    tracing::info!(
+        "[Biomimesis] Generating app '{}' with {:?}",
+        req.app_name,
+        config.structure_type
+    );
 
     let result: BiomimeticSimulationResult =
         match tokio::task::spawn_blocking(move || BiomimesisSimulator::simulate(&config)).await {
@@ -296,19 +324,31 @@ pub async fn generate_app_handler(
     let description = if req.description.is_empty() {
         format!(
             "Biomimetic {} app — {:?} structure ({}x{}) — efficiency {:.1}%",
-            req.app_name, result.structure_type, result.width, result.height, result.metrics.efficiency_score
+            req.app_name,
+            result.structure_type,
+            result.width,
+            result.height,
+            result.metrics.efficiency_score
         )
     } else {
         req.description.clone()
     };
 
     let app_record = build_app_record(
-        app_id.clone(), user_id.clone(), req.app_name.clone(), description.clone(), &result,
+        app_id.clone(),
+        user_id.clone(),
+        req.app_name.clone(),
+        description.clone(),
+        &result,
     );
 
     let persisted = match state.db_service.save_generated_app(&app_record).await {
         Ok(saved_id) => {
-            tracing::info!("[Biomimesis] App {} persisted (saved_id={})", app_id, saved_id);
+            tracing::info!(
+                "[Biomimesis] App {} persisted (saved_id={})",
+                app_id,
+                saved_id
+            );
             true
         }
         Err(e) => {
@@ -442,13 +482,31 @@ mod tests {
 
     #[test]
     fn test_parse_structure_type_all_variants() {
-        assert_eq!(parse_structure_type("gyroid"), Some(BiomimeticStructureType::GyroidTpms));
-        assert_eq!(parse_structure_type("diamond_tpms"), Some(BiomimeticStructureType::DiamondTpms));
-        assert_eq!(parse_structure_type("honeycomb"), Some(BiomimeticStructureType::HexagonalHoneycomb));
-        assert_eq!(parse_structure_type("voronoi"), Some(BiomimeticStructureType::TrabecularVoronoi));
-        assert_eq!(parse_structure_type("turing"), Some(BiomimeticStructureType::TuringReactionDiffusion));
+        assert_eq!(
+            parse_structure_type("gyroid"),
+            Some(BiomimeticStructureType::GyroidTpms)
+        );
+        assert_eq!(
+            parse_structure_type("diamond_tpms"),
+            Some(BiomimeticStructureType::DiamondTpms)
+        );
+        assert_eq!(
+            parse_structure_type("honeycomb"),
+            Some(BiomimeticStructureType::HexagonalHoneycomb)
+        );
+        assert_eq!(
+            parse_structure_type("voronoi"),
+            Some(BiomimeticStructureType::TrabecularVoronoi)
+        );
+        assert_eq!(
+            parse_structure_type("turing"),
+            Some(BiomimeticStructureType::TuringReactionDiffusion)
+        );
         assert_eq!(parse_structure_type("unknown"), None);
-        assert_eq!(parse_structure_type("GYROID"), Some(BiomimeticStructureType::GyroidTpms));
+        assert_eq!(
+            parse_structure_type("GYROID"),
+            Some(BiomimeticStructureType::GyroidTpms)
+        );
     }
 
     #[test]
@@ -462,8 +520,11 @@ mod tests {
         };
         let result = BiomimesisSimulator::simulate(&config);
         let record = build_app_record(
-            "test-id-001".to_string(), "user-001".to_string(),
-            "TestApp".to_string(), "Unit test record".to_string(), &result,
+            "test-id-001".to_string(),
+            "user-001".to_string(),
+            "TestApp".to_string(),
+            "Unit test record".to_string(),
+            &result,
         );
         assert_eq!(record.id, "test-id-001");
         assert_eq!(record.template, "biomimesis");
@@ -501,14 +562,20 @@ mod tests {
         let r = BiomimesisSimulator::simulate(&config);
         let solid_count: u32 = r.binary_lattice.iter().flatten().map(|&v| v as u32).sum();
         assert!(solid_count > 0, "Turing should produce solid cells");
-        assert!(solid_count < (32 * 32) as u32, "Turing should produce void cells");
+        assert!(
+            solid_count < (32 * 32) as u32,
+            "Turing should produce void cells"
+        );
     }
 
     #[test]
     fn test_voronoi_simulation_shape() {
         let config = SimulationConfig {
             structure_type: BiomimeticStructureType::TrabecularVoronoi,
-            grid_width: 32, grid_height: 32, cell_density: 0.3, ..Default::default()
+            grid_width: 32,
+            grid_height: 32,
+            cell_density: 0.3,
+            ..Default::default()
         };
         let r = BiomimesisSimulator::simulate(&config);
         assert_eq!(r.width, 32);
@@ -520,22 +587,33 @@ mod tests {
     fn test_honeycomb_structure_type_tag() {
         let config = SimulationConfig {
             structure_type: BiomimeticStructureType::HexagonalHoneycomb,
-            grid_width: 32, grid_height: 32, wall_thickness: 1.5, ..Default::default()
+            grid_width: 32,
+            grid_height: 32,
+            wall_thickness: 1.5,
+            ..Default::default()
         };
         let r = BiomimesisSimulator::simulate(&config);
-        assert_eq!(r.structure_type, BiomimeticStructureType::HexagonalHoneycomb);
+        assert_eq!(
+            r.structure_type,
+            BiomimeticStructureType::HexagonalHoneycomb
+        );
     }
 
     #[test]
     fn test_record_serializes() {
         let config = SimulationConfig {
             structure_type: BiomimeticStructureType::DiamondTpms,
-            grid_width: 16, grid_height: 16, ..Default::default()
+            grid_width: 16,
+            grid_height: 16,
+            ..Default::default()
         };
         let result = BiomimesisSimulator::simulate(&config);
         let record = build_app_record(
-            uuid::Uuid::new_v4().to_string(), uuid::Uuid::new_v4().to_string(),
-            "DiamondApp".to_string(), "Serialization test".to_string(), &result,
+            uuid::Uuid::new_v4().to_string(),
+            uuid::Uuid::new_v4().to_string(),
+            "DiamondApp".to_string(),
+            "Serialization test".to_string(),
+            &result,
         );
         let json = serde_json::to_string(&record);
         assert!(json.is_ok(), "Record must serialize without error");

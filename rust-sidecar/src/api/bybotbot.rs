@@ -14,13 +14,11 @@
 //! - GET /api/v1/bybotbot/memory/search - Buscar en memoria
 //! - GET /api/v1/bybotbot/stats - Estadísticas del agente
 
+use crate::autonomous::bybotbot::task_orchestrator::{TaskConfig, TaskPriority, TaskType};
+use crate::autonomous::bybotbot::{ByBotBotConfig, ByBotBotRuntime};
 use actix_web::{web, HttpResponse};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use crate::autonomous::bybotbot::{
-    ByBotBotRuntime, ByBotBotConfig,
-};
-use crate::autonomous::bybotbot::task_orchestrator::{TaskConfig, TaskType, TaskPriority};
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -79,13 +77,11 @@ pub async fn activate_handler(
     // Aquí solo activamos el estado
 
     match runtime.activate().await {
-        Ok(_) => {
-            HttpResponse::Ok().json(serde_json::json!({
-                "status": "success",
-                "message": "Agent activated",
-                "agent_status": "active"
-            }))
-        }
+        Ok(_) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "success",
+            "message": "Agent activated",
+            "agent_status": "active"
+        })),
         Err(e) => {
             tracing::error!("[ByBotBot API] Error activando agente: {}", e);
             HttpResponse::InternalServerError().json(serde_json::json!({
@@ -98,19 +94,15 @@ pub async fn activate_handler(
 
 /// POST /api/v1/bybotbot/deactivate
 /// Desactivar el agente ByBotBot
-pub async fn deactivate_handler(
-    runtime: web::Data<Arc<ByBotBotRuntime>>,
-) -> HttpResponse {
+pub async fn deactivate_handler(runtime: web::Data<Arc<ByBotBotRuntime>>) -> HttpResponse {
     tracing::info!("[ByBotBot API] Solicitud de desactivación");
 
     match runtime.deactivate().await {
-        Ok(_) => {
-            HttpResponse::Ok().json(serde_json::json!({
-                "status": "success",
-                "message": "Agent deactivated",
-                "agent_status": "inactive"
-            }))
-        }
+        Ok(_) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "success",
+            "message": "Agent deactivated",
+            "agent_status": "inactive"
+        })),
         Err(e) => {
             tracing::error!("[ByBotBot API] Error desactivando agente: {}", e);
             HttpResponse::InternalServerError().json(serde_json::json!({
@@ -123,9 +115,7 @@ pub async fn deactivate_handler(
 
 /// GET /api/v1/bybotbot/status
 /// Obtener estado del agente
-pub async fn status_handler(
-    runtime: web::Data<Arc<ByBotBotRuntime>>,
-) -> HttpResponse {
+pub async fn status_handler(runtime: web::Data<Arc<ByBotBotRuntime>>) -> HttpResponse {
     let status = runtime.get_status().await;
     let state = runtime.get_state().await;
 
@@ -186,13 +176,11 @@ pub async fn create_task_handler(
     };
 
     match runtime.create_task(config).await {
-        Ok(task_id) => {
-            HttpResponse::Created().json(serde_json::json!({
-                "status": "success",
-                "task_id": task_id,
-                "message": "Task created"
-            }))
-        }
+        Ok(task_id) => HttpResponse::Created().json(serde_json::json!({
+            "status": "success",
+            "task_id": task_id,
+            "message": "Task created"
+        })),
         Err(e) => {
             tracing::error!("[ByBotBot API] Error creando tarea: {}", e);
             HttpResponse::InternalServerError().json(serde_json::json!({
@@ -205,9 +193,7 @@ pub async fn create_task_handler(
 
 /// GET /api/v1/bybotbot/tasks
 /// Listar todas las tareas
-pub async fn list_tasks_handler(
-    runtime: web::Data<Arc<ByBotBotRuntime>>,
-) -> HttpResponse {
+pub async fn list_tasks_handler(runtime: web::Data<Arc<ByBotBotRuntime>>) -> HttpResponse {
     let tasks = runtime.list_tasks().await;
 
     HttpResponse::Ok().json(serde_json::json!({
@@ -226,18 +212,14 @@ pub async fn get_task_handler(
     let task_id = path.into_inner();
 
     match runtime.get_task(&task_id).await {
-        Some(task) => {
-            HttpResponse::Ok().json(serde_json::json!({
-                "status": "success",
-                "task": task
-            }))
-        }
-        None => {
-            HttpResponse::NotFound().json(serde_json::json!({
-                "status": "error",
-                "message": "Task not found"
-            }))
-        }
+        Some(task) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "success",
+            "task": task
+        })),
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "status": "error",
+            "message": "Task not found"
+        })),
     }
 }
 
@@ -252,36 +234,31 @@ pub async fn approve_task_handler(
 
     if req.approved {
         match runtime.approve_task(&task_id).await {
-            Ok(_) => {
-                HttpResponse::Ok().json(serde_json::json!({
-                    "status": "success",
-                    "message": "Task approved",
-                    "task_id": task_id
-                }))
-            }
-            Err(e) => {
-                HttpResponse::BadRequest().json(serde_json::json!({
-                    "status": "error",
-                    "message": e
-                }))
-            }
+            Ok(_) => HttpResponse::Ok().json(serde_json::json!({
+                "status": "success",
+                "message": "Task approved",
+                "task_id": task_id
+            })),
+            Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+                "status": "error",
+                "message": e
+            })),
         }
     } else {
-        let reason = req.reason.clone().unwrap_or_else(|| "User rejected".to_string());
+        let reason = req
+            .reason
+            .clone()
+            .unwrap_or_else(|| "User rejected".to_string());
         match runtime.reject_task(&task_id, reason).await {
-            Ok(_) => {
-                HttpResponse::Ok().json(serde_json::json!({
-                    "status": "success",
-                    "message": "Task rejected",
-                    "task_id": task_id
-                }))
-            }
-            Err(e) => {
-                HttpResponse::BadRequest().json(serde_json::json!({
-                    "status": "error",
-                    "message": e
-                }))
-            }
+            Ok(_) => HttpResponse::Ok().json(serde_json::json!({
+                "status": "success",
+                "message": "Task rejected",
+                "task_id": task_id
+            })),
+            Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+                "status": "error",
+                "message": e
+            })),
         }
     }
 }
@@ -295,19 +272,15 @@ pub async fn cancel_task_handler(
     let task_id = path.into_inner();
 
     match runtime.cancel_task(&task_id).await {
-        Ok(_) => {
-            HttpResponse::Ok().json(serde_json::json!({
-                "status": "success",
-                "message": "Task cancelled",
-                "task_id": task_id
-            }))
-        }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "status": "error",
-                "message": e
-            }))
-        }
+        Ok(_) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "success",
+            "message": "Task cancelled",
+            "task_id": task_id
+        })),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error",
+            "message": e
+        })),
     }
 }
 
@@ -317,24 +290,21 @@ pub async fn get_memory_handler(
     query: web::Query<std::collections::HashMap<String, String>>,
     runtime: web::Data<Arc<ByBotBotRuntime>>,
 ) -> HttpResponse {
-    let limit: usize = query.get("limit")
+    let limit: usize = query
+        .get("limit")
         .and_then(|s| s.parse().ok())
         .unwrap_or(50);
 
     match runtime.get_recent_memory(limit).await {
-        Ok(memory) => {
-            HttpResponse::Ok().json(serde_json::json!({
-                "status": "success",
-                "memory": memory,
-                "count": memory.len()
-            }))
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "status": "error",
-                "message": e
-            }))
-        }
+        Ok(memory) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "success",
+            "memory": memory,
+            "count": memory.len()
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "status": "error",
+            "message": e
+        })),
     }
 }
 
@@ -347,28 +317,22 @@ pub async fn search_memory_handler(
     let limit = query.limit.unwrap_or(50);
 
     match runtime.search_memory(&query.query, limit).await {
-        Ok(memory) => {
-            HttpResponse::Ok().json(serde_json::json!({
-                "status": "success",
-                "memory": memory,
-                "count": memory.len(),
-                "query": query.query
-            }))
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "status": "error",
-                "message": e
-            }))
-        }
+        Ok(memory) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "success",
+            "memory": memory,
+            "count": memory.len(),
+            "query": query.query
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "status": "error",
+            "message": e
+        })),
     }
 }
 
 /// GET /api/v1/bybotbot/stats
 /// Obtener estadísticas del agente
-pub async fn stats_handler(
-    runtime: web::Data<Arc<ByBotBotRuntime>>,
-) -> HttpResponse {
+pub async fn stats_handler(runtime: web::Data<Arc<ByBotBotRuntime>>) -> HttpResponse {
     let task_stats = runtime.get_task_stats().await;
 
     let memory_stats = match runtime.get_memory_stats().await {
@@ -388,38 +352,29 @@ pub async fn stats_handler(
 
 /// POST /api/v1/bybotbot/execute-next
 /// Ejecutar la siguiente tarea pendiente (manual trigger)
-pub async fn execute_next_handler(
-    runtime: web::Data<Arc<ByBotBotRuntime>>,
-) -> HttpResponse {
+pub async fn execute_next_handler(runtime: web::Data<Arc<ByBotBotRuntime>>) -> HttpResponse {
     tracing::info!("[ByBotBot API] Ejecutando siguiente tarea");
 
     match runtime.execute_next_task().await {
-        Ok(Some(task_id)) => {
-            HttpResponse::Ok().json(serde_json::json!({
-                "status": "success",
-                "message": "Task executed",
-                "task_id": task_id
-            }))
-        }
-        Ok(None) => {
-            HttpResponse::Ok().json(serde_json::json!({
-                "status": "success",
-                "message": "No pending tasks"
-            }))
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "status": "error",
-                "message": e
-            }))
-        }
+        Ok(Some(task_id)) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "success",
+            "message": "Task executed",
+            "task_id": task_id
+        })),
+        Ok(None) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "success",
+            "message": "No pending tasks"
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "status": "error",
+            "message": e
+        })),
     }
 }
 
 /// Configure ByBotBot routes
 pub fn configure_bybotbot_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .route("/activate", web::post().to(activate_handler))
+    cfg.route("/activate", web::post().to(activate_handler))
         .route("/deactivate", web::post().to(deactivate_handler))
         .route("/status", web::get().to(status_handler))
         .route("/tasks", web::post().to(create_task_handler))

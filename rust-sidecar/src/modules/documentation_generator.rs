@@ -7,8 +7,8 @@
 //! - API endpoint documentation
 //! - Getting started guides
 
-use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use tracing::info;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -45,7 +45,10 @@ pub struct DocumentationOutput {
 }
 
 /// Generate documentation
-pub fn generate_documentation(config: &DocumentationConfig, files: &HashMap<String, String>) -> DocumentationOutput {
+pub fn generate_documentation(
+    config: &DocumentationConfig,
+    files: &HashMap<String, String>,
+) -> DocumentationOutput {
     info!("Generating documentation for {}", config.app_name);
 
     let readme = generate_readme(config, files);
@@ -76,7 +79,7 @@ pub fn generate_documentation(config: &DocumentationConfig, files: &HashMap<Stri
 /// Generate comprehensive README.md
 fn generate_readme(config: &DocumentationConfig, _files: &HashMap<String, String>) -> String {
     format!(
-r#"# {}
+        r#"# {}
 
 {}
 
@@ -186,7 +189,7 @@ For support, please open an issue or contact {}.
 /// Generate OpenAPI/Swagger specification
 fn generate_openapi_spec(config: &DocumentationConfig, _files: &HashMap<String, String>) -> String {
     format!(
-r#"openapi: 3.0.0
+        r#"openapi: 3.0.0
 info:
   title: {} API
   description: {}
@@ -242,17 +245,14 @@ components:
 security:
   - bearerAuth: []
 "#,
-        config.app_name,
-        config.app_description,
-        config.author,
-        config.license
+        config.app_name, config.app_description, config.author, config.license
     )
 }
 
 /// Generate architecture documentation
 fn generate_architecture_doc(config: &DocumentationConfig) -> String {
     format!(
-r#"# Architecture Documentation for {}
+        r#"# Architecture Documentation for {}
 
 ## Overview
 
@@ -307,16 +307,14 @@ This document describes the architecture of {}.
 - Database connection pooling
 - Caching strategy
 "#,
-        config.app_name,
-        config.app_name,
-        config.app_type
+        config.app_name, config.app_name, config.app_type
     )
 }
 
 /// Generate API documentation
 fn generate_api_doc(config: &DocumentationConfig, _files: &HashMap<String, String>) -> String {
     format!(
-r#"# API Documentation for {}
+        r#"# API Documentation for {}
 
 ## Base URL
 

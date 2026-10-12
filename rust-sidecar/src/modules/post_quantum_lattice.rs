@@ -100,8 +100,8 @@ impl Polynomial {
             }
         }
         let mut out = Self::new();
-        for i in 0..RING_DIMENSION {
-            out.coeffs[i] = Self::mod_q((res[i] % (LATTICE_Q as i64)) as i32);
+        for (coefficient, value) in out.coeffs.iter_mut().zip(res) {
+            *coefficient = Self::mod_q((value % (LATTICE_Q as i64)) as i32);
         }
         out
     }
@@ -219,17 +219,12 @@ impl LatticeCryptoEngine {
 
         // Encode message bits into polynomial: 0 -> 0, 1 -> round(Q / 2)
         let mut m_poly = Polynomial::new();
-        for i in 0..32 {
-            let byte = shared_secret[i];
+        for (i, &byte) in shared_secret.iter().enumerate() {
             for bit in 0..8 {
                 let idx = i * 8 + bit;
                 if idx < RING_DIMENSION {
                     let bit_val = (byte >> bit) & 1;
-                    m_poly.coeffs[idx] = if bit_val == 1 {
-                        LATTICE_Q / 2
-                    } else {
-                        0
-                    };
+                    m_poly.coeffs[idx] = if bit_val == 1 { LATTICE_Q / 2 } else { 0 };
                 }
             }
         }
@@ -257,7 +252,7 @@ impl LatticeCryptoEngine {
         let half_q = LATTICE_Q / 2;
         let q_fourth = LATTICE_Q / 4;
 
-        for i in 0..32 {
+        for (i, secret_byte) in shared_secret.iter_mut().enumerate() {
             let mut byte = 0u8;
             for bit in 0..8 {
                 let idx = i * 8 + bit;
@@ -270,7 +265,7 @@ impl LatticeCryptoEngine {
                     }
                 }
             }
-            shared_secret[i] = byte;
+            *secret_byte = byte;
         }
 
         shared_secret
@@ -294,7 +289,7 @@ impl LatticeCryptoEngine {
 
         // Calculate HMAC-like SHA-256 authentication tag
         let mut tag_hasher = Sha256::new();
-        tag_hasher.update(&shared_secret);
+        tag_hasher.update(shared_secret);
         tag_hasher.update(payload_id.as_bytes());
         tag_hasher.update(&encrypted);
         let auth_tag = tag_hasher.finalize().into();
@@ -318,13 +313,16 @@ impl LatticeCryptoEngine {
 
         // Verify authentication tag
         let mut tag_hasher = Sha256::new();
-        tag_hasher.update(&shared_secret);
+        tag_hasher.update(shared_secret);
         tag_hasher.update(envelope.payload_id.as_bytes());
         tag_hasher.update(&envelope.encrypted_metrics);
         let expected_tag: [u8; 32] = tag_hasher.finalize().into();
 
         if envelope.auth_tag != expected_tag {
-            return Err("Authentication tag verification failed: corrupted or tampered lattice envelope".to_string());
+            return Err(
+                "Authentication tag verification failed: corrupted or tampered lattice envelope"
+                    .to_string(),
+            );
         }
 
         // Decrypt payload
@@ -362,10 +360,12 @@ mod tests {
         let seed = b"quantum_bio_seed_test_entropy_99";
         let (pk, sk) = LatticeCryptoEngine::generate_keypair(seed);
 
-        let bio_data = br#"{"species":"FloraVibrationalCanopy","frequency_hz":432.0,"cellular_flux":0.0412}"#;
+        let bio_data =
+            br#"{"species":"FloraVibrationalCanopy","frequency_hz":432.0,"cellular_flux":0.0412}"#;
         let randomness = b"entropy_session_randomness_key_1";
 
-        let protected = LatticeCryptoEngine::protect_bio_data(&pk, "sample-001", bio_data, randomness);
+        let protected =
+            LatticeCryptoEngine::protect_bio_data(&pk, "sample-001", bio_data, randomness);
         assert_eq!(protected.algorithm, "ML-KEM-256-RingLWE");
         assert_ne!(protected.encrypted_metrics, bio_data);
 

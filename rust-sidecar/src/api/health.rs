@@ -20,7 +20,7 @@ pub async fn health_check(
 ) -> impl Responder {
     let metrics = orchestrator.get_metrics().await;
     let fallback_count = metrics.fallback_used;
-    
+
     let system_health = if fallback_count > 10 {
         "degraded".to_string()
     } else if fallback_count > 0 {
@@ -39,6 +39,5 @@ pub async fn health_check(
 }
 
 pub fn health_routes() -> actix_web::Scope {
-    web::scope("/health")
-        .route("", web::get().to(health_check))
+    web::scope("/health").route("", web::get().to(health_check))
 }

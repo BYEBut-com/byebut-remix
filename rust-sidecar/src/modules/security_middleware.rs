@@ -1,5 +1,5 @@
 //! Centralized Security & Rate Limiting Middleware
-//! 
+//!
 //! Single source of truth for all security rules across all endpoints
 //! Simplified version compatible with current Actix versions
 
@@ -19,27 +19,42 @@ pub struct RateLimit {
     pub window: Duration,
 }
 
+impl Default for RateLimiter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl RateLimiter {
     pub fn new() -> Self {
         let mut limits = HashMap::new();
-        
+
         // Default limits
-        limits.insert("default".to_string(), RateLimit {
-            max_requests: 100,
-            window: Duration::from_secs(60),
-        });
-        
+        limits.insert(
+            "default".to_string(),
+            RateLimit {
+                max_requests: 100,
+                window: Duration::from_secs(60),
+            },
+        );
+
         // Auth endpoints (stricter)
-        limits.insert("auth".to_string(), RateLimit {
-            max_requests: 5,
-            window: Duration::from_secs(60),
-        });
-        
+        limits.insert(
+            "auth".to_string(),
+            RateLimit {
+                max_requests: 5,
+                window: Duration::from_secs(60),
+            },
+        );
+
         // API endpoints
-        limits.insert("api".to_string(), RateLimit {
-            max_requests: 200,
-            window: Duration::from_secs(60),
-        });
+        limits.insert(
+            "api".to_string(),
+            RateLimit {
+                max_requests: 200,
+                window: Duration::from_secs(60),
+            },
+        );
 
         Self {
             requests: Arc::new(RwLock::new(HashMap::new())),
@@ -50,16 +65,18 @@ impl RateLimiter {
     /// Check if request is allowed
     pub fn check_rate_limit(&self, key: &str, category: &str) -> bool {
         let limits = self.limits.read().unwrap();
-        let limit = limits.get(category).unwrap_or_else(|| limits.get("default").unwrap());
-        
+        let limit = limits
+            .get(category)
+            .unwrap_or_else(|| limits.get("default").unwrap());
+
         let mut requests = self.requests.write().unwrap();
         let now = Instant::now();
-        
-        let user_requests = requests.entry(key.to_string()).or_insert_with(Vec::new);
-        
+
+        let user_requests = requests.entry(key.to_string()).or_default();
+
         // Remove old requests outside the window
         user_requests.retain(|&time| now.duration_since(time) < limit.window);
-        
+
         // Check if under limit
         if user_requests.len() < limit.max_requests as usize {
             user_requests.push(now);
@@ -88,6 +105,12 @@ pub struct BlockedIp {
     pub expires_at: Option<Instant>,
 }
 
+impl Default for IpBlocker {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl IpBlocker {
     pub fn new() -> Self {
         Self {
@@ -99,19 +122,22 @@ impl IpBlocker {
     pub fn block_ip(&self, ip: String, reason: String, duration: Option<Duration>) {
         let now = Instant::now();
         let expires_at = duration.map(|d| now + d);
-        
+
         let mut blocked = self.blocked_ips.write().unwrap();
-        blocked.insert(ip, BlockedIp {
-            reason,
-            blocked_at: now,
-            expires_at,
-        });
+        blocked.insert(
+            ip,
+            BlockedIp {
+                reason,
+                blocked_at: now,
+                expires_at,
+            },
+        );
     }
 
     /// Check if IP is blocked
     pub fn is_blocked(&self, ip: &str) -> bool {
         let blocked = self.blocked_ips.read().unwrap();
-        
+
         if let Some(blocked_ip) = blocked.get(ip) {
             // Check if expired
             if let Some(expires_at) = blocked_ip.expires_at {
@@ -121,7 +147,7 @@ impl IpBlocker {
             }
             return true;
         }
-        
+
         false
     }
 
@@ -160,25 +186,32 @@ mod tests {
     #[test]
     fn test_rate_limiting() {
         let limiter = RateLimiter::new();
-        
+
         // First 5 requests should succeed
         for i in 0..5 {
-            assert!(limiter.check_rate_limit("test", "auth"), "Request {} should succeed", i);
+            assert!(
+                limiter.check_rate_limit("test", "auth"),
+                "Request {} should succeed",
+                i
+            );
         }
-        
+
         // 6th request should fail (limit is 5 for auth)
-        assert!(!limiter.check_rate_limit("test", "auth"), "6th request should fail");
+        assert!(
+            !limiter.check_rate_limit("test", "auth"),
+            "6th request should fail"
+        );
     }
 
     #[test]
     fn test_ip_blocking() {
         let blocker = IpBlocker::new();
-        
+
         assert!(!blocker.is_blocked("127.0.0.1"));
-        
+
         blocker.block_ip("127.0.0.1".to_string(), "test".to_string(), None);
         assert!(blocker.is_blocked("127.0.0.1"));
-        
+
         blocker.unblock_ip("127.0.0.1");
         assert!(!blocker.is_blocked("127.0.0.1"));
     }

@@ -1,5 +1,5 @@
 //! Integration tests for the Rust Swarm System
-//! 
+//!
 //! Iteration 1: orchestrator lifecycle, agent dispatch, metrics.
 //! Iteration 2: autonomy levels, persistence, learning, explanations.
 //! Iteration 3: multi-tenant isolation, Zero-Knowledge RelayAgent, explicit 1-5 star user feedback.
@@ -9,11 +9,12 @@ use byebut_sidecar::swarm::agents::{
     Co2Agent, CurfewAgent, LearningAgent, RelayAgent, SecurityAgent, SentimentAgent,
 };
 use byebut_sidecar::swarm::database::CurfewDatabase;
+use byebut_sidecar::swarm::types::{
+    AgentAutonomyConfig, FeedbackType, SwarmAutonomyConfig, TimeWindow, UserFeedback,
+};
 use byebut_sidecar::swarm::usage_data_repository::UsageDataRepository;
-use byebut_sidecar::swarm::types::{FeedbackType, UserFeedback, SwarmAutonomyConfig, AgentAutonomyConfig, TimeWindow};
 use byebut_sidecar::swarm::{
-    AgentRole, AutonomyLevel, MessagePriority, SwarmMessage, SwarmMessagePayload,
-    SwarmOrchestrator,
+    AgentRole, AutonomyLevel, MessagePriority, SwarmMessage, SwarmMessagePayload, SwarmOrchestrator,
 };
 use std::sync::Arc;
 
@@ -24,7 +25,7 @@ async fn create_test_curfew_database() -> Arc<CurfewDatabase> {
     // In real tests, you'd use a test database or mock
     let database_url = std::env::var("TEST_DATABASE_URL")
         .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/byebut_test".to_string());
-    
+
     match CurfewDatabase::new(&database_url, 60).await {
         Ok(db) => Arc::new(db),
         Err(_) => {
@@ -56,7 +57,11 @@ async fn test_swarm_orchestrator_lifecycle() {
     orchestrator.register_agent(RelayAgent::new()).await;
 
     let statuses = orchestrator.get_agents_status().await;
-    assert_eq!(statuses.len(), 3, "3 agents must be registered (CurfewAgent and SentimentAgent skipped)");
+    assert_eq!(
+        statuses.len(),
+        3,
+        "3 agents must be registered (CurfewAgent and SentimentAgent skipped)"
+    );
 }
 
 #[tokio::test]
@@ -67,17 +72,22 @@ async fn test_curfew_agent_dispatch() {
         println!("Skipping test_curfew_agent_dispatch: TEST_DATABASE_URL not set");
         return;
     }
-    
+
     let orchestrator = SwarmOrchestrator::new();
-    orchestrator.set_autonomy_level(AutonomyLevel::Shadow).await.unwrap();
-    
+    orchestrator
+        .set_autonomy_level(AutonomyLevel::Shadow)
+        .await
+        .unwrap();
+
     let curfew_db = Arc::new(
         CurfewDatabase::new(&database_url.unwrap(), 60)
             .await
-            .expect("Failed to create CurfewDatabase")
+            .expect("Failed to create CurfewDatabase"),
     );
-    
-    orchestrator.register_agent(CurfewAgent::new(curfew_db)).await;
+
+    orchestrator
+        .register_agent(CurfewAgent::new(curfew_db))
+        .await;
 
     let payload = SwarmMessagePayload::CurfewCheck {
         user_id: "user-test-123".to_string(),
@@ -86,8 +96,8 @@ async fn test_curfew_agent_dispatch() {
         requested_action: "social_app_launch".to_string(),
     };
 
-    let msg = SwarmMessage::new(AgentRole::Orchestrator, payload)
-        .with_priority(MessagePriority::High);
+    let msg =
+        SwarmMessage::new(AgentRole::Orchestrator, payload).with_priority(MessagePriority::High);
 
     let decisions = orchestrator.dispatch(msg).await;
 
@@ -108,17 +118,22 @@ async fn test_sentiment_agent_burnout_alert() {
         println!("Skipping test_sentiment_agent_burnout_alert: TEST_DATABASE_URL not set");
         return;
     }
-    
+
     let orchestrator = SwarmOrchestrator::new();
-    orchestrator.set_autonomy_level(AutonomyLevel::Shadow).await.unwrap();
-    
+    orchestrator
+        .set_autonomy_level(AutonomyLevel::Shadow)
+        .await
+        .unwrap();
+
     let usage_repo = Arc::new(
         UsageDataRepository::new(&database_url.unwrap(), 60)
             .await
-            .expect("Failed to create UsageDataRepository")
+            .expect("Failed to create UsageDataRepository"),
     );
-    
-    orchestrator.register_agent(SentimentAgent::new(usage_repo)).await;
+
+    orchestrator
+        .register_agent(SentimentAgent::new(usage_repo))
+        .await;
 
     let payload = SwarmMessagePayload::SentimentAlert {
         user_id: "employee-456".to_string(),
@@ -143,7 +158,10 @@ async fn test_sentiment_agent_burnout_alert() {
 #[tokio::test]
 async fn test_security_agent_anomaly_block() {
     let orchestrator = SwarmOrchestrator::new();
-    orchestrator.set_autonomy_level(AutonomyLevel::Shadow).await.unwrap();
+    orchestrator
+        .set_autonomy_level(AutonomyLevel::Shadow)
+        .await
+        .unwrap();
     orchestrator.register_agent(SecurityAgent::new()).await;
 
     let payload = SwarmMessagePayload::SecurityAnomaly {
@@ -166,7 +184,10 @@ async fn test_security_agent_anomaly_block() {
 #[tokio::test]
 async fn test_swarm_metrics_tracking() {
     let orchestrator = SwarmOrchestrator::new();
-    orchestrator.set_autonomy_level(AutonomyLevel::Shadow).await.unwrap();
+    orchestrator
+        .set_autonomy_level(AutonomyLevel::Shadow)
+        .await
+        .unwrap();
     orchestrator.register_agent(Co2Agent::new()).await;
 
     let payload = SwarmMessagePayload::CarbonAlert {
@@ -197,16 +218,18 @@ async fn test_autonomy_off_blocks_execution() {
         println!("Skipping test_autonomy_off_blocks_execution: TEST_DATABASE_URL not set");
         return;
     }
-    
+
     let orchestrator = SwarmOrchestrator::new();
-    
+
     let usage_repo = Arc::new(
         UsageDataRepository::new(&database_url.unwrap(), 60)
             .await
-            .expect("Failed to create UsageDataRepository")
+            .expect("Failed to create UsageDataRepository"),
     );
-    
-    orchestrator.register_agent(SentimentAgent::new(usage_repo)).await;
+
+    orchestrator
+        .register_agent(SentimentAgent::new(usage_repo))
+        .await;
 
     let payload = SwarmMessagePayload::SentimentAlert {
         user_id: "user-shadow-test".to_string(),
@@ -231,23 +254,27 @@ async fn test_autonomy_shadow_records_without_execution() {
     // Skip this test if no test database is available
     let database_url = std::env::var("TEST_DATABASE_URL");
     if database_url.is_err() {
-        println!("Skipping test_autonomy_shadow_records_without_execution: TEST_DATABASE_URL not set");
+        println!(
+            "Skipping test_autonomy_shadow_records_without_execution: TEST_DATABASE_URL not set"
+        );
         return;
     }
-    
+
     let orchestrator = SwarmOrchestrator::new();
     orchestrator
         .set_autonomy_level(AutonomyLevel::Shadow)
         .await
         .unwrap();
-    
+
     let curfew_db = Arc::new(
         CurfewDatabase::new(&database_url.unwrap(), 60)
             .await
-            .expect("Failed to create CurfewDatabase")
+            .expect("Failed to create CurfewDatabase"),
     );
-    
-    orchestrator.register_agent(CurfewAgent::new(curfew_db)).await;
+
+    orchestrator
+        .register_agent(CurfewAgent::new(curfew_db))
+        .await;
 
     let payload = SwarmMessagePayload::CurfewCheck {
         user_id: "user-shadow".to_string(),
@@ -263,7 +290,10 @@ async fn test_autonomy_shadow_records_without_execution() {
     if !decisions.is_empty() {
         let d = &decisions[0];
         assert!(!d.was_executed, "Shadow decisions must NOT be executed");
-        assert!(!d.pending_approval, "Shadow decisions are not pending approval");
+        assert!(
+            !d.pending_approval,
+            "Shadow decisions are not pending approval"
+        );
         assert_eq!(d.autonomy_level, AutonomyLevel::Shadow);
     }
 }
@@ -321,20 +351,22 @@ async fn test_decision_explanation_quality() {
         println!("Skipping test_decision_explanation_quality: TEST_DATABASE_URL not set");
         return;
     }
-    
+
     let orchestrator = SwarmOrchestrator::new();
     orchestrator
         .set_autonomy_level(AutonomyLevel::Shadow)
         .await
         .unwrap();
-    
+
     let usage_repo = Arc::new(
         UsageDataRepository::new(&database_url.unwrap(), 60)
             .await
-            .expect("Failed to create UsageDataRepository")
+            .expect("Failed to create UsageDataRepository"),
     );
-    
-    orchestrator.register_agent(SentimentAgent::new(usage_repo)).await;
+
+    orchestrator
+        .register_agent(SentimentAgent::new(usage_repo))
+        .await;
 
     let payload = SwarmMessagePayload::SentimentAlert {
         user_id: "user-explain-test".to_string(),
@@ -392,20 +424,22 @@ async fn test_multi_tenant_isolation() {
         println!("Skipping test_multi_tenant_isolation: TEST_DATABASE_URL not set");
         return;
     }
-    
+
     let orchestrator = SwarmOrchestrator::new();
     orchestrator
         .set_autonomy_level(AutonomyLevel::Shadow)
         .await
         .unwrap();
-    
+
     let curfew_db = Arc::new(
         CurfewDatabase::new(&database_url.unwrap(), 60)
             .await
-            .expect("Failed to create CurfewDatabase")
+            .expect("Failed to create CurfewDatabase"),
     );
-    
-    orchestrator.register_agent(CurfewAgent::new(curfew_db)).await;
+
+    orchestrator
+        .register_agent(CurfewAgent::new(curfew_db))
+        .await;
 
     let tenant_a = "family_alpha";
     let tenant_b = "family_beta";
@@ -460,12 +494,15 @@ async fn test_relay_agent_zero_knowledge_envelope_monitoring() {
         payload_bytes_len: 2_000_000, // 2 MB
     };
 
-    let msg = SwarmMessage::new(AgentRole::Relay, payload)
-        .with_tenant("family_zero_knowledge");
+    let msg = SwarmMessage::new(AgentRole::Relay, payload).with_tenant("family_zero_knowledge");
 
     let decisions = orchestrator.dispatch(msg).await;
 
-    assert_eq!(decisions.len(), 1, "RelayAgent must generate decision for large envelope");
+    assert_eq!(
+        decisions.len(),
+        1,
+        "RelayAgent must generate decision for large envelope"
+    );
     let d = &decisions[0];
     assert_eq!(d.agent_role, AgentRole::Relay);
     assert!(d.action_proposed.contains("ALERT_LARGE_ENVELOPE"));
@@ -488,7 +525,9 @@ async fn test_explicit_user_feedback_learning() {
     };
 
     // Observe explicit feedback
-    agent.observe_explicit_feedback(&feedback, "test-device", "break_recommendation").await;
+    agent
+        .observe_explicit_feedback(&feedback, "test-device", "break_recommendation")
+        .await;
 
     // Verify observation threshold can be exported
     let thresholds = agent.export_thresholds().await;
@@ -499,16 +538,18 @@ async fn test_explicit_user_feedback_learning() {
 #[tokio::test]
 async fn test_granular_autonomy_levels() {
     let orchestrator = SwarmOrchestrator::new();
-    
+
     // Create a granular autonomy configuration
     let mut agent_overrides = std::collections::HashMap::new();
-    
+
     // SecurityAgent always in Shadow mode (no encryption needed for testing)
     agent_overrides.insert(
         "SecurityAgent".to_string(),
-        AgentAutonomyConfig::Fixed { level: AutonomyLevel::Shadow }
+        AgentAutonomyConfig::Fixed {
+            level: AutonomyLevel::Shadow,
+        },
     );
-    
+
     // SentimentAgent with time-based configuration
     // During work hours (08:00-18:00): Shadow mode
     // During evening (18:00-22:00): Shadow mode (no encryption needed)
@@ -529,33 +570,42 @@ async fn test_granular_autonomy_levels() {
                     level: AutonomyLevel::Shadow,
                 },
             ],
-        }
+        },
     );
-    
+
     let config = SwarmAutonomyConfig {
         global_level: AutonomyLevel::Shadow, // Default fallback
-        time_windows: vec![], // No global time windows
+        time_windows: vec![],                // No global time windows
         agent_overrides,
     };
-    
+
     // Set the granular configuration
     orchestrator.set_autonomy_config(config).await.unwrap();
-    
+
     // Register agents
     orchestrator.register_agent(SecurityAgent::new()).await;
     // Skip SentimentAgent for this test since it requires database
     // orchestrator.register_agent(SentimentAgent::new()).await;
-    
+
     // Test SecurityAgent (should always be Shadow due to override)
-    let security_level = orchestrator.get_effective_autonomy_level(&AgentRole::Security).await;
-    assert_eq!(security_level, AutonomyLevel::Shadow, "SecurityAgent should always be in Shadow mode per override");
-    
+    let security_level = orchestrator
+        .get_effective_autonomy_level(&AgentRole::Security)
+        .await;
+    assert_eq!(
+        security_level,
+        AutonomyLevel::Shadow,
+        "SecurityAgent should always be in Shadow mode per override"
+    );
+
     // Skip SentimentAgent test for now since it requires database
     // let sentiment_level = orchestrator.get_effective_autonomy_level(&AgentRole::Sentiment).await;
     // assert!(!matches!(sentiment_level, AutonomyLevel::Full), "SentimentAgent should never be in Full mode");
-    
+
     // Verify backward compatibility with simple level setting
-    orchestrator.set_autonomy_level(AutonomyLevel::Shadow).await.unwrap();
+    orchestrator
+        .set_autonomy_level(AutonomyLevel::Shadow)
+        .await
+        .unwrap();
     let global_level = orchestrator.get_autonomy_level().await;
     assert_eq!(global_level, AutonomyLevel::Shadow);
 }
