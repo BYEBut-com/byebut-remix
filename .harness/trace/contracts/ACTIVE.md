@@ -19,6 +19,10 @@ Contract detallado: [MONOREPO_PREDICTION_EVIDENCE_WAVE3_2026-10-07.md](MONOREPO_
 
 Contract detallado: [MONOREPO_AUTOMATION_SCAN_WAVE4_2026-10-07.md](MONOREPO_AUTOMATION_SCAN_WAVE4_2026-10-07.md).
 
+# ACTIVE AUDIT — Integridad del repositorio — 2026-10-11
+
+Contract detallado: [MONOREPO_INTEGRITY_AUDIT_2026-10-11.md](MONOREPO_INTEGRITY_AUDIT_2026-10-11.md). Este alcance es parcial; conserva intactos los contracts activos anteriores.
+
 # CONTRACT: Diagnostico funcional del IDE - 2026-10-04
 
 **Status**: COMPLETE_WITH_BLOCKERS — 2026-10-05
