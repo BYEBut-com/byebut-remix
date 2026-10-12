@@ -4,9 +4,9 @@
 
 #![allow(unused_variables)]
 
+use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use anyhow::Result;
 
 /// An audio overview with AI host discussion
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -91,7 +91,7 @@ impl AudioOverviewGenerator {
         sources: Vec<super::Source>,
         config: AudioConfig,
     ) -> Result<AudioOverview> {
-        // TODO: Implement audio generation with Candle TTS
+        // TODO [2026-10-10][devin]: Implement audio generation with Candle TTS
         Ok(AudioOverview {
             id: Uuid::new_v4(),
             format: config.format,
@@ -108,7 +108,7 @@ impl AudioOverviewGenerator {
         prompt: &str,
         sources: Vec<super::Source>,
     ) -> Result<AudioOverview> {
-        // TODO: Implement custom prompt generation
+        // TODO [2026-10-10][devin]: Implement custom prompt generation
         Ok(AudioOverview {
             id: Uuid::new_v4(),
             format: AudioFormat::Wave,

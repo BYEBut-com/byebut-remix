@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::{Mutex, Semaphore};
-use tracing::{info, error};
+use tracing::{error, info};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -64,8 +64,8 @@ pub struct Task {
     pub completed_at: Option<DateTime<Utc>>,
     pub scheduled_at: Option<DateTime<Utc>>,
     pub prediction_id: Option<String>, // ID de predicción asociada
-    pub requires_approval: bool, // Para modo semi-autónomo
-    pub approved: bool, // Usuario aprobó la tarea
+    pub requires_approval: bool,       // Para modo semi-autónomo
+    pub approved: bool,                // Usuario aprobó la tarea
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -121,7 +121,10 @@ impl TaskOrchestrator {
         let mut tasks = self.tasks.lock().await;
         tasks.insert(task.id.clone(), task.clone());
 
-        info!("[TaskOrchestrator] Tarea creada: {} ({})", task.id, task.title);
+        info!(
+            "[TaskOrchestrator] Tarea creada: {} ({})",
+            task.id, task.title
+        );
         Ok(task)
     }
 
@@ -191,7 +194,10 @@ impl TaskOrchestrator {
                 task.status = TaskStatus::Cancelled;
                 task.error_message = Some(reason.clone());
                 task.completed_at = Some(Utc::now());
-                info!("[TaskOrchestrator] Tarea rechazada: {} - {}", task_id, reason);
+                info!(
+                    "[TaskOrchestrator] Tarea rechazada: {} - {}",
+                    task_id, reason
+                );
                 Ok(())
             } else {
                 Err("Task does not require approval".to_string())
@@ -240,7 +246,10 @@ impl TaskOrchestrator {
                 task.started_at = Some(Utc::now());
             }
 
-            info!("[TaskOrchestrator] Tarea actualizada: {} -> {:?}", task_id, status);
+            info!(
+                "[TaskOrchestrator] Tarea actualizada: {} -> {:?}",
+                task_id, status
+            );
             Ok(())
         } else {
             Err("Task not found".to_string())
@@ -248,7 +257,11 @@ impl TaskOrchestrator {
     }
 
     /// Asociar predicción a tarea
-    pub async fn associate_prediction(&self, task_id: &str, prediction_id: String) -> Result<(), String> {
+    pub async fn associate_prediction(
+        &self,
+        task_id: &str,
+        prediction_id: String,
+    ) -> Result<(), String> {
         let mut tasks = self.tasks.lock().await;
         if let Some(task) = tasks.get_mut(task_id) {
             task.prediction_id = Some(prediction_id);
@@ -261,7 +274,9 @@ impl TaskOrchestrator {
     /// Obtener siguiente tarea a ejecutar (basado en prioridad y aprobación)
     pub async fn get_next_task(&self) -> Option<Task> {
         let pending = self.list_pending_tasks().await;
-        pending.into_iter().find(|t| t.approved || !t.requires_approval)
+        pending
+            .into_iter()
+            .find(|t| t.approved || !t.requires_approval)
     }
 
     /// Ejecutar una tarea (placeholder - implementación real vendrá en Fase 7)
@@ -278,7 +293,10 @@ impl TaskOrchestrator {
         self.update_task_status(task_id, TaskStatus::Running, None, None)
             .await?;
 
-        info!("[TaskOrchestrator] Ejecutando tarea: {} ({})", task_id, task.title);
+        info!(
+            "[TaskOrchestrator] Ejecutando tarea: {} ({})",
+            task_id, task.title
+        );
 
         // TODO: Implementación real de ejecución según TaskType
         // Por ahora, simulamos ejecución exitosa
@@ -304,14 +322,8 @@ impl TaskOrchestrator {
 
         let to_remove: Vec<String> = tasks
             .iter()
-            .filter(|(_, t)| {
-                t.status == TaskStatus::Completed || t.status == TaskStatus::Cancelled
-            })
-            .filter(|(_, t)| {
-                t.completed_at
-                    .map(|dt| dt < cutoff)
-                    .unwrap_or(false)
-            })
+            .filter(|(_, t)| t.status == TaskStatus::Completed || t.status == TaskStatus::Cancelled)
+            .filter(|(_, t)| t.completed_at.map(|dt| dt < cutoff).unwrap_or(false))
             .map(|(id, _)| id.clone())
             .collect();
 
@@ -332,11 +344,26 @@ impl TaskOrchestrator {
         let tasks = self.tasks.lock().await;
         let total = tasks.len();
 
-        let pending = tasks.values().filter(|t| t.status == TaskStatus::Pending).count();
-        let running = tasks.values().filter(|t| t.status == TaskStatus::Running).count();
-        let completed = tasks.values().filter(|t| t.status == TaskStatus::Completed).count();
-        let failed = tasks.values().filter(|t| t.status == TaskStatus::Failed).count();
-        let awaiting_approval = tasks.values().filter(|t| t.status == TaskStatus::AwaitingApproval).count();
+        let pending = tasks
+            .values()
+            .filter(|t| t.status == TaskStatus::Pending)
+            .count();
+        let running = tasks
+            .values()
+            .filter(|t| t.status == TaskStatus::Running)
+            .count();
+        let completed = tasks
+            .values()
+            .filter(|t| t.status == TaskStatus::Completed)
+            .count();
+        let failed = tasks
+            .values()
+            .filter(|t| t.status == TaskStatus::Failed)
+            .count();
+        let awaiting_approval = tasks
+            .values()
+            .filter(|t| t.status == TaskStatus::AwaitingApproval)
+            .count();
 
         TaskStats {
             total,
@@ -412,25 +439,29 @@ mod tests {
         let orchestrator = TaskOrchestrator::new(5);
 
         // Crear tareas con diferentes prioridades
-        let _ = orchestrator.create_task(TaskConfig {
-            task_type: TaskType::Generic,
-            title: "Low priority".to_string(),
-            description: "".to_string(),
-            priority: TaskPriority::Low,
-            config: serde_json::json!({}),
-            scheduled_at: None,
-            requires_approval: false,
-        }).await;
+        let _ = orchestrator
+            .create_task(TaskConfig {
+                task_type: TaskType::Generic,
+                title: "Low priority".to_string(),
+                description: "".to_string(),
+                priority: TaskPriority::Low,
+                config: serde_json::json!({}),
+                scheduled_at: None,
+                requires_approval: false,
+            })
+            .await;
 
-        let _ = orchestrator.create_task(TaskConfig {
-            task_type: TaskType::Generic,
-            title: "High priority".to_string(),
-            description: "".to_string(),
-            priority: TaskPriority::High,
-            config: serde_json::json!({}),
-            scheduled_at: None,
-            requires_approval: false,
-        }).await;
+        let _ = orchestrator
+            .create_task(TaskConfig {
+                task_type: TaskType::Generic,
+                title: "High priority".to_string(),
+                description: "".to_string(),
+                priority: TaskPriority::High,
+                config: serde_json::json!({}),
+                scheduled_at: None,
+                requires_approval: false,
+            })
+            .await;
 
         let pending = orchestrator.list_pending_tasks().await;
         assert_eq!(pending[0].priority, TaskPriority::High);

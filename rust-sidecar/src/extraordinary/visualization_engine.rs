@@ -1,15 +1,14 @@
 //! Visualization Engine - Code and architecture visualization
-//! 
+//!
 //! This system implements:
 //! - Code structure visualization
+use crate::error::Result;
 /// - Architecture diagram generation
 /// - Dependency graph visualization
 /// - Data flow visualization
 /// - Interactive visual representations
-
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::Result;
 
 /// Visualization result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -93,24 +92,34 @@ impl VisualizationEngine {
     }
 
     fn initialize_templates(&mut self) {
-        self.visualization_templates.insert("architecture".to_string(), VisualizationTemplate {
-            template_id: "architecture".to_string(),
-            template_type: VisualizationType::ArchitectureDiagram,
-            base_structure: "graph TD".to_string(),
-        });
+        self.visualization_templates.insert(
+            "architecture".to_string(),
+            VisualizationTemplate {
+                template_id: "architecture".to_string(),
+                template_type: VisualizationType::ArchitectureDiagram,
+                base_structure: "graph TD".to_string(),
+            },
+        );
 
-        self.visualization_templates.insert("dependency".to_string(), VisualizationTemplate {
-            template_id: "dependency".to_string(),
-            template_type: VisualizationType::DependencyGraph,
-            base_structure: "graph LR".to_string(),
-        });
+        self.visualization_templates.insert(
+            "dependency".to_string(),
+            VisualizationTemplate {
+                template_id: "dependency".to_string(),
+                template_type: VisualizationType::DependencyGraph,
+                base_structure: "graph LR".to_string(),
+            },
+        );
     }
 
     /// Generate code structure visualization
-    pub fn visualize_code_structure(&self, code: &str, format: VisualizationFormat) -> Result<VisualizationResult> {
+    pub fn visualize_code_structure(
+        &self,
+        code: &str,
+        format: VisualizationFormat,
+    ) -> Result<VisualizationResult> {
         let structure = self.analyze_code_structure(code)?;
         let diagram = self.generate_structure_diagram(&structure, format.clone())?;
-        
+
         Ok(VisualizationResult {
             visualization_id: uuid::Uuid::new_v4().to_string(),
             visualization_type: VisualizationType::CodeStructure,
@@ -130,16 +139,22 @@ impl VisualizationEngine {
     }
 
     /// Generate architecture diagram
-    pub fn visualize_architecture(&self, components: &[String], format: VisualizationFormat) -> Result<VisualizationResult> {
+    pub fn visualize_architecture(
+        &self,
+        components: &[String],
+        format: VisualizationFormat,
+    ) -> Result<VisualizationResult> {
         let diagram = self.generate_architecture_diagram(components, format.clone())?;
-        
+
         Ok(VisualizationResult {
             visualization_id: uuid::Uuid::new_v4().to_string(),
             visualization_type: VisualizationType::ArchitectureDiagram,
             format,
             content: VisualizationContent {
                 diagram,
-                legend: Some("System architecture showing components and relationships".to_string()),
+                legend: Some(
+                    "System architecture showing components and relationships".to_string(),
+                ),
                 notes: vec![],
             },
             metadata: VisualizationMetadata {
@@ -152,9 +167,13 @@ impl VisualizationEngine {
     }
 
     /// Generate dependency graph
-    pub fn visualize_dependencies(&self, dependencies: &[(String, String)], format: VisualizationFormat) -> Result<VisualizationResult> {
+    pub fn visualize_dependencies(
+        &self,
+        dependencies: &[(String, String)],
+        format: VisualizationFormat,
+    ) -> Result<VisualizationResult> {
         let diagram = self.generate_dependency_graph(dependencies, format.clone())?;
-        
+
         Ok(VisualizationResult {
             visualization_id: uuid::Uuid::new_v4().to_string(),
             visualization_type: VisualizationType::DependencyGraph,
@@ -191,7 +210,9 @@ impl VisualizationEngine {
         code.lines()
             .filter(|line| line.contains("mod "))
             .map(|line| {
-                let name = line.split("mod ").nth(1)
+                let name = line
+                    .split("mod ")
+                    .nth(1)
                     .and_then(|s| s.split(';').next())
                     .unwrap_or("unknown")
                     .trim()
@@ -209,7 +230,9 @@ impl VisualizationEngine {
         code.lines()
             .filter(|line| line.contains("fn "))
             .map(|line| {
-                let name = line.split("fn ").nth(1)
+                let name = line
+                    .split("fn ")
+                    .nth(1)
                     .and_then(|s| s.split('(').next())
                     .unwrap_or("unknown")
                     .trim()
@@ -228,7 +251,9 @@ impl VisualizationEngine {
         code.lines()
             .filter(|line| line.contains("use "))
             .map(|line| {
-                let dependency = line.split("use ").nth(1)
+                let dependency = line
+                    .split("use ")
+                    .nth(1)
                     .and_then(|s| s.split(';').next())
                     .unwrap_or("unknown")
                     .trim()
@@ -239,19 +264,23 @@ impl VisualizationEngine {
     }
 
     /// Generate structure diagram
-    fn generate_structure_diagram(&self, structure: &CodeStructure, format: VisualizationFormat) -> Result<String> {
+    fn generate_structure_diagram(
+        &self,
+        structure: &CodeStructure,
+        format: VisualizationFormat,
+    ) -> Result<String> {
         match format {
             VisualizationFormat::Mermaid => {
                 let mut diagram = String::from("graph TD\n");
-                
+
                 for module in &structure.modules {
                     diagram.push_str(&format!("    {}[{}]\n", module.name, module.name));
                 }
-                
+
                 for (from, to) in &structure.dependencies {
                     diagram.push_str(&format!("    {} --> {}\n", from, to));
                 }
-                
+
                 Ok(diagram)
             }
             _ => Ok("Visualization format not yet implemented".to_string()),
@@ -259,19 +288,23 @@ impl VisualizationEngine {
     }
 
     /// Generate architecture diagram
-    fn generate_architecture_diagram(&self, components: &[String], format: VisualizationFormat) -> Result<String> {
+    fn generate_architecture_diagram(
+        &self,
+        components: &[String],
+        format: VisualizationFormat,
+    ) -> Result<String> {
         match format {
             VisualizationFormat::Mermaid => {
                 let mut diagram = String::from("graph TD\n");
-                
+
                 for (i, component) in components.iter().enumerate() {
                     diagram.push_str(&format!("    {}[{}]\n", component, component));
-                    
+
                     if i > 0 {
                         diagram.push_str(&format!("    {} --> {}\n", components[i - 1], component));
                     }
                 }
-                
+
                 Ok(diagram)
             }
             _ => Ok("Visualization format not yet implemented".to_string()),
@@ -279,15 +312,19 @@ impl VisualizationEngine {
     }
 
     /// Generate dependency graph
-    fn generate_dependency_graph(&self, dependencies: &[(String, String)], format: VisualizationFormat) -> Result<String> {
+    fn generate_dependency_graph(
+        &self,
+        dependencies: &[(String, String)],
+        format: VisualizationFormat,
+    ) -> Result<String> {
         match format {
             VisualizationFormat::Mermaid => {
                 let mut diagram = String::from("graph LR\n");
-                
+
                 for (from, to) in dependencies {
                     diagram.push_str(&format!("    {} --> {}\n", from, to));
                 }
-                
+
                 Ok(diagram)
             }
             _ => Ok("Visualization format not yet implemented".to_string()),
@@ -296,8 +333,9 @@ impl VisualizationEngine {
 
     /// Calculate complexity
     fn calculate_complexity(&self, structure: &CodeStructure) -> ComplexityLevel {
-        let total_items = structure.modules.len() + structure.functions.len() + structure.dependencies.len();
-        
+        let total_items =
+            structure.modules.len() + structure.functions.len() + structure.dependencies.len();
+
         match total_items {
             0..=5 => ComplexityLevel::Simple,
             6..=15 => ComplexityLevel::Moderate,
@@ -349,7 +387,9 @@ mod tests {
     fn test_code_structure_visualization() {
         let engine = VisualizationEngine::new();
         let code = "mod test;\nfn example() {}";
-        let result = engine.visualize_code_structure(code, VisualizationFormat::Mermaid).unwrap();
+        let result = engine
+            .visualize_code_structure(code, VisualizationFormat::Mermaid)
+            .unwrap();
         assert_eq!(result.visualization_type, VisualizationType::CodeStructure);
     }
 }

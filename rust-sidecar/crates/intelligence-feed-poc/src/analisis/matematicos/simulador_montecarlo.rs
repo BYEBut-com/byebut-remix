@@ -66,10 +66,10 @@ fn generar_muestra_normal(mu: f64, sigma: f64) -> f64 {
     // Generar dos números aleatorios uniformes en [0, 1)
     let u1: f64 = rand::random::<f64>();
     let u2: f64 = rand::random::<f64>();
-    
+
     // Box-Muller transform
     let z0: f64 = (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
-    
+
     // Transformar a distribución normal con parámetros mu, sigma
     mu + z0 * sigma
 }
@@ -92,13 +92,13 @@ fn ejecutar_simulacion(
 ) -> f64 {
     // Muestrear costo de distribución normal
     let costo_sample = generar_muestra_normal(costo_mu, costo_sigma).max(0.1);
-    
+
     // Muestrear beneficio mensual de distribución normal
     let beneficio_mensual_sample = generar_muestra_normal(beneficio_mu, beneficio_sigma).max(0.0);
-    
+
     // Beneficio anual
     let beneficio_anual = beneficio_mensual_sample * 12.0;
-    
+
     // Calcular ROI para esta simulación
     calcular_roi_porcentaje(costo_sample, beneficio_anual)
 }
@@ -115,20 +115,20 @@ fn calcular_percentil(datos: &[f64], percentil: f64) -> f64 {
     if datos.is_empty() {
         return 0.0;
     }
-    
+
     if datos.len() == 1 {
         return datos[0];
     }
-    
+
     // Normalizar percentil a [0, 1]
     let p = (percentil / 100.0).clamp(0.0, 1.0);
-    
+
     // Calcular índice
     let index = p * (datos.len() as f64 - 1.0);
     let lower_index = index.floor() as usize;
     let upper_index = (lower_index + 1).min(datos.len() - 1);
     let fraction = index - lower_index as f64;
-    
+
     // Interpolación lineal
     datos[lower_index] * (1.0 - fraction) + datos[upper_index] * fraction
 }
@@ -148,11 +148,11 @@ pub fn simular_montecarlo(insight: &Insight, umbral_roi: f64) -> Result<Resultad
     // Extraer parámetros del insight
     let costo_estimado = extraer_costo_implementacion(insight);
     let beneficio_estimado_mensual = extraer_beneficio_mensual(insight);
-    
+
     // Calcular desviaciones estándar (σ = μ * porcentaje)
     let costo_sigma = costo_estimado * SIGMA_COSTO_PCT;
     let beneficio_sigma = beneficio_estimado_mensual * SIGMA_BENEFICIO_PCT;
-    
+
     // Ejecutar 1000 simulaciones en paralelo usando rayon
     let resultados_roi: Vec<f64> = (0..NUM_SIMULACIONES)
         .into_par_iter()
@@ -165,23 +165,26 @@ pub fn simular_montecarlo(insight: &Insight, umbral_roi: f64) -> Result<Resultad
             )
         })
         .collect();
-    
+
     // Ordenar resultados para calcular percentiles
     let mut resultados_ordenados = resultados_roi.clone();
     resultados_ordenados.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    
+
     // Calcular percentiles P10, P50, P90
     let percentil_10 = calcular_percentil(&resultados_ordenados, 10.0);
     let percentil_50 = calcular_percentil(&resultados_ordenados, 50.0);
     let percentil_90 = calcular_percentil(&resultados_ordenados, 90.0);
-    
+
     // Calcular success_rate: porcentaje de simulaciones donde ROI > umbral
-    let num_exitosas = resultados_roi.iter().filter(|&&roi| roi > umbral_roi).count();
+    let num_exitosas = resultados_roi
+        .iter()
+        .filter(|&&roi| roi > umbral_roi)
+        .count();
     let success_rate = num_exitosas as f64 / NUM_SIMULACIONES as f64;
-    
+
     // Generar advertencias
     let mut advertencias = Vec::new();
-    
+
     if success_rate < 0.50 {
         let msg = format!(
             "Alta volatilidad detectada: success_rate = {:.2}% (< 50%). P10={:.2}%, P50={:.2}%, P90={:.2}%",
@@ -193,7 +196,7 @@ pub fn simular_montecarlo(insight: &Insight, umbral_roi: f64) -> Result<Resultad
         warn!("{}", msg);
         advertencias.push(msg);
     }
-    
+
     Ok(ResultadoMonteCarlo {
         num_simulaciones: NUM_SIMULACIONES,
         success_rate,
@@ -213,14 +216,14 @@ mod tests {
     /// Helper para crear un insight de prueba
     fn crear_insight_test(costo: Option<f64>, beneficio_mensual: Option<f64>) -> Insight {
         let mut metadata = serde_json::json!({});
-        
+
         if let Some(c) = costo {
             metadata["costo_implementacion"] = serde_json::json!(c);
         }
         if let Some(b) = beneficio_mensual {
             metadata["beneficio_estimado_mensual"] = serde_json::json!(b);
         }
-        
+
         Insight {
             id: Uuid::new_v4(),
             fuente: "test".to_string(),
@@ -241,10 +244,10 @@ mod tests {
         // Given: insight con costo y beneficio estimados
         let insight = crear_insight_test(Some(1000.0), Some(200.0));
         let umbral = 50.0;
-        
+
         // When: ejecutamos Monte Carlo
         let resultado = simular_montecarlo(&insight, umbral).unwrap();
-        
+
         // Then: estructura contiene valores válidos
         assert_eq!(resultado.num_simulaciones, 1000);
         assert!(resultado.success_rate >= 0.0 && resultado.success_rate <= 1.0);
@@ -258,10 +261,10 @@ mod tests {
         // Given: insight con ROI positivo esperado
         let insight = crear_insight_test(Some(1000.0), Some(200.0));
         let umbral = 50.0;
-        
+
         // When: ejecutamos Monte Carlo
         let resultado = simular_montecarlo(&insight, umbral).unwrap();
-        
+
         // Then: P10 < P50 < P90
         assert!(resultado.percentil_10 <= resultado.percentil_50);
         assert!(resultado.percentil_50 <= resultado.percentil_90);
@@ -274,12 +277,16 @@ mod tests {
         // ROI = ((1200 - 100) / 100) * 100 = 1100%
         let insight = crear_insight_test(Some(100.0), Some(100.0));
         let umbral = 50.0;
-        
+
         // When: ejecutamos Monte Carlo
         let resultado = simular_montecarlo(&insight, umbral).unwrap();
-        
+
         // Then: success_rate debería ser alto (la mayoría superarán umbral)
-        assert!(resultado.success_rate > 0.7, "success_rate = {}", resultado.success_rate);
+        assert!(
+            resultado.success_rate > 0.7,
+            "success_rate = {}",
+            resultado.success_rate
+        );
     }
 
     #[test]
@@ -287,12 +294,16 @@ mod tests {
         // Given: insight con beneficio nulo
         let insight = crear_insight_test(Some(1000.0), Some(0.0));
         let umbral = 0.1; // Muy bajo
-        
+
         // When: ejecutamos Monte Carlo
         let resultado = simular_montecarlo(&insight, umbral).unwrap();
-        
+
         // Then: success_rate debería ser bajo (la mayoría serán negativos)
-        assert!(resultado.success_rate < 0.5, "success_rate = {}", resultado.success_rate);
+        assert!(
+            resultado.success_rate < 0.5,
+            "success_rate = {}",
+            resultado.success_rate
+        );
     }
 
     #[test]
@@ -300,10 +311,10 @@ mod tests {
         // Given: insight con beneficio bajo (umbral alto)
         let insight = crear_insight_test(Some(1000.0), Some(10.0));
         let umbral = 500.0; // ROI esperado ~ 20%, umbral es 500%
-        
+
         // When: ejecutamos Monte Carlo
         let resultado = simular_montecarlo(&insight, umbral).unwrap();
-        
+
         // Then: success_rate < 0.50 y hay advertencia
         if resultado.success_rate < 0.50 {
             assert!(!resultado.advertencias.is_empty());
@@ -315,12 +326,12 @@ mod tests {
     fn test_montecarlo_percentil_calculation() {
         // Given: datos de prueba ordenados [1, 2, 3, 4, 5]
         let datos = vec![1.0, 2.0, 3.0, 4.0, 5.0];
-        
+
         // When: calculamos percentiles
         let p10 = calcular_percentil(&datos, 10.0);
         let p50 = calcular_percentil(&datos, 50.0);
         let p90 = calcular_percentil(&datos, 90.0);
-        
+
         // Then: percentiles son aproximadamente correctos
         assert!(p10 < 2.0); // P10 debe estar cerca del inicio
         assert!(p50 > 2.0 && p50 < 4.0); // P50 debe estar en la mitad (~3)
@@ -332,10 +343,10 @@ mod tests {
         // Given: insight con valores razonables
         let insight = crear_insight_test(Some(500.0), Some(150.0));
         let umbral = 25.0;
-        
+
         // When: ejecutamos Monte Carlo
         let resultado = simular_montecarlo(&insight, umbral).unwrap();
-        
+
         // Then: no hay valores NaN
         assert!(!resultado.percentil_10.is_nan());
         assert!(!resultado.percentil_50.is_nan());
@@ -348,15 +359,15 @@ mod tests {
         // Given: mismo insight ejecutado dos veces
         let insight = crear_insight_test(Some(1000.0), Some(200.0));
         let umbral = 50.0;
-        
+
         // When: ejecutamos Monte Carlo dos veces
         let resultado1 = simular_montecarlo(&insight, umbral).unwrap();
         let resultado2 = simular_montecarlo(&insight, umbral).unwrap();
-        
+
         // Then: Los percentiles deben ser similares (dentro de margen estadístico)
         // No idénticos porque es probabilístico, pero similar distribución
         let diferencia_p50 = (resultado1.percentil_50 - resultado2.percentil_50).abs();
-        
+
         // Permitir diferencia de hasta 50% del ROI estimado (fluctuación normal)
         assert!(diferencia_p50 < 200.0);
     }
@@ -378,18 +389,18 @@ mod tests {
         // Given: parámetros de distribución normal
         let mu = 100.0;
         let sigma = 20.0;
-        
+
         // When: generamos múltiples muestras
         let muestras: Vec<f64> = (0..100)
             .map(|_| generar_muestra_normal(mu, sigma))
             .collect();
-        
+
         // Then: la mayoría están dentro de 3 sigmas
         let count_dentro_3sigma = muestras
             .iter()
             .filter(|&&x| (x - mu).abs() <= 3.0 * sigma)
             .count();
-        
+
         // Esperamos ~99.7% dentro de 3 sigmas
         assert!(count_dentro_3sigma >= 97); // Al menos 97 de 100
     }
@@ -427,10 +438,10 @@ mod tests {
         // Given: insight sin metadata
         let insight = crear_insight_test(None, None);
         let umbral = 50.0;
-        
+
         // When: ejecutamos Monte Carlo
         let resultado = simular_montecarlo(&insight, umbral).unwrap();
-        
+
         // Then: retorna resultado válido con defaults
         assert_eq!(resultado.num_simulaciones, 1000);
         assert!(resultado.success_rate >= 0.0 && resultado.success_rate <= 1.0);
@@ -441,10 +452,10 @@ mod tests {
         // Given: insight con costo muy grande
         let insight = crear_insight_test(Some(1_000_000.0), Some(100_000.0));
         let umbral = 50.0;
-        
+
         // When: ejecutamos Monte Carlo
         let resultado = simular_montecarlo(&insight, umbral).unwrap();
-        
+
         // Then: calcula correctamente sin overflow
         assert!(!resultado.percentil_50.is_infinite());
         assert!(!resultado.percentil_90.is_infinite());

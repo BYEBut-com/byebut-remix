@@ -14,15 +14,15 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use std::collections::HashMap;
+use tracing::{debug, info, warn};
 use uuid::Uuid;
-use tracing::{debug, warn, info};
 
 /// Estados posibles de validación
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum EstadoValidacion {
-    Controversial,  // < 50% consenso
-    NoValidado,     // Entre 50% y 70%
-    Confirmado,     // >= 70% consenso
+    Controversial, // < 50% consenso
+    NoValidado,    // Entre 50% y 70%
+    Confirmado,    // >= 70% consenso
 }
 
 impl EstadoValidacion {
@@ -38,9 +38,9 @@ impl EstadoValidacion {
 /// Clasificación de una fuente validadora
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub enum ClasificacionFuente {
-    Confirmatoria,   // Similitud >= 0.70
-    Contradictoria,  // Similitud >= 0.40 con keywords opuestos
-    Irrelevante,     // Similitud < 0.40
+    Confirmatoria,  // Similitud >= 0.70
+    Contradictoria, // Similitud >= 0.40 con keywords opuestos
+    Irrelevante,    // Similitud < 0.40
 }
 
 /// Resultado de validación contra una fuente
@@ -151,7 +151,7 @@ impl CalculadorTfIdf {
         // Crear vocabulario común
         let mut vocab: HashMap<String, usize> = HashMap::new();
         let mut vocab_counter = 0;
-        
+
         for token in tokens1.iter().chain(tokens2.iter()) {
             if !vocab.contains_key(token) {
                 vocab.insert(token.clone(), vocab_counter);
@@ -160,7 +160,7 @@ impl CalculadorTfIdf {
         }
 
         let vocab_len = vocab.len();
-        
+
         // Crear vectores TF
         let mut vec1 = vec![0.0; vocab_len];
         let mut vec2 = vec![0.0; vocab_len];
@@ -215,7 +215,12 @@ impl ValidadorFuentesCruzadas {
     }
 
     /// Valida un insight contra otras fuentes activas
-    pub async fn validar(&self, insight_id: Uuid, titulo: &str, keywords: &[String]) -> Result<ValidacionCruzada> {
+    pub async fn validar(
+        &self,
+        insight_id: Uuid,
+        titulo: &str,
+        keywords: &[String],
+    ) -> Result<ValidacionCruzada> {
         // Query otras 4 fuentes activas
         let otras_fuentes = sqlx::query_as::<_, (String, String)>(
             r#"
@@ -230,7 +235,10 @@ impl ValidadorFuentesCruzadas {
         .context("Failed to fetch active sources from DB")?;
 
         if otras_fuentes.is_empty() {
-            warn!("No active sources available for validation of insight {}", insight_id);
+            warn!(
+                "No active sources available for validation of insight {}",
+                insight_id
+            );
         }
 
         let mut validaciones = Vec::new();
@@ -239,7 +247,10 @@ impl ValidadorFuentesCruzadas {
 
         // Validar contra cada fuente
         for (nombre_fuente, url) in otras_fuentes.iter() {
-            match self.validar_contra_fuente(titulo, keywords, nombre_fuente, url).await {
+            match self
+                .validar_contra_fuente(titulo, keywords, nombre_fuente, url)
+                .await
+            {
                 Ok((similitud, keywords_coin, clasificacion)) => {
                     debug!(
                         "Validated {} against {}: similitud={:.2}, clasificacion={:?}",
@@ -260,10 +271,7 @@ impl ValidadorFuentesCruzadas {
                     });
                 }
                 Err(e) => {
-                    warn!(
-                        "Failed to validate against source {}: {}",
-                        nombre_fuente, e
-                    );
+                    warn!("Failed to validate against source {}: {}", nombre_fuente, e);
                     // Continuar con siguiente fuente, no abortar
                 }
             }
@@ -365,10 +373,7 @@ impl ValidadorFuentesCruzadas {
     }
 
     /// Guarda validación en la base de datos
-    pub async fn guardar_validacion(
-        &self,
-        validacion: &ValidacionCruzada,
-    ) -> Result<()> {
+    pub async fn guardar_validacion(&self, validacion: &ValidacionCruzada) -> Result<()> {
         // Separar fuentes por tipo
         let confirmatorias: Vec<_> = validacion
             .validaciones_por_fuente
@@ -479,7 +484,10 @@ mod tests {
         let texto1 = "security vulnerability patch";
         let texto2 = "security vulnerability patch";
         let similitud = CalculadorTfIdf::calcular_similitud(texto1, texto2);
-        assert!(similitud > 0.9, "Identical texts should have high similarity");
+        assert!(
+            similitud > 0.9,
+            "Identical texts should have high similarity"
+        );
     }
 
     #[test]
@@ -495,7 +503,10 @@ mod tests {
         let texto1 = "API security vulnerability";
         let texto2 = "Database security issue";
         let similitud = CalculadorTfIdf::calcular_similitud(texto1, texto2);
-        assert!(similitud > 0.3 && similitud < 0.8, "Partial overlap should be medium similarity");
+        assert!(
+            similitud > 0.3 && similitud < 0.8,
+            "Partial overlap should be medium similarity"
+        );
     }
 
     #[test]
@@ -503,7 +514,10 @@ mod tests {
         let vec1 = vec![1.0, 0.0];
         let vec2 = vec![0.0, 1.0];
         let similitud = CalculadorTfIdf::cosine_similarity(&vec1, &vec2);
-        assert_eq!(similitud, 0.0, "Orthogonal vectors should have 0 similarity");
+        assert_eq!(
+            similitud, 0.0,
+            "Orthogonal vectors should have 0 similarity"
+        );
     }
 
     #[test]
@@ -511,7 +525,10 @@ mod tests {
         let vec1 = vec![1.0, 1.0];
         let vec2 = vec![1.0, 1.0];
         let similitud = CalculadorTfIdf::cosine_similarity(&vec1, &vec2);
-        assert!((similitud - 1.0).abs() < 0.01, "Identical vectors should have 1.0 similarity");
+        assert!(
+            (similitud - 1.0).abs() < 0.01,
+            "Identical vectors should have 1.0 similarity"
+        );
     }
 
     #[test]
@@ -536,7 +553,10 @@ mod tests {
 
     #[test]
     fn test_estado_validacion_boundaries() {
-        assert_eq!(EstadoValidacion::Controversial, EstadoValidacion::Controversial);
+        assert_eq!(
+            EstadoValidacion::Controversial,
+            EstadoValidacion::Controversial
+        );
         assert_eq!(EstadoValidacion::NoValidado, EstadoValidacion::NoValidado);
         assert_eq!(EstadoValidacion::Confirmado, EstadoValidacion::Confirmado);
     }

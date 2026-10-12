@@ -1,15 +1,14 @@
 //! Performance Optimizer - Automatic performance optimization
-//! 
+//!
 //! This system implements:
 //! - Performance bottleneck detection
+use crate::error::Result;
 /// - Optimization suggestions
 /// - Algorithm complexity analysis
 /// - Memory usage optimization
 /// - I/O optimization
-
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::Result;
 
 /// Performance optimization suggestion
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -113,28 +112,37 @@ impl PerformanceOptimizer {
 
     fn initialize_patterns(&mut self) {
         // O(n^2) pattern
-        self.optimization_patterns.insert("nested-loop".to_string(), OptimizationPattern {
-            pattern: "for".to_string(),
-            description: "Nested loop detected - consider optimization".to_string(),
-            optimization_type: OptimizationType::AlgorithmImprovement,
-            expected_improvement: 50.0,
-        });
+        self.optimization_patterns.insert(
+            "nested-loop".to_string(),
+            OptimizationPattern {
+                pattern: "for".to_string(),
+                description: "Nested loop detected - consider optimization".to_string(),
+                optimization_type: OptimizationType::AlgorithmImprovement,
+                expected_improvement: 50.0,
+            },
+        );
 
         // Clone pattern
-        self.optimization_patterns.insert("clone".to_string(), OptimizationPattern {
-            pattern: ".clone()".to_string(),
-            description: "Excessive cloning - consider references".to_string(),
-            optimization_type: OptimizationType::MemoryOptimization,
-            expected_improvement: 30.0,
-        });
+        self.optimization_patterns.insert(
+            "clone".to_string(),
+            OptimizationPattern {
+                pattern: ".clone()".to_string(),
+                description: "Excessive cloning - consider references".to_string(),
+                optimization_type: OptimizationType::MemoryOptimization,
+                expected_improvement: 30.0,
+            },
+        );
 
         // String allocation pattern
-        self.optimization_patterns.insert("string-alloc".to_string(), OptimizationPattern {
-            pattern: "String::new()".to_string(),
-            description: "Frequent string allocation - consider pooling".to_string(),
-            optimization_type: OptimizationType::MemoryOptimization,
-            expected_improvement: 20.0,
-        });
+        self.optimization_patterns.insert(
+            "string-alloc".to_string(),
+            OptimizationPattern {
+                pattern: "String::new()".to_string(),
+                description: "Frequent string allocation - consider pooling".to_string(),
+                optimization_type: OptimizationType::MemoryOptimization,
+                expected_improvement: 20.0,
+            },
+        );
     }
 
     /// Suggest performance optimizations
@@ -160,7 +168,8 @@ impl PerformanceOptimizer {
                         optimization_type: pattern.optimization_type.clone(),
                         description: pattern.description.clone(),
                         current_code: line.trim().to_string(),
-                        optimized_code: self.generate_optimized_code(line, &pattern.optimization_type),
+                        optimized_code: self
+                            .generate_optimized_code(line, &pattern.optimization_type),
                         expected_improvement: pattern.expected_improvement,
                         confidence: 0.8,
                         effort: super::code_evolution::EffortLevel::Moderate,
@@ -220,7 +229,7 @@ impl PerformanceOptimizer {
 
         Ok(PerformanceAnalysis {
             overall_score,
-            cpu_usage: 0.6, // Placeholder
+            cpu_usage: 0.6,    // Placeholder
             memory_usage: 0.5, // Placeholder
             io_operations: 10, // Placeholder
             bottlenecks,
@@ -228,7 +237,11 @@ impl PerformanceOptimizer {
     }
 
     /// Generate optimization suggestion from bottleneck
-    fn generate_optimization_suggestion(&self, bottleneck: &PerformanceBottleneck, _code: &str) -> Result<OptimizationSuggestion> {
+    fn generate_optimization_suggestion(
+        &self,
+        bottleneck: &PerformanceBottleneck,
+        _code: &str,
+    ) -> Result<OptimizationSuggestion> {
         let optimization_type = match bottleneck.bottleneck_type {
             BottleneckType::CPU => OptimizationType::AlgorithmImprovement,
             BottleneckType::Algorithm => OptimizationType::AlgorithmImprovement,
@@ -239,7 +252,7 @@ impl PerformanceOptimizer {
         };
 
         let optimized_code = self.generate_optimized_code("", &optimization_type);
-        
+
         Ok(OptimizationSuggestion {
             id: bottleneck.id.clone(),
             optimization_type,
@@ -254,12 +267,18 @@ impl PerformanceOptimizer {
     }
 
     /// Generate optimized code
-    fn generate_optimized_code(&self, _current_code: &str, optimization_type: &OptimizationType) -> String {
+    fn generate_optimized_code(
+        &self,
+        _current_code: &str,
+        optimization_type: &OptimizationType,
+    ) -> String {
         match optimization_type {
             OptimizationType::AlgorithmImprovement => "// Use more efficient algorithm".to_string(),
             OptimizationType::Caching => "// Add caching layer".to_string(),
             OptimizationType::Parallelization => "// Parallelize with rayon".to_string(),
-            OptimizationType::MemoryOptimization => "// Use references instead of cloning".to_string(),
+            OptimizationType::MemoryOptimization => {
+                "// Use references instead of cloning".to_string()
+            }
             OptimizationType::IOOptimization => "// Batch I/O operations".to_string(),
             OptimizationType::DatabaseOptimization => "// Add database indexes".to_string(),
             OptimizationType::NetworkOptimization => "// Implement request batching".to_string(),

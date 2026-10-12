@@ -88,8 +88,8 @@ pub async fn auto_decidir(
         .context("Error en ModeloBayesiano")?;
     let probabilidad_exito = resultado_bayes.posterior;
 
-    let resultado_matriz = evaluar_matriz_decision(&insight, &resultado_roi)
-        .context("Error en MatrizDecision")?;
+    let resultado_matriz =
+        evaluar_matriz_decision(&insight, &resultado_roi).context("Error en MatrizDecision")?;
     let puntaje_matriz = resultado_matriz.puntaje_matriz;
 
     let duracion_matematicos = inicio_matematicos.elapsed();
@@ -102,7 +102,10 @@ pub async fn auto_decidir(
     info!("🧠 Ejecutando 5 análisis de razonamiento profundo...");
 
     let motor_analogias = MotorAnalogias::new(db.clone());
-    let analogias = motor_analogias.buscar_analogias(&insight).await.unwrap_or_default();
+    let analogias = motor_analogias
+        .buscar_analogias(&insight)
+        .await
+        .unwrap_or_default();
 
     let cuestionador = CuestionadorSocratico::new();
     let preguntas_soc = cuestionador.cuestionar(&insight);
@@ -196,12 +199,8 @@ pub async fn auto_decidir(
             validacion_local.num_fuentes_contradictorias
         )),
         consenso_score: validacion_local.consenso_score,
-        fecha_primera_mencion: Some(
-            validacion_local.fecha_primera_mencion.date_naive(),
-        ),
-        fecha_ultima_actualizacion: Some(
-            validacion_local.fecha_ultima_actualizacion.date_naive(),
-        ),
+        fecha_primera_mencion: Some(validacion_local.fecha_primera_mencion.date_naive()),
+        fecha_ultima_actualizacion: Some(validacion_local.fecha_ultima_actualizacion.date_naive()),
         edad_dias: None,
         factor_decay: Some(1.0),
         estado_validacion: validacion_local.estado_validacion.nombre().to_string(),
@@ -245,15 +244,20 @@ pub async fn auto_decidir(
         intervalos_confianza: None,
         // Razonamiento profundo
         analogias: Some(serde_json::json!(analogias)),
-        preguntas_socraticas: Some(serde_json::json!(preguntas_soc.iter().map(|p| {
-            serde_json::json!({
-                "pregunta": p.pregunta,
-                "template": p.template,
+        preguntas_socraticas: Some(serde_json::json!(preguntas_soc
+            .iter()
+            .map(|p| {
+                serde_json::json!({
+                    "pregunta": p.pregunta,
+                    "template": p.template,
+                })
             })
-        }).collect::<Vec<_>>())),
+            .collect::<Vec<_>>())),
         sesgos_detectados: Some(serde_json::json!(sesgos)),
         puntaje_multinicho: analisis_nicho.as_ref().map(|n| n.puntaje_ponderado),
-        dimensiones_nicho: analisis_nicho.as_ref().map(|n| serde_json::json!(n.evaluaciones)),
+        dimensiones_nicho: analisis_nicho
+            .as_ref()
+            .map(|n| serde_json::json!(n.evaluaciones)),
         precision_temporal: metricas_temporales.as_ref().map(|m| serde_json::json!(m)),
         // Ético
         puntaje_etico: Some(puntaje_etico_valor),
@@ -335,22 +339,13 @@ pub async fn auto_decidir(
     );
     println!();
     println!("📊 Análisis Componentes:");
-    println!(
-        "  • ROI: {:.2}%",
-        reporte.roi_porcentaje.unwrap_or(0.0)
-    );
+    println!("  • ROI: {:.2}%", reporte.roi_porcentaje.unwrap_or(0.0));
     println!(
         "  • Exito: {:.2}%",
         reporte.probabilidad_exito.unwrap_or(0.0) * 100.0
     );
-    println!(
-        "  • Matriz: {:.2}",
-        reporte.puntaje_matriz.unwrap_or(0.0)
-    );
-    println!(
-        "  • Ético: {:.2}/10",
-        reporte.puntaje_etico.unwrap_or(0.0)
-    );
+    println!("  • Matriz: {:.2}", reporte.puntaje_matriz.unwrap_or(0.0));
+    println!("  • Ético: {:.2}/10", reporte.puntaje_etico.unwrap_or(0.0));
     println!("  • Consenso: {:.1}%", validacion.consenso_score);
     println!("  • Estado Validación: {}", validacion.estado_validacion);
     println!();
@@ -376,7 +371,9 @@ pub async fn auto_decidir(
                 println!("🐙 GitHub Issue: {}", issue_url);
             }
             Ok(None) => {
-                info!("ℹ️  GitHub deshabilitado — issue no fue creada (GITHUB_TOKEN no configurado)");
+                info!(
+                    "ℹ️  GitHub deshabilitado — issue no fue creada (GITHUB_TOKEN no configurado)"
+                );
             }
             Err(e) => {
                 warn!("⚠️  Error creando GitHub issue: {}", e);

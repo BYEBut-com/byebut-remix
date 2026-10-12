@@ -7,11 +7,11 @@
 //! - Verifying license compliance
 //! - Blocking commits/deployments if critical issues found
 
-use super::{Subagent, Task, SubagentResult};
 use super::source_snapshot::load_target_files;
+use super::{Subagent, SubagentResult, Task};
+use crate::modules::console_alert_system::{AlertSeverity, AlertType, ConsoleAlertSystem};
+use crate::modules::security_scanner::{security_scan, SecurityConfig, SecurityResult};
 use async_trait::async_trait;
-use crate::modules::console_alert_system::{ConsoleAlertSystem, AlertType, AlertSeverity};
-use crate::modules::security_scanner::{SecurityConfig, SecurityResult, security_scan};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -32,13 +32,11 @@ impl SecurityAgent {
         }
     }
 
-    /// Create with default configuration
-    pub fn default() -> Self {
-        Self::new(true, true)
-    }
-
     /// Set console alert system
-    pub fn with_console_alert_system(mut self, console_alert_system: Arc<ConsoleAlertSystem>) -> Self {
+    pub fn with_console_alert_system(
+        mut self,
+        console_alert_system: Arc<ConsoleAlertSystem>,
+    ) -> Self {
         self.console_alert_system = Some(console_alert_system);
         self
     }
@@ -71,7 +69,9 @@ impl Subagent for SecurityAgent {
         let start = std::time::Instant::now();
 
         // Get target files from task parameters
-        let target_path = task.parameters.get("target_path")
+        let target_path = task
+            .parameters
+            .get("target_path")
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
@@ -90,26 +90,48 @@ impl Subagent for SecurityAgent {
         // Scan for security issues
         let security_result = self.scan_security(&files).await;
 
-        let critical_count = security_result.vulnerabilities.iter()
+        let critical_count = security_result
+            .vulnerabilities
+            .iter()
             .filter(|v| v.severity == "critical")
             .count()
-            + security_result.secrets_found.iter()
-            .filter(|s| s.severity == "critical")
-            .count();
+            + security_result
+                .secrets_found
+                .iter()
+                .filter(|s| s.severity == "critical")
+                .count();
 
-        let high_count = security_result.vulnerabilities.iter()
+        let high_count = security_result
+            .vulnerabilities
+            .iter()
             .filter(|v| v.severity == "high")
             .count()
-            + security_result.secrets_found.iter()
-            .filter(|s| s.severity == "high")
-            .count();
+            + security_result
+                .secrets_found
+                .iter()
+                .filter(|s| s.severity == "high")
+                .count();
 
         let mut details = Vec::new();
         details.push(format!("Total issues: {}", security_result.total_issues));
         details.push(format!("Critical: {}", critical_count));
         details.push(format!("High: {}", high_count));
-        details.push(format!("Medium: {}", security_result.vulnerabilities.iter().filter(|v| v.severity == "medium").count()));
-        details.push(format!("Low: {}", security_result.vulnerabilities.iter().filter(|v| v.severity == "low").count()));
+        details.push(format!(
+            "Medium: {}",
+            security_result
+                .vulnerabilities
+                .iter()
+                .filter(|v| v.severity == "medium")
+                .count()
+        ));
+        details.push(format!(
+            "Low: {}",
+            security_result
+                .vulnerabilities
+                .iter()
+                .filter(|v| v.severity == "low")
+                .count()
+        ));
 
         let mut should_block = false;
         let mut severity = AlertSeverity::Low;
@@ -117,21 +139,31 @@ impl Subagent for SecurityAgent {
         if critical_count > 0 {
             severity = AlertSeverity::Critical;
             should_block = self.block_on_critical;
-            
+
             // Add critical issues to details
             for secret in &security_result.secrets_found {
                 if secret.severity == "critical" {
-                    details.push(format!("  🔴 {}: {} (line {})", secret.category, secret.message, secret.line.unwrap_or(0)));
+                    details.push(format!(
+                        "  🔴 {}: {} (line {})",
+                        secret.category,
+                        secret.message,
+                        secret.line.unwrap_or(0)
+                    ));
                 }
             }
         } else if high_count > 0 {
             severity = AlertSeverity::High;
             should_block = self.block_on_high;
-            
+
             // Add high issues to details
             for vuln in &security_result.vulnerabilities {
                 if vuln.severity == "high" {
-                    details.push(format!("  🟠 {}: {} (line {})", vuln.category, vuln.message, vuln.line.unwrap_or(0)));
+                    details.push(format!(
+                        "  🟠 {}: {} (line {})",
+                        vuln.category,
+                        vuln.message,
+                        vuln.line.unwrap_or(0)
+                    ));
                 }
             }
         } else if security_result.total_issues > 0 {
@@ -149,7 +181,11 @@ impl Subagent for SecurityAgent {
         } else if security_result.total_issues > 0 {
             self.alert(message, severity, details);
         } else {
-            self.alert("Security scan: No vulnerabilities found".to_string(), AlertSeverity::Low, details);
+            self.alert(
+                "Security scan: No vulnerabilities found".to_string(),
+                AlertSeverity::Low,
+                details,
+            );
         }
 
         let result = serde_json::json!({
@@ -191,7 +227,10 @@ impl Subagent for SecurityAgent {
     }
 
     fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(SecurityAgent::new(self.block_on_critical, self.block_on_high))
+        Box::new(SecurityAgent::new(
+            self.block_on_critical,
+            self.block_on_high,
+        ))
     }
 }
 
@@ -212,5 +251,11 @@ mod tests {
         let agent = SecurityAgent::new(true, false);
         assert!(agent.block_on_critical);
         assert!(!agent.block_on_high);
+    }
+}
+
+impl Default for SecurityAgent {
+    fn default() -> Self {
+        Self::new(true, true)
     }
 }

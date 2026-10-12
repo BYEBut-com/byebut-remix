@@ -8,7 +8,7 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::{SqlitePool, Row};
+use sqlx::{Row, SqlitePool};
 use std::path::Path;
 use tracing::{info, warn};
 
@@ -46,10 +46,10 @@ impl AgentMemory {
         // Crear directorio si no existe
         if let Some(parent) = Path::new(db_path).parent() {
             std::fs::create_dir_all(parent).map_err(|e| {
-                sqlx::Error::Io(std::io::Error::new(
-                    std::io::ErrorKind::Other,
-                    format!("Failed to create directory: {}", e),
-                ))
+                sqlx::Error::Io(std::io::Error::other(format!(
+                    "Failed to create directory: {}",
+                    e
+                )))
             })?;
         }
 
@@ -102,8 +102,8 @@ impl AgentMemory {
         // Trim memory si excede máximo
         self.trim_if_needed().await?;
 
-        let metadata_json = serde_json::to_string(&item.metadata)
-            .unwrap_or_else(|_| "{}".to_string());
+        let metadata_json =
+            serde_json::to_string(&item.metadata).unwrap_or_else(|_| "{}".to_string());
 
         sqlx::query(
             r#"
@@ -120,12 +120,19 @@ impl AgentMemory {
         .execute(&self.pool)
         .await?;
 
-        info!("[AgentMemory] Item agregado: {} ({:?})", item.id, item.memory_type);
+        info!(
+            "[AgentMemory] Item agregado: {} ({:?})",
+            item.id, item.memory_type
+        );
         Ok(())
     }
 
     /// Recuperar items por tipo
-    pub async fn get_by_type(&self, memory_type: MemoryType, limit: usize) -> Result<Vec<MemoryItem>, sqlx::Error> {
+    pub async fn get_by_type(
+        &self,
+        memory_type: MemoryType,
+        limit: usize,
+    ) -> Result<Vec<MemoryItem>, sqlx::Error> {
         let rows = sqlx::query(
             r#"
             SELECT id, memory_type, content, timestamp, metadata, source
@@ -270,20 +277,25 @@ impl AgentMemory {
             .await?
             .get("count");
 
-        let observations: i64 = sqlx::query("SELECT COUNT(*) as count FROM memory_items WHERE memory_type = 'Observation'")
-            .fetch_one(&self.pool)
-            .await?
-            .get("count");
+        let observations: i64 = sqlx::query(
+            "SELECT COUNT(*) as count FROM memory_items WHERE memory_type = 'Observation'",
+        )
+        .fetch_one(&self.pool)
+        .await?
+        .get("count");
 
-        let decisions: i64 = sqlx::query("SELECT COUNT(*) as count FROM memory_items WHERE memory_type = 'Decision'")
-            .fetch_one(&self.pool)
-            .await?
-            .get("count");
+        let decisions: i64 = sqlx::query(
+            "SELECT COUNT(*) as count FROM memory_items WHERE memory_type = 'Decision'",
+        )
+        .fetch_one(&self.pool)
+        .await?
+        .get("count");
 
-        let lessons: i64 = sqlx::query("SELECT COUNT(*) as count FROM memory_items WHERE memory_type = 'Lesson'")
-            .fetch_one(&self.pool)
-            .await?
-            .get("count");
+        let lessons: i64 =
+            sqlx::query("SELECT COUNT(*) as count FROM memory_items WHERE memory_type = 'Lesson'")
+                .fetch_one(&self.pool)
+                .await?
+                .get("count");
 
         Ok(MemoryStats {
             total_items: total as usize,
@@ -302,7 +314,10 @@ impl AgentMemory {
 
         if total as usize > self.max_items {
             let to_delete = total as usize - self.max_items;
-            info!("[AgentMemory] Triming {} items (total: {}, max: {})", to_delete, total, self.max_items);
+            info!(
+                "[AgentMemory] Triming {} items (total: {}, max: {})",
+                to_delete, total, self.max_items
+            );
 
             sqlx::query(
                 r#"
@@ -365,7 +380,10 @@ mod tests {
 
         memory.add(item.clone()).await.unwrap();
 
-        let retrieved = memory.get_by_type(MemoryType::Observation, 10).await.unwrap();
+        let retrieved = memory
+            .get_by_type(MemoryType::Observation, 10)
+            .await
+            .unwrap();
         assert_eq!(retrieved.len(), 1);
         assert_eq!(retrieved[0].content, "Test observation");
     }

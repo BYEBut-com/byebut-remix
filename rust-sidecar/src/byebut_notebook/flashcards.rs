@@ -2,12 +2,12 @@
 //!
 //! Generates interactive study aids with progress tracking.
 
+use crate::ml::{TopicExtractionConfig, TopicModeler};
+use anyhow::Result;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
-use anyhow::Result;
-use crate::ml::{TopicModeler, TopicExtractionConfig};
 use sqlx::SqlitePool;
+use uuid::Uuid;
 
 /// A deck of flashcards
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -77,7 +77,8 @@ impl FlashcardGenerator {
         config: FlashcardConfig,
     ) -> Result<FlashcardDeck> {
         // Extract text from sources
-        let combined_text: String = sources.iter()
+        let combined_text: String = sources
+            .iter()
             .map(|source| match source {
                 super::Source::Pdf { content, .. } => content.clone(),
                 super::Source::Docx { content, .. } => content.clone(),
@@ -92,10 +93,13 @@ impl FlashcardGenerator {
         // Extract topics using ML module
         let topic_modeler = TopicModeler::new();
         let topic_config = TopicExtractionConfig::default();
-        let topics = topic_modeler.extract_topics(&combined_text, topic_config).await?;
+        let topics = topic_modeler
+            .extract_topics(&combined_text, topic_config)
+            .await?;
 
         // Generate flashcards from topics
-        let cards: Vec<Flashcard> = topics.iter()
+        let cards: Vec<Flashcard> = topics
+            .iter()
             .map(|topic| {
                 let keywords_str = topic.keywords.join(", ");
                 Flashcard {
@@ -115,7 +119,7 @@ impl FlashcardGenerator {
         // Initialize progress in database
         sqlx::query(
             "INSERT INTO flashcard_progress (deck_id, total_cards, mastered, missed, last_studied)
-             VALUES (?1, ?2, ?3, ?4, ?5)"
+             VALUES (?1, ?2, ?3, ?4, ?5)",
         )
         .bind(deck_id.to_string())
         .bind(total_cards as i32)
@@ -149,7 +153,7 @@ impl FlashcardGenerator {
 
         // Check if progress record exists
         let existing = sqlx::query_as::<_, (i32, i32, i32)>(
-            "SELECT total_cards, mastered, missed FROM flashcard_progress WHERE deck_id = ?1"
+            "SELECT total_cards, mastered, missed FROM flashcard_progress WHERE deck_id = ?1",
         )
         .bind(deck_id.to_string())
         .fetch_optional(&self.pool)
@@ -202,7 +206,11 @@ impl FlashcardGenerator {
         for card in &deck.cards {
             let front = card.front.replace(',', "\\,");
             let back = card.back.replace(',', "\\,");
-            let explanation = card.explanation.as_ref().map(|e| e.replace(',', "\\,")).unwrap_or_default();
+            let explanation = card
+                .explanation
+                .as_ref()
+                .map(|e| e.replace(',', "\\,"))
+                .unwrap_or_default();
             let category = card.category.replace(',', "\\,");
 
             csv.push_str(&format!(
@@ -214,5 +222,3 @@ impl FlashcardGenerator {
         Ok(csv)
     }
 }
-
-

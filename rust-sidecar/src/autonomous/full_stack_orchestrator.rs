@@ -15,20 +15,18 @@
 //! Uses SubagentOrchestrator for parallel execution of specialized agents.
 
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, sync::Arc};
-use tokio::sync::{RwLock, broadcast};
-use uuid::Uuid;
-use tracing::{info, error};
 use std::time::Instant;
+use std::{collections::HashMap, sync::Arc};
+use tokio::sync::{broadcast, RwLock};
+use tracing::{error, info};
+use uuid::Uuid;
 
+use crate::autonomous::self_healing_orchestrator::SelfHealingOrchestrator;
 use crate::autonomous::subagents::{
-    SubagentOrchestrator, Task, SubagentResult,
-    FrontendGeneratorAgent, BackendGeneratorAgent,
-    TestGeneratorAgent, AutoDiscoveryAgent, DebtTrackerAgent,
-    Subagent,
+    AutoDiscoveryAgent, BackendGeneratorAgent, DebtTrackerAgent, FrontendGeneratorAgent, Subagent,
+    SubagentOrchestrator, SubagentResult, Task, TestGeneratorAgent,
 };
 use crate::autonomous::DebtAwareGeneratorAgent;
-use crate::autonomous::self_healing_orchestrator::{SelfHealingOrchestrator, HealingRequest, HealingResult, FailureType};
 use crate::llm_integration::AdvancedLLMClient;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -130,6 +128,12 @@ pub struct ProgressUpdate {
     pub error: Option<String>,
 }
 
+impl Default for FullStackOrchestrator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl FullStackOrchestrator {
     pub fn new() -> Self {
         let (progress_sender, _) = broadcast::channel(100);
@@ -138,8 +142,10 @@ impl FullStackOrchestrator {
             subagent_orchestrator: Arc::new(SubagentOrchestrator::new(4)),
             llm_client: None,
             progress_sender,
-            self_healing_orchestrator: Arc::new(tokio::sync::Mutex::new(SelfHealingOrchestrator::default())),
-            debt_threshold: 30.0,  // Threshold default para deuda técnica aceptable
+            self_healing_orchestrator: Arc::new(tokio::sync::Mutex::new(
+                SelfHealingOrchestrator::default(),
+            )),
+            debt_threshold: 30.0, // Threshold default para deuda técnica aceptable
         }
     }
 
@@ -150,7 +156,9 @@ impl FullStackOrchestrator {
             subagent_orchestrator: Arc::new(SubagentOrchestrator::new(4)),
             llm_client: Some(llm_client),
             progress_sender,
-            self_healing_orchestrator: Arc::new(tokio::sync::Mutex::new(SelfHealingOrchestrator::default())),
+            self_healing_orchestrator: Arc::new(tokio::sync::Mutex::new(
+                SelfHealingOrchestrator::default(),
+            )),
             debt_threshold: 30.0,
         }
     }
@@ -208,7 +216,10 @@ impl FullStackOrchestrator {
             final_output: None,
         };
 
-        self.executions.write().await.insert(execution_id.clone(), execution);
+        self.executions
+            .write()
+            .await
+            .insert(execution_id.clone(), execution);
 
         // Spawn background task for execution
         let execution_id_clone = execution_id.clone();
@@ -228,7 +239,8 @@ impl FullStackOrchestrator {
                 llm_client,
                 debt_threshold,
                 self_healing_orchestrator,
-            ).await;
+            )
+            .await;
         });
 
         execution_id
@@ -245,7 +257,10 @@ impl FullStackOrchestrator {
     ) {
         // Crear un canal de progreso temporal para este workflow
         let (progress_sender, _) = broadcast::channel(100);
-        info!("[FullStackOrchestrator] Starting execution: {}", execution_id);
+        info!(
+            "[FullStackOrchestrator] Starting execution: {}",
+            execution_id
+        );
 
         // Mark as running
         {
@@ -275,10 +290,17 @@ impl FullStackOrchestrator {
                 Some(Subagent::execute(&autodiscovery, &task).await)
             },
             &progress_sender,
-        ).await;
+        )
+        .await;
 
         if !step1_result {
-            Self::mark_failed(&execution_id, &executions, "auto_discovery", "Auto-discovery failed").await;
+            Self::mark_failed(
+                &execution_id,
+                &executions,
+                "auto_discovery",
+                "Auto-discovery failed",
+            )
+            .await;
             return;
         }
 
@@ -343,10 +365,17 @@ impl FullStackOrchestrator {
                 Some(frontend_result)
             },
             &progress_sender,
-        ).await;
+        )
+        .await;
 
         if !step2_result {
-            Self::mark_failed(&execution_id, &executions, "code_generation", "Code generation failed").await;
+            Self::mark_failed(
+                &execution_id,
+                &executions,
+                "code_generation",
+                "Code generation failed",
+            )
+            .await;
             return;
         }
 
@@ -375,7 +404,8 @@ impl FullStackOrchestrator {
                 }
             },
             &progress_sender,
-        ).await;
+        )
+        .await;
 
         // Step 4: Test Execution (if requested)
         if request.run_tests {
@@ -394,10 +424,17 @@ impl FullStackOrchestrator {
                     ))
                 },
                 &progress_sender,
-            ).await;
+            )
+            .await;
 
             if !step4_result {
-                Self::mark_failed(&execution_id, &executions, "test_execution", "Test execution failed").await;
+                Self::mark_failed(
+                    &execution_id,
+                    &executions,
+                    "test_execution",
+                    "Test execution failed",
+                )
+                .await;
                 return;
             }
         } else {
@@ -420,7 +457,8 @@ impl FullStackOrchestrator {
                 Some(Subagent::execute(&agent, &task).await)
             },
             &progress_sender,
-        ).await;
+        )
+        .await;
 
         // Extraer debt score real del resultado del step5
         let step5_debt_score: f64 = {
@@ -431,11 +469,15 @@ impl FullStackOrchestrator {
                 .and_then(|o| o.get("by_module"))
                 .and_then(|m| m.as_object())
                 .map(|modules| {
-                    let scores: Vec<f64> = modules.values()
+                    let scores: Vec<f64> = modules
+                        .values()
                         .filter_map(|v| v.get("debt_score").and_then(|s| s.as_f64()))
                         .collect();
-                    if scores.is_empty() { 0.0 }
-                    else { scores.iter().sum::<f64>() / scores.len() as f64 }
+                    if scores.is_empty() {
+                        0.0
+                    } else {
+                        scores.iter().sum::<f64>() / scores.len() as f64
+                    }
                 })
                 .unwrap_or(0.0)
         };
@@ -450,13 +492,13 @@ impl FullStackOrchestrator {
                 || async {
                     // Obtener debt score del paso anterior
                     let debt_score = step5_debt_score;
-                    
+
                     if debt_score > debt_threshold {
                         info!(
                             "[FullStackOrchestrator] Debt score {:.2} > threshold {:.2}, initiating self-healing",
                             debt_score, debt_threshold
                         );
-                        
+
                         // Crear HealingRequest para SelfHealingOrchestrator
                         let healing_request = crate::autonomous::self_healing_orchestrator::HealingRequest {
                             failure_type: crate::autonomous::self_healing_orchestrator::FailureType::Build,
@@ -471,11 +513,11 @@ impl FullStackOrchestrator {
                                 "threshold": debt_threshold,
                             }),
                         };
-                        
+
                         // Usar SelfHealingOrchestrator
                         let mut healing_orchestrator = self_healing_orchestrator.lock().await;
                         let healing_result = healing_orchestrator.heal(healing_request).await;
-                        
+
                         Some(SubagentResult::success(
                             "healing".to_string(),
                             "SelfHealingOrchestrator".to_string(),
@@ -492,7 +534,7 @@ impl FullStackOrchestrator {
                             "[FullStackOrchestrator] Debt score {:.2} within threshold {:.2}, skipping self-healing",
                             debt_score, debt_threshold
                         );
-                        
+
                         Some(SubagentResult::success(
                             "no_healing".to_string(),
                             "SelfHealingOrchestrator".to_string(),
@@ -511,7 +553,13 @@ impl FullStackOrchestrator {
         };
 
         if !step6_result {
-            Self::mark_failed(&execution_id, &executions, "self_healing", "Self-healing failed").await;
+            Self::mark_failed(
+                &execution_id,
+                &executions,
+                "self_healing",
+                "Self-healing failed",
+            )
+            .await;
             return;
         }
 
@@ -533,7 +581,8 @@ impl FullStackOrchestrator {
                 ))
             },
             &progress_sender,
-        ).await;
+        )
+        .await;
 
         // Mark as completed
         {
@@ -554,7 +603,10 @@ impl FullStackOrchestrator {
             }
         }
 
-        info!("[FullStackOrchestrator] Execution completed: {}", execution_id);
+        info!(
+            "[FullStackOrchestrator] Execution completed: {}",
+            execution_id
+        );
     }
 
     async fn execute_step<F, Fut>(
@@ -601,12 +653,18 @@ impl FullStackOrchestrator {
         match result {
             Some(subagent_result) => {
                 let success = subagent_result.success;
-                
+
                 {
                     let mut exec = executions.write().await;
                     if let Some(execution) = exec.get_mut(execution_id) {
-                        if let Some(step) = execution.steps.iter_mut().find(|s| s.step_id == step_id) {
-                            step.status = if success { StepStatus::Completed } else { StepStatus::Failed };
+                        if let Some(step) =
+                            execution.steps.iter_mut().find(|s| s.step_id == step_id)
+                        {
+                            step.status = if success {
+                                StepStatus::Completed
+                            } else {
+                                StepStatus::Failed
+                            };
                             step.completed_at = Some(chrono::Utc::now().to_rfc3339());
                             step.duration_ms = Some(duration_ms);
                             step.output = Some(subagent_result.result.clone());
@@ -620,7 +678,11 @@ impl FullStackOrchestrator {
                     execution_id: execution_id.to_string(),
                     step_id: step_id.to_string(),
                     step_name: step_name.to_string(),
-                    status: if success { "completed".to_string() } else { "failed".to_string() },
+                    status: if success {
+                        "completed".to_string()
+                    } else {
+                        "failed".to_string()
+                    },
                     progress_percent: 100,
                     output: Some(subagent_result.result),
                     error: subagent_result.error,
@@ -629,7 +691,13 @@ impl FullStackOrchestrator {
                 success
             }
             None => {
-                Self::mark_failed(execution_id, executions, step_id, "Step execution returned None").await;
+                Self::mark_failed(
+                    execution_id,
+                    executions,
+                    step_id,
+                    "Step execution returned None",
+                )
+                .await;
                 false
             }
         }
@@ -645,7 +713,7 @@ impl FullStackOrchestrator {
         if let Some(execution) = exec.get_mut(execution_id) {
             execution.status = ExecutionStatus::Failed;
             execution.completed_at = Some(chrono::Utc::now().to_rfc3339());
-            
+
             if let Some(step) = execution.steps.iter_mut().find(|s| s.step_id == step_id) {
                 step.status = StepStatus::Failed;
                 step.completed_at = Some(chrono::Utc::now().to_rfc3339());
@@ -659,7 +727,10 @@ impl FullStackOrchestrator {
                 }
             }
         }
-        error!("[FullStackOrchestrator] Execution failed at step {}: {}", step_id, error);
+        error!(
+            "[FullStackOrchestrator] Execution failed at step {}: {}",
+            step_id, error
+        );
     }
 
     async fn skip_step(

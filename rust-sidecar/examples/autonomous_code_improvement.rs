@@ -8,23 +8,21 @@
 //! Usage:
 //!   cargo run --example autonomous_code_improvement
 
+use byebut_sidecar::llm_integration::llm_client::{LLMConfig, LLMProvider};
+use byebut_sidecar::swarm::agent::SwarmAgent;
 use byebut_sidecar::swarm::agents::code_improvement_agent::{
-    CodeImprovementAgent, ImprovementTask
+    CodeImprovementAgent, ImprovementTask,
 };
 use byebut_sidecar::swarm::types::{
-    SwarmMessage, SwarmMessagePayload, AgentRole, AutonomyLevel, CorrelationId
+    AgentRole, AutonomyLevel, CorrelationId, SwarmMessage, SwarmMessagePayload,
 };
-use byebut_sidecar::llm_integration::llm_client::{
-    LLMConfig, LLMProvider
-};
-use byebut_sidecar::swarm::agent::SwarmAgent;
 use tokio::time::{sleep, Duration};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Load environment variables from .env.local in parent directory
     dotenv::from_filename("../.env.local").ok();
-    
+
     // Initialize logging
     tracing_subscriber::fmt()
         .with_max_level(tracing::Level::INFO)
@@ -49,9 +47,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .unwrap_or_else(|| ".".to_string());
 
     println!("📁 Project root: {}", project_root);
-    
+
     let agent = CodeImprovementAgent::new(llm_config, project_root);
-    
+
     // Set autonomy level to Full for real changes
     agent.autonomy_level_changed(AutonomyLevel::Full).await;
     println!("🎯 Autonomy level set to: Full (will apply real changes)\n");
@@ -62,11 +60,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Example 1: Bug fix task
     println!("1️⃣  Bug Fix Task");
     println!("   Task: Fix bugs in test_code.rs");
-    
+
     let bug_fix_task = ImprovementTask::BugFix {
-        description: "Fix bugs in calculate_average function".to_string()
+        description: "Fix bugs in calculate_average function".to_string(),
     };
-    
+
     let task_json = serde_json::to_string(&bug_fix_task)?;
     let message = SwarmMessage {
         correlation_id: CorrelationId::new(),
@@ -85,11 +83,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("   ✅ Decision received: {}", decision.action_proposed);
         if let Some(explanation) = decision.explanation {
             println!("   📝 Explanation: {}", explanation.summary);
-            println!("   🧠 Reasoning: {}", explanation.reasoning_steps.join(" | "));
+            println!(
+                "   🧠 Reasoning: {}",
+                explanation.reasoning_steps.join(" | ")
+            );
         }
         println!("   🎯 Confidence: {:.2}", decision.confidence);
     }
-    
+
     // Wait longer to avoid rate limit
     sleep(Duration::from_secs(5)).await;
 
@@ -98,11 +99,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("🔹 Switching to Assisted mode (requires approval)");
     agent.autonomy_level_changed(AutonomyLevel::Assisted).await;
-    
+
     let custom_task = ImprovementTask::Custom {
-        prompt: "Add error handling for network requests".to_string()
+        prompt: "Add error handling for network requests".to_string(),
     };
-    
+
     let task_json = serde_json::to_string(&custom_task)?;
     let message = SwarmMessage {
         correlation_id: CorrelationId::new(),
@@ -119,7 +120,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     if let Some(decision) = agent.handle_message(&message).await {
         println!("   ✅ Decision received: {}", decision.action_proposed);
-        println!("   🎯 Requires approval: {}", decision.requires_user_approval);
+        println!(
+            "   🎯 Requires approval: {}",
+            decision.requires_user_approval
+        );
         println!("   🎯 Autonomy level: {:?}", decision.autonomy_level);
     }
 

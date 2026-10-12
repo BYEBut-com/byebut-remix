@@ -19,8 +19,8 @@ use uuid::Uuid;
 #[derive(Debug, Clone)]
 pub struct ProcesadorRevalidacion {
     db: PgPool,
-    edad_minima_dias: i64,      // 7 días por default
-    similitud_umbral: f64,       // 0.80 por default
+    edad_minima_dias: i64, // 7 días por default
+    similitud_umbral: f64, // 0.80 por default
 }
 
 /// Resultado de procesamiento de un insight
@@ -257,7 +257,7 @@ mod tests {
     fn test_edad_threshold_joven() {
         let edad_dias = 3i64;
         let edad_minima = 7i64;
-        
+
         let es_viejo = edad_dias >= edad_minima;
         assert!(!es_viejo);
     }
@@ -266,7 +266,7 @@ mod tests {
     fn test_edad_threshold_exactamente_minima() {
         let edad_dias = 7i64;
         let edad_minima = 7i64;
-        
+
         let es_viejo = edad_dias >= edad_minima;
         assert!(es_viejo);
     }
@@ -275,7 +275,7 @@ mod tests {
     fn test_edad_threshold_viejo() {
         let edad_dias = 30i64;
         let edad_minima = 7i64;
-        
+
         let es_viejo = edad_dias >= edad_minima;
         assert!(es_viejo);
     }
@@ -284,7 +284,7 @@ mod tests {
     fn test_similitud_threshold_bajo() {
         let similitud = 0.75;
         let umbral = 0.80;
-        
+
         let es_valido = similitud >= umbral;
         assert!(!es_valido);
     }
@@ -293,7 +293,7 @@ mod tests {
     fn test_similitud_threshold_exacto() {
         let similitud = 0.80;
         let umbral = 0.80;
-        
+
         let es_valido = similitud >= umbral;
         assert!(es_valido);
     }
@@ -302,7 +302,7 @@ mod tests {
     fn test_similitud_threshold_alto() {
         let similitud = 0.95;
         let umbral = 0.80;
-        
+
         let es_valido = similitud >= umbral;
         assert!(es_valido);
     }

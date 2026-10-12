@@ -1,5 +1,5 @@
 //! Contextual Learning - Deep learning of user patterns and style
-//! 
+//!
 //! This system implements:
 //! - Learning user communication patterns
 //! - Understanding user intuition and preferences
@@ -7,9 +7,9 @@
 //! - Context-aware responses
 //! - Personalized assistance
 
+use crate::error::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::Result;
 
 /// User profile
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -25,10 +25,10 @@ pub struct UserProfile {
 /// Communication style
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CommunicationStyle {
-    pub formality_level: f64, // 0.0 (informal) to 1.0 (formal)
-    pub verbosity_level: f64, // 0.0 (concise) to 1.0 (detailed)
+    pub formality_level: f64,  // 0.0 (informal) to 1.0 (formal)
+    pub verbosity_level: f64,  // 0.0 (concise) to 1.0 (detailed)
     pub directness_level: f64, // 0.0 (indirect) to 1.0 (direct)
-    pub emoji_usage: f64, // 0.0 (rare) to 1.0 (frequent)
+    pub emoji_usage: f64,      // 0.0 (rare) to 1.0 (frequent)
     pub language_patterns: Vec<String>,
 }
 
@@ -136,14 +136,15 @@ impl ContextualLearning {
 
     /// Learn from user interaction
     pub fn learn_from_interaction(&mut self, interaction: &InteractionContext) -> Result<()> {
-        self.interaction_contexts.insert(interaction.context_id.clone(), interaction.clone());
-        
+        self.interaction_contexts
+            .insert(interaction.context_id.clone(), interaction.clone());
+
         // Update learning accumulator
         self.learning_accumulator += interaction.effectiveness * 0.1;
-        
+
         // Adapt response style based on user's communication
         self.adapt_communication_style(interaction)?;
-        
+
         Ok(())
     }
 
@@ -153,32 +154,38 @@ impl ContextualLearning {
         let user_formality = self.analyze_formality(&interaction.user_response);
         let user_verbosity = self.analyze_verbosity(&interaction.user_response);
         let user_directness = self.analyze_directness(&interaction.user_response);
-        
+
         if let Some(profile) = &mut self.user_profile {
             // Gradually adapt to user's style
-            profile.communication_style.formality_level = 
+            profile.communication_style.formality_level =
                 (profile.communication_style.formality_level * 0.9) + (user_formality * 0.1);
-            profile.communication_style.verbosity_level = 
+            profile.communication_style.verbosity_level =
                 (profile.communication_style.verbosity_level * 0.9) + (user_verbosity * 0.1);
-            profile.communication_style.directness_level = 
+            profile.communication_style.directness_level =
                 (profile.communication_style.directness_level * 0.9) + (user_directness * 0.1);
         }
-        
+
         Ok(())
     }
 
     /// Analyze formality level
     fn analyze_formality(&self, text: &str) -> f64 {
-        let formal_indicators = vec!["please", "would you", "could you", "thank you"];
-        let informal_indicators = vec!["hey", "yo", "sup", "cool"];
-        
-        let formal_count = formal_indicators.iter().filter(|&word| text.to_lowercase().contains(word)).count() as f64;
-        let informal_count = informal_indicators.iter().filter(|&word| text.to_lowercase().contains(word)).count() as f64;
-        
+        let formal_indicators = ["please", "would you", "could you", "thank you"];
+        let informal_indicators = ["hey", "yo", "sup", "cool"];
+
+        let formal_count = formal_indicators
+            .iter()
+            .filter(|&word| text.to_lowercase().contains(word))
+            .count() as f64;
+        let informal_count = informal_indicators
+            .iter()
+            .filter(|&word| text.to_lowercase().contains(word))
+            .count() as f64;
+
         if formal_count + informal_count == 0.0 {
             return 0.5; // Neutral
         }
-        
+
         formal_count / (formal_count + informal_count)
     }
 
@@ -186,22 +193,28 @@ impl ContextualLearning {
     fn analyze_verbosity(&self, text: &str) -> f64 {
         let word_count = text.split_whitespace().count() as f64;
         let sentence_length = word_count / (text.matches('.').count().max(1) as f64);
-        
+
         (sentence_length / 20.0).min(1.0)
     }
 
     /// Analyze directness level
     fn analyze_directness(&self, text: &str) -> f64 {
-        let direct_indicators = vec!["do this", "fix", "change", "implement"];
-        let indirect_indicators = vec!["maybe", "could", "might", "perhaps"];
-        
-        let direct_count = direct_indicators.iter().filter(|&word| text.to_lowercase().contains(word)).count() as f64;
-        let indirect_count = indirect_indicators.iter().filter(|&word| text.to_lowercase().contains(word)).count() as f64;
-        
+        let direct_indicators = ["do this", "fix", "change", "implement"];
+        let indirect_indicators = ["maybe", "could", "might", "perhaps"];
+
+        let direct_count = direct_indicators
+            .iter()
+            .filter(|&word| text.to_lowercase().contains(word))
+            .count() as f64;
+        let indirect_count = indirect_indicators
+            .iter()
+            .filter(|&word| text.to_lowercase().contains(word))
+            .count() as f64;
+
         if direct_count + indirect_count == 0.0 {
             return 0.5; // Neutral
         }
-        
+
         direct_count / (direct_count + indirect_count)
     }
 
@@ -209,31 +222,33 @@ impl ContextualLearning {
     pub fn generate_personalized_response(&self, content: &str, context: &str) -> String {
         if let Some(profile) = &self.user_profile {
             let style = &profile.communication_style;
-            
+
             // Adapt based on user's style
             let mut response = content.to_string();
-            
+
             // Adjust formality
             if style.formality_level < 0.3 {
-                response = response.replace("Please", "").replace("would you", "can you");
+                response = response
+                    .replace("Please", "")
+                    .replace("would you", "can you");
             } else if style.formality_level > 0.7 {
                 response = format!("Please {}", response);
             }
-            
+
             // Adjust verbosity
             if style.verbosity_level < 0.3 {
                 response = self.concise_response(&response);
             } else if style.verbosity_level > 0.7 {
                 response = self.detailed_response(&response, context);
             }
-            
+
             // Adjust directness
             if style.directness_level > 0.7 {
                 response = self.make_direct(&response);
             } else if style.directness_level < 0.3 {
                 response = self.make_polite(&response);
             }
-            
+
             response
         } else {
             content.to_string()
@@ -242,10 +257,7 @@ impl ContextualLearning {
 
     /// Make response more concise
     fn concise_response(&self, response: &str) -> String {
-        response.lines()
-            .take(3)
-            .collect::<Vec<_>>()
-            .join("\n")
+        response.lines().take(3).collect::<Vec<_>>().join("\n")
     }
 
     /// Make response more detailed
@@ -255,7 +267,9 @@ impl ContextualLearning {
 
     /// Make response more direct
     fn make_direct(&self, response: &str) -> String {
-        response.replace("I suggest", "").replace("You might want to", "")
+        response
+            .replace("I suggest", "")
+            .replace("You might want to", "")
     }
 
     /// Make response more polite
@@ -281,10 +295,12 @@ impl ContextualLearning {
                         "You might want to implement first and test later".to_string()
                     }
                 }
-                _ => "Based on your patterns, I suggest continuing with your current approach".to_string()
+                _ => "Based on your patterns, I suggest continuing with your current approach"
+                    .to_string(),
             }
         } else {
-            "I'm still learning your patterns. Continue working and I'll adapt to your style.".to_string()
+            "I'm still learning your patterns. Continue working and I'll adapt to your style."
+                .to_string()
         }
     }
 
@@ -309,7 +325,9 @@ impl ContextualLearning {
             total_learned_interactions: self.interaction_contexts.len() as u32,
             adaptation_level: self.adaptation_level,
             learning_accumulator: self.learning_accumulator,
-            communication_style_match: self.user_profile.as_ref()
+            communication_style_match: self
+                .user_profile
+                .as_ref()
                 .map(|p| p.communication_style.formality_level)
                 .unwrap_or(0.5),
         }
@@ -346,10 +364,10 @@ mod tests {
         let learning = ContextualLearning::new();
         let formal = "Please could you help me with this?";
         let informal = "hey can you fix this?";
-        
+
         let formal_score = learning.analyze_formality(formal);
         let informal_score = learning.analyze_formality(informal);
-        
+
         assert!(formal_score > informal_score);
     }
 }

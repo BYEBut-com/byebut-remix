@@ -1,5 +1,5 @@
 //! Decision Engine - Autonomous decision-making with high confidence
-//! 
+//!
 //! This system implements:
 //! - Autonomous decision-making
 //! - High confidence validation
@@ -7,11 +7,14 @@
 //! - Multi-criteria decision analysis
 //! - Automatic execution when confidence is high
 
+use super::adaptive_decision::{
+    self, ActionClass, AdaptiveDecisionAssessment, AdaptiveDecisionInput, EvidenceItem,
+    EvidenceLevel,
+};
+use super::self_questioning::{LogicChain, SelfQuestioningSystem};
+use crate::error::{Result, SidecarError};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::{Result, SidecarError};
-use super::self_questioning::{SelfQuestioningSystem, LogicChain};
-use super::adaptive_decision::{self, ActionClass, AdaptiveDecisionAssessment, AdaptiveDecisionInput, EvidenceItem, EvidenceLevel};
 
 /// Decision result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -77,9 +80,9 @@ pub enum ImpactLevel {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum TimeHorizon {
     Immediate,
-    ShortTerm,   // < 3 months
-    MediumTerm,  // 3-12 months
-    LongTerm,    // > 12 months
+    ShortTerm,  // < 3 months
+    MediumTerm, // 3-12 months
+    LongTerm,   // > 12 months
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -365,40 +368,38 @@ impl DecisionEngine {
     pub fn make_decision(&mut self, decision: Decision) -> Result<DecisionResult> {
         // 1. Analyze options
         let option_scores = self.analyze_options(&decision)?;
-        
+
         // 2. Select best option
         let best_option = self.select_best_option(&decision, &option_scores)?;
-        
+
         // 3. Assess risks
         let risk_assessment = self.assess_risks(&decision, &best_option)?;
-        
+
         // 4. Validate decision logic
         let logic_chain = self.create_logic_chain(&decision, &best_option)?;
         let questioning_result = self.self_questioning.question_logic(&logic_chain)?;
-        
+
         // 5. Calculate final confidence
-        let final_confidence = self.calculate_final_confidence(
-            &option_scores,
-            &risk_assessment,
-            &questioning_result,
-        );
-        
+        let final_confidence =
+            self.calculate_final_confidence(&option_scores, &risk_assessment, &questioning_result);
+
         // 6. Combine confidence with evidence, expected value, reversibility, and action class.
-        let adaptive_assessment = self.assess_adaptive_decision(&decision, &best_option, final_confidence)?;
+        let adaptive_assessment =
+            self.assess_adaptive_decision(&decision, &best_option, final_confidence)?;
         let auto_execute = self.should_auto_execute(final_confidence, &risk_assessment)
             && adaptive_assessment.expected_value > 0.0
             && !adaptive_assessment.requires_approval;
-        
+
         // 7. Create execution plan if appropriate
         let execution_plan = if auto_execute {
             Some(self.create_execution_plan(&decision, &best_option)?)
         } else {
             None
         };
-        
+
         // 8. Generate reasoning
         let reasoning = self.generate_reasoning(&decision, &best_option, &questioning_result)?;
-        
+
         let result = DecisionResult {
             decision_id: decision.id.clone(),
             decision: decision.clone(),
@@ -409,10 +410,11 @@ impl DecisionEngine {
             adaptive_assessment,
             reasoning,
         };
-        
+
         // Store in history
-        self.decision_history.insert(decision.id.clone(), result.clone());
-        
+        self.decision_history
+            .insert(decision.id.clone(), result.clone());
+
         Ok(result)
     }
 
@@ -422,7 +424,11 @@ impl DecisionEngine {
         option: &DecisionOption,
         confidence: f64,
     ) -> Result<AdaptiveDecisionAssessment> {
-        let evidence_reliability = decision.context.historical_data.success_rate.clamp(0.0, 1.0);
+        let evidence_reliability = decision
+            .context
+            .historical_data
+            .success_rate
+            .clamp(0.0, 1.0);
         let action_class = match decision.decision_type {
             DecisionType::Technical | DecisionType::Operational | DecisionType::Tactical => {
                 ActionClass::ReversibleExperiment
@@ -430,15 +436,19 @@ impl DecisionEngine {
             DecisionType::Ethical => ActionClass::SensitiveChange,
             DecisionType::Strategic | DecisionType::Business => ActionClass::NormalChange,
         };
-        let benefit = option.expected_outcomes.iter().map(|outcome| {
-            (match outcome.impact {
-                ImpactLevel::Critical => 1.0,
-                ImpactLevel::High => 0.8,
-                ImpactLevel::Medium => 0.6,
-                ImpactLevel::Low => 0.4,
-                ImpactLevel::Negligible => 0.2,
-            }) * outcome.probability
-        }).sum::<f64>();
+        let benefit = option
+            .expected_outcomes
+            .iter()
+            .map(|outcome| {
+                (match outcome.impact {
+                    ImpactLevel::Critical => 1.0,
+                    ImpactLevel::High => 0.8,
+                    ImpactLevel::Medium => 0.6,
+                    ImpactLevel::Low => 0.4,
+                    ImpactLevel::Negligible => 0.2,
+                }) * outcome.probability
+            })
+            .sum::<f64>();
 
         adaptive_decision::assess(AdaptiveDecisionInput {
             description: option.description.clone(),
@@ -447,7 +457,11 @@ impl DecisionEngine {
             failure_probability: (1.0 - option.estimated_probability).clamp(0.0, 1.0),
             failure_impact: risk_assessment_impact(&self.risk_tolerance),
             cost: self.calculate_resource_penalty(&option.resource_requirements),
-            reversibility_minutes: if matches!(action_class, ActionClass::ReversibleExperiment) { Some(30) } else { None },
+            reversibility_minutes: if matches!(action_class, ActionClass::ReversibleExperiment) {
+                Some(30)
+            } else {
+                None
+            },
             action_class,
             evidence: vec![
                 EvidenceItem {
@@ -463,39 +477,46 @@ impl DecisionEngine {
                     relevance: 0.7,
                 },
             ],
-        }).map_err(SidecarError::validation)
+        })
+        .map_err(SidecarError::validation)
     }
 
     /// Analyze decision options
     fn analyze_options(&self, decision: &Decision) -> Result<HashMap<String, f64>> {
         let mut scores = HashMap::new();
-        
+
         for option in &decision.options {
             let mut score = 0.0;
-            
+
             // Score based on criteria
             for criteria in &decision.criteria {
                 let criteria_score = self.evaluate_option_against_criteria(option, criteria)?;
                 score += criteria_score * criteria.weight;
             }
-            
+
             // Adjust for probability
             score *= option.estimated_probability;
-            
+
             // Adjust for resource requirements
             let resource_penalty = self.calculate_resource_penalty(&option.resource_requirements);
             score *= 1.0 - resource_penalty;
-            
+
             scores.insert(option.id.clone(), score);
         }
-        
+
         Ok(scores)
     }
 
     /// Evaluate option against criteria
-    fn evaluate_option_against_criteria(&self, option: &DecisionOption, _criteria: &DecisionCriteria) -> Result<f64> {
+    fn evaluate_option_against_criteria(
+        &self,
+        option: &DecisionOption,
+        _criteria: &DecisionCriteria,
+    ) -> Result<f64> {
         // Simplified: use expected outcomes
-        let total_impact: f64 = option.expected_outcomes.iter()
+        let total_impact: f64 = option
+            .expected_outcomes
+            .iter()
             .map(|o| {
                 let impact_value = match o.impact {
                     ImpactLevel::Critical => 1.0,
@@ -507,7 +528,7 @@ impl DecisionEngine {
                 impact_value * o.probability
             })
             .sum();
-        
+
         Ok(total_impact / option.expected_outcomes.len().max(1) as f64)
     }
 
@@ -520,53 +541,59 @@ impl DecisionEngine {
     }
 
     /// Select best option
-    fn select_best_option(&self, decision: &Decision, scores: &HashMap<String, f64>) -> Result<DecisionOption> {
-        let best_id = scores.iter()
+    fn select_best_option(
+        &self,
+        decision: &Decision,
+        scores: &HashMap<String, f64>,
+    ) -> Result<DecisionOption> {
+        let best_id = scores
+            .iter()
             .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
             .map(|(id, _)| id)
             .ok_or_else(|| SidecarError::internal("No options available"))?;
-        
-        decision.options.iter()
+
+        decision
+            .options
+            .iter()
             .find(|o| &o.id == best_id)
             .cloned()
             .ok_or_else(|| SidecarError::internal("Best option not found"))
     }
 
     /// Assess risks
-    fn assess_risks(&self, _decision: &Decision, _option: &DecisionOption) -> Result<RiskAssessment> {
-        let mut specific_risks = Vec::new();
-        
-        // Technical risk
-        specific_risks.push(SpecificRisk {
-            id: "risk-1".to_string(),
-            description: "Technical implementation complexity".to_string(),
-            probability: 0.3,
-            impact: ImpactLevel::High,
-            category: RiskCategory::Technical,
-        });
-        
-        // Financial risk
-        specific_risks.push(SpecificRisk {
-            id: "risk-2".to_string(),
-            description: "Budget overrun".to_string(),
-            probability: 0.2,
-            impact: ImpactLevel::Medium,
-            category: RiskCategory::Financial,
-        });
-        
-        let overall_risk = self.calculate_overall_risk(&specific_risks);
-        
-        let mitigation_strategies = vec![
-            MitigationStrategy {
-                id: "mit-1".to_string(),
-                description: "Phased implementation".to_string(),
-                effectiveness: 0.8,
-                cost: 0.1,
-            }
+    fn assess_risks(
+        &self,
+        _decision: &Decision,
+        _option: &DecisionOption,
+    ) -> Result<RiskAssessment> {
+        let specific_risks = vec![
+            SpecificRisk {
+                id: "risk-1".to_string(),
+                description: "Technical implementation complexity".to_string(),
+                probability: 0.3,
+                impact: ImpactLevel::High,
+                category: RiskCategory::Technical,
+            },
+            SpecificRisk {
+                id: "risk-2".to_string(),
+                description: "Budget overrun".to_string(),
+                probability: 0.2,
+                impact: ImpactLevel::Medium,
+                category: RiskCategory::Financial,
+            },
         ];
-        
+
+        let overall_risk = self.calculate_overall_risk(&specific_risks);
+
+        let mitigation_strategies = vec![MitigationStrategy {
+            id: "mit-1".to_string(),
+            description: "Phased implementation".to_string(),
+            effectiveness: 0.8,
+            cost: 0.1,
+        }];
+
         let risk_adjusted_confidence = 1.0 - (overall_risk.to_numeric() / 5.0); // Simplified
-        
+
         Ok(RiskAssessment {
             overall_risk,
             specific_risks,
@@ -577,7 +604,8 @@ impl DecisionEngine {
 
     /// Calculate overall risk level
     fn calculate_overall_risk(&self, risks: &[SpecificRisk]) -> RiskLevel {
-        let total_risk_score: f64 = risks.iter()
+        let total_risk_score: f64 = risks
+            .iter()
             .map(|r| {
                 let impact_score = match r.impact {
                     ImpactLevel::Critical => 5.0,
@@ -589,9 +617,9 @@ impl DecisionEngine {
                 impact_score * r.probability
             })
             .sum();
-        
+
         let avg_risk = total_risk_score / risks.len().max(1) as f64;
-        
+
         match avg_risk {
             x if x >= 4.0 => RiskLevel::VeryHigh,
             x if x >= 3.0 => RiskLevel::High,
@@ -602,7 +630,11 @@ impl DecisionEngine {
     }
 
     /// Create logic chain for validation
-    fn create_logic_chain(&self, decision: &Decision, _option: &DecisionOption) -> Result<LogicChain> {
+    fn create_logic_chain(
+        &self,
+        decision: &Decision,
+        _option: &DecisionOption,
+    ) -> Result<LogicChain> {
         Ok(LogicChain {
             id: format!("logic-{}", decision.id),
             steps: vec![
@@ -623,28 +655,30 @@ impl DecisionEngine {
         let max_score = option_scores.values().cloned().fold(0.0_f64, f64::max);
         let logic_confidence = questioning_result.confidence_score;
         let risk_confidence = risk_assessment.risk_adjusted_confidence;
-        
+
         (max_score + logic_confidence + risk_confidence) / 3.0
     }
 
     /// Determine if auto-execution is appropriate
     fn should_auto_execute(&self, confidence: f64, risk_assessment: &RiskAssessment) -> bool {
-        confidence >= self.confidence_threshold && 
-        risk_assessment.overall_risk.to_numeric() <= self.risk_tolerance.to_numeric()
+        confidence >= self.confidence_threshold
+            && risk_assessment.overall_risk.to_numeric() <= self.risk_tolerance.to_numeric()
     }
 
     /// Create execution plan
-    fn create_execution_plan(&self, _decision: &Decision, _option: &DecisionOption) -> Result<ExecutionPlan> {
+    fn create_execution_plan(
+        &self,
+        _decision: &Decision,
+        _option: &DecisionOption,
+    ) -> Result<ExecutionPlan> {
         Ok(ExecutionPlan {
-            steps: vec![
-                ExecutionStep {
-                    id: "step-1".to_string(),
-                    description: "Initialize implementation".to_string(),
-                    dependencies: vec![],
-                    estimated_duration: 1.0,
-                    responsible_party: "system".to_string(),
-                }
-            ],
+            steps: vec![ExecutionStep {
+                id: "step-1".to_string(),
+                description: "Initialize implementation".to_string(),
+                dependencies: vec![],
+                estimated_duration: 1.0,
+                responsible_party: "system".to_string(),
+            }],
             timeline: Timeline {
                 start_date: chrono::Utc::now().to_rfc3339(),
                 end_date: (chrono::Utc::now() + chrono::Duration::days(7)).to_rfc3339(),
@@ -667,16 +701,18 @@ impl DecisionEngine {
         questioning_result: &super::self_questioning::SelfQuestioningResult,
     ) -> Result<DecisionReasoning> {
         Ok(DecisionReasoning {
-            primary_factors: vec![
-                Factor {
-                    name: "Expected outcome".to_string(),
-                    influence: 0.8,
-                    certainty: option.estimated_probability,
-                }
-            ],
+            primary_factors: vec![Factor {
+                name: "Expected outcome".to_string(),
+                influence: 0.8,
+                certainty: option.estimated_probability,
+            }],
             secondary_factors: vec![],
             tradeoffs: vec![],
-            alternatives_considered: decision.options.iter().map(|o| o.description.clone()).collect(),
+            alternatives_considered: decision
+                .options
+                .iter()
+                .map(|o| o.description.clone())
+                .collect(),
             confidence_breakdown: ConfidenceBreakdown {
                 data_confidence: 0.85,
                 model_confidence: questioning_result.confidence_score,
@@ -735,7 +771,7 @@ mod tests {
                 },
             },
         };
-        
+
         // This will fail due to empty options, but tests the structure
         let result = engine.make_decision(decision);
         assert!(result.is_err() || result.is_ok());

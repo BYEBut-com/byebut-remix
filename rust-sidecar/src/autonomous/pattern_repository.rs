@@ -4,8 +4,8 @@
 //! Se encarga de guardar patrones que han funcionado consistentemente
 //! y deprecarlos automáticamente si dejan de funcionar.
 
-use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
@@ -44,7 +44,7 @@ impl SuccessPattern {
             self.failure_count += 1;
         }
         self.last_applied = Utc::now();
-        
+
         // Auto-deprecación si la tasa de éxito cae por debajo del 70% después de 5 intentos
         let total = self.success_count + self.failure_count;
         if total >= 5 {
@@ -52,8 +52,8 @@ impl SuccessPattern {
             if success_rate < 0.7 {
                 self.is_deprecated = true;
                 tracing::warn!(
-                    "[PatternRepository] Pattern {} deprecated (success rate: {:.1}%)", 
-                    self.pattern_id, 
+                    "[PatternRepository] Pattern {} deprecated (success rate: {:.1}%)",
+                    self.pattern_id,
                     success_rate * 100.0
                 );
             }
@@ -74,20 +74,24 @@ impl PatternRepository {
 
     pub fn record_success(&self, domain: &str, context: &str, solution: &str) {
         let mut patterns = self.patterns.write().unwrap();
-        
+
         // Buscar patrón existente
-        let existing = patterns.values_mut().find(|p| 
+        let existing = patterns.values_mut().find(|p| {
             p.domain == domain && p.context == context && p.successful_solution == solution
-        );
-        
+        });
+
         if let Some(pattern) = existing {
             pattern.record_application(true);
         } else {
-            let new_pattern = SuccessPattern::new(domain.to_string(), context.to_string(), solution.to_string());
+            let new_pattern = SuccessPattern::new(
+                domain.to_string(),
+                context.to_string(),
+                solution.to_string(),
+            );
             patterns.insert(new_pattern.pattern_id.clone(), new_pattern);
         }
     }
-    
+
     pub fn record_failure(&self, pattern_id: &str) {
         if let Ok(mut patterns) = self.patterns.write() {
             if let Some(pattern) = patterns.get_mut(pattern_id) {
@@ -97,7 +101,10 @@ impl PatternRepository {
     }
 
     pub fn get_active_patterns(&self, domain: &str) -> Vec<SuccessPattern> {
-        self.patterns.read().unwrap().values()
+        self.patterns
+            .read()
+            .unwrap()
+            .values()
             .filter(|p| p.domain == domain && !p.is_deprecated)
             .cloned()
             .collect()

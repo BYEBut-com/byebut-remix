@@ -3,13 +3,13 @@
 //! Generates interactive reports and structured documents.
 //! Reuses existing ESGReportingEngine and DrpOrchestrator for specialized reports.
 
-use serde::{Deserialize, Serialize};
-use uuid::Uuid;
-use anyhow::Result;
-use chrono::Utc;
 use super::notebook::ArtifactType;
 use crate::modules::esg_reporting_engine::{EsgReportingEngine, ReportPeriod};
-use crate::{DrpOrchestrator, SystemHealth, RecoveryStatus, TestPhase};
+use crate::{DrpOrchestrator, RecoveryStatus, SystemHealth, TestPhase};
+use anyhow::Result;
+use chrono::Utc;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 /// A generated report
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -35,8 +35,8 @@ pub enum ReportType {
 pub enum ReportContent {
     Interactive { sections: Vec<InteractiveSection> },
     Document { markdown: String },
-    ESGReport { /* ESG-specific fields */ },
-    DRPReport { /* DRP-specific fields */ },
+    ESGReport {/* ESG-specific fields */},
+    DRPReport {/* DRP-specific fields */},
 }
 
 /// A section in an interactive report
@@ -69,7 +69,10 @@ pub struct ReportGenerator {
 }
 
 impl ReportGenerator {
-    pub fn new(esg_engine: Option<EsgReportingEngine>, drp_engine: Option<DrpOrchestrator>) -> Self {
+    pub fn new(
+        esg_engine: Option<EsgReportingEngine>,
+        drp_engine: Option<DrpOrchestrator>,
+    ) -> Self {
         Self {
             esg_engine,
             drp_engine,
@@ -153,7 +156,8 @@ impl ReportGenerator {
         sources: Vec<super::Source>,
     ) -> Result<Report> {
         // Extract text from sources
-        let combined_text: String = sources.iter()
+        let combined_text: String = sources
+            .iter()
             .map(|source| match source {
                 super::Source::Pdf { content, .. } => content.clone(),
                 super::Source::Docx { content, .. } => content.clone(),
@@ -167,13 +171,11 @@ impl ReportGenerator {
 
         // Create sections based on template
         let sections = if template.contains("summary") {
-            vec![
-                InteractiveSection {
-                    title: "Executive Summary".to_string(),
-                    content: combined_text.chars().take(500).collect::<String>(),
-                    embedded_artifacts: vec![],
-                }
-            ]
+            vec![InteractiveSection {
+                title: "Executive Summary".to_string(),
+                content: combined_text.chars().take(500).collect::<String>(),
+                embedded_artifacts: vec![],
+            }]
         } else {
             vec![
                 InteractiveSection {
@@ -183,7 +185,11 @@ impl ReportGenerator {
                 },
                 InteractiveSection {
                     title: "Key Findings".to_string(),
-                    content: combined_text.chars().skip(300).take(300).collect::<String>(),
+                    content: combined_text
+                        .chars()
+                        .skip(300)
+                        .take(300)
+                        .collect::<String>(),
                     embedded_artifacts: vec![],
                 },
             ]
@@ -204,7 +210,8 @@ impl ReportGenerator {
         sources: Vec<super::Source>,
     ) -> Result<Report> {
         // Extract text from sources
-        let combined_text: String = sources.iter()
+        let combined_text: String = sources
+            .iter()
             .map(|source| match source {
                 super::Source::Pdf { content, .. } => content.clone(),
                 super::Source::Docx { content, .. } => content.clone(),
@@ -221,8 +228,16 @@ impl ReportGenerator {
             "# {}\n\n{}\n\n## Key Points\n\n{}\n\n## Conclusion\n\n{}",
             template,
             combined_text.chars().take(300).collect::<String>(),
-            combined_text.chars().skip(300).take(400).collect::<String>(),
-            combined_text.chars().skip(700).take(200).collect::<String>()
+            combined_text
+                .chars()
+                .skip(300)
+                .take(400)
+                .collect::<String>(),
+            combined_text
+                .chars()
+                .skip(700)
+                .take(200)
+                .collect::<String>()
         );
 
         Ok(Report {

@@ -1,15 +1,14 @@
 //! Workflow Optimizer - Personal workflow optimization
-//! 
+//!
 //! This system implements:
 //! - Personal workflow analysis
+use crate::error::Result;
 /// - Efficiency optimization
 /// - Task prioritization
 /// - Time management
 /// - Productivity enhancement
-
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::Result;
 
 /// Workflow analysis result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -173,7 +172,8 @@ impl WorkflowOptimizer {
         let mut bottlenecks = Vec::new();
 
         // Check for context switching
-        let context_switches = activities.windows(2)
+        let context_switches = activities
+            .windows(2)
             .filter(|w| w[0].activity_type != w[1].activity_type)
             .count();
 
@@ -183,12 +183,14 @@ impl WorkflowOptimizer {
                 description: "Excessive context switching detected".to_string(),
                 impact: 0.8,
                 frequency: context_switches as f64 / activities.len() as f64,
-                suggested_fix: "Group similar activities together to reduce context switching".to_string(),
+                suggested_fix: "Group similar activities together to reduce context switching"
+                    .to_string(),
             });
         }
 
         // Check for long sessions without breaks
-        let long_sessions = activities.windows(4)
+        let long_sessions = activities
+            .windows(4)
             .filter(|w| w.iter().all(|a| a.activity_type != ActivityType::Break))
             .count();
 
@@ -325,8 +327,15 @@ impl WorkflowOptimizer {
     fn generate_productivity_insights(&self, _activities: &[Activity]) -> ProductivityInsights {
         ProductivityInsights {
             peak_productivity_hours: vec!["09:00-11:00".to_string(), "14:00-16:00".to_string()],
-            most_productive_activities: vec!["Deep work".to_string(), "Problem solving".to_string()],
-            distraction_sources: vec!["Email".to_string(), "Slack".to_string(), "Meetings".to_string()],
+            most_productive_activities: vec![
+                "Deep work".to_string(),
+                "Problem solving".to_string(),
+            ],
+            distraction_sources: vec![
+                "Email".to_string(),
+                "Slack".to_string(),
+                "Meetings".to_string(),
+            ],
             energy_patterns: vec![
                 "High energy in morning".to_string(),
                 "Dip after lunch".to_string(),
@@ -337,13 +346,17 @@ impl WorkflowOptimizer {
 
     /// Calculate workflow efficiency
     fn calculate_efficiency(&self, activities: &[Activity]) -> f64 {
-        let deep_work_ratio = activities.iter()
+        let deep_work_ratio = activities
+            .iter()
             .filter(|a| matches!(a.activity_type, ActivityType::DeepWork))
-            .count() as f64 / activities.len().max(1) as f64;
+            .count() as f64
+            / activities.len().max(1) as f64;
 
-        let break_ratio = activities.iter()
+        let break_ratio = activities
+            .iter()
             .filter(|a| matches!(a.activity_type, ActivityType::Break))
-            .count() as f64 / activities.len().max(1) as f64;
+            .count() as f64
+            / activities.len().max(1) as f64;
 
         (deep_work_ratio * 0.7) + (break_ratio * 0.3)
     }
@@ -389,15 +402,13 @@ mod tests {
     #[test]
     fn test_workflow_analysis() {
         let optimizer = WorkflowOptimizer::new();
-        let activities = vec![
-            Activity {
-                activity_id: "1".to_string(),
-                activity_type: ActivityType::DeepWork,
-                duration_minutes: 60,
-                timestamp: "09:00".to_string(),
-            },
-        ];
-        
+        let activities = vec![Activity {
+            activity_id: "1".to_string(),
+            activity_type: ActivityType::DeepWork,
+            duration_minutes: 60,
+            timestamp: "09:00".to_string(),
+        }];
+
         let analysis = optimizer.analyze_workflow(&activities).unwrap();
         assert!(analysis.current_efficiency > 0.0);
     }

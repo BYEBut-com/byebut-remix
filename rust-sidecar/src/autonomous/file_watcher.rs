@@ -3,11 +3,11 @@
 //! This module provides real-time monitoring of file changes to enable
 //! the agent to learn from development activities.
 
-use notify::{RecommendedWatcher, RecursiveMode, Watcher, Event, EventKind};
+use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::{mpsc, Mutex};
-use std::fs;
 
 use super::agent_runtime::AutonomousAgent;
 
@@ -100,10 +100,7 @@ impl CodebaseWatcher {
             change.path.file_name()
         );
 
-        let decision = format!(
-            "Update learning memory for {} change",
-            change.event_type
-        );
+        let decision = format!("Update learning memory for {} change", change.event_type);
 
         let lesson = format!(
             "Track changes in {:?} to understand development patterns",
@@ -119,8 +116,8 @@ impl CodebaseWatcher {
     }
 
     async fn log_suggestion_static(change: &FileChangeEvent) {
-        let suggestions_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("agent_suggestions.md");
+        let suggestions_path =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("agent_suggestions.md");
 
         let timestamp = change.timestamp.format("%Y-%m-%d %H:%M:%S UTC");
         let entry = format!(

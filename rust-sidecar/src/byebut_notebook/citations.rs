@@ -2,10 +2,10 @@
 //!
 //! Extracts and validates citations from text.
 
-use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 use anyhow::Result;
 use regex::Regex;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 /// A citation from a source
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -104,7 +104,8 @@ impl CitationExtractor {
         } else {
             // For paraphrases/references, just check if any word appears
             let citation_words: Vec<&str> = citation_lower.split_whitespace().collect();
-            let matching_words = citation_words.iter()
+            let matching_words = citation_words
+                .iter()
                 .filter(|word| source_lower.contains(*word))
                 .count();
 

@@ -9,10 +9,10 @@
 //! - TechnologyAgent: Recomendaciones de stack (pattern analysis)
 //! - MarketAgent: Tendencias de mercado, benchmarking (pattern analysis)
 
-use super::{Subagent, Task, SubagentResult};
+use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
-use std::fs;
 use regex::Regex;
+use std::fs;
 use walkdir::WalkDir;
 
 /// Subagente para análisis de código (AST parsing real para Rust)
@@ -24,7 +24,9 @@ impl Subagent for CodeAnalysisAgent {
         let start = std::time::Instant::now();
 
         // Extraer target_path del task context si existe
-        let target_path = task.parameters.get("target_path")
+        let target_path = task
+            .parameters
+            .get("target_path")
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
@@ -97,7 +99,8 @@ async fn analyze_codebase_real(target_path: &str) -> CodeAnalysisResult {
         .into_iter()
         .filter_map(|e| e.ok())
         .filter(|e| {
-            e.path().extension()
+            e.path()
+                .extension()
                 .map(|ext| ext == "rs" || ext == "ts" || ext == "tsx")
                 .unwrap_or(false)
         });

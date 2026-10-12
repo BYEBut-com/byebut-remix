@@ -690,7 +690,9 @@ mod tests {
         assert!(resultado.roi_esperado >= 0.0 && resultado.roi_esperado <= 10.0);
         assert!(resultado.nivel_riesgo >= 0.0 && resultado.nivel_riesgo <= 10.0);
         assert!(resultado.tiempo_implementacion >= 0.0 && resultado.tiempo_implementacion <= 10.0);
-        assert!(resultado.alineacion_estrategica >= 0.0 && resultado.alineacion_estrategica <= 10.0);
+        assert!(
+            resultado.alineacion_estrategica >= 0.0 && resultado.alineacion_estrategica <= 10.0
+        );
     }
 
     #[test]

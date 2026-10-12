@@ -3,14 +3,14 @@
 //! Implements RAG (Retrieval-Augmented Generation) for chatting with sources.
 //! Reuses existing HybridRAG and LocalKnowledgeBase systems.
 
-use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
-use uuid::Uuid;
-use anyhow::Result;
-use std::collections::HashMap;
 use super::citations::Citation;
 use crate::modules::hybrid_rag::HybridRAG;
-use crate::modules::local_knowledge::{LocalKnowledgeBase, KnowledgeChunk};
+use crate::modules::local_knowledge::{KnowledgeChunk, LocalKnowledgeBase};
+use anyhow::Result;
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use uuid::Uuid;
 
 /// A chat session with sources
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -90,7 +90,8 @@ impl ChatEngine {
                         super::Source::Audio { .. } => "audio",
                         super::Source::Video { .. } => "video",
                         super::Source::Text { .. } => "text",
-                    }.to_string()
+                    }
+                    .to_string(),
                 );
 
                 let chunk = KnowledgeChunk {
@@ -120,11 +121,7 @@ impl ChatEngine {
 
     /// Send a message and get response
     /// Delegates to HybridRAGSystem for retrieval and generation
-    pub async fn send_message(
-        &self,
-        session_id: Uuid,
-        message: &str,
-    ) -> Result<ChatMessage> {
+    pub async fn send_message(&self, session_id: Uuid, message: &str) -> Result<ChatMessage> {
         // Use HybridRAG for processing
         let user_id = session_id.to_string();
         let rag_result = self.rag_system.process_message(message, &user_id).await?;

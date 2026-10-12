@@ -8,7 +8,7 @@
 //! - SecurityTestAgent: OWASP ZAP, dependency check
 //! - AccessibilityTestAgent: axe-core, lighthouse
 
-use super::{Subagent, Task, SubagentResult};
+use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 
 /// Subagente para tests unitarios

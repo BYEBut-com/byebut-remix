@@ -1,12 +1,12 @@
 //! Módulo de agregación de feeds
-//! 
+//!
 //! Responsable de fetch y parseo de 5 fuentes tecnológicas:
 //! - RSS feeds (Supabase, Google AI)
 //! - JSON API (NVD CVE)
 //! - HTML scraping (MercadoPago, GitHub)
 
-pub mod parsers;
 pub mod motor_relevancia;
+pub mod parsers;
 pub mod sistema_agregacion;
 
 // Re-exports

@@ -28,10 +28,10 @@ pub struct DetectorObsolescencia {
 /// Configuración de halflife de obsolescencia por categoría
 #[derive(Debug, Clone)]
 pub struct HalflifeConfig {
-    pub cve: f64,          // 7 días
-    pub api: f64,          // 90 días
-    pub research: f64,     // 365 días
-    pub default: f64,      // 180 días
+    pub cve: f64,      // 7 días
+    pub api: f64,      // 90 días
+    pub research: f64, // 365 días
+    pub default: f64,  // 180 días
 }
 
 impl Default for HalflifeConfig {
@@ -84,10 +84,7 @@ impl DetectorObsolescencia {
     ///
     /// # Returns
     /// Factor de decay calculado, estado_validacion actualizado
-    pub async fn calcular_decay(
-        &self,
-        validacion_id: &Uuid,
-    ) -> Result<(f64, EstadoValidacion)> {
+    pub async fn calcular_decay(&self, validacion_id: &Uuid) -> Result<(f64, EstadoValidacion)> {
         // 1. Fetch validación con insight asociado
         let validacion: (Option<NaiveDate>,) = sqlx::query_as(
             r#"
@@ -203,7 +200,10 @@ impl DetectorObsolescencia {
             }
         }
 
-        info!("Re-validación completa: {} desactualizados detectados", desactualizados);
+        info!(
+            "Re-validación completa: {} desactualizados detectados",
+            desactualizados
+        );
 
         Ok(desactualizados)
     }
@@ -218,19 +218,19 @@ mod tests {
         let config = HalflifeConfig::default();
         // Crear detector sin async, solo testear lógica de halflife
         // (no podemos usar DB en tests sync)
-        
+
         let halflife_cve = match "cve".to_lowercase().as_str() {
             "cve" | "seguridad" | "vulnerabilidad" => config.cve,
             _ => config.default,
         };
-        
+
         assert_eq!(halflife_cve, config.cve);
-        
+
         let halflife_cve_upper = match "CVE".to_lowercase().as_str() {
             "cve" | "seguridad" | "vulnerabilidad" => config.cve,
             _ => config.default,
         };
-        
+
         assert_eq!(halflife_cve_upper, config.cve);
     }
 

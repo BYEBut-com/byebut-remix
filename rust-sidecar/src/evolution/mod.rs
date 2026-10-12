@@ -7,4 +7,6 @@
 
 pub mod auto_evolution;
 
-pub use auto_evolution::{AutoEvolutionEngine, EvolutionOpportunity, EvolutionResult, EvolutionStatistics};
+pub use auto_evolution::{
+    AutoEvolutionEngine, EvolutionOpportunity, EvolutionResult, EvolutionStatistics,
+};

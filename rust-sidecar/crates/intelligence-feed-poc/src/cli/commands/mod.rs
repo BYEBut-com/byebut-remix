@@ -9,14 +9,14 @@
 //! - re_validar_todos: Re-valida todos los insights y detecta obsolescencia
 //! - metricas_precision: Calcula y muestra métricas de precisión
 
+pub mod auto_decidir;
 pub mod escanear_feeds;
 pub mod listar_insights;
+pub mod metricas_precision;
+pub mod re_validar_todos;
+pub mod registrar_resultado;
 pub mod reporte;
 pub mod validar_cruzado;
-pub mod auto_decidir;
-pub mod re_validar_todos;
-pub mod metricas_precision;
-pub mod registrar_resultado;
 
 use crate::cli::{Cli, Comando};
 use anyhow::Result;
@@ -51,14 +51,8 @@ pub async fn execute_command(cli: &Cli) -> Result<()> {
             force,
         } => {
             info!("Ejecutando comando escanear-feeds");
-            escanear_feeds::escanear_feeds(
-                db_pool,
-                config,
-                sources.as_deref(),
-                *limit,
-                *force,
-            )
-            .await?;
+            escanear_feeds::escanear_feeds(db_pool, config, sources.as_deref(), *limit, *force)
+                .await?;
             Ok(())
         }
 
@@ -103,15 +97,12 @@ pub async fn execute_command(cli: &Cli) -> Result<()> {
             explain,
             force,
         } => {
-            info!("Ejecutando comando validar-cruzado para insight: {}", insight_id);
-            validar_cruzado::validar_cruzado(
-                db_pool,
-                config,
-                *insight_id,
-                *explain,
-                *force,
-            )
-            .await?;
+            info!(
+                "Ejecutando comando validar-cruzado para insight: {}",
+                insight_id
+            );
+            validar_cruzado::validar_cruzado(db_pool, config, *insight_id, *explain, *force)
+                .await?;
             Ok(())
         }
 
@@ -121,7 +112,10 @@ pub async fn execute_command(cli: &Cli) -> Result<()> {
             benchmark,
             dry_run,
         } => {
-            info!("Ejecutando comando auto-decidir para insight: {}", insight_id);
+            info!(
+                "Ejecutando comando auto-decidir para insight: {}",
+                insight_id
+            );
             auto_decidir::auto_decidir(
                 db_pool,
                 config,
@@ -177,7 +171,10 @@ pub async fn execute_command(cli: &Cli) -> Result<()> {
             resultado,
             leccion,
         } => {
-            info!("Ejecutando comando registrar-resultado para insight: {}", insight_id);
+            info!(
+                "Ejecutando comando registrar-resultado para insight: {}",
+                insight_id
+            );
             registrar_resultado::registrar_resultado(
                 db_pool,
                 *insight_id,

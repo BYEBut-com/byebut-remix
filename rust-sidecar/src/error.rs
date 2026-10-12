@@ -1,13 +1,13 @@
-﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// BYEBUT PROPRIETARY - TRADE SECRET
 // Copyright (c) 2026 ByeBut. All rights reserved.
 // Unauthorized use, distribution, or modification is strictly prohibited.
 
 //! Error types for ByeBut sidecar
-//! 
+//!
 //! Enhanced centralized error handling with error codes, context, and recovery suggestions
 
-use thiserror::Error;
 use std::time::{SystemTime, UNIX_EPOCH};
+use thiserror::Error;
 
 /// Error codes for standardized error handling
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,17 +65,17 @@ impl ErrorContext {
             context: std::collections::HashMap::new(),
         }
     }
-    
+
     pub fn with_suggestion(mut self, suggestion: impl Into<String>) -> Self {
         self.suggestion = Some(suggestion.into());
         self
     }
-    
+
     pub fn with_context(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
         self.context.insert(key.into(), value.into());
         self
     }
-    
+
     pub fn not_retryable(mut self) -> Self {
         self.retryable = false;
         self
@@ -95,49 +95,88 @@ pub enum SidecarError {
     Io(std::io::Error),
 
     #[error("Validation error: {message}")]
-    Validation { message: String, context: Option<ErrorContext> },
+    Validation {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 
     #[error("Curfew engine error: {message}")]
-    CurfewEngine { message: String, context: Option<ErrorContext> },
+    CurfewEngine {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 
     #[error("Habit tracker error: {message}")]
-    HabitTracker { message: String, context: Option<ErrorContext> },
+    HabitTracker {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 
     #[error("Lock error: {0}")]
     LockError(String),
 
     #[error("XP calculator error: {message}")]
-    XpCalculator { message: String, context: Option<ErrorContext> },
+    XpCalculator {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 
     #[error("CO2 tracker error: {message}")]
-    Co2Tracker { message: String, context: Option<ErrorContext> },
+    Co2Tracker {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 
     #[error("Policy validator error: {message}")]
-    PolicyValidator { message: String, context: Option<ErrorContext> },
+    PolicyValidator {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 
     #[error("Authentication error: {message}")]
-    Authentication { message: String, context: Option<ErrorContext> },
+    Authentication {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 
     #[error("Authorization error: {message}")]
-    Authorization { message: String, context: Option<ErrorContext> },
+    Authorization {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 
     #[error("Rate limit exceeded")]
     RateLimitExceeded(Option<ErrorContext>),
 
     #[error("Service unavailable: {message}")]
-    ServiceUnavailable { message: String, context: Option<ErrorContext> },
+    ServiceUnavailable {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 
     #[error("Internal server error: {message}")]
-    Internal { message: String, context: Option<ErrorContext> },
+    Internal {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 
     #[error("Network error: {message}")]
-    Network { message: String, context: Option<ErrorContext> },
+    Network {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 
     #[error("Configuration error: {message}")]
-    Configuration { message: String, context: Option<ErrorContext> },
+    Configuration {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 
     #[error("Dependency error: {message}")]
-    Dependency { message: String, context: Option<ErrorContext> },
+    Dependency {
+        message: String,
+        context: Option<ErrorContext>,
+    },
 }
 
 /// Result type alias for convenience
@@ -194,9 +233,7 @@ impl SidecarError {
 
     /// Check if error is retryable
     pub fn is_retryable(&self) -> bool {
-        self.context()
-            .map(|ctx| ctx.retryable)
-            .unwrap_or(true)
+        self.context().map(|ctx| ctx.retryable).unwrap_or(true)
     }
 
     /// Get error severity

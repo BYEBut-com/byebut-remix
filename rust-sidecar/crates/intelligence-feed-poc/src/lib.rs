@@ -1,9 +1,9 @@
 //! # Intelligence Feed POC
 //!
 //! Sistema de inteligencia automatizada con razonamiento profundo y validación cruzada.
-//! 
+//!
 //! ## Módulos principales
-//! 
+//!
 //! - `agregacion`: Sistema de agregación de feeds (RSS, JSON API, HTML scraping)
 //! - `analisis`: 13 tipos de análisis (6 matemáticos, 5 razonamiento, 1 ético, 1 cross-source)
 //! - `validacion`: Validación cruzada de fuentes y detección de obsolescencia
@@ -16,15 +16,15 @@
 
 pub mod agregacion;
 pub mod analisis;
-pub mod validacion;
+pub mod aprendizaje;
+pub mod cache;
+pub mod cli;
+pub mod config;
 pub mod decision;
 pub mod integracion;
 pub mod persistencia;
-pub mod cache;
-pub mod config;
-pub mod cli;
-pub mod aprendizaje;
+pub mod validacion;
 
 // Re-exports públicos
 pub use config::{Configuracion, Umbrales};
-pub use persistencia::models::{Insight, Decision as DecisionEnum};
+pub use persistencia::models::{Decision as DecisionEnum, Insight};

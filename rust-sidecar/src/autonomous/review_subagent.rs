@@ -8,8 +8,8 @@
 
 use std::sync::Arc;
 
-use crate::llm_integration::model_provider::{CompletionRequest, ModelProvider, ProviderError};
 use super::review_types::{Findings, Issue, ReviewPacket, ReviewerId, Severity};
+use crate::llm_integration::model_provider::{CompletionRequest, ModelProvider, ProviderError};
 
 // ────────────────────────────────────────────────────────────────────────────
 // Prompts de rúbrica
@@ -97,7 +97,9 @@ impl ReviewSubagent {
                         Err(e) => {
                             tracing::warn!(
                                 "[ReviewSubagent {:?}] Attempt {} JSON parse error: {}",
-                                self.id, attempt + 1, e
+                                self.id,
+                                attempt + 1,
+                                e
                             );
                             last_err = ProviderError::NotJson(e);
                         }
@@ -106,7 +108,9 @@ impl ReviewSubagent {
                 Err(e) => {
                     tracing::warn!(
                         "[ReviewSubagent {:?}] Attempt {} provider error: {}",
-                        self.id, attempt + 1, e
+                        self.id,
+                        attempt + 1,
+                        e
                     );
                     last_err = e;
                 }
@@ -181,7 +185,10 @@ fn parse_findings(reviewer: &ReviewerId, raw: &str) -> Result<Findings, String> 
 
         // Categoría — descartar explícitamente style/praise/nit
         let category = item["category"].as_str().unwrap_or("").to_string();
-        if DISCARD_CATEGORIES.iter().any(|d| category.to_lowercase().contains(d)) {
+        if DISCARD_CATEGORIES
+            .iter()
+            .any(|d| category.to_lowercase().contains(d))
+        {
             continue;
         }
 

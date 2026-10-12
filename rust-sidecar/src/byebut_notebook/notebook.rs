@@ -2,12 +2,12 @@
 //!
 //! Manages ByeBut Notebook instances with multiple sources and artifacts.
 
+use anyhow::Result;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
-use anyhow::Result;
-use sqlx::{SqlitePool, Row};
+use sqlx::{Row, SqlitePool};
 use std::path::Path;
+use uuid::Uuid;
 
 /// A ByeBut Notebook containing sources and generated artifacts
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -68,34 +68,13 @@ pub enum Source {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "artifact_type")]
 pub enum Artifact {
-    MindMap {
-        id: Uuid,
-        created_at: DateTime<Utc>,
-    },
-    AudioOverview {
-        id: Uuid,
-        created_at: DateTime<Utc>,
-    },
-    VideoOverview {
-        id: Uuid,
-        created_at: DateTime<Utc>,
-    },
-    FlashcardDeck {
-        id: Uuid,
-        created_at: DateTime<Utc>,
-    },
-    Infographic {
-        id: Uuid,
-        created_at: DateTime<Utc>,
-    },
-    SlideDeck {
-        id: Uuid,
-        created_at: DateTime<Utc>,
-    },
-    Report {
-        id: Uuid,
-        created_at: DateTime<Utc>,
-    },
+    MindMap { id: Uuid, created_at: DateTime<Utc> },
+    AudioOverview { id: Uuid, created_at: DateTime<Utc> },
+    VideoOverview { id: Uuid, created_at: DateTime<Utc> },
+    FlashcardDeck { id: Uuid, created_at: DateTime<Utc> },
+    Infographic { id: Uuid, created_at: DateTime<Utc> },
+    SlideDeck { id: Uuid, created_at: DateTime<Utc> },
+    Report { id: Uuid, created_at: DateTime<Utc> },
 }
 
 /// Types of artifacts that can be generated
@@ -175,68 +154,85 @@ impl NotebookManager {
         let source_id = Uuid::new_v4();
         let now = Utc::now();
 
-        let (source_type, path, url, content, title, page_count, duration_seconds, transcript) = match &source {
-            Source::Pdf { path, content, page_count } => (
-                "pdf",
-                Some(path.as_str()),
-                None,
-                content.as_str(),
-                None,
-                Some(*page_count as i64),
-                None,
-                None,
-            ),
-            Source::Docx { path, content } => (
-                "docx",
-                Some(path.as_str()),
-                None,
-                content.as_str(),
-                None,
-                None,
-                None,
-                None,
-            ),
-            Source::Web { url, content, title } => (
-                "web",
-                None,
-                Some(url.as_str()),
-                content.as_str(),
-                title.as_deref(),
-                None,
-                None,
-                None,
-            ),
-            Source::Audio { path, transcript, duration_seconds } => (
-                "audio",
-                Some(path.as_str()),
-                None,
-                "",
-                None,
-                None,
-                duration_seconds.map(|d| d as i64),
-                transcript.as_deref(),
-            ),
-            Source::Video { path, transcript, duration_seconds } => (
-                "video",
-                Some(path.as_str()),
-                None,
-                "",
-                None,
-                None,
-                duration_seconds.map(|d| d as i64),
-                transcript.as_deref(),
-            ),
-            Source::Text { content, title } => (
-                "text",
-                None,
-                None,
-                content.as_str(),
-                title.as_deref(),
-                None,
-                None,
-                None,
-            ),
-        };
+        let (source_type, path, url, content, title, page_count, duration_seconds, transcript) =
+            match &source {
+                Source::Pdf {
+                    path,
+                    content,
+                    page_count,
+                } => (
+                    "pdf",
+                    Some(path.as_str()),
+                    None,
+                    content.as_str(),
+                    None,
+                    Some(*page_count as i64),
+                    None,
+                    None,
+                ),
+                Source::Docx { path, content } => (
+                    "docx",
+                    Some(path.as_str()),
+                    None,
+                    content.as_str(),
+                    None,
+                    None,
+                    None,
+                    None,
+                ),
+                Source::Web {
+                    url,
+                    content,
+                    title,
+                } => (
+                    "web",
+                    None,
+                    Some(url.as_str()),
+                    content.as_str(),
+                    title.as_deref(),
+                    None,
+                    None,
+                    None,
+                ),
+                Source::Audio {
+                    path,
+                    transcript,
+                    duration_seconds,
+                } => (
+                    "audio",
+                    Some(path.as_str()),
+                    None,
+                    "",
+                    None,
+                    None,
+                    duration_seconds.map(|d| d as i64),
+                    transcript.as_deref(),
+                ),
+                Source::Video {
+                    path,
+                    transcript,
+                    duration_seconds,
+                } => (
+                    "video",
+                    Some(path.as_str()),
+                    None,
+                    "",
+                    None,
+                    None,
+                    duration_seconds.map(|d| d as i64),
+                    transcript.as_deref(),
+                ),
+                Source::Text { content, title } => (
+                    "text",
+                    None,
+                    None,
+                    content.as_str(),
+                    title.as_deref(),
+                    None,
+                    None,
+                    None,
+                ),
+            };
 
         sqlx::query(
             "INSERT INTO sources (id, notebook_id, source_type, path, url, content, title, page_count, duration_seconds, transcript, created_at)
@@ -281,7 +277,7 @@ impl NotebookManager {
 
         sqlx::query(
             "INSERT INTO artifacts (id, notebook_id, artifact_type, created_at)
-             VALUES (?1, ?2, ?3, ?4)"
+             VALUES (?1, ?2, ?3, ?4)",
         )
         .bind(artifact_id.to_string())
         .bind(notebook_id.to_string())
@@ -292,13 +288,34 @@ impl NotebookManager {
 
         // Return artifact based on type
         let artifact = match artifact_type {
-            ArtifactType::MindMap => Artifact::MindMap { id: artifact_id, created_at: now },
-            ArtifactType::AudioOverview => Artifact::AudioOverview { id: artifact_id, created_at: now },
-            ArtifactType::VideoOverview => Artifact::VideoOverview { id: artifact_id, created_at: now },
-            ArtifactType::FlashcardDeck => Artifact::FlashcardDeck { id: artifact_id, created_at: now },
-            ArtifactType::Infographic => Artifact::Infographic { id: artifact_id, created_at: now },
-            ArtifactType::SlideDeck => Artifact::SlideDeck { id: artifact_id, created_at: now },
-            ArtifactType::Report => Artifact::Report { id: artifact_id, created_at: now },
+            ArtifactType::MindMap => Artifact::MindMap {
+                id: artifact_id,
+                created_at: now,
+            },
+            ArtifactType::AudioOverview => Artifact::AudioOverview {
+                id: artifact_id,
+                created_at: now,
+            },
+            ArtifactType::VideoOverview => Artifact::VideoOverview {
+                id: artifact_id,
+                created_at: now,
+            },
+            ArtifactType::FlashcardDeck => Artifact::FlashcardDeck {
+                id: artifact_id,
+                created_at: now,
+            },
+            ArtifactType::Infographic => Artifact::Infographic {
+                id: artifact_id,
+                created_at: now,
+            },
+            ArtifactType::SlideDeck => Artifact::SlideDeck {
+                id: artifact_id,
+                created_at: now,
+            },
+            ArtifactType::Report => Artifact::Report {
+                id: artifact_id,
+                created_at: now,
+            },
         };
 
         Ok(artifact)
@@ -318,7 +335,7 @@ impl NotebookManager {
             notebooks.push(Notebook {
                 id: Uuid::parse_str(&row.get::<String, _>("id"))?,
                 title: row.get("title"),
-                sources: vec![], // Sources loaded separately for performance
+                sources: vec![],   // Sources loaded separately for performance
                 artifacts: vec![], // Artifacts loaded separately for performance
                 metadata: NotebookMetadata {
                     description: row.get("description"),
@@ -348,7 +365,7 @@ impl NotebookManager {
             Ok(Some(Notebook {
                 id: Uuid::parse_str(&row.get::<String, _>("id"))?,
                 title: row.get("title"),
-                sources: vec![], // Sources loaded separately for performance
+                sources: vec![],   // Sources loaded separately for performance
                 artifacts: vec![], // Artifacts loaded separately for performance
                 metadata: NotebookMetadata {
                     description: row.get("description"),
@@ -365,7 +382,11 @@ impl NotebookManager {
     }
 
     /// Update notebook metadata
-    pub async fn update_metadata(&self, notebook_id: Uuid, metadata: NotebookMetadata) -> Result<()> {
+    pub async fn update_metadata(
+        &self,
+        notebook_id: Uuid,
+        metadata: NotebookMetadata,
+    ) -> Result<()> {
         let tags_json = serde_json::to_string(&metadata.tags)?;
 
         sqlx::query(
@@ -393,5 +414,3 @@ impl NotebookManager {
         Ok(())
     }
 }
-
-

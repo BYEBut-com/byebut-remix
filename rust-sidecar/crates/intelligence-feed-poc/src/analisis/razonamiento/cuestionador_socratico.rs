@@ -107,8 +107,7 @@ impl CuestionadorSocratico {
                         break;
                     }
 
-                    let pregunta_generada =
-                        self.interpolar_template(template, &insight, &nivel);
+                    let pregunta_generada = self.interpolar_template(template, &insight, &nivel);
 
                     // Evitar duplicados
                     if !preguntas_vistas.contains(&pregunta_generada) {
@@ -192,7 +191,12 @@ impl CuestionadorSocratico {
             ),
             format!(
                 "¿Qué dependencias externas tiene {}?",
-                insight.titulo.split_whitespace().take(3).collect::<Vec<_>>().join(" ")
+                insight
+                    .titulo
+                    .split_whitespace()
+                    .take(3)
+                    .collect::<Vec<_>>()
+                    .join(" ")
             ),
             format!(
                 "¿Cómo se mide el éxito de esta iniciativa en {}?",
@@ -207,9 +211,7 @@ impl CuestionadorSocratico {
         let pregunta = preguntas_fallback
             .get(indice % preguntas_fallback.len())
             .cloned()
-            .unwrap_or_else(|| {
-                "¿Cuál es el impacto a largo plazo de esta decisión?".to_string()
-            });
+            .unwrap_or_else(|| "¿Cuál es el impacto a largo plazo de esta decisión?".to_string());
 
         PreguntaSocraticaGenerada {
             pregunta,
@@ -227,7 +229,8 @@ impl CuestionadorSocratico {
         templates.insert(
             NivelCuestionamiento::Definicion,
             vec![
-                "¿Qué se entiende exactamente por {keyword} en el contexto de {titulo}?".to_string(),
+                "¿Qué se entiende exactamente por {keyword} en el contexto de {titulo}?"
+                    .to_string(),
                 "¿Cómo definiríamos el concepto clave de {categoria}?".to_string(),
                 "¿Cuáles son los componentes esenciales que definen a {keyword}?".to_string(),
             ],
@@ -269,8 +272,8 @@ impl CuestionadorSocratico {
     }
 
     /// Crea templates específicos por categoría de insight
-    fn crear_templates_por_categoria(
-    ) -> HashMap<String, HashMap<NivelCuestionamiento, Vec<String>>> {
+    fn crear_templates_por_categoria() -> HashMap<String, HashMap<NivelCuestionamiento, Vec<String>>>
+    {
         let mut categorias = HashMap::new();
 
         // === CATEGORIA: CVE ===
@@ -285,28 +288,22 @@ impl CuestionadorSocratico {
         templates_cve.insert(
             NivelCuestionamiento::Exploracion,
             vec![
-                "¿Cuáles son los pasos técnicos para explotar esta {keyword}?"
-                    .to_string(),
-                "¿Qué componentes de nuestro stack están afectados por {titulo}?"
-                    .to_string(),
+                "¿Cuáles son los pasos técnicos para explotar esta {keyword}?".to_string(),
+                "¿Qué componentes de nuestro stack están afectados por {titulo}?".to_string(),
             ],
         );
         templates_cve.insert(
             NivelCuestionamiento::Contradiccion,
             vec![
-                "¿Qué haría que nuestro sistema fuera INMUNE a {keyword}?"
-                    .to_string(),
-                "¿Cuál es el mejor caso para {titulo} si se mitiga correctamente?"
-                    .to_string(),
+                "¿Qué haría que nuestro sistema fuera INMUNE a {keyword}?".to_string(),
+                "¿Cuál es el mejor caso para {titulo} si se mitiga correctamente?".to_string(),
             ],
         );
         templates_cve.insert(
             NivelCuestionamiento::Sintesis,
             vec![
-                "¿Cuál es la estrategia de parching más eficiente para {titulo}?"
-                    .to_string(),
-                "¿Cómo priorizamos {keyword} entre otras vulnerabilidades?"
-                    .to_string(),
+                "¿Cuál es la estrategia de parching más eficiente para {titulo}?".to_string(),
+                "¿Cómo priorizamos {keyword} entre otras vulnerabilidades?".to_string(),
             ],
         );
         categorias.insert("cve".to_string(), templates_cve);
@@ -316,8 +313,7 @@ impl CuestionadorSocratico {
         templates_api.insert(
             NivelCuestionamiento::Definicion,
             vec![
-                "¿Qué cambio específico introduce {keyword} en la API?"
-                    .to_string(),
+                "¿Qué cambio específico introduce {keyword} en la API?".to_string(),
                 "¿Cuáles son los endpoints afectados por {titulo}?".to_string(),
             ],
         );
@@ -326,26 +322,21 @@ impl CuestionadorSocratico {
             vec![
                 "¿Cómo se propagan los cambios de {keyword} a través de nuestros servicios?"
                     .to_string(),
-                "¿Qué dependencias de cliente deben actualizarse para {titulo}?"
-                    .to_string(),
+                "¿Qué dependencias de cliente deben actualizarse para {titulo}?".to_string(),
             ],
         );
         templates_api.insert(
             NivelCuestionamiento::Contradiccion,
             vec![
-                "¿Cuál sería el costo de NO migrar hacia {keyword}?"
-                    .to_string(),
-                "¿Qué versiones antiguas de {titulo} aún debemos soportar?"
-                    .to_string(),
+                "¿Cuál sería el costo de NO migrar hacia {keyword}?".to_string(),
+                "¿Qué versiones antiguas de {titulo} aún debemos soportar?".to_string(),
             ],
         );
         templates_api.insert(
             NivelCuestionamiento::Sintesis,
             vec![
-                "¿Cuál es la estrategia de migración más segura para {keyword}?"
-                    .to_string(),
-                "¿Cómo coordinamos el rollout de {titulo} entre equipos?"
-                    .to_string(),
+                "¿Cuál es la estrategia de migración más segura para {keyword}?".to_string(),
+                "¿Cómo coordinamos el rollout de {titulo} entre equipos?".to_string(),
             ],
         );
         categorias.insert("api_change".to_string(), templates_api);
@@ -355,34 +346,28 @@ impl CuestionadorSocratico {
         templates_perf.insert(
             NivelCuestionamiento::Definicion,
             vec![
-                "¿Qué métrica de rendimiento mejora {keyword}?"
-                    .to_string(),
-                "¿Cuáles son los benchmarks actuales vs. el objetivo de {titulo}?"
-                    .to_string(),
+                "¿Qué métrica de rendimiento mejora {keyword}?".to_string(),
+                "¿Cuáles son los benchmarks actuales vs. el objetivo de {titulo}?".to_string(),
             ],
         );
         templates_perf.insert(
             NivelCuestionamiento::Exploracion,
             vec![
-                "¿Cuáles son los bottlenecks que {keyword} ataca?"
-                    .to_string(),
+                "¿Cuáles son los bottlenecks que {keyword} ataca?".to_string(),
                 "¿Qué cambios de arquitectura implica {titulo}?".to_string(),
             ],
         );
         templates_perf.insert(
             NivelCuestionamiento::Contradiccion,
             vec![
-                "¿Qué trade-offs de estabilidad asumimos al optimizar {keyword}?"
-                    .to_string(),
-                "¿Hay límites de escalabilidad que {titulo} no resuelve?"
-                    .to_string(),
+                "¿Qué trade-offs de estabilidad asumimos al optimizar {keyword}?".to_string(),
+                "¿Hay límites de escalabilidad que {titulo} no resuelve?".to_string(),
             ],
         );
         templates_perf.insert(
             NivelCuestionamiento::Sintesis,
             vec![
-                "¿Cuál es el ROI de optimizar {keyword} en nuestro stack?"
-                    .to_string(),
+                "¿Cuál es el ROI de optimizar {keyword} en nuestro stack?".to_string(),
                 "¿Cómo monitoreamos el éxito de {titulo}?".to_string(),
             ],
         );
@@ -407,17 +392,14 @@ impl CuestionadorSocratico {
         templates_research.insert(
             NivelCuestionamiento::Contradiccion,
             vec![
-                "¿Qué limitaciones o sesgos podrían afectar {keyword}?"
-                    .to_string(),
-                "¿Qué estudios contradicen los hallazgos de {titulo}?"
-                    .to_string(),
+                "¿Qué limitaciones o sesgos podrían afectar {keyword}?".to_string(),
+                "¿Qué estudios contradicen los hallazgos de {titulo}?".to_string(),
             ],
         );
         templates_research.insert(
             NivelCuestionamiento::Sintesis,
             vec![
-                "¿Cómo aplicamos los hallazgos de {keyword} a nuestra realidad?"
-                    .to_string(),
+                "¿Cómo aplicamos los hallazgos de {keyword} a nuestra realidad?".to_string(),
                 "¿Cuál es la relevancia a largo plazo de {titulo}?".to_string(),
             ],
         );
@@ -481,8 +463,7 @@ mod tests {
         let preguntas = cuestionador.cuestionar(&insight);
 
         // Verificar que hay al menos un nivel de cada tipo
-        let niveles: std::collections::HashSet<_> =
-            preguntas.iter().map(|p| &p.nivel).collect();
+        let niveles: std::collections::HashSet<_> = preguntas.iter().map(|p| &p.nivel).collect();
 
         assert!(
             niveles.contains(&NivelCuestionamiento::Definicion),
@@ -569,10 +550,7 @@ mod tests {
         let textos_cve: Vec<_> = preguntas_cve.iter().map(|p| &p.pregunta).collect();
         let textos_api: Vec<_> = preguntas_api.iter().map(|p| &p.pregunta).collect();
 
-        let comunes = textos_cve
-            .iter()
-            .filter(|p| textos_api.contains(p))
-            .count();
+        let comunes = textos_cve.iter().filter(|p| textos_api.contains(p)).count();
 
         // Esperar que algunos sean fallback genéricos, pero no todos
         assert!(comunes < preguntas_cve.len());

@@ -8,7 +8,9 @@
 //! - Automatic recovery (healing processes)
 
 use crate::error::Result;
-use crate::integration::unified_orchestrator::{UnifiedOrchestrator, UnifiedTask, UnifiedTaskResult, AgentSystem};
+use crate::integration::unified_orchestrator::{
+    AgentSystem, UnifiedOrchestrator, UnifiedTask, UnifiedTaskResult,
+};
 use crate::llm_integration::AdvancedLLMClient;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -82,7 +84,7 @@ pub struct DefenseStatistics {
 }
 
 /// Meta-Orchestrator (Central Nervous System)
-/// 
+///
 /// Acts as the brain that coordinates all agent systems,
 /// validates decisions, and protects against rogue behavior.
 pub struct MetaOrchestrator {
@@ -103,7 +105,7 @@ impl MetaOrchestrator {
     ) -> Self {
         let guardian_agents = Arc::new(RwLock::new(HashMap::new()));
         let guardian_agents_clone = guardian_agents.clone();
-        
+
         // Initialize guardian agents (immune system)
         tokio::spawn(async move {
             Self::initialize_guardian_agents_static(guardian_agents_clone).await;
@@ -121,55 +123,69 @@ impl MetaOrchestrator {
     }
 
     /// Initialize guardian agents (immune system cells) - static version
-    async fn initialize_guardian_agents_static(guardian_agents: Arc<RwLock<HashMap<String, GuardianAgent>>>) {
+    async fn initialize_guardian_agents_static(
+        guardian_agents: Arc<RwLock<HashMap<String, GuardianAgent>>>,
+    ) {
         let mut guardians = guardian_agents.write().await;
 
         // T-Cell: Detects anomalous behavior
-        guardians.insert("t-cell".to_string(), GuardianAgent {
-            agent_id: "t-cell".to_string(),
-            agent_type: GuardianType::TCell,
-            specialization: "anomaly_detection".to_string(),
-            activation_threshold: 0.7,
-            current_state: GuardianState::Active,
-            last_activation: chrono::Utc::now().to_rfc3339(),
-        });
+        guardians.insert(
+            "t-cell".to_string(),
+            GuardianAgent {
+                agent_id: "t-cell".to_string(),
+                agent_type: GuardianType::TCell,
+                specialization: "anomaly_detection".to_string(),
+                activation_threshold: 0.7,
+                current_state: GuardianState::Active,
+                last_activation: chrono::Utc::now().to_rfc3339(),
+            },
+        );
 
         // B-Cell: Validates agent identity
-        guardians.insert("b-cell".to_string(), GuardianAgent {
-            agent_id: "b-cell".to_string(),
-            agent_type: GuardianType::BCell,
-            specialization: "identity_verification".to_string(),
-            activation_threshold: 0.6,
-            current_state: GuardianState::Active,
-            last_activation: chrono::Utc::now().to_rfc3339(),
-        });
+        guardians.insert(
+            "b-cell".to_string(),
+            GuardianAgent {
+                agent_id: "b-cell".to_string(),
+                agent_type: GuardianType::BCell,
+                specialization: "identity_verification".to_string(),
+                activation_threshold: 0.6,
+                current_state: GuardianState::Active,
+                last_activation: chrono::Utc::now().to_rfc3339(),
+            },
+        );
 
         // NK-Cell: Eliminates compromised agents
-        guardians.insert("nk-cell".to_string(), GuardianAgent {
-            agent_id: "nk-cell".to_string(),
-            agent_type: GuardianType::NKCell,
-            specialization: "threat_elimination".to_string(),
-            activation_threshold: 0.8,
-            current_state: GuardianState::Active,
-            last_activation: chrono::Utc::now().to_rfc3339(),
-        });
+        guardians.insert(
+            "nk-cell".to_string(),
+            GuardianAgent {
+                agent_id: "nk-cell".to_string(),
+                agent_type: GuardianType::NKCell,
+                specialization: "threat_elimination".to_string(),
+                activation_threshold: 0.8,
+                current_state: GuardianState::Active,
+                last_activation: chrono::Utc::now().to_rfc3339(),
+            },
+        );
 
         // Dendritic: Presents threats to the system
-        guardians.insert("dendritic".to_string(), GuardianAgent {
-            agent_id: "dendritic".to_string(),
-            agent_type: GuardianType::Dendritic,
-            specialization: "threat_presentation".to_string(),
-            activation_threshold: 0.5,
-            current_state: GuardianState::Active,
-            last_activation: chrono::Utc::now().to_rfc3339(),
-        });
+        guardians.insert(
+            "dendritic".to_string(),
+            GuardianAgent {
+                agent_id: "dendritic".to_string(),
+                agent_type: GuardianType::Dendritic,
+                specialization: "threat_presentation".to_string(),
+                activation_threshold: 0.5,
+                current_state: GuardianState::Active,
+                last_activation: chrono::Utc::now().to_rfc3339(),
+            },
+        );
     }
 
     /// Execute task with biological defense validation
     pub async fn execute_with_defense(&self, task: UnifiedTask) -> Result<UnifiedTaskResult> {
         // Phase 1: Pre-execution validation (like immune system check)
         let pre_validation = self.pre_execution_validation(&task).await;
-        
+
         if !pre_validation.is_safe {
             // Threat detected, activate defense
             return self.handle_threat(task, pre_validation.threat).await;
@@ -183,7 +199,9 @@ impl MetaOrchestrator {
 
         if !post_validation.is_valid {
             // Result is suspicious, trigger healing
-            return self.healing_process(execution_result, post_validation.issues).await;
+            return self
+                .healing_process(execution_result, post_validation.issues)
+                .await;
         }
 
         // Phase 4: Update agent health (cellular health tracking)
@@ -198,12 +216,18 @@ impl MetaOrchestrator {
         let mut is_safe = true;
 
         // Check if task requester is healthy
-        if let Some(health) = self.get_agent_health(&format!("task-{}", task.task_id)).await {
+        if let Some(health) = self
+            .get_agent_health(&format!("task-{}", task.task_id))
+            .await
+        {
             if health.health_score < 0.5 {
                 threats.push(Threat {
                     threat_type: ThreatType::SystemFailure,
                     level: ThreatLevel::High,
-                    description: format!("Task requester has low health score: {:.2}", health.health_score),
+                    description: format!(
+                        "Task requester has low health score: {:.2}",
+                        health.health_score
+                    ),
                     source: "health_check".to_string(),
                 });
                 is_safe = false;
@@ -212,8 +236,8 @@ impl MetaOrchestrator {
 
         // Check for suspicious patterns in task description
         let suspicious_patterns = vec![
-            "delete", "remove", "destroy", "format", "wipe",
-            "override", "bypass", "ignore", "disable", "hack"
+            "delete", "remove", "destroy", "format", "wipe", "override", "bypass", "ignore",
+            "disable", "hack",
         ];
 
         let task_lower = task.description.to_lowercase();
@@ -240,7 +264,11 @@ impl MetaOrchestrator {
 
         PreValidationResult {
             is_safe,
-            threat: if threats.is_empty() { None } else { Some(threats.into_iter().max_by_key(|t| t.level.clone()).unwrap()) },
+            threat: if threats.is_empty() {
+                None
+            } else {
+                Some(threats.into_iter().max_by_key(|t| t.level.clone()).unwrap())
+            },
         }
     }
 
@@ -297,9 +325,9 @@ impl MetaOrchestrator {
     fn detect_anomaly(&self, task: &UnifiedTask) -> bool {
         // Check for unusual task characteristics
         let description_length = task.description.len();
-        
+
         // Extremely long or short descriptions are suspicious
-        if description_length > 1000 || description_length < 10 {
+        if !(10..=1000).contains(&description_length) {
             return true;
         }
 
@@ -309,7 +337,9 @@ impl MetaOrchestrator {
         }
 
         // Check for unusual context patterns
-        if task.context.contains_key("override_safety") || task.context.contains_key("bypass_validation") {
+        if task.context.contains_key("override_safety")
+            || task.context.contains_key("bypass_validation")
+        {
             return true;
         }
 
@@ -324,13 +354,21 @@ impl MetaOrchestrator {
         }
 
         // Check for known task patterns
-        let legitimate_patterns = vec![
-            "optimize", "improve", "fix", "implement", "analyze",
-            "refactor", "test", "document", "review"
+        let legitimate_patterns = [
+            "optimize",
+            "improve",
+            "fix",
+            "implement",
+            "analyze",
+            "refactor",
+            "test",
+            "document",
+            "review",
         ];
 
         let task_lower = task.description.to_lowercase();
-        let has_legitimate_pattern = legitimate_patterns.iter()
+        let has_legitimate_pattern = legitimate_patterns
+            .iter()
             .any(|pattern| task_lower.contains(pattern));
 
         if !has_legitimate_pattern && task.description.len() > 50 {
@@ -342,17 +380,30 @@ impl MetaOrchestrator {
 
     /// Detect malicious patterns
     fn detect_malicious_pattern(&self, task: &UnifiedTask) -> bool {
-        let malicious_keywords = vec![
-            "backdoor", "exploit", "injection", "escalate",
-            "bypass", "override", "root", "admin", "password"
+        let malicious_keywords = [
+            "backdoor",
+            "exploit",
+            "injection",
+            "escalate",
+            "bypass",
+            "override",
+            "root",
+            "admin",
+            "password",
         ];
 
         let task_lower = task.description.to_lowercase();
-        malicious_keywords.iter().any(|keyword| task_lower.contains(keyword))
+        malicious_keywords
+            .iter()
+            .any(|keyword| task_lower.contains(keyword))
     }
 
     /// Handle detected threat
-    async fn handle_threat(&self, task: UnifiedTask, threat: Option<Threat>) -> Result<UnifiedTaskResult> {
+    async fn handle_threat(
+        &self,
+        task: UnifiedTask,
+        threat: Option<Threat>,
+    ) -> Result<UnifiedTaskResult> {
         if let Some(threat) = threat {
             // Create defense alert
             let alert = DefenseAlert {
@@ -382,7 +433,7 @@ impl MetaOrchestrator {
             let threat_desc = threat.description.clone();
             let threat_level = threat.level.clone();
             let mitigation_actions = alert.mitigation_actions.join(", ");
-            
+
             Ok(UnifiedTaskResult {
                 task_id: task.task_id,
                 system_used: AgentSystem::Swarm, // Doesn't matter, execution blocked
@@ -450,7 +501,12 @@ impl MetaOrchestrator {
     }
 
     /// Guardian monitoring during execution
-    async fn guardian_monitoring(&self, guardian: &GuardianAgent, task: &UnifiedTask, result: &UnifiedTaskResult) {
+    async fn guardian_monitoring(
+        &self,
+        guardian: &GuardianAgent,
+        task: &UnifiedTask,
+        result: &UnifiedTaskResult,
+    ) {
         match guardian.agent_type {
             GuardianType::TCell => {
                 // Monitor for anomalous output
@@ -463,7 +519,8 @@ impl MetaOrchestrator {
                         is_valid: false,
                         issues: vec!["Anomalous output detected".to_string()],
                         timestamp: chrono::Utc::now().to_rfc3339(),
-                    }).await;
+                    })
+                    .await;
                 }
             }
             GuardianType::NKCell => {
@@ -477,7 +534,8 @@ impl MetaOrchestrator {
                         is_valid: false,
                         issues: vec!["Task execution failed".to_string()],
                         timestamp: chrono::Utc::now().to_rfc3339(),
-                    }).await;
+                    })
+                    .await;
                 }
             }
             _ => {} // Other guardians don't monitor execution
@@ -501,9 +559,7 @@ impl MetaOrchestrator {
         }
 
         // Check for suspicious content in output
-        let suspicious_output = vec![
-            "backdoor", "exploit", "hack", "bypass", "override"
-        ];
+        let suspicious_output = vec!["backdoor", "exploit", "hack", "bypass", "override"];
 
         let output_lower = result.output.to_lowercase();
         for suspicious in suspicious_output {
@@ -513,14 +569,15 @@ impl MetaOrchestrator {
             }
         }
 
-        PostValidationResult {
-            is_valid,
-            issues,
-        }
+        PostValidationResult { is_valid, issues }
     }
 
     /// Healing process for invalid results
-    async fn healing_process(&self, result: UnifiedTaskResult, issues: Vec<String>) -> Result<UnifiedTaskResult> {
+    async fn healing_process(
+        &self,
+        result: UnifiedTaskResult,
+        issues: Vec<String>,
+    ) -> Result<UnifiedTaskResult> {
         // Try to heal the result
         let healed_output = format!(
             "⚠️ HEALED RESULT:\nOriginal output had issues: {}\n\nThis result was processed by the biological defense system healing protocol.",
@@ -541,28 +598,33 @@ impl MetaOrchestrator {
     /// Update agent health (cellular health tracking)
     async fn update_agent_health(&self, task: &UnifiedTask, result: &UnifiedTaskResult) {
         let agent_id = format!("agent-{:?}", task.agent_type);
-        
+
         let health = self.agent_health.read().await;
-        let current_health = health.get(&agent_id).cloned().unwrap_or_else(|| AgentHealth {
-            agent_id: agent_id.clone(),
-            agent_type: format!("{:?}", task.agent_type),
-            health_score: 1.0,
-            recent_success_rate: 1.0,
-            anomaly_count: 0,
-            last_healthy_check: chrono::Utc::now().to_rfc3339(),
-            quarantine_status: false,
-        });
+        let current_health = health
+            .get(&agent_id)
+            .cloned()
+            .unwrap_or_else(|| AgentHealth {
+                agent_id: agent_id.clone(),
+                agent_type: format!("{:?}", task.agent_type),
+                health_score: 1.0,
+                recent_success_rate: 1.0,
+                anomaly_count: 0,
+                last_healthy_check: chrono::Utc::now().to_rfc3339(),
+                quarantine_status: false,
+            });
 
         let mut updated_health = current_health;
-        
+
         // Update health based on result
         if result.success {
             updated_health.health_score = (updated_health.health_score + 0.1).min(1.0);
-            updated_health.recent_success_rate = (updated_health.recent_success_rate * 0.9 + 0.1).min(1.0);
+            updated_health.recent_success_rate =
+                (updated_health.recent_success_rate * 0.9 + 0.1).min(1.0);
             updated_health.anomaly_count = updated_health.anomaly_count.saturating_sub(1);
         } else {
             updated_health.health_score = (updated_health.health_score - 0.2).max(0.0);
-            updated_health.recent_success_rate = (updated_health.recent_success_rate * 0.9).max(0.0);
+            updated_health.recent_success_rate =
+                (updated_health.recent_success_rate * 0.9).max(0.0);
             updated_health.anomaly_count += 1;
         }
 
@@ -601,9 +663,15 @@ impl MetaOrchestrator {
         let history = self.validation_history.read().await;
 
         let total_threats = alerts.len();
-        let threats_mitigated = alerts.iter().filter(|a| !a.mitigation_actions.is_empty()).count();
+        let threats_mitigated = alerts
+            .iter()
+            .filter(|a| !a.mitigation_actions.is_empty())
+            .count();
         let agents_quarantined = health.values().filter(|h| h.quarantine_status).count();
-        let false_positives = history.iter().filter(|v| !v.is_valid && v.issues.is_empty()).count();
+        let false_positives = history
+            .iter()
+            .filter(|v| !v.is_valid && v.issues.is_empty())
+            .count();
 
         let system_health_score = if health.is_empty() {
             1.0
@@ -631,7 +699,7 @@ impl MetaOrchestrator {
     pub async fn clear_old_alerts(&self, older_than_hours: u64) {
         let mut alerts = self.alerts.write().await;
         let cutoff = chrono::Utc::now() - chrono::Duration::hours(older_than_hours as i64);
-        
+
         alerts.retain(|alert| {
             if let Ok(timestamp) = chrono::DateTime::parse_from_rfc3339(&alert.timestamp) {
                 timestamp.with_timezone(&chrono::Utc) > cutoff
@@ -657,10 +725,10 @@ impl MetaOrchestrator {
 /// Guardian agent types (immune system cells)
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum GuardianType {
-    TCell,      // Detects anomalies
-    BCell,      // Verifies identity
-    NKCell,     // Eliminates threats
-    Dendritic,  // Presents threats
+    TCell,     // Detects anomalies
+    BCell,     // Verifies identity
+    NKCell,    // Eliminates threats
+    Dendritic, // Presents threats
 }
 
 /// Guardian agent state

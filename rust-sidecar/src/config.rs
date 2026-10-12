@@ -1,4 +1,4 @@
-﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// BYEBUT PROPRIETARY - TRADE SECRET
 // Copyright (c) 2026 ByeBut. All rights reserved.
 // Unauthorized use, distribution, or modification is strictly prohibited.
 
@@ -26,14 +26,8 @@ pub static APP_CONFIG: Lazy<AppConfig> = Lazy::new(|| {
         .and_then(|v| v.parse::<u32>().ok())
         .unwrap_or(5);
     let llm_api_url = env::var("LLM_API_URL")
-        .or_else(|_| {
-            env::var("GROQ_API_KEY")
-                .map(|_| "https://api.groq.com/openai/v1".to_string())
-        })
-        .or_else(|_| {
-            env::var("OPENAI_API_KEY")
-                .map(|_| "https://api.openai.com/v1".to_string())
-        })
+        .or_else(|_| env::var("GROQ_API_KEY").map(|_| "https://api.groq.com/openai/v1".to_string()))
+        .or_else(|_| env::var("OPENAI_API_KEY").map(|_| "https://api.openai.com/v1".to_string()))
         .unwrap_or_else(|_| "".to_string());
     let llm_api_key = env::var("LLM_API_KEY")
         .or_else(|_| env::var("GROQ_API_KEY"))

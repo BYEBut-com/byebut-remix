@@ -5,7 +5,9 @@
 //! git history, and runtime experiences for informed decision making.
 
 use crate::error::Result;
-use crate::knowledge::unified_knowledge_base::{UnifiedKnowledgeBase, UnifiedKnowledgeRequest, UnifiedKnowledgeResponse};
+use crate::knowledge::unified_knowledge_base::{
+    UnifiedKnowledgeBase, UnifiedKnowledgeRequest, UnifiedKnowledgeResponse,
+};
 use crate::llm_integration::AdvancedLLMClient;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -57,7 +59,10 @@ pub struct KnowledgeBridge {
 }
 
 impl KnowledgeBridge {
-    pub fn new(knowledge_base: Arc<RwLock<UnifiedKnowledgeBase>>, llm_client: Arc<AdvancedLLMClient>) -> Self {
+    pub fn new(
+        knowledge_base: Arc<RwLock<UnifiedKnowledgeBase>>,
+        llm_client: Arc<AdvancedLLMClient>,
+    ) -> Self {
         Self {
             knowledge_base,
             llm_client,
@@ -93,7 +98,9 @@ impl KnowledgeBridge {
         };
 
         // Generate system prompt based on agent type and knowledge
-        let system_prompt = self.generate_system_prompt(task, &knowledge_response).await?;
+        let system_prompt = self
+            .generate_system_prompt(task, &knowledge_response)
+            .await?;
 
         // Extract relevant files
         let relevant_files = self.extract_relevant_files(&knowledge_response);
@@ -124,7 +131,11 @@ impl KnowledgeBridge {
     }
 
     /// Generate system prompt for agent based on context
-    async fn generate_system_prompt(&self, task: &AgentTask, knowledge: &UnifiedKnowledgeResponse) -> Result<String> {
+    async fn generate_system_prompt(
+        &self,
+        task: &AgentTask,
+        knowledge: &UnifiedKnowledgeResponse,
+    ) -> Result<String> {
         let base_prompt = match task.agent_type {
             AgentType::Architect => {
                 "You are a software architect for the ByeBut project. Design systems with focus on scalability, maintainability, and best practices."
@@ -170,7 +181,12 @@ impl KnowledgeBridge {
             if !code_ctx.relevant_modules.is_empty() {
                 prompt.push_str("\n## Relevant Code Modules\n");
                 for module in code_ctx.relevant_modules.iter().take(3) {
-                    prompt.push_str(&format!("- {} ({}): {} functions\n", module.path, module.language, module.functions.len()));
+                    prompt.push_str(&format!(
+                        "- {} ({}): {} functions\n",
+                        module.path,
+                        module.language,
+                        module.functions.len()
+                    ));
                 }
             }
         }
@@ -180,7 +196,10 @@ impl KnowledgeBridge {
             if !hist_ctx.past_decisions.is_empty() {
                 prompt.push_str("\n## Past Decisions\n");
                 for decision in hist_ctx.past_decisions.iter().take(2) {
-                    prompt.push_str(&format!("- {}: {}\n", decision.description, decision.rationale));
+                    prompt.push_str(&format!(
+                        "- {}: {}\n",
+                        decision.description, decision.rationale
+                    ));
                 }
             }
         }
@@ -190,7 +209,11 @@ impl KnowledgeBridge {
             if !runtime_ctx.successful_approaches.is_empty() {
                 prompt.push_str("\n## Successful Approaches\n");
                 for approach in runtime_ctx.successful_approaches.iter().take(2) {
-                    prompt.push_str(&format!("- {}: {:.0}% success rate\n", approach.approach_name, approach.success_rate * 100.0));
+                    prompt.push_str(&format!(
+                        "- {}: {:.0}% success rate\n",
+                        approach.approach_name,
+                        approach.success_rate * 100.0
+                    ));
                 }
             }
         }
@@ -229,20 +252,27 @@ impl KnowledgeBridge {
 
         // Documentation-based recommendations
         if !knowledge.documentation.is_empty() {
-            recommendations.push("Consult the documented architecture before making changes".to_string());
+            recommendations
+                .push("Consult the documented architecture before making changes".to_string());
         }
 
         // Code-based recommendations
         if let Some(ref code_ctx) = knowledge.code_context {
             if !code_ctx.relevant_modules.is_empty() {
-                recommendations.push(format!("Consider impact on {} related modules", code_ctx.relevant_modules.len()));
+                recommendations.push(format!(
+                    "Consider impact on {} related modules",
+                    code_ctx.relevant_modules.len()
+                ));
             }
         }
 
         // History-based recommendations
         if let Some(ref hist_ctx) = knowledge.historical_context {
             if !hist_ctx.success_patterns.is_empty() {
-                recommendations.push(format!("Follow {} successful patterns from history", hist_ctx.success_patterns.len()));
+                recommendations.push(format!(
+                    "Follow {} successful patterns from history",
+                    hist_ctx.success_patterns.len()
+                ));
             }
         }
 
@@ -287,7 +317,13 @@ impl KnowledgeBridge {
     }
 
     /// Learn from agent decision
-    pub async fn learn_from_decision(&self, task: &AgentTask, decision: &str, outcome: &str, confidence: f64) -> Result<()> {
+    pub async fn learn_from_decision(
+        &self,
+        task: &AgentTask,
+        decision: &str,
+        outcome: &str,
+        confidence: f64,
+    ) -> Result<()> {
         let decision_record = crate::knowledge::unified_knowledge_base::AgentDecisionRecord {
             agent_id: format!("agent-{}", uuid::Uuid::new_v4()),
             agent_role: format!("{:?}", task.agent_type),

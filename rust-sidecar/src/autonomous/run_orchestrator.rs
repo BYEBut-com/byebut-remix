@@ -130,10 +130,10 @@ impl ApplicationRun {
         if self.status != RunStatus::Draft && self.status != RunStatus::Planned {
             return Err("Steps can only be added before execution starts".to_string());
         }
-        let depends_on = depends_on;
-        if depends_on.iter().any(|dependency| {
-            !self.steps.iter().any(|step| &step.id == dependency)
-        }) {
+        if depends_on
+            .iter()
+            .any(|dependency| !self.steps.iter().any(|step| &step.id == dependency))
+        {
             return Err("Step dependency does not exist".to_string());
         }
         let id = format!("step-{}", self.steps.len() + 1);
@@ -191,8 +191,15 @@ impl ApplicationRun {
         id
     }
 
-    pub fn mark_artifact_persisted(&mut self, artifact_id: &str, path: impl Into<String>) -> Result<(), String> {
-        let artifact = self.artifacts.iter_mut().find(|artifact| artifact.id == artifact_id)
+    pub fn mark_artifact_persisted(
+        &mut self,
+        artifact_id: &str,
+        path: impl Into<String>,
+    ) -> Result<(), String> {
+        let artifact = self
+            .artifacts
+            .iter_mut()
+            .find(|artifact| artifact.id == artifact_id)
             .ok_or_else(|| "Artifact does not exist".to_string())?;
         artifact.persisted_path = Some(path.into());
         self.touch();
@@ -202,7 +209,9 @@ impl ApplicationRun {
     pub fn plan(&mut self) -> Result<(), String> {
         self.require_status(&[RunStatus::Draft])?;
         if self.requirement.trim().is_empty() || self.steps.is_empty() {
-            return Err("A run needs a requirement and at least one step before planning".to_string());
+            return Err(
+                "A run needs a requirement and at least one step before planning".to_string(),
+            );
         }
         self.status = RunStatus::Planned;
         self.touch();
@@ -226,7 +235,10 @@ impl ApplicationRun {
     pub fn validate(&mut self) -> Result<(), String> {
         self.require_status(&[RunStatus::Running])?;
         let all_steps_succeeded = !self.steps.is_empty()
-            && self.steps.iter().all(|step| step.status == StepStatus::Succeeded);
+            && self
+                .steps
+                .iter()
+                .all(|step| step.status == StepStatus::Succeeded);
         let has_verified_evidence = self.evidence.iter().any(|evidence| evidence.verified);
         if !all_steps_succeeded || !has_verified_evidence {
             return Err("Validation requires successful steps and verified evidence".to_string());
@@ -245,28 +257,56 @@ impl ApplicationRun {
 
     pub fn metrics(&self) -> RunMetrics {
         RunMetrics {
-            elapsed_ms: self.updated_at.signed_duration_since(self.created_at).num_milliseconds().max(0) as u128,
-            completed_steps: self.steps.iter().filter(|step| step.status == StepStatus::Succeeded).count(),
+            elapsed_ms: self
+                .updated_at
+                .signed_duration_since(self.created_at)
+                .num_milliseconds()
+                .max(0) as u128,
+            completed_steps: self
+                .steps
+                .iter()
+                .filter(|step| step.status == StepStatus::Succeeded)
+                .count(),
             total_steps: self.steps.len(),
-            verified_evidence: self.evidence.iter().filter(|evidence| evidence.verified).count(),
-            failed_evidence: self.evidence.iter().filter(|evidence| !evidence.verified).count(),
+            verified_evidence: self
+                .evidence
+                .iter()
+                .filter(|evidence| evidence.verified)
+                .count(),
+            failed_evidence: self
+                .evidence
+                .iter()
+                .filter(|evidence| !evidence.verified)
+                .count(),
             artifacts: self.artifacts.len(),
             status: self.status,
         }
     }
 
-    pub fn mark_step_succeeded(&mut self, step_id: &str, evidence_ids: Vec<String>) -> Result<(), String> {
+    pub fn mark_step_succeeded(
+        &mut self,
+        step_id: &str,
+        evidence_ids: Vec<String>,
+    ) -> Result<(), String> {
         self.require_status(&[RunStatus::Running])?;
-        let step_index = self.steps.iter().position(|step| step.id == step_id)
+        let step_index = self
+            .steps
+            .iter()
+            .position(|step| step.id == step_id)
             .ok_or_else(|| "Step does not exist".to_string())?;
         let dependencies = self.steps[step_index].depends_on.clone();
         if dependencies.iter().any(|dependency| {
-            self.steps.iter().any(|step| &step.id == dependency && step.status != StepStatus::Succeeded)
+            self.steps
+                .iter()
+                .any(|step| &step.id == dependency && step.status != StepStatus::Succeeded)
         }) {
             return Err("Step dependencies are not complete".to_string());
         }
         if evidence_ids.iter().any(|evidence_id| {
-            !self.evidence.iter().any(|evidence| &evidence.id == evidence_id)
+            !self
+                .evidence
+                .iter()
+                .any(|evidence| &evidence.id == evidence_id)
         }) {
             return Err("Step references unknown evidence".to_string());
         }
@@ -278,12 +318,22 @@ impl ApplicationRun {
         Ok(())
     }
 
-    pub fn mark_step_failed(&mut self, step_id: &str, evidence_ids: Vec<String>) -> Result<(), String> {
+    pub fn mark_step_failed(
+        &mut self,
+        step_id: &str,
+        evidence_ids: Vec<String>,
+    ) -> Result<(), String> {
         self.require_status(&[RunStatus::Running])?;
-        let step = self.steps.iter_mut().find(|step| step.id == step_id)
+        let step = self
+            .steps
+            .iter_mut()
+            .find(|step| step.id == step_id)
             .ok_or_else(|| "Step does not exist".to_string())?;
         if evidence_ids.iter().any(|evidence_id| {
-            !self.evidence.iter().any(|evidence| &evidence.id == evidence_id)
+            !self
+                .evidence
+                .iter()
+                .any(|evidence| &evidence.id == evidence_id)
         }) {
             return Err("Step references unknown evidence".to_string());
         }
@@ -327,7 +377,8 @@ mod tests {
         run.plan().expect("planned");
         run.request_approval().expect("approval requested");
         run.start().expect("started");
-        run.mark_step_succeeded(&step_id, vec![evidence_id]).expect("step succeeded");
+        run.mark_step_succeeded(&step_id, vec![evidence_id])
+            .expect("step succeeded");
         run.validate().expect("validated");
         run.stage().expect("staged");
 
@@ -343,7 +394,8 @@ mod tests {
         run.plan().expect("planned");
         run.request_approval().expect("approval requested");
         run.start().expect("started");
-        run.mark_step_succeeded(&step_id, Vec::new()).expect("step succeeded");
+        run.mark_step_succeeded(&step_id, Vec::new())
+            .expect("step succeeded");
 
         assert!(run.validate().is_err());
     }

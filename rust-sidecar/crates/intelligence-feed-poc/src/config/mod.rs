@@ -1,5 +1,5 @@
 //! Módulo de configuración
-//! 
+//!
 //! Carga variables de entorno y umbrales configurables
 
 use anyhow::{Context, Result};
@@ -81,12 +81,12 @@ impl Configuracion {
             Ok(json_str) => {
                 let fuentes: Vec<FuenteConfig> = serde_json::from_str(&json_str)
                     .context("Error parseando FUENTES_POC como JSON array")?;
-                
+
                 // Validar que haya al menos una fuente
                 if fuentes.is_empty() {
                     anyhow::bail!("FUENTES_POC no puede estar vacío");
                 }
-                
+
                 // Validar tipos de feed
                 for fuente in &fuentes {
                     match fuente.tipo_feed.as_str() {
@@ -98,7 +98,7 @@ impl Configuracion {
                         ),
                     }
                 }
-                
+
                 Ok(fuentes)
             }
             Err(_) => {
@@ -139,11 +139,13 @@ impl Configuracion {
             },
         ]
     }
-    
+
     /// Validar configuración completa
     pub fn validate(&self) -> Result<()> {
         // Validar DATABASE_URL tiene formato válido
-        if !self.database_url.starts_with("postgresql://") && !self.database_url.starts_with("postgres://") {
+        if !self.database_url.starts_with("postgresql://")
+            && !self.database_url.starts_with("postgres://")
+        {
             anyhow::bail!("DATABASE_URL debe comenzar con postgresql:// o postgres://");
         }
 
@@ -155,7 +157,7 @@ impl Configuracion {
         // Validar umbrales
         self.umbrales.validate()?;
         self.decay_halflife.validate()?;
-        
+
         Ok(())
     }
 }
@@ -186,7 +188,7 @@ impl Umbrales {
         if self.decay_min < 0.0 || self.decay_min > 1.0 {
             anyhow::bail!("AUTO_EXEC_DECAY_MIN debe estar entre 0.0 y 1.0");
         }
-        
+
         // Validar rangos de porcentaje (0-100)
         if self.puntaje_min < 0.0 || self.puntaje_min > 100.0 {
             anyhow::bail!("AUTO_EXEC_PUNTAJE_MIN debe estar entre 0.0 y 100.0");
@@ -194,17 +196,17 @@ impl Umbrales {
         if self.consenso_min < 0.0 || self.consenso_min > 100.0 {
             anyhow::bail!("AUTO_EXEC_CONSENSO_MIN debe estar entre 0.0 y 100.0");
         }
-        
+
         // Validar puntaje ético (0-10)
         if self.etico_min < 0.0 || self.etico_min > 10.0 {
             anyhow::bail!("AUTO_EXEC_ETICO_MIN debe estar entre 0.0 y 10.0");
         }
-        
+
         // Validar costo máximo sea positivo
         if self.costo_max <= 0.0 {
             anyhow::bail!("AUTO_EXEC_COSTO_MAX debe ser mayor a 0");
         }
-        
+
         Ok(())
     }
 }
@@ -280,7 +282,7 @@ mod tests {
                 "tipo_feed": "rss"
             }
         ]"#;
-        
+
         let fuentes: Vec<FuenteConfig> = serde_json::from_str(json).unwrap();
         assert_eq!(fuentes.len(), 1);
         assert_eq!(fuentes[0].nombre, "Test Feed");
@@ -291,12 +293,15 @@ mod tests {
     fn test_default_fuentes_poc() {
         let fuentes = Configuracion::default_fuentes_poc();
         assert_eq!(fuentes.len(), 5);
-        
+
         // Verificar que todas las fuentes tienen nombres y URLs válidos
         for fuente in &fuentes {
             assert!(!fuente.nombre.is_empty());
             assert!(fuente.url.starts_with("http"));
-            assert!(matches!(fuente.tipo_feed.as_str(), "rss" | "json_api" | "html_scraping"));
+            assert!(matches!(
+                fuente.tipo_feed.as_str(),
+                "rss" | "json_api" | "html_scraping"
+            ));
         }
     }
 
@@ -312,14 +317,14 @@ mod tests {
             consenso_min: 70.0,
             decay_min: 0.50,
         };
-        
+
         // Debe pasar validación
         assert!(umbrales.validate().is_ok());
-        
+
         // Probar valor inválido de probabilidad
         umbrales.exito_minimo = 1.5;
         assert!(umbrales.validate().is_err());
-        
+
         // Probar valor inválido de porcentaje
         umbrales.exito_minimo = 0.70;
         umbrales.consenso_min = 150.0;
@@ -334,14 +339,14 @@ mod tests {
             research: 365.0,
             default: 180.0,
         };
-        
+
         // Debe pasar validación
         assert!(halflife.validate().is_ok());
-        
+
         // Probar valor inválido (negativo)
         halflife.cve = -1.0;
         assert!(halflife.validate().is_err());
-        
+
         // Probar valor inválido (cero)
         halflife.cve = 0.0;
         assert!(halflife.validate().is_err());
@@ -351,9 +356,9 @@ mod tests {
     fn test_keywords_pesos_defaults() {
         // Limpiar variables de entorno
         env::remove_var("KEYWORD_SUPABASE");
-        
+
         let pesos = KeywordsPesos::from_env().unwrap();
-        
+
         // Verificar defaults
         assert_eq!(pesos.supabase, 15.0);
         assert_eq!(pesos.security, 20.0);

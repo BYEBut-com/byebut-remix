@@ -68,6 +68,12 @@ pub struct CommunicationBus {
     max_history_size: usize,
 }
 
+impl Default for CommunicationBus {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl CommunicationBus {
     pub fn new() -> Self {
         Self {
@@ -78,7 +84,10 @@ impl CommunicationBus {
     }
 
     /// Register a channel for a specific agent/system
-    pub fn register_channel(&mut self, channel_id: String) -> mpsc::UnboundedReceiver<UnifiedMessage> {
+    pub fn register_channel(
+        &mut self,
+        channel_id: String,
+    ) -> mpsc::UnboundedReceiver<UnifiedMessage> {
         let (sender, receiver) = mpsc::unbounded_channel();
         self.channels.insert(channel_id.clone(), sender);
         receiver
@@ -93,18 +102,24 @@ impl CommunicationBus {
         };
 
         if let Some(sender) = self.channels.get(&channel_id) {
-            sender.send(message.clone())
-                .map_err(|_| crate::error::SidecarError::internal("Failed to send message".to_string()))?;
+            sender.send(message.clone()).map_err(|_| {
+                crate::error::SidecarError::internal("Failed to send message".to_string())
+            })?;
 
             // Record in history
-            self.record_message_history(message, DeliveryStatus::Delivered).await;
+            self.record_message_history(message, DeliveryStatus::Delivered)
+                .await;
 
             Ok(())
         } else {
             // Record failed delivery
-            self.record_message_history(message, DeliveryStatus::Failed).await;
-            
-            Err(crate::error::SidecarError::internal(format!("Channel not found: {}", channel_id)))
+            self.record_message_history(message, DeliveryStatus::Failed)
+                .await;
+
+            Err(crate::error::SidecarError::internal(format!(
+                "Channel not found: {}",
+                channel_id
+            )))
         }
     }
 
@@ -119,11 +134,16 @@ impl CommunicationBus {
         }
 
         if failures.is_empty() {
-            self.record_message_history(message.clone(), DeliveryStatus::Delivered).await;
+            self.record_message_history(message.clone(), DeliveryStatus::Delivered)
+                .await;
             Ok(())
         } else {
-            self.record_message_history(message.clone(), DeliveryStatus::Failed).await;
-            Err(crate::error::SidecarError::internal(format!("Failed to broadcast to channels: {:?}", failures)))
+            self.record_message_history(message.clone(), DeliveryStatus::Failed)
+                .await;
+            Err(crate::error::SidecarError::internal(format!(
+                "Failed to broadcast to channels: {:?}",
+                failures
+            )))
         }
     }
 
@@ -136,8 +156,17 @@ impl CommunicationBus {
     /// Get message history for specific agent
     pub async fn get_agent_history(&self, agent_id: &str) -> Vec<MessageHistory> {
         let history = self.message_history.read().await;
-        history.iter()
-            .filter(|entry| entry.message.from_agent == agent_id || entry.message.to_agent.as_ref().map(|a| a == agent_id).unwrap_or(false))
+        history
+            .iter()
+            .filter(|entry| {
+                entry.message.from_agent == agent_id
+                    || entry
+                        .message
+                        .to_agent
+                        .as_ref()
+                        .map(|a| a == agent_id)
+                        .unwrap_or(false)
+            })
             .cloned()
             .collect()
     }
@@ -168,15 +197,25 @@ impl CommunicationBus {
     pub async fn get_stats(&self) -> CommunicationBusStats {
         let history = self.message_history.read().await;
 
-        let delivered_count = history.iter().filter(|h| matches!(h.delivery_status, DeliveryStatus::Delivered)).count();
-        let failed_count = history.iter().filter(|h| matches!(h.delivery_status, DeliveryStatus::Failed)).count();
+        let delivered_count = history
+            .iter()
+            .filter(|h| matches!(h.delivery_status, DeliveryStatus::Delivered))
+            .count();
+        let failed_count = history
+            .iter()
+            .filter(|h| matches!(h.delivery_status, DeliveryStatus::Failed))
+            .count();
 
         CommunicationBusStats {
             total_channels: self.channels.len(),
             total_messages: history.len(),
             delivered_messages: delivered_count,
             failed_messages: failed_count,
-            delivery_rate: if history.is_empty() { 0.0 } else { delivered_count as f64 / history.len() as f64 },
+            delivery_rate: if history.is_empty() {
+                0.0
+            } else {
+                delivered_count as f64 / history.len() as f64
+            },
         }
     }
 }

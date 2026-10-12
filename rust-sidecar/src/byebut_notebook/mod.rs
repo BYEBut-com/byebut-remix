@@ -12,26 +12,26 @@
 //! All processing is done locally using Candle ML, ensuring zero data egress
 //! and 100% COPPA/GDPR-K compliance.
 
-pub mod notebook;
-pub mod sources;
-pub mod mind_map;
 pub mod audio_overview;
-pub mod video_overview;
-pub mod flashcards;
-pub mod infographics;
-pub mod slide_deck;
-pub mod reports;
 pub mod chat;
 pub mod citations;
+pub mod flashcards;
+pub mod infographics;
+pub mod mind_map;
+pub mod notebook;
+pub mod reports;
+pub mod slide_deck;
+pub mod sources;
+pub mod video_overview;
 
-pub use notebook::{Notebook, NotebookManager, Source, Artifact, ArtifactType};
-pub use sources::{SourceParser, ParsedContent};
-pub use mind_map::{MindMap, MindMapNode, MindMapEdge, MindMapGenerator};
-pub use audio_overview::{AudioOverview, AudioOverviewGenerator, AudioFormat, AudioConfig};
-pub use video_overview::{VideoOverview, VideoOverviewGenerator, VideoFormat, VideoConfig};
-pub use flashcards::{FlashcardDeck, Flashcard, FlashcardGenerator, FlashcardProgress};
-pub use infographics::{Infographic, InfographicGenerator, InfographicConfig};
-pub use slide_deck::{SlideDeck, Slide, SlideDeckGenerator, SlideDeckConfig};
-pub use reports::{Report, ReportGenerator, ReportType, ReportConfig};
-pub use chat::{ChatSession, ChatEngine, ChatMessage, ChatRole};
-pub use citations::{CitationExtractor, Citation, CitationType};
+pub use audio_overview::{AudioConfig, AudioFormat, AudioOverview, AudioOverviewGenerator};
+pub use chat::{ChatEngine, ChatMessage, ChatRole, ChatSession};
+pub use citations::{Citation, CitationExtractor, CitationType};
+pub use flashcards::{Flashcard, FlashcardDeck, FlashcardGenerator, FlashcardProgress};
+pub use infographics::{Infographic, InfographicConfig, InfographicGenerator};
+pub use mind_map::{MindMap, MindMapEdge, MindMapGenerator, MindMapNode};
+pub use notebook::{Artifact, ArtifactType, Notebook, NotebookManager, Source};
+pub use reports::{Report, ReportConfig, ReportGenerator, ReportType};
+pub use slide_deck::{Slide, SlideDeck, SlideDeckConfig, SlideDeckGenerator};
+pub use sources::{ParsedContent, SourceParser};
+pub use video_overview::{VideoConfig, VideoFormat, VideoOverview, VideoOverviewGenerator};

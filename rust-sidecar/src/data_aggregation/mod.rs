@@ -9,5 +9,5 @@
 pub mod etl;
 pub mod license;
 
-pub use etl::{ETLPipeline, ETLConfig, RawDeviceData, AnonymizedMetric};
-pub use license::{LicenseManager, License, LicenseType, LicenseStatus};
+pub use etl::{AnonymizedMetric, ETLConfig, ETLPipeline, RawDeviceData};
+pub use license::{License, LicenseManager, LicenseStatus, LicenseType};

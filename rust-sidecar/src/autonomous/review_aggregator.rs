@@ -22,7 +22,8 @@ impl ReviewAggregator {
     /// Fusiona los findings de múltiples reviewers en un AggregatedReport.
     pub fn merge(run_id: &str, findings: &[Findings]) -> AggregatedReport {
         // fingerprint → (MergedIssue, seen_by set)
-        let mut map: HashMap<String, (super::review_types::Issue, Vec<ReviewerId>)> = HashMap::new();
+        let mut map: HashMap<String, (super::review_types::Issue, Vec<ReviewerId>)> =
+            HashMap::new();
 
         for finding in findings {
             for issue in &finding.issues {
@@ -50,17 +51,15 @@ impl ReviewAggregator {
 
         // Ordenar: severity desc, file asc, line asc
         merged.sort_by(|a, b| {
-            b.issue.severity
+            b.issue
+                .severity
                 .cmp(&a.issue.severity)
                 .then_with(|| a.issue.file.cmp(&b.issue.file))
                 .then_with(|| a.issue.line.cmp(&b.issue.line))
         });
 
         // Verdict
-        let verdict = if merged
-            .iter()
-            .any(|m| m.issue.severity >= Severity::Major)
-        {
+        let verdict = if merged.iter().any(|m| m.issue.severity >= Severity::Major) {
             Verdict::ChangesRequested
         } else {
             Verdict::Approved

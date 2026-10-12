@@ -1,5 +1,5 @@
 //! Autonomous Agent System - Self-questioning, validation, and decision-making
-//! 
+//!
 //! This module implements:
 //! - Self-questioning logic system
 //! - Autonomous decision-making with high confidence
@@ -7,97 +7,137 @@
 //! - High-speed concatenation and fusion
 //! - Automatic application of validated insights
 
-pub mod self_questioning;
+pub mod continuous_learning;
 pub mod decision_engine;
+pub mod pattern_repository;
 pub mod predictive_ci_cd;
 pub mod self_healing_orchestrator;
-pub mod continuous_learning;
-pub mod pattern_repository;
+pub mod self_questioning;
 pub mod tech_radar;
 
 // ── Semantic Review Pipeline (2026-10-02) ──────────────────────────────────
-pub mod review_types;
-pub mod review_subagent;
 pub mod review_aggregator;
 pub mod review_orchestrator;
+pub mod review_subagent;
+pub mod review_types;
 // ───────────────────────────────────────────────────────────────────────────
-pub mod neuromarketing;
-pub mod speed_fusion;
-pub mod autonomous_executor;
-pub mod agent_runtime;
-pub mod file_watcher;
-pub mod compile_watcher;
-pub mod long_term_memory;
-pub mod tree_of_thought;
-pub mod self_reflection;
-pub mod meta_learning;
-pub mod tool_composition;
 pub mod adaptive_decision;
-pub mod run_orchestrator;
-pub mod staging;
-pub mod capability_runtime;
-pub mod frontend_executor;
-pub mod bybotbot;
-pub mod test_executor;
-pub mod code_mutator;
-pub mod subagents;
-pub mod full_stack_orchestrator;
+pub mod agent_runtime;
 pub mod audit_log;
+pub mod autonomous_executor;
+pub mod bybotbot;
+pub mod capability_runtime;
+pub mod code_mutator;
+pub mod compile_watcher;
+pub mod file_watcher;
+pub mod frontend_executor;
+pub mod full_stack_orchestrator;
+pub mod long_term_memory;
+pub mod meta_learning;
+pub mod neuromarketing;
+pub mod run_orchestrator;
+pub mod self_reflection;
+pub mod speed_fusion;
+pub mod staging;
+pub mod subagents;
+pub mod test_executor;
+pub mod tool_composition;
+pub mod tree_of_thought;
 
-pub use self_questioning::SelfQuestioningSystem;
-pub use decision_engine::DecisionEngine;
-pub use neuromarketing::NeuromarketingEngine;
-pub use speed_fusion::SpeedFusionEngine;
+pub use adaptive_decision::{
+    assess as assess_adaptive_decision, review_interpretation, ActionClass,
+    AdaptiveDecisionAssessment, AdaptiveDecisionInput, EvidenceItem, EvidenceLevel,
+    InterpretationReview,
+};
+pub use agent_runtime::{
+    ActionType, AgentInsight, AgentStatus, AgentTool, AutonomousAgent, ContextDomain,
+    EvaluationCriteria, ExecutionMetrics, ExecutionOutcome, ExecutionResult, KnowledgeContextSpec,
+    LearningMemory, MutationAttempt, MutationResult, PostExecutionEvaluation,
+};
 pub use autonomous_executor::AutonomousExecutor;
-pub use self_healing_orchestrator::{SelfHealingOrchestrator, HealingRequest, HealingResult, HealingStatistics};
-pub use continuous_learning::{ContinuousLearning, AccuracyRecord, HealingRecord, LessonLearned, AccuracyStatistics, ThresholdOptimizationResult, CurrentThresholds, SuccessPatternMining};
-pub use pattern_repository::{PatternRepository, SuccessPattern};
-pub use tech_radar::{TechRadarWorker, TechRadarState, TechSignal, MarketPulse, SectorMetric};
-pub use agent_runtime::{AgentInsight, AgentStatus, AgentTool, AutonomousAgent, ContextDomain, KnowledgeContextSpec, LearningMemory, ActionType, ExecutionOutcome, ExecutionMetrics, ExecutionResult, PostExecutionEvaluation, EvaluationCriteria, MutationAttempt, MutationResult};
-pub use test_executor::{TestExecutor, TestFramework, TestExecutionConfig, TestResult, TestStatus, TestExecutionReport};
-pub use code_mutator::{CodeMutator, CodeMutation, ChangeType, CodeValidationResult, MutationStatus as CodeMutationStatus, MutationResult as CodeMutationResult, CodeMutatorConfig};
-pub use file_watcher::{CodebaseWatcher, FileChangeEvent};
-pub use compile_watcher::CompileWatcher;
-pub use long_term_memory::{LongTermMemory, MemoryNode, MemoryRetrievalResult, RetrievalStrategy, MemoryStatistics};
-pub use tree_of_thought::{TreeOfThoughtEngine, ToTConfig, ThoughtNode, ReasoningResult, ThoughtPath, TreeStats};
-pub use self_reflection::{SelfReflectionEngine, ReflectionConfig, ReflectionEvent, ReflectionResult, PerformanceMetrics, LearningInsights, SelfAssessment};
-pub use meta_learning::{MetaLearningEngine, MetaLearningConfig, LearningExperience, TaskOutcome, PerformanceMetrics as MetaPerformanceMetrics, TaskContext, LearningStrategy, LearningInsights as MetaLearningInsights, ConsolidationResult, TransferResult};
-pub use tool_composition::{ToolCompositionEngine, ToolCompositionConfig, Tool, ToolCall, ToolExecutionResult, FunctionComposition, ToolPlan, ToolStatistics};
-pub use adaptive_decision::{assess as assess_adaptive_decision, review_interpretation, ActionClass, AdaptiveDecisionAssessment, AdaptiveDecisionInput, EvidenceItem, EvidenceLevel, InterpretationReview};
-pub use run_orchestrator::{ApplicationRun, EvidenceKind, RunArtifact, RunEvidence, RunStatus, RunStep, StepStatus};
-pub use staging::StagingPlan;
 pub use capability_runtime::{
-	canonical_action_hash, debt_priority, evaluate_policy, innovation_score, validate_budget,
-	ActionContext, ApprovalGrant, ApprovalLedger, EvidenceLedger, EvidenceRecord,
-	InnovationProposal, PolicyDecision, ResourceBudget, TechnicalDebtItem,
+    canonical_action_hash, debt_priority, evaluate_policy, innovation_score, validate_budget,
+    ActionContext, ApprovalGrant, ApprovalLedger, EvidenceLedger, EvidenceRecord,
+    InnovationProposal, PolicyDecision, ResourceBudget, TechnicalDebtItem,
 };
-pub use frontend_executor::{FrontendExecutor, FrontendExecutorConfig, FrontendExecutionResult as UIExecutionResult};
+pub use code_mutator::{
+    ChangeType, CodeMutation, CodeMutator, CodeMutatorConfig, CodeValidationResult,
+    MutationResult as CodeMutationResult, MutationStatus as CodeMutationStatus,
+};
+pub use compile_watcher::CompileWatcher;
+pub use continuous_learning::{
+    AccuracyRecord, AccuracyStatistics, ContinuousLearning, CurrentThresholds, HealingRecord,
+    LessonLearned, SuccessPatternMining, ThresholdOptimizationResult,
+};
+pub use decision_engine::DecisionEngine;
+pub use file_watcher::{CodebaseWatcher, FileChangeEvent};
+pub use frontend_executor::{
+    FrontendExecutionResult as UIExecutionResult, FrontendExecutor, FrontendExecutorConfig,
+};
+pub use full_stack_orchestrator::{
+    ExecutionStatus as FullStackExecutionStatus, FullStackExecution, FullStackOrchestrator,
+    FullStackOutput, FullStackRequest, PredictionContext, StepStatus as FullStackStepStatus,
+    WorkflowStep,
+};
+pub use long_term_memory::{
+    LongTermMemory, MemoryNode, MemoryRetrievalResult, MemoryStatistics, RetrievalStrategy,
+};
+pub use meta_learning::{
+    ConsolidationResult, LearningExperience, LearningInsights as MetaLearningInsights,
+    LearningStrategy, MetaLearningConfig, MetaLearningEngine,
+    PerformanceMetrics as MetaPerformanceMetrics, TaskContext, TaskOutcome, TransferResult,
+};
+pub use neuromarketing::NeuromarketingEngine;
+pub use pattern_repository::{PatternRepository, SuccessPattern};
+pub use run_orchestrator::{
+    ApplicationRun, EvidenceKind, RunArtifact, RunEvidence, RunStatus, RunStep, StepStatus,
+};
+pub use self_healing_orchestrator::{
+    HealingRequest, HealingResult, HealingStatistics, SelfHealingOrchestrator,
+};
+pub use self_questioning::SelfQuestioningSystem;
+pub use self_reflection::{
+    LearningInsights, PerformanceMetrics, ReflectionConfig, ReflectionEvent, ReflectionResult,
+    SelfAssessment, SelfReflectionEngine,
+};
+pub use speed_fusion::SpeedFusionEngine;
+pub use staging::StagingPlan;
 pub use subagents::{
-	Subagent, SubagentOrchestrator, Task, SubagentResult, TaskPriority, TaskStatus,
-	SubagentExecutionMetrics, OrchestratorMetrics,
+    OrchestratorMetrics, Subagent, SubagentExecutionMetrics, SubagentOrchestrator, SubagentResult,
+    Task, TaskPriority, TaskStatus,
 };
-pub use full_stack_orchestrator::{FullStackOrchestrator, FullStackRequest, FullStackExecution, WorkflowStep, StepStatus as FullStackStepStatus, ExecutionStatus as FullStackExecutionStatus, FullStackOutput, PredictionContext};
+pub use tech_radar::{MarketPulse, SectorMetric, TechRadarState, TechRadarWorker, TechSignal};
+pub use test_executor::{
+    TestExecutionConfig, TestExecutionReport, TestExecutor, TestFramework, TestResult, TestStatus,
+};
+pub use tool_composition::{
+    FunctionComposition, Tool, ToolCall, ToolCompositionConfig, ToolCompositionEngine,
+    ToolExecutionResult, ToolPlan, ToolStatistics,
+};
+pub use tree_of_thought::{
+    ReasoningResult, ThoughtNode, ThoughtPath, ToTConfig, TreeOfThoughtEngine, TreeStats,
+};
 
 // Exportar subagents especializados por fase
-pub use subagents::generator::{
-	FrontendGeneratorAgent, BackendGeneratorAgent, MigrationGeneratorAgent,
-	TestGeneratorAgent, DocGeneratorAgent, DebtAwareGeneratorAgent
-};
-pub use subagents::predictions::{
-	CodeAnalysisAgent, PredictionsAgent, InsightsAgent, WorkflowAgent,
-	CreativityAgent, TechnologyAgent, MarketAgent,
-};
-pub use subagents::testing::{
-	UnitTestAgent, IntegrationTestAgent, E2ETestAgent,
-	PerformanceTestAgent, SecurityTestAgent, AccessibilityTestAgent,
-};
-pub use subagents::investigation::{
-	CodeSearchAgent, WebSearchAgent, StackOverflowAgent,
-	DocumentationAgent, GitHubAgent, ErrorPatternAgent,
-};
-pub use subagents::review::{
-	ReviewLocalStateAgent, ReviewSecondContractAgent,
+pub use audit_log::{
+    ActionCategory, ActionOutcome, ActorType, AuditLog, AuditLogEntry, AuditStatistics,
 };
 pub use subagents::autodiscovery::AutoDiscoveryAgent;
 pub use subagents::debt_tracker::DebtTrackerAgent;
-pub use audit_log::{AuditLog, AuditLogEntry, AuditStatistics, ActorType, ActionCategory, ActionOutcome};
+pub use subagents::generator::{
+    BackendGeneratorAgent, DebtAwareGeneratorAgent, DocGeneratorAgent, FrontendGeneratorAgent,
+    MigrationGeneratorAgent, TestGeneratorAgent,
+};
+pub use subagents::investigation::{
+    CodeSearchAgent, DocumentationAgent, ErrorPatternAgent, GitHubAgent, StackOverflowAgent,
+    WebSearchAgent,
+};
+pub use subagents::predictions::{
+    CodeAnalysisAgent, CreativityAgent, InsightsAgent, MarketAgent, PredictionsAgent,
+    TechnologyAgent, WorkflowAgent,
+};
+pub use subagents::review::{ReviewLocalStateAgent, ReviewSecondContractAgent};
+pub use subagents::testing::{
+    AccessibilityTestAgent, E2ETestAgent, IntegrationTestAgent, PerformanceTestAgent,
+    SecurityTestAgent, UnitTestAgent,
+};

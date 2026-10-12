@@ -8,7 +8,7 @@ use crate::error::Result;
 use crate::knowledge::code_knowledge_base::CodeKnowledgeBase;
 use crate::knowledge::history_knowledge_base::HistoryKnowledgeBase;
 use crate::knowledge::runtime_memory::RuntimeMemory;
-use crate::project_knowledge::{ProjectKnowledgeBase, DocQuery, DocSearchResult, DecisionContext};
+use crate::project_knowledge::{DecisionContext, DocQuery, DocSearchResult, ProjectKnowledgeBase};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -172,10 +172,16 @@ pub struct UnifiedKnowledgeBase {
     project_root: PathBuf,
 }
 
+impl Default for UnifiedKnowledgeBase {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl UnifiedKnowledgeBase {
     pub fn new() -> Self {
         let project_root = Self::detect_project_root().unwrap_or_else(|| PathBuf::from("."));
-        
+
         Self {
             docs: Arc::new(RwLock::new(ProjectKnowledgeBase::new())),
             code: Arc::new(RwLock::new(CodeKnowledgeBase::new())),
@@ -191,7 +197,11 @@ impl UnifiedKnowledgeBase {
             if current.join("Cargo.toml").exists() || current.join(".git").exists() {
                 return Some(current);
             }
-            if current.file_name().map(|n| n == "rust-sidecar").unwrap_or(false) {
+            if current
+                .file_name()
+                .map(|n| n == "rust-sidecar")
+                .unwrap_or(false)
+            {
                 if let Some(parent) = current.parent() {
                     return Some(parent.to_path_buf());
                 }
@@ -206,7 +216,7 @@ impl UnifiedKnowledgeBase {
     /// Initialize all knowledge sources
     pub async fn initialize(&self) -> Result<InitializationStatus> {
         let start = std::time::Instant::now();
-        
+
         // Initialize documentation knowledge
         let docs_status = {
             let mut docs = self.docs.write().await;
@@ -243,7 +253,10 @@ impl UnifiedKnowledgeBase {
     }
 
     /// Query unified knowledge base
-    pub async fn query(&self, request: UnifiedKnowledgeRequest) -> Result<UnifiedKnowledgeResponse> {
+    pub async fn query(
+        &self,
+        request: UnifiedKnowledgeRequest,
+    ) -> Result<UnifiedKnowledgeResponse> {
         let mut response = UnifiedKnowledgeResponse {
             documentation: Vec::new(),
             code_context: None,
@@ -262,7 +275,11 @@ impl UnifiedKnowledgeBase {
 
         // Query documentation
         let doc_query = DocQuery {
-            keywords: request.query.split_whitespace().map(|s| s.to_string()).collect(),
+            keywords: request
+                .query
+                .split_whitespace()
+                .map(|s| s.to_string())
+                .collect(),
             categories: None,
             modules: None,
             max_results: 10,
@@ -272,13 +289,16 @@ impl UnifiedKnowledgeBase {
         let docs = self.docs.read().await;
         let doc_results = docs.query(doc_query).await?;
         response.documentation = doc_results.clone();
-        response.decision_context.relevant_docs = doc_results.iter().map(|r| r.doc.clone()).collect();
+        response.decision_context.relevant_docs =
+            doc_results.iter().map(|r| r.doc.clone()).collect();
         drop(docs);
 
         // Query code if requested
         if request.include_code {
             let code = self.code.read().await;
-            let code_context = code.get_context_for_query(&request.query, &request.agent_role).await?;
+            let code_context = code
+                .get_context_for_query(&request.query, &request.agent_role)
+                .await?;
             response.code_context = Some(code_context);
             drop(code);
         }
@@ -294,7 +314,9 @@ impl UnifiedKnowledgeBase {
         // Query runtime memory if requested
         if request.include_runtime {
             let runtime = self.runtime.read().await;
-            let runtime_context = runtime.get_context_for_query(&request.query, &request.agent_role).await?;
+            let runtime_context = runtime
+                .get_context_for_query(&request.query, &request.agent_role)
+                .await?;
             response.runtime_context = Some(runtime_context);
             drop(runtime);
         }
@@ -312,9 +334,12 @@ impl UnifiedKnowledgeBase {
 
         // Documentation confidence
         if !response.documentation.is_empty() {
-            let doc_confidence: f64 = response.documentation.iter()
+            let doc_confidence: f64 = response
+                .documentation
+                .iter()
                 .map(|d| d.relevance_score)
-                .sum::<f64>() / response.documentation.len() as f64;
+                .sum::<f64>()
+                / response.documentation.len() as f64;
             confidence += doc_confidence * 0.3;
             weight_sum += 0.3;
         }
@@ -374,10 +399,10 @@ impl UnifiedKnowledgeBase {
         let runtime = self.runtime.read().await;
 
         // Get status from each component (these are sync methods)
-        let docs_status = ProjectKnowledgeBase::get_status(&*docs);
-        let code_status = CodeKnowledgeBase::get_status(&*code);
-        let history_status = HistoryKnowledgeBase::get_status(&*history);
-        let runtime_status = RuntimeMemory::get_status(&*runtime);
+        let docs_status = ProjectKnowledgeBase::get_status(&docs);
+        let code_status = CodeKnowledgeBase::get_status(&code);
+        let history_status = HistoryKnowledgeBase::get_status(&history);
+        let runtime_status = RuntimeMemory::get_status(&runtime);
 
         Ok(UnifiedKnowledgeStatus {
             total_documents: docs_status.total_documents,

@@ -14,8 +14,8 @@
 //!
 //! Requirements: 3.14-3.16
 
-use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 
 /// Dimensión de análisis multi-nicho
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -133,7 +133,10 @@ impl AnalizadorMultiNicho {
 
     fn obtener_peso(&self, dimension: DimensionMultiNicho) -> f64 {
         let key = dimension.nombre().replace(" ", "_").to_lowercase();
-        self.pesos.get(&key).copied().unwrap_or_else(|| dimension.peso_default())
+        self.pesos
+            .get(&key)
+            .copied()
+            .unwrap_or_else(|| dimension.peso_default())
     }
 
     /// Evalúa Complejidad Técnica (0-10)
@@ -438,14 +441,13 @@ mod tests {
     #[test]
     fn test_superficie_ataque_seguridad() {
         let analizador = AnalizadorMultiNicho::new(None);
-        let eval = analizador.evaluar_superficie_ataque_seguridad(
-            "CVE vulnerability",
-            "cve",
-            None,
-        );
+        let eval = analizador.evaluar_superficie_ataque_seguridad("CVE vulnerability", "cve", None);
 
         assert!(eval.puntaje > 5.0);
-        assert_eq!(eval.dimension, DimensionMultiNicho::SuperficieAtaqueSeguridad);
+        assert_eq!(
+            eval.dimension,
+            DimensionMultiNicho::SuperficieAtaqueSeguridad
+        );
     }
 
     #[test]

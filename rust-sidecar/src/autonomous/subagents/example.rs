@@ -8,11 +8,11 @@
 //! - Fase 4: Testing subagents (Unit, Integration, E2E, Performance, Security, A11y)
 //! - Fase 5: Investigation subagents (CodeSearch, WebSearch, StackOverflow, etc.)
 
-use super::*;
 use super::generator::*;
+use super::investigation::*;
 use super::predictions::*;
 use super::testing::*;
-use super::investigation::*;
+use super::*;
 
 /// Ejemplo: Registrar y ejecutar subagents
 pub async fn example_usage() {
@@ -21,42 +21,87 @@ pub async fn example_usage() {
 
     // Crear cliente LLM (dummy para ejemplo)
     let llm_client = std::sync::Arc::new(crate::llm_integration::AdvancedLLMClient::new(
-        crate::llm_integration::LLMConfig::default()
+        crate::llm_integration::LLMConfig::default(),
     ));
 
     // === Fase 2: Registrar Generator Subagents ===
-    orchestrator.register_subagent(Box::new(FrontendGeneratorAgent::new(llm_client.clone()))).await;
-    orchestrator.register_subagent(Box::new(BackendGeneratorAgent::new(llm_client.clone()))).await;
-    orchestrator.register_subagent(Box::new(MigrationGeneratorAgent::new(llm_client.clone()))).await;
-    orchestrator.register_subagent(Box::new(TestGeneratorAgent::new(llm_client.clone()))).await;
-    orchestrator.register_subagent(Box::new(DocGeneratorAgent::new(llm_client.clone()))).await;
+    orchestrator
+        .register_subagent(Box::new(FrontendGeneratorAgent::new(llm_client.clone())))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(BackendGeneratorAgent::new(llm_client.clone())))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(MigrationGeneratorAgent::new(llm_client.clone())))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(TestGeneratorAgent::new(llm_client.clone())))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(DocGeneratorAgent::new(llm_client.clone())))
+        .await;
 
     // === Fase 3: Registrar Predictions Subagents ===
-    orchestrator.register_subagent(Box::new(CodeAnalysisAgent)).await;
-    orchestrator.register_subagent(Box::new(PredictionsAgent)).await;
-    orchestrator.register_subagent(Box::new(InsightsAgent)).await;
-    orchestrator.register_subagent(Box::new(WorkflowAgent)).await;
-    orchestrator.register_subagent(Box::new(CreativityAgent)).await;
-    orchestrator.register_subagent(Box::new(TechnologyAgent)).await;
+    orchestrator
+        .register_subagent(Box::new(CodeAnalysisAgent))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(PredictionsAgent))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(InsightsAgent))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(WorkflowAgent))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(CreativityAgent))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(TechnologyAgent))
+        .await;
     orchestrator.register_subagent(Box::new(MarketAgent)).await;
 
     // === Fase 4: Registrar Testing Subagents ===
-    orchestrator.register_subagent(Box::new(UnitTestAgent)).await;
-    orchestrator.register_subagent(Box::new(IntegrationTestAgent)).await;
+    orchestrator
+        .register_subagent(Box::new(UnitTestAgent))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(IntegrationTestAgent))
+        .await;
     orchestrator.register_subagent(Box::new(E2ETestAgent)).await;
-    orchestrator.register_subagent(Box::new(PerformanceTestAgent)).await;
-    orchestrator.register_subagent(Box::new(SecurityTestAgent)).await;
-    orchestrator.register_subagent(Box::new(AccessibilityTestAgent)).await;
+    orchestrator
+        .register_subagent(Box::new(PerformanceTestAgent))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(SecurityTestAgent))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(AccessibilityTestAgent))
+        .await;
 
     // === Fase 5: Registrar Investigation Subagents ===
-    orchestrator.register_subagent(Box::new(CodeSearchAgent)).await;
-    orchestrator.register_subagent(Box::new(WebSearchAgent)).await;
-    orchestrator.register_subagent(Box::new(StackOverflowAgent)).await;
-    orchestrator.register_subagent(Box::new(DocumentationAgent)).await;
+    orchestrator
+        .register_subagent(Box::new(CodeSearchAgent))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(WebSearchAgent::default()))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(StackOverflowAgent))
+        .await;
+    orchestrator
+        .register_subagent(Box::new(DocumentationAgent))
+        .await;
     orchestrator.register_subagent(Box::new(GitHubAgent)).await;
-    orchestrator.register_subagent(Box::new(ErrorPatternAgent)).await;
+    orchestrator
+        .register_subagent(Box::new(ErrorPatternAgent))
+        .await;
 
-    println!("✅ {} subagents registrados", orchestrator.registered_subagents_count().await);
+    println!(
+        "✅ {} subagents registrados",
+        orchestrator.registered_subagents_count().await
+    );
 
     // Enviar tareas de ejemplo
     let mut task1 = Task::new(

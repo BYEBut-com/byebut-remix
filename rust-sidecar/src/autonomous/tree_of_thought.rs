@@ -1,5 +1,5 @@
 //! Tree-of-Thought Reasoning System
-//! 
+//!
 //! This module provides:
 //! - Tree-based reasoning for complex decisions
 //! - Multiple thought path exploration
@@ -8,12 +8,12 @@
 //! - Thought pruning and optimization
 //! - Confidence scoring for different paths
 
+use crate::error::{Result, SidecarError};
+use crate::llm_integration::AdvancedLLMClient;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use crate::error::{Result, SidecarError};
-use crate::llm_integration::AdvancedLLMClient;
 
 /// Thought node in the reasoning tree
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -34,14 +34,14 @@ pub struct ThoughtNode {
 /// Types of thoughts
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum ThoughtType {
-    Question,        // Asking a question
-    Hypothesis,      // Proposing a hypothesis
-    Reasoning,       // Logical reasoning step
-    Evidence,        // Providing evidence
-    Conclusion,      // Drawing a conclusion
-    Alternative,     // Exploring alternatives
-    Critique,        // Critiquing a thought
-    Synthesis,       // Synthesizing ideas
+    Question,    // Asking a question
+    Hypothesis,  // Proposing a hypothesis
+    Reasoning,   // Logical reasoning step
+    Evidence,    // Providing evidence
+    Conclusion,  // Drawing a conclusion
+    Alternative, // Exploring alternatives
+    Critique,    // Critiquing a thought
+    Synthesis,   // Synthesizing ideas
 }
 
 /// Tree-of-Thought configuration
@@ -113,19 +113,21 @@ impl TreeOfThoughtEngine {
     /// Perform Tree-of-Thought reasoning on a problem
     pub async fn reason(&mut self, problem: &str) -> Result<ReasoningResult> {
         let start = std::time::Instant::now();
-        
+
         // Clear previous tree
         self.thought_tree.write().await.clear();
         self.root_node_id = None;
 
         // Create root node with the problem
-        let root_id = self.create_thought_node(
-            None,
-            problem.to_string(),
-            ThoughtType::Question,
-            0,
-            1.0, // Initial confidence
-        ).await?;
+        let root_id = self
+            .create_thought_node(
+                None,
+                problem.to_string(),
+                ThoughtType::Question,
+                0,
+                1.0, // Initial confidence
+            )
+            .await?;
         self.root_node_id = Some(root_id.clone());
 
         // Perform reasoning based on configuration
@@ -137,7 +139,7 @@ impl TreeOfThoughtEngine {
 
         // Generate final answer from best path
         let final_answer = self.generate_final_answer(problem, &best_path).await?;
-        
+
         // Extract reasoning steps
         let reasoning_steps = self.extract_reasoning_steps(&best_path).await?;
 
@@ -162,17 +164,18 @@ impl TreeOfThoughtEngine {
         for _ in 0..self.config.mcts_iterations {
             // Selection
             let selected_node = self.select_node().await?;
-            
+
             // Expansion
-            let expanded_node = if !selected_node.is_terminal && selected_node.depth < self.config.max_depth {
-                self.expand_node(&selected_node.node_id, problem).await?
-            } else {
-                vec![selected_node.node_id.clone()]
-            };
-            
+            let expanded_node =
+                if !selected_node.is_terminal && selected_node.depth < self.config.max_depth {
+                    self.expand_node(&selected_node.node_id, problem).await?
+                } else {
+                    vec![selected_node.node_id.clone()]
+                };
+
             // Simulation
             let value = self.simulate_node(&expanded_node, problem).await?;
-            
+
             // Backpropagation
             for node_id in &expanded_node {
                 self.backpropagate(node_id, value).await?;
@@ -194,7 +197,12 @@ impl TreeOfThoughtEngine {
             }
             visited.insert(node_id.clone());
 
-            let node = self.thought_tree.read().await.get(&node_id).cloned()
+            let node = self
+                .thought_tree
+                .read()
+                .await
+                .get(&node_id)
+                .cloned()
                 .ok_or_else(|| SidecarError::validation("Node not found".to_string()))?;
 
             if node.is_terminal || node.depth >= self.config.max_depth {
@@ -212,7 +220,7 @@ impl TreeOfThoughtEngine {
     /// Select node using UCB (Upper Confidence Bound)
     async fn select_node(&self) -> Result<ThoughtNode> {
         let tree = self.thought_tree.read().await;
-        
+
         let mut best_node = None;
         let mut best_ucb = f32::NEG_INFINITY;
 
@@ -224,9 +232,11 @@ impl TreeOfThoughtEngine {
             let ucb = if node.visits == 0 {
                 f32::INFINITY
             } else {
-                node.value / node.visits as f32 + 
-                self.config.exploration_weight * 
-                (2.0 * (node.parent_id.clone().map(|_| 1.0).unwrap_or(0.0) as f32).ln() / node.visits as f32).sqrt()
+                node.value / node.visits as f32
+                    + self.config.exploration_weight
+                        * (2.0 * (node.parent_id.clone().map(|_| 1.0).unwrap_or(0.0) as f32).ln()
+                            / node.visits as f32)
+                            .sqrt()
             };
 
             if ucb > best_ucb {
@@ -235,12 +245,18 @@ impl TreeOfThoughtEngine {
             }
         }
 
-        best_node.ok_or_else(|| SidecarError::validation("No nodes available for selection".to_string()))
+        best_node
+            .ok_or_else(|| SidecarError::validation("No nodes available for selection".to_string()))
     }
 
     /// Expand a node by generating child thoughts
     async fn expand_node(&self, node_id: &str, problem: &str) -> Result<Vec<String>> {
-        let node = self.thought_tree.read().await.get(node_id).cloned()
+        let node = self
+            .thought_tree
+            .read()
+            .await
+            .get(node_id)
+            .cloned()
             .ok_or_else(|| SidecarError::validation("Node not found".to_string()))?;
 
         if node.is_terminal || node.depth >= self.config.max_depth {
@@ -248,19 +264,27 @@ impl TreeOfThoughtEngine {
         }
 
         // Generate alternative thoughts using LLM
-        let alternatives = self.generate_alternatives(&node.thought_content, problem).await?;
-        
+        let alternatives = self
+            .generate_alternatives(&node.thought_content, problem)
+            .await?;
+
         let mut child_ids = Vec::new();
-        for (i, alternative) in alternatives.iter().enumerate().take(self.config.max_branches as usize) {
+        for (i, alternative) in alternatives
+            .iter()
+            .enumerate()
+            .take(self.config.max_branches as usize)
+        {
             let _i = i; // Prevent unused variable warning
             let thought_type = self.determine_thought_type(alternative);
-            let child_id = self.create_thought_node(
-                Some(node_id.to_string()),
-                alternative.clone(),
-                thought_type,
-                node.depth + 1,
-                node.confidence * 0.9, // Slightly reduce confidence with depth
-            ).await?;
+            let child_id = self
+                .create_thought_node(
+                    Some(node_id.to_string()),
+                    alternative.clone(),
+                    thought_type,
+                    node.depth + 1,
+                    node.confidence * 0.9, // Slightly reduce confidence with depth
+                )
+                .await?;
 
             child_ids.push(child_id);
         }
@@ -278,12 +302,21 @@ impl TreeOfThoughtEngine {
 
     /// Simulate a node to estimate its value
     async fn simulate_node(&self, node_ids: &[String], problem: &str) -> Result<f32> {
-        let node_id = node_ids.first().ok_or_else(|| SidecarError::validation("No node to simulate".to_string()))?;
-        let node = self.thought_tree.read().await.get(node_id).cloned()
+        let node_id = node_ids
+            .first()
+            .ok_or_else(|| SidecarError::validation("No node to simulate".to_string()))?;
+        let node = self
+            .thought_tree
+            .read()
+            .await
+            .get(node_id)
+            .cloned()
             .ok_or_else(|| SidecarError::validation("Node not found".to_string()))?;
 
         // Simple simulation: ask LLM to evaluate the thought
-        let evaluation = self.evaluate_thought(&node.thought_content, problem).await?;
+        let evaluation = self
+            .evaluate_thought(&node.thought_content, problem)
+            .await?;
         Ok(evaluation)
     }
 
@@ -308,7 +341,9 @@ impl TreeOfThoughtEngine {
     /// Select the best path from the tree
     async fn select_best_path(&self) -> Result<ThoughtPath> {
         let tree = self.thought_tree.read().await;
-        let root_id = self.root_node_id.clone()
+        let root_id = self
+            .root_node_id
+            .clone()
             .ok_or_else(|| SidecarError::validation("No root node".to_string()))?;
 
         let mut best_path = Vec::new();
@@ -325,7 +360,9 @@ impl TreeOfThoughtEngine {
                     break;
                 }
 
-                let best_child = node.children.iter()
+                let best_child = node
+                    .children
+                    .iter()
                     .filter_map(|child_id| tree.get(child_id))
                     .max_by(|a, b| {
                         let a_value = a.value / a.visits.max(1) as f32;
@@ -339,7 +376,9 @@ impl TreeOfThoughtEngine {
             }
         }
 
-        let confidence = self.calculate_path_confidence_from_nodes(&best_path, &tree).await?;
+        let confidence = self
+            .calculate_path_confidence_from_nodes(&best_path, &tree)
+            .await?;
 
         Ok(ThoughtPath {
             path_id: format!("path-{}", uuid::Uuid::new_v4()),
@@ -374,12 +413,19 @@ impl TreeOfThoughtEngine {
             created_at: chrono::Utc::now().to_rfc3339(),
         };
 
-        self.thought_tree.write().await.insert(node_id.clone(), node);
+        self.thought_tree
+            .write()
+            .await
+            .insert(node_id.clone(), node);
         Ok(node_id)
     }
 
     /// Generate alternative thoughts using LLM
-    async fn generate_alternatives(&self, current_thought: &str, problem: &str) -> Result<Vec<String>> {
+    async fn generate_alternatives(
+        &self,
+        current_thought: &str,
+        problem: &str,
+    ) -> Result<Vec<String>> {
         let system_prompt = "You are a reasoning expert. Generate 3-5 alternative thoughts or perspectives on the given thought. Each should be distinct and explore different angles.";
         let user_prompt = format!(
             "Problem: {}\nCurrent thought: {}\n\nGenerate 3-5 alternative thoughts or perspectives:",
@@ -408,9 +454,10 @@ impl TreeOfThoughtEngine {
         };
 
         let result = self.llm_client.generate(messages, params, None).await?;
-        
+
         // Parse the response into separate thoughts
-        let thoughts: Vec<String> = result.content
+        let thoughts: Vec<String> = result
+            .content
             .lines()
             .filter(|line| !line.trim().is_empty())
             .map(|line| line.trim().to_string())
@@ -422,20 +469,41 @@ impl TreeOfThoughtEngine {
     /// Determine the type of thought based on content
     fn determine_thought_type(&self, content: &str) -> ThoughtType {
         let content_lower = content.to_lowercase();
-        
-        if content_lower.contains("?") || content_lower.starts_with("what") || content_lower.starts_with("why") {
+
+        if content_lower.contains("?")
+            || content_lower.starts_with("what")
+            || content_lower.starts_with("why")
+        {
             ThoughtType::Question
-        } else if content_lower.contains("if") || content_lower.contains("maybe") || content_lower.contains("possibly") {
+        } else if content_lower.contains("if")
+            || content_lower.contains("maybe")
+            || content_lower.contains("possibly")
+        {
             ThoughtType::Hypothesis
-        } else if content_lower.contains("because") || content_lower.contains("therefore") || content_lower.contains("thus") {
+        } else if content_lower.contains("because")
+            || content_lower.contains("therefore")
+            || content_lower.contains("thus")
+        {
             ThoughtType::Reasoning
-        } else if content_lower.contains("evidence") || content_lower.contains("data") || content_lower.contains("fact") {
+        } else if content_lower.contains("evidence")
+            || content_lower.contains("data")
+            || content_lower.contains("fact")
+        {
             ThoughtType::Evidence
-        } else if content_lower.contains("conclude") || content_lower.contains("conclusion") || content_lower.contains("result") {
+        } else if content_lower.contains("conclude")
+            || content_lower.contains("conclusion")
+            || content_lower.contains("result")
+        {
             ThoughtType::Conclusion
-        } else if content_lower.contains("alternatively") || content_lower.contains("instead") || content_lower.contains("other") {
+        } else if content_lower.contains("alternatively")
+            || content_lower.contains("instead")
+            || content_lower.contains("other")
+        {
             ThoughtType::Alternative
-        } else if content_lower.contains("however") || content_lower.contains("but") || content_lower.contains("problem") {
+        } else if content_lower.contains("however")
+            || content_lower.contains("but")
+            || content_lower.contains("problem")
+        {
             ThoughtType::Critique
         } else {
             ThoughtType::Synthesis
@@ -445,7 +513,10 @@ impl TreeOfThoughtEngine {
     /// Evaluate a thought using LLM
     async fn evaluate_thought(&self, thought: &str, problem: &str) -> Result<f32> {
         let system_prompt = "You are a reasoning evaluator. Rate the quality and relevance of the given thought on a scale of 0.0 to 1.0. Respond with only the number.";
-        let user_prompt = format!("Problem: {}\nThought: {}\n\nRating (0.0-1.0):", problem, thought);
+        let user_prompt = format!(
+            "Problem: {}\nThought: {}\n\nRating (0.0-1.0):",
+            problem, thought
+        );
 
         let messages = vec![
             crate::llm_integration::ChatMessage {
@@ -469,9 +540,10 @@ impl TreeOfThoughtEngine {
         };
 
         let result = self.llm_client.generate(messages, params, None).await?;
-        
+
         // Parse the rating
-        result.content
+        result
+            .content
             .trim()
             .parse::<f32>()
             .map_err(|_| SidecarError::validation("Failed to parse rating".to_string()))
@@ -480,8 +552,10 @@ impl TreeOfThoughtEngine {
     /// Generate final answer from best path
     async fn generate_final_answer(&self, problem: &str, path: &ThoughtPath) -> Result<String> {
         let tree = self.thought_tree.read().await;
-        
-        let reasoning_chain: Vec<String> = path.nodes.iter()
+
+        let reasoning_chain: Vec<String> = path
+            .nodes
+            .iter()
             .filter_map(|node_id| tree.get(node_id))
             .map(|node| node.thought_content.clone())
             .collect();
@@ -521,8 +595,10 @@ impl TreeOfThoughtEngine {
     /// Extract reasoning steps from path
     async fn extract_reasoning_steps(&self, path: &ThoughtPath) -> Result<Vec<String>> {
         let tree = self.thought_tree.read().await;
-        
-        Ok(path.nodes.iter()
+
+        Ok(path
+            .nodes
+            .iter()
             .filter_map(|node_id| tree.get(node_id))
             .map(|node| format!("{:?}: {}", node.thought_type, node.thought_content))
             .collect())
@@ -555,7 +631,11 @@ impl TreeOfThoughtEngine {
     }
 
     /// Build a path from a given node
-    async fn build_path_from_node(&self, node_id: &str, tree: &HashMap<String, ThoughtNode>) -> Result<ThoughtPath> {
+    async fn build_path_from_node(
+        &self,
+        node_id: &str,
+        tree: &HashMap<String, ThoughtNode>,
+    ) -> Result<ThoughtPath> {
         let mut path = Vec::new();
         let mut current_id = Some(node_id.to_string());
         let mut total_value = 0.0;
@@ -572,7 +652,9 @@ impl TreeOfThoughtEngine {
 
         path.reverse();
 
-        let confidence = self.calculate_path_confidence_from_nodes(&path, tree).await?;
+        let confidence = self
+            .calculate_path_confidence_from_nodes(&path, tree)
+            .await?;
 
         Ok(ThoughtPath {
             path_id: format!("path-{}", uuid::Uuid::new_v4()),
@@ -586,37 +668,44 @@ impl TreeOfThoughtEngine {
     /// Calculate path confidence
     async fn calculate_path_confidence(&self, path: &ThoughtPath) -> Result<f32> {
         let tree = self.thought_tree.read().await;
-        self.calculate_path_confidence_from_nodes(&path.nodes, &tree).await
+        self.calculate_path_confidence_from_nodes(&path.nodes, &tree)
+            .await
     }
 
     /// Calculate path confidence from nodes
-    async fn calculate_path_confidence_from_nodes(&self, nodes: &[String], tree: &HashMap<String, ThoughtNode>) -> Result<f32> {
+    async fn calculate_path_confidence_from_nodes(
+        &self,
+        nodes: &[String],
+        tree: &HashMap<String, ThoughtNode>,
+    ) -> Result<f32> {
         if nodes.is_empty() {
             return Ok(0.0);
         }
 
-        let confidences: Vec<f32> = nodes.iter()
+        let confidences: Vec<f32> = nodes
+            .iter()
             .filter_map(|node_id| tree.get(node_id))
             .map(|node| node.confidence)
             .collect();
 
         let avg_confidence = confidences.iter().sum::<f32>() / confidences.len() as f32;
-        
+
         // Penalize longer paths
         let depth_penalty = 1.0 - (nodes.len() as f32 / self.config.max_depth as f32) * 0.2;
-        
+
         Ok(avg_confidence * depth_penalty)
     }
 
     /// Get tree statistics
     pub async fn get_tree_stats(&self) -> TreeStats {
         let tree = self.thought_tree.read().await;
-        
+
         let total_nodes = tree.len();
         let max_depth = tree.values().map(|n| n.depth).max().unwrap_or(0);
         let total_visits = tree.values().map(|n| n.visits).sum();
-        
-        let nodes_by_type: HashMap<String, usize> = tree.values()
+
+        let nodes_by_type: HashMap<String, usize> = tree
+            .values()
             .map(|n| (format!("{:?}", n.thought_type), 1))
             .fold(HashMap::new(), |mut acc, (type_name, count)| {
                 *acc.entry(type_name).or_insert(0) += count;
@@ -659,12 +748,14 @@ mod tests {
     fn test_thought_type_determination() {
         let engine = TreeOfThoughtEngine::new(
             ToTConfig::default(),
-            Arc::new(AdvancedLLMClient::new(crate::llm_integration::LLMConfig::default()))
+            Arc::new(AdvancedLLMClient::new(
+                crate::llm_integration::LLMConfig::default(),
+            )),
         );
-        
+
         let question_type = engine.determine_thought_type("What is the meaning of life?");
         assert_eq!(question_type, ThoughtType::Question);
-        
+
         let hypothesis_type = engine.determine_thought_type("Maybe if we try a different approach");
         assert_eq!(hypothesis_type, ThoughtType::Hypothesis);
     }

@@ -11,10 +11,10 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::Mutex;
-use tracing::{info, error};
+use tracing::{error, info};
 
 use super::memory::{AgentMemory, MemoryItem, MemoryType};
-use super::task_orchestrator::{TaskOrchestrator, TaskConfig};
+use super::task_orchestrator::{TaskConfig, TaskOrchestrator};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -108,14 +108,17 @@ impl ByBotBotRuntime {
         state.started_at = Utc::now();
 
         // Agregar a memoria
-        let _ = self.memory.add(MemoryItem {
-            id: uuid::Uuid::new_v4().to_string(),
-            memory_type: MemoryType::Observation,
-            content: "Agent activated".to_string(),
-            timestamp: Utc::now(),
-            metadata: serde_json::json!({}),
-            source: "bybotbot_runtime".to_string(),
-        }).await;
+        let _ = self
+            .memory
+            .add(MemoryItem {
+                id: uuid::Uuid::new_v4().to_string(),
+                memory_type: MemoryType::Observation,
+                content: "Agent activated".to_string(),
+                timestamp: Utc::now(),
+                metadata: serde_json::json!({}),
+                source: "bybotbot_runtime".to_string(),
+            })
+            .await;
 
         info!("[ByBotBot] Agente activado");
         Ok(())
@@ -130,14 +133,17 @@ impl ByBotBotRuntime {
         state.status = AgentStatus::Inactive;
 
         // Agregar a memoria
-        let _ = self.memory.add(MemoryItem {
-            id: uuid::Uuid::new_v4().to_string(),
-            memory_type: MemoryType::Observation,
-            content: "Agent deactivated".to_string(),
-            timestamp: Utc::now(),
-            metadata: serde_json::json!({}),
-            source: "bybotbot_runtime".to_string(),
-        }).await;
+        let _ = self
+            .memory
+            .add(MemoryItem {
+                id: uuid::Uuid::new_v4().to_string(),
+                memory_type: MemoryType::Observation,
+                content: "Agent deactivated".to_string(),
+                timestamp: Utc::now(),
+                metadata: serde_json::json!({}),
+                source: "bybotbot_runtime".to_string(),
+            })
+            .await;
 
         info!("[ByBotBot] Agente desactivado");
         Ok(())
@@ -172,7 +178,10 @@ impl ByBotBotRuntime {
         // Verificar que el agente esté activo
         let status = self.get_status().await;
         if status != AgentStatus::Active {
-            return Err(format!("Agent is not active (current status: {:?})", status));
+            return Err(format!(
+                "Agent is not active (current status: {:?})",
+                status
+            ));
         }
 
         let task = self.task_orchestrator.create_task(config).await?;
@@ -192,15 +201,19 @@ impl ByBotBotRuntime {
 
     /// Obtener una tarea por ID
     pub async fn get_task(&self, task_id: &str) -> Option<serde_json::Value> {
-        self.task_orchestrator.get_task(task_id).await.map(|t| {
-            serde_json::to_value(t).unwrap_or_else(|_| serde_json::Value::Null)
-        })
+        self.task_orchestrator
+            .get_task(task_id)
+            .await
+            .map(|t| serde_json::to_value(t).unwrap_or(serde_json::Value::Null))
     }
 
     /// Listar todas las tareas
     pub async fn list_tasks(&self) -> Vec<serde_json::Value> {
-        self.task_orchestrator.list_tasks().await.into_iter()
-            .map(|t| serde_json::to_value(t).unwrap_or_else(|_| serde_json::Value::Null))
+        self.task_orchestrator
+            .list_tasks()
+            .await
+            .into_iter()
+            .map(|t| serde_json::to_value(t).unwrap_or(serde_json::Value::Null))
             .collect()
     }
 
@@ -209,31 +222,39 @@ impl ByBotBotRuntime {
         self.task_orchestrator.approve_task(task_id).await?;
 
         // Agregar a memoria
-        let _ = self.memory.add(MemoryItem {
-            id: uuid::Uuid::new_v4().to_string(),
-            memory_type: MemoryType::Decision,
-            content: format!("Task approved: {}", task_id),
-            timestamp: Utc::now(),
-            metadata: serde_json::json!({"task_id": task_id}),
-            source: "bybotbot_runtime".to_string(),
-        }).await;
+        let _ = self
+            .memory
+            .add(MemoryItem {
+                id: uuid::Uuid::new_v4().to_string(),
+                memory_type: MemoryType::Decision,
+                content: format!("Task approved: {}", task_id),
+                timestamp: Utc::now(),
+                metadata: serde_json::json!({"task_id": task_id}),
+                source: "bybotbot_runtime".to_string(),
+            })
+            .await;
 
         Ok(())
     }
 
     /// Rechazar una tarea (semi-autónomo)
     pub async fn reject_task(&self, task_id: &str, reason: String) -> Result<(), String> {
-        self.task_orchestrator.reject_task(task_id, reason.clone()).await?;
+        self.task_orchestrator
+            .reject_task(task_id, reason.clone())
+            .await?;
 
         // Agregar a memoria
-        let _ = self.memory.add(MemoryItem {
-            id: uuid::Uuid::new_v4().to_string(),
-            memory_type: MemoryType::Decision,
-            content: format!("Task rejected: {} - {}", task_id, reason),
-            timestamp: Utc::now(),
-            metadata: serde_json::json!({"task_id": task_id, "reason": reason}),
-            source: "bybotbot_runtime".to_string(),
-        }).await;
+        let _ = self
+            .memory
+            .add(MemoryItem {
+                id: uuid::Uuid::new_v4().to_string(),
+                memory_type: MemoryType::Decision,
+                content: format!("Task rejected: {} - {}", task_id, reason),
+                timestamp: Utc::now(),
+                metadata: serde_json::json!({"task_id": task_id, "reason": reason}),
+                source: "bybotbot_runtime".to_string(),
+            })
+            .await;
 
         Ok(())
     }
@@ -243,14 +264,17 @@ impl ByBotBotRuntime {
         self.task_orchestrator.cancel_task(task_id).await?;
 
         // Agregar a memoria
-        let _ = self.memory.add(MemoryItem {
-            id: uuid::Uuid::new_v4().to_string(),
-            memory_type: MemoryType::Decision,
-            content: format!("Task cancelled: {}", task_id),
-            timestamp: Utc::now(),
-            metadata: serde_json::json!({"task_id": task_id}),
-            source: "bybotbot_runtime".to_string(),
-        }).await;
+        let _ = self
+            .memory
+            .add(MemoryItem {
+                id: uuid::Uuid::new_v4().to_string(),
+                memory_type: MemoryType::Decision,
+                content: format!("Task cancelled: {}", task_id),
+                timestamp: Utc::now(),
+                metadata: serde_json::json!({"task_id": task_id}),
+                source: "bybotbot_runtime".to_string(),
+            })
+            .await;
 
         Ok(())
     }
@@ -277,14 +301,17 @@ impl ByBotBotRuntime {
                     state.last_activity = Utc::now();
 
                     // Agregar a memoria
-                    let _ = self.memory.add(MemoryItem {
-                        id: uuid::Uuid::new_v4().to_string(),
-                        memory_type: MemoryType::TaskResult,
-                        content: format!("Task completed: {}", task_id),
-                        timestamp: Utc::now(),
-                        metadata: serde_json::json!({"task_id": task_id, "result": "success"}),
-                        source: "bybotbot_runtime".to_string(),
-                    }).await;
+                    let _ = self
+                        .memory
+                        .add(MemoryItem {
+                            id: uuid::Uuid::new_v4().to_string(),
+                            memory_type: MemoryType::TaskResult,
+                            content: format!("Task completed: {}", task_id),
+                            timestamp: Utc::now(),
+                            metadata: serde_json::json!({"task_id": task_id, "result": "success"}),
+                            source: "bybotbot_runtime".to_string(),
+                        })
+                        .await;
 
                     Ok(Some(task_id))
                 }
@@ -295,14 +322,17 @@ impl ByBotBotRuntime {
                     state.last_activity = Utc::now();
 
                     // Agregar a memoria
-                    let _ = self.memory.add(MemoryItem {
-                        id: uuid::Uuid::new_v4().to_string(),
-                        memory_type: MemoryType::TaskResult,
-                        content: format!("Task failed: {} - {}", task_id, e),
-                        timestamp: Utc::now(),
-                        metadata: serde_json::json!({"task_id": task_id, "error": e}),
-                        source: "bybotbot_runtime".to_string(),
-                    }).await;
+                    let _ = self
+                        .memory
+                        .add(MemoryItem {
+                            id: uuid::Uuid::new_v4().to_string(),
+                            memory_type: MemoryType::TaskResult,
+                            content: format!("Task failed: {} - {}", task_id, e),
+                            timestamp: Utc::now(),
+                            metadata: serde_json::json!({"task_id": task_id, "error": e}),
+                            source: "bybotbot_runtime".to_string(),
+                        })
+                        .await;
 
                     Err(e)
                 }
@@ -314,37 +344,54 @@ impl ByBotBotRuntime {
 
     /// Obtener memoria reciente
     pub async fn get_recent_memory(&self, limit: usize) -> Result<Vec<MemoryItem>, String> {
-        self.memory.get_recent(limit).await
+        self.memory
+            .get_recent(limit)
+            .await
             .map_err(|e| format!("Failed to get memory: {}", e))
     }
 
     /// Buscar en memoria
-    pub async fn search_memory(&self, query: &str, limit: usize) -> Result<Vec<MemoryItem>, String> {
-        self.memory.search(query, limit).await
+    pub async fn search_memory(
+        &self,
+        query: &str,
+        limit: usize,
+    ) -> Result<Vec<MemoryItem>, String> {
+        self.memory
+            .search(query, limit)
+            .await
             .map_err(|e| format!("Failed to search memory: {}", e))
     }
 
     /// Obtener estadísticas de memoria
     pub async fn get_memory_stats(&self) -> Result<serde_json::Value, String> {
-        let stats = self.memory.get_stats().await
+        let stats = self
+            .memory
+            .get_stats()
+            .await
             .map_err(|e| format!("Failed to get memory stats: {}", e))?;
 
-        Ok(serde_json::to_value(stats).unwrap_or_else(|_| serde_json::Value::Null))
+        Ok(serde_json::to_value(stats).unwrap_or(serde_json::Value::Null))
     }
 
     /// Obtener estadísticas de tareas
     pub async fn get_task_stats(&self) -> serde_json::Value {
         let stats = self.task_orchestrator.get_stats().await;
-        serde_json::to_value(stats).unwrap_or_else(|_| serde_json::Value::Null)
+        serde_json::to_value(stats).unwrap_or(serde_json::Value::Null)
     }
 
     /// Cleanup de tareas y memoria antiguas
     pub async fn cleanup(&self) -> Result<CleanupResult, String> {
-        let tasks_cleaned = self.task_orchestrator.cleanup_old_tasks(self.config.auto_cleanup_days).await;
+        let tasks_cleaned = self
+            .task_orchestrator
+            .cleanup_old_tasks(self.config.auto_cleanup_days)
+            .await;
 
         // TODO: Implementar cleanup de memoria cuando se agregue timestamp a MemoryItem
 
-        info!("[ByBotBot] Cleanup completado: {} tareas limpiadas", tasks_cleaned);
+        info!(
+            "[ByBotBot] Cleanup completado: {} tareas limpiadas",
+            tasks_cleaned
+        );
 
         Ok(CleanupResult {
             tasks_cleaned,
@@ -354,9 +401,13 @@ impl ByBotBotRuntime {
 
     /// Loop principal del agente (para ejecución en background)
     pub async fn run_loop(&self, interval_seconds: u64) {
-        info!("[ByBotBot] Iniciando loop principal (intervalo: {}s)", interval_seconds);
+        info!(
+            "[ByBotBot] Iniciando loop principal (intervalo: {}s)",
+            interval_seconds
+        );
 
-        let mut interval = tokio::time::interval(tokio::time::Duration::from_secs(interval_seconds));
+        let mut interval =
+            tokio::time::interval(tokio::time::Duration::from_secs(interval_seconds));
 
         loop {
             interval.tick().await;
@@ -404,7 +455,7 @@ pub struct CleanupResult {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::autonomous::bybotbot::task_orchestrator::{TaskType, TaskPriority};
+    use crate::autonomous::bybotbot::task_orchestrator::{TaskPriority, TaskType};
 
     #[tokio::test]
     async fn test_runtime_creation() {

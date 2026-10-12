@@ -1,32 +1,23 @@
 //! Intelligence Core - Orchestrate all extraordinary capabilities
-//! 
+//!
 //! This system implements:
 //! - Central intelligence coordination
+use super::{
+    ArchitectureGenerator, CollaborationSystem, ContextualLearning, CreativityEngine,
+    MentoringSystem, PersonalizationEngine, PredictionEngine, TechnologyResearcher,
+    UIPredictionEngine, VisualizationEngine, WorkflowOptimizer,
+};
+use crate::llm_integration::rag_system::{RAGConfig, RAGSystem};
+use anyhow::Result;
 /// - Multi-engine orchestration
 /// - Context-aware decision making
 /// - Opportunity detection and alerting
 /// - Future-oriented insights
 /// - **REAL OPENAI INTEGRATION** (Production-ready via reqwest)
 /// - **RAG SYSTEM** (Knowledge base + semantic search)
-
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::Mutex;
-use anyhow::Result;
-use super::{
-    PredictionEngine,
-    ContextualLearning,
-    ArchitectureGenerator,
-    MentoringSystem,
-    CreativityEngine,
-    CollaborationSystem,
-    VisualizationEngine,
-    WorkflowOptimizer,
-    TechnologyResearcher,
-    PersonalizationEngine,
-    UIPredictionEngine,
-};
-use crate::llm_integration::rag_system::{RAGSystem, RAGConfig};
 
 /// Intelligence core with REAL OpenAI integration via reqwest + RAG System
 pub struct IntelligenceCore {
@@ -113,15 +104,15 @@ impl IntelligenceCore {
         // Intentar obtener API key de OpenAI, si no existe usar modo heurístico
         let openai_api_key = std::env::var("OPENAI_API_KEY").ok();
         let use_real_ai = openai_api_key.is_some();
-        
+
         // Inicializar RAG System
         let rag_config = RAGConfig::default();
         let rag_system = Arc::new(RAGSystem::new(rag_config));
-        
+
         // Inicializar UI Prediction Engine
         let ui_config = super::ui_prediction_engine::UIPredictionConfig::default();
         let ui_prediction_engine = Arc::new(UIPredictionEngine::new(ui_config));
-        
+
         Self {
             openai_api_key,
             rag_system,
@@ -140,10 +131,12 @@ impl IntelligenceCore {
             use_real_ai,
         }
     }
-    
+
     /// Initialize RAG System with knowledge base
     pub async fn initialize_rag(&self, knowledge_base_path: &str) -> Result<()> {
-        self.rag_system.load_knowledge_base(knowledge_base_path).await?;
+        self.rag_system
+            .load_knowledge_base(knowledge_base_path)
+            .await?;
         self.rag_system.index_documents().await?;
         tracing::info!("RAG System initialized with knowledge base");
         Ok(())
@@ -155,19 +148,28 @@ impl IntelligenceCore {
         if self.use_real_ai {
             return self.generate_insights_with_openai(context).await;
         }
-        
+
         // Fallback a heurísticas si no hay API key
         self.generate_insights_heuristic(context).await
     }
-    
+
     /// Generate insights using REAL OpenAI GPT-4 via reqwest + RAG context
-    async fn generate_insights_with_openai(&self, context: &str) -> Result<Vec<ComprehensiveInsight>> {
-        let api_key = self.openai_api_key.as_ref()
+    async fn generate_insights_with_openai(
+        &self,
+        context: &str,
+    ) -> Result<Vec<ComprehensiveInsight>> {
+        let api_key = self
+            .openai_api_key
+            .as_ref()
             .ok_or_else(|| anyhow::anyhow!("OpenAI API key not configured"))?;
-        
+
         // Obtener contexto relevante del RAG System
-        let rag_context = self.rag_system.build_context_for_query(context, 2000).await.unwrap_or_default();
-        
+        let rag_context = self
+            .rag_system
+            .build_context_for_query(context, 2000)
+            .await
+            .unwrap_or_default();
+
         let prompt = format!(
             "Como experto en bienestar digital y hábitos saludables, genera 3 insights específicas para: {}
             
@@ -195,7 +197,7 @@ impl IntelligenceCore {
             NO incluyas texto adicional fuera del JSON.",
             context, rag_context
         );
-        
+
         // Llamar a OpenAI API usando reqwest
         let client = reqwest::Client::new();
         let response = client
@@ -216,28 +218,29 @@ impl IntelligenceCore {
             .send()
             .await
             .map_err(|e| anyhow::anyhow!("OpenAI API request failed: {}", e))?;
-        
+
         if !response.status().is_success() {
             let status = response.status();
             let error_text = response.text().await.unwrap_or_default();
             tracing::warn!("OpenAI API returned error {}: {}", status, error_text);
             return self.generate_insights_heuristic(context).await;
         }
-        
+
         let response_json: serde_json::Value = response
             .json()
             .await
             .map_err(|e| anyhow::anyhow!("Failed to parse OpenAI response: {}", e))?;
-        
+
         let response_text = response_json["choices"][0]["message"]["content"]
             .as_str()
             .ok_or_else(|| anyhow::anyhow!("Invalid OpenAI response format"))?;
-        
+
         // Parsear respuesta JSON de OpenAI
         match serde_json::from_str::<Vec<OpenAIInsight>>(response_text) {
             Ok(openai_insights) => {
-                let insights: Vec<ComprehensiveInsight> = openai_insights.into_iter().map(|oi| {
-                    ComprehensiveInsight {
+                let insights: Vec<ComprehensiveInsight> = openai_insights
+                    .into_iter()
+                    .map(|oi| ComprehensiveInsight {
                         insight_id: uuid::Uuid::new_v4().to_string(),
                         insight_type: match oi.insight_type.as_str() {
                             "Opportunity" => InsightType::Opportunity,
@@ -248,12 +251,16 @@ impl IntelligenceCore {
                         },
                         title: oi.title,
                         description: oi.description,
-                        actionable_items: oi.actionable_items.into_iter().map(|ai| ActionableItem {
-                            item_id: uuid::Uuid::new_v4().to_string(),
-                            description: ai.description,
-                            effort: ai.effort,
-                            expected_benefit: ai.expected_benefit,
-                        }).collect(),
+                        actionable_items: oi
+                            .actionable_items
+                            .into_iter()
+                            .map(|ai| ActionableItem {
+                                item_id: uuid::Uuid::new_v4().to_string(),
+                                description: ai.description,
+                                effort: ai.effort,
+                                expected_benefit: ai.expected_benefit,
+                            })
+                            .collect(),
                         confidence: oi.confidence,
                         urgency: match oi.urgency.as_str() {
                             "Immediate" => Urgency::Immediate,
@@ -262,21 +269,27 @@ impl IntelligenceCore {
                             _ => Urgency::Eventually,
                         },
                         source_engine: "OpenAI-GPT35-RAG".to_string(),
-                    }
-                }).collect();
-                
+                    })
+                    .collect();
+
                 tracing::info!("Generated {} insights using OpenAI + RAG", insights.len());
                 Ok(insights)
             }
             Err(e) => {
-                tracing::warn!("Failed to parse OpenAI response: {}, falling back to heuristics", e);
+                tracing::warn!(
+                    "Failed to parse OpenAI response: {}, falling back to heuristics",
+                    e
+                );
                 self.generate_insights_heuristic(context).await
             }
         }
     }
-    
+
     /// Generate insights using heurísticas (fallback cuando no hay OpenAI)
-    async fn generate_insights_heuristic(&self, context: &str) -> Result<Vec<ComprehensiveInsight>> {
+    async fn generate_insights_heuristic(
+        &self,
+        context: &str,
+    ) -> Result<Vec<ComprehensiveInsight>> {
         let mut insights = Vec::new();
 
         // Use prediction engine to anticipate needs
@@ -295,26 +308,30 @@ impl IntelligenceCore {
 
         let mut prediction_engine = self.prediction_engine.lock().await;
         if let Ok(prediction) = prediction_engine.predict_next_action(&prediction_context) {
-                insights.push(ComprehensiveInsight {
-                    insight_id: uuid::Uuid::new_v4().to_string(),
-                    insight_type: InsightType::Opportunity,
-                    title: "Anticipated Need".to_string(),
-                    description: prediction.predicted_action,
-                    actionable_items: prediction.suggested_actions.into_iter().map(|sa| ActionableItem {
+            insights.push(ComprehensiveInsight {
+                insight_id: uuid::Uuid::new_v4().to_string(),
+                insight_type: InsightType::Opportunity,
+                title: "Anticipated Need".to_string(),
+                description: prediction.predicted_action,
+                actionable_items: prediction
+                    .suggested_actions
+                    .into_iter()
+                    .map(|sa| ActionableItem {
                         item_id: sa.action_id,
                         description: sa.description,
                         effort: format!("{:?}", sa.effort),
                         expected_benefit: format!("{:.0}%", sa.expected_benefit * 100.0),
-                    }).collect(),
-                    confidence: prediction.confidence,
-                    urgency: match prediction.time_horizon {
-                        super::prediction_engine::TimeHorizon::Immediate => Urgency::Immediate,
-                        super::prediction_engine::TimeHorizon::ShortTerm => Urgency::Soon,
-                        _ => Urgency::Eventually,
-                    },
-                    source_engine: "PredictionEngine-Heuristic".to_string(),
-                });
-            }
+                    })
+                    .collect(),
+                confidence: prediction.confidence,
+                urgency: match prediction.time_horizon {
+                    super::prediction_engine::TimeHorizon::Immediate => Urgency::Immediate,
+                    super::prediction_engine::TimeHorizon::ShortTerm => Urgency::Soon,
+                    _ => Urgency::Eventually,
+                },
+                source_engine: "PredictionEngine-Heuristic".to_string(),
+            });
+        }
 
         // Use technology researcher to find opportunities
         let mut tech_researcher = self.technology_researcher.lock().await;
@@ -332,7 +349,11 @@ impl IntelligenceCore {
                         expected_benefit: format!("{:.0}%", opportunity.potential_impact * 100.0),
                     }],
                     confidence: research.confidence,
-                    urgency: if opportunity.first_mover_advantage { Urgency::Soon } else { Urgency::Eventually },
+                    urgency: if opportunity.first_mover_advantage {
+                        Urgency::Soon
+                    } else {
+                        Urgency::Eventually
+                    },
                     source_engine: "TechnologyResearcher-Heuristic".to_string(),
                 });
             }
@@ -365,13 +386,17 @@ impl IntelligenceCore {
 
         // Personalize insights based on user profile
         let personalization_engine = self.personalization_engine.lock().await;
-        let personalized_insights = insights.iter().map(|insight| {
-            let adapted_description = personalization_engine.adapt_response(&self.user_id, &insight.description);
-            ComprehensiveInsight {
-                description: adapted_description,
-                ..insight.clone()
-            }
-        }).collect();
+        let personalized_insights = insights
+            .iter()
+            .map(|insight| {
+                let adapted_description =
+                    personalization_engine.adapt_response(&self.user_id, &insight.description);
+                ComprehensiveInsight {
+                    description: adapted_description,
+                    ..insight.clone()
+                }
+            })
+            .collect();
 
         Ok(personalized_insights)
     }
@@ -397,14 +422,12 @@ impl IntelligenceCore {
 
         // Check for workflow optimization opportunities
         let workflow_optimizer = self.workflow_optimizer.lock().await;
-        let activities = vec![
-            super::workflow_optimizer::Activity {
-                activity_id: "1".to_string(),
-                activity_type: super::workflow_optimizer::ActivityType::DeepWork,
-                duration_minutes: 60,
-                timestamp: "09:00".to_string(),
-            },
-        ];
+        let activities = vec![super::workflow_optimizer::Activity {
+            activity_id: "1".to_string(),
+            activity_type: super::workflow_optimizer::ActivityType::DeepWork,
+            duration_minutes: 60,
+            timestamp: "09:00".to_string(),
+        }];
 
         if let Ok(analysis) = workflow_optimizer.analyze_workflow(&activities) {
             for opportunity in analysis.optimization_opportunities {
@@ -413,7 +436,10 @@ impl IntelligenceCore {
                     opportunity_type: OpportunityType::Efficiency,
                     description: opportunity.description,
                     why_now: "Current workflow has bottlenecks".to_string(),
-                    potential_impact: format!("{:.0}% improvement", opportunity.expected_improvement * 100.0),
+                    potential_impact: format!(
+                        "{:.0}% improvement",
+                        opportunity.expected_improvement * 100.0
+                    ),
                     first_mover_advantage: false,
                 });
             }
@@ -423,17 +449,24 @@ impl IntelligenceCore {
     }
 
     /// Teach only what's needed (personalized learning)
-    pub async fn teach_what_needed(&self, topic: &str, current_level: super::mentoring_system::SkillLevel) -> Result<String> {
+    pub async fn teach_what_needed(
+        &self,
+        topic: &str,
+        current_level: super::mentoring_system::SkillLevel,
+    ) -> Result<String> {
         let mut mentoring_system = self.mentoring_system.lock().await;
         let session = mentoring_system.create_mentoring_session(topic, current_level)?;
 
         let personalization_engine = self.personalization_engine.lock().await;
-        let personalized_content = personalization_engine.adapt_response(&self.user_id, &format!(
-            "Learning session for {}: {} concepts, {} exercises",
-            topic,
-            session.content.concepts.len(),
-            session.exercises.len()
-        ));
+        let personalized_content = personalization_engine.adapt_response(
+            &self.user_id,
+            &format!(
+                "Learning session for {}: {} concepts, {} exercises",
+                topic,
+                session.content.concepts.len(),
+                session.exercises.len()
+            ),
+        );
 
         Ok(personalized_content)
     }
@@ -451,13 +484,14 @@ impl IntelligenceCore {
         let mut collaboration_system = self.collaboration_system.lock().await;
         let session = collaboration_system.start_collaboration(
             super::collaboration_system::CollaborationType::PairProgramming,
-            collab_context
+            collab_context,
         )?;
 
         let suggestion = collaboration_system.provide_suggestion(&session.session_id, code)?;
 
         let personalization_engine = self.personalization_engine.lock().await;
-        let personalized_suggestion = personalization_engine.adapt_response(&self.user_id, &suggestion.description);
+        let personalized_suggestion =
+            personalization_engine.adapt_response(&self.user_id, &suggestion.description);
 
         Ok(personalized_suggestion)
     }
@@ -468,17 +502,24 @@ impl IntelligenceCore {
         let solution = creativity_engine.generate_creative_solution(situation, &[])?;
 
         let personalization_engine = self.personalization_engine.lock().await;
-        let personalized = personalization_engine.adapt_response(&self.user_id, &format!(
-            "Keen insight: {} (Innovation level: {:?})",
-            solution.solution,
-            solution.innovation_level
-        ));
+        let personalized = personalization_engine.adapt_response(
+            &self.user_id,
+            &format!(
+                "Keen insight: {} (Innovation level: {:?})",
+                solution.solution, solution.innovation_level
+            ),
+        );
 
         Ok(personalized)
     }
 
     /// Learn from user interaction
-    pub async fn learn_from_interaction(&self, user_message: &str, agent_response: &str, context: &str) {
+    pub async fn learn_from_interaction(
+        &self,
+        user_message: &str,
+        agent_response: &str,
+        context: &str,
+    ) {
         let mut contextual_learning = self.contextual_learning.lock().await;
         let interaction = super::contextual_learning::InteractionContext {
             context_id: uuid::Uuid::new_v4().to_string(),
@@ -526,7 +567,10 @@ impl IntelligenceCore {
     }
 
     /// Generate UI/UX predictions for interface optimization
-    pub async fn predict_ui_improvements(&self, context: &super::ui_prediction_engine::InterfaceContext) -> Result<super::ui_prediction_engine::UIPrediction> {
+    pub async fn predict_ui_improvements(
+        &self,
+        context: &super::ui_prediction_engine::InterfaceContext,
+    ) -> Result<super::ui_prediction_engine::UIPrediction> {
         self.ui_prediction_engine.analyze_interface(context)
     }
 }

@@ -154,8 +154,11 @@ impl AutoEvolutionEngine {
 
         // Sort by impact and confidence
         opportunities.sort_by(|a, b| {
-            b.impact.cmp(&a.impact)
-                .then(b.confidence.partial_cmp(&a.confidence).unwrap_or(std::cmp::Ordering::Equal))
+            b.impact.cmp(&a.impact).then(
+                b.confidence
+                    .partial_cmp(&a.confidence)
+                    .unwrap_or(std::cmp::Ordering::Equal),
+            )
         });
 
         // Cache opportunities
@@ -171,20 +174,25 @@ impl AutoEvolutionEngine {
     async fn scan_performance_opportunities(&self) -> Result<Vec<EvolutionOpportunity>> {
         let kb = self.knowledge_base.read().await;
         let code_status = kb.code.read().await.get_status();
-        
+
         let mut opportunities = Vec::new();
 
         // Analyze code for performance patterns (simplified)
         for _ in 0..code_status.total_modules {
-            let complexity = (code_status.total_functions as f64 / code_status.total_modules as f64).ceil() as u32;
+            let complexity = (code_status.total_functions as f64 / code_status.total_modules as f64)
+                .ceil() as u32;
             if complexity > 10 {
                 opportunities.push(EvolutionOpportunity {
                     opportunity_id: format!("perf-{}", uuid::Uuid::new_v4()),
                     file_path: format!("src/module_{}.rs", uuid::Uuid::new_v4()),
                     opportunity_type: OpportunityType::PerformanceOptimization,
-                    description: format!("High complexity function detected (complexity: {})", complexity),
+                    description: format!(
+                        "High complexity function detected (complexity: {})",
+                        complexity
+                    ),
                     current_code: "".to_string(),
-                    suggested_improvement: "Consider breaking down into smaller functions".to_string(),
+                    suggested_improvement: "Consider breaking down into smaller functions"
+                        .to_string(),
                     impact: ImpactLevel::Medium,
                     confidence: 0.75,
                     estimated_effort: 30,
@@ -248,7 +256,9 @@ impl AutoEvolutionEngine {
 
         for (smell, solution) in code_smells {
             for _ in 0..code_status.total_modules {
-                let complexity = (code_status.total_functions as f64 / code_status.total_modules as f64).ceil() as u32;
+                let complexity = (code_status.total_functions as f64
+                    / code_status.total_modules as f64)
+                    .ceil() as u32;
                 if complexity > 5 {
                     opportunities.push(EvolutionOpportunity {
                         opportunity_id: format!("smell-{}", uuid::Uuid::new_v4()),
@@ -299,9 +309,9 @@ impl AutoEvolutionEngine {
     pub async fn execute_evolution(&self, opportunity_id: String) -> Result<EvolutionResult> {
         // Get opportunity from cache
         let cache = self.opportunities_cache.read().await;
-        let opportunity = cache.get(&opportunity_id)
-            .cloned()
-            .ok_or_else(|| crate::error::SidecarError::validation("Opportunity not found".to_string()))?;
+        let opportunity = cache.get(&opportunity_id).cloned().ok_or_else(|| {
+            crate::error::SidecarError::validation("Opportunity not found".to_string())
+        })?;
 
         // Check confidence threshold
         let threshold = *self.confidence_threshold.read().await;
@@ -337,15 +347,13 @@ impl AutoEvolutionEngine {
         let start = std::time::Instant::now();
 
         // Simulate evolution execution
-        let changes_made = vec![
-            CodeChange {
-                file_path: opportunity.file_path.clone(),
-                line_number: 1,
-                change_type: ChangeType::Modification,
-                old_code: opportunity.current_code.clone(),
-                new_code: opportunity.suggested_improvement.clone(),
-            }
-        ];
+        let changes_made = vec![CodeChange {
+            file_path: opportunity.file_path.clone(),
+            line_number: 1,
+            change_type: ChangeType::Modification,
+            old_code: opportunity.current_code.clone(),
+            new_code: opportunity.suggested_improvement.clone(),
+        }];
 
         let execution_time = start.elapsed().as_millis();
 
@@ -371,23 +379,39 @@ impl AutoEvolutionEngine {
     }
 
     /// Learn from evolution execution
-    async fn learn_from_evolution(&self, opportunity: &EvolutionOpportunity, changes: &[CodeChange]) -> Vec<String> {
+    async fn learn_from_evolution(
+        &self,
+        opportunity: &EvolutionOpportunity,
+        changes: &[CodeChange],
+    ) -> Vec<String> {
         let mut lessons = Vec::new();
 
         // Learn from specific changes made
         for change in changes {
             match change.change_type {
                 ChangeType::Modification => {
-                    lessons.push(format!("Modifications in {} have high success rate", change.file_path));
+                    lessons.push(format!(
+                        "Modifications in {} have high success rate",
+                        change.file_path
+                    ));
                 }
                 ChangeType::Addition => {
-                    lessons.push(format!("New code additions in {} are generally safe", change.file_path));
+                    lessons.push(format!(
+                        "New code additions in {} are generally safe",
+                        change.file_path
+                    ));
                 }
                 ChangeType::Deletion => {
-                    lessons.push(format!("Code deletions in {} require careful validation", change.file_path));
+                    lessons.push(format!(
+                        "Code deletions in {} require careful validation",
+                        change.file_path
+                    ));
                 }
                 ChangeType::Replacement => {
-                    lessons.push(format!("Code replacements in {} have moderate risk", change.file_path));
+                    lessons.push(format!(
+                        "Code replacements in {} have moderate risk",
+                        change.file_path
+                    ));
                 }
             }
         }
@@ -407,7 +431,10 @@ impl AutoEvolutionEngine {
                 lessons.push("Bug fixes are essential and generally safe".to_string());
             }
             _ => {
-                lessons.push(format!("{:?} improvements are valuable", opportunity.opportunity_type));
+                lessons.push(format!(
+                    "{:?} improvements are valuable",
+                    opportunity.opportunity_type
+                ));
             }
         }
 
@@ -424,19 +451,20 @@ impl AutoEvolutionEngine {
         let cache = self.opportunities_cache.read().await;
 
         let total_executed = history.len();
-        let total_lines = history.iter()
-            .flat_map(|r| r.changes_made.iter())
-            .count();
+        let total_lines = history.iter().flat_map(|r| r.changes_made.iter()).count();
 
-        let bugs_fixed = history.iter()
+        let bugs_fixed = history
+            .iter()
             .filter(|r| r.opportunity_id.starts_with("sec-"))
             .count();
 
-        let performance_improvements = history.iter()
+        let performance_improvements = history
+            .iter()
             .filter(|r| r.opportunity_id.starts_with("perf-"))
             .count();
 
-        let security_improvements = history.iter()
+        let security_improvements = history
+            .iter()
             .filter(|r| r.opportunity_id.starts_with("sec-"))
             .count();
 
@@ -455,7 +483,11 @@ impl AutoEvolutionEngine {
             performance_improvements,
             security_improvements,
             average_confidence,
-            evolution_progress: if cache.is_empty() { 0.0 } else { total_executed as f64 / cache.len() as f64 },
+            evolution_progress: if cache.is_empty() {
+                0.0
+            } else {
+                total_executed as f64 / cache.len() as f64
+            },
         }
     }
 

@@ -3,12 +3,12 @@
 //! Generates visual mind maps from sources using graph structures.
 //! Reuses existing long_term_memory for node/edge structures.
 
+use crate::autonomous::long_term_memory::{AssociationType, MemoryAssociation, MemoryNode};
+use crate::ml::{RelationExtractionConfig, RelationExtractor, TopicExtractionConfig, TopicModeler};
+use anyhow::Result;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use anyhow::Result;
-use crate::autonomous::long_term_memory::{MemoryNode, MemoryAssociation, AssociationType};
-use crate::ml::{TopicModeler, RelationExtractor, TopicExtractionConfig, RelationExtractionConfig};
 
 /// A mind map with nodes and edges
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -50,7 +50,8 @@ impl MindMapGenerator {
     /// Generate a mind map from sources using topic modeling and relation extraction
     pub async fn generate_from_sources(&self, sources: Vec<super::Source>) -> Result<MindMap> {
         // Extract text from sources
-        let combined_text: String = sources.iter()
+        let combined_text: String = sources
+            .iter()
             .map(|source| match source {
                 super::Source::Pdf { content, .. } => content.clone(),
                 super::Source::Docx { content, .. } => content.clone(),
@@ -65,15 +66,20 @@ impl MindMapGenerator {
         // Extract topics using ML module
         let topic_modeler = TopicModeler::new();
         let topic_config = TopicExtractionConfig::default();
-        let topics = topic_modeler.extract_topics(&combined_text, topic_config).await?;
+        let topics = topic_modeler
+            .extract_topics(&combined_text, topic_config)
+            .await?;
 
         // Extract relations using ML module
         let relation_extractor = RelationExtractor::new();
         let relation_config = RelationExtractionConfig::default();
-        let relations = relation_extractor.extract_relations(&combined_text, topics.clone(), relation_config).await?;
+        let relations = relation_extractor
+            .extract_relations(&combined_text, topics.clone(), relation_config)
+            .await?;
 
         // Convert topics to mind map nodes
-        let nodes: Vec<MindMapNode> = topics.iter()
+        let nodes: Vec<MindMapNode> = topics
+            .iter()
             .map(|topic| MemoryNode {
                 id: Uuid::new_v4().to_string(),
                 content: topic.label.clone(),
@@ -88,7 +94,8 @@ impl MindMapGenerator {
             .collect();
 
         // Convert relations to mind map edges
-        let edges: Vec<MindMapEdge> = relations.iter()
+        let edges: Vec<MindMapEdge> = relations
+            .iter()
             .map(|rel| MemoryAssociation {
                 source_id: rel.from.to_string(),
                 target_id: rel.to.to_string(),
@@ -108,9 +115,7 @@ impl MindMapGenerator {
             .collect();
 
         // Determine central topic (highest importance)
-        let central_topic = topics.first()
-            .map(|t| t.label.clone())
-            .unwrap_or_default();
+        let central_topic = topics.first().map(|t| t.label.clone()).unwrap_or_default();
 
         Ok(MindMap {
             id: Uuid::new_v4(),
@@ -138,10 +143,8 @@ impl MindMapGenerator {
 
         // Draw edges first (so they appear behind nodes)
         for edge in &mind_map.edges {
-            let source_node = mind_map.nodes.iter()
-                .find(|n| n.id == edge.source_id);
-            let target_node = mind_map.nodes.iter()
-                .find(|n| n.id == edge.target_id);
+            let source_node = mind_map.nodes.iter().find(|n| n.id == edge.source_id);
+            let target_node = mind_map.nodes.iter().find(|n| n.id == edge.target_id);
 
             if let (Some(source), Some(target)) = (source_node, target_node) {
                 let x1 = (source.id.parse::<u64>().unwrap_or(0) % 1000 + 100) as i32;
@@ -207,7 +210,7 @@ impl MindMapGenerator {
             dot.push_str(&format!("  \"{}\" [label=\"{}\"];\n", node.id, label));
         }
 
-        dot.push_str("\n");
+        dot.push('\n');
 
         // Add edges
         for edge in &mind_map.edges {

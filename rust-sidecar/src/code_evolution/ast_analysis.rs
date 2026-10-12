@@ -1,5 +1,5 @@
 //! AST Analysis for Deep Code Understanding
-//! 
+//!
 //! This module provides:
 //! - Abstract Syntax Tree parsing and analysis
 //! - Code structure understanding
@@ -8,8 +8,8 @@
 //! - Pattern recognition
 //! - Semantic analysis
 
-use serde::{Deserialize, Serialize};
 use crate::error::Result;
+use serde::{Deserialize, Serialize};
 
 /// AST analysis configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -219,7 +219,7 @@ impl ASTAnalyzer {
     /// Analyze code and return AST analysis result
     pub fn analyze(&self, code: &str, language: &str) -> Result<ASTAnalysisResult> {
         let language = language.to_lowercase();
-        
+
         match language.as_str() {
             "rust" => self.analyze_rust(code),
             "python" => self.analyze_python(code),
@@ -235,7 +235,7 @@ impl ASTAnalyzer {
         let imports = self.extract_rust_imports(code)?;
         let complexity_metrics = self.calculate_complexity_metrics(code, &functions);
         let dependencies = self.build_dependency_graph(&functions);
-        
+
         Ok(ASTAnalysisResult {
             language: "rust".to_string(),
             functions,
@@ -251,14 +251,14 @@ impl ASTAnalyzer {
     /// Extract Rust functions
     fn extract_rust_functions(&self, code: &str) -> Result<Vec<FunctionInfo>> {
         let mut functions = Vec::new();
-        
+
         for line in code.lines() {
             if line.trim().starts_with("fn ") {
                 let function_info = self.parse_rust_function(line)?;
                 functions.push(function_info);
             }
         }
-        
+
         Ok(functions)
     }
 
@@ -300,7 +300,7 @@ impl ASTAnalyzer {
     /// Extract Rust imports
     fn extract_rust_imports(&self, code: &str) -> Result<Vec<String>> {
         let mut imports = Vec::new();
-        
+
         for line in code.lines() {
             let line = line.trim();
             if line.starts_with("use ") {
@@ -313,7 +313,7 @@ impl ASTAnalyzer {
                 }
             }
         }
-        
+
         Ok(imports)
     }
 
@@ -324,7 +324,7 @@ impl ASTAnalyzer {
         let imports = self.extract_python_imports(code)?;
         let complexity_metrics = self.calculate_complexity_metrics(code, &functions);
         let dependencies = self.build_dependency_graph(&functions);
-        
+
         Ok(ASTAnalysisResult {
             language: "python".to_string(),
             functions,
@@ -340,7 +340,7 @@ impl ASTAnalyzer {
     /// Extract Python functions
     fn extract_python_functions(&self, code: &str) -> Result<Vec<FunctionInfo>> {
         let mut functions = Vec::new();
-        
+
         for line in code.lines() {
             let trimmed = line.trim();
             if trimmed.starts_with("def ") {
@@ -348,7 +348,7 @@ impl ASTAnalyzer {
                 functions.push(function_info);
             }
         }
-        
+
         Ok(functions)
     }
 
@@ -384,7 +384,7 @@ impl ASTAnalyzer {
     /// Extract Python classes
     fn extract_python_classes(&self, code: &str) -> Result<Vec<ClassInfo>> {
         let mut classes = Vec::new();
-        
+
         for line in code.lines() {
             let trimmed = line.trim();
             if trimmed.starts_with("class ") {
@@ -392,7 +392,7 @@ impl ASTAnalyzer {
                 classes.push(class_info);
             }
         }
-        
+
         Ok(classes)
     }
 
@@ -428,7 +428,7 @@ impl ASTAnalyzer {
     /// Extract Python imports
     fn extract_python_imports(&self, code: &str) -> Result<Vec<String>> {
         let mut imports = Vec::new();
-        
+
         for line in code.lines() {
             let line = line.trim();
             if line.starts_with("import ") || line.starts_with("from ") {
@@ -442,7 +442,7 @@ impl ASTAnalyzer {
                 }
             }
         }
-        
+
         Ok(imports)
     }
 
@@ -452,7 +452,7 @@ impl ASTAnalyzer {
         let imports = self.extract_javascript_imports(code)?;
         let complexity_metrics = self.calculate_complexity_metrics(code, &functions);
         let dependencies = self.build_dependency_graph(&functions);
-        
+
         Ok(ASTAnalysisResult {
             language: "javascript".to_string(),
             functions,
@@ -468,10 +468,12 @@ impl ASTAnalyzer {
     /// Extract JavaScript functions
     fn extract_javascript_functions(&self, code: &str) -> Result<Vec<FunctionInfo>> {
         let mut functions = Vec::new();
-        
+
         for line in code.lines() {
             let trimmed = line.trim();
-            if trimmed.starts_with("function ") || (trimmed.contains("function") && trimmed.contains("(")) {
+            if trimmed.starts_with("function ")
+                || (trimmed.contains("function") && trimmed.contains("("))
+            {
                 let function_info = self.parse_javascript_function(line)?;
                 functions.push(function_info);
             }
@@ -481,7 +483,7 @@ impl ASTAnalyzer {
                 functions.push(function_info);
             }
         }
-        
+
         Ok(functions)
     }
 
@@ -539,21 +541,27 @@ impl ASTAnalyzer {
     /// Extract JavaScript imports
     fn extract_javascript_imports(&self, code: &str) -> Result<Vec<String>> {
         let mut imports = Vec::new();
-        
+
         for line in code.lines() {
             let line = line.trim();
             if line.starts_with("import ") || line.starts_with("require(") {
                 let import = line
                     .strip_prefix("import ")
                     .or_else(|| line.strip_prefix("require("))
-                    .map(|s| s.trim().trim_end_matches(';').trim_end_matches(')').trim().to_string())
+                    .map(|s| {
+                        s.trim()
+                            .trim_end_matches(';')
+                            .trim_end_matches(')')
+                            .trim()
+                            .to_string()
+                    })
                     .unwrap_or_default();
                 if !import.is_empty() {
                     imports.push(import);
                 }
             }
         }
-        
+
         Ok(imports)
     }
 
@@ -597,7 +605,7 @@ impl ASTAnalyzer {
     /// Parse parameters from a function signature
     fn parse_parameters(&self, line: &str) -> Vec<Parameter> {
         let mut parameters = Vec::new();
-        
+
         if let Some(params_str) = line.split('(').nth(1).and_then(|s| s.split(')').next()) {
             for param in params_str.split(',') {
                 let param = param.trim();
@@ -609,7 +617,7 @@ impl ASTAnalyzer {
                     } else {
                         "unknown".to_string()
                     };
-                    
+
                     parameters.push(Parameter {
                         name,
                         param_type,
@@ -618,28 +626,31 @@ impl ASTAnalyzer {
                 }
             }
         }
-        
+
         parameters
     }
 
     /// Calculate complexity metrics
-    fn calculate_complexity_metrics(&self, code: &str, functions: &[FunctionInfo]) -> ComplexityMetrics {
+    fn calculate_complexity_metrics(
+        &self,
+        code: &str,
+        functions: &[FunctionInfo],
+    ) -> ComplexityMetrics {
         let total_lines_of_code = code.lines().count();
         let number_of_functions = functions.len();
-        
+
         let average_function_complexity = if number_of_functions > 0 {
             functions.iter().map(|f| f.complexity).sum::<f32>() / number_of_functions as f32
         } else {
             1.0
         };
-        
-        let max_function_complexity = functions.iter()
-            .map(|f| f.complexity)
-            .fold(0.0, f32::max);
-        
-        let overall_complexity = average_function_complexity * (1.0 + (number_of_functions as f32).ln() / 10.0);
-        
-        let maintainability_index = (100.0 - overall_complexity * 10.0).max(0.0).min(100.0);
+
+        let max_function_complexity = functions.iter().map(|f| f.complexity).fold(0.0, f32::max);
+
+        let overall_complexity =
+            average_function_complexity * (1.0 + (number_of_functions as f32).ln() / 10.0);
+
+        let maintainability_index = (100.0 - overall_complexity * 10.0).clamp(0.0, 100.0);
         let technical_debt_ratio = overall_complexity / 10.0;
 
         ComplexityMetrics {
@@ -658,7 +669,7 @@ impl ASTAnalyzer {
     fn build_dependency_graph(&self, functions: &[FunctionInfo]) -> DependencyGraph {
         let mut nodes = Vec::new();
         let mut edges = Vec::new();
-        
+
         for function in functions {
             nodes.push(DependencyNode {
                 id: format!("fn_{}", function.name),
@@ -666,22 +677,20 @@ impl ASTAnalyzer {
                 name: function.name.clone(),
             });
         }
-        
+
         // Simple dependency detection based on function calls
         for (i, func1) in functions.iter().enumerate() {
             for (j, func2) in functions.iter().enumerate() {
-                if i != j {
-                    if func1.signature.contains(&func2.name) {
-                        edges.push(DependencyEdge {
-                            from: format!("fn_{}", func1.name),
-                            to: format!("fn_{}", func2.name),
-                            edge_type: EdgeType::Calls,
-                        });
-                    }
+                if i != j && func1.signature.contains(&func2.name) {
+                    edges.push(DependencyEdge {
+                        from: format!("fn_{}", func1.name),
+                        to: format!("fn_{}", func2.name),
+                        edge_type: EdgeType::Calls,
+                    });
                 }
             }
         }
-        
+
         DependencyGraph { nodes, edges }
     }
 }
@@ -700,7 +709,9 @@ mod tests {
     #[test]
     fn test_rust_function_parsing() {
         let analyzer = ASTAnalyzer::new(ASTAnalysisConfig::default());
-        let function = analyzer.parse_rust_function("fn hello_world(name: &str) -> String {").unwrap();
+        let function = analyzer
+            .parse_rust_function("fn hello_world(name: &str) -> String {")
+            .unwrap();
         assert_eq!(function.name, "hello_world");
         assert_eq!(function.return_type, "String");
     }
@@ -708,7 +719,9 @@ mod tests {
     #[test]
     fn test_python_function_parsing() {
         let analyzer = ASTAnalyzer::new(ASTAnalysisConfig::default());
-        let function = analyzer.parse_python_function("def hello_world(name: str) -> str:").unwrap();
+        let function = analyzer
+            .parse_python_function("def hello_world(name: str) -> str:")
+            .unwrap();
         assert_eq!(function.name, "hello_world");
     }
 }

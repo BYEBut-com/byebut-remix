@@ -1,5 +1,5 @@
 //! Agent Command Processor - Process commands for the autonomous agent
-//! 
+//!
 //! This system implements:
 //! - Command parsing and validation
 //! - Command execution with autonomous capabilities
@@ -7,28 +7,21 @@
 //! - Command history and logging
 //! - Permission checking for critical operations
 
+use crate::autonomous::{
+    AutonomousExecutor, DecisionEngine, NeuromarketingEngine, SelfQuestioningSystem,
+    SpeedFusionEngine,
+};
+use crate::code_evolution::{
+    BugDetectionEngine, CodeEvolutionEngine, CodeGenerationEngine, PerformanceOptimizer,
+    RefactoringEngine, SecurityScanner,
+};
+use crate::error::{Result, SidecarError};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use tokio::process::Command;
 use tokio::fs;
-use crate::error::{Result, SidecarError};
-use crate::autonomous::{
-    SelfQuestioningSystem,
-    DecisionEngine,
-    NeuromarketingEngine,
-    SpeedFusionEngine,
-    AutonomousExecutor,
-};
-use crate::code_evolution::{
-    CodeEvolutionEngine,
-    BugDetectionEngine,
-    CodeGenerationEngine,
-    RefactoringEngine,
-    PerformanceOptimizer,
-    SecurityScanner,
-};
+use tokio::process::Command;
 
 /// Agent command
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -51,12 +44,12 @@ pub enum CommandType {
     RefactorCode,
     OptimizePerformance,
     ScanSecurity,
-    
+
     // Decision making
     MakeDecision,
     QuestionLogic,
     AnalyzeBehavior,
-    
+
     // Information
     GetStatus,
     GetCapabilities,
@@ -68,13 +61,13 @@ pub enum CommandType {
     RequestRunApproval,
     BeginRun,
     AdvanceRun,
-    
+
     // Configuration
     SetThreshold,
     SetMode,
     EnableFeature,
     DisableFeature,
-    
+
     // System
     StartEvolution,
     StopEvolution,
@@ -189,13 +182,13 @@ impl AgentCommandProcessor {
     /// Process a command
     pub async fn process_command(&mut self, command: AgentCommand) -> Result<CommandResponse> {
         let start_time = std::time::Instant::now();
-        
+
         // Store command in history
         self.command_history.push(command.clone());
-        
+
         // Check if command requires approval
         let requires_approval = self.check_approval_required(&command);
-        
+
         // Execute command
         let (success, message, data, confidence) = match command.command_type {
             CommandType::AnalyzeCode => self.execute_analyze_code(&command).await?,
@@ -211,7 +204,9 @@ impl AgentCommandProcessor {
             CommandType::GetStatus => self.execute_get_status(&command).await?,
             CommandType::GetCapabilities => self.execute_get_capabilities(&command).await?,
             CommandType::GetHistory => self.execute_get_history(&command).await?,
-            CommandType::GetLearningInsights => self.execute_get_learning_insights(&command).await?,
+            CommandType::GetLearningInsights => {
+                self.execute_get_learning_insights(&command).await?
+            }
             CommandType::StartRun => self.execute_start_run(&command).await?,
             CommandType::GetRun => self.execute_get_run(&command).await?,
             CommandType::PlanRun => self.execute_plan_run(&command).await?,
@@ -227,10 +222,10 @@ impl AgentCommandProcessor {
             CommandType::PauseEvolution => self.execute_pause_evolution(&command).await?,
             CommandType::Rollback => self.execute_rollback(&command).await?,
         };
-        
+
         let execution_time = start_time.elapsed();
         let auto_executed = !requires_approval && confidence >= self.auto_execute_threshold;
-        
+
         Ok(CommandResponse {
             command_id: command.id,
             success,
@@ -255,59 +250,102 @@ impl AgentCommandProcessor {
     }
 
     /// Execute analyze code command
-    async fn execute_analyze_code(&self, command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let file_path = command.parameters.target.as_ref()
+    async fn execute_analyze_code(
+        &self,
+        command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let file_path = command
+            .parameters
+            .target
+            .as_ref()
             .ok_or_else(|| SidecarError::internal("Target file path required"))?;
-        
+
         let code = std::fs::read_to_string(file_path)?;
         let result = self.code_evolution.analyze_code(file_path, &code).await?;
-        
+
         let data = serde_json::to_value(result)?;
-        Ok((true, "Code analysis completed".to_string(), Some(data), 0.95))
+        Ok((
+            true,
+            "Code analysis completed".to_string(),
+            Some(data),
+            0.95,
+        ))
     }
 
     /// Execute improve code command
-    async fn execute_improve_code(&self, command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let file_path = command.parameters.target.as_ref()
+    async fn execute_improve_code(
+        &self,
+        command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let file_path = command
+            .parameters
+            .target
+            .as_ref()
             .ok_or_else(|| SidecarError::internal("Target file path required"))?;
-        
+
         let code = std::fs::read_to_string(file_path)?;
         let result = self.code_evolution.analyze_code(file_path, &code).await?;
-        
+
         if result.auto_applicable {
-            let improved_code = self.code_evolution.apply_improvements(file_path, &result.suggested_improvements).await?;
-            Ok((true, "Code improvements applied automatically".to_string(), 
-                Some(serde_json::json!({"improvements_applied": result.suggested_improvements.len(), "new_code": improved_code})), 
-                result.estimated_impact.confidence))
+            let improved_code = self
+                .code_evolution
+                .apply_improvements(file_path, &result.suggested_improvements)
+                .await?;
+            Ok((
+                true,
+                "Code improvements applied automatically".to_string(),
+                Some(
+                    serde_json::json!({"improvements_applied": result.suggested_improvements.len(), "new_code": improved_code}),
+                ),
+                result.estimated_impact.confidence,
+            ))
         } else {
             let confidence = result.estimated_impact.confidence;
-            Ok((false, "Code improvements require approval".to_string(), 
-                Some(serde_json::to_value(result)?), 
-                confidence))
+            Ok((
+                false,
+                "Code improvements require approval".to_string(),
+                Some(serde_json::to_value(result)?),
+                confidence,
+            ))
         }
     }
 
     /// Execute fix bugs command
-    async fn execute_fix_bugs(&self, command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let file_path = command.parameters.target.as_ref()
+    async fn execute_fix_bugs(
+        &self,
+        command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let file_path = command
+            .parameters
+            .target
+            .as_ref()
             .ok_or_else(|| SidecarError::internal("Target file path required"))?;
-        
+
         let code = std::fs::read_to_string(file_path)?;
         let bugs = self.bug_detector.detect_bugs(&code).await?;
-        
+
         let data = serde_json::to_value(&bugs)?;
         Ok((true, format!("Found {} bugs", bugs.len()), Some(data), 0.85))
     }
 
     /// Execute generate code command
-    async fn execute_generate_code(&self, command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let description = command.parameters.options.get("description")
+    async fn execute_generate_code(
+        &self,
+        command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let description = command
+            .parameters
+            .options
+            .get("description")
             .ok_or_else(|| SidecarError::internal("Description required"))?;
-        
-        let language = command.parameters.options.get("language")
+
+        let language = command
+            .parameters
+            .options
+            .get("language")
             .map(|s| s.as_str())
             .unwrap_or("rust");
-        
+
         let spec = crate::code_evolution::code_generation::CodeSpecification {
             description: description.clone(),
             language: language.to_string(),
@@ -315,56 +353,101 @@ impl AgentCommandProcessor {
             constraints: vec![],
             style_guide: None,
         };
-        
+
         let result = self.code_generator.generate_code(&spec).await?;
         let confidence = result.confidence;
-        
-        Ok((true, "Code generated successfully".to_string(), 
-            Some(serde_json::to_value(result)?), 
-            confidence))
+
+        Ok((
+            true,
+            "Code generated successfully".to_string(),
+            Some(serde_json::to_value(result)?),
+            confidence,
+        ))
     }
 
     /// Execute refactor code command
-    async fn execute_refactor_code(&self, command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let file_path = command.parameters.target.as_ref()
+    async fn execute_refactor_code(
+        &self,
+        command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let file_path = command
+            .parameters
+            .target
+            .as_ref()
             .ok_or_else(|| SidecarError::internal("Target file path required"))?;
-        
+
         let code = std::fs::read_to_string(file_path)?;
         let suggestions = self.refactoring_engine.suggest_refactorings(&code).await?;
-        
+
         let data = serde_json::to_value(&suggestions)?;
-        Ok((true, format!("Found {} refactoring opportunities", suggestions.len()), Some(data), 0.80))
+        Ok((
+            true,
+            format!("Found {} refactoring opportunities", suggestions.len()),
+            Some(data),
+            0.80,
+        ))
     }
 
     /// Execute optimize performance command
-    async fn execute_optimize_performance(&self, command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let file_path = command.parameters.target.as_ref()
+    async fn execute_optimize_performance(
+        &self,
+        command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let file_path = command
+            .parameters
+            .target
+            .as_ref()
             .ok_or_else(|| SidecarError::internal("Target file path required"))?;
-        
+
         let code = std::fs::read_to_string(file_path)?;
-        let suggestions = self.performance_optimizer.suggest_optimizations(&code).await?;
-        
+        let suggestions = self
+            .performance_optimizer
+            .suggest_optimizations(&code)
+            .await?;
+
         let data = serde_json::to_value(&suggestions)?;
-        Ok((true, format!("Found {} optimization opportunities", suggestions.len()), Some(data), 0.75))
+        Ok((
+            true,
+            format!("Found {} optimization opportunities", suggestions.len()),
+            Some(data),
+            0.75,
+        ))
     }
 
     /// Execute scan security command
-    async fn execute_scan_security(&self, command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let file_path = command.parameters.target.as_ref()
+    async fn execute_scan_security(
+        &self,
+        command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let file_path = command
+            .parameters
+            .target
+            .as_ref()
             .ok_or_else(|| SidecarError::internal("Target file path required"))?;
-        
+
         let code = std::fs::read_to_string(file_path)?;
         let result = self.security_scanner.comprehensive_scan(&code).await?;
-        
+
         let data = serde_json::to_value(result)?;
-        Ok((true, "Security scan completed".to_string(), Some(data), 0.90))
+        Ok((
+            true,
+            "Security scan completed".to_string(),
+            Some(data),
+            0.90,
+        ))
     }
 
     /// Execute make decision command
-    async fn execute_make_decision(&mut self, command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let description = command.parameters.options.get("description")
+    async fn execute_make_decision(
+        &mut self,
+        command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let description = command
+            .parameters
+            .options
+            .get("description")
             .ok_or_else(|| SidecarError::internal("Description required"))?;
-        
+
         let decision = crate::autonomous::decision_engine::Decision {
             id: uuid::Uuid::new_v4().to_string(),
             description: description.clone(),
@@ -383,49 +466,73 @@ impl AgentCommandProcessor {
                 },
             },
         };
-        
+
         let result = self.decision_engine.make_decision(decision)?;
         let confidence = result.confidence;
-        
-        Ok((true, "Decision made successfully".to_string(), 
-            Some(serde_json::to_value(result)?), 
-            confidence))
+
+        Ok((
+            true,
+            "Decision made successfully".to_string(),
+            Some(serde_json::to_value(result)?),
+            confidence,
+        ))
     }
 
     /// Execute question logic command
-    async fn execute_question_logic(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+    async fn execute_question_logic(
+        &self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         let logic = crate::autonomous::self_questioning::LogicChain {
             id: uuid::Uuid::new_v4().to_string(),
             steps: vec![],
             assumptions: vec![],
             conclusions: vec![],
         };
-        
+
         let result = self.self_questioning.question_logic(&logic)?;
         let confidence = result.confidence_score;
-        
-        Ok((true, "Logic questioning completed".to_string(), 
-            Some(serde_json::to_value(result)?), 
-            confidence))
+
+        Ok((
+            true,
+            "Logic questioning completed".to_string(),
+            Some(serde_json::to_value(result)?),
+            confidence,
+        ))
     }
 
     /// Execute analyze behavior command
-    async fn execute_analyze_behavior(&self, command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let subject = command.parameters.target.as_ref()
+    async fn execute_analyze_behavior(
+        &self,
+        command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let subject = command
+            .parameters
+            .target
+            .as_ref()
             .ok_or_else(|| SidecarError::internal("Subject required"))?;
-        
-        let context = command.parameters.context.as_ref()
+
+        let context = command
+            .parameters
+            .context
+            .as_ref()
             .ok_or_else(|| SidecarError::internal("Context required"))?;
-        
+
         let result = self.neuromarketing.analyze(subject, context)?;
-        
-        Ok((true, "Behavior analysis completed".to_string(), 
-            Some(serde_json::to_value(result)?), 
-            0.85))
+
+        Ok((
+            true,
+            "Behavior analysis completed".to_string(),
+            Some(serde_json::to_value(result)?),
+            0.85,
+        ))
     }
 
     /// Execute get status command
-    async fn execute_get_status(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+    async fn execute_get_status(
+        &self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         let status = serde_json::json!({
             "agent_status": "active",
             "commands_processed": self.command_history.len(),
@@ -444,12 +551,15 @@ impl AgentCommandProcessor {
                 "bug_detection": "active",
             }
         });
-        
+
         Ok((true, "Status retrieved".to_string(), Some(status), 1.0))
     }
 
     /// Execute get capabilities command
-    async fn execute_get_capabilities(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+    async fn execute_get_capabilities(
+        &self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         let capabilities = serde_json::json!({
             "autonomous": [
                 "self_questioning",
@@ -486,35 +596,67 @@ impl AgentCommandProcessor {
                 "validation"
             ]
         });
-        
-        Ok((true, "Capabilities retrieved".to_string(), Some(capabilities), 1.0))
+
+        Ok((
+            true,
+            "Capabilities retrieved".to_string(),
+            Some(capabilities),
+            1.0,
+        ))
     }
 
     /// Execute get history command
-    async fn execute_get_history(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+    async fn execute_get_history(
+        &self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         let history = serde_json::to_value(&self.command_history)?;
-        Ok((true, format!("Retrieved {} commands", self.command_history.len()), Some(history), 1.0))
+        Ok((
+            true,
+            format!("Retrieved {} commands", self.command_history.len()),
+            Some(history),
+            1.0,
+        ))
     }
 
     /// Execute get learning insights command
-    async fn execute_get_learning_insights(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+    async fn execute_get_learning_insights(
+        &self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         let insights = self.autonomous_executor.get_learning_insights().await;
-        Ok((true, "Learning insights retrieved".to_string(), Some(serde_json::to_value(insights)?), 0.90))
+        Ok((
+            true,
+            "Learning insights retrieved".to_string(),
+            Some(serde_json::to_value(insights)?),
+            0.90,
+        ))
     }
 
-    async fn execute_start_run(&mut self, command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+    async fn execute_start_run(
+        &mut self,
+        command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         if self.active_run.is_some() {
-            return Err(SidecarError::validation("An application run is already active"));
+            return Err(SidecarError::validation(
+                "An application run is already active",
+            ));
         }
 
         let options = &command.parameters.options;
-        let account_id = options.get("account_id")
+        let account_id = options
+            .get("account_id")
             .ok_or_else(|| SidecarError::validation("account_id is required"))?;
-        let project_id = options.get("project_id")
+        let project_id = options
+            .get("project_id")
             .ok_or_else(|| SidecarError::validation("project_id is required"))?;
-        let workspace_id = options.get("workspace_id")
+        let workspace_id = options
+            .get("workspace_id")
             .ok_or_else(|| SidecarError::validation("workspace_id is required"))?;
-        let requirement = command.parameters.context.as_deref()
+        let requirement = command
+            .parameters
+            .context
+            .as_deref()
             .or(command.parameters.target.as_deref())
             .ok_or_else(|| SidecarError::validation("A requirement is required"))?;
 
@@ -529,78 +671,147 @@ impl AgentCommandProcessor {
         Ok((
             true,
             format!("Application run {run_id} created"),
-            Some(serde_json::to_value(self.active_run.as_ref().expect("run stored"))?),
+            Some(serde_json::to_value(
+                self.active_run.as_ref().expect("run stored"),
+            )?),
             1.0,
         ))
     }
 
-    async fn execute_get_run(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let run = self.active_run.as_ref()
+    async fn execute_get_run(
+        &self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let run = self
+            .active_run
+            .as_ref()
             .ok_or_else(|| SidecarError::validation("No active application run"))?;
-        Ok((true, format!("Application run {} retrieved", run.run_id), Some(serde_json::to_value(run)?), 1.0))
+        Ok((
+            true,
+            format!("Application run {} retrieved", run.run_id),
+            Some(serde_json::to_value(run)?),
+            1.0,
+        ))
     }
 
-    async fn execute_plan_run(&mut self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let run = self.active_run.as_mut()
+    async fn execute_plan_run(
+        &mut self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let run = self
+            .active_run
+            .as_mut()
             .ok_or_else(|| SidecarError::validation("No active application run"))?;
         if run.steps.is_empty() {
-            let analyze = run.add_step("Analyze requirement", Vec::new())
+            let analyze = run
+                .add_step("Analyze requirement", Vec::new())
                 .map_err(SidecarError::validation)?;
-            let generate = run.add_step("Generate application", vec![analyze])
+            let generate = run
+                .add_step("Generate application", vec![analyze])
                 .map_err(SidecarError::validation)?;
-            let validate = run.add_step("Validate application", vec![generate])
+            let validate = run
+                .add_step("Validate application", vec![generate])
                 .map_err(SidecarError::validation)?;
-            let persist = run.add_step("Persist artifact", vec![validate])
+            let persist = run
+                .add_step("Persist artifact", vec![validate])
                 .map_err(SidecarError::validation)?;
             run.add_step("Prepare staging", vec![persist])
                 .map_err(SidecarError::validation)?;
         }
         run.plan().map_err(SidecarError::validation)?;
-        Ok((true, "Application run planned".to_string(), Some(serde_json::to_value(run)?), 1.0))
+        Ok((
+            true,
+            "Application run planned".to_string(),
+            Some(serde_json::to_value(run)?),
+            1.0,
+        ))
     }
 
-    async fn execute_request_run_approval(&mut self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let run = self.active_run.as_mut()
+    async fn execute_request_run_approval(
+        &mut self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let run = self
+            .active_run
+            .as_mut()
             .ok_or_else(|| SidecarError::validation("No active application run"))?;
         run.request_approval().map_err(SidecarError::validation)?;
-        Ok((true, "Application run is awaiting approval".to_string(), Some(serde_json::to_value(run)?), 1.0))
+        Ok((
+            true,
+            "Application run is awaiting approval".to_string(),
+            Some(serde_json::to_value(run)?),
+            1.0,
+        ))
     }
 
-    async fn execute_begin_run(&mut self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let run = self.active_run.as_mut()
+    async fn execute_begin_run(
+        &mut self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let run = self
+            .active_run
+            .as_mut()
             .ok_or_else(|| SidecarError::validation("No active application run"))?;
         run.start().map_err(SidecarError::validation)?;
-        Ok((true, "Application run started".to_string(), Some(serde_json::to_value(run)?), 1.0))
+        Ok((
+            true,
+            "Application run started".to_string(),
+            Some(serde_json::to_value(run)?),
+            1.0,
+        ))
     }
 
-    async fn execute_advance_run(&mut self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let run = self.active_run.as_mut()
+    async fn execute_advance_run(
+        &mut self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let run = self
+            .active_run
+            .as_mut()
             .ok_or_else(|| SidecarError::validation("No active application run"))?;
         if run.status != crate::autonomous::RunStatus::Running {
-            return Err(SidecarError::validation("Run must be running before it can advance"));
+            return Err(SidecarError::validation(
+                "Run must be running before it can advance",
+            ));
         }
 
-        let (step_id, step_name) = run.steps.iter()
+        let (step_id, step_name) = run
+            .steps
+            .iter()
             .find(|step| step.status == crate::autonomous::StepStatus::Pending)
             .map(|step| (step.id.clone(), step.name.clone()))
             .ok_or_else(|| SidecarError::validation("No pending run steps remain"))?;
         if step_name == "Generate application" {
-            let language = _command.parameters.options.get("language")
+            let language = _command
+                .parameters
+                .options
+                .get("language")
                 .map(String::as_str)
                 .unwrap_or("rust");
             let specification = crate::code_evolution::code_generation::CodeSpecification {
                 description: run.requirement.clone(),
                 language: language.to_string(),
                 requirements: vec![run.requirement.clone()],
-                constraints: vec!["Generated artifact is a preview until compiled and tested".to_string()],
+                constraints: vec![
+                    "Generated artifact is a preview until compiled and tested".to_string()
+                ],
                 style_guide: None,
             };
             let generated = self.code_generator.generate_code(&specification).await?;
             if generated.generated_code.trim().is_empty() || !generated.validation_result.is_valid {
-                return Err(SidecarError::validation("Code generator did not produce a valid artifact"));
+                return Err(SidecarError::validation(
+                    "Code generator did not produce a valid artifact",
+                ));
             }
-            let artifact_hash = format!("sha256:{}", hex::encode(Sha256::digest(generated.generated_code.as_bytes())));
-            run.record_artifact(language, generated.generated_code.clone(), artifact_hash.clone());
+            let artifact_hash = format!(
+                "sha256:{}",
+                hex::encode(Sha256::digest(generated.generated_code.as_bytes()))
+            );
+            run.record_artifact(
+                language,
+                generated.generated_code.clone(),
+                artifact_hash.clone(),
+            );
             let evidence_id = run.record_evidence(
                 crate::autonomous::EvidenceKind::Artifact,
                 format!("code_generator.preview:{language}"),
@@ -610,23 +821,38 @@ impl AgentCommandProcessor {
             );
             run.mark_step_succeeded(&step_id, vec![evidence_id])
                 .map_err(SidecarError::validation)?;
-            return Ok((true, "Code artifact generated with verified hash; compilation is pending".to_string(), Some(serde_json::to_value(run)?), generated.confidence));
+            return Ok((
+                true,
+                "Code artifact generated with verified hash; compilation is pending".to_string(),
+                Some(serde_json::to_value(run)?),
+                generated.confidence,
+            ));
         }
 
         if step_name == "Validate application" {
-            let artifact = run.artifacts.last()
-                .ok_or_else(|| SidecarError::validation("No generated artifact is available for validation"))?
+            let artifact = run
+                .artifacts
+                .last()
+                .ok_or_else(|| {
+                    SidecarError::validation("No generated artifact is available for validation")
+                })?
                 .clone();
             if artifact.language != "rust" {
-                return Err(SidecarError::validation("Real validation currently supports Rust artifacts only"));
+                return Err(SidecarError::validation(
+                    "Real validation currently supports Rust artifacts only",
+                ));
             }
 
             let temp_root = std::env::temp_dir().join(format!("byebut-run-{}", run.run_id));
-            fs::create_dir_all(&temp_root).await
-                .map_err(|error| SidecarError::internal(format!("Failed to create validation workspace: {error}")))?;
+            fs::create_dir_all(&temp_root).await.map_err(|error| {
+                SidecarError::internal(format!("Failed to create validation workspace: {error}"))
+            })?;
             let source_path: PathBuf = temp_root.join("generated.rs");
-            fs::write(&source_path, &artifact.content).await
-                .map_err(|error| SidecarError::internal(format!("Failed to write validation artifact: {error}")))?;
+            fs::write(&source_path, &artifact.content)
+                .await
+                .map_err(|error| {
+                    SidecarError::internal(format!("Failed to write validation artifact: {error}"))
+                })?;
             let output = Command::new("rustc")
                 .arg("--crate-type")
                 .arg("lib")
@@ -635,15 +861,23 @@ impl AgentCommandProcessor {
                 .arg(&temp_root)
                 .output()
                 .await
-                .map_err(|error| SidecarError::internal(format!("Failed to start rustc: {error}")))?;
+                .map_err(|error| {
+                    SidecarError::internal(format!("Failed to start rustc: {error}"))
+                })?;
             let stdout = String::from_utf8_lossy(&output.stdout);
             let stderr = String::from_utf8_lossy(&output.stderr);
             let compiler_output = format!("stdout: {stdout}\nstderr: {stderr}");
-            let compiler_hash = format!("sha256:{}", hex::encode(Sha256::digest(compiler_output.as_bytes())));
+            let compiler_hash = format!(
+                "sha256:{}",
+                hex::encode(Sha256::digest(compiler_output.as_bytes()))
+            );
             let compile_evidence_id = run.record_evidence(
                 crate::autonomous::EvidenceKind::Test,
                 "rustc.generated_artifact",
-                format!("rustc exit code {:?}; {compiler_output}" , output.status.code()),
+                format!(
+                    "rustc exit code {:?}; {compiler_output}",
+                    output.status.code()
+                ),
                 output.status.success(),
                 Some(compiler_hash),
             );
@@ -651,14 +885,29 @@ impl AgentCommandProcessor {
                 let _ = fs::remove_dir_all(&temp_root).await;
                 run.mark_step_failed(&step_id, vec![compile_evidence_id])
                     .map_err(SidecarError::validation)?;
-                return Err(SidecarError::validation("Generated artifact failed rustc validation"));
+                return Err(SidecarError::validation(
+                    "Generated artifact failed rustc validation",
+                ));
             }
 
-            let generated_tests = self.code_generator.generate_tests(&artifact.content, &artifact.language).await?;
+            let generated_tests = self
+                .code_generator
+                .generate_tests(&artifact.content, &artifact.language)
+                .await?;
             let test_source_path = temp_root.join("generated_with_tests.rs");
-            fs::write(&test_source_path, format!("{}\n{}", artifact.content, generated_tests)).await
-                .map_err(|error| SidecarError::internal(format!("Failed to write generated tests: {error}")))?;
-            let test_binary = temp_root.join(if cfg!(windows) { "generated_tests.exe" } else { "generated_tests" });
+            fs::write(
+                &test_source_path,
+                format!("{}\n{}", artifact.content, generated_tests),
+            )
+            .await
+            .map_err(|error| {
+                SidecarError::internal(format!("Failed to write generated tests: {error}"))
+            })?;
+            let test_binary = temp_root.join(if cfg!(windows) {
+                "generated_tests.exe"
+            } else {
+                "generated_tests"
+            });
             let test_compile = Command::new("rustc")
                 .arg("--test")
                 .arg(&test_source_path)
@@ -666,23 +915,30 @@ impl AgentCommandProcessor {
                 .arg(&test_binary)
                 .output()
                 .await
-                .map_err(|error| SidecarError::internal(format!("Failed to compile generated tests: {error}")))?;
+                .map_err(|error| {
+                    SidecarError::internal(format!("Failed to compile generated tests: {error}"))
+                })?;
             let test_run = if test_compile.status.success() {
-                Command::new(&test_binary)
-                    .output()
-                    .await
-                    .map_err(|error| SidecarError::internal(format!("Failed to run generated tests: {error}")))?
+                Command::new(&test_binary).output().await.map_err(|error| {
+                    SidecarError::internal(format!("Failed to run generated tests: {error}"))
+                })?
             } else {
                 test_compile
             };
             let test_stdout = String::from_utf8_lossy(&test_run.stdout);
             let test_stderr = String::from_utf8_lossy(&test_run.stderr);
             let test_output = format!("stdout: {test_stdout}\nstderr: {test_stderr}");
-            let test_hash = format!("sha256:{}", hex::encode(Sha256::digest(test_output.as_bytes())));
+            let test_hash = format!(
+                "sha256:{}",
+                hex::encode(Sha256::digest(test_output.as_bytes()))
+            );
             let test_evidence_id = run.record_evidence(
                 crate::autonomous::EvidenceKind::Test,
                 "rustc.generated_tests",
-                format!("Generated test exit code {:?}; {test_output}", test_run.status.code()),
+                format!(
+                    "Generated test exit code {:?}; {test_output}",
+                    test_run.status.code()
+                ),
                 test_run.status.success(),
                 Some(test_hash),
             );
@@ -694,30 +950,52 @@ impl AgentCommandProcessor {
             }
             run.mark_step_succeeded(&step_id, vec![compile_evidence_id, test_evidence_id])
                 .map_err(SidecarError::validation)?;
-            return Ok((true, "Generated artifact compiled and passed generated tests".to_string(), Some(serde_json::to_value(run)?), 1.0));
+            return Ok((
+                true,
+                "Generated artifact compiled and passed generated tests".to_string(),
+                Some(serde_json::to_value(run)?),
+                1.0,
+            ));
         }
 
         if step_name == "Persist artifact" {
-            let artifact = run.artifacts.last().cloned()
-                .ok_or_else(|| SidecarError::validation("No generated artifact is available for persistence"))?;
-            let workspace_root = std::env::var("BYEBUT_WORKSPACE_ROOT")
-                .map_err(|_| SidecarError::validation("BYEBUT_WORKSPACE_ROOT is required for artifact persistence"))?;
+            let artifact = run.artifacts.last().cloned().ok_or_else(|| {
+                SidecarError::validation("No generated artifact is available for persistence")
+            })?;
+            let workspace_root = std::env::var("BYEBUT_WORKSPACE_ROOT").map_err(|_| {
+                SidecarError::validation(
+                    "BYEBUT_WORKSPACE_ROOT is required for artifact persistence",
+                )
+            })?;
             let workspace_root = PathBuf::from(workspace_root);
-            fs::create_dir_all(&workspace_root).await
-                .map_err(|error| SidecarError::internal(format!("Failed to create workspace root: {error}")))?;
-            let canonical_root = fs::canonicalize(&workspace_root).await
-                .map_err(|error| SidecarError::internal(format!("Failed to canonicalize workspace root: {error}")))?;
+            fs::create_dir_all(&workspace_root).await.map_err(|error| {
+                SidecarError::internal(format!("Failed to create workspace root: {error}"))
+            })?;
+            let canonical_root = fs::canonicalize(&workspace_root).await.map_err(|error| {
+                SidecarError::internal(format!("Failed to canonicalize workspace root: {error}"))
+            })?;
             let persist_dir = canonical_root.join("agent-runs").join(&run.run_id);
-            fs::create_dir_all(&persist_dir).await
-                .map_err(|error| SidecarError::internal(format!("Failed to create run workspace: {error}")))?;
-            let canonical_dir = fs::canonicalize(&persist_dir).await
-                .map_err(|error| SidecarError::internal(format!("Failed to canonicalize run workspace: {error}")))?;
+            fs::create_dir_all(&persist_dir).await.map_err(|error| {
+                SidecarError::internal(format!("Failed to create run workspace: {error}"))
+            })?;
+            let canonical_dir = fs::canonicalize(&persist_dir).await.map_err(|error| {
+                SidecarError::internal(format!("Failed to canonicalize run workspace: {error}"))
+            })?;
             if !canonical_dir.starts_with(&canonical_root) {
-                return Err(SidecarError::validation("Run workspace escaped the configured root"));
+                return Err(SidecarError::validation(
+                    "Run workspace escaped the configured root",
+                ));
             }
-            let destination = canonical_dir.join(if artifact.language == "rust" { "generated.rs" } else { "generated.txt" });
-            fs::write(&destination, &artifact.content).await
-                .map_err(|error| SidecarError::internal(format!("Failed to persist generated artifact: {error}")))?;
+            let destination = canonical_dir.join(if artifact.language == "rust" {
+                "generated.rs"
+            } else {
+                "generated.txt"
+            });
+            fs::write(&destination, &artifact.content)
+                .await
+                .map_err(|error| {
+                    SidecarError::internal(format!("Failed to persist generated artifact: {error}"))
+                })?;
             let persisted_path = destination.to_string_lossy().to_string();
             run.mark_artifact_persisted(&artifact.id, persisted_path.clone())
                 .map_err(SidecarError::validation)?;
@@ -730,32 +1008,46 @@ impl AgentCommandProcessor {
             );
             run.mark_step_succeeded(&step_id, vec![evidence_id])
                 .map_err(SidecarError::validation)?;
-            return Ok((true, "Validated artifact persisted in the configured workspace".to_string(), Some(serde_json::to_value(run)?), 1.0));
+            return Ok((
+                true,
+                "Validated artifact persisted in the configured workspace".to_string(),
+                Some(serde_json::to_value(run)?),
+                1.0,
+            ));
         }
 
         if step_name == "Prepare staging" {
-            let artifact = run.artifacts.last()
-                .ok_or_else(|| SidecarError::validation("No persisted artifact is available for staging"))?;
-            let persisted_path = artifact.persisted_path.as_ref()
-                .ok_or_else(|| SidecarError::validation("Artifact must be persisted before staging"))?;
+            let artifact = run.artifacts.last().ok_or_else(|| {
+                SidecarError::validation("No persisted artifact is available for staging")
+            })?;
+            let persisted_path = artifact.persisted_path.as_ref().ok_or_else(|| {
+                SidecarError::validation("Artifact must be persisted before staging")
+            })?;
             let artifact_path = PathBuf::from(persisted_path);
-            let workspace = artifact_path.parent()
-                .ok_or_else(|| SidecarError::validation("Persisted artifact has no workspace parent"))?;
-            let workspace_root = std::env::var("BYEBUT_WORKSPACE_ROOT")
-                .map_err(|_| SidecarError::validation("BYEBUT_WORKSPACE_ROOT is required for staging"))?;
-            let canonical_root = fs::canonicalize(&workspace_root).await
-                .map_err(|error| SidecarError::internal(format!("Failed to canonicalize workspace root: {error}")))?;
-            let canonical_workspace = fs::canonicalize(workspace).await
-                .map_err(|error| SidecarError::internal(format!("Failed to canonicalize staging workspace: {error}")))?;
+            let workspace = artifact_path.parent().ok_or_else(|| {
+                SidecarError::validation("Persisted artifact has no workspace parent")
+            })?;
+            let workspace_root = std::env::var("BYEBUT_WORKSPACE_ROOT").map_err(|_| {
+                SidecarError::validation("BYEBUT_WORKSPACE_ROOT is required for staging")
+            })?;
+            let canonical_root = fs::canonicalize(&workspace_root).await.map_err(|error| {
+                SidecarError::internal(format!("Failed to canonicalize workspace root: {error}"))
+            })?;
+            let canonical_workspace = fs::canonicalize(workspace).await.map_err(|error| {
+                SidecarError::internal(format!("Failed to canonicalize staging workspace: {error}"))
+            })?;
             let backend = crate::autonomous::staging::StagingBackend::from_environment()
                 .map_err(SidecarError::validation)?;
             let staging_plan = crate::autonomous::StagingPlan::for_backend(
                 &run.run_id,
                 canonical_workspace.clone(),
                 backend,
-            ).map_err(SidecarError::validation)?;
+            )
+            .map_err(SidecarError::validation)?;
             if !staging_plan.workspace_is_under(&canonical_root) {
-                return Err(SidecarError::validation("Staging workspace escaped the configured root"));
+                return Err(SidecarError::validation(
+                    "Staging workspace escaped the configured root",
+                ));
             }
 
             if backend == crate::autonomous::staging::StagingBackend::Native {
@@ -764,11 +1056,16 @@ impl AgentCommandProcessor {
                     .args(&native_args)
                     .output()
                     .await
-                    .map_err(|error| SidecarError::internal(format!("Failed to start native staging compiler: {error}")))?;
+                    .map_err(|error| {
+                        SidecarError::internal(format!(
+                            "Failed to start native staging compiler: {error}"
+                        ))
+                    })?;
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 let stderr = String::from_utf8_lossy(&output.stderr);
                 let details = format!("backend: native\nstdout: {stdout}\nstderr: {stderr}");
-                let evidence_hash = format!("sha256:{}", hex::encode(Sha256::digest(details.as_bytes())));
+                let evidence_hash =
+                    format!("sha256:{}", hex::encode(Sha256::digest(details.as_bytes())));
                 let evidence_id = run.record_evidence(
                     crate::autonomous::EvidenceKind::Runtime,
                     "native.rustc.staging",
@@ -779,7 +1076,9 @@ impl AgentCommandProcessor {
                 if !output.status.success() {
                     run.mark_step_failed(&step_id, vec![evidence_id])
                         .map_err(SidecarError::validation)?;
-                    return Err(SidecarError::validation("Native staging compilation failed"));
+                    return Err(SidecarError::validation(
+                        "Native staging compilation failed",
+                    ));
                 }
                 run.mark_step_succeeded(&step_id, vec![evidence_id])
                     .map_err(SidecarError::validation)?;
@@ -820,7 +1119,8 @@ impl AgentCommandProcessor {
                 }
                 Err(error) => (false, format!("docker invocation failed: {error}")),
             };
-            let runtime_hash = format!("sha256:{}", hex::encode(Sha256::digest(details.as_bytes())));
+            let runtime_hash =
+                format!("sha256:{}", hex::encode(Sha256::digest(details.as_bytes())));
             let evidence_id = run.record_evidence(
                 crate::autonomous::EvidenceKind::Runtime,
                 "docker.runtime_probe",
@@ -865,68 +1165,105 @@ impl AgentCommandProcessor {
         );
         run.mark_step_succeeded(&step_id, vec![evidence_id])
             .map_err(SidecarError::validation)?;
-        Ok((true, "Requirement analysis completed with verified evidence".to_string(), Some(serde_json::to_value(run)?), 1.0))
+        Ok((
+            true,
+            "Requirement analysis completed with verified evidence".to_string(),
+            Some(serde_json::to_value(run)?),
+            1.0,
+        ))
     }
 
     /// Execute set threshold command
-    async fn execute_set_threshold(&mut self, command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let threshold = command.parameters.options.get("threshold")
+    async fn execute_set_threshold(
+        &mut self,
+        command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let threshold = command
+            .parameters
+            .options
+            .get("threshold")
             .and_then(|t| t.parse::<f64>().ok())
             .ok_or_else(|| SidecarError::internal("Valid threshold required"))?;
-        
+
         self.auto_execute_threshold = threshold;
-        
+
         Ok((true, format!("Threshold set to {}", threshold), None, 1.0))
     }
 
     /// Execute set mode command
-    async fn execute_set_mode(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+    async fn execute_set_mode(
+        &self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         Ok((true, "Mode set successfully".to_string(), None, 1.0))
     }
 
     /// Execute enable feature command
-    async fn execute_enable_feature(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+    async fn execute_enable_feature(
+        &self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         Ok((true, "Feature enabled".to_string(), None, 1.0))
     }
 
     /// Execute disable feature command
-    async fn execute_disable_feature(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+    async fn execute_disable_feature(
+        &self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         Ok((true, "Feature disabled".to_string(), None, 1.0))
     }
 
     /// Execute start evolution command
-    async fn execute_start_evolution(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+    async fn execute_start_evolution(
+        &self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         Ok((true, "Evolution started".to_string(), None, 0.95))
     }
 
     /// Execute stop evolution command
-    async fn execute_stop_evolution(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+    async fn execute_stop_evolution(
+        &self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         Ok((true, "Evolution stopped".to_string(), None, 1.0))
     }
 
     /// Execute pause evolution command
-    async fn execute_pause_evolution(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+    async fn execute_pause_evolution(
+        &self,
+        _command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         Ok((true, "Evolution paused".to_string(), None, 1.0))
     }
 
     /// Execute rollback command
-    async fn execute_rollback(&self, command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
-        let execution_id = command.parameters.target.as_ref()
+    async fn execute_rollback(
+        &self,
+        command: &AgentCommand,
+    ) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
+        let execution_id = command
+            .parameters
+            .target
+            .as_ref()
             .ok_or_else(|| SidecarError::internal("Execution ID required"))?;
-        
-        self.autonomous_executor.rollback_execution(execution_id).await?;
-        
+
+        self.autonomous_executor
+            .rollback_execution(execution_id)
+            .await?;
+
         Ok((true, "Rollback completed".to_string(), None, 0.90))
     }
 
     /// Parse command from string
     pub fn parse_command(&self, input: &str) -> Result<AgentCommand> {
         let parts: Vec<&str> = input.split_whitespace().collect();
-        
+
         if parts.is_empty() {
             return Err(SidecarError::internal("Empty command"));
         }
-        
+
         let command_type = match parts[0].to_lowercase().as_str() {
             "analyze" => CommandType::AnalyzeCode,
             "improve" => CommandType::ImproveCode,
@@ -958,25 +1295,27 @@ impl AgentCommandProcessor {
             "rollback" => CommandType::Rollback,
             _ => return Err(SidecarError::internal("Unknown command")),
         };
-        
+
         let mut parameters = CommandParameters {
             target: None,
             options: HashMap::new(),
             context: None,
         };
-        
+
         // Parse parameters
         for i in 1..parts.len() {
             if parts[i].starts_with("--") {
                 let key = parts[i].trim_start_matches("--");
                 if i + 1 < parts.len() && !parts[i + 1].starts_with("--") {
-                    parameters.options.insert(key.to_string(), parts[i + 1].to_string());
+                    parameters
+                        .options
+                        .insert(key.to_string(), parts[i + 1].to_string());
                 }
             } else if parameters.target.is_none() {
                 parameters.target = Some(parts[i].to_string());
             }
         }
-        
+
         Ok(AgentCommand {
             id: uuid::Uuid::new_v4().to_string(),
             command_type,
@@ -1018,18 +1357,43 @@ mod tests {
     #[tokio::test]
     async fn creates_and_retrieves_application_run() {
         let mut processor = AgentCommandProcessor::new();
-        let created = processor.process_command(start_run_command()).await.expect("run created");
+        let created = processor
+            .process_command(start_run_command())
+            .await
+            .expect("run created");
         assert!(created.success);
-        assert!(created.data.as_ref().and_then(|data| data.get("run_id")).is_some());
+        assert!(created
+            .data
+            .as_ref()
+            .and_then(|data| data.get("run_id"))
+            .is_some());
 
         for (id, command_type) in [
             ("command-plan", CommandType::PlanRun),
             ("command-approval", CommandType::RequestRunApproval),
             ("command-begin", CommandType::BeginRun),
         ] {
-            let response = processor.process_command(AgentCommand {
-                id: id.to_string(),
-                command_type,
+            let response = processor
+                .process_command(AgentCommand {
+                    id: id.to_string(),
+                    command_type,
+                    parameters: CommandParameters {
+                        target: None,
+                        options: HashMap::new(),
+                        context: None,
+                    },
+                    timestamp: chrono::Utc::now().to_rfc3339(),
+                    requires_approval: false,
+                })
+                .await
+                .expect("lifecycle transition");
+            assert!(response.success);
+        }
+
+        let advanced = processor
+            .process_command(AgentCommand {
+                id: "command-advance".to_string(),
+                command_type: CommandType::AdvanceRun,
                 parameters: CommandParameters {
                     target: None,
                     options: HashMap::new(),
@@ -1037,124 +1401,219 @@ mod tests {
                 },
                 timestamp: chrono::Utc::now().to_rfc3339(),
                 requires_approval: false,
-            }).await.expect("lifecycle transition");
-            assert!(response.success);
-        }
-
-        let advanced = processor.process_command(AgentCommand {
-            id: "command-advance".to_string(),
-            command_type: CommandType::AdvanceRun,
-            parameters: CommandParameters {
-                target: None,
-                options: HashMap::new(),
-                context: None,
-            },
-            timestamp: chrono::Utc::now().to_rfc3339(),
-            requires_approval: false,
-        }).await.expect("requirement analyzed");
+            })
+            .await
+            .expect("requirement analyzed");
         assert!(advanced.success);
 
-        let generated = processor.process_command(AgentCommand {
-            id: "command-generate".to_string(),
-            command_type: CommandType::AdvanceRun,
-            parameters: CommandParameters {
-                target: None,
-                options: HashMap::from([(String::from("language"), String::from("rust"))]),
-                context: None,
-            },
-            timestamp: chrono::Utc::now().to_rfc3339(),
-            requires_approval: false,
-        }).await.expect("artifact generated");
+        let generated = processor
+            .process_command(AgentCommand {
+                id: "command-generate".to_string(),
+                command_type: CommandType::AdvanceRun,
+                parameters: CommandParameters {
+                    target: None,
+                    options: HashMap::from([(String::from("language"), String::from("rust"))]),
+                    context: None,
+                },
+                timestamp: chrono::Utc::now().to_rfc3339(),
+                requires_approval: false,
+            })
+            .await
+            .expect("artifact generated");
         assert!(generated.success);
         assert!(generated.message.contains("compilation is pending"));
 
-        let retrieved = processor.process_command(AgentCommand {
-            id: "command-2".to_string(),
-            command_type: CommandType::GetRun,
-            parameters: CommandParameters {
-                target: None,
-                options: HashMap::new(),
-                context: None,
-            },
-            timestamp: chrono::Utc::now().to_rfc3339(),
-            requires_approval: false,
-        }).await.expect("run retrieved");
+        let retrieved = processor
+            .process_command(AgentCommand {
+                id: "command-2".to_string(),
+                command_type: CommandType::GetRun,
+                parameters: CommandParameters {
+                    target: None,
+                    options: HashMap::new(),
+                    context: None,
+                },
+                timestamp: chrono::Utc::now().to_rfc3339(),
+                requires_approval: false,
+            })
+            .await
+            .expect("run retrieved");
         assert!(retrieved.success);
-        assert_eq!(retrieved.data.as_ref().and_then(|data| data.get("status")).and_then(|status| status.as_str()), Some("Running"));
-        assert_eq!(retrieved.data.as_ref().and_then(|data| data.get("evidence")).and_then(|evidence| evidence.as_array()).map(Vec::len), Some(2));
-        assert_eq!(retrieved.data.as_ref().and_then(|data| data.get("steps")).and_then(|steps| steps.as_array()).and_then(|steps| steps.first()).and_then(|step| step.get("status")).and_then(|status| status.as_str()), Some("Succeeded"));
-        assert_eq!(retrieved.data.as_ref().and_then(|data| data.get("steps")).and_then(|steps| steps.as_array()).and_then(|steps| steps.get(1)).and_then(|step| step.get("status")).and_then(|status| status.as_str()), Some("Succeeded"));
+        assert_eq!(
+            retrieved
+                .data
+                .as_ref()
+                .and_then(|data| data.get("status"))
+                .and_then(|status| status.as_str()),
+            Some("Running")
+        );
+        assert_eq!(
+            retrieved
+                .data
+                .as_ref()
+                .and_then(|data| data.get("evidence"))
+                .and_then(|evidence| evidence.as_array())
+                .map(Vec::len),
+            Some(2)
+        );
+        assert_eq!(
+            retrieved
+                .data
+                .as_ref()
+                .and_then(|data| data.get("steps"))
+                .and_then(|steps| steps.as_array())
+                .and_then(|steps| steps.first())
+                .and_then(|step| step.get("status"))
+                .and_then(|status| status.as_str()),
+            Some("Succeeded")
+        );
+        assert_eq!(
+            retrieved
+                .data
+                .as_ref()
+                .and_then(|data| data.get("steps"))
+                .and_then(|steps| steps.as_array())
+                .and_then(|steps| steps.get(1))
+                .and_then(|step| step.get("status"))
+                .and_then(|status| status.as_str()),
+            Some("Succeeded")
+        );
     }
 
     #[tokio::test]
     async fn rejects_begin_before_approval() {
         let mut processor = AgentCommandProcessor::new();
-        processor.process_command(start_run_command()).await.expect("run created");
-        let result = processor.process_command(AgentCommand {
-            id: "command-begin-too-early".to_string(),
-            command_type: CommandType::BeginRun,
-            parameters: CommandParameters {
-                target: None,
-                options: HashMap::new(),
-                context: None,
-            },
-            timestamp: chrono::Utc::now().to_rfc3339(),
-            requires_approval: false,
-        }).await;
+        processor
+            .process_command(start_run_command())
+            .await
+            .expect("run created");
+        let result = processor
+            .process_command(AgentCommand {
+                id: "command-begin-too-early".to_string(),
+                command_type: CommandType::BeginRun,
+                parameters: CommandParameters {
+                    target: None,
+                    options: HashMap::new(),
+                    context: None,
+                },
+                timestamp: chrono::Utc::now().to_rfc3339(),
+                requires_approval: false,
+            })
+            .await;
         assert!(result.is_err());
     }
 
     #[tokio::test]
     async fn validates_generated_artifact_with_rustc() {
         let mut processor = AgentCommandProcessor::new();
-        processor.process_command(start_run_command()).await.expect("run created");
-        for command_type in [CommandType::PlanRun, CommandType::RequestRunApproval, CommandType::BeginRun] {
-            processor.process_command(AgentCommand {
-                id: format!("command-{command_type:?}"),
-                command_type,
-                parameters: CommandParameters { target: None, options: HashMap::new(), context: None },
+        processor
+            .process_command(start_run_command())
+            .await
+            .expect("run created");
+        for command_type in [
+            CommandType::PlanRun,
+            CommandType::RequestRunApproval,
+            CommandType::BeginRun,
+        ] {
+            processor
+                .process_command(AgentCommand {
+                    id: format!("command-{command_type:?}"),
+                    command_type,
+                    parameters: CommandParameters {
+                        target: None,
+                        options: HashMap::new(),
+                        context: None,
+                    },
+                    timestamp: chrono::Utc::now().to_rfc3339(),
+                    requires_approval: false,
+                })
+                .await
+                .expect("lifecycle transition");
+        }
+        processor
+            .process_command(AgentCommand {
+                id: "command-analyze".to_string(),
+                command_type: CommandType::AdvanceRun,
+                parameters: CommandParameters {
+                    target: None,
+                    options: HashMap::new(),
+                    context: None,
+                },
                 timestamp: chrono::Utc::now().to_rfc3339(),
                 requires_approval: false,
-            }).await.expect("lifecycle transition");
-        }
-        processor.process_command(AgentCommand {
-            id: "command-analyze".to_string(),
-            command_type: CommandType::AdvanceRun,
-            parameters: CommandParameters { target: None, options: HashMap::new(), context: None },
-            timestamp: chrono::Utc::now().to_rfc3339(),
-            requires_approval: false,
-        }).await.expect("requirement analysis");
-        processor.process_command(AgentCommand {
-            id: "command-generation".to_string(),
-            command_type: CommandType::AdvanceRun,
-            parameters: CommandParameters { target: None, options: HashMap::from([(String::from("language"), String::from("rust"))]), context: None },
-            timestamp: chrono::Utc::now().to_rfc3339(),
-            requires_approval: false,
-        }).await.expect("artifact generated");
-        let result = processor.process_command(AgentCommand {
-            id: "command-validation".to_string(),
-            command_type: CommandType::AdvanceRun,
-            parameters: CommandParameters { target: None, options: HashMap::new(), context: None },
-            timestamp: chrono::Utc::now().to_rfc3339(),
-            requires_approval: false,
-        }).await.expect("artifact compiled");
+            })
+            .await
+            .expect("requirement analysis");
+        processor
+            .process_command(AgentCommand {
+                id: "command-generation".to_string(),
+                command_type: CommandType::AdvanceRun,
+                parameters: CommandParameters {
+                    target: None,
+                    options: HashMap::from([(String::from("language"), String::from("rust"))]),
+                    context: None,
+                },
+                timestamp: chrono::Utc::now().to_rfc3339(),
+                requires_approval: false,
+            })
+            .await
+            .expect("artifact generated");
+        let result = processor
+            .process_command(AgentCommand {
+                id: "command-validation".to_string(),
+                command_type: CommandType::AdvanceRun,
+                parameters: CommandParameters {
+                    target: None,
+                    options: HashMap::new(),
+                    context: None,
+                },
+                timestamp: chrono::Utc::now().to_rfc3339(),
+                requires_approval: false,
+            })
+            .await
+            .expect("artifact compiled");
         assert!(result.success);
         assert!(result.message.contains("passed generated tests"));
-        let run = processor.process_command(AgentCommand {
-            id: "command-get-after-validation".to_string(),
-            command_type: CommandType::GetRun,
-            parameters: CommandParameters { target: None, options: HashMap::new(), context: None },
-            timestamp: chrono::Utc::now().to_rfc3339(),
-            requires_approval: false,
-        }).await.expect("run retrieved");
-        assert_eq!(run.data.as_ref().and_then(|data| data.get("evidence")).and_then(|evidence| evidence.as_array()).map(Vec::len), Some(4));
-        assert_eq!(run.data.as_ref().and_then(|data| data.get("steps")).and_then(|steps| steps.as_array()).and_then(|steps| steps.get(2)).and_then(|step| step.get("status")).and_then(|status| status.as_str()), Some("Succeeded"));
+        let run = processor
+            .process_command(AgentCommand {
+                id: "command-get-after-validation".to_string(),
+                command_type: CommandType::GetRun,
+                parameters: CommandParameters {
+                    target: None,
+                    options: HashMap::new(),
+                    context: None,
+                },
+                timestamp: chrono::Utc::now().to_rfc3339(),
+                requires_approval: false,
+            })
+            .await
+            .expect("run retrieved");
+        assert_eq!(
+            run.data
+                .as_ref()
+                .and_then(|data| data.get("evidence"))
+                .and_then(|evidence| evidence.as_array())
+                .map(Vec::len),
+            Some(4)
+        );
+        assert_eq!(
+            run.data
+                .as_ref()
+                .and_then(|data| data.get("steps"))
+                .and_then(|steps| steps.as_array())
+                .and_then(|steps| steps.get(2))
+                .and_then(|step| step.get("status"))
+                .and_then(|status| status.as_str()),
+            Some("Succeeded")
+        );
     }
 
     #[tokio::test]
     async fn rejects_a_second_active_application_run() {
         let mut processor = AgentCommandProcessor::new();
-        processor.process_command(start_run_command()).await.expect("first run created");
+        processor
+            .process_command(start_run_command())
+            .await
+            .expect("first run created");
         let second = processor.process_command(start_run_command()).await;
         assert!(second.is_err());
     }

@@ -8,7 +8,7 @@
 //! ./target/release/profiling_harness
 
 use byebut_sidecar::optimization::{
-    profiling::{ProfilingResults, ThroughputMetrics, MemoryProfile, CPUProfile, LatencySampler},
+    profiling::{CPUProfile, LatencySampler, MemoryProfile, ProfilingResults, ThroughputMetrics},
     OptimizationResults,
 };
 use std::time::Instant;
@@ -52,7 +52,10 @@ fn run_profiling_suite() -> Result<OptimizationResults, Box<dyn std::error::Erro
 
     println!(
         "  ✓ p50: {:.2}ms, p95: {:.2}ms, p99: {:.2}ms, max: {:.2}ms",
-        latency_profile.p50_ms, latency_profile.p95_ms, latency_profile.p99_ms, latency_profile.max_ms
+        latency_profile.p50_ms,
+        latency_profile.p95_ms,
+        latency_profile.p99_ms,
+        latency_profile.max_ms
     );
 
     // Profile 2: Memory Usage (simulated)
@@ -91,7 +94,9 @@ fn run_profiling_suite() -> Result<OptimizationResults, Box<dyn std::error::Erro
 /// Simulate operation latency with realistic distribution
 fn simulate_operation_latency(operation_id: usize) -> u64 {
     // Pseudo-random number generator (deterministic for reproducibility)
-    let seed = (operation_id as u64).wrapping_mul(1103515245).wrapping_add(12345);
+    let seed = (operation_id as u64)
+        .wrapping_mul(1103515245)
+        .wrapping_add(12345);
     let normalized = (seed / 65536) % 100;
 
     // Generate latencies with realistic distribution
@@ -134,9 +139,7 @@ mod tests {
 
     #[test]
     fn test_latency_simulation() {
-        let latencies: Vec<u64> = (0..1000)
-            .map(|i| simulate_operation_latency(i))
-            .collect();
+        let latencies: Vec<u64> = (0..1000).map(|i| simulate_operation_latency(i)).collect();
 
         // Verify distributions are reasonable
         let under_50ms = latencies.iter().filter(|&&l| l < 50).count();

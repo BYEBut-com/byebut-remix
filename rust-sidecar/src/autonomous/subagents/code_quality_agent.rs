@@ -7,12 +7,12 @@
 //! - Calculating quality score (0-100)
 //! - Blocking commits if score < threshold
 
-use super::{Subagent, Task, SubagentResult};
 use super::source_snapshot::load_target_files;
-use async_trait::async_trait;
-use crate::modules::console_alert_system::{ConsoleAlertSystem, AlertType, AlertSeverity};
-use crate::modules::code_quality::{CodeQualityConfig, CodeQualityResult, validate_code};
+use super::{Subagent, SubagentResult, Task};
+use crate::modules::code_quality::{validate_code, CodeQualityConfig, CodeQualityResult};
+use crate::modules::console_alert_system::{AlertSeverity, AlertType, ConsoleAlertSystem};
 use crate::modules::dead_code_detector::{DeadCodeDetector, DeadCodeDetectorConfig};
+use async_trait::async_trait;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -33,26 +33,29 @@ impl CodeQualityAgent {
         }
     }
 
-    /// Create with default configuration
-    pub fn default() -> Self {
-        Self::new(80.0, true)
-    }
-
     /// Set console alert system
-    pub fn with_console_alert_system(mut self, console_alert_system: Arc<ConsoleAlertSystem>) -> Self {
+    pub fn with_console_alert_system(
+        mut self,
+        console_alert_system: Arc<ConsoleAlertSystem>,
+    ) -> Self {
         self.console_alert_system = Some(console_alert_system);
         self
     }
 
     /// Validate code quality
-    async fn validate_quality(&self, files: &HashMap<String, String>, target_path: &str) -> QualityValidationResult {
+    async fn validate_quality(
+        &self,
+        files: &HashMap<String, String>,
+        target_path: &str,
+    ) -> QualityValidationResult {
         let config = CodeQualityConfig::default();
         let quality_result = validate_code(files, &config).await;
 
         let dead_code_detector = DeadCodeDetector::new(DeadCodeDetectorConfig::default());
         let dead_code_result = dead_code_detector.scan_directory(target_path);
 
-        let overall_score = weighted_quality_score(quality_result.score, dead_code_result.total_items);
+        let overall_score =
+            weighted_quality_score(quality_result.score, dead_code_result.total_items);
 
         let passed = overall_score >= self.min_score;
 
@@ -87,7 +90,9 @@ impl Subagent for CodeQualityAgent {
         let start = std::time::Instant::now();
 
         // Get target files from task parameters
-        let target_path = task.parameters.get("target_path")
+        let target_path = task
+            .parameters
+            .get("target_path")
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
@@ -107,9 +112,18 @@ impl Subagent for CodeQualityAgent {
         let validation_result = self.validate_quality(&files, target_path).await;
 
         let mut details = Vec::new();
-        details.push(format!("Overall score: {:.1}/100", validation_result.overall_score));
-        details.push(format!("Lint errors: {}", validation_result.quality_result.lint_errors.len()));
-        details.push(format!("Type errors: {}", validation_result.quality_result.type_errors.len()));
+        details.push(format!(
+            "Overall score: {:.1}/100",
+            validation_result.overall_score
+        ));
+        details.push(format!(
+            "Lint errors: {}",
+            validation_result.quality_result.lint_errors.len()
+        ));
+        details.push(format!(
+            "Type errors: {}",
+            validation_result.quality_result.type_errors.len()
+        ));
         details.push(format!("Dead code: {}", validation_result.dead_code_count));
 
         if !validation_result.passed {
@@ -122,22 +136,28 @@ impl Subagent for CodeQualityAgent {
             };
 
             let mut details_with_suggestions = details.clone();
-            
+
             // Add specific lint errors
             for error in &validation_result.quality_result.lint_errors {
-                details_with_suggestions.push(format!("  - {}: {} (line {})", error.file, error.message, error.line.unwrap_or(0)));
+                details_with_suggestions.push(format!(
+                    "  - {}: {} (line {})",
+                    error.file,
+                    error.message,
+                    error.line.unwrap_or(0)
+                ));
             }
 
             // Add dead code items
             for dead_code in &validation_result.dead_code_items {
-                details_with_suggestions.push(format!("  - {:?} {}: {} ({})", 
-                    dead_code.item_type, dead_code.name, dead_code.reason, dead_code.file_path));
+                details_with_suggestions.push(format!(
+                    "  - {:?} {}: {} ({})",
+                    dead_code.item_type, dead_code.name, dead_code.reason, dead_code.file_path
+                ));
             }
 
             let mut message = format!(
                 "Code quality scan: {:.1}/100 (FAIL) - {} dead code items",
-                validation_result.overall_score,
-                validation_result.dead_code_count
+                validation_result.overall_score, validation_result.dead_code_count
             );
 
             if self.block_commit {
@@ -147,7 +167,10 @@ impl Subagent for CodeQualityAgent {
             self.alert(message, severity, details_with_suggestions);
         } else {
             self.alert(
-                format!("Code quality scan: {:.1}/100 (PASS)", validation_result.overall_score),
+                format!(
+                    "Code quality scan: {:.1}/100 (PASS)",
+                    validation_result.overall_score
+                ),
                 AlertSeverity::Low,
                 details,
             );
@@ -235,5 +258,11 @@ mod tests {
         assert_eq!(weighted_quality_score(1.0, 0), 100.0);
         assert_eq!(weighted_quality_score(0.0, 0), 30.0);
         assert_eq!(weighted_quality_score(1.0, 100), 70.0);
+    }
+}
+
+impl Default for CodeQualityAgent {
+    fn default() -> Self {
+        Self::new(80.0, true)
     }
 }

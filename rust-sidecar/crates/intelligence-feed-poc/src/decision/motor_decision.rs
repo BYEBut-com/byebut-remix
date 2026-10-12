@@ -42,7 +42,7 @@ impl MotorDecision {
     }
 
     /// Evaluar insight usando reporte de decisión y validación cruzada
-    /// 
+    ///
     /// Retorna ResultadoDecision con:
     /// - Decision: EjecutarAhora | PedirAprobacion | Omitir
     /// - Razon: explicación detallada de la decisión
@@ -250,7 +250,10 @@ impl MotorDecision {
                     "tipo": "recuperable"
                 }),
             );
-            criterios_pasados.push(format!("Monte Carlo: {:.1}% éxito", monte_carlo_success * 100.0));
+            criterios_pasados.push(format!(
+                "Monte Carlo: {:.1}% éxito",
+                monte_carlo_success * 100.0
+            ));
         }
 
         // 7. Puntaje de matriz mínimo: puntaje_matriz < puntaje_min
@@ -608,7 +611,9 @@ mod tests {
 
         assert_eq!(resultado.decision, Decision::PedirAprobacion);
         assert!(resultado.requiere_revision_humana);
-        assert!(resultado.razon.contains("Probabilidad de éxito insuficiente"));
+        assert!(resultado
+            .razon
+            .contains("Probabilidad de éxito insuficiente"));
     }
 
     #[test]
@@ -743,13 +748,13 @@ mod tests {
 
         // Probar normalización con valores específicos
         let puntaje = motor.calcular_puntaje_final(
-            300.0,  // ROI = 300% → 60/100
-            0.80,   // Éxito = 80% → 80/100
-            0.75,   // Monte Carlo = 75% → 75/100
-            75.0,   // Matriz = 75/100
-            8.0,    // Ético = 8/10 → 80/100
-            80.0,   // Consenso = 80/100
-            0.95,   // Decay = 95% → 95/100
+            300.0, // ROI = 300% → 60/100
+            0.80,  // Éxito = 80% → 80/100
+            0.75,  // Monte Carlo = 75% → 75/100
+            75.0,  // Matriz = 75/100
+            8.0,   // Ético = 8/10 → 80/100
+            80.0,  // Consenso = 80/100
+            0.95,  // Decay = 95% → 95/100
         );
 
         // Puntaje = 60*0.20 + 80*0.20 + 75*0.15 + 75*0.15 + 80*0.15 + 80*0.10 + 95*0.05

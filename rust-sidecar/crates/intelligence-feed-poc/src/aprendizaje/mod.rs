@@ -63,7 +63,9 @@ pub fn evaluar_resultado(
         }
     };
 
-    let error_roi_absoluto = roi_estimado.zip(roi_real).map(|(estimado, real)| (real - estimado).abs());
+    let error_roi_absoluto = roi_estimado
+        .zip(roi_real)
+        .map(|(estimado, real)| (real - estimado).abs());
     let error_roi_porcentaje = roi_estimado
         .zip(roi_real)
         .filter(|(estimado, _)| estimado.abs() > f64::EPSILON)

@@ -10,9 +10,9 @@ use walkdir::WalkDir;
 
 use crate::analysis::sed_report::{
     BridgeStatus, CircuitBreakerState, ComponentStatus, DeprecatedModule, EffortLevel,
-    ExpressBridgeAnalysis, FallbackStatus, ImpactLevel, MigrationStatus,
-    ModuleConsolidationStatus, OverallStatus, Priority, Recommendation, RustSidecarAnalysis,
-    SedAnalysisReport, SuperpowerName, SuperpowerStatus, TimeoutStatus, TodoCategory, TodoItem,
+    ExpressBridgeAnalysis, FallbackStatus, ImpactLevel, MigrationStatus, ModuleConsolidationStatus,
+    OverallStatus, Priority, Recommendation, RustSidecarAnalysis, SedAnalysisReport,
+    SuperpowerName, SuperpowerStatus, TimeoutStatus, TodoCategory, TodoItem,
 };
 
 // ─────────────────────────────────────────────────────────
@@ -124,24 +124,23 @@ impl SedAnalysisEngine {
             .iter()
             .map(|(name, rel_path, notes)| {
                 let full_path = format!("{}/{}", self.rust_module_path, rel_path);
-                let (status, confidence, file_evidence) =
-                    match std::fs::metadata(&full_path) {
-                        Ok(meta) if meta.len() > 0 => (
-                            ComponentStatus::Live,
-                            0.90_f64,
-                            format!("{} — exists, {} bytes", full_path, meta.len()),
-                        ),
-                        Ok(_) => (
-                            ComponentStatus::Partial,
-                            0.50_f64,
-                            format!("{} — exists but empty", full_path),
-                        ),
-                        Err(_) => (
-                            ComponentStatus::Missing,
-                            0.0_f64,
-                            format!("{} — NOT FOUND", full_path),
-                        ),
-                    };
+                let (status, confidence, file_evidence) = match std::fs::metadata(&full_path) {
+                    Ok(meta) if meta.len() > 0 => (
+                        ComponentStatus::Live,
+                        0.90_f64,
+                        format!("{} — exists, {} bytes", full_path, meta.len()),
+                    ),
+                    Ok(_) => (
+                        ComponentStatus::Partial,
+                        0.50_f64,
+                        format!("{} — exists but empty", full_path),
+                    ),
+                    Err(_) => (
+                        ComponentStatus::Missing,
+                        0.0_f64,
+                        format!("{} — NOT FOUND", full_path),
+                    ),
+                };
 
                 SuperpowerStatus {
                     name: name.clone(),
@@ -236,7 +235,8 @@ impl SedAnalysisEngine {
             "command_executor",
             "autonomous",
         ];
-        const TRAINING_KEYWORDS: &[&str] = &["training_engine", "documentation_automation", "training"];
+        const TRAINING_KEYWORDS: &[&str] =
+            &["training_engine", "documentation_automation", "training"];
         const DEPRECATED_KEYWORDS: &[&str] = &[
             "scrapping_engine",
             "documentation_engine",
@@ -250,17 +250,12 @@ impl SedAnalysisEngine {
             .into_iter()
             .filter_map(|e| e.ok())
             .filter(|e| {
-                e.file_type().is_file()
-                    && e.path().extension().map(|x| x == "rs").unwrap_or(false)
+                e.file_type().is_file() && e.path().extension().map(|x| x == "rs").unwrap_or(false)
             })
         {
             let path = entry.path();
             // Use a relative path in the report so it is stable across machines.
-            let rel_path = path
-                .to_str()
-                .unwrap_or("")
-                .replace('\\', "/")
-                .to_string();
+            let rel_path = path.to_str().unwrap_or("").replace('\\', "/").to_string();
 
             let file_content = match std::fs::read_to_string(path) {
                 Ok(c) => c,
@@ -289,20 +284,11 @@ impl SedAnalysisEngine {
                 let desc_lower = description.to_lowercase();
 
                 // Classify category.
-                let category = if AUTONOMOUS_KEYWORDS
-                    .iter()
-                    .any(|k| desc_lower.contains(k))
-                {
+                let category = if AUTONOMOUS_KEYWORDS.iter().any(|k| desc_lower.contains(k)) {
                     TodoCategory::AutonomousAgent
-                } else if TRAINING_KEYWORDS
-                    .iter()
-                    .any(|k| desc_lower.contains(k))
-                {
+                } else if TRAINING_KEYWORDS.iter().any(|k| desc_lower.contains(k)) {
                     TodoCategory::TrainingEngine
-                } else if DEPRECATED_KEYWORDS
-                    .iter()
-                    .any(|k| desc_lower.contains(k))
-                {
+                } else if DEPRECATED_KEYWORDS.iter().any(|k| desc_lower.contains(k)) {
                     TodoCategory::DeprecatedEngine
                 } else {
                     TodoCategory::Other
@@ -311,7 +297,10 @@ impl SedAnalysisEngine {
                 // Assign priority.
                 let priority = if desc_lower.contains("p0") || desc_lower.contains("critical") {
                     Priority::P0
-                } else if matches!(category, TodoCategory::AutonomousAgent | TodoCategory::TrainingEngine) {
+                } else if matches!(
+                    category,
+                    TodoCategory::AutonomousAgent | TodoCategory::TrainingEngine
+                ) {
                     Priority::P1
                 } else {
                     Priority::P2
@@ -383,7 +372,8 @@ impl SedAnalysisEngine {
             .filter(|s| s.status == ComponentStatus::Missing)
             .count();
 
-        let bridge_down = dynamic_result.express_bridge.rust_bridge_status == BridgeStatus::Disconnected;
+        let bridge_down =
+            dynamic_result.express_bridge.rust_bridge_status == BridgeStatus::Disconnected;
 
         match (missing_count, bridge_down) {
             (0, false) => OverallStatus::Healthy,
@@ -514,8 +504,14 @@ mod tests {
             .map(|m| m.consolidated_module.as_str())
             .collect();
 
-        assert!(names.contains(&"wellness_engine"), "must include wellness_engine");
-        assert!(names.contains(&"intelligence_engine"), "must include intelligence_engine");
+        assert!(
+            names.contains(&"wellness_engine"),
+            "must include wellness_engine"
+        );
+        assert!(
+            names.contains(&"intelligence_engine"),
+            "must include intelligence_engine"
+        );
     }
 
     /// Report serializes to valid JSON without panicking.

@@ -4,10 +4,14 @@
 //! MultiAgentSystem, enabling them to work together with shared knowledge context.
 
 use crate::error::Result;
-use crate::integration::knowledge_bridge::{KnowledgeBridge, AgentType, AgentTask, EnhancedAgentContext};
-use crate::swarm::{SwarmOrchestrator, SwarmMessage};
-use crate::swarm::multi_agent_system::{MultiAgentSystem, AgentTask as MultiAgentTask, CollaborationPattern};
+use crate::integration::knowledge_bridge::{
+    AgentTask, AgentType, EnhancedAgentContext, KnowledgeBridge,
+};
 use crate::llm_integration::AdvancedLLMClient;
+use crate::swarm::multi_agent_system::{
+    AgentTask as MultiAgentTask, CollaborationPattern, MultiAgentSystem,
+};
+use crate::swarm::{SwarmMessage, SwarmOrchestrator};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -60,9 +64,10 @@ impl UnifiedOrchestrator {
         llm_client: Arc<AdvancedLLMClient>,
         knowledge_bridge: Arc<KnowledgeBridge>,
     ) -> Self {
-        let multi_agent_system = Arc::new(RwLock::new(
-            MultiAgentSystem::new(CollaborationPattern::Swarm, llm_client.clone())
-        ));
+        let multi_agent_system = Arc::new(RwLock::new(MultiAgentSystem::new(
+            CollaborationPattern::Swarm,
+            llm_client.clone(),
+        )));
 
         Self {
             swarm_orchestrator,
@@ -86,7 +91,10 @@ impl UnifiedOrchestrator {
             priority: task.priority,
         };
 
-        let enhanced_context = self.knowledge_bridge.get_context_for_agent(&agent_task).await?;
+        let enhanced_context = self
+            .knowledge_bridge
+            .get_context_for_agent(&agent_task)
+            .await?;
 
         // Decide which system to use
         let system = self.select_agent_system(&task, &enhanced_context).await?;
@@ -94,19 +102,24 @@ impl UnifiedOrchestrator {
         // Execute with the selected system
         let result = match system {
             AgentSystem::Swarm => self.execute_with_swarm(&task, &enhanced_context).await?,
-            AgentSystem::MultiAgent => self.execute_with_multi_agent(&task, &enhanced_context).await?,
+            AgentSystem::MultiAgent => {
+                self.execute_with_multi_agent(&task, &enhanced_context)
+                    .await?
+            }
             AgentSystem::Hybrid => self.execute_with_hybrid(&task, &enhanced_context).await?,
         };
 
         let execution_time = start.elapsed().as_millis() as u64;
 
         // Learn from the result
-        self.knowledge_bridge.learn_from_decision(
-            &agent_task,
-            &result.output,
-            if result.success { "success" } else { "failure" },
-            result.confidence,
-        ).await?;
+        self.knowledge_bridge
+            .learn_from_decision(
+                &agent_task,
+                &result.output,
+                if result.success { "success" } else { "failure" },
+                result.confidence,
+            )
+            .await?;
 
         // Store in history
         let task_result = UnifiedTaskResult {
@@ -126,7 +139,11 @@ impl UnifiedOrchestrator {
     }
 
     /// Select which agent system to use
-    async fn select_agent_system(&self, task: &UnifiedTask, context: &EnhancedAgentContext) -> Result<AgentSystem> {
+    async fn select_agent_system(
+        &self,
+        task: &UnifiedTask,
+        context: &EnhancedAgentContext,
+    ) -> Result<AgentSystem> {
         // Simple selection logic - can be enhanced with ML
         if task.requires_collaboration {
             return Ok(AgentSystem::Hybrid);
@@ -137,9 +154,7 @@ impl UnifiedOrchestrator {
             AgentType::Architect | AgentType::Developer | AgentType::Security => {
                 Ok(AgentSystem::MultiAgent)
             }
-            AgentType::Coordinator | AgentType::Generalist => {
-                Ok(AgentSystem::Swarm)
-            }
+            AgentType::Coordinator | AgentType::Generalist => Ok(AgentSystem::Swarm),
             _ => {
                 // Use system with higher confidence from knowledge
                 if context.knowledge_response.confidence > 0.7 {
@@ -152,7 +167,11 @@ impl UnifiedOrchestrator {
     }
 
     /// Execute task with Swarm system
-    async fn execute_with_swarm(&self, task: &UnifiedTask, _context: &EnhancedAgentContext) -> Result<UnifiedTaskResult> {
+    async fn execute_with_swarm(
+        &self,
+        task: &UnifiedTask,
+        _context: &EnhancedAgentContext,
+    ) -> Result<UnifiedTaskResult> {
         // Convert to Swarm message (using CurfewCheck as a generic task payload)
         let swarm_message = SwarmMessage {
             correlation_id: crate::swarm::CorrelationId(task.task_id.clone()),
@@ -173,11 +192,15 @@ impl UnifiedOrchestrator {
         let decisions = self.swarm_orchestrator.dispatch(swarm_message).await;
 
         // Aggregate results
-        let success = !decisions.is_empty() && decisions.iter().all(|d| d.was_executed || !d.requires_user_approval);
+        let success = !decisions.is_empty()
+            && decisions
+                .iter()
+                .all(|d| d.was_executed || !d.requires_user_approval);
         let output = if decisions.is_empty() {
             "No swarm agents available".to_string()
         } else {
-            decisions.iter()
+            decisions
+                .iter()
                 .map(|d| format!("{}: {}", d.agent_role, d.action_proposed))
                 .collect::<Vec<_>>()
                 .join("\n")
@@ -201,7 +224,11 @@ impl UnifiedOrchestrator {
     }
 
     /// Execute task with MultiAgent system
-    async fn execute_with_multi_agent(&self, task: &UnifiedTask, _context: &EnhancedAgentContext) -> Result<UnifiedTaskResult> {
+    async fn execute_with_multi_agent(
+        &self,
+        task: &UnifiedTask,
+        _context: &EnhancedAgentContext,
+    ) -> Result<UnifiedTaskResult> {
         // Convert to MultiAgent task
         let multi_task = MultiAgentTask {
             task_id: task.task_id.clone(),
@@ -226,7 +253,8 @@ impl UnifiedOrchestrator {
         let output = if results.is_empty() {
             "No multi-agents available".to_string()
         } else {
-            results.iter()
+            results
+                .iter()
                 .map(|r| format!("Agent {}: {}", r.agent_id, r.output))
                 .collect::<Vec<_>>()
                 .join("\n")
@@ -235,7 +263,11 @@ impl UnifiedOrchestrator {
         let confidence = if results.is_empty() {
             0.0
         } else {
-            results.iter().map(|r| r.metrics.confidence as f64).sum::<f64>() / results.len() as f64
+            results
+                .iter()
+                .map(|r| r.metrics.confidence as f64)
+                .sum::<f64>()
+                / results.len() as f64
         };
 
         Ok(UnifiedTaskResult {
@@ -250,7 +282,11 @@ impl UnifiedOrchestrator {
     }
 
     /// Execute task with both systems (Hybrid)
-    async fn execute_with_hybrid(&self, task: &UnifiedTask, context: &EnhancedAgentContext) -> Result<UnifiedTaskResult> {
+    async fn execute_with_hybrid(
+        &self,
+        task: &UnifiedTask,
+        context: &EnhancedAgentContext,
+    ) -> Result<UnifiedTaskResult> {
         // Execute with both systems and combine results
         let swarm_result = self.execute_with_swarm(task, context).await?;
         let multi_result = self.execute_with_multi_agent(task, context).await?;
@@ -296,12 +332,16 @@ impl UnifiedOrchestrator {
         }
 
         let successful_tasks = history.iter().filter(|r| r.success).count();
-        let average_confidence = history.iter().map(|r| r.confidence).sum::<f64>() / history.len() as f64;
-        let average_execution_time = history.iter().map(|r| r.execution_time_ms).sum::<u64>() / history.len() as u64;
+        let average_confidence =
+            history.iter().map(|r| r.confidence).sum::<f64>() / history.len() as f64;
+        let average_execution_time =
+            history.iter().map(|r| r.execution_time_ms).sum::<u64>() / history.len() as u64;
 
         let mut system_usage: HashMap<String, usize> = HashMap::new();
         for result in history.iter() {
-            *system_usage.entry(format!("{:?}", result.system_used)).or_insert(0) += 1;
+            *system_usage
+                .entry(format!("{:?}", result.system_used))
+                .or_insert(0) += 1;
         }
 
         PerformanceStats {

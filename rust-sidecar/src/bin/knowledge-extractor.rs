@@ -9,8 +9,8 @@
 //!   cargo run --bin knowledge-extractor -- --extract-together
 //!   cargo run --bin knowledge-extractor -- --download-model bert-base-multilingual-cased
 
-use clap::{Parser, Subcommand};
 use byebut_sidecar::modules::knowledge_ingester::{IngesterConfig, KnowledgeIngester};
+use clap::{Parser, Subcommand};
 use tracing::{info, warn};
 use tracing_subscriber;
 
@@ -71,13 +71,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ingester = KnowledgeIngester::new(config)?;
 
     info!("🚀 Knowledge Extractor - Phase 1: Knowledge Extraction");
-    info!("⚠️  This tool is ONLY for extraction phase. Agents will operate 100% locally afterward.");
+    info!(
+        "⚠️  This tool is ONLY for extraction phase. Agents will operate 100% locally afterward."
+    );
     info!("📁 Storage path: data/knowledge/raw");
 
     match args.command {
-        Commands::ExtractAll { reasoning_count, embedding_count } => {
+        Commands::ExtractAll {
+            reasoning_count,
+            embedding_count,
+        } => {
             info!("🔄 Extracting all knowledge...");
-            
+
             // Generate reasoning prompts for child safety, habits, emotions
             let reasoning_prompts = generate_reasoning_prompts(reasoning_count);
             info!("Generated {} reasoning prompts", reasoning_prompts.len());
@@ -87,40 +92,48 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             info!("Generated {} embedding texts", embedding_texts.len());
 
             // Run full extraction
-            let stats = ingester.extract_all(reasoning_prompts, embedding_texts).await?;
-            
+            let stats = ingester
+                .extract_all(reasoning_prompts, embedding_texts)
+                .await?;
+
             print_extraction_stats(&stats);
         }
 
         Commands::ExtractGroq { count } => {
             info!("🔄 Extracting reasoning patterns from Groq...");
-            
+
             let prompts = generate_reasoning_prompts(count);
             let patterns = ingester.extract_groq_reasoning(prompts).await?;
-            
-            info!("✅ Extracted {} reasoning patterns from Groq", patterns.len());
-            
+
+            info!(
+                "✅ Extracted {} reasoning patterns from Groq",
+                patterns.len()
+            );
+
             // Store patterns
             ingester.store_knowledge(&patterns, &[])?;
         }
 
         Commands::ExtractTogether { count } => {
             info!("🔄 Extracting embeddings from Together AI...");
-            
+
             let texts = generate_embedding_texts(count);
             let embeddings = ingester.extract_together_embeddings(texts).await?;
-            
-            info!("✅ Extracted {} embeddings from Together AI", embeddings.len());
-            
+
+            info!(
+                "✅ Extracted {} embeddings from Together AI",
+                embeddings.len()
+            );
+
             // Store embeddings
             ingester.store_knowledge(&[], &embeddings)?;
         }
 
         Commands::DownloadModel { model_id } => {
             info!("🔄 Downloading model {} from Hugging Face...", model_id);
-            
+
             let model = ingester.download_hf_model(&model_id).await?;
-            
+
             info!("✅ Downloaded model: {}", model.model_id);
             info!("📦 Local path: {}", model.local_path.display());
             info!("📊 Size: {} bytes", model.size_bytes);
@@ -128,9 +141,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         Commands::Verify => {
             info!("🔍 Verifying extraction results...");
-            
+
             let storage_path = std::path::PathBuf::from("data/knowledge/raw");
-            
+
             // Check for patterns file
             let patterns_path = storage_path.join("reasoning_patterns.json");
             if patterns_path.exists() {
@@ -154,9 +167,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             // Check for model files
             let model_files: Vec<_> = std::fs::read_dir(&storage_path)?
                 .filter_map(|e| e.ok())
-                .filter(|e| e.path().extension().map(|ext| ext == "safetensors").unwrap_or(false))
+                .filter(|e| {
+                    e.path()
+                        .extension()
+                        .map(|ext| ext == "safetensors")
+                        .unwrap_or(false)
+                })
                 .collect();
-            
+
             if !model_files.is_empty() {
                 info!("✅ Found {} model files", model_files.len());
                 for model_file in model_files {
@@ -174,7 +192,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 fn print_extraction_stats(stats: &byebut_sidecar::modules::knowledge_ingester::ExtractionStats) {
     info!("📊 Extraction Statistics:");
-    info!("   • Reasoning patterns: {}", stats.total_patterns_extracted);
+    info!(
+        "   • Reasoning patterns: {}",
+        stats.total_patterns_extracted
+    );
     info!("   • Embeddings: {}", stats.total_embeddings_extracted);
     info!("   • Models downloaded: {}", stats.total_models_downloaded);
     info!("   • Total chunks: {}", stats.total_chunks_stored);
@@ -184,7 +205,7 @@ fn print_extraction_stats(stats: &byebut_sidecar::modules::knowledge_ingester::E
 
 fn generate_reasoning_prompts(count: usize) -> Vec<String> {
     let mut prompts = Vec::new();
-    
+
     // Child safety reasoning prompts
     let safety_prompts = vec![
         "Explain step by step how to detect if a child is being bullied online.",
@@ -259,7 +280,7 @@ fn generate_reasoning_prompts(count: usize) -> Vec<String> {
 
 fn generate_embedding_texts(count: usize) -> Vec<String> {
     let mut texts = Vec::new();
-    
+
     // Sample texts for embedding generation
     let sample_texts = vec![
         "The child is spending too much time on social media apps.",

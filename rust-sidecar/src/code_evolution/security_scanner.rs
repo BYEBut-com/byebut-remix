@@ -1,5 +1,5 @@
 //! Security Scanner - Automatic vulnerability detection and fixing
-//! 
+//!
 //! This system implements:
 //! - Security vulnerability detection
 //! - Common vulnerability pattern identification
@@ -7,9 +7,9 @@
 //! - Automatic security fixes
 //! - Compliance checking
 
+use crate::error::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::Result;
 
 /// Security scan result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -147,70 +147,94 @@ impl SecurityScanner {
     }
 
     fn initialize_patterns(&mut self) {
-        self.vulnerability_patterns.insert("sql-injection".to_string(), VulnerabilityPattern {
-            pattern: "format!(".to_string(),
-            vulnerability_type: VulnerabilityType::SQLInjection,
-            severity: VulnerabilitySeverity::Critical,
-            cwe_id: Some("CWE-89".to_string()),
-            description: "Potential SQL injection vulnerability".to_string(),
-            fix_suggestion: "Use parameterized queries".to_string(),
-        });
+        self.vulnerability_patterns.insert(
+            "sql-injection".to_string(),
+            VulnerabilityPattern {
+                pattern: "format!(".to_string(),
+                vulnerability_type: VulnerabilityType::SQLInjection,
+                severity: VulnerabilitySeverity::Critical,
+                cwe_id: Some("CWE-89".to_string()),
+                description: "Potential SQL injection vulnerability".to_string(),
+                fix_suggestion: "Use parameterized queries".to_string(),
+            },
+        );
 
-        self.vulnerability_patterns.insert("hardcoded-creds".to_string(), VulnerabilityPattern {
-            pattern: "password".to_string(),
-            vulnerability_type: VulnerabilityType::HardcodedCredentials,
-            severity: VulnerabilitySeverity::Critical,
-            cwe_id: Some("CWE-798".to_string()),
-            description: "Hardcoded credentials detected".to_string(),
-            fix_suggestion: "Use environment variables or secure vault".to_string(),
-        });
+        self.vulnerability_patterns.insert(
+            "hardcoded-creds".to_string(),
+            VulnerabilityPattern {
+                pattern: "password".to_string(),
+                vulnerability_type: VulnerabilityType::HardcodedCredentials,
+                severity: VulnerabilitySeverity::Critical,
+                cwe_id: Some("CWE-798".to_string()),
+                description: "Hardcoded credentials detected".to_string(),
+                fix_suggestion: "Use environment variables or secure vault".to_string(),
+            },
+        );
 
-        self.vulnerability_patterns.insert("insecure-random".to_string(), VulnerabilityPattern {
-            pattern: "rand::random()".to_string(),
-            vulnerability_type: VulnerabilityType::InsecureRandom,
-            severity: VulnerabilitySeverity::Medium,
-            cwe_id: Some("CWE-338".to_string()),
-            description: "Insecure random number generator".to_string(),
-            fix_suggestion: "Use cryptographically secure RNG".to_string(),
-        });
+        self.vulnerability_patterns.insert(
+            "insecure-random".to_string(),
+            VulnerabilityPattern {
+                pattern: "rand::random()".to_string(),
+                vulnerability_type: VulnerabilityType::InsecureRandom,
+                severity: VulnerabilitySeverity::Medium,
+                cwe_id: Some("CWE-338".to_string()),
+                description: "Insecure random number generator".to_string(),
+                fix_suggestion: "Use cryptographically secure RNG".to_string(),
+            },
+        );
 
-        self.vulnerability_patterns.insert("unsafe-unwrap".to_string(), VulnerabilityPattern {
-            pattern: "unwrap()".to_string(),
-            vulnerability_type: VulnerabilityType::NullPointerDereference,
-            severity: VulnerabilitySeverity::High,
-            cwe_id: Some("CWE-476".to_string()),
-            description: "Unsafe unwrap - potential panic".to_string(),
-            fix_suggestion: "Use safe unwrap with error handling".to_string(),
-        });
+        self.vulnerability_patterns.insert(
+            "unsafe-unwrap".to_string(),
+            VulnerabilityPattern {
+                pattern: "unwrap()".to_string(),
+                vulnerability_type: VulnerabilityType::NullPointerDereference,
+                severity: VulnerabilitySeverity::High,
+                cwe_id: Some("CWE-476".to_string()),
+                description: "Unsafe unwrap - potential panic".to_string(),
+                fix_suggestion: "Use safe unwrap with error handling".to_string(),
+            },
+        );
 
-        self.vulnerability_patterns.insert("command-injection".to_string(), VulnerabilityPattern {
-            pattern: "Command::new".to_string(),
-            vulnerability_type: VulnerabilityType::CommandInjection,
-            severity: VulnerabilitySeverity::Critical,
-            cwe_id: Some("CWE-78".to_string()),
-            description: "Potential command injection".to_string(),
-            fix_suggestion: "Validate and sanitize all inputs".to_string(),
-        });
+        self.vulnerability_patterns.insert(
+            "command-injection".to_string(),
+            VulnerabilityPattern {
+                pattern: "Command::new".to_string(),
+                vulnerability_type: VulnerabilityType::CommandInjection,
+                severity: VulnerabilitySeverity::Critical,
+                cwe_id: Some("CWE-78".to_string()),
+                description: "Potential command injection".to_string(),
+                fix_suggestion: "Validate and sanitize all inputs".to_string(),
+            },
+        );
 
         // Adapted from the IAgentAI secret-protection rules. These markers are
         // intentionally conservative indicators; a match requires review and
         // is not proof that the value is a valid credential.
         for (id, marker, description) in [
             ("aws-access-key", "AKIA", "Potential AWS access key"),
-            ("github-token", "ghp_", "Potential GitHub personal access token"),
+            (
+                "github-token",
+                "ghp_",
+                "Potential GitHub personal access token",
+            ),
             ("stripe-secret", "sk_live_", "Potential Stripe secret key"),
             ("slack-token", "xox", "Potential Slack API token"),
             ("jwt-token", "eyJ", "Potential JWT bearer token"),
             ("private-key", "-----BEGIN", "Potential PEM private key"),
         ] {
-            self.vulnerability_patterns.insert(id.to_string(), VulnerabilityPattern {
-                pattern: marker.to_string(),
-                vulnerability_type: VulnerabilityType::HardcodedCredentials,
-                severity: VulnerabilitySeverity::Critical,
-                cwe_id: Some("CWE-798".to_string()),
-                description: description.to_string(),
-                fix_suggestion: "Remove the credential, rotate it, and load it from a secure secret store".to_string(),
-            });
+            self.vulnerability_patterns.insert(
+                id.to_string(),
+                VulnerabilityPattern {
+                    pattern: marker.to_string(),
+                    vulnerability_type: VulnerabilityType::HardcodedCredentials,
+                    severity: VulnerabilitySeverity::Critical,
+                    cwe_id: Some("CWE-798".to_string()),
+                    description: description.to_string(),
+                    fix_suggestion:
+                        "Remove the credential, rotate it, and load it from a secure secret store"
+                            .to_string(),
+                },
+            );
         }
     }
 
@@ -284,7 +308,8 @@ impl SecurityScanner {
             return 1.0;
         }
 
-        let severity_penalty: f64 = vulnerabilities.iter()
+        let severity_penalty: f64 = vulnerabilities
+            .iter()
             .map(|v| match v.severity {
                 VulnerabilitySeverity::Critical => 0.3,
                 VulnerabilitySeverity::High => 0.2,
@@ -297,17 +322,25 @@ impl SecurityScanner {
         (1.0 - severity_penalty).max(0.0)
     }
 
-    fn check_compliance(&self, code: &str, _vulnerabilities: &[SecurityVulnerability]) -> Result<ComplianceStatus> {
+    fn check_compliance(
+        &self,
+        code: &str,
+        _vulnerabilities: &[SecurityVulnerability],
+    ) -> Result<ComplianceStatus> {
         let mut standards = Vec::new();
         let mut violations = Vec::new();
 
         for standard in &self.security_standards {
-            let requirements_met: Vec<String> = standard.requirements.iter()
+            let requirements_met: Vec<String> = standard
+                .requirements
+                .iter()
                 .filter(|req| self.check_requirement(code, req))
                 .cloned()
                 .collect();
 
-            let requirements_failed: Vec<String> = standard.requirements.iter()
+            let requirements_failed: Vec<String> = standard
+                .requirements
+                .iter()
                 .filter(|req| !self.check_requirement(code, req))
                 .cloned()
                 .collect();
@@ -347,7 +380,10 @@ impl SecurityScanner {
         }
     }
 
-    fn generate_recommendations(&self, vulnerabilities: &[SecurityVulnerability]) -> Vec<SecurityRecommendation> {
+    fn generate_recommendations(
+        &self,
+        vulnerabilities: &[SecurityVulnerability],
+    ) -> Vec<SecurityRecommendation> {
         let mut recommendations = Vec::new();
 
         for vuln in vulnerabilities {
@@ -398,12 +434,17 @@ impl SecurityScanner {
         }
     }
 
-    pub async fn apply_safe_fixes(&self, code: &str, vulnerabilities: &[SecurityVulnerability]) -> Result<String> {
+    pub async fn apply_safe_fixes(
+        &self,
+        code: &str,
+        vulnerabilities: &[SecurityVulnerability],
+    ) -> Result<String> {
         let mut fixed_code = code.to_string();
 
         for vuln in vulnerabilities {
-            if vuln.severity != VulnerabilitySeverity::Critical && 
-               vuln.confidence >= self.confidence_threshold {
+            if vuln.severity != VulnerabilitySeverity::Critical
+                && vuln.confidence >= self.confidence_threshold
+            {
                 if let Some(fix) = &vuln.suggested_fix {
                     fixed_code = fixed_code.replace(&vuln.location, &format!("// FIXED: {}", fix));
                 }
@@ -454,7 +495,9 @@ mod tests {
 
         assert!(vulnerabilities.iter().any(|v| {
             v.description.contains("GitHub")
-                && v.suggested_fix.as_deref().is_some_and(|fix| !fix.contains("ghp_"))
+                && v.suggested_fix
+                    .as_deref()
+                    .is_some_and(|fix| !fix.contains("ghp_"))
         }));
     }
 }

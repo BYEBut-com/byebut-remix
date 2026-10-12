@@ -1,16 +1,15 @@
 //! Mentoring System - Personalized teaching and guidance
-//! 
+//!
 //! This system implements:
 //! - Personalized learning paths
+use crate::error::Result;
+use crate::error::SidecarError;
 /// - Adaptive teaching methods
 /// - Progress tracking and feedback
 /// - Knowledge gap identification
 /// - Skill development guidance
-
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::Result;
-use crate::error::SidecarError;
 
 /// Mentoring session
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -148,7 +147,7 @@ pub struct LearningProfile {
 #[derive(Debug, Clone)]
 #[allow(dead_code)]
 struct LearningStyle {
-    pub style_type: String, // visual, auditory, kinesthetic, reading
+    pub style_type: String,      // visual, auditory, kinesthetic, reading
     pub pace_preference: String, // fast, moderate, slow
     pub question_frequency: f64,
     pub feedback_preference: String, // immediate, periodic, summary
@@ -190,7 +189,9 @@ impl MentoringSystem {
             Concept {
                 concept_id: "ownership".to_string(),
                 name: "Ownership".to_string(),
-                description: "Rust's ownership system ensures memory safety without garbage collection".to_string(),
+                description:
+                    "Rust's ownership system ensures memory safety without garbage collection"
+                        .to_string(),
                 difficulty: Difficulty::Intermediate,
                 prerequisites: vec!["variables".to_string()],
             },
@@ -210,13 +211,16 @@ impl MentoringSystem {
             },
         ];
 
-        self.knowledge_base.insert("rust".to_string(), KnowledgeArea {
-            area_id: "rust".to_string(),
-            name: "Rust Programming".to_string(),
-            concepts: rust_concepts,
-            dependencies: vec![],
-            typical_difficulty: Difficulty::Intermediate,
-        });
+        self.knowledge_base.insert(
+            "rust".to_string(),
+            KnowledgeArea {
+                area_id: "rust".to_string(),
+                name: "Rust Programming".to_string(),
+                concepts: rust_concepts,
+                dependencies: vec![],
+                typical_difficulty: Difficulty::Intermediate,
+            },
+        );
 
         // System design knowledge area
         let design_concepts = vec![
@@ -230,31 +234,43 @@ impl MentoringSystem {
             Concept {
                 concept_id: "consistency".to_string(),
                 name: "Consistency".to_string(),
-                description: "Ensuring data remains consistent across distributed systems".to_string(),
+                description: "Ensuring data remains consistent across distributed systems"
+                    .to_string(),
                 difficulty: Difficulty::Expert,
                 prerequisites: vec!["scalability".to_string()],
             },
         ];
 
-        self.knowledge_base.insert("system_design".to_string(), KnowledgeArea {
-            area_id: "system_design".to_string(),
-            name: "System Design".to_string(),
-            concepts: design_concepts,
-            dependencies: vec![],
-            typical_difficulty: Difficulty::Advanced,
-        });
+        self.knowledge_base.insert(
+            "system_design".to_string(),
+            KnowledgeArea {
+                area_id: "system_design".to_string(),
+                name: "System Design".to_string(),
+                concepts: design_concepts,
+                dependencies: vec![],
+                typical_difficulty: Difficulty::Advanced,
+            },
+        );
     }
 
     /// Create personalized mentoring session
-    pub fn create_mentoring_session(&mut self, topic: &str, user_level: SkillLevel) -> Result<MentoringSession> {
+    pub fn create_mentoring_session(
+        &mut self,
+        topic: &str,
+        user_level: SkillLevel,
+    ) -> Result<MentoringSession> {
         let user_level_clone = user_level.clone();
         let teaching_method = self.select_teaching_method(topic, user_level_clone.clone())?;
         let content = self.generate_content(topic, user_level)?;
         let exercises = self.generate_exercises(topic, user_level_clone);
-        
+
         let progress = if let Some(profile) = &self.user_learning_profile {
             LearningProgress {
-                current_level: profile.current_skills.get(topic).cloned().unwrap_or(SkillLevel::Novice),
+                current_level: profile
+                    .current_skills
+                    .get(topic)
+                    .cloned()
+                    .unwrap_or(SkillLevel::Novice),
                 completed_exercises: 0,
                 concepts_mastered: vec![],
                 time_spent_hours: 0.0,
@@ -285,7 +301,11 @@ impl MentoringSystem {
     }
 
     /// Select appropriate teaching method
-    fn select_teaching_method(&self, _topic: &str, user_level: SkillLevel) -> Result<TeachingMethod> {
+    fn select_teaching_method(
+        &self,
+        _topic: &str,
+        user_level: SkillLevel,
+    ) -> Result<TeachingMethod> {
         match user_level {
             SkillLevel::Novice | SkillLevel::Beginner => Ok(TeachingMethod::Demonstrative),
             SkillLevel::Intermediate => Ok(TeachingMethod::Interactive),
@@ -296,10 +316,14 @@ impl MentoringSystem {
 
     /// Generate content for session
     fn generate_content(&self, topic: &str, user_level: SkillLevel) -> Result<MentoringContent> {
-        let knowledge_area = self.knowledge_base.get(topic)
+        let knowledge_area = self
+            .knowledge_base
+            .get(topic)
             .ok_or_else(|| SidecarError::internal("Topic not found in knowledge base"))?;
 
-        let concepts: Vec<Concept> = knowledge_area.concepts.iter()
+        let concepts: Vec<Concept> = knowledge_area
+            .concepts
+            .iter()
             .filter(|c| self.is_appropriate_difficulty(&c.difficulty, user_level.clone()))
             .cloned()
             .collect();
@@ -317,14 +341,27 @@ impl MentoringSystem {
     }
 
     /// Check if difficulty is appropriate for user level
-    fn is_appropriate_difficulty(&self, concept_difficulty: &Difficulty, user_level: SkillLevel) -> bool {
-        match (concept_difficulty, user_level) {
-            (Difficulty::Beginner, SkillLevel::Novice | SkillLevel::Beginner) => true,
-            (Difficulty::Intermediate, SkillLevel::Beginner | SkillLevel::Intermediate) => true,
-            (Difficulty::Advanced, SkillLevel::Intermediate | SkillLevel::Advanced) => true,
-            (Difficulty::Expert, SkillLevel::Advanced | SkillLevel::Expert) => true,
-            _ => false,
-        }
+    fn is_appropriate_difficulty(
+        &self,
+        concept_difficulty: &Difficulty,
+        user_level: SkillLevel,
+    ) -> bool {
+        matches!(
+            (concept_difficulty, user_level),
+            (
+                Difficulty::Beginner,
+                SkillLevel::Novice | SkillLevel::Beginner
+            ) | (
+                Difficulty::Intermediate,
+                SkillLevel::Beginner | SkillLevel::Intermediate
+            ) | (
+                Difficulty::Advanced,
+                SkillLevel::Intermediate | SkillLevel::Advanced
+            ) | (
+                Difficulty::Expert,
+                SkillLevel::Advanced | SkillLevel::Expert
+            )
+        )
     }
 
     /// Generate examples
@@ -336,7 +373,8 @@ impl MentoringSystem {
                     description: "Basic ownership example".to_string(),
                     code: r#"let s1 = String::from("hello");
 let s2 = s1; // s1 is no longer valid
-println!("{}", s2);"#.to_string(),
+println!("{}", s2);"#
+                        .to_string(),
                     explanation: "When s2 is created, s1 is moved and no longer valid".to_string(),
                 },
                 Example {
@@ -344,18 +382,18 @@ println!("{}", s2);"#.to_string(),
                     description: "Borrowing example".to_string(),
                     code: r#"let s1 = String::from("hello");
 let len = calculate_length(&s1); // Borrow s1
-println!("{}", s1); // s1 is still valid"#.to_string(),
-                    explanation: "Borrowing allows using a value without taking ownership".to_string(),
+println!("{}", s1); // s1 is still valid"#
+                        .to_string(),
+                    explanation: "Borrowing allows using a value without taking ownership"
+                        .to_string(),
                 },
             ],
-            "system_design" => vec![
-                Example {
-                    example_id: "scalability-example".to_string(),
-                    description: "Horizontal scaling example".to_string(),
-                    code: "// Add more instances behind load balancer".to_string(),
-                    explanation: "Horizontal scaling adds more machines to handle load".to_string(),
-                },
-            ],
+            "system_design" => vec![Example {
+                example_id: "scalability-example".to_string(),
+                description: "Horizontal scaling example".to_string(),
+                code: "// Add more instances behind load balancer".to_string(),
+                explanation: "Horizontal scaling adds more machines to handle load".to_string(),
+            }],
             _ => vec![],
         }
     }
@@ -389,7 +427,8 @@ println!("{}", s1); // s1 is still valid"#.to_string(),
                     mistake_id: "panic-unwrap".to_string(),
                     description: "Using unwrap() in production code".to_string(),
                     example: "let value = some_option.unwrap();".to_string(),
-                    how_to_avoid: "Use pattern matching or expect() with clear error messages".to_string(),
+                    how_to_avoid: "Use pattern matching or expect() with clear error messages"
+                        .to_string(),
                 },
                 CommonMistake {
                     mistake_id: "string-allocations".to_string(),
@@ -452,14 +491,20 @@ println!("{}", s1); // s1 is still valid"#.to_string(),
     }
 
     /// Identify knowledge gaps
-    pub fn identify_knowledge_gaps(&self, user_skills: &HashMap<String, SkillLevel>) -> Vec<String> {
+    pub fn identify_knowledge_gaps(
+        &self,
+        user_skills: &HashMap<String, SkillLevel>,
+    ) -> Vec<String> {
         let mut gaps = Vec::new();
 
         for (area, knowledge) in &self.knowledge_base {
             if let Some(user_level) = user_skills.get(area) {
                 let required_level = self.skill_level_to_difficulty(&knowledge.typical_difficulty);
                 if self.skill_level_below(user_level, &required_level) {
-                    gaps.push(format!("{}: Need to reach {:?}", area, knowledge.typical_difficulty));
+                    gaps.push(format!(
+                        "{}: Need to reach {:?}",
+                        area, knowledge.typical_difficulty
+                    ));
                 }
             } else {
                 gaps.push(format!("{}: Not yet started", area));
@@ -545,7 +590,9 @@ mod tests {
     #[test]
     fn test_create_mentoring_session() {
         let mut system = MentoringSystem::new();
-        let session = system.create_mentoring_session("rust", SkillLevel::Beginner).unwrap();
+        let session = system
+            .create_mentoring_session("rust", SkillLevel::Beginner)
+            .unwrap();
         assert_eq!(session.topic, "rust");
     }
 }

@@ -295,7 +295,7 @@ impl Default for DetectorSesgos {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::{Utc, Duration};
+    use chrono::{Duration, Utc};
     use uuid::Uuid;
 
     /// Helper para crear un insight de prueba
@@ -504,8 +504,7 @@ mod tests {
     fn test_sunk_cost_bias_detectado_en_resumen() {
         // Given: insight con keywords de sunk cost en resumen
         let detector = DetectorSesgos::new();
-        let mut insight =
-            crear_insight_test("API update", vec!["API".to_string()], 0, None);
+        let mut insight = crear_insight_test("API update", vec!["API".to_string()], 0, None);
         insight.resumen = "Upgrade de deployment existente".to_string();
 
         // When: detectamos sesgos
@@ -631,12 +630,7 @@ mod tests {
     fn test_descripcion_sesgo_informativa() {
         // Given: insight con sesgo
         let detector = DetectorSesgos::new();
-        let insight = crear_insight_test(
-            "Migration legacy",
-            vec!["RUST".to_string()],
-            0,
-            None,
-        );
+        let insight = crear_insight_test("Migration legacy", vec!["RUST".to_string()], 0, None);
 
         // When: detectamos sesgos
         let sesgos = detector.detectar(&insight, &[]);

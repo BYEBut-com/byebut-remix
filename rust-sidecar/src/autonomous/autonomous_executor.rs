@@ -1,5 +1,5 @@
 //! Autonomous Executor - Automatic execution of validated decisions
-//! 
+//!
 //! This system implements:
 //! - Automatic execution when confidence is high
 //! - Safe rollback mechanisms
@@ -7,12 +7,12 @@
 //! - Validation of results
 //! - Learning from execution outcomes
 
+use super::decision_engine::DecisionResult;
+use crate::error::{Result, SidecarError};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use crate::error::{Result, SidecarError};
-use super::decision_engine::DecisionResult;
 
 /// Execution result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -137,7 +137,10 @@ impl AutonomousExecutor {
         }
     }
 
-    pub fn with_thresholds(min_confidence: f64, max_risk: super::decision_engine::RiskLevel) -> Self {
+    pub fn with_thresholds(
+        min_confidence: f64,
+        max_risk: super::decision_engine::RiskLevel,
+    ) -> Self {
         Self {
             execution_history: Arc::new(RwLock::new(HashMap::new())),
             safety_thresholds: SafetyThresholds {
@@ -160,9 +163,12 @@ impl AutonomousExecutor {
     }
 
     /// Execute a decision autonomously if safe
-    pub async fn execute_decision(&self, decision_result: &DecisionResult) -> Result<ExecutionResult> {
+    pub async fn execute_decision(
+        &self,
+        decision_result: &DecisionResult,
+    ) -> Result<ExecutionResult> {
         let execution_id = format!("exec-{}", uuid::Uuid::new_v4());
-        
+
         // Safety checks
         if !self.is_safe_to_execute(decision_result)? {
             return Ok(ExecutionResult {
@@ -196,13 +202,13 @@ impl AutonomousExecutor {
         // Execute the decision
         let start_time = std::time::Instant::now();
         let _status = ExecutionStatus::InProgress;
-        
+
         // Simulate execution
         tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
-        
+
         let execution_time = start_time.elapsed();
         let success = self.simulate_execution_success(decision_result);
-        
+
         let outcome = if success {
             ExecutionOutcome {
                 success: true,
@@ -218,13 +224,11 @@ impl AutonomousExecutor {
                 actual_impact: 0.0,
                 expected_impact: decision_result.confidence,
                 deviation_percentage: 100.0,
-                side_effects: vec![
-                    SideEffect {
-                        description: "Unexpected behavior".to_string(),
-                        severity: SideEffectSeverity::Moderate,
-                        expected: false,
-                    }
-                ],
+                side_effects: vec![SideEffect {
+                    description: "Unexpected behavior".to_string(),
+                    severity: SideEffectSeverity::Moderate,
+                    expected: false,
+                }],
                 user_satisfaction: Some(0.3),
             }
         };
@@ -279,7 +283,9 @@ impl AutonomousExecutor {
         }
 
         // Check risk level
-        if decision_result.risk_assessment.overall_risk.to_numeric() > self.safety_thresholds.max_risk_level.to_numeric() {
+        if decision_result.risk_assessment.overall_risk.to_numeric()
+            > self.safety_thresholds.max_risk_level.to_numeric()
+        {
             return Ok(false);
         }
 
@@ -302,7 +308,11 @@ impl AutonomousExecutor {
     }
 
     /// Extract lessons from execution
-    async fn extract_lessons(&self, decision_result: &DecisionResult, outcome: &ExecutionOutcome) -> Vec<String> {
+    async fn extract_lessons(
+        &self,
+        decision_result: &DecisionResult,
+        outcome: &ExecutionOutcome,
+    ) -> Vec<String> {
         let mut lessons = Vec::new();
 
         if outcome.success {
@@ -323,15 +333,16 @@ impl AutonomousExecutor {
     /// Update learning system with execution results
     async fn update_learning_system(&self, result: &ExecutionResult) {
         let mut learning = self.learning_system.write().await;
-        
+
         // Update confidence adjustments based on outcomes
         let adjustment = if result.outcome.success {
             0.05 // Increase confidence for similar decisions
         } else {
             -0.10 // Decrease confidence for similar decisions
         };
-        
-        learning.confidence_adjustments
+
+        learning
+            .confidence_adjustments
             .entry(result.decision_id.clone())
             .and_modify(|v| *v += adjustment)
             .or_insert(adjustment);
@@ -340,12 +351,14 @@ impl AutonomousExecutor {
     /// Rollback an execution
     pub async fn rollback_execution(&self, execution_id: &str) -> Result<ExecutionResult> {
         let mut history = self.execution_history.write().await;
-        
+
         if let Some(result) = history.get_mut(execution_id) {
             result.status = ExecutionStatus::RolledBack;
             result.rollback_performed = true;
-            result.lessons_learned.push("Execution rolled back due to issues".to_string());
-            
+            result
+                .lessons_learned
+                .push("Execution rolled back due to issues".to_string());
+
             Ok(result.clone())
         } else {
             Err(SidecarError::internal("Execution not found"))
@@ -361,7 +374,7 @@ impl AutonomousExecutor {
     /// Get learning insights
     pub async fn get_learning_insights(&self) -> LearningInsights {
         let learning = self.learning_system.read().await;
-        
+
         LearningInsights {
             total_executions: learning.execution_patterns.len() as u32,
             success_rate: self.calculate_success_rate(&learning).await,
@@ -374,25 +387,29 @@ impl AutonomousExecutor {
         if learning.execution_patterns.is_empty() {
             return 0.0;
         }
-        
-        let total_success: f64 = learning.execution_patterns.values()
+
+        let total_success: f64 = learning
+            .execution_patterns
+            .values()
             .map(|p| p.success_rate)
             .sum();
-        
+
         total_success / learning.execution_patterns.len() as f64
     }
 
     fn generate_improvements(&self, learning: &LearningSystem) -> Vec<String> {
         let mut improvements = Vec::new();
-        
+
         if learning.confidence_adjustments.values().any(|&v| v < -0.05) {
-            improvements.push("Consider lowering confidence threshold for certain decision types".to_string());
+            improvements.push(
+                "Consider lowering confidence threshold for certain decision types".to_string(),
+            );
         }
-        
+
         if learning.execution_patterns.len() < 10 {
             improvements.push("Increase execution diversity to improve learning".to_string());
         }
-        
+
         improvements
     }
 
@@ -403,17 +420,18 @@ impl AutonomousExecutor {
         monitor_interval_ms: u64,
     ) -> Result<ExecutionResult> {
         let execution_id = format!("exec-monitored-{}", uuid::Uuid::new_v4());
-        
+
         // Start execution
         let mut result = self.execute_decision(decision_result).await?;
-        
+
         // Monitor if in progress
         if result.status == ExecutionStatus::InProgress {
-            let mut interval = tokio::time::interval(tokio::time::Duration::from_millis(monitor_interval_ms));
-            
+            let mut interval =
+                tokio::time::interval(tokio::time::Duration::from_millis(monitor_interval_ms));
+
             loop {
                 interval.tick().await;
-                
+
                 // Check execution status
                 let history = self.execution_history.read().await;
                 if let Some(current) = history.get(&execution_id) {
@@ -422,7 +440,7 @@ impl AutonomousExecutor {
                         break;
                     }
                 }
-                
+
                 // Safety timeout
                 if result.performance_metrics.execution_time_ms > 30000 {
                     // Timeout - rollback
@@ -431,7 +449,7 @@ impl AutonomousExecutor {
                 }
             }
         }
-        
+
         Ok(result)
     }
 }
@@ -463,7 +481,10 @@ mod tests {
 
     #[test]
     fn test_custom_thresholds() {
-        let executor = AutonomousExecutor::with_thresholds(0.95, crate::autonomous::decision_engine::RiskLevel::Low);
+        let executor = AutonomousExecutor::with_thresholds(
+            0.95,
+            crate::autonomous::decision_engine::RiskLevel::Low,
+        );
         assert_eq!(executor.safety_thresholds.min_confidence, 0.95);
     }
 

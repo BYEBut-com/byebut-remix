@@ -100,11 +100,7 @@ impl JsonApiParser {
 
         let status = response.status();
         if !status.is_success() {
-            anyhow::bail!(
-                "NVD API returned error status: {} for URL: {}",
-                status,
-                url
-            );
+            anyhow::bail!("NVD API returned error status: {} for URL: {}", status, url);
         }
 
         let response_text = response
@@ -145,13 +141,16 @@ impl JsonApiParser {
             }
         }
 
-        debug!("Successfully extracted {} CVEs from API response", contenidos.len());
+        debug!(
+            "Successfully extracted {} CVEs from API response",
+            contenidos.len()
+        );
 
         Ok(contenidos)
     }
 
     /// Extracts ContenidoRaw from a single CVE item
-    /// 
+    ///
     /// Requirements: 1.3 - Extract titulo, resumen, url, fecha_publicacion
     /// Also includes metadata with cve_id, severity (if available), and other fields
     fn extraer_contenido(item: &CveItem) -> Result<ContenidoRaw> {
@@ -195,18 +194,13 @@ impl JsonApiParser {
         if let Some(ref metrics) = cve.metrics {
             if let Some(cvss_v31) = metrics.cvss_metric_v31.as_ref().and_then(|v| v.first()) {
                 metadata["severity"] = serde_json::json!(cvss_v31.cvss_data.base_severity.clone());
-                metadata["cvss_v31_base_score"] =
-                    serde_json::json!(cvss_v31.cvss_data.base_score);
-                metadata["cvss_v31_severity"] =
-                    serde_json::json!(cvss_v31.cvss_data.base_severity);
-            } else if let Some(cvss_v30) =
-                metrics.cvss_metric_v30.as_ref().and_then(|v| v.first())
+                metadata["cvss_v31_base_score"] = serde_json::json!(cvss_v31.cvss_data.base_score);
+                metadata["cvss_v31_severity"] = serde_json::json!(cvss_v31.cvss_data.base_severity);
+            } else if let Some(cvss_v30) = metrics.cvss_metric_v30.as_ref().and_then(|v| v.first())
             {
                 metadata["severity"] = serde_json::json!(cvss_v30.cvss_data.base_severity.clone());
-                metadata["cvss_v30_base_score"] =
-                    serde_json::json!(cvss_v30.cvss_data.base_score);
-                metadata["cvss_v30_severity"] =
-                    serde_json::json!(cvss_v30.cvss_data.base_severity);
+                metadata["cvss_v30_base_score"] = serde_json::json!(cvss_v30.cvss_data.base_score);
+                metadata["cvss_v30_severity"] = serde_json::json!(cvss_v30.cvss_data.base_severity);
             } else if let Some(cvss_v2) = metrics.cvss_metric_v2.as_ref().and_then(|v| v.first()) {
                 metadata["cvss_v2_base_score"] = serde_json::json!(cvss_v2.cvss_data.base_score);
             }

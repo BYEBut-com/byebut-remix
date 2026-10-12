@@ -1,5 +1,5 @@
 //! Long-term Memory System - Persistent knowledge graph and memory management
-//! 
+//!
 //! This system implements:
 //! - Persistent memory storage with knowledge graph
 //! - Memory consolidation and retrieval
@@ -7,11 +7,11 @@
 //! - Cross-session memory persistence
 //! - Integration with project knowledge base
 
+use crate::error::{Result, SidecarError};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use crate::error::{Result, SidecarError};
 
 /// Memory node in the knowledge graph
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -135,7 +135,12 @@ impl LongTermMemory {
     }
 
     /// Store a new memory
-    pub fn store_memory(&mut self, content: String, node_type: NodeType, context_tags: Vec<String>) -> Result<String> {
+    pub fn store_memory(
+        &mut self,
+        content: String,
+        node_type: NodeType,
+        context_tags: Vec<String>,
+    ) -> Result<String> {
         let node_id = format!("mem-{}", uuid::Uuid::new_v4());
         let now = chrono::Utc::now().to_rfc3339();
 
@@ -160,9 +165,17 @@ impl LongTermMemory {
     }
 
     /// Associate two memories
-    pub fn associate_memories(&mut self, source_id: &str, target_id: &str, association_type: AssociationType, strength: f64) -> Result<()> {
+    pub fn associate_memories(
+        &mut self,
+        source_id: &str,
+        target_id: &str,
+        association_type: AssociationType,
+        strength: f64,
+    ) -> Result<()> {
         if !self.nodes.contains_key(source_id) || !self.nodes.contains_key(target_id) {
-            return Err(SidecarError::validation("One or both memory nodes not found".to_string()));
+            return Err(SidecarError::validation(
+                "One or both memory nodes not found".to_string(),
+            ));
         }
 
         let now = chrono::Utc::now().to_rfc3339();
@@ -187,7 +200,12 @@ impl LongTermMemory {
     }
 
     /// Retrieve memories by query
-    pub async fn retrieve_memories(&mut self, query: &str, strategy: RetrievalStrategy, limit: usize) -> Result<MemoryRetrievalResult> {
+    pub async fn retrieve_memories(
+        &mut self,
+        query: &str,
+        strategy: RetrievalStrategy,
+        limit: usize,
+    ) -> Result<MemoryRetrievalResult> {
         let query_lower = query.to_lowercase();
         let mut scored_nodes: Vec<(String, f64)> = Vec::new();
 
@@ -211,10 +229,10 @@ impl LongTermMemory {
                 }
                 RetrievalStrategy::Hybrid => {
                     // Combine all strategies
-                    self.calculate_associative_score(node, &query_lower) * 0.3 +
-                    self.calculate_semantic_score(node, &query_lower) * 0.3 +
-                    self.calculate_temporal_score(node) * 0.2 +
-                    self.calculate_contextual_score(node, &query_lower) * 0.2
+                    self.calculate_associative_score(node, &query_lower) * 0.3
+                        + self.calculate_semantic_score(node, &query_lower) * 0.3
+                        + self.calculate_temporal_score(node) * 0.2
+                        + self.calculate_contextual_score(node, &query_lower) * 0.2
                 }
             };
 
@@ -230,14 +248,19 @@ impl LongTermMemory {
         scored_nodes.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
         scored_nodes.truncate(limit);
 
-        let retrieved_nodes: Vec<MemoryNode> = scored_nodes.iter()
+        let retrieved_nodes: Vec<MemoryNode> = scored_nodes
+            .iter()
             .filter_map(|(id, _)| self.nodes.get(id).cloned())
             .collect();
 
         // Get relevant associations
         let retrieved_ids: HashSet<String> = retrieved_nodes.iter().map(|n| n.id.clone()).collect();
-        let relevant_associations: Vec<MemoryAssociation> = self.associations.iter()
-            .filter(|assoc| retrieved_ids.contains(&assoc.source_id) || retrieved_ids.contains(&assoc.target_id))
+        let relevant_associations: Vec<MemoryAssociation> = self
+            .associations
+            .iter()
+            .filter(|assoc| {
+                retrieved_ids.contains(&assoc.source_id) || retrieved_ids.contains(&assoc.target_id)
+            })
             .cloned()
             .collect();
 
@@ -284,17 +307,20 @@ impl LongTermMemory {
             let last_accessed = chrono::DateTime::parse_from_rfc3339(&node.last_accessed)
                 .unwrap_or_else(|_| chrono::Utc::now().into());
 
-            let days_since_access = (now - last_accessed.with_timezone(&chrono::Utc)).num_days() as f64;
+            let days_since_access =
+                (now - last_accessed.with_timezone(&chrono::Utc)).num_days() as f64;
 
             // Calculate decay based on forgetting curve
             let decay = self.consolidation_params.base_decay_rate * days_since_access;
-            
+
             // Apply importance boost
-            let adjusted_importance = node.importance * (1.0 + self.consolidation_params.importance_boost);
-            
+            let adjusted_importance =
+                node.importance * (1.0 + self.consolidation_params.importance_boost);
+
             // Apply repetition boost
-            let repetition_boost = (node.access_count as f64 * self.consolidation_params.repetition_boost).min(0.5);
-            
+            let repetition_boost =
+                (node.access_count as f64 * self.consolidation_params.repetition_boost).min(0.5);
+
             // Calculate final importance
             let final_importance = adjusted_importance * (1.0 - decay) + repetition_boost;
 
@@ -308,7 +334,8 @@ impl LongTermMemory {
         // Remove weak memories
         for node_id in nodes_to_remove {
             self.nodes.remove(&node_id);
-            self.associations.retain(|assoc| assoc.source_id != node_id && assoc.target_id != node_id);
+            self.associations
+                .retain(|assoc| assoc.source_id != node_id && assoc.target_id != node_id);
             removed_count += 1;
         }
 
@@ -323,10 +350,11 @@ impl LongTermMemory {
         Ok(removed_count)
     }
 
-
     /// Get memory statistics
     pub fn get_statistics(&self) -> MemoryStatistics {
-        let nodes_by_type: HashMap<String, usize> = self.nodes.values()
+        let nodes_by_type: HashMap<String, usize> = self
+            .nodes
+            .values()
             .map(|node| (format!("{:?}", node.node_type), 1))
             .fold(HashMap::new(), |mut acc, (type_name, count)| {
                 *acc.entry(type_name).or_insert(0) += count;
@@ -334,7 +362,11 @@ impl LongTermMemory {
             });
 
         let total_importance: f64 = self.nodes.values().map(|n| n.importance).sum();
-        let avg_importance = if self.nodes.is_empty() { 0.0 } else { total_importance / self.nodes.len() as f64 };
+        let avg_importance = if self.nodes.is_empty() {
+            0.0
+        } else {
+            total_importance / self.nodes.len() as f64
+        };
 
         MemoryStatistics {
             total_nodes: self.nodes.len(),
@@ -347,7 +379,12 @@ impl LongTermMemory {
     }
 
     /// Calculate initial importance of a memory
-    fn calculate_initial_importance(&self, content: &str, node_type: &NodeType, context_tags: &[String]) -> f64 {
+    fn calculate_initial_importance(
+        &self,
+        content: &str,
+        node_type: &NodeType,
+        context_tags: &[String],
+    ) -> f64 {
         let mut importance = 0.5;
 
         // Boost based on node type
@@ -410,7 +447,8 @@ impl LongTermMemory {
         let last_accessed = chrono::DateTime::parse_from_rfc3339(&node.last_accessed)
             .unwrap_or_else(|_| chrono::Utc::now().into());
 
-        let hours_since_access = (chrono::Utc::now() - last_accessed.with_timezone(&chrono::Utc)).num_hours() as f64;
+        let hours_since_access =
+            (chrono::Utc::now() - last_accessed.with_timezone(&chrono::Utc)).num_hours() as f64;
 
         // Decay over time, but boost by access frequency
         let recency_score = 1.0 / (1.0 + hours_since_access / 24.0); // Decay over days
@@ -435,7 +473,11 @@ impl LongTermMemory {
     /// Load memory from disk
     fn load_memory(&mut self) {
         if let Ok(content) = fs::read_to_string(&self.memory_path) {
-            if let Ok(loaded) = serde_json::from_str::<(HashMap<String, MemoryNode>, Vec<MemoryAssociation>)>(&content) {
+            if let Ok(loaded) = serde_json::from_str::<(
+                HashMap<String, MemoryNode>,
+                Vec<MemoryAssociation>,
+            )>(&content)
+            {
                 self.nodes = loaded.0;
                 self.associations = loaded.1;
             }
@@ -486,13 +528,15 @@ mod tests {
         let test_path = PathBuf::from(format!("test_memory_{}.json", uuid::Uuid::new_v4()));
         let _ = fs::remove_file(&test_path); // Clean up if exists
         let mut memory = LongTermMemory::new(test_path.clone());
-        
-        let node_id = memory.store_memory(
-            "Test memory content".to_string(),
-            NodeType::Fact,
-            vec!["test".to_string()]
-        ).unwrap();
-        
+
+        let node_id = memory
+            .store_memory(
+                "Test memory content".to_string(),
+                NodeType::Fact,
+                vec!["test".to_string()],
+            )
+            .unwrap();
+
         assert!(memory.nodes.contains_key(&node_id));
         let _ = fs::remove_file(&test_path); // Clean up after test
     }

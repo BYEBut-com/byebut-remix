@@ -16,7 +16,11 @@ impl StagingBackend {
         match std::env::var("BYEBUT_STAGING_BACKEND").as_deref() {
             Ok("docker") => Ok(Self::Docker),
             Ok("native") | Ok("windows-native") => Ok(Self::Native),
-            Ok("auto") | Err(_) => Ok(if cfg!(target_os = "windows") { Self::Native } else { Self::Docker }),
+            Ok("auto") | Err(_) => Ok(if cfg!(target_os = "windows") {
+                Self::Native
+            } else {
+                Self::Docker
+            }),
             Ok(value) => Err(format!("Unsupported staging backend: {value}")),
         }
     }
@@ -42,7 +46,10 @@ pub struct StagingPlan {
 }
 
 impl StagingPlan {
-    pub fn for_run(run_id: impl Into<String>, workspace: impl Into<PathBuf>) -> Result<Self, String> {
+    pub fn for_run(
+        run_id: impl Into<String>,
+        workspace: impl Into<PathBuf>,
+    ) -> Result<Self, String> {
         Self::for_backend(run_id, workspace, StagingBackend::Docker)
     }
 
@@ -59,8 +66,11 @@ impl StagingPlan {
         if !workspace.is_absolute() {
             return Err("staging workspace must be an absolute path".to_string());
         }
-        let safe_id = run_id.chars()
-            .filter(|character| character.is_ascii_alphanumeric() || *character == '-' || *character == '_')
+        let safe_id = run_id
+            .chars()
+            .filter(|character| {
+                character.is_ascii_alphanumeric() || *character == '-' || *character == '_'
+            })
             .collect::<String>();
         if safe_id != run_id {
             return Err("run_id contains characters unsafe for Docker names".to_string());
@@ -95,7 +105,11 @@ impl StagingPlan {
     }
 
     pub fn cleanup_args(&self) -> Vec<String> {
-        vec!["rm".to_string(), "--force".to_string(), self.container_name.clone()]
+        vec![
+            "rm".to_string(),
+            "--force".to_string(),
+            self.container_name.clone(),
+        ]
     }
 
     pub fn workspace_is_under(&self, root: &Path) -> bool {
@@ -112,7 +126,10 @@ impl StagingPlan {
             "lib".to_string(),
             source_path.to_string_lossy().to_string(),
             "-o".to_string(),
-            self.workspace.join("staged.rlib").to_string_lossy().to_string(),
+            self.workspace
+                .join("staged.rlib")
+                .to_string_lossy()
+                .to_string(),
         ]
     }
 }
@@ -151,8 +168,12 @@ mod tests {
             "run-1",
             r"C:\workspace\agent-runs\run-1",
             StagingBackend::Native,
-        ).expect("valid native staging plan");
+        )
+        .expect("valid native staging plan");
         assert_eq!(plan.isolation_level(), "process");
-        assert!(plan.native_build_args(Path::new(r"C:\workspace\agent-runs\run-1\generated.rs"))[0] == "--crate-type");
+        assert!(
+            plan.native_build_args(Path::new(r"C:\workspace\agent-runs\run-1\generated.rs"))[0]
+                == "--crate-type"
+        );
     }
 }

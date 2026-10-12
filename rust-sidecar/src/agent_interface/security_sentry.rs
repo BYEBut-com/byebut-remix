@@ -12,8 +12,8 @@ use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use tokio::sync::RwLock;
 use std::time::{SystemTime, UNIX_EPOCH};
+use tokio::sync::RwLock;
 
 /// System status reported by the Security Sentry
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -102,7 +102,8 @@ impl SecuritySentry {
     pub async fn validate_write_permission(&self, file_path: &str) -> Result<(), String> {
         // 1. Check Kill-Switch
         if !self.is_armed() {
-            let reason = "KILL-SWITCH IS ACTIVE: All modifications to disk are frozen by operator".to_string();
+            let reason = "KILL-SWITCH IS ACTIVE: All modifications to disk are frozen by operator"
+                .to_string();
             self.record_violation(file_path, &reason).await;
             return Err(reason);
         }
@@ -203,14 +204,20 @@ mod tests {
     #[tokio::test]
     async fn test_kill_switch_starts_armed() {
         let sentry = SecuritySentry::new();
-        assert!(sentry.is_armed(), "Sentry debe arrancar en estado ARMED (true)");
+        assert!(
+            sentry.is_armed(),
+            "Sentry debe arrancar en estado ARMED (true)"
+        );
     }
 
     #[tokio::test]
     async fn test_kill_switch_can_be_frozen() {
         let sentry = SecuritySentry::new();
         sentry.set_armed(false);
-        assert!(!sentry.is_armed(), "Kill-Switch debe congelar el sentry (false)");
+        assert!(
+            !sentry.is_armed(),
+            "Kill-Switch debe congelar el sentry (false)"
+        );
     }
 
     #[tokio::test]
@@ -218,7 +225,10 @@ mod tests {
         let sentry = SecuritySentry::new();
         sentry.set_armed(false); // activar Kill-Switch
         let result = sentry.validate_write_permission("src/any_file.rs").await;
-        assert!(result.is_err(), "Con Kill-Switch activo, toda escritura debe ser denegada");
+        assert!(
+            result.is_err(),
+            "Con Kill-Switch activo, toda escritura debe ser denegada"
+        );
         let msg = result.unwrap_err();
         assert!(
             msg.contains("KILL-SWITCH"),
@@ -234,7 +244,10 @@ mod tests {
         sentry.set_armed(true);
         assert!(sentry.is_armed(), "Sentry debe poder ser re-armado");
         let result = sentry.validate_write_permission("src/normal_file.rs").await;
-        assert!(result.is_ok(), "Ruta normal debe ser aceptada tras re-armar");
+        assert!(
+            result.is_ok(),
+            "Ruta normal debe ser aceptada tras re-armar"
+        );
     }
 
     // ─── R6.2: Path blacklist (.env, .git, keys, migrations, AGENTS.md) ──────
@@ -250,7 +263,10 @@ mod tests {
     async fn test_path_blacklist_env_local() {
         let sentry = SecuritySentry::new();
         let result = sentry.validate_write_permission(".env.local").await;
-        assert!(result.is_err(), ".env.local debe estar bloqueado (contiene .env)");
+        assert!(
+            result.is_err(),
+            ".env.local debe estar bloqueado (contiene .env)"
+        );
     }
 
     #[tokio::test]
@@ -314,14 +330,18 @@ mod tests {
     #[tokio::test]
     async fn test_path_traversal_blocked() {
         let sentry = SecuritySentry::new();
-        let result = sentry.validate_write_permission("../../../etc/passwd").await;
+        let result = sentry
+            .validate_write_permission("../../../etc/passwd")
+            .await;
         assert!(result.is_err(), "Path traversal ../ debe estar bloqueado");
     }
 
     #[tokio::test]
     async fn test_safe_path_is_allowed() {
         let sentry = SecuritySentry::new();
-        let result = sentry.validate_write_permission("src/modules/my_feature.rs").await;
+        let result = sentry
+            .validate_write_permission("src/modules/my_feature.rs")
+            .await;
         assert!(result.is_ok(), "Ruta de código normal debe ser permitida");
     }
 
@@ -333,7 +353,10 @@ mod tests {
         let content = "Hello, ByeBut Security Sentry!";
         let hash1 = sentry.compute_hash(content);
         let hash2 = sentry.compute_hash(content);
-        assert_eq!(hash1, hash2, "SHA-256 debe ser determinístico para el mismo input");
+        assert_eq!(
+            hash1, hash2,
+            "SHA-256 debe ser determinístico para el mismo input"
+        );
     }
 
     #[test]
@@ -353,7 +376,10 @@ mod tests {
         let sentry = SecuritySentry::new();
         let hash_a = sentry.compute_hash("content_A");
         let hash_b = sentry.compute_hash("content_B");
-        assert_ne!(hash_a, hash_b, "Contenidos distintos deben producir hashes distintos");
+        assert_ne!(
+            hash_a, hash_b,
+            "Contenidos distintos deben producir hashes distintos"
+        );
     }
 
     // ─── R6.4: Audit log (últimas 100 violaciones) ───────────────────────────
@@ -364,7 +390,10 @@ mod tests {
         // Provocar violación bloqueando .env
         let _ = sentry.validate_write_permission(".env").await;
         let status = sentry.get_status().await;
-        assert!(status.blocked_attempts_count > 0, "Audit log debe registrar la violación");
+        assert!(
+            status.blocked_attempts_count > 0,
+            "Audit log debe registrar la violación"
+        );
     }
 
     #[tokio::test]
@@ -403,7 +432,10 @@ mod tests {
         let sentry = SecuritySentry::new();
         let status = sentry.get_status().await;
         assert!(status.is_armed, "Estado inicial debe ser armado");
-        assert!(!status.protected_patterns.is_empty(), "Debe listar patrones protegidos");
+        assert!(
+            !status.protected_patterns.is_empty(),
+            "Debe listar patrones protegidos"
+        );
         assert!(status.timestamp_ms > 0, "Timestamp debe estar presente");
         assert!(
             status.state_label.contains("ARMED"),

@@ -277,7 +277,6 @@ device-agent/agent_state.json*
 .nervio-backup/
 rust-sidecar/.nervio/
 rust-sidecar/.nervio-ignore-hint
-rust-sidecar/crates/nervio/
 rust-sidecar/src/nervio_*.rs
 docs/nervio/
 

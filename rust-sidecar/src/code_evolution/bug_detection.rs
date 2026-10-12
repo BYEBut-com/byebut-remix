@@ -1,5 +1,5 @@
 //! Bug Detection Engine - Automatic bug detection and repair
-//! 
+//!
 //! This system implements:
 //! - Static analysis for bug detection
 //! - Pattern-based bug identification
@@ -7,9 +7,9 @@
 //! - Bug severity classification
 //! - False positive filtering
 
+use crate::error::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::Result;
 
 /// Bug detection result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -86,36 +86,48 @@ impl BugDetectionEngine {
 
     fn initialize_patterns(&mut self) {
         // Null pointer patterns
-        self.bug_patterns.insert("null-deref-1".to_string(), BugPattern {
-            pattern: "unwrap()".to_string(),
-            description: "Potential null pointer dereference".to_string(),
-            severity: BugSeverity::Critical,
-            fix_suggestion: "Use safe unwrap with error handling".to_string(),
-        });
+        self.bug_patterns.insert(
+            "null-deref-1".to_string(),
+            BugPattern {
+                pattern: "unwrap()".to_string(),
+                description: "Potential null pointer dereference".to_string(),
+                severity: BugSeverity::Critical,
+                fix_suggestion: "Use safe unwrap with error handling".to_string(),
+            },
+        );
 
         // Division by zero patterns
-        self.bug_patterns.insert("div-zero-1".to_string(), BugPattern {
-            pattern: "/ 0".to_string(),
-            description: "Division by zero".to_string(),
-            severity: BugSeverity::Critical,
-            fix_suggestion: "Add zero check before division".to_string(),
-        });
+        self.bug_patterns.insert(
+            "div-zero-1".to_string(),
+            BugPattern {
+                pattern: "/ 0".to_string(),
+                description: "Division by zero".to_string(),
+                severity: BugSeverity::Critical,
+                fix_suggestion: "Add zero check before division".to_string(),
+            },
+        );
 
         // Index out of bounds patterns
-        self.bug_patterns.insert("index-1".to_string(), BugPattern {
-            pattern: "[len()]".to_string(),
-            description: "Potential index out of bounds".to_string(),
-            severity: BugSeverity::High,
-            fix_suggestion: "Check array bounds before access".to_string(),
-        });
+        self.bug_patterns.insert(
+            "index-1".to_string(),
+            BugPattern {
+                pattern: "[len()]".to_string(),
+                description: "Potential index out of bounds".to_string(),
+                severity: BugSeverity::High,
+                fix_suggestion: "Check array bounds before access".to_string(),
+            },
+        );
 
         // Uninitialized variable patterns
-        self.bug_patterns.insert("uninit-1".to_string(), BugPattern {
-            pattern: "let mut".to_string(),
-            description: "Potentially uninitialized variable".to_string(),
-            severity: BugSeverity::Medium,
-            fix_suggestion: "Initialize variable with default value".to_string(),
-        });
+        self.bug_patterns.insert(
+            "uninit-1".to_string(),
+            BugPattern {
+                pattern: "let mut".to_string(),
+                description: "Potentially uninitialized variable".to_string(),
+                severity: BugSeverity::Medium,
+                fix_suggestion: "Initialize variable with default value".to_string(),
+            },
+        );
     }
 
     /// Detect bugs in code

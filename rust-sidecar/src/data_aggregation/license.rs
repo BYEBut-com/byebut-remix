@@ -2,7 +2,7 @@
 //!
 //! Manages data product licenses, validation, and expiration
 
-use chrono::{Utc, Duration};
+use chrono::{Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -58,7 +58,7 @@ impl LicenseManager {
         license_type: LicenseType,
     ) -> Result<License, Box<dyn std::error::Error>> {
         let license_key = format!("BYEBUT-LICENSE-{}", uuid::Uuid::new_v4());
-        
+
         let now = Utc::now();
         let expires_at = match license_type {
             LicenseType::SingleUse => None,
@@ -86,17 +86,20 @@ impl LicenseManager {
 
         let mut licenses = self.licenses.write().await;
         licenses.insert(license_key.clone(), license.clone());
-        
+
         Ok(license)
     }
 
     /// Validate a license
-    pub async fn validate_license(&self, license_key: &str) -> Result<bool, Box<dyn std::error::Error>> {
+    pub async fn validate_license(
+        &self,
+        license_key: &str,
+    ) -> Result<bool, Box<dyn std::error::Error>> {
         let licenses = self.licenses.read().await;
-        
+
         if let Some(license) = licenses.get(license_key) {
             let now = Utc::now().timestamp();
-            
+
             // Check if expired
             if let Some(expires_at) = license.expires_at {
                 if now > expires_at {
@@ -131,7 +134,10 @@ impl LicenseManager {
     }
 
     /// Revoke a license
-    pub async fn revoke_license(&self, license_key: &str) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn revoke_license(
+        &self,
+        license_key: &str,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         let mut licenses = self.licenses.write().await;
         if let Some(license) = licenses.get_mut(license_key) {
             license.status = LicenseStatus::Revoked;
@@ -140,7 +146,10 @@ impl LicenseManager {
     }
 
     /// Increment access count
-    pub async fn increment_access(&self, license_key: &str) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn increment_access(
+        &self,
+        license_key: &str,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         let mut licenses = self.licenses.write().await;
         if let Some(license) = licenses.get_mut(license_key) {
             license.access_count += 1;
@@ -163,12 +172,15 @@ mod tests {
     fn test_generate_license() {
         let manager = LicenseManager::new();
         tokio::runtime::Runtime::new().unwrap().block_on(async {
-            let license = manager.generate_license(
-                "test_product".to_string(),
-                "test_org".to_string(),
-                LicenseType::Annual,
-            ).await.unwrap();
-            
+            let license = manager
+                .generate_license(
+                    "test_product".to_string(),
+                    "test_org".to_string(),
+                    LicenseType::Annual,
+                )
+                .await
+                .unwrap();
+
             assert_eq!(license.license_type, LicenseType::Annual);
             assert_eq!(license.status, LicenseStatus::Active);
             assert!(license.expires_at.is_some());
@@ -179,13 +191,19 @@ mod tests {
     fn test_validate_license() {
         let manager = LicenseManager::new();
         tokio::runtime::Runtime::new().unwrap().block_on(async {
-            let license = manager.generate_license(
-                "test_product".to_string(),
-                "test_org".to_string(),
-                LicenseType::Annual,
-            ).await.unwrap();
-            
-            let valid = manager.validate_license(&license.license_key).await.unwrap();
+            let license = manager
+                .generate_license(
+                    "test_product".to_string(),
+                    "test_org".to_string(),
+                    LicenseType::Annual,
+                )
+                .await
+                .unwrap();
+
+            let valid = manager
+                .validate_license(&license.license_key)
+                .await
+                .unwrap();
             assert!(valid);
         });
     }

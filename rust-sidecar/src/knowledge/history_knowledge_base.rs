@@ -178,6 +178,12 @@ pub struct HistoryKnowledgeBase {
     project_root: String,
 }
 
+impl Default for HistoryKnowledgeBase {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl HistoryKnowledgeBase {
     pub fn new() -> Self {
         Self {
@@ -193,13 +199,13 @@ impl HistoryKnowledgeBase {
     pub async fn analyze_history(&mut self, project_root: &Path) -> Result<HistoryKnowledgeStatus> {
         let start = std::time::Instant::now();
         self.project_root = project_root.to_string_lossy().to_string();
-        
+
         // Clear existing data
         self.commits.clear();
         self.decisions.clear();
         self.author_profiles.clear();
         self.code_patterns.clear();
-        
+
         // Check if we're in a git repository
         if !self.is_git_repository(project_root)? {
             return Ok(HistoryKnowledgeStatus {
@@ -210,21 +216,21 @@ impl HistoryKnowledgeBase {
                 analysis_duration_ms: start.elapsed().as_millis() as u64,
             });
         }
-        
+
         // Get commit history
         self.fetch_commit_history(project_root)?;
-        
+
         // Extract decisions from commits
         self.extract_decisions_from_commits();
-        
+
         // Build author profiles
         self.build_author_profiles();
-        
+
         // Discover code patterns
         self.discover_code_patterns();
-        
+
         let duration = start.elapsed();
-        
+
         Ok(HistoryKnowledgeStatus {
             total_commits: self.commits.len(),
             total_decisions: self.decisions.len(),
@@ -261,7 +267,7 @@ impl HistoryKnowledgeBase {
 
         let stdout = String::from_utf8_lossy(&output.stdout);
         self.parse_git_log(&stdout);
-        
+
         Ok(())
     }
 
@@ -269,10 +275,10 @@ impl HistoryKnowledgeBase {
     fn parse_git_log(&mut self, output: &str) {
         let lines: Vec<&str> = output.lines().collect();
         let mut i = 0;
-        
+
         while i < lines.len() {
             let line = lines[i];
-            
+
             // Parse commit header
             if line.contains('|') {
                 let parts: Vec<&str> = line.split('|').collect();
@@ -283,32 +289,36 @@ impl HistoryKnowledgeBase {
                     let author_email = parts[3].to_string();
                     let timestamp = parts[4].to_string();
                     let message = parts[5..].join("|");
-                    
+
                     // Parse file changes (next lines until next commit or empty line)
                     let mut files_changed = Vec::new();
                     let mut additions = 0;
                     let mut deletions = 0;
                     let mut j = i + 1;
-                    
+
                     while j < lines.len() && !lines[j].is_empty() && !lines[j].contains('|') {
                         let file_line = lines[j];
                         let file_parts: Vec<&str> = file_line.split_whitespace().collect();
-                        
+
                         if file_parts.len() >= 3 {
                             let add_str = file_parts[0];
                             let del_str = file_parts[1];
                             let path = file_parts[2];
-                            
-                            let file_additions = if add_str == "-" { 0 } else { 
-                                add_str.parse().unwrap_or(0) 
+
+                            let file_additions = if add_str == "-" {
+                                0
+                            } else {
+                                add_str.parse().unwrap_or(0)
                             };
-                            let file_deletions = if del_str == "-" { 0 } else { 
-                                del_str.parse().unwrap_or(0) 
+                            let file_deletions = if del_str == "-" {
+                                0
+                            } else {
+                                del_str.parse().unwrap_or(0)
                             };
-                            
+
                             additions += file_additions;
                             deletions += file_deletions;
-                            
+
                             // Determine change type
                             let change_type = if file_additions > 0 && file_deletions == 0 {
                                 ChangeType::Added
@@ -317,7 +327,7 @@ impl HistoryKnowledgeBase {
                             } else {
                                 ChangeType::Modified
                             };
-                            
+
                             files_changed.push(FileChange {
                                 path: path.to_string(),
                                 change_type,
@@ -325,13 +335,13 @@ impl HistoryKnowledgeBase {
                                 deletions: file_deletions,
                             });
                         }
-                        
+
                         j += 1;
                     }
-                    
+
                     // Extract decisions and categories from commit message
                     let (decisions, categories) = self.parse_commit_message(&message);
-                    
+
                     self.commits.push(CommitInfo {
                         hash,
                         short_hash,
@@ -345,12 +355,12 @@ impl HistoryKnowledgeBase {
                         decisions,
                         categories,
                     });
-                    
+
                     i = j;
                     continue;
                 }
             }
-            
+
             i += 1;
         }
     }
@@ -359,14 +369,17 @@ impl HistoryKnowledgeBase {
     fn parse_commit_message(&self, message: &str) -> (Vec<String>, Vec<String>) {
         let mut decisions = Vec::new();
         let mut categories = Vec::new();
-        
+
         let message_lower = message.to_lowercase();
-        
+
         // Extract decision keywords
-        if message_lower.contains("decid") || message_lower.contains("choose") || message_lower.contains("selected") {
+        if message_lower.contains("decid")
+            || message_lower.contains("choose")
+            || message_lower.contains("selected")
+        {
             decisions.push(message.to_string());
         }
-        
+
         // Categorize commits
         if message_lower.contains("fix") || message_lower.contains("bug") {
             categories.push("bugfix".to_string());
@@ -389,7 +402,7 @@ impl HistoryKnowledgeBase {
         if message_lower.contains("security") || message_lower.contains("sec") {
             categories.push("security".to_string());
         }
-        
+
         (decisions, categories)
     }
 
@@ -405,7 +418,11 @@ impl HistoryKnowledgeBase {
                     alternatives_considered: self.extract_alternatives(&commit.message),
                     outcome: self.infer_outcome(commit),
                     timestamp: commit.timestamp.clone(),
-                    category: commit.categories.first().unwrap_or(&"general".to_string()).clone(),
+                    category: commit
+                        .categories
+                        .first()
+                        .unwrap_or(&"general".to_string())
+                        .clone(),
                     impact: self.assess_impact(commit),
                 });
             }
@@ -416,29 +433,33 @@ impl HistoryKnowledgeBase {
     fn extract_rationale(&self, message: &str) -> String {
         // Look for rationale indicators
         let rationale_indicators = vec!["because", "since", "due to", "reason", "why"];
-        
+
         for indicator in rationale_indicators {
             if let Some(pos) = message.to_lowercase().find(indicator) {
                 let rationale_start = pos + indicator.len();
                 if let Some(end) = message[rationale_start..].find('.') {
-                    return message[rationale_start..rationale_start + end].trim().to_string();
+                    return message[rationale_start..rationale_start + end]
+                        .trim()
+                        .to_string();
                 }
             }
         }
-        
+
         "No explicit rationale provided".to_string()
     }
 
     /// Extract alternatives considered
     fn extract_alternatives(&self, message: &str) -> Vec<String> {
         let mut alternatives = Vec::new();
-        
+
         // Look for alternative indicators
-        if message.to_lowercase().contains("alternative") || message.to_lowercase().contains("instead of") {
+        if message.to_lowercase().contains("alternative")
+            || message.to_lowercase().contains("instead of")
+        {
             // Simple extraction - would need NLP for better results
             alternatives.push("Alternative approach mentioned".to_string());
         }
-        
+
         alternatives
     }
 
@@ -448,7 +469,9 @@ impl HistoryKnowledgeBase {
         // This would need more sophisticated analysis
         if commit.message.to_lowercase().contains("revert") {
             DecisionOutcome::Reverted
-        } else if commit.message.to_lowercase().contains("fix") || commit.message.to_lowercase().contains("resolve") {
+        } else if commit.message.to_lowercase().contains("fix")
+            || commit.message.to_lowercase().contains("resolve")
+        {
             DecisionOutcome::Successful
         } else {
             DecisionOutcome::Unknown
@@ -458,7 +481,7 @@ impl HistoryKnowledgeBase {
     /// Assess impact level
     fn assess_impact(&self, commit: &CommitInfo) -> ImpactLevel {
         let total_changes = commit.additions + commit.deletions;
-        
+
         if total_changes > 500 {
             ImpactLevel::Critical
         } else if total_changes > 100 {
@@ -473,70 +496,76 @@ impl HistoryKnowledgeBase {
     /// Build author profiles
     fn build_author_profiles(&mut self) {
         let mut author_commits: HashMap<String, Vec<&CommitInfo>> = HashMap::new();
-        
+
         // Group commits by author
         for commit in &self.commits {
             author_commits
                 .entry(commit.author.clone())
-                .or_insert_with(Vec::new)
+                .or_default()
                 .push(commit);
         }
-        
+
         // Build profiles
         for (author, commits) in author_commits {
             let commit_count = commits.len();
             let mut areas_of_expertise = HashSet::new();
             let mut common_patterns = Vec::new();
             let mut successful = 0;
-            
+
             for commit in &commits {
                 // Collect areas of expertise from categories
                 for category in &commit.categories {
                     areas_of_expertise.insert(category.clone());
                 }
-                
+
                 // Collect patterns from commit messages
                 if commit.message.len() < 50 {
                     common_patterns.push(commit.message.clone());
                 }
-                
+
                 // Count successful outcomes
                 if matches!(self.infer_outcome(commit), DecisionOutcome::Successful) {
                     successful += 1;
                 }
             }
-            
+
             let success_rate = if commit_count > 0 {
                 successful as f64 / commit_count as f64
             } else {
                 0.0
             };
-            
-            let email = commits.first().map(|c| c.author_email.clone()).unwrap_or_default();
+
+            let email = commits
+                .first()
+                .map(|c| c.author_email.clone())
+                .unwrap_or_default();
             let preferred_approach = self.determine_preferred_approach(&commits);
-            
-            self.author_profiles.insert(author.clone(), AuthorProfile {
-                name: author.clone(),
-                email,
-                commit_count,
-                areas_of_expertise: areas_of_expertise.into_iter().collect(),
-                common_patterns,
-                success_rate,
-                preferred_approach,
-            });
+
+            self.author_profiles.insert(
+                author.clone(),
+                AuthorProfile {
+                    name: author.clone(),
+                    email,
+                    commit_count,
+                    areas_of_expertise: areas_of_expertise.into_iter().collect(),
+                    common_patterns,
+                    success_rate,
+                    preferred_approach,
+                },
+            );
         }
     }
 
     /// Determine preferred approach for author
     fn determine_preferred_approach(&self, commits: &[&CommitInfo]) -> String {
         let mut approach_counts: HashMap<String, usize> = HashMap::new();
-        
+
         for commit in commits {
             for category in &commit.categories {
                 *approach_counts.entry(category.clone()).or_insert(0) += 1;
             }
         }
-        
+
         approach_counts
             .into_iter()
             .max_by_key(|(_, count)| *count)
@@ -548,7 +577,7 @@ impl HistoryKnowledgeBase {
     fn discover_code_patterns(&mut self) {
         // Analyze commit messages for recurring patterns
         let mut message_patterns: HashMap<String, usize> = HashMap::new();
-        
+
         for commit in &self.commits {
             // Extract patterns from commit messages
             let words: Vec<&str> = commit.message.split_whitespace().collect();
@@ -557,11 +586,11 @@ impl HistoryKnowledgeBase {
                 *message_patterns.entry(pattern).or_insert(0) += 1;
             }
         }
-        
+
         // Convert significant patterns to code patterns
         for (pattern, count) in message_patterns {
             let frequency = count as f64 / self.commits.len().max(1) as f64;
-            
+
             if frequency > 0.05 && count > 2 {
                 // Only include patterns that appear reasonably often
                 self.code_patterns.push(CodePattern {
@@ -571,7 +600,9 @@ impl HistoryKnowledgeBase {
                     frequency,
                     success_rate: 0.7, // Would need actual success analysis
                     context: "commit messages".to_string(),
-                    discovered_from: self.commits.iter()
+                    discovered_from: self
+                        .commits
+                        .iter()
                         .filter(|c| c.message.contains(&pattern))
                         .map(|c| c.hash.clone())
                         .collect(),
@@ -583,12 +614,17 @@ impl HistoryKnowledgeBase {
     /// Get historical context for a query
     pub async fn get_context_for_query(&self, query: &str) -> Result<HistoricalContext> {
         let query_lower = query.to_lowercase();
-        
+
         // Find relevant commits
-        let relevant_commits: Vec<CommitSummary> = self.commits.iter()
+        let relevant_commits: Vec<CommitSummary> = self
+            .commits
+            .iter()
             .filter(|commit| {
                 commit.message.to_lowercase().contains(&query_lower)
-                    || commit.files_changed.iter().any(|f| f.path.to_lowercase().contains(&query_lower))
+                    || commit
+                        .files_changed
+                        .iter()
+                        .any(|f| f.path.to_lowercase().contains(&query_lower))
             })
             .map(|commit| CommitSummary {
                 hash: commit.short_hash.clone(),
@@ -598,38 +634,48 @@ impl HistoryKnowledgeBase {
                 relevance: self.calculate_commit_relevance(commit, &query_lower),
             })
             .collect();
-        
+
         // Find relevant decisions
-        let past_decisions: Vec<DecisionRecord> = self.decisions.iter()
+        let past_decisions: Vec<DecisionRecord> = self
+            .decisions
+            .iter()
             .filter(|decision| {
                 decision.description.to_lowercase().contains(&query_lower)
                     || decision.rationale.to_lowercase().contains(&query_lower)
             })
             .cloned()
             .collect();
-        
+
         // Build author patterns
-        let author_patterns: HashMap<String, AuthorPattern> = self.author_profiles.iter()
+        let author_patterns: HashMap<String, AuthorPattern> = self
+            .author_profiles
+            .iter()
             .filter(|(_, profile)| {
-                profile.areas_of_expertise.iter().any(|area| area.to_lowercase().contains(&query_lower))
+                profile
+                    .areas_of_expertise
+                    .iter()
+                    .any(|area| area.to_lowercase().contains(&query_lower))
             })
             .map(|(name, profile)| {
-                (name.clone(), AuthorPattern {
-                    author: name.clone(),
-                    common_approaches: profile.common_patterns.clone(),
-                    success_rate: profile.success_rate,
-                    areas_of_expertise: profile.areas_of_expertise.clone(),
-                })
+                (
+                    name.clone(),
+                    AuthorPattern {
+                        author: name.clone(),
+                        common_approaches: profile.common_patterns.clone(),
+                        success_rate: profile.success_rate,
+                        areas_of_expertise: profile.areas_of_expertise.clone(),
+                    },
+                )
             })
             .collect();
-        
+
         // Extract success and failure patterns
         let success_patterns = self.extract_success_patterns(&query_lower);
         let failure_patterns = self.extract_failure_patterns(&query_lower);
-        
+
         // Build evolution timeline
         let evolution_timeline = self.build_evolution_timeline(&query_lower);
-        
+
         Ok(HistoricalContext {
             relevant_commits,
             past_decisions,
@@ -643,32 +689,33 @@ impl HistoryKnowledgeBase {
     /// Calculate relevance of a commit to query
     fn calculate_commit_relevance(&self, commit: &CommitInfo, query: &str) -> f64 {
         let mut relevance = 0.0;
-        
+
         // Message relevance
         if commit.message.to_lowercase().contains(query) {
             relevance += 0.5;
         }
-        
+
         // File changes relevance
         for file_change in &commit.files_changed {
             if file_change.path.to_lowercase().contains(query) {
                 relevance += 0.3;
             }
         }
-        
+
         // Recency boost (more recent commits are more relevant)
         if let Ok(timestamp) = chrono::DateTime::parse_from_rfc3339(&commit.timestamp) {
             let days_old = (chrono::Utc::now() - timestamp.with_timezone(&chrono::Utc)).num_days();
             let recency_boost = 1.0 / (days_old.max(1) as f64);
             relevance += recency_boost * 0.2;
         }
-        
+
         relevance.min(1.0)
     }
 
     /// Extract success patterns
     fn extract_success_patterns(&self, query: &str) -> Vec<SuccessPattern> {
-        self.code_patterns.iter()
+        self.code_patterns
+            .iter()
             .filter(|pattern| {
                 pattern.description.to_lowercase().contains(query)
                     || pattern.context.to_lowercase().contains(query)
@@ -687,49 +734,52 @@ impl HistoryKnowledgeBase {
     fn extract_failure_patterns(&self, query: &str) -> Vec<FailurePattern> {
         // Look for reverted commits and failed decisions
         let mut failure_patterns = Vec::new();
-        
+
         for decision in &self.decisions {
-            if matches!(decision.outcome, DecisionOutcome::Failed | DecisionOutcome::Reverted) {
-                if decision.description.to_lowercase().contains(query) {
-                    failure_patterns.push(FailurePattern {
-                        pattern: decision.description.clone(),
-                        description: decision.rationale.clone(),
-                        warning_signs: decision.alternatives_considered.clone(),
-                        mitigation: "Consider alternative approaches".to_string(),
-                    });
-                }
+            if matches!(
+                decision.outcome,
+                DecisionOutcome::Failed | DecisionOutcome::Reverted
+            ) && decision.description.to_lowercase().contains(query)
+            {
+                failure_patterns.push(FailurePattern {
+                    pattern: decision.description.clone(),
+                    description: decision.rationale.clone(),
+                    warning_signs: decision.alternatives_considered.clone(),
+                    mitigation: "Consider alternative approaches".to_string(),
+                });
             }
         }
-        
+
         failure_patterns
     }
 
     /// Build evolution timeline
     fn build_evolution_timeline(&self, query: &str) -> Vec<EvolutionPoint> {
         let mut timeline = Vec::new();
-        
+
         // Group commits by time periods
         let mut time_periods: HashMap<String, Vec<&CommitInfo>> = HashMap::new();
-        
+
         for commit in &self.commits {
-            if commit.message.to_lowercase().contains(query) 
-                || commit.files_changed.iter().any(|f| f.path.to_lowercase().contains(query)) {
-                
+            if commit.message.to_lowercase().contains(query)
+                || commit
+                    .files_changed
+                    .iter()
+                    .any(|f| f.path.to_lowercase().contains(query))
+            {
                 // Group by month
                 if let Ok(timestamp) = chrono::DateTime::parse_from_rfc3339(&commit.timestamp) {
                     let month_key = timestamp.format("%Y-%m").to_string();
-                    time_periods.entry(month_key)
-                        .or_insert_with(Vec::new)
-                        .push(commit);
+                    time_periods.entry(month_key).or_default().push(commit);
                 }
             }
         }
-        
+
         // Create evolution points
         for (month, commits) in time_periods {
             if !commits.is_empty() {
                 let significance = commits.len() as f64 / self.commits.len().max(1) as f64;
-                
+
                 timeline.push(EvolutionPoint {
                     timestamp: format!("{}-01", month),
                     description: format!("{} significant commits in {}", commits.len(), month),
@@ -738,11 +788,11 @@ impl HistoryKnowledgeBase {
                 });
             }
         }
-        
+
         timeline.sort_by(|a, b| a.timestamp.cmp(&b.timestamp));
         timeline
     }
-    
+
     /// Get history knowledge status
     pub fn get_status(&self) -> HistoryKnowledgeStatus {
         HistoryKnowledgeStatus {

@@ -193,7 +193,10 @@ impl AgentPlan {
 
 fn validate_non_empty(label: &str, value: &str) -> Result<()> {
     if value.trim().is_empty() {
-        return Err(SidecarError::validation(format!("{} must not be empty", label)));
+        return Err(SidecarError::validation(format!(
+            "{} must not be empty",
+            label
+        )));
     }
     Ok(())
 }

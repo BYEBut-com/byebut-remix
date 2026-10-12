@@ -8,10 +8,10 @@
 //! - Gaps de arquitectura
 //! - Deuda técnica
 
-use super::{Subagent, Task, SubagentResult};
+use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use regex::Regex;
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 use std::fs;
 use walkdir::WalkDir;
 
@@ -24,7 +24,9 @@ impl Subagent for AutoDiscoveryAgent {
         let start = std::time::Instant::now();
 
         // Extraer target_path del task context si existe
-        let target_path = task.parameters.get("target_path")
+        let target_path = task
+            .parameters
+            .get("target_path")
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
@@ -142,7 +144,9 @@ fn analyze_dependencies(target_path: &str) -> Vec<DiscoveredNeed> {
 
             for (dep, reason) in common_deps {
                 let has_dep = dependencies.map(|d| d.contains_key(dep)).unwrap_or(false)
-                    || dev_dependencies.map(|d| d.contains_key(dep)).unwrap_or(false);
+                    || dev_dependencies
+                        .map(|d| d.contains_key(dep))
+                        .unwrap_or(false);
 
                 if !has_dep {
                     needs.push(DiscoveredNeed {
@@ -191,8 +195,10 @@ fn detect_test_coverage_gaps(target_path: &str) -> Vec<DiscoveredNeed> {
 
     // Identificar archivos sin tests
     for source_file in source_files {
-        let file_name = source_file.split('/').last().unwrap_or("");
-        let has_test = test_files.iter().any(|test| test.contains(&file_name.replace(".ts", "").replace(".tsx", "")));
+        let file_name = source_file.split('/').next_back().unwrap_or("");
+        let has_test = test_files
+            .iter()
+            .any(|test| test.contains(&file_name.replace(".ts", "").replace(".tsx", "")));
 
         if !has_test && source_file.contains("src/") {
             needs.push(DiscoveredNeed {
@@ -227,7 +233,8 @@ fn audit_configuration(target_path: &str) -> Vec<DiscoveredNeed> {
             description: ".env exists but .env.example is missing".to_string(),
             impact: 0.40,
             auto_fixable: true,
-            suggested_action: "Create .env.example with all required environment variables".to_string(),
+            suggested_action: "Create .env.example with all required environment variables"
+                .to_string(),
             location: Some(".env.example".to_string()),
         });
     }
@@ -256,9 +263,18 @@ fn detect_security_vulnerabilities(target_path: &str) -> Vec<DiscoveredNeed> {
 
     // Check for hardcoded secrets
     let secret_patterns = vec![
-        (r#"API_KEY\s*=\s*['"][^'"]+['"]"#, "Hardcoded API key detected"),
-        (r#"SECRET\s*=\s*['"][^'"]+['"]"#, "Hardcoded secret detected"),
-        (r#"PASSWORD\s*=\s*['"][^'"]+['"]"#, "Hardcoded password detected"),
+        (
+            r#"API_KEY\s*=\s*['"][^'"]+['"]"#,
+            "Hardcoded API key detected",
+        ),
+        (
+            r#"SECRET\s*=\s*['"][^'"]+['"]"#,
+            "Hardcoded secret detected",
+        ),
+        (
+            r#"PASSWORD\s*=\s*['"][^'"]+['"]"#,
+            "Hardcoded password detected",
+        ),
     ];
 
     for entry in WalkDir::new(target_path)
@@ -274,13 +290,17 @@ fn detect_security_vulnerabilities(target_path: &str) -> Vec<DiscoveredNeed> {
                         if let Ok(regex) = Regex::new(pattern) {
                             if regex.is_match(&content) {
                                 needs.push(DiscoveredNeed {
-                                    id: format!("security_{}", pattern.split_whitespace().next().unwrap_or("unknown")),
+                                    id: format!(
+                                        "security_{}",
+                                        pattern.split_whitespace().next().unwrap_or("unknown")
+                                    ),
                                     need_type: "security".to_string(),
                                     severity: "critical".to_string(),
                                     description: reason.to_string(),
                                     impact: 0.95,
                                     auto_fixable: false,
-                                    suggested_action: "Move secrets to environment variables".to_string(),
+                                    suggested_action: "Move secrets to environment variables"
+                                        .to_string(),
                                     location: Some(path.to_string_lossy().to_string()),
                                 });
                             }
@@ -313,7 +333,10 @@ fn detect_technical_debt(target_path: &str) -> Vec<DiscoveredNeed> {
                     if todo_pattern.is_match(&content) {
                         let count = todo_pattern.find_iter(&content).count();
                         needs.push(DiscoveredNeed {
-                            id: format!("debt_todo_{}", path.file_name().unwrap_or_default().to_string_lossy()),
+                            id: format!(
+                                "debt_todo_{}",
+                                path.file_name().unwrap_or_default().to_string_lossy()
+                            ),
                             need_type: "technical_debt".to_string(),
                             severity: "low".to_string(),
                             description: format!("{} TODO/FIXME comments found", count),
@@ -342,7 +365,10 @@ fn detect_technical_debt(target_path: &str) -> Vec<DiscoveredNeed> {
                     let line_count = line_count_regex.find_iter(&content).count();
                     if line_count > 100 {
                         needs.push(DiscoveredNeed {
-                            id: format!("debt_long_function_{}", path.file_name().unwrap_or_default().to_string_lossy()),
+                            id: format!(
+                                "debt_long_function_{}",
+                                path.file_name().unwrap_or_default().to_string_lossy()
+                            ),
                             need_type: "technical_debt".to_string(),
                             severity: "medium".to_string(),
                             description: format!("File has {} lines (should be <100)", line_count),

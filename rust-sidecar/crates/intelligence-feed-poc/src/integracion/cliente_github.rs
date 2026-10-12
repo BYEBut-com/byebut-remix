@@ -53,12 +53,10 @@ impl ClienteGitHub {
     /// Lee GITHUB_TOKEN y GITHUB_REPO del environment.
     /// Si falta token: log warning pero continúa sin error.
     pub fn new() -> Result<Self> {
-        let token = std::env::var("GITHUB_TOKEN")
-            .map(Some)
-            .unwrap_or_else(|_| {
-                warn!("GITHUB_TOKEN no encontrado en ENV - GitHub integration deshabilitado");
-                None
-            });
+        let token = std::env::var("GITHUB_TOKEN").map(Some).unwrap_or_else(|_| {
+            warn!("GITHUB_TOKEN no encontrado en ENV - GitHub integration deshabilitado");
+            None
+        });
 
         let repo = std::env::var("GITHUB_REPO").unwrap_or_else(|_| {
             debug!("GITHUB_REPO no configurado, usando default");
@@ -140,7 +138,13 @@ impl ClienteGitHub {
 ---
 
 *Esta issue fue generada automáticamente por el sistema de Intelligence Feed POC.*"#,
-            resumen, fuente, url, roi, probabilidad_exito, consenso_score, fecha_deteccion,
+            resumen,
+            fuente,
+            url,
+            roi,
+            probabilidad_exito,
+            consenso_score,
+            fecha_deteccion,
             tabla_analisis
         );
 
@@ -172,10 +176,7 @@ impl ClienteGitHub {
         let max_retries = 3;
 
         for intento in 0..max_retries {
-            match self
-                .crear_issue_interno(token, &payload)
-                .await
-            {
+            match self.crear_issue_interno(token, &payload).await {
                 Ok(issue_url) => {
                     info!(
                         "Issue creada exitosamente: {} (intento {})",
@@ -187,10 +188,7 @@ impl ClienteGitHub {
                 Err(e) => {
                     // 8. No retry para 401/403
                     if e.to_string().contains("401") || e.to_string().contains("403") {
-                        warn!(
-                            "Error 401/403 al crear issue - no reintentar: {}",
-                            e
-                        );
+                        warn!("Error 401/403 al crear issue - no reintentar: {}", e);
                         return Err(e);
                     }
 
@@ -246,11 +244,7 @@ impl ClienteGitHub {
                 .text()
                 .await
                 .unwrap_or_else(|_| "Unable to read body".to_string());
-            return Err(anyhow!(
-                "GitHub API error {}: {}",
-                status,
-                body
-            ));
+            return Err(anyhow!("GitHub API error {}: {}", status, body));
         }
 
         // Parsear respuesta
@@ -267,11 +261,7 @@ impl ClienteGitHub {
     /// # Arguments
     /// * `issue_number` - Número de la issue
     /// * `comentario` - Texto del comentario
-    pub async fn agregar_comentario(
-        &self,
-        issue_number: u64,
-        comentario: &str,
-    ) -> Result<()> {
+    pub async fn agregar_comentario(&self, issue_number: u64, comentario: &str) -> Result<()> {
         if !self.esta_habilitado() {
             warn!("GitHub deshabilitado - omitiendo comentario");
             return Ok(());

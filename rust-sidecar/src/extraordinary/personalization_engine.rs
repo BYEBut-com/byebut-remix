@@ -1,12 +1,11 @@
 //! Personalization Engine - Adapt and personalize to user
-//! 
+//!
 //! This system implements:
 //! - User preference learning
 /// - Adaptive behavior
 /// - Personalized responses
 /// - Style matching
 /// - Custom experience tuning
-
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -24,9 +23,9 @@ pub struct PersonalizationProfile {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CommunicationPreferences {
-    pub formality: f64, // 0.0 (casual) to 1.0 (formal)
-    pub verbosity: f64, // 0.0 (concise) to 1.0 (detailed)
-    pub directness: f64, // 0.0 (indirect) to 1.0 (direct)
+    pub formality: f64,   // 0.0 (casual) to 1.0 (formal)
+    pub verbosity: f64,   // 0.0 (concise) to 1.0 (detailed)
+    pub directness: f64,  // 0.0 (indirect) to 1.0 (direct)
     pub emoji_usage: f64, // 0.0 (rare) to 1.0 (frequent)
     pub response_speed: ResponseSpeed,
 }
@@ -157,19 +156,25 @@ impl PersonalizationEngine {
     }
 
     fn initialize_rules(&mut self) {
-        self.personalization_rules.insert("formality-adaptation".to_string(), PersonalizationRule {
-            rule_id: "formality-adaptation".to_string(),
-            condition: "user_uses_informal_language".to_string(),
-            action: "reduce_formality".to_string(),
-            priority: 0.8,
-        });
+        self.personalization_rules.insert(
+            "formality-adaptation".to_string(),
+            PersonalizationRule {
+                rule_id: "formality-adaptation".to_string(),
+                condition: "user_uses_informal_language".to_string(),
+                action: "reduce_formality".to_string(),
+                priority: 0.8,
+            },
+        );
 
-        self.personalization_rules.insert("verbosity-adaptation".to_string(), PersonalizationRule {
-            rule_id: "verbosity-adaptation".to_string(),
-            condition: "user_prefers_concise".to_string(),
-            action: "reduce_verbosity".to_string(),
-            priority: 0.7,
-        });
+        self.personalization_rules.insert(
+            "verbosity-adaptation".to_string(),
+            PersonalizationRule {
+                rule_id: "verbosity-adaptation".to_string(),
+                condition: "user_prefers_concise".to_string(),
+                action: "reduce_verbosity".to_string(),
+                priority: 0.7,
+            },
+        );
     }
 
     /// Create or update user profile
@@ -206,7 +211,8 @@ impl PersonalizationEngine {
     fn adapt_formality(&self, content: &str, formality: f64) -> String {
         if formality < 0.3 {
             // More casual
-            content.replace("Please", "")
+            content
+                .replace("Please", "")
                 .replace("would you", "can you")
                 .replace("I would suggest", "Try")
         } else if formality > 0.7 {
@@ -221,10 +227,7 @@ impl PersonalizationEngine {
     fn adapt_verbosity(&self, content: &str, verbosity: f64) -> String {
         if verbosity < 0.3 {
             // More concise
-            content.lines()
-                .take(3)
-                .collect::<Vec<_>>()
-                .join("\n")
+            content.lines().take(3).collect::<Vec<_>>().join("\n")
         } else if verbosity > 0.7 {
             // More detailed
             format!("{}\n\nAdditional context: This suggestion is based on your preferences and current context.", content)
@@ -237,7 +240,8 @@ impl PersonalizationEngine {
     fn adapt_directness(&self, content: &str, directness: f64) -> String {
         if directness > 0.7 {
             // More direct
-            content.replace("I suggest", "")
+            content
+                .replace("I suggest", "")
                 .replace("You might want to", "")
         } else if directness < 0.3 {
             // More indirect
@@ -277,11 +281,11 @@ impl PersonalizationEngine {
 
         if let Some(profile) = self.user_profiles.get_mut(user_id) {
             // Adapt formality based on user's language
-            profile.communication_preferences.formality = 
+            profile.communication_preferences.formality =
                 (profile.communication_preferences.formality * 0.9) + (user_formality * 0.1);
 
             // Adapt verbosity based on user's message length
-            profile.communication_preferences.verbosity = 
+            profile.communication_preferences.verbosity =
                 (profile.communication_preferences.verbosity * 0.9) + (user_verbosity * 0.1);
 
             // Increase adaptation level
@@ -299,13 +303,21 @@ impl PersonalizationEngine {
 
     /// Analyze user's formality level
     fn analyze_user_formality(&self, message: &str) -> f64 {
-        let formal_indicators = vec!["please", "would you", "could you", "thank you", "appreciate"];
-        let informal_indicators = vec!["hey", "yo", "sup", "cool", "awesome"];
+        let formal_indicators = [
+            "please",
+            "would you",
+            "could you",
+            "thank you",
+            "appreciate",
+        ];
+        let informal_indicators = ["hey", "yo", "sup", "cool", "awesome"];
 
-        let formal_count = formal_indicators.iter()
+        let formal_count = formal_indicators
+            .iter()
             .filter(|&word| message.to_lowercase().contains(word))
             .count() as f64;
-        let informal_count = informal_indicators.iter()
+        let informal_count = informal_indicators
+            .iter()
             .filter(|&word| message.to_lowercase().contains(word))
             .count() as f64;
 
@@ -340,7 +352,8 @@ impl PersonalizationEngine {
                 }
             }
         } else {
-            "I'm still learning your preferences. This will become more personalized over time.".to_string()
+            "I'm still learning your preferences. This will become more personalized over time."
+                .to_string()
         }
     }
 

@@ -110,7 +110,9 @@ mod tests {
             roi_porcentaje: Some(120.0),
             payback_period_meses: Some(8.5),
             monte_carlo_success_rate: Some(0.85),
-            monte_carlo_percentiles: Some(serde_json::json!({"p10": 50.0, "p50": 120.0, "p90": 180.0})),
+            monte_carlo_percentiles: Some(
+                serde_json::json!({"p10": 50.0, "p50": 120.0, "p90": 180.0}),
+            ),
             probabilidad_exito: Some(0.75),
             bayesian_prior: Some(0.5),
             bayesian_posterior: Some(0.82),

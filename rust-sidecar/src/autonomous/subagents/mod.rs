@@ -41,29 +41,29 @@
 //! ```
 
 // Módulos especializados por fase
-pub mod generator;
-pub mod predictions;
-pub mod testing;
-pub mod investigation;
+pub mod autodiscovery; // Auto-Discovery subagent (2026-10-04)
+pub mod debt_tracker;
 pub mod example;
-pub mod review;  // Semantic Review subagents (2026-10-02)
-pub mod autodiscovery;  // Auto-Discovery subagent (2026-10-04)
-pub mod debt_tracker;  // Technical Debt Tracker subagent (2026-10-04)
+pub mod generator;
+pub mod investigation;
+pub mod predictions;
+pub mod review; // Semantic Review subagents (2026-10-02)
+pub mod testing; // Technical Debt Tracker subagent (2026-10-04)
 
 // ========== AUTOMATION SUBAGENTS (2026-10-06) ==========
-pub mod documentation_agent;  // Documentation automation subagent
-pub mod code_quality_agent;   // Code quality automation subagent
-pub mod security_agent;       // Security automation subagent
-pub mod cicd_prediction_agent;  // CI/CD prediction automation subagent
+pub mod cicd_prediction_agent; // CI/CD prediction automation subagent
+pub mod code_quality_agent; // Code quality automation subagent
+pub mod documentation_agent; // Documentation automation subagent
+pub mod security_agent; // Security automation subagent
 mod source_snapshot;
 
-pub use review::{ReviewLocalStateAgent, ReviewSecondContractAgent};
 pub use autodiscovery::AutoDiscoveryAgent;
+pub use cicd_prediction_agent::CICDPredictionAgent;
+pub use code_quality_agent::CodeQualityAgent;
 pub use debt_tracker::DebtTrackerAgent;
 pub use documentation_agent::AutomationDocumentationAgent;
-pub use code_quality_agent::CodeQualityAgent;
+pub use review::{ReviewLocalStateAgent, ReviewSecondContractAgent};
 pub use security_agent::SecurityAgent;
-pub use cicd_prediction_agent::CICDPredictionAgent;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -123,7 +123,11 @@ pub struct Task {
 
 impl Task {
     /// Crea una nueva tarea
-    pub fn new(description: impl Into<String>, parameters: serde_json::Value, priority: i32) -> Self {
+    pub fn new(
+        description: impl Into<String>,
+        parameters: serde_json::Value,
+        priority: i32,
+    ) -> Self {
         let priority = match priority {
             0 => TaskPriority::Low,
             1 => TaskPriority::Normal,
@@ -200,7 +204,7 @@ pub struct SubagentResult {
 }
 
 /// Métricas de ejecución de subagente
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SubagentExecutionMetrics {
     /// Memoria utilizada en MB (estimada)
     pub memory_used_mb: usize,
@@ -208,16 +212,6 @@ pub struct SubagentExecutionMetrics {
     pub cpu_time_ms: u64,
     /// Número de operaciones realizadas
     pub operations_count: usize,
-}
-
-impl Default for SubagentExecutionMetrics {
-    fn default() -> Self {
-        Self {
-            memory_used_mb: 0,
-            cpu_time_ms: 0,
-            operations_count: 0,
-        }
-    }
 }
 
 impl SubagentResult {
@@ -389,14 +383,14 @@ impl SubagentOrchestrator {
     pub async fn register_subagent(&self, subagent: Box<dyn Subagent>) {
         let name = subagent.name();
         let capabilities = subagent.capabilities();
-        
+
         let mut registry = self.subagent_registry.write().await;
         registry.insert(name.clone(), subagent);
-        
+
         // Actualizar métricas
         let mut metrics = self.metrics.write().await;
         metrics.registered_subagents = registry.len();
-        
+
         info!(
             subagent_name = %name,
             capabilities = ?capabilities,
@@ -419,11 +413,11 @@ impl SubagentOrchestrator {
     pub async fn submit_task(&self, task: Task) {
         let mut queue = self.task_queue.lock().await;
         queue.push_back(task);
-        
+
         // Actualizar métricas
         let mut metrics = self.metrics.write().await;
         metrics.queue_depth = queue.len();
-        
+
         debug!(
             task_id = %queue.back().as_ref().unwrap().task_id,
             description = %queue.back().as_ref().unwrap().description,
@@ -484,7 +478,12 @@ impl SubagentOrchestrator {
                 task.mark_started();
 
                 // Adquirir permiso del semáforo (control de concurrencia)
-                let permit = self.concurrency_semaphore.clone().acquire_owned().await.unwrap();
+                let permit = self
+                    .concurrency_semaphore
+                    .clone()
+                    .acquire_owned()
+                    .await
+                    .unwrap();
 
                 // Clonar referencias necesarias para la tarea async
                 let registry = self.subagent_registry.clone();
@@ -498,48 +497,45 @@ impl SubagentOrchestrator {
                     let result = match Self::execute_task(&registry, task_clone).await {
                         Some(r) => r,
                         None => {
-                            let error = format!(
-                                "No se encontró subagente para la tarea"
-                            );
-                            SubagentResult::failure(
-                                task_id.clone(),
-                                "none".to_string(),
-                                error,
-                                0,
-                            )
+                            let error = "No se encontró subagente para la tarea".to_string();
+                            SubagentResult::failure(task_id.clone(), "none".to_string(), error, 0)
                         }
                     };
-                    
+
                     // Actualizar métricas
                     {
                         let mut metrics_guard = metrics.write().await;
                         metrics_guard.total_tasks_processed += 1;
-                        
+
                         if result.success {
                             metrics_guard.successful_tasks += 1;
                         } else {
                             metrics_guard.failed_tasks += 1;
                         }
-                        
+
                         // Calcular tasa de éxito
-                        metrics_guard.success_rate = metrics_guard.successful_tasks as f64 
+                        metrics_guard.success_rate = metrics_guard.successful_tasks as f64
                             / metrics_guard.total_tasks_processed as f64;
-                        
+
                         // Calcular latencia promedio
-                        let total_latency = metrics_guard.average_latency_ms * (metrics_guard.total_tasks_processed - 1) as f64;
-                        metrics_guard.average_latency_ms = (total_latency + result.execution_time_ms as f64) 
+                        let total_latency = metrics_guard.average_latency_ms
+                            * (metrics_guard.total_tasks_processed - 1) as f64;
+                        metrics_guard.average_latency_ms = (total_latency
+                            + result.execution_time_ms as f64)
                             / metrics_guard.total_tasks_processed as f64;
-                        
+
                         // Latencia por subagente
-                        let subagent_latency = metrics_guard.latency_by_subagent
+                        let subagent_latency = metrics_guard
+                            .latency_by_subagent
                             .entry(result.subagent_name.clone())
                             .or_insert(0.0);
-                        *subagent_latency = (*subagent_latency * 0.9) + (result.execution_time_ms as f64 * 0.1);
+                        *subagent_latency =
+                            (*subagent_latency * 0.9) + (result.execution_time_ms as f64 * 0.1);
                     }
 
                     // Enviar resultado
                     let _ = result_sender.send(result);
-                    
+
                     // Liberar permiso del semáforo
                     drop(permit);
                 });
@@ -647,23 +643,26 @@ impl SubagentOrchestrator {
     pub async fn clear_queue(&self) {
         let mut queue = self.task_queue.lock().await;
         queue.clear();
-        
+
         let mut metrics = self.metrics.write().await;
         metrics.queue_depth = 0;
-        
+
         info!("Cola de tareas limpiada");
     }
 
     /// Retorna la información de los subagentes registrados
     pub async fn get_registered_subagents_info(&self) -> Vec<serde_json::Value> {
         let registry = self.subagent_registry.read().await;
-        registry.iter().map(|(name, agent)| {
-            serde_json::json!({
-                "name": name,
-                "capabilities": agent.capabilities(),
-                "priority": agent.priority()
+        registry
+            .iter()
+            .map(|(name, agent)| {
+                serde_json::json!({
+                    "name": name,
+                    "capabilities": agent.capabilities(),
+                    "priority": agent.priority()
+                })
             })
-        }).collect()
+            .collect()
     }
 
     /// Ejecuta una tarea directamente de forma síncrona/inmediata
@@ -684,20 +683,20 @@ impl SubagentOrchestrator {
 
 // Re-exports de subagents especializados
 pub use generator::{
-	FrontendGeneratorAgent, BackendGeneratorAgent, MigrationGeneratorAgent,
-	TestGeneratorAgent, DocGeneratorAgent,
-};
-pub use predictions::{
-	CodeAnalysisAgent, PredictionsAgent, InsightsAgent, WorkflowAgent,
-	CreativityAgent, TechnologyAgent, MarketAgent,
-};
-pub use testing::{
-	UnitTestAgent, IntegrationTestAgent, E2ETestAgent,
-	PerformanceTestAgent, SecurityTestAgent, AccessibilityTestAgent,
+    BackendGeneratorAgent, DocGeneratorAgent, FrontendGeneratorAgent, MigrationGeneratorAgent,
+    TestGeneratorAgent,
 };
 pub use investigation::{
-	CodeSearchAgent, WebSearchAgent, StackOverflowAgent,
-	DocumentationAgent, GitHubAgent, ErrorPatternAgent,
+    CodeSearchAgent, DocumentationAgent, ErrorPatternAgent, GitHubAgent, StackOverflowAgent,
+    WebSearchAgent,
+};
+pub use predictions::{
+    CodeAnalysisAgent, CreativityAgent, InsightsAgent, MarketAgent, PredictionsAgent,
+    TechnologyAgent, WorkflowAgent,
+};
+pub use testing::{
+    AccessibilityTestAgent, E2ETestAgent, IntegrationTestAgent, PerformanceTestAgent,
+    SecurityTestAgent, UnitTestAgent,
 };
 
 #[cfg(test)]
@@ -717,7 +716,7 @@ mod tests {
         async fn execute(&self, task: &Task) -> SubagentResult {
             // Simular ejecución exitosa
             tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
-            
+
             SubagentResult::success(
                 task.task_id.clone(),
                 self.name.clone(),
@@ -756,7 +755,7 @@ mod tests {
     #[tokio::test]
     async fn test_task_creation() {
         let task = Task::new("Test task", serde_json::json!({"key": "value"}), 1);
-        
+
         assert_eq!(task.status, TaskStatus::Pending);
         assert_eq!(task.priority, TaskPriority::Normal);
         assert!(task.started_at.is_none());
@@ -766,22 +765,22 @@ mod tests {
     #[tokio::test]
     async fn test_task_status_transitions() {
         let mut task = Task::new("Test task", serde_json::json!({}), 1);
-        
+
         task.mark_started();
         assert_eq!(task.status, TaskStatus::Running);
         assert!(task.started_at.is_some());
-        
+
         task.mark_completed();
         assert_eq!(task.status, TaskStatus::Completed);
         assert!(task.completed_at.is_some());
-        
+
         assert!(task.duration().is_some());
     }
 
     #[tokio::test]
     async fn test_orchestrator_creation() {
         let orchestrator = SubagentOrchestrator::new(4);
-        
+
         assert_eq!(orchestrator.queue_depth().await, 0);
         assert_eq!(orchestrator.registered_subagents_count().await, 0);
     }
@@ -789,34 +788,34 @@ mod tests {
     #[tokio::test]
     async fn test_subagent_registration() {
         let orchestrator = SubagentOrchestrator::new(4);
-        
+
         let subagent = TestSubagent::new("test_agent", vec!["test_capability".to_string()], 1);
         orchestrator.register_subagent(Box::new(subagent)).await;
-        
+
         assert_eq!(orchestrator.registered_subagents_count().await, 1);
     }
 
     #[tokio::test]
     async fn test_task_submission() {
         let orchestrator = SubagentOrchestrator::new(4);
-        
+
         let task = Task::new("Test task", serde_json::json!({}), 1);
         orchestrator.submit_task(task).await;
-        
+
         assert_eq!(orchestrator.queue_depth().await, 1);
     }
 
     #[tokio::test]
     async fn test_queue_clear() {
         let orchestrator = SubagentOrchestrator::new(4);
-        
+
         for i in 0..5 {
             let task = Task::new(format!("Task {}", i), serde_json::json!({}), 1);
             orchestrator.submit_task(task).await;
         }
-        
+
         assert_eq!(orchestrator.queue_depth().await, 5);
-        
+
         orchestrator.clear_queue().await;
         assert_eq!(orchestrator.queue_depth().await, 0);
     }
@@ -825,7 +824,7 @@ mod tests {
     async fn test_metrics_initialization() {
         let orchestrator = SubagentOrchestrator::new(4);
         let metrics = orchestrator.get_metrics().await;
-        
+
         assert_eq!(metrics.registered_subagents, 0);
         assert_eq!(metrics.queue_depth, 0);
         assert_eq!(metrics.total_tasks_processed, 0);
@@ -847,18 +846,18 @@ mod tests {
             serde_json::json!({"result": "ok"}),
             100,
         );
-        
+
         assert!(success_result.success);
         assert!(success_result.error.is_none());
         assert_eq!(success_result.execution_time_ms, 100);
-        
+
         let failure_result = SubagentResult::failure(
             "task_2".to_string(),
             "agent_2".to_string(),
             "Test error",
             50,
         );
-        
+
         assert!(!failure_result.success);
         assert!(failure_result.error.is_some());
         assert_eq!(failure_result.execution_time_ms, 50);

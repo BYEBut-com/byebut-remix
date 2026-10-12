@@ -1,16 +1,15 @@
 //! Technology Researcher - Research and discover new technologies
-//! 
+//!
 //! This system implements:
 //! - Technology trend analysis
+use crate::error::Result;
+use crate::error::SidecarError;
 /// - New technology discovery
 /// - Technology comparison and evaluation
 /// - Innovation opportunity identification
 /// - Strategic technology recommendations
-
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::Result;
-use crate::error::SidecarError;
 
 /// Research result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -128,71 +127,86 @@ impl TechnologyResearcher {
 
     fn initialize_databases(&mut self) {
         // Rust ecosystem
-        self.technology_database.insert("rust".to_string(), TechnologyInfo {
-            name: "Rust".to_string(),
-            category: "Programming Language".to_string(),
-            description: "Systems programming language focused on safety, speed, and concurrency".to_string(),
-            maturity: TechnologyMaturity::Growing,
-            strengths: vec![
-                "Memory safety without garbage collection".to_string(),
-                "High performance".to_string(),
-                "Strong type system".to_string(),
-                "Modern tooling".to_string(),
-            ],
-            weaknesses: vec![
-                "Steep learning curve".to_string(),
-                "Smaller ecosystem compared to established languages".to_string(),
-                "Compilation time".to_string(),
-            ],
-            use_cases: vec![
-                "Systems programming".to_string(),
-                "WebAssembly".to_string(),
-                "Embedded systems".to_string(),
-                "CLI tools".to_string(),
-            ],
-        });
+        self.technology_database.insert(
+            "rust".to_string(),
+            TechnologyInfo {
+                name: "Rust".to_string(),
+                category: "Programming Language".to_string(),
+                description:
+                    "Systems programming language focused on safety, speed, and concurrency"
+                        .to_string(),
+                maturity: TechnologyMaturity::Growing,
+                strengths: vec![
+                    "Memory safety without garbage collection".to_string(),
+                    "High performance".to_string(),
+                    "Strong type system".to_string(),
+                    "Modern tooling".to_string(),
+                ],
+                weaknesses: vec![
+                    "Steep learning curve".to_string(),
+                    "Smaller ecosystem compared to established languages".to_string(),
+                    "Compilation time".to_string(),
+                ],
+                use_cases: vec![
+                    "Systems programming".to_string(),
+                    "WebAssembly".to_string(),
+                    "Embedded systems".to_string(),
+                    "CLI tools".to_string(),
+                ],
+            },
+        );
 
         // WebAssembly
-        self.technology_database.insert("wasm".to_string(), TechnologyInfo {
-            name: "WebAssembly".to_string(),
-            category: "Runtime".to_string(),
-            description: "Binary instruction format for a stack-based virtual machine".to_string(),
-            maturity: TechnologyMaturity::Growing,
-            strengths: vec![
-                "Near-native performance".to_string(),
-                "Language agnostic".to_string(),
-                "Secure sandbox".to_string(),
-                "Small binary size".to_string(),
-            ],
-            weaknesses: vec![
-                "Limited DOM access".to_string(),
-                "Tooling still maturing".to_string(),
-                "Debugging challenges".to_string(),
-            ],
-            use_cases: vec![
-                "High-performance web apps".to_string(),
-                "Serverless functions".to_string(),
-                "Game development".to_string(),
-                "Edge computing".to_string(),
-            ],
-        });
+        self.technology_database.insert(
+            "wasm".to_string(),
+            TechnologyInfo {
+                name: "WebAssembly".to_string(),
+                category: "Runtime".to_string(),
+                description: "Binary instruction format for a stack-based virtual machine"
+                    .to_string(),
+                maturity: TechnologyMaturity::Growing,
+                strengths: vec![
+                    "Near-native performance".to_string(),
+                    "Language agnostic".to_string(),
+                    "Secure sandbox".to_string(),
+                    "Small binary size".to_string(),
+                ],
+                weaknesses: vec![
+                    "Limited DOM access".to_string(),
+                    "Tooling still maturing".to_string(),
+                    "Debugging challenges".to_string(),
+                ],
+                use_cases: vec![
+                    "High-performance web apps".to_string(),
+                    "Serverless functions".to_string(),
+                    "Game development".to_string(),
+                    "Edge computing".to_string(),
+                ],
+            },
+        );
 
         // AI/ML trends
-        self.trend_database.insert("ai-agents".to_string(), TrendInfo {
-            trend_id: "ai-agents".to_string(),
-            name: "AI Agents".to_string(),
-            description: "Autonomous AI systems that can perform complex tasks".to_string(),
-            growth_rate: 0.95,
-            time_horizon: "2-5 years".to_string(),
-        });
+        self.trend_database.insert(
+            "ai-agents".to_string(),
+            TrendInfo {
+                trend_id: "ai-agents".to_string(),
+                name: "AI Agents".to_string(),
+                description: "Autonomous AI systems that can perform complex tasks".to_string(),
+                growth_rate: 0.95,
+                time_horizon: "2-5 years".to_string(),
+            },
+        );
 
-        self.trend_database.insert("edge-computing".to_string(), TrendInfo {
-            trend_id: "edge-computing".to_string(),
-            name: "Edge Computing".to_string(),
-            description: "Processing data closer to the source".to_string(),
-            growth_rate: 0.85,
-            time_horizon: "3-7 years".to_string(),
-        });
+        self.trend_database.insert(
+            "edge-computing".to_string(),
+            TrendInfo {
+                trend_id: "edge-computing".to_string(),
+                name: "Edge Computing".to_string(),
+                description: "Processing data closer to the source".to_string(),
+                growth_rate: 0.85,
+                time_horizon: "3-7 years".to_string(),
+            },
+        );
     }
 
     /// Research a technology topic
@@ -222,8 +236,9 @@ impl TechnologyResearcher {
 
         // Search technology database
         for (name, info) in &self.technology_database {
-            if topic.to_lowercase().contains(&name.to_lowercase()) || 
-               info.category.to_lowercase().contains(&topic.to_lowercase()) {
+            if topic.to_lowercase().contains(&name.to_lowercase())
+                || info.category.to_lowercase().contains(&topic.to_lowercase())
+            {
                 findings.push(TechnologyFinding {
                     finding_id: uuid::Uuid::new_v4().to_string(),
                     technology: name.clone(),
@@ -262,7 +277,10 @@ impl TechnologyResearcher {
     }
 
     /// Generate recommendations
-    fn generate_recommendations(&self, findings: &[TechnologyFinding]) -> Result<Vec<TechnologyRecommendation>> {
+    fn generate_recommendations(
+        &self,
+        findings: &[TechnologyFinding],
+    ) -> Result<Vec<TechnologyRecommendation>> {
         let mut recommendations = Vec::new();
 
         for finding in findings {
@@ -285,7 +303,10 @@ impl TechnologyResearcher {
                 recommendation_id: uuid::Uuid::new_v4().to_string(),
                 technology: finding.technology.clone(),
                 action,
-                rationale: format!("Based on maturity ({:?}) and adoption rate ({:.2})", finding.maturity, finding.adoption_rate),
+                rationale: format!(
+                    "Based on maturity ({:?}) and adoption rate ({:.2})",
+                    finding.maturity, finding.adoption_rate
+                ),
                 timing,
                 effort: EffortLevel::Medium,
             });
@@ -295,11 +316,17 @@ impl TechnologyResearcher {
     }
 
     /// Identify innovation opportunities
-    fn identify_opportunities(&self, findings: &[TechnologyFinding]) -> Result<Vec<InnovationOpportunity>> {
+    fn identify_opportunities(
+        &self,
+        findings: &[TechnologyFinding],
+    ) -> Result<Vec<InnovationOpportunity>> {
         let mut opportunities = Vec::new();
 
         for finding in findings {
-            if matches!(finding.maturity, TechnologyMaturity::Emerging | TechnologyMaturity::Growing) {
+            if matches!(
+                finding.maturity,
+                TechnologyMaturity::Emerging | TechnologyMaturity::Growing
+            ) {
                 opportunities.push(InnovationOpportunity {
                     opportunity_id: uuid::Uuid::new_v4().to_string(),
                     description: format!("Early adoption opportunity for {}", finding.technology),
@@ -319,15 +346,20 @@ impl TechnologyResearcher {
             return 0.3;
         }
 
-        let avg_relevance = findings.iter().map(|f| f.relevance_score).sum::<f64>() / findings.len() as f64;
+        let avg_relevance =
+            findings.iter().map(|f| f.relevance_score).sum::<f64>() / findings.len() as f64;
         avg_relevance
     }
 
     /// Compare technologies
     pub fn compare_technologies(&self, tech1: &str, tech2: &str) -> Result<TechnologyComparison> {
-        let info1 = self.technology_database.get(tech1)
+        let info1 = self
+            .technology_database
+            .get(tech1)
             .ok_or_else(|| SidecarError::internal("Technology not found"))?;
-        let info2 = self.technology_database.get(tech2)
+        let info2 = self
+            .technology_database
+            .get(tech2)
             .ok_or_else(|| SidecarError::internal("Technology not found"))?;
 
         let comparison = TechnologyComparison {
@@ -350,7 +382,9 @@ impl TechnologyResearcher {
             similarities.push(format!("Both are in the {} category", info1.category));
         }
 
-        let common_strengths: Vec<_> = info1.strengths.iter()
+        let common_strengths: Vec<_> = info1
+            .strengths
+            .iter()
             .filter(|s| info2.strengths.contains(s))
             .collect();
 
@@ -366,10 +400,15 @@ impl TechnologyResearcher {
         let mut differences = Vec::new();
 
         if info1.maturity != info2.maturity {
-            differences.push(format!("Different maturity levels: {:?} vs {:?}", info1.maturity, info2.maturity));
+            differences.push(format!(
+                "Different maturity levels: {:?} vs {:?}",
+                info1.maturity, info2.maturity
+            ));
         }
 
-        let unique_strengths1: Vec<_> = info1.strengths.iter()
+        let unique_strengths1: Vec<_> = info1
+            .strengths
+            .iter()
             .filter(|s| !info2.strengths.contains(s))
             .collect();
 
@@ -381,24 +420,38 @@ impl TechnologyResearcher {
     }
 
     /// Generate comparison recommendation
-    fn generate_comparison_recommendation(&self, info1: &TechnologyInfo, info2: &TechnologyInfo) -> String {
+    fn generate_comparison_recommendation(
+        &self,
+        info1: &TechnologyInfo,
+        info2: &TechnologyInfo,
+    ) -> String {
         match (&info1.maturity, &info2.maturity) {
             (TechnologyMaturity::Mature, TechnologyMaturity::Growing) => {
-                format!("Choose {} for stability, {} for innovation potential", info1.name, info2.name)
+                format!(
+                    "Choose {} for stability, {} for innovation potential",
+                    info1.name, info2.name
+                )
             }
             (TechnologyMaturity::Growing, TechnologyMaturity::Mature) => {
-                format!("Choose {} for innovation potential, {} for stability", info1.name, info2.name)
+                format!(
+                    "Choose {} for innovation potential, {} for stability",
+                    info1.name, info2.name
+                )
             }
-            _ => {
-                format!("Evaluate based on specific project requirements and team expertise")
-            }
+            _ => "Evaluate based on specific project requirements and team expertise".to_string(),
         }
     }
 
     /// Get emerging technologies
     pub fn get_emerging_technologies(&self) -> Vec<String> {
-        self.technology_database.values()
-            .filter(|info| matches!(info.maturity, TechnologyMaturity::Emerging | TechnologyMaturity::Growing))
+        self.technology_database
+            .values()
+            .filter(|info| {
+                matches!(
+                    info.maturity,
+                    TechnologyMaturity::Emerging | TechnologyMaturity::Growing
+                )
+            })
             .map(|info| info.name.clone())
             .collect()
     }

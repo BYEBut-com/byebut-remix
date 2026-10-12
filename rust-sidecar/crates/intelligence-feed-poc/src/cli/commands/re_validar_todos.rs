@@ -99,12 +99,7 @@ pub async fn re_validar_todos(
 
     // Procesar cada insight
     for (idx, (insight_id, titulo, categoria)) in insights.iter().enumerate() {
-        debug!(
-            "  [{}/{}] Procesando: {}",
-            idx + 1,
-            insights.len(),
-            titulo
-        );
+        debug!("  [{}/{}] Procesando: {}", idx + 1, insights.len(), titulo);
 
         match re_validar_insight(&db, insight_id, &categoria, dry_run).await {
             Ok(fue_obsoleto) => {
@@ -175,10 +170,7 @@ pub async fn re_validar_todos(
         0.0
     };
 
-    println!(
-        "🎯 Tasa de Obsolescencia: {:.1}%",
-        tasa_obsolescencia
-    );
+    println!("🎯 Tasa de Obsolescencia: {:.1}%", tasa_obsolescencia);
 
     if stats.insights_obsoletos_detectados > 0 {
         println!(
@@ -231,7 +223,7 @@ async fn re_validar_insight(
         sqlx::query(
             "UPDATE validaciones_cruzadas 
              SET estado_validacion = 'obsoleto', actualizado_en = $1 
-             WHERE insight_id = $2"
+             WHERE insight_id = $2",
         )
         .bind(ahora)
         .bind(insight_id)

@@ -8,10 +8,10 @@
 
 use std::sync::Arc;
 
-use async_trait::async_trait;
 use super::{Subagent, SubagentResult, Task};
 use crate::autonomous::review_orchestrator::ReviewOrchestrator;
 use crate::llm_integration::local_llama::LocalLlamaProvider;
+use async_trait::async_trait;
 
 // ────────────────────────────────────────────────────────────────────────────
 // ReviewLocalStateAgent
@@ -38,7 +38,11 @@ impl Subagent for ReviewLocalStateAgent {
             .map(|s| s.to_string())
             .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
 
-        let diff = task.parameters.get("diff").and_then(|v| v.as_str()).map(|s| s.to_string());
+        let diff = task
+            .parameters
+            .get("diff")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string());
 
         let provider = Arc::new(LocalLlamaProvider::from_env());
         let orchestrator = ReviewOrchestrator::new(provider, None);
@@ -53,7 +57,7 @@ impl Subagent for ReviewLocalStateAgent {
             Err(e) => SubagentResult::failure(
                 task.task_id.clone(),
                 self.name(),
-                &e.to_string(),
+                e.to_string(),
                 start.elapsed().as_millis() as u64,
             ),
         }
@@ -64,7 +68,10 @@ impl Subagent for ReviewLocalStateAgent {
     }
 
     fn capabilities(&self) -> Vec<String> {
-        vec!["semantic_review".to_string(), "review_local_state".to_string()]
+        vec![
+            "semantic_review".to_string(),
+            "review_local_state".to_string(),
+        ]
     }
 
     fn priority(&self) -> u32 {
@@ -101,7 +108,11 @@ impl Subagent for ReviewSecondContractAgent {
             .map(|s| s.to_string())
             .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
 
-        let diff = task.parameters.get("diff").and_then(|v| v.as_str()).map(|s| s.to_string());
+        let diff = task
+            .parameters
+            .get("diff")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string());
 
         // Crea el orchestrator con el provider local para ambos reviewers;
         // el run completo corre, pero este subagent solo actúa como punto de entrada
@@ -119,7 +130,7 @@ impl Subagent for ReviewSecondContractAgent {
             Err(e) => SubagentResult::failure(
                 task.task_id.clone(),
                 self.name(),
-                &e.to_string(),
+                e.to_string(),
                 start.elapsed().as_millis() as u64,
             ),
         }
@@ -130,7 +141,10 @@ impl Subagent for ReviewSecondContractAgent {
     }
 
     fn capabilities(&self) -> Vec<String> {
-        vec!["semantic_review".to_string(), "review_second_contract".to_string()]
+        vec![
+            "semantic_review".to_string(),
+            "review_second_contract".to_string(),
+        ]
     }
 
     fn priority(&self) -> u32 {

@@ -1,5 +1,5 @@
 //! Code Executor - Safe code execution and file modification
-//! 
+//!
 //! This system implements:
 //! - Safe file reading and writing
 //! - Code execution with validation
@@ -7,10 +7,10 @@
 //! - Permission-based operations
 //! - Audit logging for all modifications
 
+use crate::error::{Result, SidecarError};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
-use crate::error::{Result, SidecarError};
 
 /// File operation result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -114,9 +114,12 @@ impl CodeExecutor {
         self.validate_operation(file_path, OperationType::Read)?;
 
         let path = PathBuf::from(file_path);
-        
+
         if !path.exists() {
-            return Err(SidecarError::validation(format!("File does not exist: {}", file_path)));
+            return Err(SidecarError::validation(format!(
+                "File does not exist: {}",
+                file_path
+            )));
         }
 
         let content = fs::read_to_string(&path)
@@ -142,11 +145,16 @@ impl CodeExecutor {
     }
 
     /// Write file safely with validation
-    pub fn write_file(&mut self, file_path: &str, content: &str, description: &str) -> Result<FileOperationResult> {
+    pub fn write_file(
+        &mut self,
+        file_path: &str,
+        content: &str,
+        description: &str,
+    ) -> Result<FileOperationResult> {
         self.validate_operation(file_path, OperationType::Write)?;
 
         let path = PathBuf::from(file_path);
-        
+
         // Read original content if file exists
         let original_content = if path.exists() {
             fs::read_to_string(&path)?
@@ -156,18 +164,19 @@ impl CodeExecutor {
 
         // Validate the change
         let validation = self.validate_change(&original_content, content, file_path)?;
-        
+
         if !validation.is_valid && self.context.require_approval {
             return Err(SidecarError::validation(format!(
-                "Change validation failed: {}", 
+                "Change validation failed: {}",
                 validation.errors.join(", ")
             )));
         }
 
         // Create parent directories if needed
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| SidecarError::internal(format!("Failed to create directory: {}", e)))?;
+            fs::create_dir_all(parent).map_err(|e| {
+                SidecarError::internal(format!("Failed to create directory: {}", e))
+            })?;
         }
 
         // Write the file
@@ -199,9 +208,14 @@ impl CodeExecutor {
     }
 
     /// Modify file with specific changes
-    pub fn modify_file(&mut self, file_path: &str, changes: Vec<(String, String)>, description: &str) -> Result<FileOperationResult> {
+    pub fn modify_file(
+        &mut self,
+        file_path: &str,
+        changes: Vec<(String, String)>,
+        description: &str,
+    ) -> Result<FileOperationResult> {
         let path = PathBuf::from(file_path);
-        
+
         let original_content = fs::read_to_string(&path)?;
         let mut new_content = original_content.clone();
 
@@ -217,12 +231,16 @@ impl CodeExecutor {
         let path = PathBuf::from(file_path);
 
         // Check if path is in allowed directories
-        let is_allowed = self.context.allowed_directories.iter()
+        let is_allowed = self
+            .context
+            .allowed_directories
+            .iter()
             .any(|dir| path.starts_with(dir));
 
         if !is_allowed {
             return Err(SidecarError::validation(format!(
-                "Path '{}' is not in allowed directories", file_path
+                "Path '{}' is not in allowed directories",
+                file_path
             )));
         }
 
@@ -230,7 +248,8 @@ impl CodeExecutor {
         for pattern in &self.context.forbidden_patterns {
             if file_path.contains(pattern) {
                 return Err(SidecarError::validation(format!(
-                    "Path contains forbidden pattern: {}", pattern
+                    "Path contains forbidden pattern: {}",
+                    pattern
                 )));
             }
         }
@@ -239,9 +258,9 @@ impl CodeExecutor {
         if operation_type == OperationType::Write && path.exists() {
             let metadata = fs::metadata(&path)?;
             if metadata.len() as usize > self.context.max_file_size {
-                return Err(SidecarError::validation(format!(
-                    "File size exceeds maximum allowed size"
-                )));
+                return Err(SidecarError::validation(
+                    "File size exceeds maximum allowed size".to_string(),
+                ));
             }
         }
 
@@ -249,18 +268,26 @@ impl CodeExecutor {
     }
 
     /// Validate code change
-    fn validate_change(&self, original: &str, new_content: &str, file_path: &str) -> Result<ValidationResult> {
+    fn validate_change(
+        &self,
+        original: &str,
+        new_content: &str,
+        file_path: &str,
+    ) -> Result<ValidationResult> {
         let mut errors = Vec::new();
         let mut warnings = Vec::new();
         let mut confidence = 1.0;
 
         // Basic syntax validation for Rust files
         if file_path.ends_with(".rs") {
-            if !new_content.contains("fn ") && !new_content.contains("struct ") && !new_content.contains("impl ") {
+            if !new_content.contains("fn ")
+                && !new_content.contains("struct ")
+                && !new_content.contains("impl ")
+            {
                 warnings.push("New content may not contain valid Rust code".to_string());
                 confidence *= 0.8;
             }
-            
+
             // Check for basic syntax errors
             if new_content.contains(";;") {
                 errors.push("Double semicolon detected".to_string());
@@ -269,12 +296,7 @@ impl CodeExecutor {
         }
 
         // Check for dangerous patterns
-        let dangerous_patterns = vec![
-            "unsafe",
-            "panic!",
-            "unwrap()",
-            "expect(",
-        ];
+        let dangerous_patterns = vec!["unsafe", "panic!", "unwrap()", "expect("];
 
         for pattern in dangerous_patterns {
             if new_content.contains(pattern) && !original.contains(pattern) {
@@ -340,10 +362,12 @@ impl CodeExecutor {
             self.write_file(
                 &last_change.file_path,
                 &last_change.original_content,
-                &format!("Rollback: {}", last_change.change_description)
+                &format!("Rollback: {}", last_change.change_description),
             )
         } else {
-            Err(SidecarError::validation("No changes to rollback".to_string()))
+            Err(SidecarError::validation(
+                "No changes to rollback".to_string(),
+            ))
         }
     }
 }

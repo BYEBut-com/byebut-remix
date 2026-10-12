@@ -1,5 +1,5 @@
 //! Neuromarketing Engine - Integration of unconscious behavior patterns
-//! 
+//!
 //! This system implements:
 //! - Neuromarketing principles integration
 //! - Unconscious behavior pattern analysis
@@ -7,9 +7,9 @@
 //! - Emotional response prediction
 //! - Subconscious trigger identification
 
+use crate::error::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::Result;
 
 /// Neuromarketing analysis result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -210,7 +210,7 @@ impl NeuromarketingEngine {
             emotional_database: HashMap::new(),
             research_cache: HashMap::new(),
         };
-        
+
         engine.initialize_databases();
         engine
     }
@@ -218,59 +218,73 @@ impl NeuromarketingEngine {
     /// Initialize with known patterns and biases
     fn initialize_databases(&mut self) {
         // Loss aversion pattern
-        self.pattern_database.insert("loss-aversion".to_string(), UnconsciousPattern {
-            id: "loss-aversion".to_string(),
-            pattern_name: "Loss Aversion".to_string(),
-            description: "People prefer avoiding losses to acquiring equivalent gains".to_string(),
-            strength: 0.8,
-            context: vec!["decision making".to_string(), "risk assessment".to_string()],
-            scientific_basis: ScientificBasis {
-                study_name: "Prospect Theory".to_string(),
-                researchers: vec!["Kahneman".to_string(), "Tversky".to_string()],
-                year: 1979,
-                journal: "Econometrica".to_string(),
-                confidence_level: 0.95,
-                sample_size: 0,
+        self.pattern_database.insert(
+            "loss-aversion".to_string(),
+            UnconsciousPattern {
+                id: "loss-aversion".to_string(),
+                pattern_name: "Loss Aversion".to_string(),
+                description: "People prefer avoiding losses to acquiring equivalent gains"
+                    .to_string(),
+                strength: 0.8,
+                context: vec!["decision making".to_string(), "risk assessment".to_string()],
+                scientific_basis: ScientificBasis {
+                    study_name: "Prospect Theory".to_string(),
+                    researchers: vec!["Kahneman".to_string(), "Tversky".to_string()],
+                    year: 1979,
+                    journal: "Econometrica".to_string(),
+                    confidence_level: 0.95,
+                    sample_size: 0,
+                },
             },
-        });
+        );
 
         // Social proof pattern
-        self.pattern_database.insert("social-proof".to_string(), UnconsciousPattern {
-            id: "social-proof".to_string(),
-            pattern_name: "Social Proof".to_string(),
-            description: "People copy actions of others in uncertain situations".to_string(),
-            strength: 0.75,
-            context: vec!["social influence".to_string(), "conformity".to_string()],
-            scientific_basis: ScientificBasis {
-                study_name: "Social Influence and Conformity".to_string(),
-                researchers: vec!["Asch".to_string()],
-                year: 1951,
-                journal: "Journal of Abnormal and Social Psychology".to_string(),
-                confidence_level: 0.90,
-                sample_size: 0,
+        self.pattern_database.insert(
+            "social-proof".to_string(),
+            UnconsciousPattern {
+                id: "social-proof".to_string(),
+                pattern_name: "Social Proof".to_string(),
+                description: "People copy actions of others in uncertain situations".to_string(),
+                strength: 0.75,
+                context: vec!["social influence".to_string(), "conformity".to_string()],
+                scientific_basis: ScientificBasis {
+                    study_name: "Social Influence and Conformity".to_string(),
+                    researchers: vec!["Asch".to_string()],
+                    year: 1951,
+                    journal: "Journal of Abnormal and Social Psychology".to_string(),
+                    confidence_level: 0.90,
+                    sample_size: 0,
+                },
             },
-        });
+        );
 
         // Anchoring bias
-        self.bias_database.insert("anchoring".to_string(), CognitiveBias {
-            id: "anchoring".to_string(),
-            bias_type: BiasType::Anchoring,
-            description: "Reliance on first piece of information offered".to_string(),
-            strength: 0.7,
-            direction: BiasDirection::Neutral,
-            mitigation_strategy: Some("Provide multiple reference points".to_string()),
-        });
+        self.bias_database.insert(
+            "anchoring".to_string(),
+            CognitiveBias {
+                id: "anchoring".to_string(),
+                bias_type: BiasType::Anchoring,
+                description: "Reliance on first piece of information offered".to_string(),
+                strength: 0.7,
+                direction: BiasDirection::Neutral,
+                mitigation_strategy: Some("Provide multiple reference points".to_string()),
+            },
+        );
 
         // Scarcity trigger
-        self.emotional_database.insert("scarcity-fear".to_string(), EmotionalTrigger {
-            id: "scarcity-fear".to_string(),
-            emotion_type: EmotionType::Fear,
-            trigger_description: "Fear of missing out (FOMO) due to limited availability".to_string(),
-            intensity: 0.8,
-            valence: -0.5,
-            activation_threshold: 0.6,
-            duration_estimate: 30.0,
-        });
+        self.emotional_database.insert(
+            "scarcity-fear".to_string(),
+            EmotionalTrigger {
+                id: "scarcity-fear".to_string(),
+                emotion_type: EmotionType::Fear,
+                trigger_description: "Fear of missing out (FOMO) due to limited availability"
+                    .to_string(),
+                intensity: 0.8,
+                valence: -0.5,
+                activation_threshold: 0.6,
+                duration_estimate: 30.0,
+            },
+        );
     }
 
     /// Analyze subject for neuromarketing patterns
@@ -299,98 +313,110 @@ impl NeuromarketingEngine {
     }
 
     /// Detect unconscious patterns
-    fn detect_unconscious_patterns(&self, _subject: &str, context: &str) -> Result<Vec<UnconsciousPattern>> {
+    fn detect_unconscious_patterns(
+        &self,
+        _subject: &str,
+        context: &str,
+    ) -> Result<Vec<UnconsciousPattern>> {
         let mut detected = Vec::new();
-        
+
         // Simple keyword matching for demonstration
         if context.contains("loss") || context.contains("risk") {
             if let Some(pattern) = self.pattern_database.get("loss-aversion") {
                 detected.push(pattern.clone());
             }
         }
-        
+
         if context.contains("social") || context.contains("others") {
             if let Some(pattern) = self.pattern_database.get("social-proof") {
                 detected.push(pattern.clone());
             }
         }
-        
+
         Ok(detected)
     }
 
     /// Detect cognitive biases
     fn detect_cognitive_biases(&self, _subject: &str, context: &str) -> Result<Vec<CognitiveBias>> {
         let mut detected = Vec::new();
-        
+
         if context.contains("first") || context.contains("initial") {
             if let Some(bias) = self.bias_database.get("anchoring") {
                 detected.push(bias.clone());
             }
         }
-        
+
         Ok(detected)
     }
 
     /// Identify emotional triggers
-    fn identify_emotional_triggers(&self, _subject: &str, context: &str) -> Result<Vec<EmotionalTrigger>> {
+    fn identify_emotional_triggers(
+        &self,
+        _subject: &str,
+        context: &str,
+    ) -> Result<Vec<EmotionalTrigger>> {
         let mut triggers = Vec::new();
-        
+
         if context.contains("limited") || context.contains("scarce") {
             if let Some(trigger) = self.emotional_database.get("scarcity-fear") {
                 triggers.push(trigger.clone());
             }
         }
-        
+
         Ok(triggers)
     }
 
     /// Identify subconscious drivers
-    fn identify_subconscious_drivers(&self, _subject: &str, _context: &str) -> Result<Vec<SubconsciousDriver>> {
-        let mut drivers = Vec::new();
-        
-        // Safety driver
-        drivers.push(SubconsciousDriver {
-            id: "safety".to_string(),
-            driver_type: DriverType::Safety,
-            description: "Fundamental need for security and stability".to_string(),
-            strength: 0.9,
-            origin: DriverOrigin::Evolutionary,
-            manifestation: vec!["risk avoidance".to_string(), "preference for certainty".to_string()],
-        });
-        
-        // Belonging driver
-        drivers.push(SubconsciousDriver {
-            id: "belonging".to_string(),
-            driver_type: DriverType::Belonging,
-            description: "Need for social connection and acceptance".to_string(),
-            strength: 0.85,
-            origin: DriverOrigin::Evolutionary,
-            manifestation: vec!["conformity".to_string(), "group identification".to_string()],
-        });
-        
+    fn identify_subconscious_drivers(
+        &self,
+        _subject: &str,
+        _context: &str,
+    ) -> Result<Vec<SubconsciousDriver>> {
+        let drivers = vec![
+            SubconsciousDriver {
+                id: "safety".to_string(),
+                driver_type: DriverType::Safety,
+                description: "Fundamental need for security and stability".to_string(),
+                strength: 0.9,
+                origin: DriverOrigin::Evolutionary,
+                manifestation: vec![
+                    "risk avoidance".to_string(),
+                    "preference for certainty".to_string(),
+                ],
+            },
+            SubconsciousDriver {
+                id: "belonging".to_string(),
+                driver_type: DriverType::Belonging,
+                description: "Need for social connection and acceptance".to_string(),
+                strength: 0.85,
+                origin: DriverOrigin::Evolutionary,
+                manifestation: vec!["conformity".to_string(), "group identification".to_string()],
+            },
+        ];
+
         Ok(drivers)
     }
 
     /// Predict behavior based on neuromarketing analysis
-    fn predict_behavior(&self, _subject: &str, _context: &str) -> Result<Vec<BehavioralPrediction>> {
-        let mut predictions = Vec::new();
-        
-        predictions.push(BehavioralPrediction {
+    fn predict_behavior(
+        &self,
+        _subject: &str,
+        _context: &str,
+    ) -> Result<Vec<BehavioralPrediction>> {
+        let predictions = vec![BehavioralPrediction {
             id: "pred-1".to_string(),
             predicted_behavior: "Risk-averse decision making".to_string(),
             probability: 0.75,
             confidence_interval: (0.65, 0.85),
             time_horizon: 1.0,
             influencing_factors: vec!["loss aversion".to_string(), "uncertainty".to_string()],
-            alternative_behaviors: vec![
-                AlternativeBehavior {
-                    behavior: "Risk-seeking behavior".to_string(),
-                    probability: 0.25,
-                    trigger_conditions: vec!["high potential gain".to_string()],
-                }
-            ],
-        });
-        
+            alternative_behaviors: vec![AlternativeBehavior {
+                behavior: "Risk-seeking behavior".to_string(),
+                probability: 0.25,
+                trigger_conditions: vec!["high potential gain".to_string()],
+            }],
+        }];
+
         Ok(predictions)
     }
 
@@ -402,19 +428,20 @@ impl NeuromarketingEngine {
         _triggers: &[EmotionalTrigger],
     ) -> Result<Vec<OptimizationSuggestion>> {
         let mut suggestions = Vec::new();
-        
+
         // Loss aversion optimization
         if patterns.iter().any(|p| p.id == "loss-aversion") {
             suggestions.push(OptimizationSuggestion {
                 id: "opt-1".to_string(),
                 suggestion_type: SuggestionType::Messaging,
-                description: "Frame options in terms of what will be lost rather than gained".to_string(),
+                description: "Frame options in terms of what will be lost rather than gained"
+                    .to_string(),
                 expected_impact: 0.8,
                 implementation_difficulty: DifficultyLevel::Easy,
                 ethical_considerations: vec!["May increase anxiety".to_string()],
             });
         }
-        
+
         // Social proof optimization
         if patterns.iter().any(|p| p.id == "social-proof") {
             suggestions.push(OptimizationSuggestion {
@@ -426,7 +453,7 @@ impl NeuromarketingEngine {
                 ethical_considerations: vec!["Ensure authenticity".to_string()],
             });
         }
-        
+
         Ok(suggestions)
     }
 
@@ -470,7 +497,9 @@ mod tests {
     #[test]
     fn test_pattern_detection() {
         let engine = NeuromarketingEngine::new();
-        let patterns = engine.detect_unconscious_patterns("test", "loss risk").unwrap();
+        let patterns = engine
+            .detect_unconscious_patterns("test", "loss risk")
+            .unwrap();
         assert!(!patterns.is_empty());
     }
 }

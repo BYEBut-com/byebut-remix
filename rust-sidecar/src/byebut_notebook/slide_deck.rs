@@ -2,12 +2,12 @@
 //!
 //! Generates presentation slides from sources.
 
+use super::infographics::ImageFormat;
+use crate::ml::{SummarizationConfig, TextSummarizer};
+use anyhow::Result;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use anyhow::Result;
-use super::infographics::ImageFormat;
-use crate::ml::{TextSummarizer, SummarizationConfig};
 
 /// A slide deck presentation
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -64,7 +64,8 @@ impl SlideDeckGenerator {
         config: SlideDeckConfig,
     ) -> Result<SlideDeck> {
         // Extract text from sources
-        let combined_text: String = sources.iter()
+        let combined_text: String = sources
+            .iter()
             .map(|source| match source {
                 super::Source::Pdf { content, .. } => content.clone(),
                 super::Source::Docx { content, .. } => content.clone(),
@@ -129,8 +130,8 @@ impl SlideDeckGenerator {
 
     /// Export as PPTX using ppt-rs
     pub async fn export_pptx(&self, deck: &SlideDeck) -> Result<Vec<u8>> {
-        use ppt_rs::generator::SlideContent;
         use ppt_rs::create_pptx_with_content;
+        use ppt_rs::generator::SlideContent;
 
         let mut slides = Vec::new();
 

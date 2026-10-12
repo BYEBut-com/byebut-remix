@@ -2,14 +2,16 @@
 //!
 //! Este módulo implementa subagents por tipo de investigación:
 //! - CodeSearchAgent: ripgrep, AST traversal
-//! - WebSearchAgent: serpAPI, Google Search
+//! - WebSearchAgent: SQLite cache first, Brave Search only with explicit egress
 //! - StackOverflowAgent: Stack Overflow API
 //! - DocumentationAgent: docs.rs, npm docs, MDN
 //! - GitHubAgent: GitHub search, issues, PRs
 //! - ErrorPatternAgent: match contra database de errores conocidos
 
-use super::{Subagent, Task, SubagentResult};
+use super::{Subagent, SubagentResult, Task};
+use crate::modules::web_search_client::WebSearchProvider;
 use async_trait::async_trait;
+use std::sync::Arc;
 
 /// Subagente para búsqueda de código
 pub struct CodeSearchAgent;
@@ -65,37 +67,61 @@ impl Subagent for CodeSearchAgent {
     }
 }
 
-/// Subagente para búsqueda web
-pub struct WebSearchAgent;
+/// Subagente para búsqueda web con procesamiento local primero.
+#[derive(Default)]
+pub struct WebSearchAgent {
+    provider: Option<Arc<dyn WebSearchProvider>>,
+}
+
+impl WebSearchAgent {
+    pub fn new(provider: Arc<dyn WebSearchProvider>) -> Self {
+        Self {
+            provider: Some(provider),
+        }
+    }
+}
 
 #[async_trait]
 impl Subagent for WebSearchAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
+        let Some(provider) = &self.provider else {
+            return SubagentResult::failure(
+                task.task_id.clone(),
+                self.name(),
+                "Local-first web search provider is not configured",
+                start.elapsed().as_millis() as u64,
+            );
+        };
 
-        let result = serde_json::json!({
-            "web_results": [
-                {
-                    "title": "Rust async/await best practices",
-                    "url": "https://rust-lang.github.io/async-book/",
-                    "snippet": "Learn how to write async Rust code..."
-                },
-                {
-                    "title": "Next.js 14 Server Components",
-                    "url": "https://nextjs.org/docs/app",
-                    "snippet": "Server Components render on the server..."
-                }
-            ],
-            "search_engine": "Google Search API",
-            "results_count": 8
-        });
+        let query = task
+            .parameters
+            .get("query")
+            .and_then(serde_json::Value::as_str)
+            .filter(|query| !query.trim().is_empty())
+            .unwrap_or(&task.description);
 
-        SubagentResult::success(
-            task.task_id.clone(),
-            self.name(),
-            result,
-            start.elapsed().as_millis() as u64,
-        )
+        match provider.search(query).await {
+            Ok(results) => {
+                let results_count = results.len();
+                SubagentResult::success(
+                    task.task_id.clone(),
+                    self.name(),
+                    serde_json::json!({
+                        "web_results": results,
+                        "search_engine": "Local-first search (SQLite/Candle; Brave fallback opt-in)",
+                        "results_count": results_count
+                    }),
+                    start.elapsed().as_millis() as u64,
+                )
+            }
+            Err(error) => SubagentResult::failure(
+                task.task_id.clone(),
+                self.name(),
+                format!("Web search failed: {error}"),
+                start.elapsed().as_millis() as u64,
+            ),
+        }
     }
 
     fn name(&self) -> String {
@@ -104,9 +130,10 @@ impl Subagent for WebSearchAgent {
 
     fn capabilities(&self) -> Vec<String> {
         vec![
-            "google_search".to_string(),
-            "serp_api".to_string(),
-            "web_scraping".to_string(),
+            "web_search".to_string(),
+            "brave_search".to_string(),
+            "sqlite_search_cache".to_string(),
+            "local_search_processing".to_string(),
         ]
     }
 
@@ -115,7 +142,9 @@ impl Subagent for WebSearchAgent {
     }
 
     fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(WebSearchAgent)
+        Box::new(Self {
+            provider: self.provider.clone(),
+        })
     }
 }
 

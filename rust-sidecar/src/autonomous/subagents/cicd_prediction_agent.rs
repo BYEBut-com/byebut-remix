@@ -7,12 +7,10 @@
 //! - Tracking prediction accuracy over time
 //! - Providing suggestions to reduce risk
 
-use super::{Subagent, Task, SubagentResult};
 use super::source_snapshot::load_target_files;
+use super::{Subagent, SubagentResult, Task};
+use crate::modules::console_alert_system::{AlertSeverity, AlertType, ConsoleAlertSystem};
 use async_trait::async_trait;
-use crate::modules::console_alert_system::{ConsoleAlertSystem, AlertType, AlertSeverity};
-use std::collections::HashMap;
-use std::fs;
 use std::sync::Arc;
 
 /// CI/CD prediction subagent
@@ -30,13 +28,11 @@ impl CICDPredictionAgent {
         }
     }
 
-    /// Create with default configuration
-    pub fn default() -> Self {
-        Self::new(0.7) // 70% failure threshold
-    }
-
     /// Set console alert system
-    pub fn with_console_alert_system(mut self, console_alert_system: Arc<ConsoleAlertSystem>) -> Self {
+    pub fn with_console_alert_system(
+        mut self,
+        console_alert_system: Arc<ConsoleAlertSystem>,
+    ) -> Self {
         self.console_alert_system = Some(console_alert_system);
         self
     }
@@ -63,7 +59,9 @@ impl Subagent for CICDPredictionAgent {
         let start = std::time::Instant::now();
 
         // Get target files from task parameters
-        let target_path = task.parameters.get("target_path")
+        let target_path = task
+            .parameters
+            .get("target_path")
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
@@ -80,8 +78,12 @@ impl Subagent for CICDPredictionAgent {
         };
 
         let source_files_scanned = files.len();
-        let source_lines_scanned = files.values().map(|content| content.lines().count()).sum::<usize>();
-        let reason = "No verified historical CI outcomes are available to calibrate a failure probability.";
+        let source_lines_scanned = files
+            .values()
+            .map(|content| content.lines().count())
+            .sum::<usize>();
+        let reason =
+            "No verified historical CI outcomes are available to calibrate a failure probability.";
         self.alert(
             "CI/CD prediction unavailable; run the configured CI checks".to_string(),
             AlertSeverity::Medium,
@@ -137,6 +139,7 @@ impl Subagent for CICDPredictionAgent {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn test_cicd_prediction_agent_creation() {
@@ -166,7 +169,10 @@ mod tests {
         let result = CICDPredictionAgent::default().execute(&task).await;
 
         assert!(!result.success);
-        assert!(result.error.unwrap().contains("target_path is not a directory"));
+        assert!(result
+            .error
+            .unwrap()
+            .contains("target_path is not a directory"));
     }
 
     #[tokio::test]
@@ -190,5 +196,11 @@ mod tests {
         assert_eq!(result.result["threshold_applied"], false);
         assert_eq!(result.result["source_files_scanned"], 1);
         fs::remove_dir_all(root).unwrap();
+    }
+}
+
+impl Default for CICDPredictionAgent {
+    fn default() -> Self {
+        Self::new(0.7) // 70% failure threshold
     }
 }

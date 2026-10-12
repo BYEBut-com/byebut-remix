@@ -3,10 +3,10 @@
 //! Generates video summaries combining slides and audio.
 //! FFmpeg integration placeholder (requires external dependency).
 
+use super::audio_overview::{AudioConfig, AudioFormat, AudioOverview};
+use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use anyhow::Result;
-use super::audio_overview::{AudioOverview, AudioFormat, AudioConfig};
 
 /// A video overview
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -48,7 +48,7 @@ impl VideoOverviewGenerator {
         _sources: Vec<super::Source>,
         config: VideoConfig,
     ) -> Result<VideoOverview> {
-        // TODO: Implement video generation with FFmpeg (requires external dependency)
+        // TODO [2026-10-10][devin]: Implement video generation with FFmpeg (requires external dependency)
         Ok(VideoOverview {
             id: Uuid::new_v4(),
             format: config.format,
@@ -72,7 +72,7 @@ impl VideoOverviewGenerator {
         slides: Vec<super::slide_deck::Slide>,
         audio: AudioOverview,
     ) -> Result<VideoOverview> {
-        // TODO: Implement combination with FFmpeg (requires external dependency)
+        // TODO [2026-10-10][devin]: Implement combination with FFmpeg (requires external dependency)
         Ok(VideoOverview {
             id: Uuid::new_v4(),
             format: VideoFormat::Mp4,

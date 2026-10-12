@@ -1,12 +1,11 @@
 //! Agent REST API - RESTful API for programmatic agent access
-//! 
+//!
 //! This system implements:
 //! - REST endpoints for agent commands
 /// - JSON request/response format
 /// - Authentication and authorization
 /// - Rate limiting
 /// - API versioning
-
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -43,16 +42,18 @@ pub struct AgentRestAPI {
 impl AgentRestAPI {
     pub fn new() -> Self {
         Self {
-            command_processor: Arc::new(Mutex::new(crate::agent_interface::AgentCommandProcessor::new())),
+            command_processor: Arc::new(Mutex::new(
+                crate::agent_interface::AgentCommandProcessor::new(),
+            )),
         }
     }
 
     /// Process API request
     async fn process_request(&self, request: ApiRequest) -> ApiResponse {
         let start_time = std::time::Instant::now();
-        
+
         let mut processor = self.command_processor.lock().await;
-        
+
         let command = match processor.parse_command(&request.command) {
             Ok(cmd) => cmd,
             Err(e) => {
@@ -64,7 +65,7 @@ impl AgentRestAPI {
                 };
             }
         };
-        
+
         let command = if let Some(params) = request.parameters {
             crate::agent_interface::agent_commands::AgentCommand {
                 parameters: crate::agent_interface::agent_commands::CommandParameters {
@@ -77,7 +78,7 @@ impl AgentRestAPI {
         } else {
             command
         };
-        
+
         match processor.process_command(command).await {
             Ok(response) => ApiResponse {
                 success: response.success,
@@ -135,8 +136,7 @@ pub async fn get_capabilities(api: web::Data<AgentRestAPI>) -> impl Responder {
 
 /// Configure REST API routes
 pub fn configure_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .route("/health", web::get().to(health_check))
+    cfg.route("/health", web::get().to(health_check))
         .route("/api/command", web::post().to(execute_command))
         .route("/api/status", web::get().to(get_status))
         .route("/api/capabilities", web::get().to(get_capabilities));

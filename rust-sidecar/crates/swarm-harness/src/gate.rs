@@ -7,7 +7,7 @@ use crate::adapters::{AutonomyLevel, SwarmAgent};
 use crate::contract::PolicyEnvelope;
 use crate::deviation::{Correction, Deviation};
 use crate::sensor::{blocking, run_sensors, DispatchInput, SensorHit};
-use crate::trace::{build_trace, DecisionTrace, TraceSink};
+use crate::trace::{build_trace, DecisionTrace, TraceContext, TraceSink};
 
 #[derive(Debug, Clone)]
 pub enum GateDecision {
@@ -152,12 +152,14 @@ impl SwarmHarness {
             };
             sink.record_deviation(dev.clone());
             sink.record_decision(build_trace(
-                tenant,
-                &input.correlation_id,
-                agent,
-                &input.action,
-                env.autonomy,
-                &gate,
+                TraceContext {
+                    tenant_id: tenant,
+                    correlation_id: &input.correlation_id,
+                    agent,
+                    action: &input.action,
+                    autonomy: env.autonomy,
+                    gate: &gate,
+                },
                 hits,
                 Some(dev.id.clone()),
                 why,
@@ -179,12 +181,14 @@ impl SwarmHarness {
             GateDecision::Block { .. } => "blocked",
         };
         sink.record_decision(build_trace(
-            tenant,
-            &input.correlation_id,
-            agent,
-            &input.action,
-            env.autonomy,
-            &gate,
+            TraceContext {
+                tenant_id: tenant,
+                correlation_id: &input.correlation_id,
+                agent,
+                action: &input.action,
+                autonomy: env.autonomy,
+                gate: &gate,
+            },
             hits,
             None,
             why,

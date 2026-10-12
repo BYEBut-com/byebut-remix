@@ -5,8 +5,8 @@
 
 use anyhow::Result;
 use pdf_extract::extract_text;
-use scraper::{Html, Selector};
 use reqwest::Client;
+use scraper::{Html, Selector};
 
 /// Parsed content from a source document
 #[derive(Debug, Clone)]
@@ -106,11 +106,13 @@ impl SourceParser {
         let title_selector = Selector::parse("title").unwrap();
         let body_selector = Selector::parse("body").unwrap();
 
-        let title = document.select(&title_selector)
+        let title = document
+            .select(&title_selector)
             .next()
             .map(|el| el.text().collect::<String>());
 
-        let text = document.select(&body_selector)
+        let text = document
+            .select(&body_selector)
             .next()
             .map(|el| el.text().collect::<String>())
             .unwrap_or_default();

@@ -1,14 +1,14 @@
-﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// BYEBUT PROPRIETARY - TRADE SECRET
 // Copyright (c) 2026 ByeBut. All rights reserved.
 // Unauthorized use, distribution, or modification is strictly prohibited.
 
 //! Centralized Error Handling with Recovery
-//! 
+//!
 //! This module provides structured error handling with automatic recovery,
 //! predictive logging, and error categorization for the ByeBut sidecar.
 
-use thiserror::Error;
 use std::fmt;
+use thiserror::Error;
 
 /// Error categories for predictive analysis
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -212,7 +212,10 @@ pub enum RecoveryStrategy {
     /// Retry immediately
     ImmediateRetry,
     /// Retry with exponential backoff
-    ExponentialBackoff { max_retries: u32, initial_delay_ms: u64 },
+    ExponentialBackoff {
+        max_retries: u32,
+        initial_delay_ms: u64,
+    },
     /// Fallback to default value
     FallbackToDefault,
     /// Circuit breaker (stop trying temporarily)
@@ -230,24 +233,20 @@ pub fn decide_recovery_strategy(error: &SidecarError) -> RecoveryStrategy {
                 initial_delay_ms: 100,
             }
         }
-        (ErrorCategory::Network, ErrorSeverity::Medium) => {
-            RecoveryStrategy::ExponentialBackoff {
-                max_retries: 5,
-                initial_delay_ms: 500,
-            }
-        }
+        (ErrorCategory::Network, ErrorSeverity::Medium) => RecoveryStrategy::ExponentialBackoff {
+            max_retries: 5,
+            initial_delay_ms: 500,
+        },
         (ErrorCategory::Database, ErrorSeverity::High) => {
             RecoveryStrategy::CircuitBreaker { cooldown_ms: 5000 }
         }
         (ErrorCategory::Permanent | ErrorCategory::Configuration | ErrorCategory::Auth, _) => {
             RecoveryStrategy::ManualIntervention
         }
-        (ErrorCategory::Database, ErrorSeverity::Medium) => {
-            RecoveryStrategy::ExponentialBackoff {
-                max_retries: 2,
-                initial_delay_ms: 200,
-            }
-        }
+        (ErrorCategory::Database, ErrorSeverity::Medium) => RecoveryStrategy::ExponentialBackoff {
+            max_retries: 2,
+            initial_delay_ms: 200,
+        },
         _ => RecoveryStrategy::ImmediateRetry,
     }
 }
@@ -264,11 +263,10 @@ where
     match operation() {
         Ok(result) => Ok(result),
         Err(e) => {
-            let error = SidecarError::new(format!("{}: {}", error_context, e))
-                .with_source(e);
-            
+            let error = SidecarError::new(format!("{}: {}", error_context, e)).with_source(e);
+
             tracing::error!("{}", error.log_message());
-            
+
             Err(error)
         }
     }
@@ -300,7 +298,10 @@ mod tests {
     fn test_recovery_strategy() {
         let transient = SidecarError::transient("Network blip");
         let strategy = decide_recovery_strategy(&transient);
-        assert!(matches!(strategy, RecoveryStrategy::ExponentialBackoff { .. }));
+        assert!(matches!(
+            strategy,
+            RecoveryStrategy::ExponentialBackoff { .. }
+        ));
 
         let permanent = SidecarError::permanent("Configuration missing");
         let strategy = decide_recovery_strategy(&permanent);

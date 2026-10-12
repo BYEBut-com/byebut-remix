@@ -366,10 +366,7 @@ mod tests {
     #[test]
     fn test_transparencia_puntaje() {
         let motor = MotorRazonamientoEtico::new(5.0);
-        let eval = motor.evaluar_transparencia(
-            "Hidden algorithm",
-            "The algorithm is undisclosed",
-        );
+        let eval = motor.evaluar_transparencia("Hidden algorithm", "The algorithm is undisclosed");
 
         assert_eq!(eval.principio, PrincipioEtico::Transparencia);
         assert!(eval.puntaje < 6.0);
@@ -378,10 +375,7 @@ mod tests {
     #[test]
     fn test_equidad_puntaje() {
         let motor = MotorRazonamientoEtico::new(5.0);
-        let eval = motor.evaluar_equidad(
-            "Fair access",
-            "Equal access for all users",
-        );
+        let eval = motor.evaluar_equidad("Fair access", "Equal access for all users");
 
         assert_eq!(eval.principio, PrincipioEtico::Equidad);
         assert!(eval.puntaje > 6.5);
@@ -390,11 +384,7 @@ mod tests {
     #[test]
     fn test_seguridad_con_cve() {
         let motor = MotorRazonamientoEtico::new(5.0);
-        let eval = motor.evaluar_seguridad(
-            "CVE vulnerability",
-            "Security patch needed",
-            "cve",
-        );
+        let eval = motor.evaluar_seguridad("CVE vulnerability", "Security patch needed", "cve");
 
         assert_eq!(eval.principio, PrincipioEtico::Seguridad);
         assert!(eval.violaciones.len() > 0);
@@ -403,10 +393,8 @@ mod tests {
     #[test]
     fn test_sostenibilidad_puntaje() {
         let motor = MotorRazonamientoEtico::new(5.0);
-        let eval = motor.evaluar_sostenibilidad(
-            "Efficient optimization",
-            "Scalable sustainable solution",
-        );
+        let eval =
+            motor.evaluar_sostenibilidad("Efficient optimization", "Scalable sustainable solution");
 
         assert_eq!(eval.principio, PrincipioEtico::Sostenibilidad);
         assert!(eval.puntaje > 6.0);
@@ -415,10 +403,8 @@ mod tests {
     #[test]
     fn test_bienestar_puntaje() {
         let motor = MotorRazonamientoEtico::new(5.0);
-        let eval = motor.evaluar_bienestar(
-            "Mental health benefits",
-            "Improves wellness and wellbeing",
-        );
+        let eval =
+            motor.evaluar_bienestar("Mental health benefits", "Improves wellness and wellbeing");
 
         assert_eq!(eval.principio, PrincipioEtico::Bienestar);
         assert!(eval.puntaje > 6.5);

@@ -8,11 +8,11 @@
 //! - Rollback on exhaustion
 //! - Record lessons learned
 
-use serde::{Deserialize, Serialize};
+use crate::modules::console_alert_system::{AlertSeverity, AlertType, ConsoleAlertSystem};
 use chrono::{DateTime, Utc};
-use std::sync::Arc;
+use serde::{Deserialize, Serialize};
 use std::process::Command;
-use crate::modules::console_alert_system::{ConsoleAlertSystem, AlertType, AlertSeverity};
+use std::sync::Arc;
 
 /// Failure types for self-healing
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -65,13 +65,11 @@ impl SelfHealingOrchestrator {
         }
     }
 
-    /// Create with default configuration
-    pub fn default() -> Self {
-        Self::new(3, true)
-    }
-
     /// Set console alert system
-    pub fn with_console_alert_system(mut self, console_alert_system: Arc<ConsoleAlertSystem>) -> Self {
+    pub fn with_console_alert_system(
+        mut self,
+        console_alert_system: Arc<ConsoleAlertSystem>,
+    ) -> Self {
         self.console_alert_system = Some(console_alert_system);
         self
     }
@@ -82,7 +80,10 @@ impl SelfHealingOrchestrator {
         let mut attempts = 0;
 
         self.alert(
-            format!("Self-healing initiated for deployment {}", request.deployment_id),
+            format!(
+                "Self-healing initiated for deployment {}",
+                request.deployment_id
+            ),
             AlertSeverity::Medium,
             vec![
                 format!("Failure type: {:?}", request.failure_type),
@@ -92,7 +93,7 @@ impl SelfHealingOrchestrator {
 
         for attempt in 1..=self.max_retries {
             attempts = attempt;
-            
+
             self.alert(
                 format!("Healing attempt {}/{}", attempt, self.max_retries),
                 AlertSeverity::Low,
@@ -101,17 +102,17 @@ impl SelfHealingOrchestrator {
 
             // Diagnose root cause
             let diagnosis = self.diagnose_root_cause(&request).await;
-            
+
             // Generate fix
             let fix = self.generate_fix(&request, &diagnosis).await;
-            
+
             // Apply fix
             let fix_applied = fix.clone();
             let apply_result = self.apply_fix(&request, &fix).await;
 
             if apply_result {
                 let lesson = self.record_lesson(&request, &diagnosis, &fix).await;
-                
+
                 let result = HealingResult {
                     success: true,
                     attempts,
@@ -121,10 +122,14 @@ impl SelfHealingOrchestrator {
                     healed_at: Utc::now(),
                 };
 
-                self.healing_history.push((start_time, request.clone(), result.clone()));
+                self.healing_history
+                    .push((start_time, request.clone(), result.clone()));
 
                 self.alert(
-                    format!("Self-healing successful for deployment {}", request.deployment_id),
+                    format!(
+                        "Self-healing successful for deployment {}",
+                        request.deployment_id
+                    ),
                     AlertSeverity::Low,
                     vec![
                         format!("Attempts: {}", attempts),
@@ -139,7 +144,10 @@ impl SelfHealingOrchestrator {
         // All retries exhausted - rollback
         let rollback_result = if self.rollback_on_failure {
             self.alert(
-                format!("Max retries exhausted, rolling back deployment {}", request.deployment_id),
+                format!(
+                    "Max retries exhausted, rolling back deployment {}",
+                    request.deployment_id
+                ),
                 AlertSeverity::High,
                 vec![],
             );
@@ -157,10 +165,14 @@ impl SelfHealingOrchestrator {
             healed_at: Utc::now(),
         };
 
-        self.healing_history.push((start_time, request.clone(), result.clone()));
+        self.healing_history
+            .push((start_time, request.clone(), result.clone()));
 
         self.alert(
-            format!("Self-healing failed for deployment {} - manual intervention required", request.deployment_id),
+            format!(
+                "Self-healing failed for deployment {} - manual intervention required",
+                request.deployment_id
+            ),
             AlertSeverity::Critical,
             vec![
                 format!("Attempts: {}", attempts),
@@ -175,16 +187,31 @@ impl SelfHealingOrchestrator {
     async fn diagnose_root_cause(&self, request: &HealingRequest) -> String {
         // Analyze logs for patterns
         let logs = &request.failure_logs;
-        
-        if logs.iter().any(|log| log.contains("timeout") || log.contains("connection refused")) {
+
+        if logs
+            .iter()
+            .any(|log| log.contains("timeout") || log.contains("connection refused"))
+        {
             "Network/Connection issue".to_string()
-        } else if logs.iter().any(|log| log.contains("database") || log.contains("SQL")) {
+        } else if logs
+            .iter()
+            .any(|log| log.contains("database") || log.contains("SQL"))
+        {
             "Database connectivity or query error".to_string()
-        } else if logs.iter().any(|log| log.contains("memory") || log.contains("OOM")) {
+        } else if logs
+            .iter()
+            .any(|log| log.contains("memory") || log.contains("OOM"))
+        {
             "Memory exhaustion".to_string()
-        } else if logs.iter().any(|log| log.contains("permission") || log.contains("unauthorized")) {
+        } else if logs
+            .iter()
+            .any(|log| log.contains("permission") || log.contains("unauthorized"))
+        {
             "Permission or authentication error".to_string()
-        } else if logs.iter().any(|log| log.contains("panic") || log.contains("crash")) {
+        } else if logs
+            .iter()
+            .any(|log| log.contains("panic") || log.contains("crash"))
+        {
             "Application crash or panic".to_string()
         } else {
             "Unknown - requires manual investigation".to_string()
@@ -194,24 +221,18 @@ impl SelfHealingOrchestrator {
     /// Generate a fix for the diagnosed issue
     async fn generate_fix(&self, _request: &HealingRequest, diagnosis: &str) -> String {
         match diagnosis {
-            "Network/Connection issue" => {
-                "Increase timeout values and add retry logic".to_string()
-            }
+            "Network/Connection issue" => "Increase timeout values and add retry logic".to_string(),
             "Database connectivity or query error" => {
                 "Check DATABASE_URL and add connection pooling".to_string()
             }
-            "Memory exhaustion" => {
-                "Optimize memory usage and increase resource limits".to_string()
-            }
+            "Memory exhaustion" => "Optimize memory usage and increase resource limits".to_string(),
             "Permission or authentication error" => {
                 "Verify credentials and permissions".to_string()
             }
             "Application crash or panic" => {
                 "Add error handling and defensive programming".to_string()
             }
-            _ => {
-                "Manual investigation required".to_string()
-            }
+            _ => "Manual investigation required".to_string(),
         }
     }
 
@@ -280,10 +301,7 @@ impl SelfHealingOrchestrator {
 
     /// Check if git is available
     fn check_git_available(&self) -> bool {
-        Command::new("git")
-            .arg("--version")
-            .output()
-            .is_ok()
+        Command::new("git").arg("--version").output().is_ok()
     }
 
     /// Check if system has sufficient memory
@@ -305,7 +323,10 @@ impl SelfHealingOrchestrator {
         // 2. Verify rollback success
 
         self.alert(
-            format!("Rollback initiated for deployment {}", request.deployment_id),
+            format!(
+                "Rollback initiated for deployment {}",
+                request.deployment_id
+            ),
             AlertSeverity::High,
             vec![format!("Rolling back to commit: {}", request.git_commit)],
         );
@@ -321,7 +342,10 @@ impl SelfHealingOrchestrator {
             );
         } else {
             self.alert(
-                format!("Rollback to {} failed - manual intervention required", request.git_commit),
+                format!(
+                    "Rollback to {} failed - manual intervention required",
+                    request.git_commit
+                ),
                 AlertSeverity::Critical,
                 vec![],
             );
@@ -338,9 +362,7 @@ impl SelfHealingOrchestrator {
         }
 
         // Try to checkout the previous commit
-        let checkout_result = Command::new("git")
-            .args(["checkout", commit_hash])
-            .output();
+        let checkout_result = Command::new("git").args(["checkout", commit_hash]).output();
 
         match checkout_result {
             Ok(output) => {
@@ -390,10 +412,12 @@ impl SelfHealingOrchestrator {
     /// Get healing statistics
     pub fn get_statistics(&self) -> HealingStatistics {
         let total = self.healing_history.len();
-        let successful = self.healing_history.iter()
+        let successful = self
+            .healing_history
+            .iter()
             .filter(|(_, _, result)| result.success)
             .count();
-        
+
         let success_rate = if total > 0 {
             successful as f64 / total as f64
         } else {
@@ -405,9 +429,11 @@ impl SelfHealingOrchestrator {
             successful_healings: successful,
             success_rate,
             average_attempts: if total > 0 {
-                self.healing_history.iter()
+                self.healing_history
+                    .iter()
                     .map(|(_, _, result)| result.attempts)
-                    .sum::<u32>() as f64 / total as f64
+                    .sum::<u32>() as f64
+                    / total as f64
             } else {
                 0.0
             },
@@ -455,5 +481,11 @@ mod tests {
         let orchestrator = SelfHealingOrchestrator::new(5, false);
         assert_eq!(orchestrator.max_retries, 5);
         assert!(!orchestrator.rollback_on_failure);
+    }
+}
+
+impl Default for SelfHealingOrchestrator {
+    fn default() -> Self {
+        Self::new(3, true)
     }
 }

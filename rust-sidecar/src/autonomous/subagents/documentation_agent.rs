@@ -7,17 +7,17 @@
 //! - Auto-generating docs for new modules
 //! - Updating AGENTS.md when contracts change
 
-use super::{Subagent, Task, SubagentResult};
+use super::{Subagent, SubagentResult, Task};
+use crate::modules::console_alert_system::{AlertSeverity, AlertType, ConsoleAlertSystem};
+use crate::modules::documentation_generator::{generate_documentation, DocumentationConfig};
 use async_trait::async_trait;
-use crate::modules::console_alert_system::{ConsoleAlertSystem, AlertType, AlertSeverity};
-use crate::modules::documentation_generator::{DocumentationConfig, generate_documentation};
+use chrono::{Duration, Utc};
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
-use walkdir::WalkDir;
-use chrono::{Duration, Utc};
 use tracing::info;
+use walkdir::WalkDir;
 
 /// Documentation automation subagent (renamed to avoid conflict with investigation::DocumentationAgent)
 pub struct AutomationDocumentationAgent {
@@ -37,7 +37,10 @@ impl AutomationDocumentationAgent {
     }
 
     /// Set console alert system
-    pub fn with_console_alert_system(mut self, console_alert_system: Arc<ConsoleAlertSystem>) -> Self {
+    pub fn with_console_alert_system(
+        mut self,
+        console_alert_system: Arc<ConsoleAlertSystem>,
+    ) -> Self {
         self.console_alert_system = Some(console_alert_system);
         self
     }
@@ -51,7 +54,7 @@ impl AutomationDocumentationAgent {
         for entry in entries.flatten() {
             let path = entry.path();
             if path.extension().and_then(|e| e.to_str()) == Some("rs") {
-                if let Ok(metadata) = fs::metadata(&path) {
+                if let Ok(metadata) = fs::metadata(path) {
                     if let Ok(modified) = metadata.modified() {
                         let modified_time = chrono::DateTime::<Utc>::from(modified);
                         if modified_time > cutoff {
@@ -114,12 +117,18 @@ impl AutomationDocumentationAgent {
 
         DriftResult {
             has_drift,
-            drift_type: if has_drift { DriftType::Outdated } else { DriftType::None },
+            drift_type: if has_drift {
+                DriftType::Outdated
+            } else {
+                DriftType::None
+            },
             missing_functions,
             missing_structs,
             message: if has_drift {
-                format!("Drift detected: {} functions, {} structs not documented",
-                    missing_functions, missing_structs)
+                format!(
+                    "Drift detected: {} functions, {} structs not documented",
+                    missing_functions, missing_structs
+                )
             } else {
                 "Documentation is up to date".to_string()
             },
@@ -212,7 +221,8 @@ impl AutomationDocumentationAgent {
         let lines: Vec<&str> = code.lines().collect();
         let mut description_lines = Vec::new();
 
-        for line in lines.iter().take(20) { // Check first 20 lines
+        for line in lines.iter().take(20) {
+            // Check first 20 lines
             let trimmed = line.trim();
             if trimmed.starts_with("//!") {
                 let desc = trimmed.trim_start_matches("//!").trim();
@@ -253,7 +263,10 @@ impl Subagent for AutomationDocumentationAgent {
 
         // Scan for modified files
         let modified_files = self.scan_modified_files();
-        info!("[DocumentationAgent] Found {} modified files in last 24h", modified_files.len());
+        info!(
+            "[DocumentationAgent] Found {} modified files in last 24h",
+            modified_files.len()
+        );
 
         let mut drift_results = Vec::new();
         let mut docs_generated = 0;
@@ -277,7 +290,10 @@ impl Subagent for AutomationDocumentationAgent {
                         Ok(doc_path) => {
                             docs_generated += 1;
                             self.alert(
-                                format!("Generated documentation for new module: {} at {}", file_name, doc_path),
+                                format!(
+                                    "Generated documentation for new module: {} at {}",
+                                    file_name, doc_path
+                                ),
                                 AlertSeverity::Info,
                             );
                         }
@@ -290,7 +306,10 @@ impl Subagent for AutomationDocumentationAgent {
                     }
                 } else {
                     self.alert(
-                        format!("Documentation drift detected in {}: {}", file_name, drift_message),
+                        format!(
+                            "Documentation drift detected in {}: {}",
+                            file_name, drift_message
+                        ),
                         AlertSeverity::Medium,
                     );
                 }
@@ -375,10 +394,7 @@ mod tests {
 
     #[test]
     fn test_documentation_agent_creation() {
-        let agent = AutomationDocumentationAgent::new(
-            ".".to_string(),
-            "docs".to_string(),
-        );
+        let agent = AutomationDocumentationAgent::new(".".to_string(), "docs".to_string());
         assert_eq!(agent.name(), "AutomationDocumentationAgent");
         assert!(agent.capabilities().contains(&"doc_scanning".to_string()));
     }

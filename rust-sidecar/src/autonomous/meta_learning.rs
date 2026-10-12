@@ -1,5 +1,5 @@
 //! Meta-Learning System for Continuous Agent Improvement
-//! 
+//!
 //! This module provides:
 //! - Learning from past experiences
 //! - Performance pattern recognition
@@ -8,12 +8,12 @@
 //! - Transfer learning between tasks
 //! - Continuous model improvement
 
+use crate::error::Result;
+use crate::llm_integration::AdvancedLLMClient;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use crate::error::Result;
-use crate::llm_integration::AdvancedLLMClient;
 
 /// Learning experience
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -121,11 +121,11 @@ struct Pattern {
 /// Pattern type
 #[derive(Debug, Clone, Serialize, Deserialize)]
 enum PatternType {
-    SuccessPattern,
-    FailurePattern,
-    EfficiencyPattern,
-    QualityPattern,
-    ResourcePattern,
+    Success,
+    Failure,
+    Efficiency,
+    Quality,
+    Resource,
 }
 
 impl MetaLearningEngine {
@@ -174,8 +174,9 @@ impl MetaLearningEngine {
     /// Update strategy performance based on experience
     async fn update_strategy_performance(&self, experience: &LearningExperience) -> Result<()> {
         let mut strategies = self.strategies.write().await;
-        
-        let strategy = strategies.entry(experience.strategy_used.clone())
+
+        let strategy = strategies
+            .entry(experience.strategy_used.clone())
             .or_insert_with(|| LearningStrategy {
                 strategy_id: format!("strategy-{}", uuid::Uuid::new_v4()),
                 name: experience.strategy_used.clone(),
@@ -188,18 +189,23 @@ impl MetaLearningEngine {
 
         // Update success rate with exponential moving average
         let success = experience.outcome == TaskOutcome::Success;
-        let new_success_rate = strategy.success_rate * (1.0 - self.config.learning_rate) + 
-                              if success { 1.0 } else { 0.0 } * self.config.learning_rate;
+        let new_success_rate = strategy.success_rate * (1.0 - self.config.learning_rate)
+            + if success { 1.0 } else { 0.0 } * self.config.learning_rate;
         strategy.success_rate = new_success_rate;
 
         // Update average performance
-        let new_performance = strategy.average_performance * (1.0 - self.config.learning_rate) + 
-                             experience.performance_metrics.quality_score * self.config.learning_rate;
+        let new_performance = strategy.average_performance * (1.0 - self.config.learning_rate)
+            + experience.performance_metrics.quality_score * self.config.learning_rate;
         strategy.average_performance = new_performance;
 
         // Update domain preferences
-        if !strategy.best_for_domains.contains(&experience.context.domain) {
-            strategy.best_for_domains.push(experience.context.domain.clone());
+        if !strategy
+            .best_for_domains
+            .contains(&experience.context.domain)
+        {
+            strategy
+                .best_for_domains
+                .push(experience.context.domain.clone());
         }
 
         strategy.last_updated = chrono::Utc::now().to_rfc3339();
@@ -210,14 +216,15 @@ impl MetaLearningEngine {
     /// Extract learning patterns from experience
     async fn extract_patterns(&self, experience: &LearningExperience) -> Result<()> {
         let mut patterns = self.learning_patterns.write().await;
-        
+
         // Success pattern
         if experience.outcome == TaskOutcome::Success {
             let pattern_id = format!("success-{}", experience.task_type);
-            let pattern = patterns.entry(pattern_id.clone())
+            let pattern = patterns
+                .entry(pattern_id.clone())
                 .or_insert_with(|| Pattern {
                     pattern_id: pattern_id.clone(),
-                    pattern_type: PatternType::SuccessPattern,
+                    pattern_type: PatternType::Success,
                     frequency: 0,
                     success_rate: 0.0,
                     contexts: vec![],
@@ -225,7 +232,8 @@ impl MetaLearningEngine {
                 });
 
             pattern.frequency += 1;
-            pattern.success_rate = (pattern.success_rate * (pattern.frequency - 1) as f32 + 1.0) / pattern.frequency as f32;
+            pattern.success_rate = (pattern.success_rate * (pattern.frequency - 1) as f32 + 1.0)
+                / pattern.frequency as f32;
             pattern.contexts.push(experience.context.clone());
             pattern.last_observed = chrono::Utc::now().to_rfc3339();
         }
@@ -233,10 +241,11 @@ impl MetaLearningEngine {
         // Failure pattern
         if experience.outcome == TaskOutcome::Failure {
             let pattern_id = format!("failure-{}", experience.task_type);
-            let pattern = patterns.entry(pattern_id.clone())
+            let pattern = patterns
+                .entry(pattern_id.clone())
                 .or_insert_with(|| Pattern {
                     pattern_id: pattern_id.clone(),
-                    pattern_type: PatternType::FailurePattern,
+                    pattern_type: PatternType::Failure,
                     frequency: 0,
                     success_rate: 0.0,
                     contexts: vec![],
@@ -244,7 +253,8 @@ impl MetaLearningEngine {
                 });
 
             pattern.frequency += 1;
-            pattern.success_rate = (pattern.success_rate * (pattern.frequency - 1) as f32 + 0.0) / pattern.frequency as f32;
+            pattern.success_rate = (pattern.success_rate * (pattern.frequency - 1) as f32 + 0.0)
+                / pattern.frequency as f32;
             pattern.contexts.push(experience.context.clone());
             pattern.last_observed = chrono::Utc::now().to_rfc3339();
         }
@@ -253,17 +263,23 @@ impl MetaLearningEngine {
     }
 
     /// Recommend best strategy for a task
-    pub async fn recommend_strategy(&self, _task_type: &str, context: &TaskContext) -> Result<String> {
+    pub async fn recommend_strategy(
+        &self,
+        _task_type: &str,
+        context: &TaskContext,
+    ) -> Result<String> {
         let strategies = self.strategies.read().await;
-        
+
         // Find strategies that have worked well for this domain
-        let relevant_strategies: Vec<&LearningStrategy> = strategies.values()
+        let relevant_strategies: Vec<&LearningStrategy> = strategies
+            .values()
             .filter(|s| s.best_for_domains.contains(&context.domain))
             .collect();
 
         if relevant_strategies.is_empty() {
             // If no domain-specific strategies, return the best overall strategy
-            let best_strategy = strategies.values()
+            let best_strategy = strategies
+                .values()
                 .max_by(|a, b| a.success_rate.partial_cmp(&b.success_rate).unwrap())
                 .map(|s| s.name.clone())
                 .unwrap_or_else(|| "default".to_string());
@@ -271,7 +287,8 @@ impl MetaLearningEngine {
         }
 
         // Select the best strategy from relevant ones
-        let best_strategy = relevant_strategies.iter()
+        let best_strategy = relevant_strategies
+            .iter()
             .max_by(|a, b| a.success_rate.partial_cmp(&b.success_rate).unwrap())
             .map(|s| s.name.clone())
             .unwrap_or_else(|| "default".to_string());
@@ -304,9 +321,11 @@ impl MetaLearningEngine {
 
         let total_experiences = experiences.len();
         let success_rate = if total_experiences > 0 {
-            experiences.iter()
+            experiences
+                .iter()
                 .filter(|e| e.outcome == TaskOutcome::Success)
-                .count() as f32 / total_experiences as f32
+                .count() as f32
+                / total_experiences as f32
         } else {
             0.0
         };
@@ -325,7 +344,8 @@ impl MetaLearningEngine {
             0.0
         };
 
-        let best_strategies: Vec<String> = strategies.values()
+        let best_strategies: Vec<String> = strategies
+            .values()
             .filter(|s| s.success_rate > 0.7)
             .map(|s| s.name.clone())
             .collect();
@@ -342,8 +362,10 @@ impl MetaLearningEngine {
     }
 
     /// Generate improvement suggestions using LLM
-    pub async fn generate_improvement_suggestions(&self, insights: &LearningInsights) -> Result<Vec<String>> {
-        
+    pub async fn generate_improvement_suggestions(
+        &self,
+        insights: &LearningInsights,
+    ) -> Result<Vec<String>> {
         let system_prompt = "You are a meta-learning AI. Analyze the learning insights and provide specific suggestions for improving the agent's performance.";
         let user_prompt = format!(
             "Learning Insights:\n\
@@ -384,8 +406,10 @@ impl MetaLearningEngine {
         };
 
         let result = self.llm_client.generate(messages, params, None).await?;
-        
-        Ok(result.content.lines()
+
+        Ok(result
+            .content
+            .lines()
             .filter(|line| !line.trim().is_empty())
             .map(|line| line.trim().to_string())
             .collect())
@@ -397,13 +421,19 @@ impl MetaLearningEngine {
         let strategies = self.strategies.read().await;
 
         // Identify successful patterns
-        let successful_patterns: Vec<&LearningExperience> = experiences.iter()
-            .filter(|e| e.outcome == TaskOutcome::Success && e.performance_metrics.quality_score > 0.8)
+        let successful_patterns: Vec<&LearningExperience> = experiences
+            .iter()
+            .filter(|e| {
+                e.outcome == TaskOutcome::Success && e.performance_metrics.quality_score > 0.8
+            })
             .collect();
 
         // Identify areas for improvement
-        let improvement_areas: Vec<&LearningExperience> = experiences.iter()
-            .filter(|e| e.outcome == TaskOutcome::Failure || e.performance_metrics.quality_score < 0.5)
+        let improvement_areas: Vec<&LearningExperience> = experiences
+            .iter()
+            .filter(|e| {
+                e.outcome == TaskOutcome::Failure || e.performance_metrics.quality_score < 0.5
+            })
             .collect();
 
         let consolidated_knowledge = self.summarize_knowledge(&successful_patterns).await?;
@@ -493,7 +523,11 @@ impl MetaLearningEngine {
     }
 
     /// Transfer learning between domains
-    pub async fn transfer_learning(&self, source_domain: &str, target_domain: &str) -> Result<TransferResult> {
+    pub async fn transfer_learning(
+        &self,
+        source_domain: &str,
+        target_domain: &str,
+    ) -> Result<TransferResult> {
         if !self.config.enable_transfer_learning {
             return Ok(TransferResult {
                 transferred_knowledge: "Transfer learning disabled".to_string(),
@@ -503,15 +537,21 @@ impl MetaLearningEngine {
         }
 
         let strategies = self.strategies.read().await;
-        
+
         // Find successful strategies in source domain
-        let source_strategies: Vec<&LearningStrategy> = strategies.values()
-            .filter(|s| s.best_for_domains.contains(&source_domain.to_string()) && s.success_rate > 0.7)
+        let source_strategies: Vec<&LearningStrategy> = strategies
+            .values()
+            .filter(|s| {
+                s.best_for_domains.contains(&source_domain.to_string()) && s.success_rate > 0.7
+            })
             .collect();
 
         if source_strategies.is_empty() {
             return Ok(TransferResult {
-                transferred_knowledge: format!("No successful strategies found in source domain: {}", source_domain),
+                transferred_knowledge: format!(
+                    "No successful strategies found in source domain: {}",
+                    source_domain
+                ),
                 confidence: 0.0,
                 applicable_strategies: vec![],
             });
@@ -547,9 +587,8 @@ impl MetaLearningEngine {
 
         let result = self.llm_client.generate(messages, params, None).await?;
 
-        let applicable_strategies: Vec<String> = source_strategies.iter()
-            .map(|s| s.name.clone())
-            .collect();
+        let applicable_strategies: Vec<String> =
+            source_strategies.iter().map(|s| s.name.clone()).collect();
 
         Ok(TransferResult {
             transferred_knowledge: result.content,

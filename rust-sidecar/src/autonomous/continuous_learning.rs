@@ -10,12 +10,11 @@
 //! - Auto-tune parameters for better predictions
 //! - ✨ NEW: Learn from ambiguities, inconsistencies, trade-offs, edge cases
 
-use serde::{Deserialize, Serialize};
+use crate::modules::console_alert_system::{AlertSeverity, AlertType, ConsoleAlertSystem};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::sync::RwLock;
-use uuid::Uuid;
-use crate::modules::console_alert_system::{ConsoleAlertSystem, AlertType, AlertSeverity};
 
 /// Accuracy record for prediction tracking
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -56,11 +55,11 @@ pub struct LessonLearned {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AmbiguityRecord {
     pub ambiguity_id: String,
-    pub context: String,              // Contexto donde ocurrió la ambigüedad
+    pub context: String,               // Contexto donde ocurrió la ambigüedad
     pub ambiguity_type: AmbiguityType, // Tipo de ambigüedad
-    pub resolution: String,           // Cómo se resolvió (si se resolvió)
-    pub resolution_confidence: f64,   // Confianza en la resolución (0-1)
-    pub human_intervention: bool,     // Si requirió intervención humana
+    pub resolution: String,            // Cómo se resolvió (si se resolvió)
+    pub resolution_confidence: f64,    // Confianza en la resolución (0-1)
+    pub human_intervention: bool,      // Si requirió intervención humana
     pub timestamp: DateTime<Utc>,
 }
 
@@ -68,12 +67,12 @@ pub struct AmbiguityRecord {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AmbiguityType {
-    MultipleValidOptions,     // Múltiples opciones válidas disponibles
-    ConflictingSignals,       // Señales contradictorias entre módulos
-    InsufficientContext,      // Contexto insuficiente para decidir
-    UnclearRequirements,     // Requisitos ambiguos o contradictorios
-    TradeoffConflict,         // Trade-off entre factores en conflicto
-    EdgeCaseBehavior,         // Comportamiento en edge case inesperado
+    MultipleValidOptions, // Múltiples opciones válidas disponibles
+    ConflictingSignals,   // Señales contradictorias entre módulos
+    InsufficientContext,  // Contexto insuficiente para decidir
+    UnclearRequirements,  // Requisitos ambiguos o contradictorios
+    TradeoffConflict,     // Trade-off entre factores en conflicto
+    EdgeCaseBehavior,     // Comportamiento en edge case inesperado
 }
 
 /// Inconsistency record - Situaciones donde datos/código contradicen lo esperado
@@ -82,12 +81,12 @@ pub enum AmbiguityType {
 pub struct InconsistencyRecord {
     pub inconsistency_id: String,
     pub inconsistency_type: InconsistencyType,
-    pub expected: String,              // Lo que se esperaba
-    pub actual: String,                // Lo que se encontró
+    pub expected: String, // Lo que se esperaba
+    pub actual: String,   // Lo que se encontró
     pub severity: InconsistencySeverity,
-    pub detected_by: String,           // Qué módulo detectó la inconsistencia
-    pub resolved: bool,               // Si se resolvió
-    pub resolution: Option<String>,   // Cómo se resolvió
+    pub detected_by: String,        // Qué módulo detectó la inconsistencia
+    pub resolved: bool,             // Si se resolvió
+    pub resolution: Option<String>, // Cómo se resolvió
     pub timestamp: DateTime<Utc>,
 }
 
@@ -95,7 +94,7 @@ pub struct InconsistencyRecord {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InconsistencyType {
-    SchemaMismatch,          // Schema de base de datos vs código
+    SchemaMismatch,         // Schema de base de datos vs código
     DocumentationDrift,     // Documentación vs implementación
     DataInvariantViolation, // Violación de invariante de datos
     StateMismatch,          // Estado inconsistente entre componentes
@@ -107,10 +106,10 @@ pub enum InconsistencyType {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InconsistencySeverity {
-    Info,      // Informativo, probablemente no problemático
-    Warning,   // Puede causar problemas
-    Error,     // Debe corregirse
-    Critical,  // Rompe el sistema
+    Info,     // Informativo, probablemente no problemático
+    Warning,  // Puede causar problemas
+    Error,    // Debe corregirse
+    Critical, // Rompe el sistema
 }
 
 /// Trade-off record - Decisiones con múltiples factores en conflicto
@@ -118,12 +117,12 @@ pub enum InconsistencySeverity {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TradeoffRecord {
     pub tradeoff_id: String,
-    pub decision_context: String,      // Contexto de la decisión
+    pub decision_context: String,     // Contexto de la decisión
     pub factors: Vec<TradeoffFactor>, // Factores en conflicto
-    pub decision: String,              // Decisión tomada
-    pub decision_rationale: String,    // Razonamiento de la decisión
-    pub outcome: TradeoffOutcome,      // Resultado de la decisión
-    pub outcome_confidence: f64,       // Confianza en que fue la decisión correcta
+    pub decision: String,             // Decisión tomada
+    pub decision_rationale: String,   // Razonamiento de la decisión
+    pub outcome: TradeoffOutcome,     // Resultado de la decisión
+    pub outcome_confidence: f64,      // Confianza en que fue la decisión correcta
     pub timestamp: DateTime<Utc>,
 }
 
@@ -131,19 +130,19 @@ pub struct TradeoffRecord {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TradeoffFactor {
     pub factor_name: String,
-    pub factor_value: f64,      // Valor numérico del factor
-    pub factor_weight: f64,     // Peso relativo del factor (0-1)
-    pub factor_type: String,     // Tipo de factor (cost, quality, speed, etc.)
+    pub factor_value: f64,   // Valor numérico del factor
+    pub factor_weight: f64,  // Peso relativo del factor (0-1)
+    pub factor_type: String, // Tipo de factor (cost, quality, speed, etc.)
 }
 
 /// Resultado de un trade-off
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TradeoffOutcome {
-    Positive,   // La decisión fue correcta
-    Negative,   // La decisión fue incorrecta
-    Mixed,      // Resultado mixto
-    Unknown,     // Aún no se puede evaluar
+    Positive, // La decisión fue correcta
+    Negative, // La decisión fue incorrecta
+    Mixed,    // Resultado mixto
+    Unknown,  // Aún no se puede evaluar
 }
 
 /// Uncertainty record - Casos con baja confianza pero se debe actuar
@@ -151,11 +150,11 @@ pub enum TradeoffOutcome {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UncertaintyRecord {
     pub uncertainty_id: String,
-    pub uncertainty_source: String,  // Fuente de incertidumbre
-    pub uncertainty_level: f64,      // Nivel de incertidumbre (0-1)
-    pub action_taken: String,        // Acción tomada a pesar de la incertidumbre
-    pub action_rationale: String,    // Razonamiento de la acción
-    pub result_correct: bool,        // Si la acción fue correcta
+    pub uncertainty_source: String, // Fuente de incertidumbre
+    pub uncertainty_level: f64,     // Nivel de incertidumbre (0-1)
+    pub action_taken: String,       // Acción tomada a pesar de la incertidumbre
+    pub action_rationale: String,   // Razonamiento de la acción
+    pub result_correct: bool,       // Si la acción fue correcta
     pub timestamp: DateTime<Utc>,
 }
 
@@ -184,13 +183,13 @@ pub struct ContinuousLearning {
     // Learning parameters
     _learning_rate: f64, // Reserved for future use
     min_samples_for_learning: usize,
-    
+
     // INTUICIÓN: Learning complejo para alto grado de intuición
     ambiguities: Vec<AmbiguityRecord>,
     inconsistencies: Vec<InconsistencyRecord>,
     tradeoffs: Vec<TradeoffRecord>,
     uncertainties: Vec<UncertaintyRecord>,
-    
+
     // Pattern repository for Loop 2
     pub pattern_repository: Arc<crate::autonomous::pattern_repository::PatternRepository>,
 }
@@ -203,29 +202,40 @@ impl ContinuousLearning {
             prediction_accuracy: Vec::new(),
             healing_success_rate: Vec::new(),
             lessons_learned: Vec::new(),
-            current_failure_threshold: 0.7, // Default threshold
+            current_failure_threshold: 0.7,  // Default threshold
             current_quality_threshold: 80.0, // Default threshold
-            _learning_rate: 0.1, // Conservative learning rate (reserved for future use)
-            min_samples_for_learning: 10, // Minimum samples before auto-tuning
+            _learning_rate: 0.1,             // Conservative learning rate (reserved for future use)
+            min_samples_for_learning: 10,    // Minimum samples before auto-tuning
             // INTUICIÓN: Inicializar vectores de aprendizaje complejo
             ambiguities: Vec::new(),
             inconsistencies: Vec::new(),
             tradeoffs: Vec::new(),
             uncertainties: Vec::new(),
-            pattern_repository: Arc::new(crate::autonomous::pattern_repository::PatternRepository::new()),
+            pattern_repository: Arc::new(
+                crate::autonomous::pattern_repository::PatternRepository::new(),
+            ),
         }
     }
 
     /// Set console alert system
-    pub fn with_console_alert_system(mut self, console_alert_system: Arc<ConsoleAlertSystem>) -> Self {
+    pub fn with_console_alert_system(
+        mut self,
+        console_alert_system: Arc<ConsoleAlertSystem>,
+    ) -> Self {
         self.console_alert_system = Some(console_alert_system);
         self
     }
 
     /// Record prediction accuracy
-    pub fn record_prediction(&mut self, prediction_id: String, predicted_failure: bool, actual_failure: bool, confidence: f64) {
+    pub fn record_prediction(
+        &mut self,
+        prediction_id: String,
+        predicted_failure: bool,
+        actual_failure: bool,
+        confidence: f64,
+    ) {
         let correct = predicted_failure == actual_failure;
-        
+
         let record = AccuracyRecord {
             prediction_id,
             predicted_failure,
@@ -240,7 +250,10 @@ impl ContinuousLearning {
         // Alert if accuracy drops below threshold
         if !correct && confidence > 0.8 {
             self.alert(
-                format!("High-confidence prediction was incorrect (confidence: {:.1}%)", confidence * 100.0),
+                format!(
+                    "High-confidence prediction was incorrect (confidence: {:.1}%)",
+                    confidence * 100.0
+                ),
                 AlertSeverity::Medium,
                 vec![
                     format!("Predicted failure: {}", predicted_failure),
@@ -251,7 +264,15 @@ impl ContinuousLearning {
     }
 
     /// Record healing attempt
-    pub fn record_healing(&mut self, healing_id: String, failure_type: String, success: bool, attempts: u32, rollback_performed: bool, duration_ms: u64) {
+    pub fn record_healing(
+        &mut self,
+        healing_id: String,
+        failure_type: String,
+        success: bool,
+        attempts: u32,
+        rollback_performed: bool,
+        duration_ms: u64,
+    ) {
         let failure_type_clone = failure_type.clone();
         let record = HealingRecord {
             healing_id,
@@ -274,17 +295,24 @@ impl ContinuousLearning {
                     format!("Rollback performed: {}", rollback_performed),
                 ],
             );
-            
+
             // Si hay un patrón asociado (simplificado: usamos el tipo de falla como ID), registrar falla
             self.pattern_repository.record_failure(&failure_type_clone);
         } else {
-            // Si el healing fue exitoso, podríamos querer registrarlo, 
+            // Si el healing fue exitoso, podríamos querer registrarlo,
             // pero para eso necesitamos la solución. Esto se maneja mejor en record_lesson.
         }
     }
 
     /// Record lesson learned
-    pub fn record_lesson(&mut self, lesson_id: String, failure_type: String, root_cause: String, fix_applied: String, prevention_strategy: String) {
+    pub fn record_lesson(
+        &mut self,
+        lesson_id: String,
+        failure_type: String,
+        root_cause: String,
+        fix_applied: String,
+        prevention_strategy: String,
+    ) {
         let lesson_id_clone = lesson_id.clone();
         let failure_type_clone = failure_type.clone();
         let root_cause_clone = root_cause.clone();
@@ -304,7 +332,11 @@ impl ContinuousLearning {
         self.lessons_learned.push(lesson.clone());
 
         // Registrar como patrón de éxito (Loop 2)
-        self.pattern_repository.record_success(&failure_type_clone, &root_cause_clone, fix_applied_for_pattern.as_str());
+        self.pattern_repository.record_success(
+            &failure_type_clone,
+            &root_cause_clone,
+            fix_applied_for_pattern.as_str(),
+        );
 
         self.alert(
             format!("New lesson learned: {}", lesson_id_clone),
@@ -320,21 +352,27 @@ impl ContinuousLearning {
     /// Get prediction accuracy statistics
     pub fn get_prediction_accuracy(&self) -> AccuracyStatistics {
         let total = self.prediction_accuracy.len();
-        let correct = self.prediction_accuracy.iter()
+        let correct = self
+            .prediction_accuracy
+            .iter()
             .filter(|r| r.correct)
             .count();
-        
+
         let accuracy = if total > 0 {
             correct as f64 / total as f64
         } else {
             0.0
         };
 
-        let high_confidence_correct = self.prediction_accuracy.iter()
+        let high_confidence_correct = self
+            .prediction_accuracy
+            .iter()
             .filter(|r| r.prediction_confidence > 0.8 && r.correct)
             .count();
-        
-        let high_confidence_total = self.prediction_accuracy.iter()
+
+        let high_confidence_total = self
+            .prediction_accuracy
+            .iter()
             .filter(|r| r.prediction_confidence > 0.8)
             .count();
 
@@ -355,10 +393,12 @@ impl ContinuousLearning {
     /// Get healing success rate statistics
     pub fn get_healing_success_rate(&self) -> HealingStatistics {
         let total = self.healing_success_rate.len();
-        let successful = self.healing_success_rate.iter()
+        let successful = self
+            .healing_success_rate
+            .iter()
             .filter(|r| r.success)
             .count();
-        
+
         let success_rate = if total > 0 {
             successful as f64 / total as f64
         } else {
@@ -366,17 +406,21 @@ impl ContinuousLearning {
         };
 
         let average_attempts = if total > 0 {
-            self.healing_success_rate.iter()
+            self.healing_success_rate
+                .iter()
                 .map(|r| r.attempts)
-                .sum::<u32>() as f64 / total as f64
+                .sum::<u32>() as f64
+                / total as f64
         } else {
             0.0
         };
 
         let rollback_rate = if total > 0 {
-            self.healing_success_rate.iter()
+            self.healing_success_rate
+                .iter()
                 .filter(|r| r.rollback_performed)
-                .count() as f64 / total as f64
+                .count() as f64
+                / total as f64
         } else {
             0.0
         };
@@ -518,8 +562,10 @@ impl ContinuousLearning {
         self.current_quality_threshold = quality_threshold.clamp(60.0, 95.0);
 
         self.alert(
-            format!("Thresholds manually set: failure={:.2}, quality={:.1}",
-                self.current_failure_threshold, self.current_quality_threshold),
+            format!(
+                "Thresholds manually set: failure={:.2}, quality={:.1}",
+                self.current_failure_threshold, self.current_quality_threshold
+            ),
             AlertSeverity::Medium,
             vec![],
         );
@@ -554,7 +600,10 @@ impl ContinuousLearning {
         // Alertar si requiere intervención humana frecuentemente
         if human_intervention {
             self.alert(
-                format!("Ambiguity required human intervention: {}", record.ambiguity_id),
+                format!(
+                    "Ambiguity required human intervention: {}",
+                    record.ambiguity_id
+                ),
                 AlertSeverity::Medium,
                 vec![
                     format!("Type: {:?}", record.ambiguity_type),
@@ -612,10 +661,14 @@ impl ContinuousLearning {
 
     /// Resolver una inconsistencia registrada
     pub fn resolve_inconsistency(&mut self, inconsistency_id: String, resolution: String) {
-        if let Some(record) = self.inconsistencies.iter_mut().find(|r| r.inconsistency_id == inconsistency_id) {
+        if let Some(record) = self
+            .inconsistencies
+            .iter_mut()
+            .find(|r| r.inconsistency_id == inconsistency_id)
+        {
             record.resolved = true;
             record.resolution = Some(resolution.clone());
-            
+
             self.alert(
                 format!("Inconsistency resolved: {}", inconsistency_id),
                 AlertSeverity::Info,
@@ -688,7 +741,10 @@ impl ContinuousLearning {
         // Si la acción fue incorrecta con alta incertidumbre, alertar
         if !result_correct && uncertainty_level > 0.7 {
             self.alert(
-                format!("Action incorrect under high uncertainty: {}", record.uncertainty_id),
+                format!(
+                    "Action incorrect under high uncertainty: {}",
+                    record.uncertainty_id
+                ),
                 AlertSeverity::High,
                 vec![
                     format!("Uncertainty level: {:.2}", record.uncertainty_level),
@@ -700,19 +756,23 @@ impl ContinuousLearning {
 
     /// Obtener estadísticas de aprendizaje complejo
     pub fn get_complex_learning_stats(&self) -> ComplexLearningStatistics {
-        let ambiguities_resolved = self.ambiguities.iter()
+        let ambiguities_resolved = self
+            .ambiguities
+            .iter()
             .filter(|a| !a.resolution.is_empty())
             .count();
-        
-        let inconsistencies_resolved = self.inconsistencies.iter()
-            .filter(|i| i.resolved)
-            .count();
-        
-        let tradeoffs_positive = self.tradeoffs.iter()
+
+        let inconsistencies_resolved = self.inconsistencies.iter().filter(|i| i.resolved).count();
+
+        let tradeoffs_positive = self
+            .tradeoffs
+            .iter()
             .filter(|t| matches!(t.outcome, TradeoffOutcome::Positive))
             .count();
-        
-        let uncertainties_correct = self.uncertainties.iter()
+
+        let uncertainties_correct = self
+            .uncertainties
+            .iter()
             .filter(|u| u.result_correct)
             .count();
 
@@ -821,7 +881,7 @@ mod tests {
 }
 
 /// Success Pattern Mining (Loop 2)
-/// 
+///
 /// Analiza el historial de aprendizaje continuo y extrae patrones que
 /// tienen alta tasa de éxito para aplicarlos proactivamente.
 pub struct SuccessPatternMining {
@@ -834,7 +894,10 @@ impl SuccessPatternMining {
     }
 
     /// Obtiene patrones exitosos para un dominio/tipo de falla específico
-    pub fn get_patterns_for_domain(&self, domain: &str) -> Vec<crate::autonomous::pattern_repository::SuccessPattern> {
+    pub fn get_patterns_for_domain(
+        &self,
+        domain: &str,
+    ) -> Vec<crate::autonomous::pattern_repository::SuccessPattern> {
         if let Ok(system) = self.learning_system.read() {
             system.pattern_repository.get_active_patterns(domain)
         } else {

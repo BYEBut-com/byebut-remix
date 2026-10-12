@@ -1,15 +1,14 @@
 //! Refactoring Engine - Intelligent automatic refactoring
-//! 
+//!
 //! This system implements:
 //! - Automatic refactoring suggestions
 //! - Code smell detection
 //! - Dead code elimination
+use crate::error::Result;
 /// - Duplicate code consolidation
 /// - Complexity reduction
-
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::Result;
 
 /// Refactoring suggestion
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -98,28 +97,37 @@ impl RefactoringEngine {
 
     fn initialize_patterns(&mut self) {
         // Magic number pattern
-        self.refactoring_patterns.insert("magic-number".to_string(), RefactoringPattern {
-            pattern: r"\b\d{2,}\b".to_string(),
-            description: "Magic number detected".to_string(),
-            refactoring_type: RefactoringType::ReplaceMagicNumber,
-            suggestion: "Replace with named constant".to_string(),
-        });
+        self.refactoring_patterns.insert(
+            "magic-number".to_string(),
+            RefactoringPattern {
+                pattern: r"\b\d{2,}\b".to_string(),
+                description: "Magic number detected".to_string(),
+                refactoring_type: RefactoringType::ReplaceMagicNumber,
+                suggestion: "Replace with named constant".to_string(),
+            },
+        );
 
         // Long method pattern
-        self.refactoring_patterns.insert("long-method".to_string(), RefactoringPattern {
-            pattern: "fn ".to_string(),
-            description: "Consider extracting method".to_string(),
-            refactoring_type: RefactoringType::ExtractMethod,
-            suggestion: "Extract complex logic into separate methods".to_string(),
-        });
+        self.refactoring_patterns.insert(
+            "long-method".to_string(),
+            RefactoringPattern {
+                pattern: "fn ".to_string(),
+                description: "Consider extracting method".to_string(),
+                refactoring_type: RefactoringType::ExtractMethod,
+                suggestion: "Extract complex logic into separate methods".to_string(),
+            },
+        );
 
         // Duplicate code pattern
-        self.refactoring_patterns.insert("duplicate".to_string(), RefactoringPattern {
-            pattern: "clone()".to_string(),
-            description: "Potential duplicate code".to_string(),
-            refactoring_type: RefactoringType::ConsolidateDuplicate,
-            suggestion: "Extract common logic into shared function".to_string(),
-        });
+        self.refactoring_patterns.insert(
+            "duplicate".to_string(),
+            RefactoringPattern {
+                pattern: "clone()".to_string(),
+                description: "Potential duplicate code".to_string(),
+                refactoring_type: RefactoringType::ConsolidateDuplicate,
+                suggestion: "Extract common logic into shared function".to_string(),
+            },
+        );
     }
 
     /// Suggest refactorings for code
@@ -179,9 +187,10 @@ impl RefactoringEngine {
 
         // Magic number detection
         for (line_num, line) in lines.iter().enumerate() {
-            if line.chars().any(|c| c.is_ascii_digit()) && 
-               !line.contains("const") && 
-               !line.contains("let ") {
+            if line.chars().any(|c| c.is_ascii_digit())
+                && !line.contains("const")
+                && !line.contains("let ")
+            {
                 smells.push(CodeSmell {
                     id: format!("smell-magic-{}", line_num),
                     smell_type: CodeSmellType::MagicNumber,
@@ -207,7 +216,11 @@ impl RefactoringEngine {
     }
 
     /// Generate refactoring suggestion from code smell
-    fn generate_refactoring_suggestion(&self, smell: &CodeSmell, _code: &str) -> Result<RefactoringSuggestion> {
+    fn generate_refactoring_suggestion(
+        &self,
+        smell: &CodeSmell,
+        _code: &str,
+    ) -> Result<RefactoringSuggestion> {
         let refactoring_type = match smell.smell_type {
             CodeSmellType::LongMethod => RefactoringType::ExtractMethod,
             CodeSmellType::MagicNumber => RefactoringType::ReplaceMagicNumber,
@@ -217,7 +230,7 @@ impl RefactoringEngine {
         };
 
         let suggested_code = self.generate_suggested_code(&refactoring_type);
-        
+
         Ok(RefactoringSuggestion {
             id: smell.id.clone(),
             refactoring_type,
@@ -227,7 +240,10 @@ impl RefactoringEngine {
             confidence: 0.85,
             effort: super::code_evolution::EffortLevel::Moderate,
             risk: super::code_evolution::RiskLevel::Low,
-            benefits: vec!["Improved maintainability".to_string(), "Better readability".to_string()],
+            benefits: vec![
+                "Improved maintainability".to_string(),
+                "Better readability".to_string(),
+            ],
         })
     }
 
@@ -250,9 +266,7 @@ impl RefactoringEngine {
                     .map(|c| if c.is_ascii_digit() { 'X' } else { c })
                     .collect()
             }
-            RefactoringType::ExtractMethod => {
-                "// Extract to separate method".to_string()
-            }
+            RefactoringType::ExtractMethod => "// Extract to separate method".to_string(),
             _ => line.to_string(),
         }
     }
@@ -270,12 +284,13 @@ impl RefactoringEngine {
 
     /// Calculate refactoring complexity
     pub fn calculate_complexity(&self, code: &str) -> f64 {
-        let nesting_levels: f64 = code.lines()
+        let nesting_levels: f64 = code
+            .lines()
             .map(|line| line.chars().take_while(|&c| c == ' ').count() as f64 / 4.0)
             .sum();
-        
+
         let control_structures = code.matches("if|else|for|while|match|loop").count() as f64;
-        
+
         nesting_levels + control_structures
     }
 }

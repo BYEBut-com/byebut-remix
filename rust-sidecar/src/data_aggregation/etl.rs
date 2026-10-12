@@ -1,12 +1,12 @@
 //! Data Aggregation ETL Pipeline
-//! 
+//!
 //! Processes raw device usage data into anonymized, aggregated insights
 //! for benchmarking and analytics.
 
 use anyhow::Result;
-use chrono::{Utc, Duration};
+use chrono::{Duration, Utc};
 use serde::{Deserialize, Serialize};
-use sha2::{Sha256, Digest};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 
 /// Raw device usage data (input to ETL)
@@ -19,7 +19,7 @@ pub struct RawDeviceData {
     pub productive_time_minutes: i32,
     pub distraction_time_minutes: i32,
     pub app_usage: HashMap<String, i32>, // app_name -> minutes
-    pub timestamp: i64, // Unix timestamp
+    pub timestamp: i64,                  // Unix timestamp
 }
 
 /// Anonymized metric (output of ETL)
@@ -51,8 +51,8 @@ impl Default for ETLConfig {
     fn default() -> Self {
         Self {
             aggregation_window_hours: 24, // 1 day
-            min_sample_size: 10, // Minimum 10 data points
-            k_anonymity_threshold: 5, // K=5 anonymity
+            min_sample_size: 10,          // Minimum 10 data points
+            k_anonymity_threshold: 5,     // K=5 anonymity
         }
     }
 }
@@ -70,13 +70,17 @@ impl ETLPipeline {
     /// Process raw data into anonymized metrics
     pub fn process_batch(&self, raw_data: Vec<RawDeviceData>) -> Result<Vec<AnonymizedMetric>> {
         let mut metrics = Vec::new();
-        
+
         // Group by context type and organization
         let mut grouped: HashMap<String, Vec<&RawDeviceData>> = HashMap::new();
-        
+
         for data in &raw_data {
-            let key = format!("{}_{}", data.context_type, self.anonymize_org_id(&data.user_id)?);
-            grouped.entry(key.clone()).or_insert_with(Vec::new).push(data);
+            let key = format!(
+                "{}_{}",
+                data.context_type,
+                self.anonymize_org_id(&data.user_id)?
+            );
+            grouped.entry(key.clone()).or_default().push(data);
         }
 
         // Process each group
@@ -106,16 +110,17 @@ impl ETLPipeline {
         let mut metrics = Vec::new();
         let now = Utc::now();
         let period_end = now.timestamp();
-        let period_start = (now - Duration::hours(self.config.aggregation_window_hours)).timestamp();
+        let period_start =
+            (now - Duration::hours(self.config.aggregation_window_hours)).timestamp();
 
         // Productivity metrics
         let total_screen_time: i32 = data.iter().map(|d| d.screen_time_minutes).sum();
         let total_productive: i32 = data.iter().map(|d| d.productive_time_minutes).sum();
         let total_distraction: i32 = data.iter().map(|d| d.distraction_time_minutes).sum();
-        
+
         if total_screen_time > 0 {
             let productivity_ratio = (total_productive as f64 / total_screen_time as f64) * 100.0;
-            
+
             metrics.push(AnonymizedMetric {
                 organization_id: org_id.to_string(),
                 context_type: context_type.to_string(),
@@ -135,7 +140,7 @@ impl ETLPipeline {
         // Distraction metrics
         if total_screen_time > 0 {
             let distraction_ratio = (total_distraction as f64 / total_screen_time as f64) * 100.0;
-            
+
             metrics.push(AnonymizedMetric {
                 organization_id: org_id.to_string(),
                 context_type: context_type.to_string(),
@@ -154,7 +159,7 @@ impl ETLPipeline {
 
         // Focus metrics (inverse of distraction)
         let focus_ratio = 100.0 - (total_distraction as f64 / total_screen_time as f64) * 100.0;
-        
+
         metrics.push(AnonymizedMetric {
             organization_id: org_id.to_string(),
             context_type: context_type.to_string(),
@@ -198,7 +203,9 @@ impl ETLPipeline {
     pub fn verify_k_anonymity(&self, metrics: &[AnonymizedMetric]) -> bool {
         // Check that each metric has at least k-anonymity
         // In production, this would check that no group has <K individuals
-        metrics.iter().all(|m| m.sample_size >= self.config.k_anonymity_threshold)
+        metrics
+            .iter()
+            .all(|m| m.sample_size >= self.config.k_anonymity_threshold)
     }
 }
 
@@ -212,7 +219,7 @@ mod tests {
         let org_id1 = pipeline.anonymize_org_id("user123").unwrap();
         let org_id2 = pipeline.anonymize_org_id("user123").unwrap();
         assert_eq!(org_id1, org_id2); // Same input = same hash
-        
+
         let org_id3 = pipeline.anonymize_org_id("user456").unwrap();
         assert_ne!(org_id1, org_id3); // Different input = different hash
     }
@@ -220,7 +227,7 @@ mod tests {
     #[test]
     fn test_process_batch() {
         let pipeline = ETLPipeline::new(ETLConfig::default());
-        
+
         let raw_data = vec![
             RawDeviceData {
                 device_id: "device1".to_string(),
@@ -234,7 +241,7 @@ mod tests {
             },
             // Add more data points...
         ];
-        
+
         let result = pipeline.process_batch(raw_data);
         assert!(result.is_ok());
     }

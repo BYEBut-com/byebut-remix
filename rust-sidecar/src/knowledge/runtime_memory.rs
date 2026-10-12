@@ -160,12 +160,18 @@ pub struct RuntimeMemory {
     memory_path: PathBuf,
 }
 
+impl Default for RuntimeMemory {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl RuntimeMemory {
     pub fn new() -> Self {
         let memory_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("data")
             .join("runtime_memory.json");
-        
+
         let mut memory = Self {
             experiences: Vec::new(),
             successful_patterns: Vec::new(),
@@ -173,15 +179,18 @@ impl RuntimeMemory {
             learned_thresholds: HashMap::new(),
             memory_path,
         };
-        
+
         // Load existing memory if available
         memory.load_memory();
-        
+
         memory
     }
 
     /// Record an agent decision experience
-    pub async fn record_decision(&mut self, decision: &crate::knowledge::unified_knowledge_base::AgentDecisionRecord) -> Result<()> {
+    pub async fn record_decision(
+        &mut self,
+        decision: &crate::knowledge::unified_knowledge_base::AgentDecisionRecord,
+    ) -> Result<()> {
         let experience = AgentExperience {
             experience_id: format!("exp-{}", uuid::Uuid::new_v4()),
             agent_id: decision.agent_id.clone(),
@@ -195,22 +204,22 @@ impl RuntimeMemory {
             timestamp: decision.timestamp.clone(),
             confidence: decision.confidence,
         };
-        
+
         self.experiences.push(experience.clone());
-        
+
         // Update patterns based on outcome
         self.update_patterns(&experience).await;
-        
+
         // Persist memory
         self.persist_memory();
-        
+
         Ok(())
     }
 
     /// Parse outcome string to ExperienceOutcome
     fn parse_outcome(&self, outcome: &str) -> ExperienceOutcome {
         let outcome_lower = outcome.to_lowercase();
-        
+
         if outcome_lower.contains("success") || outcome_lower.contains("completed") {
             ExperienceOutcome::Success
         } else if outcome_lower.contains("partial") || outcome_lower.contains("mostly") {
@@ -225,31 +234,40 @@ impl RuntimeMemory {
     }
 
     /// Extract lessons from decision
-    fn extract_lessons(&self, decision: &crate::knowledge::unified_knowledge_base::AgentDecisionRecord) -> Vec<String> {
+    fn extract_lessons(
+        &self,
+        decision: &crate::knowledge::unified_knowledge_base::AgentDecisionRecord,
+    ) -> Vec<String> {
         let mut lessons = Vec::new();
-        
+
         // Extract lessons from context used
         if let Some(ref code_ctx) = decision.context_used.code_context {
             if !code_ctx.relevant_modules.is_empty() {
-                let modules: Vec<String> = code_ctx.relevant_modules.iter().map(|m| m.path.clone()).collect();
+                let modules: Vec<String> = code_ctx
+                    .relevant_modules
+                    .iter()
+                    .map(|m| m.path.clone())
+                    .collect();
                 lessons.push(format!("Code modules involved: {}", modules.join(", ")));
             }
         }
-        
+
         if let Some(ref hist_ctx) = decision.context_used.historical_context {
             if !hist_ctx.past_decisions.is_empty() {
-                lessons.push(format!("Historical context: {} past decisions considered", 
-                    hist_ctx.past_decisions.len()));
+                lessons.push(format!(
+                    "Historical context: {} past decisions considered",
+                    hist_ctx.past_decisions.len()
+                ));
             }
         }
-        
+
         // Extract lessons from confidence
         if decision.confidence > 0.8 {
             lessons.push("High confidence decision - approach validated".to_string());
         } else if decision.confidence < 0.5 {
             lessons.push("Low confidence decision - requires more context".to_string());
         }
-        
+
         lessons
     }
 
@@ -259,7 +277,9 @@ impl RuntimeMemory {
             ExperienceOutcome::Success | ExperienceOutcome::PartialSuccess => {
                 self.update_successful_patterns(experience).await;
             }
-            ExperienceOutcome::Failure | ExperienceOutcome::Error(_) | ExperienceOutcome::Timeout => {
+            ExperienceOutcome::Failure
+            | ExperienceOutcome::Error(_)
+            | ExperienceOutcome::Timeout => {
                 self.update_failed_attempts(experience).await;
             }
         }
@@ -269,13 +289,17 @@ impl RuntimeMemory {
     async fn update_successful_patterns(&mut self, experience: &AgentExperience) {
         // Look for existing pattern
         let pattern_key = format!("{}_{}", experience.agent_role, experience.task_description);
-        
-        if let Some(pattern) = self.successful_patterns.iter_mut()
-            .find(|p| p.pattern_id == pattern_key) {
+
+        if let Some(pattern) = self
+            .successful_patterns
+            .iter_mut()
+            .find(|p| p.pattern_id == pattern_key)
+        {
             // Update existing pattern
             pattern.total_attempts += 1;
             pattern.successful_attempts += 1;
-            pattern.success_rate = pattern.successful_attempts as f64 / pattern.total_attempts as f64;
+            pattern.success_rate =
+                pattern.successful_attempts as f64 / pattern.total_attempts as f64;
             pattern.last_used = experience.timestamp.clone();
         } else {
             // Create new pattern
@@ -297,8 +321,9 @@ impl RuntimeMemory {
     /// Update failed attempts
     async fn update_failed_attempts(&mut self, experience: &AgentExperience) {
         // Look for similar failed attempts
-        if let Some(failed) = self.failed_attempts.iter_mut()
-            .find(|f| f.approach == experience.approach_taken && f.agent_role == experience.agent_role) {
+        if let Some(failed) = self.failed_attempts.iter_mut().find(|f| {
+            f.approach == experience.approach_taken && f.agent_role == experience.agent_role
+        }) {
             // Update existing failed attempt
             failed.recurrence_count += 1;
             failed.timestamp = experience.timestamp.clone();
@@ -318,11 +343,17 @@ impl RuntimeMemory {
     }
 
     /// Get runtime context for a query
-    pub async fn get_context_for_query(&self, query: &str, agent_role: &str) -> Result<RuntimeContext> {
+    pub async fn get_context_for_query(
+        &self,
+        query: &str,
+        agent_role: &str,
+    ) -> Result<RuntimeContext> {
         let query_lower = query.to_lowercase();
-        
+
         // Find similar past tasks
-        let similar_past_tasks: Vec<PastTaskResult> = self.experiences.iter()
+        let similar_past_tasks: Vec<PastTaskResult> = self
+            .experiences
+            .iter()
             .filter(|exp| {
                 exp.agent_role == agent_role
                     && exp.task_description.to_lowercase().contains(&query_lower)
@@ -337,9 +368,11 @@ impl RuntimeMemory {
                 timestamp: exp.timestamp.clone(),
             })
             .collect();
-        
+
         // Find successful approaches
-        let successful_approaches: Vec<SuccessfulApproach> = self.successful_patterns.iter()
+        let successful_approaches: Vec<SuccessfulApproach> = self
+            .successful_patterns
+            .iter()
             .filter(|pattern| {
                 pattern.agent_role == agent_role
                     && pattern.task_type.to_lowercase().contains(&query_lower)
@@ -353,19 +386,22 @@ impl RuntimeMemory {
                 usage_count: pattern.total_attempts,
             })
             .collect();
-        
+
         // Get learned thresholds
-        let learned_thresholds: HashMap<String, f64> = self.learned_thresholds.iter()
+        let learned_thresholds: HashMap<String, f64> = self
+            .learned_thresholds
+            .iter()
             .filter(|(domain, _)| domain.to_lowercase().contains(&query_lower))
             .map(|(domain, threshold)| (domain.clone(), threshold.current_value))
             .collect();
-        
+
         // Extract risk factors
         let risk_factors = self.extract_risk_factors(&query_lower, agent_role);
-        
+
         // Generate recommendations
-        let recommendations = self.generate_recommendations(&query_lower, agent_role, &similar_past_tasks);
-        
+        let recommendations =
+            self.generate_recommendations(&query_lower, agent_role, &similar_past_tasks);
+
         Ok(RuntimeContext {
             similar_past_tasks,
             successful_approaches,
@@ -379,14 +415,14 @@ impl RuntimeMemory {
     fn calculate_similarity(&self, task1: &str, task2: &str) -> f64 {
         let words1: HashSet<&str> = task1.split_whitespace().collect();
         let words2: HashSet<&str> = task2.split_whitespace().collect();
-        
+
         if words1.is_empty() || words2.is_empty() {
             return 0.0;
         }
-        
+
         let intersection = words1.intersection(&words2).count();
         let union = words1.union(&words2).count();
-        
+
         if union == 0 {
             0.0
         } else {
@@ -397,106 +433,140 @@ impl RuntimeMemory {
     /// Extract risk factors
     fn extract_risk_factors(&self, query: &str, agent_role: &str) -> Vec<RiskFactor> {
         let mut risk_factors = Vec::new();
-        
+
         // Check for recurring failures
         for failed in &self.failed_attempts {
-            if failed.agent_role == agent_role && failed.task_type.to_lowercase().contains(query) {
-                if failed.recurrence_count > 2 {
-                    risk_factors.push(RiskFactor {
-                        risk_type: "recurring_failure".to_string(),
-                        description: format!("Approach '{}' has failed {} times", failed.approach, failed.recurrence_count),
-                        mitigation: "Consider alternative approaches".to_string(),
-                        severity: 0.8,
-                        probability: failed.recurrence_count as f64 / self.failed_attempts.len().max(1) as f64,
-                    });
-                }
+            if failed.agent_role == agent_role
+                && failed.task_type.to_lowercase().contains(query)
+                && failed.recurrence_count > 2
+            {
+                risk_factors.push(RiskFactor {
+                    risk_type: "recurring_failure".to_string(),
+                    description: format!(
+                        "Approach '{}' has failed {} times",
+                        failed.approach, failed.recurrence_count
+                    ),
+                    mitigation: "Consider alternative approaches".to_string(),
+                    severity: 0.8,
+                    probability: failed.recurrence_count as f64
+                        / self.failed_attempts.len().max(1) as f64,
+                });
             }
         }
-        
+
         // Check for low confidence patterns
         for pattern in &self.successful_patterns {
-            if pattern.agent_role == agent_role && pattern.task_type.to_lowercase().contains(query) {
-                if pattern.success_rate < 0.5 {
-                    risk_factors.push(RiskFactor {
-                        risk_type: "low_success_rate".to_string(),
-                        description: format!("Pattern '{}' has low success rate: {:.1}%", pattern.approach, pattern.success_rate * 100.0),
-                        mitigation: "Use with caution or consider alternatives".to_string(),
-                        severity: 0.6,
-                        probability: 1.0 - pattern.success_rate,
-                    });
-                }
+            if pattern.agent_role == agent_role
+                && pattern.task_type.to_lowercase().contains(query)
+                && pattern.success_rate < 0.5
+            {
+                risk_factors.push(RiskFactor {
+                    risk_type: "low_success_rate".to_string(),
+                    description: format!(
+                        "Pattern '{}' has low success rate: {:.1}%",
+                        pattern.approach,
+                        pattern.success_rate * 100.0
+                    ),
+                    mitigation: "Use with caution or consider alternatives".to_string(),
+                    severity: 0.6,
+                    probability: 1.0 - pattern.success_rate,
+                });
             }
         }
-        
+
         risk_factors
     }
 
     /// Generate recommendations
-    fn generate_recommendations(&self, query: &str, agent_role: &str, past_tasks: &[PastTaskResult]) -> Vec<Recommendation> {
+    fn generate_recommendations(
+        &self,
+        query: &str,
+        agent_role: &str,
+        past_tasks: &[PastTaskResult],
+    ) -> Vec<Recommendation> {
         let mut recommendations = Vec::new();
-        
+
         // Recommend successful approaches
-        if let Some(best_approach) = past_tasks.iter()
+        if let Some(best_approach) = past_tasks
+            .iter()
             .filter(|t| matches!(t.outcome, ExperienceOutcome::Success))
-            .max_by(|a, b| a.effectiveness.partial_cmp(&b.effectiveness).unwrap()) {
-            
+            .max_by(|a, b| a.effectiveness.partial_cmp(&b.effectiveness).unwrap())
+        {
             recommendations.push(Recommendation {
                 recommendation_type: "use_successful_approach".to_string(),
                 description: format!("Consider using approach: {}", best_approach.approach),
                 confidence: best_approach.effectiveness,
                 priority: 1,
-                rationale: format!("This approach had {:.1}% effectiveness in similar tasks", best_approach.effectiveness * 100.0),
+                rationale: format!(
+                    "This approach had {:.1}% effectiveness in similar tasks",
+                    best_approach.effectiveness * 100.0
+                ),
             });
         }
-        
+
         // Recommend avoiding failed approaches
-        let failed_approaches: Vec<_> = self.failed_attempts.iter()
+        let failed_approaches: Vec<_> = self
+            .failed_attempts
+            .iter()
             .filter(|f| f.agent_role == agent_role && f.task_type.to_lowercase().contains(query))
             .collect();
-        
+
         if !failed_approaches.is_empty() {
-            let most_failed = failed_approaches.iter()
+            let most_failed = failed_approaches
+                .iter()
                 .max_by_key(|f| f.recurrence_count)
                 .unwrap();
-            
+
             recommendations.push(Recommendation {
                 recommendation_type: "avoid_failed_approach".to_string(),
                 description: format!("Avoid approach: {}", most_failed.approach),
                 confidence: 0.8,
                 priority: 2,
-                rationale: format!("This approach has failed {} times", most_failed.recurrence_count),
+                rationale: format!(
+                    "This approach has failed {} times",
+                    most_failed.recurrence_count
+                ),
             });
         }
-        
+
         // Recommend based on patterns
         for pattern in &self.successful_patterns {
-            if pattern.agent_role == agent_role && pattern.task_type.to_lowercase().contains(query) {
-                if pattern.success_rate > 0.7 {
-                    recommendations.push(Recommendation {
-                        recommendation_type: "follow_pattern".to_string(),
-                        description: format!("Follow pattern: {}", pattern.description),
-                        confidence: pattern.success_rate,
-                        priority: 3,
-                        rationale: format!("Pattern has {:.1}% success rate", pattern.success_rate * 100.0),
-                    });
-                }
+            if pattern.agent_role == agent_role
+                && pattern.task_type.to_lowercase().contains(query)
+                && pattern.success_rate > 0.7
+            {
+                recommendations.push(Recommendation {
+                    recommendation_type: "follow_pattern".to_string(),
+                    description: format!("Follow pattern: {}", pattern.description),
+                    confidence: pattern.success_rate,
+                    priority: 3,
+                    rationale: format!(
+                        "Pattern has {:.1}% success rate",
+                        pattern.success_rate * 100.0
+                    ),
+                });
             }
         }
-        
+
         recommendations.sort_by(|a, b| a.priority.cmp(&b.priority));
         recommendations
     }
 
     /// Update learned threshold
-    pub async fn update_threshold(&mut self, domain: &str, new_value: f64, reason: &str) -> Result<()> {
+    pub async fn update_threshold(
+        &mut self,
+        domain: &str,
+        new_value: f64,
+        reason: &str,
+    ) -> Result<()> {
         let threshold_id = format!("threshold-{}", domain);
-        
+
         if let Some(threshold) = self.learned_thresholds.get_mut(domain) {
             let old_value = threshold.current_value;
             threshold.current_value = new_value.clamp(threshold.min_value, threshold.max_value);
             threshold.confidence = (threshold.confidence + 0.1).min(1.0);
             threshold.last_adjusted = chrono::Utc::now().to_rfc3339();
-            
+
             threshold.adjustment_history.push(ThresholdAdjustment {
                 old_value,
                 new_value: threshold.current_value,
@@ -505,25 +575,28 @@ impl RuntimeMemory {
                 timestamp: threshold.last_adjusted.clone(),
             });
         } else {
-            self.learned_thresholds.insert(domain.to_string(), LearnedThreshold {
-                threshold_id,
-                name: domain.to_string(),
-                domain: domain.to_string(),
-                current_value: new_value,
-                min_value: 0.0,
-                max_value: 1.0,
-                confidence: 0.5,
-                adjustment_history: vec![ThresholdAdjustment {
-                    old_value: 0.5,
-                    new_value,
-                    reason: reason.to_string(),
-                    outcome: "initialized".to_string(),
-                    timestamp: chrono::Utc::now().to_rfc3339(),
-                }],
-                last_adjusted: chrono::Utc::now().to_rfc3339(),
-            });
+            self.learned_thresholds.insert(
+                domain.to_string(),
+                LearnedThreshold {
+                    threshold_id,
+                    name: domain.to_string(),
+                    domain: domain.to_string(),
+                    current_value: new_value,
+                    min_value: 0.0,
+                    max_value: 1.0,
+                    confidence: 0.5,
+                    adjustment_history: vec![ThresholdAdjustment {
+                        old_value: 0.5,
+                        new_value,
+                        reason: reason.to_string(),
+                        outcome: "initialized".to_string(),
+                        timestamp: chrono::Utc::now().to_rfc3339(),
+                    }],
+                    last_adjusted: chrono::Utc::now().to_rfc3339(),
+                },
+            );
         }
-        
+
         self.persist_memory();
         Ok(())
     }
@@ -571,7 +644,10 @@ impl RuntimeMemory {
             learned_thresholds: self.learned_thresholds.clone(),
         };
 
-        let _ = fs::write(&self.memory_path, serde_json::to_string_pretty(&data).unwrap_or_default());
+        let _ = fs::write(
+            &self.memory_path,
+            serde_json::to_string_pretty(&data).unwrap_or_default(),
+        );
     }
 }
 

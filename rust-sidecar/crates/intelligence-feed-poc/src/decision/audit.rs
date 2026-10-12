@@ -76,17 +76,19 @@ impl AuditFeatures {
         fuentes: Vec<FuenteConsultada>,
     ) -> Result<()> {
         let fuentes_json = serde_json::to_value(fuentes)?;
-        
+
         // Asegurar que metadata es un objeto
         if !reporte.metadata.is_object() {
             reporte.metadata = json!({});
         }
-        
-        let metadata_obj = reporte.metadata.as_object_mut()
+
+        let metadata_obj = reporte
+            .metadata
+            .as_object_mut()
             .ok_or_else(|| anyhow::anyhow!("metadata no es un objeto JSON"))?;
-        
+
         metadata_obj.insert("fuentes_consultadas".to_string(), fuentes_json);
-        
+
         Ok(())
     }
 
@@ -106,19 +108,21 @@ impl AuditFeatures {
             crate_versions: Self::obtener_versiones_crates(),
             timestamp: Utc::now(),
         };
-        
+
         let snapshot_json = serde_json::to_value(snapshot)?;
-        
+
         // Asegurar que metadata es un objeto
         if !reporte.metadata.is_object() {
             reporte.metadata = json!({});
         }
-        
-        let metadata_obj = reporte.metadata.as_object_mut()
+
+        let metadata_obj = reporte
+            .metadata
+            .as_object_mut()
             .ok_or_else(|| anyhow::anyhow!("metadata no es un objeto JSON"))?;
-        
+
         metadata_obj.insert("inputs_snapshot".to_string(), snapshot_json);
-        
+
         Ok(())
     }
 
@@ -131,7 +135,7 @@ impl AuditFeatures {
     ) -> Result<ComparacionDecisiones> {
         let mut diferencias_puntajes = serde_json::Map::new();
         let diferencias_umbrales = serde_json::Map::new();
-        
+
         // Comparar puntajes de análisis
         Self::comparar_puntaje(
             &mut diferencias_puntajes,
@@ -139,49 +143,46 @@ impl AuditFeatures {
             reporte_a.roi_porcentaje,
             reporte_b.roi_porcentaje,
         );
-        
+
         Self::comparar_puntaje(
             &mut diferencias_puntajes,
             "monte_carlo_success_rate",
             reporte_a.monte_carlo_success_rate,
             reporte_b.monte_carlo_success_rate,
         );
-        
+
         Self::comparar_puntaje(
             &mut diferencias_puntajes,
             "probabilidad_exito",
             reporte_a.probabilidad_exito,
             reporte_b.probabilidad_exito,
         );
-        
+
         Self::comparar_puntaje(
             &mut diferencias_puntajes,
             "puntaje_matriz",
             reporte_a.puntaje_matriz,
             reporte_b.puntaje_matriz,
         );
-        
+
         Self::comparar_puntaje(
             &mut diferencias_puntajes,
             "puntaje_etico",
             reporte_a.puntaje_etico,
             reporte_b.puntaje_etico,
         );
-        
+
         Self::comparar_puntaje(
             &mut diferencias_puntajes,
             "puntaje_final",
             reporte_a.puntaje_final,
             reporte_b.puntaje_final,
         );
-        
+
         // Generar explicación del cambio
-        let explicacion = Self::generar_explicacion_cambio(
-            reporte_a,
-            reporte_b,
-            &diferencias_puntajes,
-        );
-        
+        let explicacion =
+            Self::generar_explicacion_cambio(reporte_a, reporte_b, &diferencias_puntajes);
+
         Ok(ComparacionDecisiones {
             reporte_a_id: reporte_a.id,
             reporte_b_id: reporte_b.id,
@@ -246,7 +247,7 @@ impl AuditFeatures {
         diferencias: &serde_json::Map<String, serde_json::Value>,
     ) -> String {
         let mut explicaciones = Vec::new();
-        
+
         // Si la decisión cambió
         if reporte_a.decision != reporte_b.decision {
             explicaciones.push(format!(
@@ -254,7 +255,7 @@ impl AuditFeatures {
                 reporte_a.decision, reporte_b.decision
             ));
         }
-        
+
         // Si hay diferencias significativas en puntajes
         if !diferencias.is_empty() {
             let cambios: Vec<String> = diferencias
@@ -263,26 +264,31 @@ impl AuditFeatures {
                     if let Some(obj) = v.as_object() {
                         let valor_a = obj.get("valor_a").and_then(|v| v.as_f64()).unwrap_or(0.0);
                         let valor_b = obj.get("valor_b").and_then(|v| v.as_f64()).unwrap_or(0.0);
-                        let cambio = obj.get("cambio").and_then(|v| v.as_str()).unwrap_or("cambio");
+                        let cambio = obj
+                            .get("cambio")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("cambio");
                         format!("{} de {:.2} a {:.2} ({})", k, valor_a, valor_b, cambio)
                     } else {
                         format!("{} cambió", k)
                     }
                 })
                 .collect();
-            
+
             explicaciones.push(format!("Cambios en puntajes: {}", cambios.join(", ")));
         }
-        
+
         // Si el tiempo entre reportes es significativo
-        let tiempo_diferencia = reporte_b.creado_en.signed_duration_since(reporte_a.creado_en);
+        let tiempo_diferencia = reporte_b
+            .creado_en
+            .signed_duration_since(reporte_a.creado_en);
         if tiempo_diferencia.num_hours() > 24 {
             explicaciones.push(format!(
                 "Reportes separados por {} horas (posible cambio en contexto)",
                 tiempo_diferencia.num_hours()
             ));
         }
-        
+
         if explicaciones.is_empty() {
             "No se detectaron cambios significativos entre los reportes".to_string()
         } else {
@@ -293,14 +299,14 @@ impl AuditFeatures {
     /// Obtener versiones de crates principales
     fn obtener_versiones_crates() -> HashMap<String, String> {
         let mut versiones = HashMap::new();
-        
+
         // Versiones de crates principales (hardcoded por simplicidad)
         versiones.insert("sqlx".to_string(), env!("CARGO_PKG_VERSION").to_string());
         versiones.insert("tokio".to_string(), "1.0".to_string());
         versiones.insert("serde".to_string(), "1.0".to_string());
         versiones.insert("chrono".to_string(), "0.4".to_string());
         versiones.insert("uuid".to_string(), "1.0".to_string());
-        
+
         versiones
     }
 }
@@ -351,19 +357,17 @@ mod tests {
     #[test]
     fn test_agregar_fuentes_consultadas() {
         let mut reporte = crear_reporte_test(Uuid::new_v4(), Some(75.0));
-        
-        let fuentes = vec![
-            FuenteConsultada {
-                nombre: "NVD CVE".to_string(),
-                url: "https://nvd.nist.gov".to_string(),
-                timestamp: Utc::now(),
-                response_code: Some(200),
-                error: None,
-            },
-        ];
-        
+
+        let fuentes = vec![FuenteConsultada {
+            nombre: "NVD CVE".to_string(),
+            url: "https://nvd.nist.gov".to_string(),
+            timestamp: Utc::now(),
+            response_code: Some(200),
+            error: None,
+        }];
+
         AuditFeatures::agregar_fuentes_consultadas(&mut reporte, fuentes).unwrap();
-        
+
         assert!(reporte.metadata.is_object());
         let metadata_obj = reporte.metadata.as_object().unwrap();
         assert!(metadata_obj.contains_key("fuentes_consultadas"));
@@ -372,35 +376,41 @@ mod tests {
     #[test]
     fn test_crear_inputs_snapshot() {
         let mut reporte = crear_reporte_test(Uuid::new_v4(), Some(75.0));
-        
+
         let insight_metadata = json!({"costo_implementacion": 2000.0});
         let umbrales_config = json!({"roi_minimo": 200.0});
-        
-        AuditFeatures::crear_inputs_snapshot(
-            &mut reporte,
-            insight_metadata,
-            umbrales_config,
-        ).unwrap();
-        
+
+        AuditFeatures::crear_inputs_snapshot(&mut reporte, insight_metadata, umbrales_config)
+            .unwrap();
+
         assert!(reporte.metadata.is_object());
         let metadata_obj = reporte.metadata.as_object().unwrap();
         assert!(metadata_obj.contains_key("inputs_snapshot"));
-        
+
         let snapshot = &metadata_obj["inputs_snapshot"];
         assert!(snapshot.is_object());
         assert!(snapshot.as_object().unwrap().contains_key("insight_id"));
-        assert!(snapshot.as_object().unwrap().contains_key("umbrales_config"));
+        assert!(snapshot
+            .as_object()
+            .unwrap()
+            .contains_key("umbrales_config"));
     }
 
     #[test]
     fn test_comparar_reportes_sin_diferencias() {
         let reporte_a = crear_reporte_test(Uuid::new_v4(), Some(75.0));
         let reporte_b = crear_reporte_test(Uuid::new_v4(), Some(75.0));
-        
+
         let comparacion = AuditFeatures::comparar_reportes(&reporte_a, &reporte_b).unwrap();
-        
-        assert!(comparacion.diferencias_puntajes.as_object().unwrap().is_empty());
-        assert!(comparacion.explicacion_cambio.contains("No se detectaron cambios"));
+
+        assert!(comparacion
+            .diferencias_puntajes
+            .as_object()
+            .unwrap()
+            .is_empty());
+        assert!(comparacion
+            .explicacion_cambio
+            .contains("No se detectaron cambios"));
     }
 
     #[test]
@@ -408,11 +418,17 @@ mod tests {
         let reporte_a = crear_reporte_a(Uuid::new_v4(), Some(75.0));
         let mut reporte_b = crear_reporte_test(Uuid::new_v4(), Some(85.0));
         reporte_b.roi_porcentaje = Some(400.0); // Diferencia significativa
-        
+
         let comparacion = AuditFeatures::comparar_reportes(&reporte_a, &reporte_b).unwrap();
-        
-        assert!(!comparacion.diferencias_puntajes.as_object().unwrap().is_empty());
-        assert!(comparacion.explicacion_cambio.contains("Cambios en puntajes"));
+
+        assert!(!comparacion
+            .diferencias_puntajes
+            .as_object()
+            .unwrap()
+            .is_empty());
+        assert!(comparacion
+            .explicacion_cambio
+            .contains("Cambios en puntajes"));
     }
 
     fn crear_reporte_a(id: Uuid, puntaje_final: Option<f64>) -> ReporteDecision {

@@ -1,5 +1,5 @@
 //! Capa de persistencia con SQLx
-//! 
+//!
 //! - models: Estructuras Rust que mapean a tablas SQL
 //! - repositorio: Queries y operaciones de DB
 
@@ -26,9 +26,7 @@ pub async fn create_pool(database_url: &str) -> Result<PgPool> {
 
 /// Verificar conexión a la base de datos
 pub async fn verify_connection(pool: &PgPool) -> Result<()> {
-    sqlx::query("SELECT 1")
-        .execute(pool)
-        .await?;
-    
+    sqlx::query("SELECT 1").execute(pool).await?;
+
     Ok(())
 }

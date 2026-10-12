@@ -1,8 +1,8 @@
 //! Módulo de cache (Redis opcional)
-//! 
+//!
 //! Cache para validaciones_cruzadas con TTL = 6 horas
 //! Sistema opera degradadamente sin Redis
-//! 
+//!
 //! **Requirements: 10.6, 10.7, 12.1, 12.2**
 
 use anyhow::Result;
@@ -20,7 +20,7 @@ pub struct CacheCliente {
 
 impl CacheCliente {
     /// Crear cliente de cache
-    /// 
+    ///
     /// Si redis_url no está disponible, el sistema operará sin cache (graceful degradation)
     pub fn new(redis_url: Option<&str>) -> Self {
         if let Some(url) = redis_url {
@@ -32,7 +32,10 @@ impl CacheCliente {
                     };
                 }
                 Err(e) => {
-                    warn!("⚠️  Error conectando a Redis: {} - continuando sin cache", e);
+                    warn!(
+                        "⚠️  Error conectando a Redis: {} - continuando sin cache",
+                        e
+                    );
                 }
             }
         } else {
@@ -118,7 +121,10 @@ impl CacheCliente {
                 }
             }
             Err(e) => {
-                warn!("Error obteniendo conexión Redis: {} - continuando sin cache", e);
+                warn!(
+                    "Error obteniendo conexión Redis: {} - continuando sin cache",
+                    e
+                );
                 Ok(())
             }
         }
@@ -161,12 +167,10 @@ impl CacheCliente {
     pub async fn is_available(&self) -> bool {
         if let Some(redis_client) = self.redis.as_ref() {
             match redis_client.get_async_connection().await {
-                Ok(mut con) => {
-                    redis::cmd("PING")
-                        .query_async::<_, String>(&mut con)
-                        .await
-                        .is_ok()
-                }
+                Ok(mut con) => redis::cmd("PING")
+                    .query_async::<_, String>(&mut con)
+                    .await
+                    .is_ok(),
                 Err(_) => false,
             }
         } else {
@@ -230,4 +234,3 @@ mod tests {
         assert_eq!(deserialized.estado_validacion, "confirmado");
     }
 }
-

@@ -10,14 +10,6 @@ on:
         required: false
         default: 'false'
         type: boolean
-      environment:
-        description: 'Target environment (staging/production)'
-        required: false
-        default: 'production'
-        type: choice
-        options:
-          - staging
-          - production
 
 env:
   RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}

@@ -2,10 +2,10 @@
 //!
 //! Generates visual infographics from sources.
 
+use crate::ml::{TopicExtractionConfig, TopicModeler};
+use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use anyhow::Result;
-use crate::ml::{TopicModeler, TopicExtractionConfig};
 
 /// An infographic
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -72,7 +72,8 @@ impl InfographicGenerator {
         config: InfographicConfig,
     ) -> Result<Infographic> {
         // Extract text from sources
-        let combined_text: String = sources.iter()
+        let combined_text: String = sources
+            .iter()
             .map(|source| match source {
                 super::Source::Pdf { content, .. } => content.clone(),
                 super::Source::Docx { content, .. } => content.clone(),
@@ -87,10 +88,13 @@ impl InfographicGenerator {
         // Extract topics using ML module
         let topic_modeler = TopicModeler::new();
         let topic_config = TopicExtractionConfig::default();
-        let topics = topic_modeler.extract_topics(&combined_text, topic_config).await?;
+        let topics = topic_modeler
+            .extract_topics(&combined_text, topic_config)
+            .await?;
 
         // Generate sections from topics
-        let sections: Vec<InfographicSection> = topics.iter()
+        let sections: Vec<InfographicSection> = topics
+            .iter()
             .map(|topic| InfographicSection {
                 title: topic.label.clone(),
                 visual_type: config.visual_type,
@@ -99,7 +103,8 @@ impl InfographicGenerator {
             .collect();
 
         // Generate data points from topic importance
-        let data_points: Vec<DataPoint> = topics.iter()
+        let data_points: Vec<DataPoint> = topics
+            .iter()
             .map(|topic| DataPoint {
                 label: topic.label.clone(),
                 value: topic.importance * 100.0,

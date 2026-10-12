@@ -57,7 +57,7 @@ Create `.env` file:
 ```bash
 # Server
 RUST_LOG=info
-HOST=0.0.0.0
+HOST=127.0.0.1
 PORT=8080
 
 # Database (optional)
@@ -66,6 +66,10 @@ DATABASE_URL=postgresql://user:password@localhost/byebut_db
 # Security
 JWT_SECRET=your-secret-key-here
 ```
+
+The Sidecar binds to loopback by default, including in production. Set `HOST` explicitly only
+when another service must reach it; use a trusted private interface and network controls, not
+`0.0.0.0` on a publicly reachable service. Direct Sidecar routes are not all JWT-protected.
 
 ---
 

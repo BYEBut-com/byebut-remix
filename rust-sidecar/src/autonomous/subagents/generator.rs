@@ -7,7 +7,7 @@
 //! - TestGeneratorAgent: Genera tests unit y E2E
 //! - DocGeneratorAgent: Genera README y documentación
 
-use super::{Subagent, Task, SubagentResult};
+use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 
 /// Subagente para generar componentes frontend
@@ -297,7 +297,10 @@ pub struct DebtAwareGeneratorAgent {
 
 impl DebtAwareGeneratorAgent {
     pub fn new(inner: Box<dyn Subagent + Send + Sync>, debt_threshold: usize) -> Self {
-        Self { inner, debt_threshold }
+        Self {
+            inner,
+            debt_threshold,
+        }
     }
 }
 
@@ -305,38 +308,28 @@ impl DebtAwareGeneratorAgent {
 impl Subagent for DebtAwareGeneratorAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
-        
+
         // 1. Ejecutar el generador interno
         let result = self.inner.execute(task).await;
-        
-        // 2. Ejecutar análisis de deuda (usando DebtTrackerAgent o simulado si falla)
-        let debt_agent = super::debt_tracker::DebtTrackerAgent;
-        let debt_task = Task::new(
-            "Analyze technical debt of generated code".to_string(),
-            serde_json::json!({"target_path": "."}), // Idealmente la ruta generada
-            4,
-        );
-        
-        let debt_result = debt_agent.execute(&debt_task).await;
-        
-        // 3. Evaluar umbral
+
+        // 2. Evaluate the debt findings returned for this generated result.
         let mut debt_exceeded = false;
         let mut debt_count = 0;
-        
-        if let Some(items) = debt_result.result.get("debt_items").and_then(|v| v.as_array()) {
+
+        if let Some(items) = result.result.get("debt_items").and_then(|v| v.as_array()) {
             debt_count = items.len();
             if debt_count > self.debt_threshold {
                 debt_exceeded = true;
             }
         }
-        
+
         if debt_exceeded {
             tracing::warn!(
                 "[DebtAwareGenerator] Deuda técnica inaceptable ({} > {}). Rechazando o solicitando fix...",
                 debt_count,
                 self.debt_threshold
             );
-            
+
             // Aquí podríamos invocar al SelfHealingOrchestrator para arreglarlo.
             // Por ahora, simulamos una advertencia y enriquecemos el resultado.
             let mut modified_result = result.result.clone();
@@ -344,7 +337,7 @@ impl Subagent for DebtAwareGeneratorAgent {
                 obj.insert("debt_warning".to_string(), serde_json::json!(true));
                 obj.insert("debt_count".to_string(), serde_json::json!(debt_count));
             }
-            
+
             return SubagentResult::success(
                 task.task_id.clone(),
                 self.name(),
@@ -371,7 +364,10 @@ impl Subagent for DebtAwareGeneratorAgent {
     }
 
     fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(DebtAwareGeneratorAgent::new(self.inner.clone_box(), self.debt_threshold))
+        Box::new(DebtAwareGeneratorAgent::new(
+            self.inner.clone_box(),
+            self.debt_threshold,
+        ))
     }
 }
 
@@ -381,7 +377,7 @@ impl Subagent for DebtAwareGeneratorAgent {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::autonomous::subagents::{Subagent, Task, SubagentResult};
+    use crate::autonomous::subagents::{Subagent, SubagentResult, Task};
     use async_trait::async_trait;
 
     /// Agente stub que simula una cantidad configurable de items de deuda
@@ -407,11 +403,19 @@ mod tests {
             )
         }
 
-        fn name(&self) -> String { "StubGenerator".to_string() }
-        fn capabilities(&self) -> Vec<String> { vec!["generate_code".to_string()] }
-        fn priority(&self) -> u32 { 1 }
+        fn name(&self) -> String {
+            "StubGenerator".to_string()
+        }
+        fn capabilities(&self) -> Vec<String> {
+            vec!["generate_code".to_string()]
+        }
+        fn priority(&self) -> u32 {
+            1
+        }
         fn clone_box(&self) -> Box<dyn Subagent> {
-            Box::new(StubGeneratorAgent { debt_items: self.debt_items })
+            Box::new(StubGeneratorAgent {
+                debt_items: self.debt_items,
+            })
         }
     }
 
@@ -426,35 +430,45 @@ mod tests {
     #[tokio::test]
     async fn test_debt_below_threshold_passes() {
         // 3 items de deuda, umbral en 5 → debería pasar sin warning
-        let agent = DebtAwareGeneratorAgent::new(
-            Box::new(StubGeneratorAgent { debt_items: 3 }),
-            5,
-        );
+        let agent = DebtAwareGeneratorAgent::new(Box::new(StubGeneratorAgent { debt_items: 3 }), 5);
         let result = agent.execute(&make_task()).await;
-        assert!(result.success, "Debería tener éxito cuando la deuda es baja");
+        assert!(
+            result.success,
+            "Debería tener éxito cuando la deuda es baja"
+        );
         // No debe haber advertencia de deuda
-        let has_warning = result.result.get("debt_warning")
+        let has_warning = result
+            .result
+            .get("debt_warning")
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
         // El stub reporta items, pero DebtAwareGenerator los evalúa;
         // como 3 < 5, debt_exceeded = false → resultado original sin modificar
-        assert!(!has_warning, "No debería haber debt_warning cuando deuda < umbral");
+        assert!(
+            !has_warning,
+            "No debería haber debt_warning cuando deuda < umbral"
+        );
     }
 
     #[tokio::test]
     async fn test_debt_above_threshold_adds_warning() {
         // 10 items de deuda, umbral en 5 → debe agregar debt_warning
-        let agent = DebtAwareGeneratorAgent::new(
-            Box::new(StubGeneratorAgent { debt_items: 10 }),
-            5,
-        );
+        let agent =
+            DebtAwareGeneratorAgent::new(Box::new(StubGeneratorAgent { debt_items: 10 }), 5);
         let result = agent.execute(&make_task()).await;
-        assert!(result.success, "Debe seguir siendo éxito (warning, no error fatal)");
-        let has_warning = result.result.get("debt_warning")
+        assert!(
+            result.success,
+            "Debe seguir siendo éxito (warning, no error fatal)"
+        );
+        let has_warning = result
+            .result
+            .get("debt_warning")
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
         assert!(has_warning, "Debe tener debt_warning cuando deuda > umbral");
-        let debt_count = result.result.get("debt_count")
+        let debt_count = result
+            .result
+            .get("debt_count")
             .and_then(|v| v.as_u64())
             .unwrap_or(0);
         assert_eq!(debt_count, 10, "debt_count debe reflejar el conteo real");
@@ -463,23 +477,22 @@ mod tests {
     #[tokio::test]
     async fn test_debt_at_threshold_boundary() {
         // Exactamente en el umbral: 5 items, umbral en 5 → 5 > 5 es false → pasa
-        let agent = DebtAwareGeneratorAgent::new(
-            Box::new(StubGeneratorAgent { debt_items: 5 }),
-            5,
-        );
+        let agent = DebtAwareGeneratorAgent::new(Box::new(StubGeneratorAgent { debt_items: 5 }), 5);
         let result = agent.execute(&make_task()).await;
-        let has_warning = result.result.get("debt_warning")
+        let has_warning = result
+            .result
+            .get("debt_warning")
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
-        assert!(!has_warning, "En exactamente el umbral no debe disparar warning (usa >)");
+        assert!(
+            !has_warning,
+            "En exactamente el umbral no debe disparar warning (usa >)"
+        );
     }
 
     #[tokio::test]
     async fn test_capabilities_include_debt_awareness() {
-        let agent = DebtAwareGeneratorAgent::new(
-            Box::new(StubGeneratorAgent { debt_items: 0 }),
-            5,
-        );
+        let agent = DebtAwareGeneratorAgent::new(Box::new(StubGeneratorAgent { debt_items: 0 }), 5);
         let caps = agent.capabilities();
         assert!(
             caps.contains(&"debt_awareness".to_string()),
@@ -489,20 +502,14 @@ mod tests {
 
     #[tokio::test]
     async fn test_name_wraps_inner_name() {
-        let agent = DebtAwareGeneratorAgent::new(
-            Box::new(StubGeneratorAgent { debt_items: 0 }),
-            5,
-        );
+        let agent = DebtAwareGeneratorAgent::new(Box::new(StubGeneratorAgent { debt_items: 0 }), 5);
         assert_eq!(agent.name(), "DebtAware(StubGenerator)");
     }
 
     #[tokio::test]
     async fn test_priority_is_higher_than_inner() {
         let inner_priority = 1u32;
-        let agent = DebtAwareGeneratorAgent::new(
-            Box::new(StubGeneratorAgent { debt_items: 0 }),
-            5,
-        );
+        let agent = DebtAwareGeneratorAgent::new(Box::new(StubGeneratorAgent { debt_items: 0 }), 5);
         assert_eq!(agent.priority(), inner_priority + 1);
     }
 }

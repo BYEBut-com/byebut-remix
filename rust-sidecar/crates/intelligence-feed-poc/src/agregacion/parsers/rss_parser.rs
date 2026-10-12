@@ -44,10 +44,7 @@ impl RssParser {
     ///
     /// # Returns
     /// `Vec<ContenidoRaw>` con entries extraídos, o Err si HTTP falla
-    pub async fn parsear_rss(
-        url: &str,
-        http_client: &Client,
-    ) -> Result<Vec<ContenidoRaw>> {
+    pub async fn parsear_rss(url: &str, http_client: &Client) -> Result<Vec<ContenidoRaw>> {
         debug!("Obteniendo feed RSS desde: {}", url);
 
         // Realizar request HTTP con User-Agent configurado
@@ -91,18 +88,24 @@ impl RssParser {
     ///
     /// # Returns
     /// Vector de `ContenidoRaw` extraídos del feed, o Err si parsing falla completamente
-    pub fn parsear_contenido_rss(contenido_xml: &str, fuente_url: &str) -> Result<Vec<ContenidoRaw>> {
-        debug!("Parseando feed RSS/Atom (tamaño: {} bytes)", contenido_xml.len());
+    pub fn parsear_contenido_rss(
+        contenido_xml: &str,
+        fuente_url: &str,
+    ) -> Result<Vec<ContenidoRaw>> {
+        debug!(
+            "Parseando feed RSS/Atom (tamaño: {} bytes)",
+            contenido_xml.len()
+        );
 
         // Parsear el feed con feed-rs
         let feed = match parser::parse(contenido_xml.as_bytes()) {
             Ok(f) => f,
             Err(e) => {
-                warn!("Error parsing RSS feed from {}: {} - Returning empty results", fuente_url, e);
-                return Err(anyhow::anyhow!(
-                    "Failed to parse RSS/Atom feed: {}",
-                    e
-                ));
+                warn!(
+                    "Error parsing RSS feed from {}: {} - Returning empty results",
+                    fuente_url, e
+                );
+                return Err(anyhow::anyhow!("Failed to parse RSS/Atom feed: {}", e));
             }
         };
 
@@ -364,7 +367,8 @@ mod tests {
 
     #[test]
     fn test_parsear_xml_invalido_retorna_error() {
-        let resultado = RssParser::parsear_contenido_rss("not valid xml at all", "http://test.com/feed");
+        let resultado =
+            RssParser::parsear_contenido_rss("not valid xml at all", "http://test.com/feed");
 
         assert!(resultado.is_err());
         let error_msg = resultado.unwrap_err().to_string();

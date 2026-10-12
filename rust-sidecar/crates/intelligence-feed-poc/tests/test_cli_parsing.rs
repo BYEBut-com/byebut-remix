@@ -15,15 +15,17 @@ use std::path::PathBuf;
 #[test]
 fn test_cli_help_generation() {
     // Esto valida que la estructura Cli pueda generar help sin paniquear
-    let result = <Cli as clap::CommandFactory>::command()
-        .try_get_matches_from(vec!["prog", "--help"]);
+    let result =
+        <Cli as clap::CommandFactory>::command().try_get_matches_from(vec!["prog", "--help"]);
 
     // Debería ser un error de tipo DisplayHelp (que es lo esperado)
     assert!(result.is_err(), "Help should exit with error");
-    
+
     // El error contiene el help text
     let err_text = result.unwrap_err().to_string();
-    assert!(err_text.contains("intelligence-feed-poc") || err_text.contains("Escanea fuentes activas"));
+    assert!(
+        err_text.contains("intelligence-feed-poc") || err_text.contains("Escanea fuentes activas")
+    );
 }
 
 /// Test: Parsing correcto de subcomando escanear-feeds
@@ -32,14 +34,20 @@ fn test_parse_escanear_feeds() {
     let args = vec![
         "prog",
         "escanear-feeds",
-        "--sources", "supabase,security",
-        "--limit", "25",
+        "--sources",
+        "supabase,security",
+        "--limit",
+        "25",
         "--force",
     ];
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
 
     match cli.comando {
-        Comando::EscanearFeeds { sources, limit, force } => {
+        Comando::EscanearFeeds {
+            sources,
+            limit,
+            force,
+        } => {
             assert_eq!(sources, Some("supabase,security".to_string()));
             assert_eq!(limit, 25);
             assert!(force);
@@ -54,8 +62,10 @@ fn test_global_args_with_subcommand() {
     let args = vec![
         "prog",
         "--verbose",
-        "--db-url", "postgresql://localhost/test",
-        "--redis-url", "redis://localhost:6379",
+        "--db-url",
+        "postgresql://localhost/test",
+        "--redis-url",
+        "redis://localhost:6379",
         "escanear-feeds",
     ];
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
@@ -70,7 +80,8 @@ fn test_global_args_with_subcommand() {
 fn test_config_argument() {
     let args = vec![
         "prog",
-        "--config", "/etc/intelligence.json",
+        "--config",
+        "/etc/intelligence.json",
         "listar-insights",
     ];
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
@@ -84,15 +95,25 @@ fn test_parse_listar_insights() {
     let args = vec![
         "prog",
         "listar-insights",
-        "--sort", "fecha",
-        "--order", "asc",
-        "--fuente", "supabase",
-        "--limit", "50",
+        "--sort",
+        "fecha",
+        "--order",
+        "asc",
+        "--fuente",
+        "supabase",
+        "--limit",
+        "50",
     ];
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
 
     match cli.comando {
-        Comando::ListarInsights { sort, order, fuente, limit, color } => {
+        Comando::ListarInsights {
+            sort,
+            order,
+            fuente,
+            limit,
+            color,
+        } => {
             assert_eq!(sort, "fecha");
             assert_eq!(order, "asc");
             assert_eq!(fuente, Some("supabase".to_string()));
@@ -112,12 +133,17 @@ fn test_parse_reporte() {
         "reporte",
         insight_id,
         "--metadata",
-        "--export", "/tmp/report.json",
+        "--export",
+        "/tmp/report.json",
     ];
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
 
     match cli.comando {
-        Comando::Reporte { insight_id: id, metadata, export } => {
+        Comando::Reporte {
+            insight_id: id,
+            metadata,
+            export,
+        } => {
             assert_eq!(id.to_string(), insight_id);
             assert!(metadata);
             assert_eq!(export, Some(PathBuf::from("/tmp/report.json")));
@@ -140,7 +166,11 @@ fn test_parse_validar_cruzado() {
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
 
     match cli.comando {
-        Comando::ValidarCruzado { insight_id: id, explain, force } => {
+        Comando::ValidarCruzado {
+            insight_id: id,
+            explain,
+            force,
+        } => {
             assert_eq!(id.to_string(), insight_id);
             assert!(explain);
             assert!(force);
@@ -157,14 +187,20 @@ fn test_parse_auto_decidir() {
         "prog",
         "auto-decidir",
         insight_id,
-        "--timeout", "30",
+        "--timeout",
+        "30",
         "--benchmark",
         "--dry-run",
     ];
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
 
     match cli.comando {
-        Comando::AutoDecidir { insight_id: id, timeout, benchmark, dry_run } => {
+        Comando::AutoDecidir {
+            insight_id: id,
+            timeout,
+            benchmark,
+            dry_run,
+        } => {
             assert_eq!(id.to_string(), insight_id);
             assert_eq!(timeout, 30);
             assert!(benchmark);
@@ -180,14 +216,20 @@ fn test_parse_re_validar_todos() {
     let args = vec![
         "prog",
         "re-validar-todos",
-        "--limit", "100",
-        "--older-than", "14",
+        "--limit",
+        "100",
+        "--older-than",
+        "14",
         "--dry-run",
     ];
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
 
     match cli.comando {
-        Comando::ReValidarTodos { limit, older_than, dry_run } => {
+        Comando::ReValidarTodos {
+            limit,
+            older_than,
+            dry_run,
+        } => {
             assert_eq!(limit, Some(100));
             assert_eq!(older_than, 14);
             assert!(dry_run);
@@ -202,15 +244,23 @@ fn test_parse_metricas_precision() {
     let args = vec![
         "prog",
         "metricas-precision",
-        "--categoria", "security",
-        "--last-n", "500",
-        "--export", "/tmp/metrics.json",
+        "--categoria",
+        "security",
+        "--last-n",
+        "500",
+        "--export",
+        "/tmp/metrics.json",
         "--graphs",
     ];
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
 
     match cli.comando {
-        Comando::MetricasPrecision { categoria, last_n, export, graphs } => {
+        Comando::MetricasPrecision {
+            categoria,
+            last_n,
+            export,
+            graphs,
+        } => {
             assert_eq!(categoria, Some("security".to_string()));
             assert_eq!(last_n, Some(500));
             assert_eq!(export, Some(PathBuf::from("/tmp/metrics.json")));
@@ -227,10 +277,14 @@ fn test_parse_registrar_resultado() {
         "prog",
         "registrar-resultado",
         insight_id,
-        "--roi-real", "85.5",
-        "--tiempo-real-dias", "6",
-        "--resultado", "implementado sin regresiones",
-        "--leccion", "La estimacion fue conservadora",
+        "--roi-real",
+        "85.5",
+        "--tiempo-real-dias",
+        "6",
+        "--resultado",
+        "implementado sin regresiones",
+        "--leccion",
+        "La estimacion fue conservadora",
     ];
     let cli = Cli::try_parse_from(args).expect("Deberia parsear resultado real");
 
@@ -259,7 +313,13 @@ fn test_listar_insights_defaults() {
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
 
     match cli.comando {
-        Comando::ListarInsights { sort, order, fuente, limit, color } => {
+        Comando::ListarInsights {
+            sort,
+            order,
+            fuente,
+            limit,
+            color,
+        } => {
             assert_eq!(sort, "puntaje");
             assert_eq!(order, "desc");
             assert_eq!(fuente, None);
@@ -277,7 +337,11 @@ fn test_escanear_feeds_defaults() {
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
 
     match cli.comando {
-        Comando::EscanearFeeds { sources, limit, force } => {
+        Comando::EscanearFeeds {
+            sources,
+            limit,
+            force,
+        } => {
             assert_eq!(sources, None);
             assert_eq!(limit, 50);
             assert!(!force);
@@ -294,7 +358,12 @@ fn test_auto_decidir_defaults() {
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
 
     match cli.comando {
-        Comando::AutoDecidir { timeout, benchmark, dry_run, .. } => {
+        Comando::AutoDecidir {
+            timeout,
+            benchmark,
+            dry_run,
+            ..
+        } => {
             assert_eq!(timeout, 20);
             assert!(!benchmark);
             assert!(!dry_run);
@@ -310,7 +379,11 @@ fn test_re_validar_todos_defaults() {
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");
 
     match cli.comando {
-        Comando::ReValidarTodos { limit, older_than, dry_run } => {
+        Comando::ReValidarTodos {
+            limit,
+            older_than,
+            dry_run,
+        } => {
             assert_eq!(limit, None);
             assert_eq!(older_than, 7);
             assert!(!dry_run);
@@ -334,8 +407,16 @@ fn test_all_subcommands_exist() {
         vec!["prog", "escanear-feeds"],
         vec!["prog", "listar-insights"],
         vec!["prog", "reporte", "550e8400-e29b-41d4-a716-446655440000"],
-        vec!["prog", "validar-cruzado", "550e8400-e29b-41d4-a716-446655440000"],
-        vec!["prog", "auto-decidir", "550e8400-e29b-41d4-a716-446655440000"],
+        vec![
+            "prog",
+            "validar-cruzado",
+            "550e8400-e29b-41d4-a716-446655440000",
+        ],
+        vec![
+            "prog",
+            "auto-decidir",
+            "550e8400-e29b-41d4-a716-446655440000",
+        ],
         vec!["prog", "re-validar-todos"],
         vec!["prog", "metricas-precision"],
     ];
@@ -351,7 +432,8 @@ fn test_all_subcommands_exist() {
 fn test_validate_globals_with_db_url() {
     let args = vec![
         "prog",
-        "--db-url", "postgresql://localhost/test",
+        "--db-url",
+        "postgresql://localhost/test",
         "escanear-feeds",
     ];
     let cli = Cli::try_parse_from(args).expect("Debería parsear correctamente");

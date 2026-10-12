@@ -1,5 +1,5 @@
 //! Secure Code Execution Sandbox
-//! 
+//!
 //! This module provides:
 //! - Isolated code execution environment
 //! - Resource limits (CPU, memory, time)
@@ -8,9 +8,9 @@
 //! - Process monitoring and termination
 //! - Security constraints and validation
 
+use crate::error::{Result, SidecarError};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use crate::error::{Result, SidecarError};
 
 /// Sandbox configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -115,10 +115,10 @@ impl SecureSandbox {
     /// Execute code in the sandbox
     pub async fn execute(&mut self, request: &ExecutionRequest) -> Result<ExecutionResult> {
         let start = std::time::Instant::now();
-        
+
         // Validate the code before execution
         self.validate_code(&request.code, &request.language).await?;
-        
+
         // Check for security violations
         let violations = self.check_security_violations(&request.code);
         if !violations.is_empty() {
@@ -136,7 +136,7 @@ impl SecureSandbox {
 
         // Execute the code (simplified implementation)
         let result = self.execute_code_safely(request).await?;
-        
+
         let execution_time = start.elapsed().as_millis() as u64;
         self.execution_count += 1;
         self.total_execution_time_ms += execution_time;
@@ -170,16 +170,13 @@ impl SecureSandbox {
     /// Validate Rust code
     async fn validate_rust_code(&self, code: &str) -> Result<()> {
         // Check for dangerous patterns
-        let dangerous_patterns = [
-            "unsafe",
-            "std::process::Command",
-            "std::fs::remove_dir_all",
-        ];
+        let dangerous_patterns = ["unsafe", "std::process::Command", "std::fs::remove_dir_all"];
 
         for pattern in &dangerous_patterns {
             if code.contains(pattern) {
                 return Err(SidecarError::validation(format!(
-                    "Rust code contains potentially dangerous pattern: {}", pattern
+                    "Rust code contains potentially dangerous pattern: {}",
+                    pattern
                 )));
             }
         }
@@ -200,7 +197,8 @@ impl SecureSandbox {
         for pattern in &dangerous_patterns {
             if code.contains(pattern) {
                 return Err(SidecarError::validation(format!(
-                    "Python code contains potentially dangerous pattern: {}", pattern
+                    "Python code contains potentially dangerous pattern: {}",
+                    pattern
                 )));
             }
         }
@@ -210,18 +208,13 @@ impl SecureSandbox {
 
     /// Validate JavaScript code
     async fn validate_javascript_code(&self, code: &str) -> Result<()> {
-        let dangerous_patterns = [
-            "eval(",
-            "Function(",
-            "require(",
-            "import(",
-            "process.",
-        ];
+        let dangerous_patterns = ["eval(", "Function(", "require(", "import(", "process."];
 
         for pattern in &dangerous_patterns {
             if code.contains(pattern) {
                 return Err(SidecarError::validation(format!(
-                    "JavaScript code contains potentially dangerous pattern: {}", pattern
+                    "JavaScript code contains potentially dangerous pattern: {}",
+                    pattern
                 )));
             }
         }
@@ -261,18 +254,18 @@ impl SecureSandbox {
         // - seccomp for system call filtering
         // - cgroups for resource limits
         // - Network namespaces for network isolation
-        
+
         // For now, we'll provide a simulated execution
         let simulated_result = self.simulate_execution(request).await?;
-        
+
         Ok(simulated_result)
     }
 
     /// Simulate code execution (for demonstration)
     async fn simulate_execution(&self, request: &ExecutionRequest) -> Result<ExecutionResult> {
         let execution_time = (request.code.len() as u64).min(self.config.max_execution_time_ms);
-        let memory_used = (request.code.len() as usize).min(self.config.max_memory_mb);
-        
+        let memory_used = request.code.len().min(self.config.max_memory_mb);
+
         // Simulate different language behaviors
         let (stdout, stderr, exit_code) = match request.language.to_lowercase().as_str() {
             "rust" => (
@@ -357,22 +350,31 @@ mod tests {
             forbidden_patterns: vec!["rm -rf".to_string()],
             ..Default::default()
         };
-        
+
         let sandbox = SecureSandbox::new(config);
         let violations = sandbox.check_security_violations("rm -rf /tmp/test");
-        
+
         assert!(!violations.is_empty());
-        assert_eq!(violations[0].violation_type, ViolationType::ForbiddenPattern);
+        assert_eq!(
+            violations[0].violation_type,
+            ViolationType::ForbiddenPattern
+        );
     }
 
     #[tokio::test]
     async fn test_rust_validation() {
         let sandbox = SecureSandbox::new(SandboxConfig::default());
-        
+
         // Safe code should pass
-        assert!(sandbox.validate_rust_code("fn main() { println!(\"Hello\"); }").await.is_ok());
-        
+        assert!(sandbox
+            .validate_rust_code("fn main() { println!(\"Hello\"); }")
+            .await
+            .is_ok());
+
         // Unsafe code should fail
-        assert!(sandbox.validate_rust_code("unsafe fn main() { }").await.is_err());
+        assert!(sandbox
+            .validate_rust_code("unsafe fn main() { }")
+            .await
+            .is_err());
     }
 }

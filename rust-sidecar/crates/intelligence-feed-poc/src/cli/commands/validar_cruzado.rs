@@ -89,12 +89,8 @@ pub async fn validar_cruzado(
             validacion_local.num_fuentes_contradictorias
         )),
         consenso_score: validacion_local.consenso_score,
-        fecha_primera_mencion: Some(
-            validacion_local.fecha_primera_mencion.date_naive(),
-        ),
-        fecha_ultima_actualizacion: Some(
-            validacion_local.fecha_ultima_actualizacion.date_naive(),
-        ),
+        fecha_primera_mencion: Some(validacion_local.fecha_primera_mencion.date_naive()),
+        fecha_ultima_actualizacion: Some(validacion_local.fecha_ultima_actualizacion.date_naive()),
         edad_dias: None,
         factor_decay: Some(1.0),
         estado_validacion: validacion_local.estado_validacion.nombre().to_string(),
@@ -175,11 +171,19 @@ fn display_validacion_results(validacion: &ValidacionCruzada, explain: bool) -> 
     println!("┌────────────────────────────────────────┬─────────────────┐");
     println!(
         "│ {:<36} │ {:<15} │",
-        "Primera mención", validacion.fecha_primera_mencion.map(|d| d.to_string()).unwrap_or_else(|| "N/A".to_string())
+        "Primera mención",
+        validacion
+            .fecha_primera_mencion
+            .map(|d| d.to_string())
+            .unwrap_or_else(|| "N/A".to_string())
     );
     println!(
         "│ {:<36} │ {:<15} │",
-        "Última actualización", validacion.fecha_ultima_actualizacion.map(|d| d.to_string()).unwrap_or_else(|| "N/A".to_string())
+        "Última actualización",
+        validacion
+            .fecha_ultima_actualizacion
+            .map(|d| d.to_string())
+            .unwrap_or_else(|| "N/A".to_string())
     );
     println!("└────────────────────────────────────────┴─────────────────┘");
     println!();
@@ -189,11 +193,21 @@ fn display_validacion_results(validacion: &ValidacionCruzada, explain: bool) -> 
     println!("┌────────────────────────────────────────┬─────────────────┐");
     println!(
         "│ {:<36} │ {:>15} │",
-        "Fuentes Confirmatorias", validacion.fuentes_confirmatorias.as_ref().map(|v| v.to_string()).unwrap_or_else(|| "0".to_string())
+        "Fuentes Confirmatorias",
+        validacion
+            .fuentes_confirmatorias
+            .as_ref()
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "0".to_string())
     );
     println!(
         "│ {:<36} │ {:>15} │",
-        "Fuentes Contradictorias", validacion.fuentes_contradictorias.as_ref().map(|v| v.to_string()).unwrap_or_else(|| "0".to_string())
+        "Fuentes Contradictorias",
+        validacion
+            .fuentes_contradictorias
+            .as_ref()
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "0".to_string())
     );
     println!("└────────────────────────────────────────┴─────────────────┘");
     println!();
@@ -236,12 +250,18 @@ fn display_validacion_results(validacion: &ValidacionCruzada, explain: bool) -> 
         }
     }
 
-    println!("{}{}╔═══════════════════════════════════════════════════════════════╗{}",COLOR_BOLD, COLOR_BLUE, COLOR_RESET);
+    println!(
+        "{}{}╔═══════════════════════════════════════════════════════════════╗{}",
+        COLOR_BOLD, COLOR_BLUE, COLOR_RESET
+    );
     println!(
         "{}║ Validación cruzada completada. Consultar reporte para detalles. ║{}",
         COLOR_BOLD, COLOR_RESET
     );
-    println!("{}╚═══════════════════════════════════════════════════════════════╝{}",COLOR_BOLD, COLOR_BLUE);
+    println!(
+        "{}╚═══════════════════════════════════════════════════════════════╝{}",
+        COLOR_BOLD, COLOR_BLUE
+    );
 
     Ok(())
 }

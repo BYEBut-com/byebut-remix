@@ -8,11 +8,14 @@
 //! ./target/release/load_test --duration 60 --concurrency 1000
 
 use byebut_sidecar::optimization::load_testing::{
-    LoadTestResults, LoadTestLatency, FaultInjectionConfig,
+    FaultInjectionConfig, LoadTestLatency, LoadTestMeasurements, LoadTestResults,
 };
-use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
-use std::time::{Duration, Instant};
 use clap::Parser;
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Arc,
+};
+use std::time::{Duration, Instant};
 
 #[derive(Parser, Debug)]
 #[command(name = "load_test")]
@@ -46,7 +49,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Display summary
     println!("{}", results.summary());
-    println!("Health Status: {}", if results.is_healthy() { "✅ HEALTHY" } else { "⚠️ DEGRADED" });
+    println!(
+        "Health Status: {}",
+        if results.is_healthy() {
+            "✅ HEALTHY"
+        } else {
+            "⚠️ DEGRADED"
+        }
+    );
 
     // Export results as JSON
     let json_output = results.to_json()?;
@@ -65,7 +75,10 @@ async fn run_load_test_scenarios(
     _target_rps: u64,
 ) -> Result<LoadTestResults, Box<dyn std::error::Error>> {
     println!("📊 SCENARIO 1: Baseline Load Test");
-    println!("  Starting {} concurrent operations for {}s...", concurrency, duration);
+    println!(
+        "  Starting {} concurrent operations for {}s...",
+        concurrency, duration
+    );
 
     let start_time = Instant::now();
     let total_requests = Arc::new(AtomicU64::new(0));
@@ -94,11 +107,7 @@ async fn run_load_test_scenarios(
                 let op_start = Instant::now();
 
                 // Simulate operation
-                let result = simulate_operation(
-                    worker_id,
-                    &fault_cfg,
-                    &cb_trips,
-                ).await;
+                let result = simulate_operation(worker_id, &fault_cfg, &cb_trips).await;
 
                 let latency_ms = op_start.elapsed().as_millis() as u64;
                 worker_latencies.push(latency_ms);
@@ -138,9 +147,19 @@ async fn run_load_test_scenarios(
     latencies.sort_unstable();
     let latency = calculate_latency_profile(&latencies);
 
-    println!("  ✓ Completed: {} requests in {:.2}s", total_reqs, total_duration.as_secs_f64());
-    println!("  ✓ Success: {}, Failed: {}, CB Trips: {}", success_reqs, fail_reqs, cb_trips);
-    println!("  ✓ Latency - p50: {:.2}ms, p95: {:.2}ms, p99: {:.2}ms", latency.p50_ms, latency.p95_ms, latency.p99_ms);
+    println!(
+        "  ✓ Completed: {} requests in {:.2}s",
+        total_reqs,
+        total_duration.as_secs_f64()
+    );
+    println!(
+        "  ✓ Success: {}, Failed: {}, CB Trips: {}",
+        success_reqs, fail_reqs, cb_trips
+    );
+    println!(
+        "  ✓ Latency - p50: {:.2}ms, p95: {:.2}ms, p99: {:.2}ms",
+        latency.p50_ms, latency.p95_ms, latency.p99_ms
+    );
 
     // Calculate memory growth (simulated)
     let memory_growth_mb = simulate_memory_growth();
@@ -151,9 +170,11 @@ async fn run_load_test_scenarios(
         total_reqs,
         success_reqs,
         fail_reqs,
-        latency,
-        memory_growth_mb,
-        cb_trips,
+        LoadTestMeasurements {
+            latency,
+            memory_growth_mb,
+            circuit_breaker_trips: cb_trips,
+        },
     ))
 }
 
@@ -163,7 +184,9 @@ async fn simulate_operation(
     circuit_breaker_trips: &Arc<AtomicU64>,
 ) -> OperationResult {
     // Simulate operation with fault injection
-    let seed = (_worker_id as u64).wrapping_mul(1103515245).wrapping_add(12345);
+    let seed = (_worker_id as u64)
+        .wrapping_mul(1103515245)
+        .wrapping_add(12345);
     let fault_chance = (seed / 65536) % 100;
 
     // Check for circuit breaker trip

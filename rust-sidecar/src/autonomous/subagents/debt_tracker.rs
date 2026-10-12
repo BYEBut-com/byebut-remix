@@ -7,7 +7,7 @@
 //! - Genera reportes de deuda
 //! - Prioriza fixes por impacto
 
-use super::{Subagent, Task, SubagentResult};
+use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -24,7 +24,9 @@ impl Subagent for DebtTrackerAgent {
         let start = std::time::Instant::now();
 
         // Extraer target_path del task context si existe
-        let target_path = task.parameters.get("target_path")
+        let target_path = task
+            .parameters
+            .get("target_path")
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
@@ -129,19 +131,22 @@ async fn track_technical_debt(target_path: &str) -> DebtTrackingResult {
     // Agrupar por módulo
     for item in &debt_items {
         let module_name = extract_module_name(&item.location);
-        let module_debt = by_module.entry(module_name.clone()).or_insert_with(|| ModuleDebt {
-            module_name: module_name.clone(),
-            debt_count: 0,
-            total_effort_hours: 0.0,
-            debt_score: 0.0,
-        });
+        let module_debt = by_module
+            .entry(module_name.clone())
+            .or_insert_with(|| ModuleDebt {
+                module_name: module_name.clone(),
+                debt_count: 0,
+                total_effort_hours: 0.0,
+                debt_score: 0.0,
+            });
         module_debt.debt_count += 1;
         module_debt.total_effort_hours += item.estimated_effort_hours;
     }
 
     // Calcular debt score por módulo
     for module_debt in by_module.values_mut() {
-        module_debt.debt_score = calculate_debt_score(module_debt.debt_count, module_debt.total_effort_hours);
+        module_debt.debt_score =
+            calculate_debt_score(module_debt.debt_count, module_debt.total_effort_hours);
     }
 
     // Calcular summary
@@ -162,7 +167,12 @@ fn detect_code_debt(target_path: &str) -> Vec<DebtItem> {
     let patterns = vec![
         (r"TODO|FIXME", "Technical debt marker", 0.5, 1.0),
         (r"HACK|XXX", "Code hack detected", 1.0, 2.0),
-        (r"console\.log\(", "Debug code left in production", 0.25, 0.5),
+        (
+            r"console\.log\(",
+            "Debug code left in production",
+            0.25,
+            0.5,
+        ),
         (r"any", "TypeScript any type usage", 0.5, 1.0),
     ];
 
@@ -240,7 +250,10 @@ fn detect_test_debt(target_path: &str) -> Vec<DebtItem> {
             id: format!("test_debt_coverage_{}", uuid::Uuid::new_v4()),
             category: "test".to_string(),
             severity: "high".to_string(),
-            description: format!("Test coverage too low: {:.0}% (target: 50%+)", coverage_ratio * 100.0),
+            description: format!(
+                "Test coverage too low: {:.0}% (target: 50%+)",
+                coverage_ratio * 100.0
+            ),
             location: "src/".to_string(),
             estimated_effort_hours: (source_count as f64 * 0.5) - (test_count as f64 * 0.5),
             estimated_cost: ((source_count as f64 * 0.5) - (test_count as f64 * 0.5)) * 50.0,
@@ -367,8 +380,14 @@ fn calculate_debt_summary(items: &[DebtItem]) -> DebtSummary {
         summary.total_effort_hours += item.estimated_effort_hours;
         summary.total_cost += item.estimated_cost;
 
-        *summary.by_severity.entry(item.severity.clone()).or_insert(0) += 1;
-        *summary.by_category.entry(item.category.clone()).or_insert(0) += 1;
+        *summary
+            .by_severity
+            .entry(item.severity.clone())
+            .or_insert(0) += 1;
+        *summary
+            .by_category
+            .entry(item.category.clone())
+            .or_insert(0) += 1;
     }
 
     summary

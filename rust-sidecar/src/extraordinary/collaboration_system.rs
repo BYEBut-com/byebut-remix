@@ -1,15 +1,14 @@
 //! Collaboration System - Intelligent co-developer collaboration
-//! 
+//!
 //! This system implements:
 //! - Co-development assistance
+use crate::error::{Result, SidecarError};
 /// - Code review automation
 /// - Pair programming simulation
 /// - Collaborative problem solving
 /// - Knowledge sharing
-
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::{Result, SidecarError};
 
 /// Collaboration session
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -200,25 +199,41 @@ impl CollaborationSystem {
     }
 
     fn initialize_patterns(&mut self) {
-        self.collaboration_patterns.insert("pair-programming".to_string(), CollaborationPattern {
-            pattern_id: "pair-programming".to_string(),
-            pattern_name: "Pair Programming".to_string(),
-            description: "Two developers work together at one workstation".to_string(),
-            best_for: vec![CollaborationType::PairProgramming, CollaborationType::ProblemSolving],
-        });
+        self.collaboration_patterns.insert(
+            "pair-programming".to_string(),
+            CollaborationPattern {
+                pattern_id: "pair-programming".to_string(),
+                pattern_name: "Pair Programming".to_string(),
+                description: "Two developers work together at one workstation".to_string(),
+                best_for: vec![
+                    CollaborationType::PairProgramming,
+                    CollaborationType::ProblemSolving,
+                ],
+            },
+        );
 
-        self.collaboration_patterns.insert("code-review".to_string(), CollaborationPattern {
-            pattern_id: "code-review".to_string(),
-            pattern_name: "Code Review".to_string(),
-            description: "Systematic examination of source code".to_string(),
-            best_for: vec![CollaborationType::CodeReview, CollaborationType::ArchitectureReview],
-        });
+        self.collaboration_patterns.insert(
+            "code-review".to_string(),
+            CollaborationPattern {
+                pattern_id: "code-review".to_string(),
+                pattern_name: "Code Review".to_string(),
+                description: "Systematic examination of source code".to_string(),
+                best_for: vec![
+                    CollaborationType::CodeReview,
+                    CollaborationType::ArchitectureReview,
+                ],
+            },
+        );
     }
 
     /// Start a collaboration session
-    pub fn start_collaboration(&mut self, collab_type: CollaborationType, context: CollaborationContext) -> Result<CollaborationSession> {
+    pub fn start_collaboration(
+        &mut self,
+        collab_type: CollaborationType,
+        context: CollaborationContext,
+    ) -> Result<CollaborationSession> {
         let session_id = uuid::Uuid::new_v4().to_string();
-        
+
         let participants = vec![
             Participant {
                 participant_id: "user".to_string(),
@@ -251,20 +266,27 @@ impl CollaborationSystem {
             outcomes: Vec::new(),
         };
 
-        self.active_sessions.insert(session_id.clone(), session.clone());
+        self.active_sessions
+            .insert(session_id.clone(), session.clone());
         Ok(session)
     }
 
     /// Provide code suggestion during collaboration
-    pub fn provide_suggestion(&mut self, session_id: &str, code: &str) -> Result<CollaborationSuggestion> {
+    pub fn provide_suggestion(
+        &mut self,
+        session_id: &str,
+        code: &str,
+    ) -> Result<CollaborationSuggestion> {
         let session_context = {
-            let session = self.active_sessions.get(session_id)
+            let session = self
+                .active_sessions
+                .get(session_id)
                 .ok_or_else(|| SidecarError::internal("Session not found"))?;
             session.context.clone()
         };
 
         let suggestion = self.generate_suggestion(code, &session_context)?;
-        
+
         let activity = CollaborationActivity {
             activity_id: uuid::Uuid::new_v4().to_string(),
             activity_type: ActivityType::Suggestion,
@@ -272,24 +294,29 @@ impl CollaborationSystem {
             timestamp: chrono::Utc::now().to_rfc3339(),
             participant_id: self.agent_profile.agent_id.clone(),
         };
-        
+
         // Now get mutable borrow to add activity
         if let Some(session) = self.active_sessions.get_mut(session_id) {
             session.activities.push(activity);
         }
-        
+
         Ok(suggestion)
     }
 
     /// Generate suggestion based on code and context
-    fn generate_suggestion(&self, code: &str, context: &CollaborationContext) -> Result<CollaborationSuggestion> {
+    fn generate_suggestion(
+        &self,
+        code: &str,
+        context: &CollaborationContext,
+    ) -> Result<CollaborationSuggestion> {
         let suggestion_type = self.analyze_code_for_suggestions(code, context)?;
-        
+
         let suggestion = match suggestion_type {
             SuggestionType::Refactoring => CollaborationSuggestion {
                 suggestion_id: uuid::Uuid::new_v4().to_string(),
                 suggestion_type,
-                description: "Consider refactoring this code for better maintainability".to_string(),
+                description: "Consider refactoring this code for better maintainability"
+                    .to_string(),
                 code_before: code.to_string(),
                 code_after: self.apply_refactoring_suggestion(code),
                 rationale: "This would improve code readability and reduce complexity".to_string(),
@@ -328,7 +355,11 @@ impl CollaborationSystem {
     }
 
     /// Analyze code for suggestion opportunities
-    fn analyze_code_for_suggestions(&self, code: &str, _context: &CollaborationContext) -> Result<SuggestionType> {
+    fn analyze_code_for_suggestions(
+        &self,
+        code: &str,
+        _context: &CollaborationContext,
+    ) -> Result<SuggestionType> {
         if code.contains("unwrap()") {
             Ok(SuggestionType::BugFix)
         } else if code.contains("clone()") && code.matches("clone").count() > 2 {
@@ -352,7 +383,10 @@ impl CollaborationSystem {
 
     /// Apply bug fix suggestion
     fn apply_bug_fix_suggestion(&self, code: &str) -> String {
-        code.replace("unwrap()", ".unwrap_or_else(|| panic!(\"Provide better error handling\"))")
+        code.replace(
+            "unwrap()",
+            ".unwrap_or_else(|| panic!(\"Provide better error handling\"))",
+        )
     }
 
     /// Apply best practice suggestion
@@ -363,13 +397,15 @@ impl CollaborationSystem {
     /// Ask clarifying question during collaboration
     pub fn ask_question(&mut self, session_id: &str, context: &str) -> Result<String> {
         let session_context = {
-            let session = self.active_sessions.get(session_id)
+            let session = self
+                .active_sessions
+                .get(session_id)
                 .ok_or_else(|| SidecarError::internal("Session not found"))?;
             session.context.clone()
         };
 
         let question = self.generate_clarifying_question(context, &session_context)?;
-        
+
         let activity = CollaborationActivity {
             activity_id: uuid::Uuid::new_v4().to_string(),
             activity_type: ActivityType::Question,
@@ -377,20 +413,27 @@ impl CollaborationSystem {
             timestamp: chrono::Utc::now().to_rfc3339(),
             participant_id: self.agent_profile.agent_id.clone(),
         };
-        
+
         // Now get mutable borrow to add activity
         if let Some(session) = self.active_sessions.get_mut(session_id) {
             session.activities.push(activity);
         }
-        
+
         Ok(question)
     }
 
     /// Generate clarifying question
-    fn generate_clarifying_question(&self, context: &str, session_context: &CollaborationContext) -> Result<String> {
+    fn generate_clarifying_question(
+        &self,
+        context: &str,
+        session_context: &CollaborationContext,
+    ) -> Result<String> {
         let questions = vec![
             format!("What is the intended behavior of this {}?", context),
-            format!("Have you considered the edge cases for {}?", session_context.current_task),
+            format!(
+                "Have you considered the edge cases for {}?",
+                session_context.current_task
+            ),
             "What are the performance requirements for this component?".to_string(),
             "How should this handle error cases?".to_string(),
             "What are the security implications of this approach?".to_string(),
@@ -402,13 +445,15 @@ impl CollaborationSystem {
     /// Provide explanation during collaboration
     pub fn provide_explanation(&mut self, session_id: &str, topic: &str) -> Result<String> {
         let session_context = {
-            let session = self.active_sessions.get(session_id)
+            let session = self
+                .active_sessions
+                .get(session_id)
                 .ok_or_else(|| SidecarError::internal("Session not found"))?;
             session.context.clone()
         };
 
         let explanation = self.generate_explanation(topic, &session_context)?;
-        
+
         let activity = CollaborationActivity {
             activity_id: uuid::Uuid::new_v4().to_string(),
             activity_type: ActivityType::Explanation,
@@ -416,12 +461,12 @@ impl CollaborationSystem {
             timestamp: chrono::Utc::now().to_rfc3339(),
             participant_id: self.agent_profile.agent_id.clone(),
         };
-        
+
         // Now get mutable borrow to add activity
         if let Some(session) = self.active_sessions.get_mut(session_id) {
             session.activities.push(activity);
         }
-        
+
         Ok(explanation)
     }
 
@@ -442,17 +487,23 @@ impl CollaborationSystem {
 
     /// End collaboration session
     pub fn end_collaboration(&mut self, session_id: &str) -> Result<CollaborationSummary> {
-        let session = self.active_sessions.remove(session_id)
+        let session = self
+            .active_sessions
+            .remove(session_id)
             .ok_or_else(|| SidecarError::internal("Session not found"))?;
 
         let summary = CollaborationSummary {
             session_id: session.session_id,
             duration_minutes: 0, // Would calculate from timestamps
             activities_count: session.activities.len() as u32,
-            suggestions_made: session.activities.iter()
+            suggestions_made: session
+                .activities
+                .iter()
                 .filter(|a| matches!(a.activity_type, ActivityType::Suggestion))
                 .count() as u32,
-            questions_asked: session.activities.iter()
+            questions_asked: session
+                .activities
+                .iter()
                 .filter(|a| matches!(a.activity_type, ActivityType::Question))
                 .count() as u32,
             knowledge_shared: session.shared_knowledge.decisions.len() as u32,
@@ -524,9 +575,10 @@ mod tests {
             goals: vec![],
             constraints: vec![],
         };
-        
-        let session = system.start_collaboration(CollaborationType::PairProgramming, context).unwrap();
+
+        let session = system
+            .start_collaboration(CollaborationType::PairProgramming, context)
+            .unwrap();
         assert_eq!(session.participants.len(), 2);
     }
 }
-

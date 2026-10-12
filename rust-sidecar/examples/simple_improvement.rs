@@ -1,10 +1,14 @@
-use byebut_sidecar::swarm::agents::code_improvement_agent::{CodeImprovementAgent, ImprovementTask};
 use byebut_sidecar::llm_integration::{LLMConfig, LLMProvider};
-use byebut_sidecar::swarm::types::{AutonomyLevel, SwarmMessage, SwarmMessagePayload, CorrelationId, AgentRole};
+use byebut_sidecar::swarm::agents::code_improvement_agent::{
+    CodeImprovementAgent, ImprovementTask,
+};
 use byebut_sidecar::swarm::types::MessagePriority;
+use byebut_sidecar::swarm::types::{
+    AgentRole, AutonomyLevel, CorrelationId, SwarmMessage, SwarmMessagePayload,
+};
 use byebut_sidecar::swarm::SwarmAgent;
-use tokio::time::sleep;
 use std::env;
+use tokio::time::sleep;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -12,16 +16,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
         .with_max_level(tracing::Level::INFO)
         .init();
-    
+
     println!("🚀 Demostración de mejoras reales con Groq");
     println!("==========================================\n");
 
     // Load .env.local from parent directory
     dotenv::from_filename("../.env.local").ok();
-    
-    let groq_api_key = env::var("GROQ_API_KEY")
-        .unwrap_or_else(|_| "your_groq_api_key_here".to_string());
-    
+
+    let groq_api_key =
+        env::var("GROQ_API_KEY").unwrap_or_else(|_| "your_groq_api_key_here".to_string());
+
     let llm_config = LLMConfig {
         provider: LLMProvider::Groq,
         api_key: groq_api_key,
@@ -32,9 +36,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let project_root = env::current_dir()?.to_string_lossy().to_string();
 
     println!("📁 Project root: {}", project_root);
-    
+
     let agent = CodeImprovementAgent::new(llm_config, project_root);
-    
+
     agent.autonomy_level_changed(AutonomyLevel::Full).await;
     println!("🎯 Autonomy level: Full\n");
 
@@ -46,9 +50,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("\n🔧 Solicitando mejoras...\n");
 
     let task = ImprovementTask::BugFix {
-        description: "Fix all bugs and improve code quality".to_string()
+        description: "Fix all bugs and improve code quality".to_string(),
     };
-    
+
     let task_json = serde_json::to_string(&task)?;
     let message = SwarmMessage {
         correlation_id: CorrelationId::new(),
@@ -65,7 +69,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("📨 Enviando mensaje al agente...");
     let decision = agent.handle_message(&message).await;
-    
+
     match decision {
         Some(d) => {
             println!("✅ Resultado: {}", d.action_proposed);
@@ -117,9 +121,9 @@ fn calculate_total(items: Vec<i32>) -> i32 {
     println!("\n🔧 Solicitando mejoras...\n");
 
     let task2 = ImprovementTask::PerformanceOptimization {
-        description: "Optimize code for better performance and idiomatic Rust".to_string()
+        description: "Optimize code for better performance and idiomatic Rust".to_string(),
     };
-    
+
     let task_json2 = serde_json::to_string(&task2)?;
     let message2 = SwarmMessage {
         correlation_id: CorrelationId::new(),
@@ -136,7 +140,7 @@ fn calculate_total(items: Vec<i32>) -> i32 {
 
     println!("📨 Enviando mensaje al agente...");
     let decision2 = agent.handle_message(&message2).await;
-    
+
     match decision2 {
         Some(d) => {
             println!("✅ Resultado: {}", d.action_proposed);

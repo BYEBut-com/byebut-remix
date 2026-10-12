@@ -103,14 +103,20 @@ fn format_reporte(reporte: &ReporteCompleto, show_metadata: bool) -> String {
     ));
 
     // Sección 1: Detalles del Insight
-    output.push_str(&format!("{}📌 INSIGHT:{}{}",COLOR_BOLD, COLOR_RESET, "\n"));
+    output.push_str(&format!("{}📌 INSIGHT:{}{}", COLOR_BOLD, COLOR_RESET, "\n"));
     output.push_str(&format!("  ID:          {}\n", reporte.insight.id));
     output.push_str(&format!("  Título:      {}\n", reporte.insight.titulo));
     output.push_str(&format!("  Fuente:      {}\n", reporte.insight.fuente));
     output.push_str(&format!("  Categoría:   {}\n", reporte.insight.categoria));
     output.push_str(&format!("  URL:         {}\n", reporte.insight.url));
-    output.push_str(&format!("  Resumen:     {}\n", truncate_text(&reporte.insight.resumen, 80)));
-    output.push_str(&format!("  Detectado:   {}\n\n", reporte.insight.detectado_en));
+    output.push_str(&format!(
+        "  Resumen:     {}\n",
+        truncate_text(&reporte.insight.resumen, 80)
+    ));
+    output.push_str(&format!(
+        "  Detectado:   {}\n\n",
+        reporte.insight.detectado_en
+    ));
 
     // Sección 2: Puntaje de Relevancia
     let puntaje_color = if reporte.insight.puntaje_relevancia >= 70.0 {
@@ -128,7 +134,10 @@ fn format_reporte(reporte: &ReporteCompleto, show_metadata: bool) -> String {
 
     // Sección 3: Validación Cruzada
     if let Some(validacion) = &reporte.validacion {
-        output.push_str(&format!("{}✅ VALIDACIÓN CRUZADA:{}{}",COLOR_BOLD, COLOR_RESET, "\n"));
+        output.push_str(&format!(
+            "{}✅ VALIDACIÓN CRUZADA:{}{}",
+            COLOR_BOLD, COLOR_RESET, "\n"
+        ));
         output.push_str(&format!(
             "  Consenso Score:         {}{}{:.2}%{}\n",
             puntaje_color, COLOR_BOLD, validacion.consenso_score, COLOR_RESET
@@ -143,19 +152,33 @@ fn format_reporte(reporte: &ReporteCompleto, show_metadata: bool) -> String {
         ));
         output.push_str(&format!(
             "  Primera mención:        {}\n",
-            validacion.fecha_primera_mencion.map(|d| d.to_string()).unwrap_or_else(|| "N/A".to_string())
+            validacion
+                .fecha_primera_mencion
+                .map(|d| d.to_string())
+                .unwrap_or_else(|| "N/A".to_string())
         ));
         output.push_str(&format!(
             "  Última actualización:   {}\n",
-            validacion.fecha_ultima_actualizacion.map(|d| d.to_string()).unwrap_or_else(|| "N/A".to_string())
+            validacion
+                .fecha_ultima_actualizacion
+                .map(|d| d.to_string())
+                .unwrap_or_else(|| "N/A".to_string())
         ));
         output.push_str(&format!(
             "  Fuentes confirmatorias: {}\n",
-            validacion.fuentes_confirmatorias.as_ref().map(|v| v.to_string()).unwrap_or_else(|| "0".to_string())
+            validacion
+                .fuentes_confirmatorias
+                .as_ref()
+                .map(|v| v.to_string())
+                .unwrap_or_else(|| "0".to_string())
         ));
         output.push_str(&format!(
             "  Fuentes contradictorias: {}\n\n",
-            validacion.fuentes_contradictorias.as_ref().map(|v| v.to_string()).unwrap_or_else(|| "0".to_string())
+            validacion
+                .fuentes_contradictorias
+                .as_ref()
+                .map(|v| v.to_string())
+                .unwrap_or_else(|| "0".to_string())
         ));
     } else {
         output.push_str(&format!(
@@ -171,58 +194,88 @@ fn format_reporte(reporte: &ReporteCompleto, show_metadata: bool) -> String {
             COLOR_BOLD, COLOR_RESET, "\n"
         ));
 
-        output.push_str("┌──────────────────────────────────────────┬───────────────┬──────────┐\n");
-        output.push_str("│ Análisis                                 │ Valor         │ Estado   │\n");
-        output.push_str("├──────────────────────────────────────────┼───────────────┼──────────┤\n");
+        output
+            .push_str("┌──────────────────────────────────────────┬───────────────┬──────────┐\n");
+        output
+            .push_str("│ Análisis                                 │ Valor         │ Estado   │\n");
+        output
+            .push_str("├──────────────────────────────────────────┼───────────────┼──────────┤\n");
 
         // Análisis matemáticos (6)
-        let roi_str = reporte_dec.roi_porcentaje.map(|v| format!("{:.2}%", v)).unwrap_or_else(|| "N/A".to_string());
+        let roi_str = reporte_dec
+            .roi_porcentaje
+            .map(|v| format!("{:.2}%", v))
+            .unwrap_or_else(|| "N/A".to_string());
         output.push_str(&format!(
             "│ {:<40} │ {:>13} │ ✓        │\n",
             "1. ROI (%)", roi_str
         ));
-        let exito_str = reporte_dec.probabilidad_exito.map(|v| format!("{:.2}%", v * 100.0)).unwrap_or_else(|| "N/A".to_string());
+        let exito_str = reporte_dec
+            .probabilidad_exito
+            .map(|v| format!("{:.2}%", v * 100.0))
+            .unwrap_or_else(|| "N/A".to_string());
         output.push_str(&format!(
             "│ {:<40} │ {:>13} │ ✓        │\n",
             "2. Probabilidad Éxito", exito_str
         ));
-        let mc_str = reporte_dec.monte_carlo_success_rate.map(|v| format!("{:.2}%", v * 100.0)).unwrap_or_else(|| "N/A".to_string());
+        let mc_str = reporte_dec
+            .monte_carlo_success_rate
+            .map(|v| format!("{:.2}%", v * 100.0))
+            .unwrap_or_else(|| "N/A".to_string());
         output.push_str(&format!(
             "│ {:<40} │ {:>13} │ ✓        │\n",
             "3. MonteCarlo Success Rate", mc_str
         ));
-        let matriz_str = reporte_dec.puntaje_matriz.map(|v| format!("{:.2}", v)).unwrap_or_else(|| "N/A".to_string());
+        let matriz_str = reporte_dec
+            .puntaje_matriz
+            .map(|v| format!("{:.2}", v))
+            .unwrap_or_else(|| "N/A".to_string());
         output.push_str(&format!(
             "│ {:<40} │ {:>13} │ ✓        │\n",
             "4. Matriz Decisión (0-100)", matriz_str
         ));
 
         // Análisis profundo (5)
-        output.push_str("│ 5. Motor Analogías                       │ [Embedded]    │ ✓        │\n");
+        output
+            .push_str("│ 5. Motor Analogías                       │ [Embedded]    │ ✓        │\n");
         output.push_str("│ 6. Cuestionador Socrático               │ [4-6 preg.]   │ ✓        │\n");
-        output.push_str("│ 7. Detector Sesgos                       │ [3 tipos]     │ ✓        │\n");
-        output.push_str("│ 8. Analizador MultiNicho                 │ [7 dim.]      │ ✓        │\n");
-        output.push_str("│ 9. Motor Métricas Temporales             │ [RMSE]        │ ✓        │\n");
+        output
+            .push_str("│ 7. Detector Sesgos                       │ [3 tipos]     │ ✓        │\n");
+        output
+            .push_str("│ 8. Analizador MultiNicho                 │ [7 dim.]      │ ✓        │\n");
+        output
+            .push_str("│ 9. Motor Métricas Temporales             │ [RMSE]        │ ✓        │\n");
 
         // Análisis ético (1)
-        let etico_str = reporte_dec.puntaje_etico.map(|v| format!("{:.2}/10", v)).unwrap_or_else(|| "N/A".to_string());
+        let etico_str = reporte_dec
+            .puntaje_etico
+            .map(|v| format!("{:.2}/10", v))
+            .unwrap_or_else(|| "N/A".to_string());
         output.push_str(&format!(
             "│ {:<40} │ {:>13} │ ✓        │\n",
             "10. Razonamiento Ético", etico_str
         ));
 
         // Validación cruzada (1)
-        let consenso = reporte.validacion.as_ref().map(|v| v.consenso_score).unwrap_or(0.0);
+        let consenso = reporte
+            .validacion
+            .as_ref()
+            .map(|v| v.consenso_score)
+            .unwrap_or(0.0);
         output.push_str(&format!(
             "│ {:<40} │ {:>12.2}% │ ✓        │\n",
             "11. Consenso Fuentes (0-100)", consenso
         ));
 
         // Placeholders para análisis no mostrados
-        output.push_str("│ 12. Obsolescencia Temporal               │ [Decay]       │ ✓        │\n");
-        output.push_str("│ 13. Validación Cruzada Profunda          │ [Consenso]    │ ✓        │\n");
+        output
+            .push_str("│ 12. Obsolescencia Temporal               │ [Decay]       │ ✓        │\n");
+        output
+            .push_str("│ 13. Validación Cruzada Profunda          │ [Consenso]    │ ✓        │\n");
 
-        output.push_str("└──────────────────────────────────────────┴───────────────┴──────────┘\n\n");
+        output.push_str(
+            "└──────────────────────────────────────────┴───────────────┴──────────┘\n\n",
+        );
 
         // Decisión final
         let (decision_color, decision_label) = match reporte_dec.decision.as_str() {
@@ -233,21 +286,27 @@ fn format_reporte(reporte: &ReporteCompleto, show_metadata: bool) -> String {
 
         output.push_str(&format!(
             "{}Decisión Final: {}{}{}{}",
-            COLOR_BOLD,
-            COLOR_RESET,
-            decision_color,
-            decision_label,
-            COLOR_RESET,
+            COLOR_BOLD, COLOR_RESET, decision_color, decision_label, COLOR_RESET,
         ));
         output.push_str("\n\n");
 
-        let puntaje_str = reporte_dec.puntaje_final.map(|p| format!("{:.2}", p)).unwrap_or_else(|| "N/A".to_string());
+        let puntaje_str = reporte_dec
+            .puntaje_final
+            .map(|p| format!("{:.2}", p))
+            .unwrap_or_else(|| "N/A".to_string());
         output.push_str(&format!(
             "{}Puntaje Final (0-100): {}{}{}{}{}",
             COLOR_BOLD, puntaje_color, puntaje_str, COLOR_RESET, "\n\n", ""
         ));
 
-        output.push_str(&format!("{}Razón:{}{}{}{}",COLOR_BOLD, COLOR_RESET, "\n", indent_text(&reporte_dec.razon, 2), "\n\n"));
+        output.push_str(&format!(
+            "{}Razón:{}{}{}{}",
+            COLOR_BOLD,
+            COLOR_RESET,
+            "\n",
+            indent_text(&reporte_dec.razon, 2),
+            "\n\n"
+        ));
 
         if reporte_dec.requiere_revision_humana {
             output.push_str(&format!(
@@ -264,7 +323,10 @@ fn format_reporte(reporte: &ReporteCompleto, show_metadata: bool) -> String {
 
     // Metadata si se solicita
     if show_metadata && !reporte.insight.metadata.is_null() {
-        output.push_str(&format!("{}📋 METADATA:{}{}",COLOR_BOLD, COLOR_RESET, "\n"));
+        output.push_str(&format!(
+            "{}📋 METADATA:{}{}",
+            COLOR_BOLD, COLOR_RESET, "\n"
+        ));
         output.push_str(&format!("{}\n\n", reporte.insight.metadata));
     }
 

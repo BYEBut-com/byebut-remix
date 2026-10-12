@@ -254,32 +254,60 @@ impl TechRadarState {
     }
 
     pub fn calculate_pulse(signals: &[TechSignal]) -> MarketPulse {
-        let bullish = signals.iter().filter(|s| s.sentiment == SignalSentiment::Bullish).count();
-        let bearish = signals.iter().filter(|s| s.sentiment == SignalSentiment::Bearish).count();
+        let bullish = signals
+            .iter()
+            .filter(|s| s.sentiment == SignalSentiment::Bullish)
+            .count();
+        let bearish = signals
+            .iter()
+            .filter(|s| s.sentiment == SignalSentiment::Bearish)
+            .count();
         let total = signals.len().max(1);
 
-        let ai_signals: Vec<&TechSignal> = signals.iter().filter(|s| s.category == TechCategory::AiMl).collect();
-        let crypto_signals: Vec<&TechSignal> = signals.iter().filter(|s| s.category == TechCategory::Web3Crypto).collect();
-        let reg_signals: Vec<&TechSignal> = signals.iter().filter(|s| s.category == TechCategory::Regulations).collect();
+        let ai_signals: Vec<&TechSignal> = signals
+            .iter()
+            .filter(|s| s.category == TechCategory::AiMl)
+            .collect();
+        let crypto_signals: Vec<&TechSignal> = signals
+            .iter()
+            .filter(|s| s.category == TechCategory::Web3Crypto)
+            .collect();
+        let reg_signals: Vec<&TechSignal> = signals
+            .iter()
+            .filter(|s| s.category == TechCategory::Regulations)
+            .collect();
 
-        let tech_index = (((bullish as f64 - bearish as f64 + total as f64) / (total as f64 * 2.0)) * 100.0).round() as u32;
+        let tech_index = (((bullish as f64 - bearish as f64 + total as f64) / (total as f64 * 2.0))
+            * 100.0)
+            .round() as u32;
 
         let ai_adoption = if !ai_signals.is_empty() {
-            (ai_signals.iter().map(|s| s.relevance as f64).sum::<f64>() / ai_signals.len() as f64).round() as u32
+            (ai_signals.iter().map(|s| s.relevance as f64).sum::<f64>() / ai_signals.len() as f64)
+                .round() as u32
         } else {
             50
         };
 
         let crypto_sentiment = if !crypto_signals.is_empty() {
-            (crypto_signals.iter().map(|s| {
-                if s.sentiment == SignalSentiment::Bullish { s.relevance as f64 } else { 100.0 - s.relevance as f64 }
-            }).sum::<f64>() / crypto_signals.len() as f64).round() as u32
+            (crypto_signals
+                .iter()
+                .map(|s| {
+                    if s.sentiment == SignalSentiment::Bullish {
+                        s.relevance as f64
+                    } else {
+                        100.0 - s.relevance as f64
+                    }
+                })
+                .sum::<f64>()
+                / crypto_signals.len() as f64)
+                .round() as u32
         } else {
             50
         };
 
         let regulatory_risk = if !reg_signals.is_empty() {
-            (reg_signals.iter().map(|s| s.relevance as f64).sum::<f64>() / reg_signals.len() as f64).round() as u32
+            (reg_signals.iter().map(|s| s.relevance as f64).sum::<f64>() / reg_signals.len() as f64)
+                .round() as u32
         } else {
             30
         };
@@ -305,39 +333,50 @@ impl TechRadarState {
             TechCategory::EsgSustainability,
         ];
 
-        categories.into_iter().map(|cat| {
-            let cat_signals: Vec<&TechSignal> = signals.iter().filter(|s| s.category == cat).collect();
-            let count = cat_signals.len();
-            let avg_relevance = if count > 0 {
-                cat_signals.iter().map(|s| s.relevance as f64).sum::<f64>() / count as f64
-            } else {
-                0.0
-            };
+        categories
+            .into_iter()
+            .map(|cat| {
+                let cat_signals: Vec<&TechSignal> =
+                    signals.iter().filter(|s| s.category == cat).collect();
+                let count = cat_signals.len();
+                let avg_relevance = if count > 0 {
+                    cat_signals.iter().map(|s| s.relevance as f64).sum::<f64>() / count as f64
+                } else {
+                    0.0
+                };
 
-            let bullish = cat_signals.iter().filter(|s| s.sentiment == SignalSentiment::Bullish).count();
-            let bearish = cat_signals.iter().filter(|s| s.sentiment == SignalSentiment::Bearish).count();
-            let trend = if bullish > bearish {
-                "rising".to_string()
-            } else if bearish > bullish {
-                "falling".to_string()
-            } else {
-                "stable".to_string()
-            };
+                let bullish = cat_signals
+                    .iter()
+                    .filter(|s| s.sentiment == SignalSentiment::Bullish)
+                    .count();
+                let bearish = cat_signals
+                    .iter()
+                    .filter(|s| s.sentiment == SignalSentiment::Bearish)
+                    .count();
+                let trend = if bullish > bearish {
+                    "rising".to_string()
+                } else if bearish > bullish {
+                    "falling".to_string()
+                } else {
+                    "stable".to_string()
+                };
 
-            SectorMetric {
-                category: cat,
-                signal_count: count,
-                avg_relevance: (avg_relevance * 10.0).round() / 10.0,
-                trend,
-            }
-        }).collect()
+                SectorMetric {
+                    category: cat,
+                    signal_count: count,
+                    avg_relevance: (avg_relevance * 10.0).round() / 10.0,
+                    trend,
+                }
+            })
+            .collect()
     }
 
     pub fn calculate_convergence(signals: &[TechSignal], pulse: &MarketPulse) -> f64 {
         if signals.is_empty() {
             return 0.0;
         }
-        let avg_relevance = signals.iter().map(|s| s.relevance as f64).sum::<f64>() / signals.len() as f64;
+        let avg_relevance =
+            signals.iter().map(|s| s.relevance as f64).sum::<f64>() / signals.len() as f64;
         let pulse_factor = (pulse.tech_index as f64 + pulse.ai_adoption as f64) / 2.0;
         let convergence = (avg_relevance * 0.6) + (pulse_factor * 0.4);
         (convergence * 10.0).round() / 10.0
@@ -376,7 +415,8 @@ impl TechRadarWorker {
     }
 
     pub fn add_signal(&self, signal: TechSignal) {
-        let is_critical_security = signal.urgency == SignalUrgency::Critical || signal.category == TechCategory::Security;
+        let is_critical_security =
+            signal.urgency == SignalUrgency::Critical || signal.category == TechCategory::Security;
         let signal_title = signal.title.clone();
         let mut state = self.state.write().unwrap();
         state.signals.insert(0, signal);
@@ -385,7 +425,8 @@ impl TechRadarWorker {
         }
         state.pulse = TechRadarState::calculate_pulse(&state.signals);
         state.sectors = TechRadarState::calculate_sectors(&state.signals);
-        state.convergence_index = TechRadarState::calculate_convergence(&state.signals, &state.pulse);
+        state.convergence_index =
+            TechRadarState::calculate_convergence(&state.signals, &state.pulse);
         state.last_ingestion = Utc::now();
         state.total_ingested += 1;
 
@@ -407,7 +448,8 @@ impl TechRadarWorker {
                 let mut state = self.state.write().unwrap();
                 state.pulse = TechRadarState::calculate_pulse(&state.signals);
                 state.sectors = TechRadarState::calculate_sectors(&state.signals);
-                state.convergence_index = TechRadarState::calculate_convergence(&state.signals, &state.pulse);
+                state.convergence_index =
+                    TechRadarState::calculate_convergence(&state.signals, &state.pulse);
                 state.last_ingestion = Utc::now();
                 info!(
                     "[TechRadar] Actualizado índice de convergencia: {:.1}% | Señales activas: {}",

@@ -1,5 +1,5 @@
 //! Advanced Tool Calling and Function Composition System
-//! 
+//!
 //! This module provides:
 //! - Tool registration and discovery
 //! - Dynamic tool calling
@@ -8,12 +8,12 @@
 //! - Parameter validation and transformation
 //! - Tool result aggregation
 
+use crate::error::{Result, SidecarError};
+use crate::llm_integration::AdvancedLLMClient;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use crate::error::{Result, SidecarError};
-use crate::llm_integration::AdvancedLLMClient;
 
 /// Tool definition
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -192,7 +192,7 @@ impl ToolCompositionEngine {
     /// Execute a tool call
     pub async fn execute_tool(&self, call: &ToolCall) -> Result<ToolExecutionResult> {
         let start = std::time::Instant::now();
-        
+
         // Check cache if enabled
         if self.config.enable_caching {
             let cache_key = format!("{}:{:?}", call.tool_id, call.parameters);
@@ -203,7 +203,8 @@ impl ToolCompositionEngine {
 
         // Get tool definition
         let tools = self.tools.read().await;
-        let tool = tools.get(&call.tool_id)
+        let tool = tools
+            .get(&call.tool_id)
             .ok_or_else(|| SidecarError::validation(format!("Tool not found: {}", call.tool_id)))?;
 
         // Validate parameters
@@ -211,7 +212,7 @@ impl ToolCompositionEngine {
 
         // Execute the tool (simulated)
         let result = self.execute_tool_internal(tool, call).await?;
-        
+
         let execution_time = start.elapsed().as_millis() as u64;
 
         let execution_result = ToolExecutionResult {
@@ -242,11 +243,16 @@ impl ToolCompositionEngine {
     }
 
     /// Validate tool parameters
-    fn validate_parameters(&self, tool: &Tool, parameters: &HashMap<String, serde_json::Value>) -> Result<()> {
+    fn validate_parameters(
+        &self,
+        tool: &Tool,
+        parameters: &HashMap<String, serde_json::Value>,
+    ) -> Result<()> {
         for param in &tool.parameters {
             if param.required && !parameters.contains_key(&param.name) {
                 return Err(SidecarError::validation(format!(
-                    "Required parameter missing: {}", param.name
+                    "Required parameter missing: {}",
+                    param.name
                 )));
             }
         }
@@ -254,7 +260,11 @@ impl ToolCompositionEngine {
     }
 
     /// Internal tool execution (simulated)
-    async fn execute_tool_internal(&self, tool: &Tool, _call: &ToolCall) -> Result<serde_json::Value> {
+    async fn execute_tool_internal(
+        &self,
+        tool: &Tool,
+        _call: &ToolCall,
+    ) -> Result<serde_json::Value> {
         // In a real implementation, this would actually execute the tool
         // For now, we simulate execution based on tool category
         match tool.category {
@@ -302,16 +312,23 @@ impl ToolCompositionEngine {
     }
 
     /// Execute a function composition
-    pub async fn execute_composition(&self, composition_id: &str, input: serde_json::Value) -> Result<serde_json::Value> {
+    pub async fn execute_composition(
+        &self,
+        composition_id: &str,
+        input: serde_json::Value,
+    ) -> Result<serde_json::Value> {
         let compositions = self.compositions.read().await;
-        let composition = compositions.get(composition_id)
-            .ok_or_else(|| SidecarError::validation(format!("Composition not found: {}", composition_id)))?;
+        let composition = compositions.get(composition_id).ok_or_else(|| {
+            SidecarError::validation(format!("Composition not found: {}", composition_id))
+        })?;
 
         let mut step_results: HashMap<String, serde_json::Value> = HashMap::new();
         let mut final_result = serde_json::Value::Null;
 
         for step in &composition.steps {
-            let step_result = self.execute_composition_step(step, &input, &step_results).await?;
+            let step_result = self
+                .execute_composition_step(step, &input, &step_results)
+                .await?;
             step_results.insert(step.step_id.clone(), step_result.clone());
             final_result = step_result;
         }
@@ -331,17 +348,25 @@ impl ToolCompositionEngine {
         for (param_name, mapping) in &step.parameter_mapping {
             let value = match mapping {
                 ParameterMapping::Static(v) => v.clone(),
-                ParameterMapping::FromInput(key) => {
-                    input.get(key)
-                        .ok_or_else(|| SidecarError::validation(format!("Input key not found: {}", key)))?
-                        .clone()
-                }
-                ParameterMapping::FromStep { step_id, output_key } => {
-                    step_results.get(step_id)
-                        .and_then(|result| result.get(output_key))
-                        .ok_or_else(|| SidecarError::validation(format!("Step output not found: {}::{}", step_id, output_key)))?
-                        .clone()
-                }
+                ParameterMapping::FromInput(key) => input
+                    .get(key)
+                    .ok_or_else(|| {
+                        SidecarError::validation(format!("Input key not found: {}", key))
+                    })?
+                    .clone(),
+                ParameterMapping::FromStep {
+                    step_id,
+                    output_key,
+                } => step_results
+                    .get(step_id)
+                    .and_then(|result| result.get(output_key))
+                    .ok_or_else(|| {
+                        SidecarError::validation(format!(
+                            "Step output not found: {}::{}",
+                            step_id, output_key
+                        ))
+                    })?
+                    .clone(),
                 ParameterMapping::Computed(expr) => {
                     self.compute_parameter(expr, input, step_results).await?
                 }
@@ -362,7 +387,12 @@ impl ToolCompositionEngine {
     }
 
     /// Compute a parameter value
-    async fn compute_parameter(&self, expr: &str, _input: &serde_json::Value, _step_results: &HashMap<String, serde_json::Value>) -> Result<serde_json::Value> {
+    async fn compute_parameter(
+        &self,
+        expr: &str,
+        _input: &serde_json::Value,
+        _step_results: &HashMap<String, serde_json::Value>,
+    ) -> Result<serde_json::Value> {
         // Simple computation - in production would use proper expression evaluation
         if expr.contains("+") {
             let parts: Vec<&str> = expr.split('+').collect();
@@ -372,23 +402,27 @@ impl ToolCompositionEngine {
                 return Ok(serde_json::json!(left + right));
             }
         }
-        
+
         Ok(serde_json::Value::String(expr.to_string()))
     }
 
     /// Discover tools based on description
     pub async fn discover_tools(&self, description: &str) -> Result<Vec<Tool>> {
         let tools = self.tools.read().await;
-        
+
         // Simple keyword matching - in production would use semantic search
         let keywords: Vec<&str> = description.split_whitespace().collect();
-        
-        let matching_tools: Vec<Tool> = tools.values()
+
+        let matching_tools: Vec<Tool> = tools
+            .values()
             .filter(|tool| {
-                keywords.iter().any(|keyword| 
-                    tool.name.to_lowercase().contains(&keyword.to_lowercase()) ||
-                    tool.description.to_lowercase().contains(&keyword.to_lowercase())
-                )
+                keywords.iter().any(|keyword| {
+                    tool.name.to_lowercase().contains(&keyword.to_lowercase())
+                        || tool
+                            .description
+                            .to_lowercase()
+                            .contains(&keyword.to_lowercase())
+                })
             })
             .cloned()
             .collect();
@@ -400,7 +434,7 @@ impl ToolCompositionEngine {
     pub async fn plan_tool_usage(&self, task: &str) -> Result<ToolPlan> {
         let tools = self.tools.read().await;
         let tools_json = serde_json::to_string_pretty(&*tools)?;
-        
+
         let system_prompt = "You are a tool planning AI. Given a task and available tools, create an optimal plan to accomplish the task.";
         let user_prompt = format!(
             "Task: {}\nAvailable tools:\n{}\n\nCreate a plan with tool calls in the correct order.",
@@ -443,7 +477,7 @@ impl ToolCompositionEngine {
     fn parse_tool_plan(&self, content: &str) -> Result<Vec<ToolCall>> {
         // Simple parsing - in production would use structured output
         let mut calls = Vec::new();
-        
+
         for line in content.lines() {
             if line.contains("call") || line.contains("execute") {
                 calls.push(ToolCall {
@@ -455,7 +489,7 @@ impl ToolCompositionEngine {
                 });
             }
         }
-        
+
         if calls.is_empty() {
             // Add a default call if none were parsed
             calls.push(ToolCall {
@@ -466,19 +500,19 @@ impl ToolCompositionEngine {
                 priority: CallPriority::Normal,
             });
         }
-        
+
         Ok(calls)
     }
 
     /// Execute tool plan
     pub async fn execute_plan(&self, plan: &ToolPlan) -> Result<Vec<ToolExecutionResult>> {
         let mut results = Vec::new();
-        
+
         for call in &plan.tool_calls {
             let result = self.execute_tool(call).await?;
             results.push(result);
         }
-        
+
         Ok(results)
     }
 
@@ -497,14 +531,17 @@ impl ToolCompositionEngine {
     }
 
     /// Count tools by category
-    async fn count_tools_by_category(&self, tools: &HashMap<String, Tool>) -> HashMap<String, usize> {
+    async fn count_tools_by_category(
+        &self,
+        tools: &HashMap<String, Tool>,
+    ) -> HashMap<String, usize> {
         let mut counts = HashMap::new();
-        
+
         for tool in tools.values() {
             let category = format!("{:?}", tool.category);
             *counts.entry(category).or_insert(0) += 1;
         }
-        
+
         counts
     }
 }
@@ -543,30 +580,30 @@ mod tests {
     fn test_parameter_validation() {
         let engine = ToolCompositionEngine::new(
             ToolCompositionConfig::default(),
-            Arc::new(AdvancedLLMClient::new(crate::llm_integration::LLMConfig::default()))
+            Arc::new(AdvancedLLMClient::new(
+                crate::llm_integration::LLMConfig::default(),
+            )),
         );
-        
+
         let tool = Tool {
             tool_id: "test_tool".to_string(),
             name: "Test Tool".to_string(),
             description: "Test".to_string(),
-            parameters: vec![
-                Parameter {
-                    name: "required_param".to_string(),
-                    param_type: "string".to_string(),
-                    required: true,
-                    default_value: None,
-                    description: "Required parameter".to_string(),
-                }
-            ],
+            parameters: vec![Parameter {
+                name: "required_param".to_string(),
+                param_type: "string".to_string(),
+                required: true,
+                default_value: None,
+                description: "Required parameter".to_string(),
+            }],
             return_type: "string".to_string(),
             is_async: false,
             category: ToolCategory::Utility,
         };
-        
+
         let mut params = HashMap::new();
         assert!(engine.validate_parameters(&tool, &params).is_err());
-        
+
         params.insert("required_param".to_string(), serde_json::json!("value"));
         assert!(engine.validate_parameters(&tool, &params).is_ok());
     }

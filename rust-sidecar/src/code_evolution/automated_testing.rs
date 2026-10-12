@@ -1,5 +1,5 @@
 //! Automated Testing and Validation System
-//! 
+//!
 //! This module provides:
 //! - Automated test generation
 //! - Test execution and validation
@@ -8,9 +8,9 @@
 //! - Performance benchmarking
 //! - Quality assurance automation
 
-use serde::{Deserialize, Serialize};
 use crate::error::Result;
 use crate::llm_integration::AdvancedLLMClient;
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 /// Test configuration
@@ -154,10 +154,7 @@ pub struct AutomatedTestingEngine {
 
 impl AutomatedTestingEngine {
     pub fn new(config: TestConfig, llm_client: Arc<AdvancedLLMClient>) -> Self {
-        Self {
-            config,
-            llm_client,
-        }
+        Self { config, llm_client }
     }
 
     /// Generate test suite from code
@@ -190,14 +187,14 @@ impl AutomatedTestingEngine {
         };
 
         let result = self.llm_client.generate(messages, params, None).await?;
-        
+
         self.parse_test_suite(&result.content, language)
     }
 
     /// Parse test suite from LLM response
     fn parse_test_suite(&self, content: &str, language: &str) -> Result<TestSuite> {
         let tests = self.parse_test_cases(content, language);
-        
+
         Ok(TestSuite {
             suite_id: format!("suite-{}", uuid::Uuid::new_v4()),
             name: format!("{} Test Suite", language),
@@ -211,10 +208,13 @@ impl AutomatedTestingEngine {
     /// Parse test cases from content
     fn parse_test_cases(&self, content: &str, language: &str) -> Vec<TestCase> {
         let mut tests = Vec::new();
-        
+
         // Simple parsing - in production would use proper AST parsing
         for (i, line) in content.lines().enumerate() {
-            if line.trim().starts_with("test ") || line.trim().starts_with("def test_") || line.trim().contains("should") {
+            if line.trim().starts_with("test ")
+                || line.trim().starts_with("def test_")
+                || line.trim().contains("should")
+            {
                 tests.push(TestCase {
                     test_id: format!("test-{}", i),
                     name: format!("Test {}", i),
@@ -228,7 +228,7 @@ impl AutomatedTestingEngine {
                 });
             }
         }
-        
+
         if tests.is_empty() {
             // Add a default test if none were parsed
             tests.push(TestCase {
@@ -243,7 +243,7 @@ impl AutomatedTestingEngine {
                 dependencies: vec![],
             });
         }
-        
+
         tests
     }
 
@@ -310,11 +310,11 @@ impl AutomatedTestingEngine {
     /// Execute a single test case
     async fn execute_test_case(&self, test: &TestCase) -> Result<TestExecutionResult> {
         let start = std::time::Instant::now();
-        
+
         // Simulated test execution
         let success = self.simulate_test_execution(test).await;
         let execution_time = start.elapsed().as_millis() as u64;
-        
+
         let coverage = if self.config.enable_coverage_analysis {
             Some(CoverageData {
                 lines_covered: 10,
@@ -344,8 +344,16 @@ impl AutomatedTestingEngine {
             test_id: test.test_id.clone(),
             success,
             execution_time_ms: execution_time,
-            output: if success { "Test passed".to_string() } else { "Test failed".to_string() },
-            error: if success { None } else { Some("Assertion failed".to_string()) },
+            output: if success {
+                "Test passed".to_string()
+            } else {
+                "Test failed".to_string()
+            },
+            error: if success {
+                None
+            } else {
+                Some("Assertion failed".to_string())
+            },
             coverage,
             performance_metrics,
         })
@@ -358,7 +366,11 @@ impl AutomatedTestingEngine {
     }
 
     /// Generate recommendations based on test results
-    async fn generate_recommendations(&self, results: &[TestExecutionResult], issues: &[ValidationIssue]) -> Result<Vec<String>> {
+    async fn generate_recommendations(
+        &self,
+        results: &[TestExecutionResult],
+        issues: &[ValidationIssue],
+    ) -> Result<Vec<String>> {
         let system_prompt = "You are a quality assurance AI. Analyze test results and provide recommendations for improvement.";
         let user_prompt = format!(
             "Test Results: {:?}\nIssues: {:?}\n\nProvide specific recommendations to improve test coverage and code quality.",
@@ -387,15 +399,20 @@ impl AutomatedTestingEngine {
         };
 
         let result = self.llm_client.generate(messages, params, None).await?;
-        
-        Ok(result.content.lines()
+
+        Ok(result
+            .content
+            .lines()
             .filter(|line| !line.trim().is_empty())
             .map(|line| line.trim().to_string())
             .collect())
     }
 
     /// Run regression tests
-    pub async fn run_regression_tests(&self, baseline_results: &[TestExecutionResult]) -> Result<RegressionReport> {
+    pub async fn run_regression_tests(
+        &self,
+        baseline_results: &[TestExecutionResult],
+    ) -> Result<RegressionReport> {
         if !self.config.enable_regression_testing {
             return Ok(RegressionReport {
                 regressions_detected: 0,
@@ -529,9 +546,11 @@ mod tests {
     fn test_parse_test_cases() {
         let engine = AutomatedTestingEngine::new(
             TestConfig::default(),
-            Arc::new(AdvancedLLMClient::new(crate::llm_integration::LLMConfig::default()))
+            Arc::new(AdvancedLLMClient::new(
+                crate::llm_integration::LLMConfig::default(),
+            )),
         );
-        
+
         let tests = engine.parse_test_cases("test example\ndef test_another", "python");
         assert!(!tests.is_empty());
     }

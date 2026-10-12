@@ -221,7 +221,7 @@ mod tests {
     #[test]
     fn test_likelihood_exceeds_one_clamped() {
         // Si valores son válidos, likelihood nunca debe exceder 1.0
-        let likelihood = calcular_likelihood(100.0, 1.5);  // monte_carlo > 1.0
+        let likelihood = calcular_likelihood(100.0, 1.5); // monte_carlo > 1.0
         assert!(likelihood <= 1.0);
     }
 
@@ -382,9 +382,13 @@ mod tests {
 
         for (prior, likelihood) in test_cases {
             let (posterior, _) = calcular_posterior_y_evidence(prior, likelihood);
-            assert!(posterior >= 0.0 && posterior <= 1.0,
+            assert!(
+                posterior >= 0.0 && posterior <= 1.0,
                 "posterior out of bounds: {} for prior={}, likelihood={}",
-                posterior, prior, likelihood);
+                posterior,
+                prior,
+                likelihood
+            );
         }
     }
 
@@ -402,9 +406,13 @@ mod tests {
 
         for (prior, likelihood) in test_cases {
             let (_, evidence) = calcular_posterior_y_evidence(prior, likelihood);
-            assert!(evidence >= 0.0 && evidence <= 1.0,
+            assert!(
+                evidence >= 0.0 && evidence <= 1.0,
                 "evidence out of bounds: {} for prior={}, likelihood={}",
-                evidence, prior, likelihood);
+                evidence,
+                prior,
+                likelihood
+            );
         }
     }
 
@@ -413,19 +421,17 @@ mod tests {
         // Property: Bayes theorem es simétrico en ciertos casos
         // Si prior=p1 likelihood=l1 y prior=l1 likelihood=p1,
         // los posteriores deberían ser iguales
-        let test_cases = vec![
-            (0.3, 0.7),
-            (0.2, 0.8),
-            (0.1, 0.9),
-            (0.5, 0.5),
-        ];
+        let test_cases = vec![(0.3, 0.7), (0.2, 0.8), (0.1, 0.9), (0.5, 0.5)];
 
         for (prior, likelihood) in test_cases {
             let (post1, _) = calcular_posterior_y_evidence(prior, likelihood);
             let (post2, _) = calcular_posterior_y_evidence(likelihood, prior);
-            assert!((post1 - post2).abs() < 1e-10,
+            assert!(
+                (post1 - post2).abs() < 1e-10,
                 "Bayes asymmetry detected: prior={}, likelihood={}",
-                prior, likelihood);
+                prior,
+                likelihood
+            );
         }
     }
 
@@ -437,15 +443,19 @@ mod tests {
             (100.0, 1.0),
             (50.0, 0.5),
             (75.0, 0.75),
-            (-10.0, 0.0),  // Should clamp to 0
-            (150.0, 1.0),  // Should clamp to 1
+            (-10.0, 0.0), // Should clamp to 0
+            (150.0, 1.0), // Should clamp to 1
         ];
 
         for (relevancia, mc) in test_cases {
             let likelihood = calcular_likelihood(relevancia, mc);
-            assert!(likelihood >= 0.0 && likelihood <= 1.0,
+            assert!(
+                likelihood >= 0.0 && likelihood <= 1.0,
                 "likelihood out of bounds: {} for relevancia={}, mc={}",
-                likelihood, relevancia, mc);
+                likelihood,
+                relevancia,
+                mc
+            );
         }
     }
 }

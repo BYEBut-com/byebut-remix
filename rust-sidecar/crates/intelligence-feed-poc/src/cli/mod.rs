@@ -1,5 +1,5 @@
 //! Interfaz de línea de comandos
-//! 
+//!
 //! 7 subcomandos:
 //! - escanear-feeds
 //! - listar-insights
@@ -59,7 +59,7 @@ pub struct Cli {
 #[derive(Subcommand, Debug)]
 pub enum Comando {
     /// Escanea todas las fuentes activas y detecta nuevos insights
-    /// 
+    ///
     /// Ejecuta el Sistema de Agregación que fetch y parsea contenido de las 5 fuentes
     /// configuradas (RSS, JSON API, HTML scraping) y calcula puntajes de relevancia.
     #[command(about = "Escanea fuentes activas", long_about = None)]
@@ -78,7 +78,7 @@ pub enum Comando {
     },
 
     /// Lista insights detectados ordenados por puntaje
-    /// 
+    ///
     /// Muestra tabla ASCII con todos los insights almacenados, filtrable y ordenable.
     #[command(about = "Lista insights detectados", long_about = None)]
     ListarInsights {
@@ -104,7 +104,7 @@ pub enum Comando {
     },
 
     /// Muestra reporte detallado de un insight
-    /// 
+    ///
     /// Genera reporte completo con todos los 13 análisis, validaciones y decisión.
     #[command(about = "Muestra reporte de insight", long_about = None)]
     Reporte {
@@ -122,7 +122,7 @@ pub enum Comando {
     },
 
     /// Ejecuta validación cruzada de fuentes para un insight
-    /// 
+    ///
     /// Valida el insight contra 4 fuentes alternativas y calcula consenso.
     #[command(about = "Valida cruzado insight", long_about = None)]
     ValidarCruzado {
@@ -140,7 +140,7 @@ pub enum Comando {
     },
 
     /// Ejecuta pipeline completo de análisis y toma decisión
-    /// 
+    ///
     /// Ejecuta los 13 análisis en paralelo, valida, y genera decisión auto-ejecutable.
     #[command(about = "Auto-decide para insight", long_about = None)]
     AutoDecidir {
@@ -162,7 +162,7 @@ pub enum Comando {
     },
 
     /// Re-valida todos los insights detectando obsoletos
-    /// 
+    ///
     /// Iteración batch que aplica detector de obsolescencia y busca versiones actualizadas.
     #[command(about = "Re-valida todos insights", long_about = None)]
     ReValidarTodos {
@@ -180,7 +180,7 @@ pub enum Comando {
     },
 
     /// Calcula y muestra métricas de precisión del POC
-    /// 
+    ///
     /// Recompila estadísticas agregadas y calcula RMSE vs. resultados reales.
     #[command(about = "Muestra métricas precisión", long_about = None)]
     MetricasPrecision {

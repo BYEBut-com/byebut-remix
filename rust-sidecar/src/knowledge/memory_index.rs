@@ -59,7 +59,7 @@ pub struct IndexedItem {
     pub item_id: String,
     pub content: String,
     pub tokens: Vec<String>,
-    pub embeddings: Option<Vec<f64>>,  // Para búsqueda semántica (opcional)
+    pub embeddings: Option<Vec<f64>>, // Para búsqueda semántica (opcional)
     pub metadata: HashMap<String, String>,
     pub created_at: String,
     pub last_accessed: String,
@@ -83,7 +83,7 @@ impl Default for MemoryIndexConfig {
         Self {
             max_items: 10000,
             enable_fuzzy_search: true,
-            enable_semantic_search: false,  // Requiere embeddings
+            enable_semantic_search: false, // Requiere embeddings
             fuzzy_threshold: 0.7,
             semantic_threshold: 0.8,
             auto_consolidate: true,
@@ -106,7 +106,7 @@ pub struct IndexStatistics {
 /// Memory Index - Sistema de indexación y búsqueda
 pub struct MemoryIndex {
     items: HashMap<String, IndexedItem>,
-    token_index: HashMap<String, Vec<String>>,  // token -> item_ids
+    token_index: HashMap<String, Vec<String>>, // token -> item_ids
     config: MemoryIndexConfig,
     index_path: PathBuf,
 }
@@ -152,7 +152,7 @@ impl MemoryIndex {
         for token in &tokens {
             self.token_index
                 .entry(token.clone())
-                .or_insert_with(Vec::new)
+                .or_default()
                 .push(item_id.clone());
         }
 
@@ -173,18 +173,10 @@ impl MemoryIndex {
     /// Buscar items
     pub fn search(&self, query: &SearchQuery) -> Result<Vec<SearchResult>> {
         let mut results = match query.search_type {
-            SearchType::Exact => {
-                self.search_exact(query)?
-            }
-            SearchType::Fuzzy => {
-                self.search_fuzzy(query)?
-            }
-            SearchType::Semantic => {
-                self.search_semantic(query)?
-            }
-            SearchType::Contextual => {
-                self.search_contextual(query)?
-            }
+            SearchType::Exact => self.search_exact(query)?,
+            SearchType::Fuzzy => self.search_fuzzy(query)?,
+            SearchType::Semantic => self.search_semantic(query)?,
+            SearchType::Contextual => self.search_contextual(query)?,
         };
 
         // Ordenar por score y limitar resultados
@@ -208,7 +200,11 @@ impl MemoryIndex {
             }
 
             // Búsqueda exacta en contenido
-            if item.content.to_lowercase().contains(&query.query.to_lowercase()) {
+            if item
+                .content
+                .to_lowercase()
+                .contains(&query.query.to_lowercase())
+            {
                 results.push(SearchResult {
                     item_id: item_id.clone(),
                     content: item.content.clone(),
@@ -312,7 +308,11 @@ impl MemoryIndex {
             }
 
             // Buscar en contenido
-            if item.content.to_lowercase().contains(&query.query.to_lowercase()) {
+            if item
+                .content
+                .to_lowercase()
+                .contains(&query.query.to_lowercase())
+            {
                 score += 0.5;
             }
 
@@ -374,20 +374,23 @@ impl MemoryIndex {
 
         let mut matrix = vec![vec![0; len2 + 1]; len1 + 1];
 
-        for i in 0..=len1 {
-            matrix[i][0] = i;
+        for (i, row) in matrix.iter_mut().enumerate() {
+            row[0] = i;
         }
         for j in 0..=len2 {
             matrix[0][j] = j;
         }
 
         for i in 1..=len1 {
+            let (previous_rows, current_rows) = matrix.split_at_mut(i);
+            let previous_row = &previous_rows[i - 1];
+            let row = &mut current_rows[0];
             for j in 1..=len2 {
                 let cost = if s1[i - 1] == s2[j - 1] { 0 } else { 1 };
-                matrix[i][j] = *[
-                    matrix[i - 1][j] + 1,      // deletion
-                    matrix[i][j - 1] + 1,      // insertion
-                    matrix[i - 1][j - 1] + cost, // substitution
+                row[j] = *[
+                    previous_row[j] + 1,        // deletion
+                    row[j - 1] + 1,             // insertion
+                    previous_row[j - 1] + cost, // substitution
                 ]
                 .iter()
                 .min()
@@ -402,9 +405,9 @@ impl MemoryIndex {
     fn generate_embedding(&self, text: &str) -> Result<Vec<f64>> {
         // Generar embedding simplificado basado en hash de tokens
         let tokens = self.tokenize(text);
-        let mut embedding = vec![0.0; 128];  // 128-dimensional embedding
+        let mut embedding = vec![0.0; 128]; // 128-dimensional embedding
 
-        for (_i, token) in tokens.iter().enumerate() {
+        for token in tokens.iter() {
             let hash = self.hash_token(token);
             let idx = hash % 128;
             embedding[idx] += 1.0;
@@ -460,9 +463,8 @@ impl MemoryIndex {
 
     /// Evict item menos recientemente usado (LRU)
     fn evict_lru(&mut self) -> Result<()> {
-        let item_id_to_remove = if let Some((item_id, _)) = self.items
-            .iter()
-            .min_by_key(|(_, item)| item.access_count)
+        let item_id_to_remove = if let Some((item_id, _)) =
+            self.items.iter().min_by_key(|(_, item)| item.access_count)
         {
             item_id.clone()
         } else {
@@ -496,11 +498,12 @@ impl MemoryIndex {
         let mut to_remove = HashSet::new();
 
         // Encontrar items duplicados (mismo contenido)
-        let content_map: HashMap<String, Vec<String>> = self.items
+        let content_map: HashMap<String, Vec<String>> = self
+            .items
             .iter()
             .map(|(id, item)| (item.content.clone(), id.clone()))
             .fold(HashMap::new(), |mut acc, (content, id)| {
-                acc.entry(content).or_insert_with(Vec::new).push(id);
+                acc.entry(content).or_default().push(id);
                 acc
             });
 
@@ -510,7 +513,11 @@ impl MemoryIndex {
                 let mut ids_with_count: Vec<(String, usize)> = ids
                     .into_iter()
                     .map(|id| {
-                        let count = self.items.get(&id).map(|item| item.access_count).unwrap_or(0);
+                        let count = self
+                            .items
+                            .get(&id)
+                            .map(|item| item.access_count)
+                            .unwrap_or(0);
                         (id, count)
                     })
                     .collect();
@@ -538,12 +545,18 @@ impl MemoryIndex {
         let total_tokens: usize = self.items.values().map(|item| item.tokens.len()).sum();
         let unique_tokens = self.token_index.len();
         let avg_item_size = if total_items > 0 {
-            self.items.values().map(|item| item.content.len()).sum::<usize>() as f64 / total_items as f64
+            self.items
+                .values()
+                .map(|item| item.content.len())
+                .sum::<usize>() as f64
+                / total_items as f64
         } else {
             0.0
         };
 
-        let memory_usage_bytes = self.items.values()
+        let memory_usage_bytes = self
+            .items
+            .values()
             .map(|item| item.content.len() + item.tokens.len() * 8)
             .sum::<usize>();
 
@@ -570,13 +583,14 @@ impl MemoryIndex {
     /// Cargar índice desde disco
     fn load_index(&mut self) {
         if let Ok(content) = fs::read_to_string(&self.index_path) {
-            if let Ok(loaded_items) = serde_json::from_str::<HashMap<String, IndexedItem>>(&content) {
+            if let Ok(loaded_items) = serde_json::from_str::<HashMap<String, IndexedItem>>(&content)
+            {
                 // Reconstruir token_index
                 for (item_id, item) in &loaded_items {
                     for token in &item.tokens {
                         self.token_index
                             .entry(token.clone())
-                            .or_insert_with(Vec::new)
+                            .or_default()
                             .push(item_id.clone());
                     }
                 }
@@ -620,7 +634,11 @@ mod tests {
         let item = IndexedItem {
             item_id: "test-1".to_string(),
             content: "Test content for search".to_string(),
-            tokens: vec!["test".to_string(), "content".to_string(), "search".to_string()],
+            tokens: vec![
+                "test".to_string(),
+                "content".to_string(),
+                "search".to_string(),
+            ],
             embeddings: None,
             metadata: HashMap::new(),
             created_at: chrono::Utc::now().to_rfc3339(),

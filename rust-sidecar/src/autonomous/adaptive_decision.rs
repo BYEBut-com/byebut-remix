@@ -82,11 +82,14 @@ pub fn review_interpretation(
     let needs_clarification = overlap < 0.50;
     let mut rationale = vec![format!("Goal overlap: {overlap:.3}")];
     if preserves_goal && needs_clarification {
-        rationale.push("The interpretation may preserve the goal but needs clarification".to_string());
+        rationale
+            .push("The interpretation may preserve the goal but needs clarification".to_string());
     } else if preserves_goal {
         rationale.push("The interpretation preserves the original goal".to_string());
     } else {
-        rationale.push("The interpretation drifts from the original goal; replan is blocked".to_string());
+        rationale.push(
+            "The interpretation drifts from the original goal; replan is blocked".to_string(),
+        );
     }
 
     Ok(InterpretationReview {

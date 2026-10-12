@@ -1,15 +1,14 @@
 //! Architecture Generator - Generate system architectures and designs
-//! 
+//!
 //! This system implements:
 //! - Automatic architecture generation
+use crate::error::Result;
 /// - System design based on requirements
 /// - Pattern recognition and application
 /// - Scalability and performance considerations
 /// - Technology stack recommendations
-
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::error::Result;
 
 /// Architecture specification
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -313,60 +312,80 @@ impl ArchitectureGenerator {
 
     fn initialize_knowledge_base(&mut self) {
         // Design patterns
-        self.pattern_library.insert("mvc".to_string(), DesignPattern {
-            pattern_name: "Model-View-Controller".to_string(),
-            pattern_type: PatternType::Architectural,
-            application: "Separation of concerns in UI applications".to_string(),
-            benefits: vec![
-                "Separation of concerns".to_string(),
-                "Testability".to_string(),
-                "Parallel development".to_string(),
-            ],
-        });
+        self.pattern_library.insert(
+            "mvc".to_string(),
+            DesignPattern {
+                pattern_name: "Model-View-Controller".to_string(),
+                pattern_type: PatternType::Architectural,
+                application: "Separation of concerns in UI applications".to_string(),
+                benefits: vec![
+                    "Separation of concerns".to_string(),
+                    "Testability".to_string(),
+                    "Parallel development".to_string(),
+                ],
+            },
+        );
 
-        self.pattern_library.insert("repository".to_string(), DesignPattern {
-            pattern_name: "Repository Pattern".to_string(),
-            pattern_type: PatternType::Architectural,
-            application: "Data access abstraction".to_string(),
-            benefits: vec![
-                "Decoupling".to_string(),
-                "Testability".to_string(),
-                "Flexibility".to_string(),
-            ],
-        });
+        self.pattern_library.insert(
+            "repository".to_string(),
+            DesignPattern {
+                pattern_name: "Repository Pattern".to_string(),
+                pattern_type: PatternType::Architectural,
+                application: "Data access abstraction".to_string(),
+                benefits: vec![
+                    "Decoupling".to_string(),
+                    "Testability".to_string(),
+                    "Flexibility".to_string(),
+                ],
+            },
+        );
 
         // Technology knowledge
-        self.technology_knowledge.insert("rust".to_string(), Technology {
-            name: "Rust".to_string(),
-            version: "1.70+".to_string(),
-            purpose: "Systems programming".to_string(),
-            justification: "Memory safety, performance, modern tooling".to_string(),
-        });
+        self.technology_knowledge.insert(
+            "rust".to_string(),
+            Technology {
+                name: "Rust".to_string(),
+                version: "1.70+".to_string(),
+                purpose: "Systems programming".to_string(),
+                justification: "Memory safety, performance, modern tooling".to_string(),
+            },
+        );
 
-        self.technology_knowledge.insert("react".to_string(), Technology {
-            name: "React".to_string(),
-            version: "18+".to_string(),
-            purpose: "Frontend framework".to_string(),
-            justification: "Component-based, large ecosystem, performance".to_string(),
-        });
+        self.technology_knowledge.insert(
+            "react".to_string(),
+            Technology {
+                name: "React".to_string(),
+                version: "18+".to_string(),
+                purpose: "Frontend framework".to_string(),
+                justification: "Component-based, large ecosystem, performance".to_string(),
+            },
+        );
 
         // Architecture templates
-        self.architecture_templates.insert("microservices".to_string(), ArchitectureTemplate {
-            template_id: "microservices-template".to_string(),
-            template_type: ArchitectureType::Microservices,
-            base_components: vec![
-                "api_gateway".to_string(),
-                "service_discovery".to_string(),
-                "load_balancer".to_string(),
-            ],
-            typical_stack: vec!["docker".to_string(), "kubernetes".to_string(), "grpc".to_string()],
-        });
+        self.architecture_templates.insert(
+            "microservices".to_string(),
+            ArchitectureTemplate {
+                template_id: "microservices-template".to_string(),
+                template_type: ArchitectureType::Microservices,
+                base_components: vec![
+                    "api_gateway".to_string(),
+                    "service_discovery".to_string(),
+                    "load_balancer".to_string(),
+                ],
+                typical_stack: vec![
+                    "docker".to_string(),
+                    "kubernetes".to_string(),
+                    "grpc".to_string(),
+                ],
+            },
+        );
     }
 
     /// Generate architecture from requirements
     pub fn generate_architecture(&self, requirements: &Requirements) -> Result<ArchitectureSpec> {
         let architecture_type = self.determine_architecture_type(requirements)?;
-        let proposed_architecture = self.create_proposed_architecture(&architecture_type, requirements)?;
+        let proposed_architecture =
+            self.create_proposed_architecture(&architecture_type, requirements)?;
         let technology_stack = self.recommend_technology_stack(&architecture_type, requirements)?;
         let design_patterns = self.select_design_patterns(&architecture_type, requirements)?;
         let scalability_plan = self.create_scalability_plan(requirements)?;
@@ -392,7 +411,11 @@ impl ArchitectureGenerator {
             Ok(ArchitectureType::Microservices)
         } else if requirements.non_functional.performance.max_response_time_ms < 100 {
             Ok(ArchitectureType::Serverless)
-        } else if requirements.constraints.iter().any(|c| c.contains("budget")) {
+        } else if requirements
+            .constraints
+            .iter()
+            .any(|c| c.contains("budget"))
+        {
             Ok(ArchitectureType::Monolithic)
         } else {
             Ok(ArchitectureType::Hybrid)
@@ -400,7 +423,11 @@ impl ArchitectureGenerator {
     }
 
     /// Create proposed architecture
-    fn create_proposed_architecture(&self, arch_type: &ArchitectureType, requirements: &Requirements) -> Result<ProposedArchitecture> {
+    fn create_proposed_architecture(
+        &self,
+        arch_type: &ArchitectureType,
+        requirements: &Requirements,
+    ) -> Result<ProposedArchitecture> {
         let components = self.generate_components(arch_type, requirements)?;
         let data_flow = self.generate_data_flow(&components);
         let deployment_strategy = self.generate_deployment_strategy(arch_type);
@@ -414,7 +441,11 @@ impl ArchitectureGenerator {
     }
 
     /// Generate architecture components
-    fn generate_components(&self, arch_type: &ArchitectureType, _requirements: &Requirements) -> Result<Vec<ArchitectureComponent>> {
+    fn generate_components(
+        &self,
+        arch_type: &ArchitectureType,
+        _requirements: &Requirements,
+    ) -> Result<Vec<ArchitectureComponent>> {
         let mut components = Vec::new();
 
         match arch_type {
@@ -523,12 +554,15 @@ impl ArchitectureGenerator {
 
     /// Generate data flow
     fn generate_data_flow(&self, components: &[ArchitectureComponent]) -> DataFlow {
-        let flows = components.windows(2).map(|pair| DataFlowPath {
-            from: pair[0].component_id.clone(),
-            to: pair[1].component_id.clone(),
-            data_type: "JSON".to_string(),
-            frequency: "Real-time".to_string(),
-        }).collect();
+        let flows = components
+            .windows(2)
+            .map(|pair| DataFlowPath {
+                from: pair[0].component_id.clone(),
+                to: pair[1].component_id.clone(),
+                data_type: "JSON".to_string(),
+                frequency: "Real-time".to_string(),
+            })
+            .collect();
 
         DataFlow {
             flows,
@@ -545,7 +579,7 @@ impl ArchitectureGenerator {
                     provider: "AWS Lambda".to_string(),
                     regions: vec!["us-east-1".to_string()],
                     services: vec!["Lambda".to_string(), "API Gateway".to_string()],
-                }
+                },
             ),
             ArchitectureType::Microservices => (
                 DeploymentType::Cloud,
@@ -553,7 +587,7 @@ impl ArchitectureGenerator {
                     provider: "AWS/GCP/Azure".to_string(),
                     regions: vec!["us-east-1".to_string(), "eu-west-1".to_string()],
                     services: vec!["EKS/GKE/AKS".to_string(), "RDS".to_string()],
-                }
+                },
             ),
             _ => (
                 DeploymentType::OnPremise,
@@ -561,7 +595,7 @@ impl ArchitectureGenerator {
                     provider: "Self-hosted".to_string(),
                     regions: vec!["on-premise".to_string()],
                     services: vec!["Docker".to_string(), "Nginx".to_string()],
-                }
+                },
             ),
         };
 
@@ -576,7 +610,11 @@ impl ArchitectureGenerator {
     }
 
     /// Recommend technology stack
-    fn recommend_technology_stack(&self, _arch_type: &ArchitectureType, _requirements: &Requirements) -> Result<TechnologyStack> {
+    fn recommend_technology_stack(
+        &self,
+        _arch_type: &ArchitectureType,
+        _requirements: &Requirements,
+    ) -> Result<TechnologyStack> {
         let frontend = vec![
             Technology {
                 name: "React".to_string(),
@@ -662,7 +700,11 @@ impl ArchitectureGenerator {
     }
 
     /// Select design patterns
-    fn select_design_patterns(&self, arch_type: &ArchitectureType, _requirements: &Requirements) -> Result<Vec<DesignPattern>> {
+    fn select_design_patterns(
+        &self,
+        arch_type: &ArchitectureType,
+        _requirements: &Requirements,
+    ) -> Result<Vec<DesignPattern>> {
         let mut patterns = Vec::new();
 
         patterns.push(self.pattern_library.get("mvc").cloned().unwrap());
@@ -698,7 +740,10 @@ impl ArchitectureGenerator {
     }
 
     /// Identify security considerations
-    fn identify_security_considerations(&self, requirements: &Requirements) -> Result<Vec<SecurityConsideration>> {
+    fn identify_security_considerations(
+        &self,
+        requirements: &Requirements,
+    ) -> Result<Vec<SecurityConsideration>> {
         let mut considerations = Vec::new();
 
         if requirements.non_functional.security.authentication_required {
@@ -729,7 +774,10 @@ impl ArchitectureGenerator {
     }
 
     /// Create implementation roadmap
-    fn create_implementation_roadmap(&self, _architecture: &ProposedArchitecture) -> Result<ImplementationRoadmap> {
+    fn create_implementation_roadmap(
+        &self,
+        _architecture: &ProposedArchitecture,
+    ) -> Result<ImplementationRoadmap> {
         let phases = vec![
             ImplementationPhase {
                 phase_id: "phase-1".to_string(),
@@ -777,7 +825,10 @@ impl ArchitectureGenerator {
                 milestone_id: "production".to_string(),
                 name: "Production Ready".to_string(),
                 target_week: 18,
-                criteria: vec!["All features complete".to_string(), "Performance targets met".to_string()],
+                criteria: vec![
+                    "All features complete".to_string(),
+                    "Performance targets met".to_string(),
+                ],
             },
         ];
 
@@ -841,7 +892,7 @@ mod tests {
             constraints: vec![],
             success_criteria: vec![],
         };
-        
+
         let spec = generator.generate_architecture(&requirements).unwrap();
         assert!(!spec.proposed_architecture.components.is_empty());
     }

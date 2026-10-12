@@ -1,5 +1,5 @@
 //! Análisis ético
-//! 
+//!
 //! Motor de razonamiento ético que evalúa 6 principios:
 //! - Privacidad de datos
 //! - Transparencia algorítmica

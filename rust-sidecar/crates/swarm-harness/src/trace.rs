@@ -22,6 +22,15 @@ pub struct DecisionTrace {
     pub why: String,
 }
 
+pub struct TraceContext<'a> {
+    pub tenant_id: &'a str,
+    pub correlation_id: &'a str,
+    pub agent: SwarmAgent,
+    pub action: &'a str,
+    pub autonomy: AutonomyLevel,
+    pub gate: &'a GateDecision,
+}
+
 pub trait TraceSink {
     fn record_decision(&mut self, t: DecisionTrace);
     fn record_deviation(&mut self, d: Deviation);
@@ -53,16 +62,19 @@ impl MemorySink {
 }
 
 pub fn build_trace(
-    tenant_id: &str,
-    correlation_id: &str,
-    agent: SwarmAgent,
-    action: &str,
-    autonomy: AutonomyLevel,
-    gate: &GateDecision,
+    context: TraceContext<'_>,
     hits: Vec<SensorHit>,
     deviation_id: Option<String>,
     why: impl Into<String>,
 ) -> DecisionTrace {
+    let TraceContext {
+        tenant_id,
+        correlation_id,
+        agent,
+        action,
+        autonomy,
+        gate,
+    } = context;
     let (was_executed, pending_approval, gate_s) = match gate {
         GateDecision::Observe => (false, false, "observe"),
         GateDecision::RecordOnly => (false, false, "record_only"),

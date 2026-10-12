@@ -8,7 +8,7 @@ use byebut_sidecar::swarm::types::{AutonomyLevel, DecisionExplanation};
 
 fn main() {
     println!("=== WebFilterAgent DecisionExplanation Examples ===\n");
-    
+
     // Example 1: Low risk URL (education)
     println!("--- Example 1: Educational URL (Low Risk) ---");
     let agent = WebFilterAgent::new();
@@ -23,7 +23,7 @@ fn main() {
         WebFilterDecision::Allow,
     );
     print_explanation(&explanation1);
-    
+
     // Example 2: Moderate risk URL (social media)
     println!("\n--- Example 2: Social Media URL (Moderate Risk) ---");
     let explanation2 = generate_example_explanation(
@@ -37,7 +37,7 @@ fn main() {
         WebFilterDecision::AllowWithLimits { minutes: 15 },
     );
     print_explanation(&explanation2);
-    
+
     // Example 3: High risk URL (gambling)
     println!("\n--- Example 3: Gambling URL (High Risk) ---");
     let explanation3 = generate_example_explanation(
@@ -51,7 +51,7 @@ fn main() {
         WebFilterDecision::SoftBlock,
     );
     print_explanation(&explanation3);
-    
+
     // Example 4: Very high risk URL (adult content)
     println!("\n--- Example 4: Adult Content URL (Very High Risk) ---");
     let explanation4 = generate_example_explanation(
@@ -65,7 +65,7 @@ fn main() {
         WebFilterDecision::HardBlock,
     );
     print_explanation(&explanation4);
-    
+
     // Example 5: Unknown category
     println!("\n--- Example 5: Unknown Category URL ---");
     let explanation5 = generate_example_explanation(
@@ -79,7 +79,7 @@ fn main() {
         WebFilterDecision::AllowWithLimits { minutes: 15 },
     );
     print_explanation(&explanation5);
-    
+
     println!("\n=== Summary of Decision Types ===");
     println!("ALLOW: No restrictions, full access permitted");
     println!("ALLOW_WITH_LIMITS: Time-limited access (e.g., 15 minutes)");
@@ -102,12 +102,13 @@ fn generate_example_explanation(
         .as_ref()
         .map(|c| c.as_str())
         .unwrap_or("desconocida");
-    
+
     let decision_text = decision.as_str();
     let decision_description = match decision {
         WebFilterDecision::Allow => "permitido sin restricciones",
-        WebFilterDecision::AllowWithLimits { minutes } => 
-            &format!("permitido con límite de tiempo de {} minutos", minutes),
+        WebFilterDecision::AllowWithLimits { minutes } => {
+            &format!("permitido con límite de tiempo de {} minutos", minutes)
+        }
         WebFilterDecision::SoftBlock => "bloqueado con opción de solicitar excepción",
         WebFilterDecision::HardBlock => "bloqueado completamente",
     };
@@ -116,9 +117,17 @@ fn generate_example_explanation(
         "He evaluado el acceso a '{}' (dominio: {}) y lo he clasificado como '{}' \
          con un índice de riesgo de {:.0}/100. {} el umbral {} de {:.0}/100, \
          por lo que la decisión final es: {}.",
-        url, domain, category_text, risk_score * 100.0,
-        if risk_score > threshold { "Superando" } else { "Sin superar" },
-        threshold_source, threshold * 100.0,
+        url,
+        domain,
+        category_text,
+        risk_score * 100.0,
+        if risk_score > threshold {
+            "Superando"
+        } else {
+            "Sin superar"
+        },
+        threshold_source,
+        threshold * 100.0,
         decision_description
     );
 
@@ -126,11 +135,26 @@ fn generate_example_explanation(
         format!("1. URL analizada: {}", url),
         format!("2. Dominio extraído: {}", domain),
         format!("3. Categoría identificada: {}", category_text),
-        format!("4. Índice de riesgo calculado: {:.2} ({:.0}/100)", risk_score, risk_score * 100.0),
-        format!("5. Umbral {} activo: {:.2} ({:.0}/100)", threshold_source, threshold, threshold * 100.0),
-        format!("6. Comparación: riesgo {:.0}/100 vs umbral {:.0}/100", 
-            risk_score * 100.0, threshold * 100.0),
-        format!("7. Decisión tomada: {} ({})", decision_text, decision_description),
+        format!(
+            "4. Índice de riesgo calculado: {:.2} ({:.0}/100)",
+            risk_score,
+            risk_score * 100.0
+        ),
+        format!(
+            "5. Umbral {} activo: {:.2} ({:.0}/100)",
+            threshold_source,
+            threshold,
+            threshold * 100.0
+        ),
+        format!(
+            "6. Comparación: riesgo {:.0}/100 vs umbral {:.0}/100",
+            risk_score * 100.0,
+            threshold * 100.0
+        ),
+        format!(
+            "7. Decisión tomada: {} ({})",
+            decision_text, decision_description
+        ),
         format!("8. Nivel de autonomía: Off (el Orchestrator sobrescribirá este campo)"),
     ];
 
@@ -153,7 +177,11 @@ fn print_explanation(explanation: &DecisionExplanation) {
         println!("   {}", step);
     }
     println!("\n⚙️  METADATA:");
-    println!("   Threshold Used: {:.2} ({:.0}/100)", explanation.threshold_used, explanation.threshold_used * 100.0);
+    println!(
+        "   Threshold Used: {:.2} ({:.0}/100)",
+        explanation.threshold_used,
+        explanation.threshold_used * 100.0
+    );
     println!("   Threshold Source: {}", explanation.threshold_source);
     println!("   Autonomy Mode: {:?}", explanation.autonomy_mode);
     println!("   Requires Approval: {}", explanation.requires_approval);

@@ -1,5 +1,5 @@
 //! Speed Fusion Engine - High-speed concatenation and fusion of information
-//! 
+//!
 //! This system implements:
 //! - High-speed parallel processing
 //! - Massive data concatenation
@@ -7,12 +7,12 @@
 //! - Optimized algorithms for speed
 //! - Concurrent execution with Rust's async capabilities
 
+use crate::error::{Result, SidecarError};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
-use crate::error::{Result, SidecarError};
 
 /// Speed fusion result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -144,8 +144,9 @@ impl SpeedFusionEngine {
     pub fn new() -> Self {
         let max_tasks = std::thread::available_parallelism()
             .map(|n| n.get())
-            .unwrap_or(4) * 2; // 2x CPU cores
-        
+            .unwrap_or(4)
+            * 2; // 2x CPU cores
+
         Self {
             max_concurrent_tasks: max_tasks,
             cache: Arc::new(tokio::sync::RwLock::new(HashMap::new())),
@@ -165,21 +166,21 @@ impl SpeedFusionEngine {
     pub async fn fuse_sources(&self, sources: Vec<DataSource>) -> Result<SpeedFusionResult> {
         let start_time = std::time::Instant::now();
         let fusion_id = format!("fusion-{}", uuid::Uuid::new_v4());
-        
+
         // Process sources in parallel with controlled concurrency
         let mut join_set = JoinSet::new();
         let semaphore = self.semaphore.clone();
-        
+
         for source in sources {
             let permit = semaphore.clone().acquire_owned().await.unwrap();
             let cache = self.cache.clone();
-            
+
             join_set.spawn(async move {
                 let _permit = permit; // Hold permit for duration of task
                 Self::process_source(source, cache).await
             });
         }
-        
+
         // Collect results
         let mut processed_data = Vec::new();
         while let Some(result) = join_set.join_next().await {
@@ -188,22 +189,19 @@ impl SpeedFusionEngine {
                 Err(e) => eprintln!("Task failed: {:?}", e),
             }
         }
-        
+
         // Calculate performance metrics before moving processed_data
         let processing_time = start_time.elapsed();
         let data_len = processed_data.len() as u32;
-        
+
         // Fuse the processed data
         let fused_data = self.fuse_data(processed_data).await?;
-        
-        let performance_metrics = self.calculate_performance_metrics(
-            data_len,
-            processing_time,
-        );
-        
+
+        let performance_metrics = self.calculate_performance_metrics(data_len, processing_time);
+
         // Calculate quality score
         let quality_score = self.calculate_quality_score(&fused_data);
-        
+
         Ok(SpeedFusionResult {
             fusion_id,
             sources_processed: data_len,
@@ -215,7 +213,10 @@ impl SpeedFusionEngine {
     }
 
     /// Process a single data source
-    async fn process_source(source: DataSource, cache: Arc<tokio::sync::RwLock<HashMap<String, CachedData>>>) -> ProcessedData {
+    async fn process_source(
+        source: DataSource,
+        cache: Arc<tokio::sync::RwLock<HashMap<String, CachedData>>>,
+    ) -> ProcessedData {
         // Check cache first
         {
             let cache_read = cache.read().await;
@@ -232,22 +233,25 @@ impl SpeedFusionEngine {
                 }
             }
         }
-        
+
         // Process the source
         let start = std::time::Instant::now();
         let processed_data = Self::extract_data_from_source(&source).await;
         let processing_time = start.elapsed();
-        
+
         // Update cache
         {
             let mut cache_write = cache.write().await;
-            cache_write.insert(source.id.clone(), CachedData {
-                data: processed_data.clone(),
-                timestamp: chrono::Utc::now(),
-                confidence: 0.85,
-            });
+            cache_write.insert(
+                source.id.clone(),
+                CachedData {
+                    data: processed_data.clone(),
+                    timestamp: chrono::Utc::now(),
+                    confidence: 0.85,
+                },
+            );
         }
-        
+
         ProcessedData {
             source_id: source.id,
             data: processed_data,
@@ -263,7 +267,7 @@ impl SpeedFusionEngine {
         // - Parse and normalize
         // - Extract entities and relationships
         // - Validate quality
-        
+
         format!("Processed data from {}", source.url)
     }
 
@@ -271,16 +275,16 @@ impl SpeedFusionEngine {
     async fn fuse_data(&self, processed_data: Vec<ProcessedData>) -> Result<FusedData> {
         // Build unified knowledge graph
         let unified_knowledge_graph = self.build_unified_graph(&processed_data).await?;
-        
+
         // Consolidate insights
         let consolidated_insights = self.consolidate_insights(&processed_data).await?;
-        
+
         // Detect cross-source patterns
         let cross_source_patterns = self.detect_cross_source_patterns(&processed_data).await?;
-        
+
         // Perform meta-analysis
         let meta_analysis = self.perform_meta_analysis(&processed_data).await?;
-        
+
         Ok(FusedData {
             unified_knowledge_graph,
             consolidated_insights,
@@ -290,11 +294,14 @@ impl SpeedFusionEngine {
     }
 
     /// Build unified knowledge graph
-    async fn build_unified_graph(&self, processed_data: &[ProcessedData]) -> Result<UnifiedKnowledgeGraph> {
+    async fn build_unified_graph(
+        &self,
+        processed_data: &[ProcessedData],
+    ) -> Result<UnifiedKnowledgeGraph> {
         let mut nodes = Vec::new();
         let mut edges = Vec::new();
         let mut confidence_scores = HashMap::new();
-        
+
         // Extract entities and relationships from each source
         for data in processed_data {
             // Simplified: create nodes from data
@@ -305,14 +312,16 @@ impl SpeedFusionEngine {
                 source_confidence: data.confidence,
                 temporal_validity: TemporalValidity {
                     valid_from: chrono::Utc::now().to_rfc3339(),
-                    valid_until: Some((chrono::Utc::now() + chrono::Duration::hours(24)).to_rfc3339()),
+                    valid_until: Some(
+                        (chrono::Utc::now() + chrono::Duration::hours(24)).to_rfc3339(),
+                    ),
                     confidence_decay: 0.1,
                 },
             });
-            
+
             confidence_scores.insert(data.source_id.clone(), data.confidence);
         }
-        
+
         // Create edges between related nodes
         for i in 0..nodes.len().min(5) {
             for j in (i + 1)..nodes.len().min(5) {
@@ -326,7 +335,7 @@ impl SpeedFusionEngine {
                 });
             }
         }
-        
+
         Ok(UnifiedKnowledgeGraph {
             nodes,
             edges,
@@ -335,52 +344,54 @@ impl SpeedFusionEngine {
     }
 
     /// Consolidate insights from multiple sources
-    async fn consolidate_insights(&self, processed_data: &[ProcessedData]) -> Result<Vec<ConsolidatedInsight>> {
-        let mut insights = Vec::new();
-        
+    async fn consolidate_insights(
+        &self,
+        processed_data: &[ProcessedData],
+    ) -> Result<Vec<ConsolidatedInsight>> {
         // Generate insights from consolidated data
-        insights.push(ConsolidatedInsight {
+        let insights = vec![ConsolidatedInsight {
             id: "insight-1".to_string(),
             description: "Cross-source consistency detected".to_string(),
             supporting_sources: processed_data.iter().map(|d| d.source_id.clone()).collect(),
             confidence: 0.85,
             novelty_score: 0.6,
             actionability: 0.7,
-        });
-        
+        }];
+
         Ok(insights)
     }
 
     /// Detect patterns across sources
-    async fn detect_cross_source_patterns(&self, processed_data: &[ProcessedData]) -> Result<Vec<CrossSourcePattern>> {
-        let mut patterns = Vec::new();
-        
-        if processed_data.len() > 1 {
-            patterns.push(CrossSourcePattern {
+    async fn detect_cross_source_patterns(
+        &self,
+        processed_data: &[ProcessedData],
+    ) -> Result<Vec<CrossSourcePattern>> {
+        let patterns = if processed_data.len() > 1 {
+            vec![CrossSourcePattern {
                 id: "pattern-1".to_string(),
                 pattern_description: "Consistent information across multiple sources".to_string(),
                 sources: processed_data.iter().map(|d| d.source_id.clone()).collect(),
                 pattern_type: PatternType::Correlation,
                 strength: 0.8,
                 confidence: 0.75,
-            });
-        }
-        
+            }]
+        } else {
+            Vec::new()
+        };
+
         Ok(patterns)
     }
 
     /// Perform meta-analysis
-    async fn perform_meta_analysis(&self, processed_data: &[ProcessedData]) -> Result<MetaAnalysis> {
-        let source_diversity = if processed_data.len() > 1 {
-            0.8
-        } else {
-            0.3
-        };
-        
-        let avg_confidence: f64 = processed_data.iter()
-            .map(|d| d.confidence)
-            .sum::<f64>() / processed_data.len().max(1) as f64;
-        
+    async fn perform_meta_analysis(
+        &self,
+        processed_data: &[ProcessedData],
+    ) -> Result<MetaAnalysis> {
+        let source_diversity = if processed_data.len() > 1 { 0.8 } else { 0.3 };
+
+        let avg_confidence: f64 = processed_data.iter().map(|d| d.confidence).sum::<f64>()
+            / processed_data.len().max(1) as f64;
+
         Ok(MetaAnalysis {
             source_diversity,
             information_density: avg_confidence,
@@ -391,15 +402,19 @@ impl SpeedFusionEngine {
     }
 
     /// Calculate performance metrics
-    fn calculate_performance_metrics(&self, items_processed: u32, duration: std::time::Duration) -> PerformanceMetrics {
+    fn calculate_performance_metrics(
+        &self,
+        items_processed: u32,
+        duration: std::time::Duration,
+    ) -> PerformanceMetrics {
         let throughput = items_processed as f64 / duration.as_secs_f64();
-        
+
         PerformanceMetrics {
             throughput,
             latency_ms: duration.as_millis() as u64,
             parallelization_efficiency: throughput / (self.max_concurrent_tasks as f64),
             memory_usage_mb: 100.0, // Placeholder
-            cache_hit_rate: 0.7, // Placeholder
+            cache_hit_rate: 0.7,    // Placeholder
         }
     }
 
@@ -409,45 +424,53 @@ impl SpeedFusionEngine {
         let density = fused_data.meta_analysis.information_density;
         let completeness = fused_data.meta_analysis.completeness_score;
         let freshness = fused_data.meta_analysis.freshness_score;
-        
+
         (diversity + density + completeness + freshness) / 4.0
     }
 
     /// Batch process multiple fusion operations
-    pub async fn batch_fuse(&self, source_groups: Vec<Vec<DataSource>>) -> Result<Vec<SpeedFusionResult>> {
+    pub async fn batch_fuse(
+        &self,
+        source_groups: Vec<Vec<DataSource>>,
+    ) -> Result<Vec<SpeedFusionResult>> {
         let mut results = Vec::new();
-        
+
         for sources in source_groups {
             let result = self.fuse_sources(sources).await?;
             results.push(result);
         }
-        
+
         Ok(results)
     }
 
     /// Real-time streaming fusion
-    pub async fn streaming_fuse(&self, mut source_stream: tokio::sync::mpsc::Receiver<DataSource>) -> Result<SpeedFusionResult> {
+    pub async fn streaming_fuse(
+        &self,
+        mut source_stream: tokio::sync::mpsc::Receiver<DataSource>,
+    ) -> Result<SpeedFusionResult> {
         let mut sources = Vec::new();
-        
+
         // Collect sources for a time window
         let timeout = tokio::time::Duration::from_secs(5);
         let start = std::time::Instant::now();
-        
+
         while start.elapsed() < timeout {
             match tokio::time::timeout(
                 tokio::time::Duration::from_millis(100),
-                source_stream.recv()
-            ).await {
+                source_stream.recv(),
+            )
+            .await
+            {
                 Ok(Some(source)) => sources.push(source),
                 Ok(None) => break, // Stream closed
-                Err(_) => break, // Timeout
+                Err(_) => break,   // Timeout
             }
         }
-        
+
         if sources.is_empty() {
             return Err(SidecarError::internal("No sources received in time window"));
         }
-        
+
         self.fuse_sources(sources).await
     }
 }

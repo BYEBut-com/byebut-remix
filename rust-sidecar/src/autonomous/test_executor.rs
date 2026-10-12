@@ -15,12 +15,12 @@ use std::time::Instant;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum TestFramework {
-    Pytest,      // Python
-    CargoTest,   // Rust
-    Jest,        // JavaScript/TypeScript
-    Mocha,       // JavaScript
-    GoTest,      // Go
-    Custom,      // Custom command
+    Pytest,    // Python
+    CargoTest, // Rust
+    Jest,      // JavaScript/TypeScript
+    Mocha,     // JavaScript
+    GoTest,    // Go
+    Custom,    // Custom command
 }
 
 /// Resultado de un test individual
@@ -48,7 +48,7 @@ pub enum TestStatus {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TestExecutionConfig {
     pub framework: TestFramework,
-    pub test_path: Option<String>,  // Path específico o None para todos
+    pub test_path: Option<String>, // Path específico o None para todos
     pub verbose: bool,
     pub timeout_seconds: u64,
     pub env_vars: HashMap<String, String>,
@@ -60,7 +60,7 @@ impl Default for TestExecutionConfig {
             framework: TestFramework::CargoTest,
             test_path: None,
             verbose: false,
-            timeout_seconds: 300,  // 5 minutos default
+            timeout_seconds: 300, // 5 minutos default
             env_vars: HashMap::new(),
         }
     }
@@ -87,13 +87,17 @@ pub struct TestExecutor {
     workspace_root: PathBuf,
 }
 
+impl Default for TestExecutor {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl TestExecutor {
     pub fn new() -> Self {
         let workspace_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .expect("Could not find parent dir")
-            .parent()
-            .expect("Could not find workspace root")
             .to_path_buf();
 
         Self { workspace_root }
@@ -142,9 +146,7 @@ impl TestExecutor {
         let device_agent_path = self.workspace_root.join("device-agent");
 
         let mut cmd = Command::new("python");
-        cmd.arg("-m")
-            .arg("pytest")
-            .current_dir(&device_agent_path);
+        cmd.arg("-m").arg("pytest").current_dir(&device_agent_path);
 
         if let Some(ref test_path) = config.test_path {
             cmd.arg(test_path);
@@ -157,7 +159,7 @@ impl TestExecutor {
         }
 
         cmd.arg("--tb=short");
-        cmd.arg("--json");  // Output en JSON para parsing
+        cmd.arg("--json"); // Output en JSON para parsing
 
         // Set environment variables
         for (key, value) in &config.env_vars {
@@ -179,9 +181,31 @@ impl TestExecutor {
     fn execute_cargo_test(&self, config: &TestExecutionConfig) -> Result<Vec<TestResult>> {
         let rust_sidecar_path = self.workspace_root.join("rust-sidecar");
 
-        let mut cmd = Command::new("cargo");
-        cmd.arg("test")
-            .current_dir(&rust_sidecar_path);
+        #[cfg(windows)]
+        let mut cmd = {
+            let user_profile = std::env::var_os("USERPROFILE")
+                .ok_or_else(|| SidecarError::internal("USERPROFILE is required on Windows"))?;
+            let wrapper = PathBuf::from(user_profile)
+                .join(".cargo")
+                .join("bin")
+                .join("cargo-serial.ps1");
+            let mut command = Command::new("powershell.exe");
+            command
+                .args(["-NoProfile", "-File"])
+                .arg(wrapper)
+                .arg("-CargoArguments")
+                .arg("test");
+            command
+        };
+
+        #[cfg(not(windows))]
+        let mut cmd = {
+            let mut command = Command::new("cargo");
+            command.arg("test");
+            command
+        };
+
+        cmd.current_dir(&rust_sidecar_path);
 
         if let Some(ref test_path) = config.test_path {
             cmd.arg(test_path);
@@ -217,8 +241,7 @@ impl TestExecutor {
         };
 
         let mut cmd = Command::new("npm");
-        cmd.arg("test")
-            .current_dir(&project_path);
+        cmd.arg("test").current_dir(&project_path);
 
         if let Some(ref test_path) = config.test_path {
             cmd.arg("--");
@@ -250,8 +273,7 @@ impl TestExecutor {
         let project_path = self.workspace_root.join("server");
 
         let mut cmd = Command::new("npm");
-        cmd.arg("test")
-            .current_dir(&project_path);
+        cmd.arg("test").current_dir(&project_path);
 
         if let Some(ref test_path) = config.test_path {
             cmd.arg("--");
@@ -259,8 +281,7 @@ impl TestExecutor {
         }
 
         if config.verbose {
-            cmd.arg("--reporter")
-                .arg("spec");
+            cmd.arg("--reporter").arg("spec");
         }
 
         // Set environment variables
@@ -282,12 +303,16 @@ impl TestExecutor {
     /// Ejecutar tests de Go
     fn execute_go_test(&self, _config: &TestExecutionConfig) -> Result<Vec<TestResult>> {
         // Go backend es opcional según AGENTS.md
-        Err(SidecarError::internal("Go backend is optional and not currently implemented"))
+        Err(SidecarError::internal(
+            "Go backend is optional and not currently implemented",
+        ))
     }
 
     /// Ejecutar comando custom
     fn execute_custom(&self, _config: &TestExecutionConfig) -> Result<Vec<TestResult>> {
-        Err(SidecarError::internal("Custom test commands not yet implemented"))
+        Err(SidecarError::internal(
+            "Custom test commands not yet implemented",
+        ))
     }
 
     /// Parse pytest output
@@ -357,17 +382,28 @@ impl TestExecutor {
                     results.push(TestResult {
                         test_name: current_test.clone(),
                         test_file: "rust-sidecar/".to_string(),
-                        status: if test_passed { TestStatus::Passed } else { TestStatus::Failed },
+                        status: if test_passed {
+                            TestStatus::Passed
+                        } else {
+                            TestStatus::Failed
+                        },
                         duration_ms: 0,
-                        error_message: if !test_passed { Some("Test failed".to_string()) } else { None },
+                        error_message: if !test_passed {
+                            Some("Test failed".to_string())
+                        } else {
+                            None
+                        },
                         output: line.to_string(),
                     });
                 }
 
                 // Iniciar nuevo test
-                current_test = line.trim_start_matches("test ").trim_end_matches(" ...").to_string();
+                current_test = line
+                    .trim_start_matches("test ")
+                    .trim_end_matches(" ...")
+                    .to_string();
                 test_passed = false;
-            } else if line.contains("ok") && current_test.contains(&line) {
+            } else if line.contains("ok") && current_test.contains(line) {
                 test_passed = true;
             }
         }
@@ -377,9 +413,17 @@ impl TestExecutor {
             results.push(TestResult {
                 test_name: current_test,
                 test_file: "rust-sidecar/".to_string(),
-                status: if test_passed { TestStatus::Passed } else { TestStatus::Failed },
+                status: if test_passed {
+                    TestStatus::Passed
+                } else {
+                    TestStatus::Failed
+                },
                 duration_ms: 0,
-                error_message: if !test_passed { Some("Test failed".to_string()) } else { None },
+                error_message: if !test_passed {
+                    Some("Test failed".to_string())
+                } else {
+                    None
+                },
                 output: String::new(),
             });
         }
@@ -471,10 +515,22 @@ impl TestExecutor {
 
     /// Contar resultados de tests
     fn count_test_results(&self, results: &[TestResult]) -> (usize, usize, usize, usize) {
-        let passed = results.iter().filter(|r| r.status == TestStatus::Passed).count();
-        let failed = results.iter().filter(|r| r.status == TestStatus::Failed).count();
-        let skipped = results.iter().filter(|r| r.status == TestStatus::Skipped).count();
-        let errors = results.iter().filter(|r| r.status == TestStatus::Error).count();
+        let passed = results
+            .iter()
+            .filter(|r| r.status == TestStatus::Passed)
+            .count();
+        let failed = results
+            .iter()
+            .filter(|r| r.status == TestStatus::Failed)
+            .count();
+        let skipped = results
+            .iter()
+            .filter(|r| r.status == TestStatus::Skipped)
+            .count();
+        let errors = results
+            .iter()
+            .filter(|r| r.status == TestStatus::Error)
+            .count();
 
         (passed, failed, skipped, errors)
     }
@@ -492,7 +548,11 @@ mod tests {
     #[test]
     fn test_executor_initialization() {
         let executor = TestExecutor::new();
-        assert!(executor.workspace_root.exists());
+        assert!(executor
+            .workspace_root
+            .join("rust-sidecar")
+            .join("Cargo.toml")
+            .exists());
     }
 
     #[test]

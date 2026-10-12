@@ -223,9 +223,9 @@ async fn calcular_precision_roi(
     )
     .bind(categoria)
     .bind(last_n.map(|value| value as i32))
-        .fetch_one(db)
-        .await
-        .context("Error calculando RMSE contra resultados reales")?;
+    .fetch_one(db)
+    .await
+    .context("Error calculando RMSE contra resultados reales")?;
 
     Ok(result.0.unwrap_or(0.0))
 }
@@ -240,9 +240,7 @@ fn display_metrics_table(
     println!("╔═══════════════════════════════════════════════════════════════════════╗");
     println!(
         "║                  📈 MÉTRICAS DE PRECISIÓN{}                    ║",
-        categoria
-            .map(|c| format!(" ({})", c))
-            .unwrap_or_default()
+        categoria.map(|c| format!(" ({})", c)).unwrap_or_default()
     );
     println!("╚═══════════════════════════════════════════════════════════════════════╝");
     println!();
@@ -258,10 +256,7 @@ fn display_metrics_table(
         "│ {:<35} │ {:>12} │",
         "Auto-Ejecutados", stats.num_auto_ejecutados
     );
-    println!(
-        "│ {:<35} │ {:>12} │",
-        "Rechazados", stats.num_rechazados
-    );
+    println!("│ {:<35} │ {:>12} │", "Rechazados", stats.num_rechazados);
     println!(
         "│ {:<35} │ {:>12} │",
         "Pendientes Aprobación", stats.num_pendientes_aprobacion
@@ -279,13 +274,11 @@ fn display_metrics_table(
         "│ {:<35} │ {:>11.2}% │",
         "Consenso Promedio", stats.consenso_promedio
     );
+    println!("│ {:<35} │ {:>11.2}% │", "ROI Promedio", stats.roi_promedio);
     println!(
         "│ {:<35} │ {:>11.2}% │",
-        "ROI Promedio", stats.roi_promedio
-    );
-    println!(
-        "│ {:<35} │ {:>11.2}% │",
-        "Tasa Éxito Promedio", stats.exito_promedio * 100.0
+        "Tasa Éxito Promedio",
+        stats.exito_promedio * 100.0
     );
     println!(
         "│ {:<35} │ {:>11.2}/10 │",
@@ -320,9 +313,7 @@ fn display_ascii_graphs(stats: &EstadisticasPrecision) -> Result<()> {
 
     // Gráfico de distribución de decisiones
     println!("Distribución de Decisiones:");
-    let total = stats.num_auto_ejecutados
-        + stats.num_rechazados
-        + stats.num_pendientes_aprobacion;
+    let total = stats.num_auto_ejecutados + stats.num_rechazados + stats.num_pendientes_aprobacion;
 
     if total > 0 {
         let exec_pct = (stats.num_auto_ejecutados as f64 / total as f64) * 50.0;
@@ -471,9 +462,8 @@ mod tests {
             tasa_exito: 50.0,
         };
 
-        let total = stats.num_auto_ejecutados
-            + stats.num_rechazados
-            + stats.num_pendientes_aprobacion;
+        let total =
+            stats.num_auto_ejecutados + stats.num_rechazados + stats.num_pendientes_aprobacion;
         assert_eq!(total, 100);
     }
 

@@ -1,5 +1,5 @@
 //! Frontend Executor - Ejecuta cambios predichos en archivos Next.js
-//! 
+//!
 //! Este módulo implementa:
 //! - Aplicación de cambios predichos a archivos Next.js
 //! - Modificación de configuración Tailwind
@@ -7,11 +7,11 @@
 //! - Optimización de componentes React
 //! - Validación de accesibilidad
 
-use serde::{Deserialize, Serialize};
+use crate::extraordinary::ui_prediction_engine::{ActionCategory, PriorityAction, UIPrediction};
 use anyhow::Result;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
-use crate::extraordinary::ui_prediction_engine::{UIPrediction, PriorityAction, ActionCategory};
 
 /// Configuración del FrontendExecutor
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -97,7 +97,10 @@ impl FrontendExecutor {
                     changes_applied.extend(result.changes_applied);
                     validation_results.extend(result.validation_results);
                 }
-                Err(e) => errors.push(format!("Error ejecutando acción {}: {}", action.action_id, e)),
+                Err(e) => errors.push(format!(
+                    "Error ejecutando acción {}: {}",
+                    action.action_id, e
+                )),
             }
         }
 
@@ -179,15 +182,21 @@ impl FrontendExecutor {
         })
     }
 
-    fn apply_color_improvements(&self, analysis: &crate::extraordinary::ui_prediction_engine::ColorAnalysis) -> Result<()> {
+    fn apply_color_improvements(
+        &self,
+        analysis: &crate::extraordinary::ui_prediction_engine::ColorAnalysis,
+    ) -> Result<()> {
         let globals_css_path = format!("{}/src/app/globals.css", self.config.landing_next_path);
-        
+
         if !Path::new(&globals_css_path).exists() {
-            return Err(anyhow::anyhow!("globals.css no encontrado en {}", globals_css_path));
+            return Err(anyhow::anyhow!(
+                "globals.css no encontrado en {}",
+                globals_css_path
+            ));
         }
 
         let mut content = fs::read_to_string(&globals_css_path)?;
-        
+
         // Aplicar mejoras de contraste sugeridas
         for improvement in &analysis.suggested_improvements {
             if let Some(new_foreground) = &improvement.suggested_foreground {
@@ -200,15 +209,21 @@ impl FrontendExecutor {
         Ok(())
     }
 
-    fn apply_layout_improvements(&self, analysis: &crate::extraordinary::ui_prediction_engine::LayoutAnalysis) -> Result<()> {
+    fn apply_layout_improvements(
+        &self,
+        analysis: &crate::extraordinary::ui_prediction_engine::LayoutAnalysis,
+    ) -> Result<()> {
         let tailwind_config_path = format!("{}/tailwind.config.ts", self.config.landing_next_path);
-        
+
         if !Path::new(&tailwind_config_path).exists() {
-            return Err(anyhow::anyhow!("tailwind.config.ts no encontrado en {}", tailwind_config_path));
+            return Err(anyhow::anyhow!(
+                "tailwind.config.ts no encontrado en {}",
+                tailwind_config_path
+            ));
         }
 
         let content = fs::read_to_string(&tailwind_config_path)?;
-        
+
         // Aplicar mejoras de espaciado y layout
         for improvement in &analysis.suggested_improvements {
             if improvement.area.contains("spacing") || improvement.area.contains("grid") {
@@ -223,21 +238,30 @@ impl FrontendExecutor {
         Ok(())
     }
 
-    fn apply_typography_improvements(&self, analysis: &crate::extraordinary::ui_prediction_engine::TypographyAnalysis) -> Result<()> {
+    fn apply_typography_improvements(
+        &self,
+        analysis: &crate::extraordinary::ui_prediction_engine::TypographyAnalysis,
+    ) -> Result<()> {
         let globals_css_path = format!("{}/src/app/globals.css", self.config.landing_next_path);
-        
+
         if !Path::new(&globals_css_path).exists() {
-            return Err(anyhow::anyhow!("globals.css no encontrado en {}", globals_css_path));
+            return Err(anyhow::anyhow!(
+                "globals.css no encontrado en {}",
+                globals_css_path
+            ));
         }
 
         let mut content = fs::read_to_string(&globals_css_path)?;
-        
+
         // Aplicar mejoras de tipografía
         for improvement in &analysis.suggested_improvements {
             if let Some(line_height) = &improvement.line_height {
                 // Actualizar line-height en variables CSS
                 if content.contains("line-height") {
-                    content = content.replace("line-height: 1.25;", &format!("line-height: {};", line_height));
+                    content = content.replace(
+                        "line-height: 1.25;",
+                        &format!("line-height: {};", line_height),
+                    );
                 }
             }
         }
@@ -246,15 +270,21 @@ impl FrontendExecutor {
         Ok(())
     }
 
-    fn apply_animation_improvements(&self, analysis: &crate::extraordinary::ui_prediction_engine::AnimationAnalysis) -> Result<()> {
+    fn apply_animation_improvements(
+        &self,
+        analysis: &crate::extraordinary::ui_prediction_engine::AnimationAnalysis,
+    ) -> Result<()> {
         let globals_css_path = format!("{}/src/app/globals.css", self.config.landing_next_path);
-        
+
         if !Path::new(&globals_css_path).exists() {
-            return Err(anyhow::anyhow!("globals.css no encontrado en {}", globals_css_path));
+            return Err(anyhow::anyhow!(
+                "globals.css no encontrado en {}",
+                globals_css_path
+            ));
         }
 
         let mut content = fs::read_to_string(&globals_css_path)?;
-        
+
         // Aplicar mejoras de animación
         for improvement in &analysis.suggested_improvements {
             if improvement.prefers_reduced_motion_support {
@@ -286,13 +316,13 @@ impl FrontendExecutor {
         let globals_css_path = format!("{}/src/app/globals.css", self.config.landing_next_path);
         if Path::new(&globals_css_path).exists() {
             let mut content = fs::read_to_string(&globals_css_path)?;
-            
+
             // Mejorar contraste de texto principal
             content = content.replace("--public-ink: #10251f;", "--public-ink: #0a1a15;");
             content = content.replace("--public-ink-soft: #486057;", "--public-ink-soft: #3d524a;");
-            
+
             fs::write(&globals_css_path, content)?;
-            
+
             files_modified.push(globals_css_path.clone());
             changes_applied.push(ChangeApplied {
                 file: globals_css_path,
@@ -314,15 +344,18 @@ impl FrontendExecutor {
         let mut changes_applied = Vec::new();
 
         // Implementar fix de layout en componentes principales
-        let hero_path = format!("{}/src/components/sections/HeroPremium.tsx", self.config.landing_next_path);
+        let hero_path = format!(
+            "{}/src/components/sections/HeroPremium.tsx",
+            self.config.landing_next_path
+        );
         if Path::new(&hero_path).exists() {
             let mut content = fs::read_to_string(&hero_path)?;
-            
+
             // Optimizar espaciado del hero
             content = content.replace("py-20 sm:py-32 md:py-40", "py-16 sm:py-24 lg:py-32");
-            
+
             fs::write(&hero_path, content)?;
-            
+
             files_modified.push(hero_path.clone());
             changes_applied.push(ChangeApplied {
                 file: hero_path,
@@ -347,12 +380,12 @@ impl FrontendExecutor {
         let globals_css_path = format!("{}/src/app/globals.css", self.config.landing_next_path);
         if Path::new(&globals_css_path).exists() {
             let mut content = fs::read_to_string(&globals_css_path)?;
-            
+
             // Mejorar line-height para accesibilidad
             content = content.replace("line-height: 1.25;", "line-height: 1.5;");
-            
+
             fs::write(&globals_css_path, content)?;
-            
+
             files_modified.push(globals_css_path.clone());
             changes_applied.push(ChangeApplied {
                 file: globals_css_path,
@@ -374,15 +407,18 @@ impl FrontendExecutor {
         let mut changes_applied = Vec::new();
 
         // Implementar fix de copywriting en Hero
-        let hero_path = format!("{}/src/components/sections/HeroPremium.tsx", self.config.landing_next_path);
+        let hero_path = format!(
+            "{}/src/components/sections/HeroPremium.tsx",
+            self.config.landing_next_path
+        );
         if Path::new(&hero_path).exists() {
             let mut content = fs::read_to_string(&hero_path)?;
-            
+
             // Mejorar CTA copy
             content = content.replace("Empezar gratis", "Probar ByeBut gratis 7 días");
-            
+
             fs::write(&hero_path, content)?;
-            
+
             files_modified.push(hero_path.clone());
             changes_applied.push(ChangeApplied {
                 file: hero_path,
@@ -407,7 +443,7 @@ impl FrontendExecutor {
         let globals_css_path = format!("{}/src/app/globals.css", self.config.landing_next_path);
         if Path::new(&globals_css_path).exists() {
             let content = fs::read_to_string(&globals_css_path)?;
-            
+
             // Verificar si ya existe prefers-reduced-motion
             if !content.contains("@media (prefers-reduced-motion: reduce)") {
                 let mut new_content = content.clone();
@@ -422,7 +458,7 @@ impl FrontendExecutor {
 }"#;
                 new_content.push_str(reduced_motion_css);
                 fs::write(&globals_css_path, new_content)?;
-                
+
                 files_modified.push(globals_css_path.clone());
                 changes_applied.push(ChangeApplied {
                     file: globals_css_path,
@@ -445,14 +481,15 @@ impl FrontendExecutor {
 
         // Validar sintaxis de TypeScript/React
         let landing_path = &self.config.landing_next_path;
-        
+
         // Check si node_modules existe
         let node_modules_path = format!("{}/node_modules", landing_path);
         if !Path::new(&node_modules_path).exists() {
             results.push(ValidationResult {
                 check_type: "Dependencies".to_string(),
                 passed: false,
-                message: "node_modules no encontrado. Ejecuta 'npm install' en landing-next".to_string(),
+                message: "node_modules no encontrado. Ejecuta 'npm install' en landing-next"
+                    .to_string(),
             });
         } else {
             results.push(ValidationResult {
@@ -490,11 +527,12 @@ impl FrontendExecutor {
     }
 
     fn create_backup(&self) -> Result<bool> {
-        let backup_path = format!("{}_backup_{}", 
-            self.config.landing_next_path, 
+        let backup_path = format!(
+            "{}_backup_{}",
+            self.config.landing_next_path,
             chrono::Utc::now().format("%Y%m%d_%H%M%S")
         );
-        
+
         // Crear backup de archivos clave
         let key_files = vec![
             "src/app/globals.css",
@@ -505,7 +543,7 @@ impl FrontendExecutor {
         for file in key_files {
             let source = format!("{}/{}", self.config.landing_next_path, file);
             let dest = format!("{}/{}", backup_path, file);
-            
+
             if Path::new(&source).exists() {
                 fs::create_dir_all(format!("{}/src/app", backup_path))?;
                 fs::create_dir_all(format!("{}/src/components/sections", backup_path))?;
@@ -519,13 +557,13 @@ impl FrontendExecutor {
     /// Modificar configuración de Tailwind
     pub fn modify_tailwind_config(&self, changes: &serde_json::Value) -> Result<()> {
         let tailwind_config_path = format!("{}/tailwind.config.ts", self.config.landing_next_path);
-        
+
         if !Path::new(&tailwind_config_path).exists() {
             return Err(anyhow::anyhow!("tailwind.config.ts no encontrado"));
         }
 
         let content = fs::read_to_string(&tailwind_config_path)?;
-        
+
         // Aplicar cambios basados en JSON
         if let Some(theme) = changes.get("theme") {
             if let Some(_colors) = theme.get("colors") {
@@ -539,23 +577,27 @@ impl FrontendExecutor {
     }
 
     /// Actualizar variables CSS
-    pub fn update_css_variables(&self, variables: &std::collections::HashMap<String, String>) -> Result<()> {
+    pub fn update_css_variables(
+        &self,
+        variables: &std::collections::HashMap<String, String>,
+    ) -> Result<()> {
         let globals_css_path = format!("{}/src/app/globals.css", self.config.landing_next_path);
-        
+
         if !Path::new(&globals_css_path).exists() {
             return Err(anyhow::anyhow!("globals.css no encontrado"));
         }
 
         let mut content = fs::read_to_string(&globals_css_path)?;
-        
+
         for (var_name, var_value) in variables {
             let old_pattern = format!("--{}:", var_name);
             let new_pattern = format!("--{}: {};", var_name, var_value);
-            
+
             // Reemplazar variable si existe
             if content.contains(&old_pattern) {
                 // Encontrar y reemplazar la línea completa
-                content = content.lines()
+                content = content
+                    .lines()
                     .map(|line| {
                         if line.contains(&old_pattern) {
                             new_pattern.clone()
@@ -575,30 +617,33 @@ impl FrontendExecutor {
     /// Optimizar componentes React
     pub fn optimize_components(&self, component_predictions: &[String]) -> Result<()> {
         for component in component_predictions {
-            let component_path = format!("{}/src/components/sections/{}.tsx", self.config.landing_next_path, component);
-            
+            let component_path = format!(
+                "{}/src/components/sections/{}.tsx",
+                self.config.landing_next_path, component
+            );
+
             if Path::new(&component_path).exists() {
                 let content = fs::read_to_string(&component_path)?;
-                
+
                 // Optimizaciones básicas de componentes
                 // Esta es una implementación simplificada
                 let optimized = self.optimize_react_component(&content);
-                
+
                 fs::write(&component_path, optimized)?;
             }
         }
-        
+
         Ok(())
     }
 
     fn optimize_react_component(&self, content: &str) -> String {
         let optimized = content.to_string();
-        
+
         // Optimización: memoizar componentes si es apropiado
         if optimized.contains("export function") && !optimized.contains("React.memo") {
             // Esta es una simplificación - en producción se haría análisis más profundo
         }
-        
+
         optimized
     }
 
@@ -610,7 +655,7 @@ impl FrontendExecutor {
         let globals_css_path = format!("{}/src/app/globals.css", self.config.landing_next_path);
         if Path::new(&globals_css_path).exists() {
             let content = fs::read_to_string(&globals_css_path)?;
-            
+
             // Check de contraste básico
             if content.contains("--public-ink") && content.contains("--public-paper") {
                 results.push(ValidationResult {
@@ -624,7 +669,7 @@ impl FrontendExecutor {
         // Validar prefers-reduced-motion
         if Path::new(&globals_css_path).exists() {
             let content = fs::read_to_string(&globals_css_path)?;
-            
+
             if content.contains("@media (prefers-reduced-motion: reduce)") {
                 results.push(ValidationResult {
                     check_type: "Reduced Motion".to_string(),

@@ -10,10 +10,7 @@ pub(super) fn load_target_files(target_path: &str) -> Result<HashMap<String, Str
     }
 
     let mut files = HashMap::new();
-    for entry in WalkDir::new(root)
-        .into_iter()
-        .filter_entry(|entry| should_descend(entry))
-    {
+    for entry in WalkDir::new(root).into_iter().filter_entry(should_descend) {
         let entry = entry.map_err(|error| format!("Failed to inspect target_path: {error}"))?;
         if !entry.file_type().is_file() || !is_supported_source(entry.path()) {
             continue;
@@ -30,7 +27,9 @@ pub(super) fn load_target_files(target_path: &str) -> Result<HashMap<String, Str
     }
 
     if files.is_empty() {
-        return Err(format!("No supported source files found under target_path: {target_path}"));
+        return Err(format!(
+            "No supported source files found under target_path: {target_path}"
+        ));
     }
 
     Ok(files)
@@ -40,14 +39,30 @@ fn should_descend(entry: &walkdir::DirEntry) -> bool {
     !entry.file_type().is_dir()
         || !matches!(
             entry.file_name().to_str(),
-            Some(".git" | ".next" | "node_modules" | "target" | "dist" | "build" | "vendor" | "__pycache__")
+            Some(
+                ".git"
+                    | ".next"
+                    | "node_modules"
+                    | "target"
+                    | "dist"
+                    | "build"
+                    | "vendor"
+                    | "__pycache__"
+            )
         )
 }
 
 fn is_supported_source(path: &Path) -> bool {
     if matches!(
         path.file_name().and_then(|name| name.to_str()),
-        Some("package.json" | "package-lock.json" | "tsconfig.json" | "requirements.txt" | "go.mod" | "pom.xml")
+        Some(
+            "package.json"
+                | "package-lock.json"
+                | "tsconfig.json"
+                | "requirements.txt"
+                | "go.mod"
+                | "pom.xml"
+        )
     ) {
         return true;
     }
@@ -82,7 +97,8 @@ mod tests {
 
     #[test]
     fn rejects_a_directory_without_supported_source_files() {
-        let root = std::env::temp_dir().join(format!("byebut-snapshot-empty-{}", uuid::Uuid::new_v4()));
+        let root =
+            std::env::temp_dir().join(format!("byebut-snapshot-empty-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&root).unwrap();
         fs::write(root.join("image.png"), [0_u8, 1, 2]).unwrap();
 

@@ -10,7 +10,7 @@ fn main() {
     let nums = vec![1, 2, 3, 4, 5];
     let sum = calculate_sum(nums);
     println!("Sum: {}", sum);
-    
+
     let nums2 = vec![10, 20, 30, 40, 50];
     match find_max(nums2) {
         Some(max) => println!("Max: {}", max),

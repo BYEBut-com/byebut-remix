@@ -72,11 +72,7 @@ impl MotorRelevancia {
     ///
     /// # Returns
     /// Puntaje flotante entre 0.0 y 100.0
-    pub fn calcular_puntaje(
-        &self,
-        titulo: &str,
-        resumen: &str,
-    ) -> f64 {
+    pub fn calcular_puntaje(&self, titulo: &str, resumen: &str) -> f64 {
         self.calcular_puntaje_internal(titulo, resumen, None)
     }
 
@@ -111,11 +107,11 @@ impl MotorRelevancia {
         // Para cada keyword encontrada: weight * (1 + 0.1 * min(N-1, 5))
         for (keyword, freq) in frecuencias {
             let peso = self.keywords_pesos.get(&keyword).unwrap();
-            
+
             // Calcular boost: (1 + 0.1 * min(N-1, 5))
             let boost_factor = 1.0 + (0.1 * ((freq - 1).min(5) as f64));
             let puntaje_keyword = peso * boost_factor;
-            
+
             puntaje_total += puntaje_keyword;
         }
 
@@ -194,10 +190,7 @@ mod tests {
     #[test]
     fn test_calcular_puntaje_con_keyword_una_vez() {
         let motor = MotorRelevancia::new();
-        let puntaje = motor.calcular_puntaje(
-            "Supabase Update",
-            "News about Supabase",
-        );
+        let puntaje = motor.calcular_puntaje("Supabase Update", "News about Supabase");
         // Supabase aparece 2 veces: 15 * (1 + 0.1 * min(1, 5)) = 15 * 1.1 = 16.5
         // Normalizado: 16.5 / 172.5 * 100 ≈ 9.57
         assert!(puntaje > 9.0 && puntaje < 11.0, "Got: {}", puntaje);
@@ -227,9 +220,13 @@ mod tests {
             .map(|_| "supabase security api performance auth payment cve")
             .collect::<Vec<_>>()
             .join(" ");
-        
+
         let puntaje = motor.calcular_puntaje(&texto_repetido, &texto_repetido);
-        assert!(puntaje <= 100.0, "Score should be capped at 100.0, got: {}", puntaje);
+        assert!(
+            puntaje <= 100.0,
+            "Score should be capped at 100.0, got: {}",
+            puntaje
+        );
     }
 
     #[test]
@@ -238,7 +235,7 @@ mod tests {
         // Text with a keyword repeated many times
         let single_text = "supabase supabase supabase supabase supabase supabase";
         let puntaje = motor.calcular_puntaje(single_text, "");
-        
+
         // Supabase aparece 6 veces: 15 * (1 + 0.1 * min(5, 5)) = 15 * 1.5 = 22.5
         // Normalizado: 22.5 / 172.5 * 100 ≈ 13.04
         assert!(puntaje > 12.0 && puntaje < 14.0, "Got: {}", puntaje);
@@ -248,26 +245,42 @@ mod tests {
     fn test_extraer_keywords_pattern() {
         let motor = MotorRelevancia::new();
         let texto = "CVE-2024-1234 affects API and SQL. Another CVE-2024-5678 with JWT issues. API and SQL and JWT mentioned again. More API, SQL, JWT references.";
-        
+
         let keywords = motor.extraer_keywords(texto);
-        
+
         // CVE aparece 2 veces (no > 2, so excluded)
         // API aparece 3 veces ✓
         // SQL aparece 3 veces ✓
         // JWT aparece 3 veces ✓
-        assert!(keywords.contains(&"API".to_string()), "Keywords: {:?}", keywords);
-        assert!(keywords.contains(&"SQL".to_string()), "Keywords: {:?}", keywords);
-        assert!(keywords.contains(&"JWT".to_string()), "Keywords: {:?}", keywords);
-        assert!(!keywords.contains(&"CVE".to_string()), "CVE should not be included (freq <= 2). Keywords: {:?}", keywords);
+        assert!(
+            keywords.contains(&"API".to_string()),
+            "Keywords: {:?}",
+            keywords
+        );
+        assert!(
+            keywords.contains(&"SQL".to_string()),
+            "Keywords: {:?}",
+            keywords
+        );
+        assert!(
+            keywords.contains(&"JWT".to_string()),
+            "Keywords: {:?}",
+            keywords
+        );
+        assert!(
+            !keywords.contains(&"CVE".to_string()),
+            "CVE should not be included (freq <= 2). Keywords: {:?}",
+            keywords
+        );
     }
 
     #[test]
     fn test_extraer_keywords_minimo_frecuencia() {
         let motor = MotorRelevancia::new();
         let texto = "HTTP API REST JSON XML HTML CSS";
-        
+
         let keywords = motor.extraer_keywords(texto);
-        
+
         // Ninguna keyword aparece > 2 veces
         assert_eq!(keywords.len(), 0, "No keywords should have frequency > 2");
     }
@@ -277,10 +290,13 @@ mod tests {
         let motor = MotorRelevancia::new();
         // API aparece exactamente 3 veces (> 2, so should be included)
         let texto = "API version API protocol API endpoint";
-        
+
         let keywords = motor.extraer_keywords(texto);
-        
-        assert!(keywords.contains(&"API".to_string()), "API should be included (freq = 3 > 2)");
+
+        assert!(
+            keywords.contains(&"API".to_string()),
+            "API should be included (freq = 3 > 2)"
+        );
     }
 
     #[test]
@@ -288,9 +304,14 @@ mod tests {
         let motor = MotorRelevancia::new();
         let puntaje1 = motor.calcular_puntaje("Supabase", "supabase SUPABASE");
         let puntaje2 = motor.calcular_puntaje("supabase", "Supabase SUPABASE");
-        
+
         // El matching debe ser case-insensitive, ambos puntajes iguales
-        assert!((puntaje1 - puntaje2).abs() < 0.01, "Case insensitive matching failed: {} vs {}", puntaje1, puntaje2);
+        assert!(
+            (puntaje1 - puntaje2).abs() < 0.01,
+            "Case insensitive matching failed: {} vs {}",
+            puntaje1,
+            puntaje2
+        );
     }
 
     #[test]
@@ -298,31 +319,43 @@ mod tests {
         let mut custom = HashMap::new();
         custom.insert("rust".to_string(), 30.0);
         custom.insert("tokio".to_string(), 25.0);
-        
+
         let motor = MotorRelevancia::with_keywords(custom);
         let puntaje = motor.calcular_puntaje(
             "Rust async with Tokio",
             "Building high-performance systems with Rust and Tokio",
         );
-        
+
         // Verify custom keywords work - score should be reasonable for 2 keywords
-        assert!(puntaje > 30.0 && puntaje < 80.0, "Score should be in reasonable range for custom keywords, got: {}", puntaje);
+        assert!(
+            puntaje > 30.0 && puntaje < 80.0,
+            "Score should be in reasonable range for custom keywords, got: {}",
+            puntaje
+        );
     }
 
     #[test]
     fn test_score_normalization_range() {
         let motor = MotorRelevancia::new();
-        
+
         // Test multiple texts to verify normalization works correctly
         let test_cases = vec![
             ("", "", 0.0),
-            ("supabase", "test", 8.7),  // Single keyword, single match
-            ("CVE-2024 security api auth payment performance supabase", "test", 100.0),  // Should approach max
+            ("supabase", "test", 8.7), // Single keyword, single match
+            (
+                "CVE-2024 security api auth payment performance supabase",
+                "test",
+                100.0,
+            ), // Should approach max
         ];
-        
+
         for (titulo, resumen, _expected_approximate) in test_cases {
             let puntaje = motor.calcular_puntaje(titulo, resumen);
-            assert!(puntaje >= 0.0 && puntaje <= 100.0, "Score out of range [0-100]: {}", puntaje);
+            assert!(
+                puntaje >= 0.0 && puntaje <= 100.0,
+                "Score out of range [0-100]: {}",
+                puntaje
+            );
         }
     }
 
@@ -331,62 +364,75 @@ mod tests {
     fn test_extraer_keywords_valid_pattern() {
         let motor = MotorRelevancia::new();
         let texto = "The HTTP API uses JSON format. API JSON format HTTP protocol. More HTTP, API, JSON references for sure.";
-        
+
         let keywords = motor.extraer_keywords(texto);
-        
+
         // All keywords should match pattern [A-Z]{2,}
         for keyword in &keywords {
-            assert!(keyword.chars().all(|c| c.is_uppercase() || !c.is_alphabetic()), 
-                    "Keyword '{}' doesn't match pattern [A-Z]{{2,}}", keyword);
+            assert!(
+                keyword
+                    .chars()
+                    .all(|c| c.is_uppercase() || !c.is_alphabetic()),
+                "Keyword '{}' doesn't match pattern [A-Z]{{2,}}",
+                keyword
+            );
             assert!(keyword.len() >= 2, "Keyword '{}' is too short", keyword);
         }
     }
 
     // Benchmark test for keyword scoring performance
     #[test]
-    #[ignore]  // Run with: cargo test -- --ignored --nocapture
+    #[ignore] // Run with: cargo test -- --ignored --nocapture
     fn bench_calcular_puntaje_performance() {
         use std::time::Instant;
-        
+
         let motor = MotorRelevancia::new();
         let texto_titulo = "CVE Security Alert API Performance Auth Payment Supabase";
         let texto_resumen = "This is a comprehensive security analysis about CVE vulnerabilities affecting API performance. Authentication and payment processing face security risks.";
-        
+
         let start = Instant::now();
         for _ in 0..1000 {
             let _ = motor.calcular_puntaje(texto_titulo, texto_resumen);
         }
         let elapsed = start.elapsed();
-        
+
         println!("1000 puntaje calculations: {:?}", elapsed);
         println!("Average per calculation: {:?}", elapsed / 1000);
-        
+
         // Should be fast - under 1ms per calculation
-        assert!(elapsed.as_millis() < 100, "Performance test: 1000 calculations took {:?}", elapsed);
+        assert!(
+            elapsed.as_millis() < 100,
+            "Performance test: 1000 calculations took {:?}",
+            elapsed
+        );
     }
 
-    // Benchmark test for keyword extraction performance  
+    // Benchmark test for keyword extraction performance
     #[test]
-    #[ignore]  // Run with: cargo test -- --ignored --nocapture
+    #[ignore] // Run with: cargo test -- --ignored --nocapture
     fn bench_extraer_keywords_performance() {
         use std::time::Instant;
-        
+
         let motor = MotorRelevancia::new();
         let largo_texto = (0..100)
             .map(|_| "CVE API JWT AUTH SQL HTTP REST JSON XML CSS HTML HTTPS TLS")
             .collect::<Vec<_>>()
             .join(" ");
-        
+
         let start = Instant::now();
         for _ in 0..100 {
             let _ = motor.extraer_keywords(&largo_texto);
         }
         let elapsed = start.elapsed();
-        
+
         println!("100 keyword extractions: {:?}", elapsed);
         println!("Average per extraction: {:?}", elapsed / 100);
-        
+
         // Should be fast - regex compilation is cached
-        assert!(elapsed.as_millis() < 500, "Performance test: 100 extractions took {:?}", elapsed);
+        assert!(
+            elapsed.as_millis() < 500,
+            "Performance test: 100 extractions took {:?}",
+            elapsed
+        );
     }
 }

@@ -4,14 +4,10 @@
 //! security scanning, performance optimization) to the agent chat pipeline,
 //! producing a unified inspection report with actionable findings.
 
+use crate::code_evolution::{BugDetectionEngine, PerformanceOptimizer, SecurityScanner};
+use crate::error::Result;
 use serde::{Deserialize, Serialize};
 use std::time::Instant;
-use crate::code_evolution::{
-    BugDetectionEngine,
-    SecurityScanner,
-    PerformanceOptimizer,
-};
-use crate::error::Result;
 
 // ─── Request / Response types ────────────────────────────────────────────────
 
@@ -114,7 +110,10 @@ impl CodeInspector {
         let run_all = categories.is_empty();
 
         for file in &request.files {
-            let lang = file.language.clone().unwrap_or_else(|| detect_language(&file.path));
+            let lang = file
+                .language
+                .clone()
+                .unwrap_or_else(|| detect_language(&file.path));
 
             // ── Bug Detection ──
             if run_all || categories.iter().any(|c| c == "bugs" || c == "bug_risk") {
@@ -127,9 +126,13 @@ impl CodeInspector {
                             line_start: bug.line_number,
                             line_end: bug.line_number,
                             severity: match &bug.severity {
-                                crate::code_evolution::bug_detection::BugSeverity::Critical |
-                                crate::code_evolution::bug_detection::BugSeverity::High => FindingSeverity::Critical,
-                                crate::code_evolution::bug_detection::BugSeverity::Medium => FindingSeverity::Warning,
+                                crate::code_evolution::bug_detection::BugSeverity::Critical
+                                | crate::code_evolution::bug_detection::BugSeverity::High => {
+                                    FindingSeverity::Critical
+                                }
+                                crate::code_evolution::bug_detection::BugSeverity::Medium => {
+                                    FindingSeverity::Warning
+                                }
                                 _ => FindingSeverity::Info,
                             },
                             category: FindingCategory::BugRisk,
@@ -172,7 +175,11 @@ impl CodeInspector {
 
             // ── Performance Optimization ──
             if run_all || categories.iter().any(|c| c == "performance") {
-                if let Ok(suggestions) = self.performance_optimizer.suggest_optimizations(&file.content).await {
+                if let Ok(suggestions) = self
+                    .performance_optimizer
+                    .suggest_optimizations(&file.content)
+                    .await
+                {
                     for opt in suggestions {
                         finding_counter += 1;
                         all_findings.push(InspectionFinding {
@@ -205,26 +212,60 @@ impl CodeInspector {
             }
 
             // ── Accessibility (for TSX/JSX/HTML) ──
-            if (run_all || categories.iter().any(|c| c == "accessibility" || c == "a11y"))
+            if (run_all
+                || categories
+                    .iter()
+                    .any(|c| c == "accessibility" || c == "a11y"))
                 && matches!(lang.as_str(), "tsx" | "jsx" | "html")
             {
-                let a11y_findings = analyze_accessibility(&file.path, &file.content, &mut finding_counter);
+                let a11y_findings =
+                    analyze_accessibility(&file.path, &file.content, &mut finding_counter);
                 all_findings.extend(a11y_findings);
             }
         }
 
         // ── Build summary ──
-        let critical_count = all_findings.iter().filter(|f| f.severity == FindingSeverity::Critical).count();
-        let warning_count = all_findings.iter().filter(|f| f.severity == FindingSeverity::Warning).count();
-        let info_count = all_findings.iter().filter(|f| f.severity == FindingSeverity::Info).count();
+        let critical_count = all_findings
+            .iter()
+            .filter(|f| f.severity == FindingSeverity::Critical)
+            .count();
+        let warning_count = all_findings
+            .iter()
+            .filter(|f| f.severity == FindingSeverity::Warning)
+            .count();
+        let info_count = all_findings
+            .iter()
+            .filter(|f| f.severity == FindingSeverity::Info)
+            .count();
 
-        let security_findings = all_findings.iter().filter(|f| f.category == FindingCategory::Security).count();
-        let perf_findings = all_findings.iter().filter(|f| f.category == FindingCategory::Performance).count();
-        let seo_findings_count = all_findings.iter().filter(|f| f.category == FindingCategory::SEO).count();
+        let security_findings = all_findings
+            .iter()
+            .filter(|f| f.category == FindingCategory::Security)
+            .count();
+        let perf_findings = all_findings
+            .iter()
+            .filter(|f| f.category == FindingCategory::Performance)
+            .count();
+        let seo_findings_count = all_findings
+            .iter()
+            .filter(|f| f.category == FindingCategory::SEO)
+            .count();
 
-        let security_score = if security_findings == 0 { 100.0 } else { (100.0 - security_findings as f64 * 15.0).max(0.0) };
-        let performance_score = if perf_findings == 0 { 100.0 } else { (100.0 - perf_findings as f64 * 10.0).max(0.0) };
-        let seo_score = if seo_findings_count == 0 { 100.0 } else { (100.0 - seo_findings_count as f64 * 20.0).max(0.0) };
+        let security_score = if security_findings == 0 {
+            100.0
+        } else {
+            (100.0 - security_findings as f64 * 15.0).max(0.0)
+        };
+        let performance_score = if perf_findings == 0 {
+            100.0
+        } else {
+            (100.0 - perf_findings as f64 * 10.0).max(0.0)
+        };
+        let seo_score = if seo_findings_count == 0 {
+            100.0
+        } else {
+            (100.0 - seo_findings_count as f64 * 20.0).max(0.0)
+        };
 
         let latency_us = start.elapsed().as_micros() as u64;
 
@@ -259,7 +300,10 @@ fn analyze_seo(file_path: &str, content: &str, counter: &mut u32) -> Vec<Inspect
     let content_lower = content.to_lowercase();
 
     // Missing <title> or metadata.title
-    if !content_lower.contains("<title") && !content_lower.contains("metadata") && !content_lower.contains("head") {
+    if !content_lower.contains("<title")
+        && !content_lower.contains("metadata")
+        && !content_lower.contains("head")
+    {
         *counter += 1;
         findings.push(InspectionFinding {
             id: format!("finding-{}", counter),
@@ -313,7 +357,8 @@ fn analyze_seo(file_path: &str, content: &str, counter: &mut u32) -> Vec<Inspect
     }
 
     // Inline styles (bad for SEO/perf)
-    let inline_style_count = content.matches("style={{").count() + content.matches("style={\"").count();
+    let inline_style_count =
+        content.matches("style={{").count() + content.matches("style={\"").count();
     if inline_style_count > 5 {
         *counter += 1;
         findings.push(InspectionFinding {
@@ -336,7 +381,11 @@ fn analyze_seo(file_path: &str, content: &str, counter: &mut u32) -> Vec<Inspect
 
 // ─── Accessibility deterministic analyzer ────────────────────────────────────
 
-fn analyze_accessibility(file_path: &str, content: &str, counter: &mut u32) -> Vec<InspectionFinding> {
+fn analyze_accessibility(
+    file_path: &str,
+    content: &str,
+    counter: &mut u32,
+) -> Vec<InspectionFinding> {
     let mut findings = Vec::new();
 
     // Images without alt text
@@ -359,7 +408,8 @@ fn analyze_accessibility(file_path: &str, content: &str, counter: &mut u32) -> V
 
     // Buttons without accessible labels
     let button_count = content.matches("<button").count();
-    let aria_label_count = content.matches("aria-label").count() + content.matches("title=").count();
+    let aria_label_count =
+        content.matches("aria-label").count() + content.matches("title=").count();
     if button_count > 0 && aria_label_count < button_count / 2 {
         *counter += 1;
         findings.push(InspectionFinding {
@@ -412,7 +462,8 @@ fn detect_language(path: &str) -> String {
         "html" => "html",
         "css" => "css",
         _ => "unknown",
-    }.to_string()
+    }
+    .to_string()
 }
 
 fn extract_line_number(location: &str) -> u32 {
@@ -439,7 +490,8 @@ mod tests {
                 content: r#"
                     const query = format!("SELECT * FROM users WHERE id = {}", user_input);
                     let value = dangerous.unwrap();
-                "#.to_string(),
+                "#
+                .to_string(),
                 language: Some("rust".to_string()),
             }],
             categories: Some(vec!["security".to_string()]),
@@ -447,7 +499,10 @@ mod tests {
 
         let report = inspector.inspect(&request).await.unwrap();
         assert!(report.total_findings > 0, "Should detect security findings");
-        assert!(report.findings.iter().any(|f| f.category == FindingCategory::Security));
+        assert!(report
+            .findings
+            .iter()
+            .any(|f| f.category == FindingCategory::Security));
     }
 
     #[tokio::test]
@@ -460,7 +515,8 @@ mod tests {
                     export default function AboutPage() {
                         return <div>About us</div>;
                     }
-                "#.to_string(),
+                "#
+                .to_string(),
                 language: Some("tsx".to_string()),
             }],
             categories: Some(vec!["seo".to_string()]),
@@ -468,7 +524,10 @@ mod tests {
 
         let report = inspector.inspect(&request).await.unwrap();
         assert!(report.total_findings > 0, "Should detect SEO findings");
-        assert!(report.findings.iter().any(|f| f.category == FindingCategory::SEO));
+        assert!(report
+            .findings
+            .iter()
+            .any(|f| f.category == FindingCategory::SEO));
     }
 
     #[tokio::test]
@@ -480,7 +539,8 @@ mod tests {
                 content: r#"
                     const x = val.unwrap();
                     <img src="/logo.png">
-                "#.to_string(),
+                "#
+                .to_string(),
                 language: Some("tsx".to_string()),
             }],
             categories: None,

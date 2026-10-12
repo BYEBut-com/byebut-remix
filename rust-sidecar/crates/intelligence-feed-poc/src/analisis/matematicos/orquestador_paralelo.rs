@@ -61,7 +61,11 @@ impl OrquestadorParalelo {
     }
 
     /// Ejecuta todos los análisis en paralelo
-    pub async fn ejecutar(&self, insight_id: Uuid, config: &ConfigAnalisis) -> Result<ResultadoOrquestador> {
+    pub async fn ejecutar(
+        &self,
+        insight_id: Uuid,
+        config: &ConfigAnalisis,
+    ) -> Result<ResultadoOrquestador> {
         let inicio = Utc::now();
         let inicio_ms = std::time::Instant::now();
 
@@ -76,19 +80,16 @@ impl OrquestadorParalelo {
         let task6 = self.ejecutar_intervalo(config);
 
         // Ejecutar con timeout global
-        let resultado = timeout(
-            timeout_duration,
-            async {
-                (
-                    task1.await,
-                    task2.await,
-                    task3.await,
-                    task4.await,
-                    task5.await,
-                    task6.await,
-                )
-            },
-        )
+        let resultado = timeout(timeout_duration, async {
+            (
+                task1.await,
+                task2.await,
+                task3.await,
+                task4.await,
+                task5.await,
+                task6.await,
+            )
+        })
         .await;
 
         let mut analisis = Vec::new();
@@ -114,7 +115,13 @@ impl OrquestadorParalelo {
                     error: Some("Timeout global de orquestador".to_string()),
                     duracion_ms: timeout_duration.as_millis(),
                 });
-                for nombre in &["SimuladorMonteCarlo", "ModeloBayesiano", "AnalizadorSensibilidad", "MatrizDecision", "CalculadoraIntervalo"] {
+                for nombre in &[
+                    "SimuladorMonteCarlo",
+                    "ModeloBayesiano",
+                    "AnalizadorSensibilidad",
+                    "MatrizDecision",
+                    "CalculadoraIntervalo",
+                ] {
                     analisis.push(ResultadoAnalisisMatematico {
                         nombre: nombre.to_string(),
                         completado: false,
@@ -281,18 +288,26 @@ impl OrquestadorParalelo {
     }
 
     /// Ejecuta MatrizDecision
-    async fn ejecutar_matriz_decision(&self, config: &ConfigAnalisis) -> ResultadoAnalisisMatematico {
+    async fn ejecutar_matriz_decision(
+        &self,
+        config: &ConfigAnalisis,
+    ) -> ResultadoAnalisisMatematico {
         let inicio = std::time::Instant::now();
 
         let resultado = async {
             // Matriz de decisión: ponderar 5 criterios
             let viabilidad = config.viabilidad.unwrap_or(0.7);
-            let roi_score = if config.roi_minimo.unwrap_or(0.0) > 0.0 { 0.8 } else { 0.3 };
+            let roi_score = if config.roi_minimo.unwrap_or(0.0) > 0.0 {
+                0.8
+            } else {
+                0.3
+            };
             let riesgo_score = 0.6;
             let tiempo_score = 0.5;
             let alineacion_score = 0.75;
 
-            let puntaje = (viabilidad + roi_score + riesgo_score + tiempo_score + alineacion_score) / 5.0;
+            let puntaje =
+                (viabilidad + roi_score + riesgo_score + tiempo_score + alineacion_score) / 5.0;
 
             tokio::time::sleep(Duration::from_millis(60)).await;
             Ok::<f64, String>(puntaje)

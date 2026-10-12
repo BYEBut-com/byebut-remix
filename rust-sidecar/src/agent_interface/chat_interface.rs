@@ -1,6 +1,6 @@
 //! Chat Interface - Messaging interface for agent interaction
 #![allow(deprecated)]
-//! 
+//!
 //! This system implements:
 //! - Chat-like interface for agent communication
 //! - Natural language command processing with reasoning engines
@@ -11,15 +11,22 @@
 //! - Dialogue gate for intent classification (SOCIAL, REPAIR, META, FACT, ACTION, CODE)
 //! - System prompts for different conversation modes (chat, operator, code)
 
+use crate::agent_interface::AgentCommandProcessor;
+use crate::autonomous::{
+    decision_engine::Decision, self_questioning::LogicChain, AutonomousAgent, DecisionEngine,
+    SelfQuestioningSystem,
+};
+use crate::error::Result;
+use crate::modules::{
+    dialogue_gate::{ConversationMode, ConversationState, DialogueGate, DialogueIntent},
+    intelligence_engine::{LocalAiClassifier, LocalAiConfig},
+    system_bridge::SystemBridge,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::sync::RwLock;
-use crate::agent_interface::AgentCommandProcessor;
-use crate::error::Result;
-use crate::autonomous::{AutonomousAgent, SelfQuestioningSystem, DecisionEngine, self_questioning::LogicChain, decision_engine::Decision};
-use crate::modules::{dialogue_gate::{DialogueGate, DialogueIntent, ConversationMode, ConversationState}, system_bridge::SystemBridge, intelligence_engine::{LocalAiClassifier, LocalAiConfig}};
 
 /// Chat message
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -240,7 +247,10 @@ impl ChatInterface {
         }
     }
 
-    pub fn with_llm_client(mut self, llm_client: Arc<crate::llm_integration::AdvancedLLMClient>) -> Self {
+    pub fn with_llm_client(
+        mut self,
+        llm_client: Arc<crate::llm_integration::AdvancedLLMClient>,
+    ) -> Self {
         self.llm_client = Some(llm_client);
         self
     }
@@ -277,12 +287,22 @@ impl ChatInterface {
     }
 
     /// Process chat message with explicit tier for monetization metering
-    pub async fn process_message_with_tier(&mut self, message: &str, tier_str: Option<&str>) -> Result<ChatMessage> {
-        self.process_message_with_session(message, tier_str, None).await
+    pub async fn process_message_with_tier(
+        &mut self,
+        message: &str,
+        tier_str: Option<&str>,
+    ) -> Result<ChatMessage> {
+        self.process_message_with_session(message, tier_str, None)
+            .await
     }
 
     /// Process chat message with session_id for rolling history
-    pub async fn process_message_with_session(&mut self, message: &str, tier_str: Option<&str>, session_id: Option<String>) -> Result<ChatMessage> {
+    pub async fn process_message_with_session(
+        &mut self,
+        message: &str,
+        tier_str: Option<&str>,
+        session_id: Option<String>,
+    ) -> Result<ChatMessage> {
         let start_time = Instant::now();
 
         // Set or create session
@@ -298,7 +318,8 @@ impl ChatInterface {
 
         // Ensure session exists
         if !self.session_histories.contains_key(&session_id) {
-            self.session_histories.insert(session_id.clone(), SessionHistory::new(session_id.clone()));
+            self.session_histories
+                .insert(session_id.clone(), SessionHistory::new(session_id.clone()));
         }
 
         // Run Local AI risk analysis on the message
@@ -312,13 +333,38 @@ impl ChatInterface {
             timestamp: chrono::Utc::now().to_rfc3339(),
             metadata: Some(MessageMetadata {
                 command_type: None,
-                confidence: Some(risk_analysis.detected_risks.iter().map(|r| r.confidence).next().unwrap_or(0.0) as f64),
-                requires_approval: Some(risk_analysis.highest_severity >= crate::modules::intelligence_engine::RiskSeverity::High),
+                confidence: Some(
+                    risk_analysis
+                        .detected_risks
+                        .iter()
+                        .map(|r| r.confidence)
+                        .next()
+                        .unwrap_or(0.0) as f64,
+                ),
+                requires_approval: Some(
+                    risk_analysis.highest_severity
+                        >= crate::modules::intelligence_engine::RiskSeverity::High,
+                ),
                 auto_executed: Some(false),
-                reasoning_trace: Some(risk_analysis.detected_risks.iter().map(|r| r.explanation.clone()).collect()),
-                decision_confidence: Some(risk_analysis.detected_risks.iter().map(|r| r.confidence).next().unwrap_or(0.0) as f64),
+                reasoning_trace: Some(
+                    risk_analysis
+                        .detected_risks
+                        .iter()
+                        .map(|r| r.explanation.clone())
+                        .collect(),
+                ),
+                decision_confidence: Some(
+                    risk_analysis
+                        .detected_risks
+                        .iter()
+                        .map(|r| r.confidence)
+                        .next()
+                        .unwrap_or(0.0) as f64,
+                ),
                 token_metering: None,
-                action_suggested: if risk_analysis.highest_severity >= crate::modules::intelligence_engine::RiskSeverity::High {
+                action_suggested: if risk_analysis.highest_severity
+                    >= crate::modules::intelligence_engine::RiskSeverity::High
+                {
                     Some(serde_json::json!({
                         "type": "risk_alert",
                         "severity": format!("{:?}", risk_analysis.highest_severity),
@@ -333,7 +379,7 @@ impl ChatInterface {
             }),
         };
         self.conversation_history.push(user_message.clone());
-        
+
         // Add to session history
         if let Some(session) = self.session_histories.get_mut(&session_id) {
             session.add_message(user_message.clone());
@@ -343,7 +389,8 @@ impl ChatInterface {
         let mut response = if self.is_command(message) {
             self.process_command_message(message).await?
         } else {
-            self.process_natural_language(message, tier_str, start_time).await?
+            self.process_natural_language(message, tier_str, start_time)
+                .await?
         };
 
         if let Some(meta) = &mut response.metadata {
@@ -368,7 +415,7 @@ impl ChatInterface {
 
         // Add agent response to history
         self.conversation_history.push(response.clone());
-        
+
         // Add to session history
         if let Some(session) = self.session_histories.get_mut(&session_id) {
             session.add_message(response.clone());
@@ -417,7 +464,12 @@ impl ChatInterface {
     }
 
     /// Process natural language message with autonomous reasoning and token monetization
-    async fn process_natural_language(&mut self, message: &str, tier_str: Option<&str>, start_time: Instant) -> Result<ChatMessage> {
+    async fn process_natural_language(
+        &mut self,
+        message: &str,
+        tier_str: Option<&str>,
+        start_time: Instant,
+    ) -> Result<ChatMessage> {
         let tier = match tier_str.unwrap_or("consumer") {
             "enterprise" => "enterprise",
             "internal" => "internal",
@@ -432,17 +484,17 @@ impl ChatInterface {
 
         // Step 1: Use dialogue gate to classify intent
         let gate_result = self.dialogue_gate.classify(message);
-        
+
         // Update conversation mode based on gate result
         self.dialogue_gate.set_mode(gate_result.mode);
         self.conversation_state.mode = gate_result.mode;
-        
+
         // Update repair count in conversation state
         self.conversation_state.repair_count = self.dialogue_gate.get_repair_count();
-        
+
         // Add turn to dialogue gate memory
         self.dialogue_gate.add_turn("user", message);
-        
+
         // Step 2: Handle different intents with appropriate system prompts
         let response_content = match gate_result.intent {
             DialogueIntent::Social => self.handle_social_intent(message).await,
@@ -452,10 +504,11 @@ impl ChatInterface {
             DialogueIntent::Action => self.handle_action_intent(message).await,
             DialogueIntent::Code => self.handle_code_intent(message).await,
         };
-        
+
         // Step 3: Calculate token metering and compute savings
         let prompt_tokens = ((message.split_whitespace().count() as u32 * 4) / 3).max(4);
-        let completion_tokens = ((response_content.split_whitespace().count() as u32 * 4) / 3).max(12);
+        let completion_tokens =
+            ((response_content.split_whitespace().count() as u32 * 4) / 3).max(12);
         let total_tokens = prompt_tokens + completion_tokens;
 
         // Since query is resolved locally by the Rust engine, external tokens spent is 0
@@ -486,10 +539,10 @@ impl ChatInterface {
 
         // Step 5: Update autonomous agent memory
         self.update_agent_memory(message, &response_content).await;
-        
+
         // Add agent response to dialogue gate memory
         self.dialogue_gate.add_turn("agent", &response_content);
-        
+
         let intent_name = format!("{:?}", gate_result.intent);
         let latency_us = start_time.elapsed().as_micros() as u64;
 
@@ -503,7 +556,10 @@ impl ChatInterface {
             auto_executed: Some(false),
             reasoning_trace: Some({
                 let mut trace = vec![
-                    format!("inferred_goal: {}", gate_result.interpretation.inferred_goal),
+                    format!(
+                        "inferred_goal: {}",
+                        gate_result.interpretation.inferred_goal
+                    ),
                     format!("ambiguity: {:.2}", gate_result.interpretation.ambiguity),
                     format!("coherence: {:.2}", gate_result.interpretation.coherence),
                 ];
@@ -528,7 +584,7 @@ impl ChatInterface {
             latency_us: Some(latency_us),
             intent: Some(intent_name),
         });
-        
+
         Ok(ChatMessage {
             id: uuid::Uuid::new_v4().to_string(),
             role: MessageRole::Agent,
@@ -537,40 +593,47 @@ impl ChatInterface {
             metadata,
         })
     }
-    
+
     /// Handle SOCIAL intent (greetings, casual conversation) - NOW USES REAL LLM
     async fn handle_social_intent(&mut self, message: &str) -> String {
         let state_json = serde_json::to_string(&self.conversation_state).unwrap_or_default();
-        
+
         // Use session history if available, otherwise fall back to dialogue gate
         let conversation_history = if let Some(session_id) = &self.current_session_id {
             if let Some(session) = self.session_histories.get(session_id) {
-                session.turns.iter()
+                session
+                    .turns
+                    .iter()
                     .map(|msg| (format!("{:?}", msg.role), msg.content.clone()))
                     .collect()
             } else {
-                self.dialogue_gate.get_history()
+                self.dialogue_gate
+                    .get_history()
                     .iter()
                     .map(|turn| (turn.role.clone(), turn.content.clone()))
                     .collect()
             }
         } else {
-            self.dialogue_gate.get_history()
+            self.dialogue_gate
+                .get_history()
                 .iter()
                 .map(|turn| (turn.role.clone(), turn.content.clone()))
                 .collect()
         };
-        
+
         // Use LLM for all social responses
         if let Some(llm_client) = &self.llm_client {
-            match llm_client.generate_with_dialogue(
-                message,
-                "chat",
-                &state_json,
-                conversation_history,
-                None,
-                None,
-            ).await {
+            match llm_client
+                .generate_with_dialogue(
+                    message,
+                    "chat",
+                    &state_json,
+                    conversation_history,
+                    None,
+                    None,
+                )
+                .await
+            {
                 Ok(result) => result.content,
                 Err(e) => {
                     tracing::error!("LLM error in social intent: {}", e);
@@ -582,19 +645,38 @@ impl ChatInterface {
             self.fallback_social_response_with_message(message)
         }
     }
-    
+
     /// Generador conversacional Local-First de alta fidelidad cuando no hay LLM externo o hay error de cuota
     fn fallback_social_response_with_message(&self, message: &str) -> String {
         let msg_clean = message.trim().to_lowercase();
 
-        if msg_clean.contains("hola") || msg_clean.contains("buen") || msg_clean.contains("buenas") || msg_clean.contains("hey") {
+        if msg_clean.contains("hola")
+            || msg_clean.contains("buen")
+            || msg_clean.contains("buenas")
+            || msg_clean.contains("hey")
+        {
             "¡Hola! Soy el agente ByeBut operando con el motor Local-First en Rust (:8080). Estoy listo para ayudarte con análisis de código, control del sistema, métricas y automatizaciones. ¿Qué querés resolver hoy?".to_string()
-        } else if msg_clean.contains("quién sos") || msg_clean.contains("quien sos") || msg_clean.contains("qué sos") || msg_clean.contains("que sos") {
+        } else if msg_clean.contains("quién sos")
+            || msg_clean.contains("quien sos")
+            || msg_clean.contains("qué sos")
+            || msg_clean.contains("que sos")
+        {
             "Soy el Agente Autónomo ByeBut, impulsado localmente por Rust. Monitorizo salud del sistema, aplico predicciones determinísticas, reviso la seguridad con Sentry y analizo el código sin necesidad de depender de cuotas de tokens externas.".to_string()
-        } else if msg_clean.contains("cómo estás") || msg_clean.contains("como estas") || msg_clean.contains("qué tal") || msg_clean.contains("que tal") {
+        } else if msg_clean.contains("cómo estás")
+            || msg_clean.contains("como estas")
+            || msg_clean.contains("qué tal")
+            || msg_clean.contains("que tal")
+        {
             "¡Todo al 100%! El Sidecar Rust y el motor local están activos con sub-milisegundo de latencia y zero egress. ¿Qué tarea o módulo encaramos ahora?".to_string()
         } else if msg_clean.contains("gracias") {
             "¡De nada! Seguimos a tope construyendo y puliendo el sistema. Si querés ejecutar alguna acción o inspeccionar archivos, avisame.".to_string()
+        } else if msg_clean.contains("multiverso")
+            || msg_clean.contains("portal")
+            || msg_clean.contains("dimensión")
+            || msg_clean.contains("dimension")
+            || msg_clean.contains("wormhole")
+        {
+            "🌌 El Quantum Speculative Reality Engine está activo en :8080.\n• Timeline Raíz: prime-c137\n• Modos: Fork de realidad CoW, Colapso de función de onda y Tránsito Wormhole Zero-Copy.\nPodés pedirme 'simular en dimensión paralela', 'abrir portal' o 'estado del multiverso'.".to_string()
         } else if msg_clean.contains("ayuda") || msg_clean.contains("help") {
             "Puedo ayudarte con:\n• Análisis de código e inspección de archivos\n• Gestión de estado del sistema (Sentry, Kill-switch, CO2, dispositivos)\n• Predicciones técnicas y auditoría de deuda\n• Comandos operativos directos\n\nDecime qué necesitás o seleccioná un chip de acción.".to_string()
         } else {
@@ -605,44 +687,46 @@ impl ChatInterface {
         }
     }
 
-    /// Fallback social response when LLM is not available
-    fn fallback_social_response(&self) -> String {
-        "¡Hola! Soy el agente ByeBut con motor Local-First en Rust (:8080). Estoy operando de manera local y determinística con zero-egress. ¿En qué te ayudo hoy?".to_string()
-    }
-    
     /// Handle REPAIR intent (user frustration, corrections) - NOW USES REAL LLM
     async fn handle_repair_intent(&mut self, message: &str) -> String {
         let state_json = serde_json::to_string(&self.conversation_state).unwrap_or_default();
-        
+
         // Use session history if available, otherwise fall back to dialogue gate
         let conversation_history = if let Some(session_id) = &self.current_session_id {
             if let Some(session) = self.session_histories.get(session_id) {
-                session.turns.iter()
+                session
+                    .turns
+                    .iter()
                     .map(|msg| (format!("{:?}", msg.role), msg.content.clone()))
                     .collect()
             } else {
-                self.dialogue_gate.get_history()
+                self.dialogue_gate
+                    .get_history()
                     .iter()
                     .map(|turn| (turn.role.clone(), turn.content.clone()))
                     .collect()
             }
         } else {
-            self.dialogue_gate.get_history()
+            self.dialogue_gate
+                .get_history()
                 .iter()
                 .map(|turn| (turn.role.clone(), turn.content.clone()))
                 .collect()
         };
-        
+
         // Use LLM for repair responses
         if let Some(llm_client) = &self.llm_client {
-            match llm_client.generate_with_dialogue(
-                message,
-                "operator", // Use operator mode for repair situations
-                &state_json,
-                conversation_history,
-                None,
-                None,
-            ).await {
+            match llm_client
+                .generate_with_dialogue(
+                    message,
+                    "operator", // Use operator mode for repair situations
+                    &state_json,
+                    conversation_history,
+                    None,
+                    None,
+                )
+                .await
+            {
                 Ok(result) => result.content,
                 Err(e) => {
                     tracing::error!("LLM error in repair intent: {}", e);
@@ -651,33 +735,38 @@ impl ChatInterface {
             }
         } else {
             tracing::warn!("LLM client not configured, using fallback for repair intent");
-            "Dale, me fui al manual. A partir de ahora te respondo a vos, no al producto. Seguí.".to_string()
+            "Dale, me fui al manual. A partir de ahora te respondo a vos, no al producto. Seguí."
+                .to_string()
         }
     }
-    
+
     /// Handle META intent (mode changes, meta-conversation) - NOW USES REAL LLM
     async fn handle_meta_intent(&mut self, message: &str) -> String {
         let state_json = serde_json::to_string(&self.conversation_state).unwrap_or_default();
-        
+
         // Use session history if available, otherwise fall back to dialogue gate
         let conversation_history = if let Some(session_id) = &self.current_session_id {
             if let Some(session) = self.session_histories.get(session_id) {
-                session.turns.iter()
+                session
+                    .turns
+                    .iter()
                     .map(|msg| (format!("{:?}", msg.role), msg.content.clone()))
                     .collect()
             } else {
-                self.dialogue_gate.get_history()
+                self.dialogue_gate
+                    .get_history()
                     .iter()
                     .map(|turn| (turn.role.clone(), turn.content.clone()))
                     .collect()
             }
         } else {
-            self.dialogue_gate.get_history()
+            self.dialogue_gate
+                .get_history()
                 .iter()
                 .map(|turn| (turn.role.clone(), turn.content.clone()))
                 .collect()
         };
-        
+
         // Check for explicit mode change commands first (these are system commands)
         let message_lower = message.to_lowercase();
         if message_lower.contains("modo chat") {
@@ -685,14 +774,17 @@ impl ChatInterface {
             // Use LLM to acknowledge and explain the mode change
             if let Some(llm_client) = &self.llm_client {
                 let enhanced_message = format!("Modo chat activado. {}", message);
-                match llm_client.generate_with_dialogue(
-                    &enhanced_message,
-                    "chat",
-                    &state_json,
-                    conversation_history,
-                    None,
-                    None,
-                ).await {
+                match llm_client
+                    .generate_with_dialogue(
+                        &enhanced_message,
+                        "chat",
+                        &state_json,
+                        conversation_history,
+                        None,
+                        None,
+                    )
+                    .await
+                {
                     Ok(result) => result.content,
                     Err(_) => "Modo chat activado. Hablamos normal.".to_string(),
                 }
@@ -703,14 +795,17 @@ impl ChatInterface {
             self.dialogue_gate.set_mode(ConversationMode::Operator);
             if let Some(llm_client) = &self.llm_client {
                 let enhanced_message = format!("Modo operador activado. {}", message);
-                match llm_client.generate_with_dialogue(
-                    &enhanced_message,
-                    "operator",
-                    &state_json,
-                    conversation_history,
-                    None,
-                    None,
-                ).await {
+                match llm_client
+                    .generate_with_dialogue(
+                        &enhanced_message,
+                        "operator",
+                        &state_json,
+                        conversation_history,
+                        None,
+                        None,
+                    )
+                    .await
+                {
                     Ok(result) => result.content,
                     Err(_) => "Modo operador activado. Estado y acciones.".to_string(),
                 }
@@ -721,21 +816,27 @@ impl ChatInterface {
             self.dialogue_gate.set_mode(ConversationMode::Code);
             if let Some(llm_client) = &self.llm_client {
                 let enhanced_message = format!("Modo código activado. {}", message);
-                match llm_client.generate_with_dialogue(
-                    &enhanced_message,
-                    "code",
-                    &state_json,
-                    conversation_history,
-                    None,
-                    None,
-                ).await {
+                match llm_client
+                    .generate_with_dialogue(
+                        &enhanced_message,
+                        "code",
+                        &state_json,
+                        conversation_history,
+                        None,
+                        None,
+                    )
+                    .await
+                {
                     Ok(result) => result.content,
                     Err(_) => "Modo código activado. Inspección y mejora de código.".to_string(),
                 }
             } else {
                 "Modo código activado. Inspección y mejora de código.".to_string()
             }
-        } else if message_lower.contains("capacidades") || message_lower.contains("puedes hacer") || message_lower.contains("sabes hacer") {
+        } else if message_lower.contains("capacidades")
+            || message_lower.contains("puedes hacer")
+            || message_lower.contains("sabes hacer")
+        {
             // Responder sobre capacidades del sistema
             if let Some(llm_client) = &self.llm_client {
                 match llm_client.generate_with_dialogue(
@@ -771,32 +872,47 @@ impl ChatInterface {
             }
         }
     }
-    
+
     /// Handle FACT intent (state queries) - NOW USES REAL SYSTEM DATA
     async fn handle_fact_intent(&mut self, message: &str) -> String {
         // Query real system state via SystemBridge
         let system_state = self.system_bridge.get_system_state().await;
-        
+
         // Update conversation state with real data
-        self.conversation_state.devices = Some(system_state.devices.iter().map(|d| d.device_id.clone()).collect());
+        self.conversation_state.devices = Some(
+            system_state
+                .devices
+                .iter()
+                .map(|d| d.device_id.clone())
+                .collect(),
+        );
         self.conversation_state.co2_week_kg = system_state.co2_week_kg;
         self.conversation_state.sentry = system_state.sentry_status.clone();
         self.conversation_state.kill_switch = system_state.kill_switch_status.clone();
-        
+
         if message.to_lowercase().contains("dispositivos") {
             let device_count = system_state.devices.len();
             if device_count > 0 {
-                let device_list: Vec<String> = system_state.devices.iter()
+                let device_list: Vec<String> = system_state
+                    .devices
+                    .iter()
                     .map(|d| format!("{} ({})", d.device_id, d.device_type))
                     .collect();
-                format!("Tenés {} dispositivos activos:\n{}", device_count, device_list.join("\n"))
+                format!(
+                    "Tenés {} dispositivos activos:\n{}",
+                    device_count,
+                    device_list.join("\n")
+                )
             } else {
                 "No tenés dispositivos registrados todavía.".to_string()
             }
         } else if message.to_lowercase().contains("co2") {
             if let Some(co2_week) = system_state.co2_week_kg {
                 if let Some(co2_month) = system_state.co2_month_kg {
-                    format!("CO2 ahorrado: {} kg esta semana, {} kg este mes. ¡Seguí así!", co2_week, co2_month)
+                    format!(
+                        "CO2 ahorrado: {} kg esta semana, {} kg este mes. ¡Seguí así!",
+                        co2_week, co2_month
+                    )
                 } else {
                     format!("CO2 ahorrado esta semana: {} kg", co2_week)
                 }
@@ -804,10 +920,20 @@ impl ChatInterface {
                 "Aún no hay datos de CO2. El tracker está calculando.".to_string()
             }
         } else if message.to_lowercase().contains("sentry") {
-            format!("Sentry: {}. El repo está protegido.", system_state.sentry_status)
+            format!(
+                "Sentry: {}. El repo está protegido.",
+                system_state.sentry_status
+            )
         } else if message.to_lowercase().contains("kill") {
             format!("Kill-switch: {}.", system_state.kill_switch_status)
-        } else if message.to_lowercase().contains("estado") || message.to_lowercase().contains("cómo estamos") {
+        } else if message.to_lowercase().contains("multiverso")
+            || message.to_lowercase().contains("dimensión")
+            || message.to_lowercase().contains("dimensiones")
+        {
+            "El Quantum Speculative Reality Engine reporta:\n- Línea Prime: prime-c137\n- Estado: Cuánticamente coherente\n- Protocolo: Copy-on-Write branch + Capability wormholes\n- Endpoint de telemetría: GET /api/v1/multiverse/status".to_string()
+        } else if message.to_lowercase().contains("estado")
+            || message.to_lowercase().contains("cómo estamos")
+        {
             format!(
                 "Estado del sistema:\n- Dispositivos: {}\n- CO2 esta semana: {} kg\n- Sentry: {}\n- Kill-switch: {}\n- Tokens ahorrados: {}",
                 system_state.devices.len(),
@@ -828,7 +954,7 @@ impl ChatInterface {
                     system_state.sentry_status,
                     system_state.kill_switch_status
                 );
-                
+
                 let messages = vec![
                     crate::llm_integration::llm_client::ChatMessage {
                         role: crate::llm_integration::llm_client::MessageRole::System,
@@ -843,7 +969,7 @@ impl ChatInterface {
                         tool_call_id: None,
                     },
                 ];
-                
+
                 let params = crate::llm_integration::llm_client::GenerationParams {
                     temperature: 0.7,
                     max_tokens: 500,
@@ -852,62 +978,79 @@ impl ChatInterface {
                     presence_penalty: 0.0,
                     stop_sequences: Vec::new(),
                 };
-                
+
                 match llm.generate(messages, params, None).await {
                     Ok(result) => result.content,
-                    Err(_) => "No lo vi en estado y el LLM no está disponible. ¿Lo consultamos?".to_string()
+                    Err(_) => "No lo vi en estado y el LLM no está disponible. ¿Lo consultamos?"
+                        .to_string(),
                 }
             } else {
                 "No lo vi en estado. ¿Lo consulto o lo hablamos?".to_string()
             }
         }
     }
-    
+
     /// Handle ACTION intent (operational commands) - NO AUTO EXECUTE, solo sugerir
     async fn handle_action_intent(&self, message: &str) -> String {
         let message_lower = message.to_lowercase();
-        
+
         // NO ejecutar acciones automáticamente en texto libre
         // Solo sugerir acciones que el usuario podría querer ejecutar
         if message_lower.contains("toque de queda") || message_lower.contains("curfew") {
             "Para aplicar toque de queda, usá el chip '🛡️ Toque de queda' o decime 'aplicar toque de queda' explícitamente.".to_string()
         } else if message_lower.contains("sync") || message_lower.contains("sincronizar") {
-            "Para sincronizar dispositivos, usá el chip correspondiente o confirmá la acción.".to_string()
-        } else if message_lower.contains("sentry") && (message_lower.contains("activar") || message_lower.contains("armar")) {
-            "Para activar el sentry, usá el badge de Security Sentry en la parte superior.".to_string()
+            "Para sincronizar dispositivos, usá el chip correspondiente o confirmá la acción."
+                .to_string()
+        } else if message_lower.contains("sentry")
+            && (message_lower.contains("activar") || message_lower.contains("armar"))
+        {
+            "Para activar el sentry, usá el badge de Security Sentry en la parte superior."
+                .to_string()
+        } else if message_lower.contains("simular")
+            && (message_lower.contains("dimensión")
+                || message_lower.contains("dimension")
+                || message_lower.contains("paralela"))
+        {
+            "🌌 Iniciando bifurcación de realidad especulativa vía `POST /api/v1/multiverse/fork`. Se crea una rama CoW aislada para evaluar mutaciones sin riesgo antes de colapsar la función de onda.".to_string()
+        } else if message_lower.contains("portal") || message_lower.contains("wormhole") {
+            "🌀 Apertura de túnel Zero-Copy solicitada. El tránsito se autentica mediante capability token SHA-256 a través del endpoint `/api/v1/multiverse/wormhole`.".to_string()
         } else {
             "¿Qué acción querés que ejecute? Podés usar los chips de acción rápida o decime explícitamente qué querés.".to_string()
         }
     }
-    
+
     /// Handle CODE intent (code inspection/improvement)
     async fn handle_code_intent(&mut self, message: &str) -> String {
         let state_json = serde_json::to_string(&self.conversation_state).unwrap_or_default();
-        
+
         // Use session history if available, otherwise fall back to dialogue gate
         let conversation_history = if let Some(session_id) = &self.current_session_id {
             if let Some(session) = self.session_histories.get(session_id) {
-                session.turns.iter()
+                session
+                    .turns
+                    .iter()
                     .map(|msg| (format!("{:?}", msg.role), msg.content.clone()))
                     .collect()
             } else {
-                self.dialogue_gate.get_history()
+                self.dialogue_gate
+                    .get_history()
                     .iter()
                     .map(|turn| (turn.role.clone(), turn.content.clone()))
                     .collect()
             }
         } else {
-            self.dialogue_gate.get_history()
+            self.dialogue_gate
+                .get_history()
                 .iter()
                 .map(|turn| (turn.role.clone(), turn.content.clone()))
                 .collect()
         };
-        
+
         // Use LLM with code system prompt if available
         if let Some(llm_client) = &self.llm_client {
             // For code intent, we might need grounding (would be fetched from file system in production)
             let grounding = None; // Would be fetched based on module mentioned
-            
+
             match llm_client.generate_with_dialogue(
                 message,
                 "code",
@@ -923,128 +1066,138 @@ impl ChatInterface {
             "Va. ¿Por dónde? landing-next, server, rust-sidecar, device-agent o supabase. Decime el síntoma o el archivo y lo miramos.".to_string()
         }
     }
-    
+
     /// Format dialogue history for system prompt
     #[allow(dead_code)]
     fn format_dialogue_history(&self) -> String {
         let history = self.dialogue_gate.get_history();
-        history.iter()
+        history
+            .iter()
             .map(|turn| format!("{}: {}", turn.role, turn.content))
             .collect::<Vec<_>>()
             .join("\n")
     }
-    
+
     /// Analyze user intent using autonomous agent and domain-specialized patterns
     #[allow(dead_code)]
     async fn analyze_intent(&self, message: &str) -> IntentAnalysis {
         let message_lower = message.to_lowercase();
-        
+
         // Use autonomous agent to analyze intent
         let agent_guard = self.autonomous_agent.read().await;
         let status = agent_guard.status();
-        
-        let (intent, confidence) = if message_lower.contains("toque de queda") 
-            || message_lower.contains("curfew") 
-            || message_lower.contains("bloque") 
-            || message_lower.contains("horario") 
-            || message_lower.contains("pantalla") 
-            || message_lower.contains("screen time") 
-            || message_lower.contains("dormir") 
+
+        let (intent, confidence) = if message_lower.contains("toque de queda")
+            || message_lower.contains("curfew")
+            || message_lower.contains("bloque")
+            || message_lower.contains("horario")
+            || message_lower.contains("pantalla")
+            || message_lower.contains("screen time")
+            || message_lower.contains("dormir")
             || message_lower.contains("límite")
-            || message_lower.contains("limite") {
+            || message_lower.contains("limite")
+        {
             (Intent::CurfewManagement, 0.95)
-        } else if message_lower.contains("co2") 
-            || message_lower.contains("carbon") 
-            || message_lower.contains("huella") 
-            || message_lower.contains("merkle") 
-            || message_lower.contains("emisi") 
-            || message_lower.contains("esg") 
-            || message_lower.contains("sustentab") 
-            || message_lower.contains("ahorro de energía") {
+        } else if message_lower.contains("co2")
+            || message_lower.contains("carbon")
+            || message_lower.contains("huella")
+            || message_lower.contains("merkle")
+            || message_lower.contains("emisi")
+            || message_lower.contains("esg")
+            || message_lower.contains("sustentab")
+            || message_lower.contains("ahorro de energía")
+        {
             (Intent::EsgCarbonMetrics, 0.95)
-        } else if message_lower.contains("seguridad") 
-            || message_lower.contains("ciberacoso") 
-            || message_lower.contains("bullying") 
-            || message_lower.contains("grooming") 
-            || message_lower.contains("toxic") 
-            || message_lower.contains("peligro") 
-            || message_lower.contains("alerta") 
-            || message_lower.contains("safety") 
-            || message_lower.contains("riesgo") {
+        } else if message_lower.contains("seguridad")
+            || message_lower.contains("ciberacoso")
+            || message_lower.contains("bullying")
+            || message_lower.contains("grooming")
+            || message_lower.contains("toxic")
+            || message_lower.contains("peligro")
+            || message_lower.contains("alerta")
+            || message_lower.contains("safety")
+            || message_lower.contains("riesgo")
+        {
             (Intent::ChildSafetyInquiry, 0.95)
-        } else if message_lower.contains("hábito") 
-            || message_lower.contains("habito") 
-            || message_lower.contains("racha") 
-            || message_lower.contains("xp") 
-            || message_lower.contains("gamific") 
-            || message_lower.contains("streak") 
-            || message_lower.contains("recompensa") 
-            || message_lower.contains("puntos") {
+        } else if message_lower.contains("hábito")
+            || message_lower.contains("habito")
+            || message_lower.contains("racha")
+            || message_lower.contains("xp")
+            || message_lower.contains("gamific")
+            || message_lower.contains("streak")
+            || message_lower.contains("recompensa")
+            || message_lower.contains("puntos")
+        {
             (Intent::HabitGamification, 0.92)
-        } else if message_lower.contains("dispositivo") 
-            || message_lower.contains("tablet") 
-            || message_lower.contains("teléfono") 
-            || message_lower.contains("telefono") 
-            || message_lower.contains("laptop") 
-            || message_lower.contains("devices_unified") 
-            || message_lower.contains("heartbeat") 
-            || message_lower.contains("sincroniz") {
+        } else if message_lower.contains("dispositivo")
+            || message_lower.contains("tablet")
+            || message_lower.contains("teléfono")
+            || message_lower.contains("telefono")
+            || message_lower.contains("laptop")
+            || message_lower.contains("devices_unified")
+            || message_lower.contains("heartbeat")
+            || message_lower.contains("sincroniz")
+        {
             (Intent::DeviceTelemetry, 0.92)
-        } else if message_lower.contains("token") 
-            || message_lower.contains("monetiz") 
-            || message_lower.contains("precio") 
-            || message_lower.contains("costo") 
-            || message_lower.contains("cobrar") 
-            || message_lower.contains("tarifa") 
-            || message_lower.contains("billing") 
-            || message_lower.contains("suscrip") 
-            || message_lower.contains("enterprise") 
-            || message_lower.contains("500") 
-            || message_lower.contains("1500") 
-            || message_lower.contains("2500") 
-            || message_lower.contains("google") 
-            || message_lower.contains("bill gates") 
-            || message_lower.contains("gemini") {
+        } else if message_lower.contains("token")
+            || message_lower.contains("monetiz")
+            || message_lower.contains("precio")
+            || message_lower.contains("costo")
+            || message_lower.contains("cobrar")
+            || message_lower.contains("tarifa")
+            || message_lower.contains("billing")
+            || message_lower.contains("suscrip")
+            || message_lower.contains("enterprise")
+            || message_lower.contains("500")
+            || message_lower.contains("1500")
+            || message_lower.contains("2500")
+            || message_lower.contains("google")
+            || message_lower.contains("bill gates")
+            || message_lower.contains("gemini")
+        {
             (Intent::MonetizationAndTokens, 0.96)
-        } else if message_lower.contains("vercel") 
-            || message_lower.contains("deploy") 
-            || message_lower.contains("despliegue") 
-            || message_lower.contains("hosting") 
-            || message_lower.contains("self-host") 
-            || message_lower.contains("selfhost") 
-            || message_lower.contains("soberan") 
-            || message_lower.contains("landing") 
-            || message_lower.contains("cloudflare") 
-            || message_lower.contains("tunnel") 
-            || message_lower.contains("carpeta") 
-            || message_lower.contains("directorio") 
-            || message_lower.contains("actualiz") {
+        } else if message_lower.contains("vercel")
+            || message_lower.contains("deploy")
+            || message_lower.contains("despliegue")
+            || message_lower.contains("hosting")
+            || message_lower.contains("self-host")
+            || message_lower.contains("selfhost")
+            || message_lower.contains("soberan")
+            || message_lower.contains("landing")
+            || message_lower.contains("cloudflare")
+            || message_lower.contains("tunnel")
+            || message_lower.contains("carpeta")
+            || message_lower.contains("directorio")
+            || message_lower.contains("actualiz")
+        {
             (Intent::SelfHostingDeployment, 0.96)
-        } else if message_lower.contains("tabla") 
-            || message_lower.contains("schema") 
-            || message_lower.contains("migra") 
-            || message_lower.contains("postgres") 
-            || message_lower.contains("sql") 
-            || message_lower.contains("rls") 
-            || message_lower.contains("user_profiles") 
-            || message_lower.contains("dpa") 
-            || message_lower.contains("carbon_logs") 
-            || message_lower.contains("verification_codes") {
+        } else if message_lower.contains("tabla")
+            || message_lower.contains("schema")
+            || message_lower.contains("migra")
+            || message_lower.contains("postgres")
+            || message_lower.contains("sql")
+            || message_lower.contains("rls")
+            || message_lower.contains("user_profiles")
+            || message_lower.contains("dpa")
+            || message_lower.contains("carbon_logs")
+            || message_lower.contains("verification_codes")
+        {
             (Intent::DatabaseSchemaKnowledge, 0.96)
-        } else if message_lower.contains("repo") 
-            || message_lower.contains("arquitectura") 
-            || message_lower.contains("backend") 
-            || message_lower.contains("frontend") 
-            || message_lower.contains("sidecar") 
-            || message_lower.contains("supabase") 
-            || message_lower.contains("express") 
-            || message_lower.contains("stack") 
-            || message_lower.contains("código") 
-            || message_lower.contains("codigo") 
-            || message_lower.contains("playa") 
-            || message_lower.contains("innov") 
-            || message_lower.contains("tesla") 
-            || message_lower.contains("convers") {
+        } else if message_lower.contains("repo")
+            || message_lower.contains("arquitectura")
+            || message_lower.contains("backend")
+            || message_lower.contains("frontend")
+            || message_lower.contains("sidecar")
+            || message_lower.contains("supabase")
+            || message_lower.contains("express")
+            || message_lower.contains("stack")
+            || message_lower.contains("código")
+            || message_lower.contains("codigo")
+            || message_lower.contains("playa")
+            || message_lower.contains("innov")
+            || message_lower.contains("tesla")
+            || message_lower.contains("convers")
+        {
             (Intent::RepoArchitectureKnowledge, 0.95)
         } else if message_lower.contains("sentry")
             || message_lower.contains("kill-switch")
@@ -1054,10 +1207,11 @@ impl ChatInterface {
             || message_lower.contains("guardian")
             || message_lower.contains("congelar")
             || message_lower.contains("bloqueo de disco")
-            || message_lower.contains("seguridad del repo") {
+            || message_lower.contains("seguridad del repo")
+        {
             (Intent::SecuritySentryIntent, 0.98)
-        } else if message_lower.contains("inspeccionar") 
-            || message_lower.contains("revisar código") 
+        } else if message_lower.contains("inspeccionar")
+            || message_lower.contains("revisar código")
             || message_lower.contains("revisar codigo")
             || message_lower.contains("mejorar diseño")
             || message_lower.contains("mejorar diseao")
@@ -1067,28 +1221,41 @@ impl ChatInterface {
             || message_lower.contains("auditar código")
             || message_lower.contains("auditar codigo")
             || message_lower.contains("code inspection")
-            || message_lower.contains("inspect code") {
+            || message_lower.contains("inspect code")
+        {
             (Intent::CodeInspection, 0.96)
         } else if message_lower.contains("analy") || message_lower.contains("review") {
             (Intent::CodeAnalysis, 0.85)
         } else if message_lower.contains("improv") || message_lower.contains("optim") {
             (Intent::CodeImprovement, 0.85)
-        } else if message_lower.contains("bug") || message_lower.contains("fix") || message_lower.contains("error") {
+        } else if message_lower.contains("bug")
+            || message_lower.contains("fix")
+            || message_lower.contains("error")
+        {
             (Intent::BugFixing, 0.85)
         } else if message_lower.contains("generat") || message_lower.contains("create") {
             (Intent::CodeGeneration, 0.85)
         } else if message_lower.contains("decid") || message_lower.contains("should") {
             (Intent::DecisionMaking, 0.85)
-        } else if message_lower.contains("why") || message_lower.contains("how") || message_lower.contains("explain") {
+        } else if message_lower.contains("why")
+            || message_lower.contains("how")
+            || message_lower.contains("explain")
+        {
             (Intent::Explanation, 0.85)
-        } else if message_lower.contains("help") || message_lower.contains("ayuda") || message_lower.contains("qué podés") {
+        } else if message_lower.contains("help")
+            || message_lower.contains("ayuda")
+            || message_lower.contains("qué podés")
+        {
             (Intent::HelpRequest, 0.90)
-        } else if message_lower.contains("status") || message_lower.contains("estado") || message_lower.contains("cómo estás") {
+        } else if message_lower.contains("status")
+            || message_lower.contains("estado")
+            || message_lower.contains("cómo estás")
+        {
             (Intent::StatusQuery, 0.90)
         } else {
             (Intent::GeneralConversation, 0.80)
         };
-        
+
         IntentAnalysis {
             intent,
             confidence,
@@ -1097,41 +1264,40 @@ impl ChatInterface {
             agent_knowledge_score: status.knowledge_score,
         }
     }
-    
+
     /// Perform autonomous reasoning on user message
     #[allow(dead_code)]
     async fn perform_reasoning(&mut self, message: &str, intent: &IntentAnalysis) -> Vec<String> {
         let mut reasoning_trace = Vec::new();
-        
+
         // Create a simple logic chain for self-questioning
         let logic_chain = LogicChain {
             id: format!("logic-{}", uuid::Uuid::new_v4()),
-            steps: vec![
-                crate::autonomous::self_questioning::LogicStep {
-                    id: "step-1".to_string(),
-                    description: format!("Analyze message: {}", message),
-                    premises: vec!["User message is valid input".to_string()],
-                    inference_type: crate::autonomous::self_questioning::InferenceType::Inductive,
-                    confidence: 0.9,
-                }
-            ],
-            assumptions: vec![
-                crate::autonomous::self_questioning::Assumption {
-                    id: "assump-1".to_string(),
-                    description: "User wants meaningful response".to_string(),
-                    justification: "Conversation context".to_string(),
-                    confidence: 0.85,
-                }
-            ],
+            steps: vec![crate::autonomous::self_questioning::LogicStep {
+                id: "step-1".to_string(),
+                description: format!("Analyze message: {}", message),
+                premises: vec!["User message is valid input".to_string()],
+                inference_type: crate::autonomous::self_questioning::InferenceType::Inductive,
+                confidence: 0.9,
+            }],
+            assumptions: vec![crate::autonomous::self_questioning::Assumption {
+                id: "assump-1".to_string(),
+                description: "User wants meaningful response".to_string(),
+                justification: "Conversation context".to_string(),
+                confidence: 0.85,
+            }],
             conclusions: vec![],
         };
-        
+
         // Use self-questioning system
         match self.self_questioning.question_logic(&logic_chain) {
             Ok(result) => {
-                reasoning_trace.push(format!("Logic validation: {:.2}% confidence", result.confidence_score * 100.0));
+                reasoning_trace.push(format!(
+                    "Logic validation: {:.2}% confidence",
+                    result.confidence_score * 100.0
+                ));
                 reasoning_trace.push(format!("Validation status: {:?}", result.validation_status));
-                
+
                 // Add reasoning steps to memory
                 for question in &result.questions_asked {
                     reasoning_trace.push(format!("Question: {}", question.question));
@@ -1144,7 +1310,7 @@ impl ChatInterface {
                 reasoning_trace.push("Local deterministic reasoning applied in <1ms".to_string());
             }
         }
-        
+
         // Add reasoning step to memory
         let reasoning_step = ReasoningStep {
             step_id: uuid::Uuid::new_v4().to_string(),
@@ -1154,13 +1320,18 @@ impl ChatInterface {
             context: intent.context.clone(),
         };
         self.reasoning_memory.push(reasoning_step);
-        
+
         reasoning_trace
     }
-    
+
     /// Generate intelligent response using autonomous agent
     #[allow(dead_code)]
-    async fn generate_intelligent_response(&mut self, message: &str, intent: &IntentAnalysis, _reasoning_trace: &[String]) -> (String, Option<serde_json::Value>) {
+    async fn generate_intelligent_response(
+        &mut self,
+        message: &str,
+        intent: &IntentAnalysis,
+        _reasoning_trace: &[String],
+    ) -> (String, Option<serde_json::Value>) {
         match intent.intent {
             Intent::CurfewManagement => {
                 let content = "🛡️ **Gestión de Toque de Queda y Pantallas (Local-First)**\n\nEl motor de curfews determinístico de ByeBut valida reglas en microsegundos con zero-knowledge:\n- **Horario sugerido**: Corte nocturno 21:30 - 07:00 para dispositivos de menores.\n- **Políticas activas**: Apagado suave con advertencia previa de 10 minutos.\n- **Excepciones**: Modo emergencia y llamadas esenciales siempre permitidas.\n\n*¿Deseas aplicar esta política ahora a todos los dispositivos unificados?*".to_string();
@@ -1262,16 +1433,16 @@ impl ChatInterface {
                 (content, action)
             }
             Intent::CodeAnalysis => {
-                (format!("Puedo ayudarte a analizar código. Basado en mi análisis, puedo ejecutar análisis estático, detección de bugs y sugerir mejoras. Usá `/analyze <archivo>` para análisis detallado."), None)
+                ("Puedo ayudarte a analizar código. Basado en mi análisis, puedo ejecutar análisis estático, detección de bugs y sugerir mejoras. Usá `/analyze <archivo>` para análisis detallado.".to_string(), None)
             }
             Intent::CodeImprovement => {
-                (format!("Puedo optimizar tu código automáticamente. Mi motor de razonamiento sugiere mejoras en refactorización y rendimiento. Usá `/improve <archivo>` o `/optimize <archivo>`."), None)
+                ("Puedo optimizar tu código automáticamente. Mi motor de razonamiento sugiere mejoras en refactorización y rendimiento. Usá `/improve <archivo>` o `/optimize <archivo>`.".to_string(), None)
             }
             Intent::BugFixing => {
-                (format!("Detecto que estás trabajando con un error o bug. Puedo analizar el fallo, sugerir fixes e implementar soluciones. Usá `/fix <archivo>` para comenzar."), None)
+                ("Detecto que estás trabajando con un error o bug. Puedo analizar el fallo, sugerir fixes e implementar soluciones. Usá `/fix <archivo>` para comenzar.".to_string(), None)
             }
             Intent::CodeGeneration => {
-                (format!("Puedo generar código para vos según tus especificaciones. Usá `/generate --desc <descripción>`."), None)
+                ("Puedo generar código para vos según tus especificaciones. Usá `/generate --desc <descripción>`.".to_string(), None)
             }
             Intent::DecisionMaking => {
                 match self.make_autonomous_decision(message).await {
@@ -1287,12 +1458,12 @@ impl ChatInterface {
                         ), None)
                     }
                     Err(_) => {
-                        (format!("Puedo ayudarte a tomar decisiones estratégicas analizando opciones y evaluando riesgos. Por favor brindame más detalles."), None)
+                        ("Puedo ayudarte a tomar decisiones estratégicas analizando opciones y evaluando riesgos. Por favor brindame más detalles.".to_string(), None)
                     }
                 }
             }
             Intent::Explanation => {
-                (format!("Puedo explicarte cualquier concepto de arquitectura, seguridad o gobernanza de ByeBut. ¿Qué aspecto te gustaría profundizar?"), None)
+                ("Puedo explicarte cualquier concepto de arquitectura, seguridad o gobernanza de ByeBut. ¿Qué aspecto te gustaría profundizar?".to_string(), None)
             }
             Intent::HelpRequest => {
                 (self.get_help_text(), None)
@@ -1348,13 +1519,13 @@ impl ChatInterface {
             }
         }
     }
-    
+
     /// Extract entities from user message
     #[allow(dead_code)]
     fn extract_entities(&self, message: &str) -> Vec<String> {
         // Simple entity extraction - can be enhanced with NLP
         let mut entities = Vec::new();
-        
+
         // Extract file paths
         if message.contains('/') || message.contains('\\') {
             let words: Vec<&str> = message.split_whitespace().collect();
@@ -1364,31 +1535,45 @@ impl ChatInterface {
                 }
             }
         }
-        
+
         // Extract technical terms
-        let tech_terms = vec!["rust", "typescript", "react", "database", "api", "auth", "curfew"];
+        let tech_terms = vec![
+            "rust",
+            "typescript",
+            "react",
+            "database",
+            "api",
+            "auth",
+            "curfew",
+        ];
         for term in tech_terms {
             if message.to_lowercase().contains(term) {
                 entities.push(term.to_string());
             }
         }
-        
+
         entities
     }
-    
+
     /// Update agent memory with interaction
     async fn update_agent_memory(&self, message: &str, response: &str) {
         let mut agent_guard = self.autonomous_agent.write().await;
         agent_guard.add_memory(
             &format!("User said: {}", message),
             "Responded with autonomous reasoning",
-            &format!("Response: {}", response.chars().take(100).collect::<String>()),
+            &format!(
+                "Response: {}",
+                response.chars().take(100).collect::<String>()
+            ),
         );
     }
-    
+
     /// Make autonomous decision using decision engine
     #[allow(dead_code)]
-    async fn make_autonomous_decision(&mut self, message: &str) -> Result<crate::autonomous::decision_engine::DecisionResult> {
+    async fn make_autonomous_decision(
+        &mut self,
+        message: &str,
+    ) -> Result<crate::autonomous::decision_engine::DecisionResult> {
         // Create a decision from the user's message
         let decision = Decision {
             id: format!("decision-{}", uuid::Uuid::new_v4()),
@@ -1398,39 +1583,37 @@ impl ChatInterface {
                 crate::autonomous::decision_engine::DecisionOption {
                     id: "option-1".to_string(),
                     description: "Proceed with suggested action".to_string(),
-                    expected_outcomes: vec![
-                        crate::autonomous::decision_engine::ExpectedOutcome {
-                            description: "Successful implementation".to_string(),
-                            probability: 0.7,
-                            impact: crate::autonomous::decision_engine::ImpactLevel::High,
-                            time_horizon: crate::autonomous::decision_engine::TimeHorizon::ShortTerm,
-                        }
-                    ],
-                    resource_requirements: crate::autonomous::decision_engine::ResourceRequirements {
-                        financial: 0.0,
-                        time: 1.0,
-                        personnel: 1,
-                        technical: vec![],
-                    },
+                    expected_outcomes: vec![crate::autonomous::decision_engine::ExpectedOutcome {
+                        description: "Successful implementation".to_string(),
+                        probability: 0.7,
+                        impact: crate::autonomous::decision_engine::ImpactLevel::High,
+                        time_horizon: crate::autonomous::decision_engine::TimeHorizon::ShortTerm,
+                    }],
+                    resource_requirements:
+                        crate::autonomous::decision_engine::ResourceRequirements {
+                            financial: 0.0,
+                            time: 1.0,
+                            personnel: 1,
+                            technical: vec![],
+                        },
                     estimated_probability: 0.7,
                 },
                 crate::autonomous::decision_engine::DecisionOption {
                     id: "option-2".to_string(),
                     description: "Request additional information".to_string(),
-                    expected_outcomes: vec![
-                        crate::autonomous::decision_engine::ExpectedOutcome {
-                            description: "Better informed decision".to_string(),
-                            probability: 0.9,
-                            impact: crate::autonomous::decision_engine::ImpactLevel::Medium,
-                            time_horizon: crate::autonomous::decision_engine::TimeHorizon::Immediate,
-                        }
-                    ],
-                    resource_requirements: crate::autonomous::decision_engine::ResourceRequirements {
-                        financial: 0.0,
-                        time: 0.5,
-                        personnel: 0,
-                        technical: vec![],
-                    },
+                    expected_outcomes: vec![crate::autonomous::decision_engine::ExpectedOutcome {
+                        description: "Better informed decision".to_string(),
+                        probability: 0.9,
+                        impact: crate::autonomous::decision_engine::ImpactLevel::Medium,
+                        time_horizon: crate::autonomous::decision_engine::TimeHorizon::Immediate,
+                    }],
+                    resource_requirements:
+                        crate::autonomous::decision_engine::ResourceRequirements {
+                            financial: 0.0,
+                            time: 0.5,
+                            personnel: 0,
+                            technical: vec![],
+                        },
                     estimated_probability: 0.9,
                 },
             ],
@@ -1439,13 +1622,15 @@ impl ChatInterface {
                     id: "criteria-1".to_string(),
                     name: "Impact".to_string(),
                     weight: 0.6,
-                    measurement_type: crate::autonomous::decision_engine::MeasurementType::Quantitative,
+                    measurement_type:
+                        crate::autonomous::decision_engine::MeasurementType::Quantitative,
                 },
                 crate::autonomous::decision_engine::DecisionCriteria {
                     id: "criteria-2".to_string(),
                     name: "Risk".to_string(),
                     weight: 0.4,
-                    measurement_type: crate::autonomous::decision_engine::MeasurementType::Probabilistic,
+                    measurement_type:
+                        crate::autonomous::decision_engine::MeasurementType::Probabilistic,
                 },
             ],
             constraints: vec![],
@@ -1460,39 +1645,42 @@ impl ChatInterface {
                 },
             },
         };
-        
+
         // Use decision engine to make the decision
         let mut decision_engine = self.decision_engine.clone();
         decision_engine.make_decision(decision)
     }
 
     /// Format command response for chat
-    fn format_command_response(&self, response: &crate::agent_interface::agent_commands::CommandResponse) -> String {
+    fn format_command_response(
+        &self,
+        response: &crate::agent_interface::agent_commands::CommandResponse,
+    ) -> String {
         let mut content = String::new();
-        
+
         if response.success {
             content.push_str("✅ ");
         } else {
             content.push_str("❌ ");
         }
-        
+
         content.push_str(&response.message);
         content.push('\n');
-        
+
         if response.requires_approval {
             content.push_str("⚠️  Requires approval\n");
         }
-        
+
         content.push_str(&format!("📊 Confidence: {:.2}\n", response.confidence));
         content.push_str(&format!("⏱️  Time: {}ms\n", response.execution_time_ms));
-        
+
         if let Some(data) = &response.data {
             if let Ok(pretty) = serde_json::to_string_pretty(data) {
                 content.push_str("📦 Result:\n");
                 content.push_str(&pretty);
             }
         }
-        
+
         content
     }
 
@@ -1531,7 +1719,8 @@ Evolution:
 /start - Start evolution
 /stop - Stop evolution
 /pause - Pause evolution
-/rollback <id> - Rollback"#.to_string()
+/rollback <id> - Rollback"#
+            .to_string()
     }
 
     /// Get conversation history
@@ -1567,7 +1756,8 @@ Evolution:
     pub fn set_current_session(&mut self, session_id: String) {
         self.current_session_id = Some(session_id.clone());
         if !self.session_histories.contains_key(&session_id) {
-            self.session_histories.insert(session_id.clone(), SessionHistory::new(session_id));
+            self.session_histories
+                .insert(session_id.clone(), SessionHistory::new(session_id));
         }
     }
 
@@ -1595,7 +1785,12 @@ mod tests {
     #[tokio::test]
     async fn test_curfew_intent_spanish() {
         let mut chat = ChatInterface::new();
-        let resp = chat.process_message("Por favor configurá un toque de queda para bloquear pantallas a las 21hs").await.unwrap();
+        let resp = chat
+            .process_message(
+                "Por favor configurá un toque de queda para bloquear pantallas a las 21hs",
+            )
+            .await
+            .unwrap();
 
         assert_eq!(resp.role as usize, MessageRole::Agent as usize);
         let meta = resp.metadata.unwrap();
@@ -1607,7 +1802,10 @@ mod tests {
     #[tokio::test]
     async fn test_esg_co2_intent_spanish() {
         let mut chat = ChatInterface::new();
-        let resp = chat.process_message("¿Cuánto CO2 y huella de carbono ahorramos con el certificado merkle?").await.unwrap();
+        let resp = chat
+            .process_message("¿Cuánto CO2 y huella de carbono ahorramos con el certificado merkle?")
+            .await
+            .unwrap();
 
         let meta = resp.metadata.unwrap();
         // With dialogue gate, this is now classified as Fact, not EsgCarbonMetrics
@@ -1617,7 +1815,10 @@ mod tests {
     #[tokio::test]
     async fn test_safety_intent_spanish() {
         let mut chat = ChatInterface::new();
-        let resp = chat.process_message("¿Hay alguna alerta de seguridad o ciberacoso en los dispositivos?").await.unwrap();
+        let resp = chat
+            .process_message("¿Hay alguna alerta de seguridad o ciberacoso en los dispositivos?")
+            .await
+            .unwrap();
 
         let meta = resp.metadata.unwrap();
         // With dialogue gate, this is now classified as Fact, not ChildSafetyInquiry
@@ -1627,9 +1828,15 @@ mod tests {
     #[tokio::test]
     async fn test_token_monetization_tier_economics() {
         let mut chat = ChatInterface::new();
-        
+
         // Consumer tier query
-        let resp_consumer = chat.process_message_with_tier("¿Cómo es el cobro por tokens y la monetización para usuarios?", Some("consumer")).await.unwrap();
+        let resp_consumer = chat
+            .process_message_with_tier(
+                "¿Cómo es el cobro por tokens y la monetización para usuarios?",
+                Some("consumer"),
+            )
+            .await
+            .unwrap();
         let meta_consumer = resp_consumer.metadata.unwrap();
         let metering_c = meta_consumer.token_metering.unwrap();
         assert_eq!(metering_c.tier, "consumer");
@@ -1638,7 +1845,13 @@ mod tests {
         assert!(metering_c.tokens_saved_by_rust > 0);
 
         // Enterprise tier query
-        let resp_ent = chat.process_message_with_tier("Información de suscripción para empresas y API B2B", Some("enterprise")).await.unwrap();
+        let resp_ent = chat
+            .process_message_with_tier(
+                "Información de suscripción para empresas y API B2B",
+                Some("enterprise"),
+            )
+            .await
+            .unwrap();
         let meta_ent = resp_ent.metadata.unwrap();
         let metering_e = meta_ent.token_metering.unwrap();
         assert_eq!(metering_e.tier, "enterprise");
@@ -1656,7 +1869,7 @@ mod tests {
     #[tokio::test]
     async fn test_dialogue_gate_social_intent() {
         let mut chat = ChatInterface::new();
-        
+
         // Test various social patterns
         let social_messages = vec![
             "Hola, ¿cómo estás?",
@@ -1665,21 +1878,25 @@ mod tests {
             "Gracias por la ayuda",
             "Genial, funciona perfecto",
         ];
-        
+
         for message in social_messages {
             let resp = chat.process_message(message).await.unwrap();
             let meta = resp.metadata.unwrap();
             // Accept either Social or Fact classification (dialogue gate may classify short messages as Fact)
             let intent = meta.intent.as_deref();
-            assert!(intent == Some("Social") || intent == Some("Fact"),
-                    "Message '{}' should be classified as Social or Fact, got {:?}", message, intent);
+            assert!(
+                intent == Some("Social") || intent == Some("Fact"),
+                "Message '{}' should be classified as Social or Fact, got {:?}",
+                message,
+                intent
+            );
         }
     }
 
     #[tokio::test]
     async fn test_dialogue_gate_repair_intent() {
         let mut chat = ChatInterface::new();
-        
+
         // Test repair patterns (user frustration)
         let repair_messages = vec![
             "No nos estamos entendiendo",
@@ -1688,18 +1905,23 @@ mod tests {
             "Por dios, escuchame",
             "No te pregunté eso",
         ];
-        
+
         for message in repair_messages {
             let resp = chat.process_message(message).await.unwrap();
             let meta = resp.metadata.unwrap();
-            assert_eq!(meta.intent.as_deref(), Some("Repair"), "Message '{}' should be classified as Repair", message);
+            assert_eq!(
+                meta.intent.as_deref(),
+                Some("Repair"),
+                "Message '{}' should be classified as Repair",
+                message
+            );
         }
     }
 
     #[tokio::test]
     async fn test_dialogue_gate_meta_intent() {
         let mut chat = ChatInterface::new();
-        
+
         // Test meta patterns (mode changes, meta-conversation)
         let meta_messages = vec![
             "¿Qué modos tenés?",
@@ -1708,18 +1930,23 @@ mod tests {
             "Quiero mantener una conversación coherente",
             "Modo código por favor",
         ];
-        
+
         for message in meta_messages {
             let resp = chat.process_message(message).await.unwrap();
             let meta = resp.metadata.unwrap();
-            assert_eq!(meta.intent.as_deref(), Some("Meta"), "Message '{}' should be classified as Meta", message);
+            assert_eq!(
+                meta.intent.as_deref(),
+                Some("Meta"),
+                "Message '{}' should be classified as Meta",
+                message
+            );
         }
     }
 
     #[tokio::test]
     async fn test_dialogue_gate_fact_intent() {
         let mut chat = ChatInterface::new();
-        
+
         // Test fact patterns (state queries)
         let fact_messages = vec![
             "Cuántos dispositivos tengo",
@@ -1727,18 +1954,23 @@ mod tests {
             "CO2 ahorrado esta semana",
             "Estado del sentry",
         ];
-        
+
         for message in fact_messages {
             let resp = chat.process_message(message).await.unwrap();
             let meta = resp.metadata.unwrap();
-            assert_eq!(meta.intent.as_deref(), Some("Fact"), "Message '{}' should be classified as Fact", message);
+            assert_eq!(
+                meta.intent.as_deref(),
+                Some("Fact"),
+                "Message '{}' should be classified as Fact",
+                message
+            );
         }
     }
 
     #[tokio::test]
     async fn test_dialogue_gate_action_intent() {
         let mut chat = ChatInterface::new();
-        
+
         // Test action patterns (operational commands)
         let action_messages = vec![
             "Aplicar toque de queda",
@@ -1748,18 +1980,23 @@ mod tests {
             "Ejecutar acción",
             "Kill-switch activado?",
         ];
-        
+
         for message in action_messages {
             let resp = chat.process_message(message).await.unwrap();
             let meta = resp.metadata.unwrap();
-            assert_eq!(meta.intent.as_deref(), Some("Action"), "Message '{}' should be classified as Action", message);
+            assert_eq!(
+                meta.intent.as_deref(),
+                Some("Action"),
+                "Message '{}' should be classified as Action",
+                message
+            );
         }
     }
 
     #[tokio::test]
     async fn test_dialogue_gate_code_intent() {
         let mut chat = ChatInterface::new();
-        
+
         // Test code patterns (inspection, improvement)
         let code_messages = vec![
             "Inspeccionar código",
@@ -1767,11 +2004,16 @@ mod tests {
             "Donde está el bug en landing-next",
             "Analizar código del servidor",
         ];
-        
+
         for message in code_messages {
             let resp = chat.process_message(message).await.unwrap();
             let meta = resp.metadata.unwrap();
-            assert_eq!(meta.intent.as_deref(), Some("Code"), "Message '{}' should be classified as Code", message);
+            assert_eq!(
+                meta.intent.as_deref(),
+                Some("Code"),
+                "Message '{}' should be classified as Code",
+                message
+            );
         }
     }
 
@@ -1779,37 +2021,50 @@ mod tests {
     async fn test_session_history_rolling_buffer() {
         let mut chat = ChatInterface::new();
         let session_id = "test-session-123".to_string();
-        
+
         // Add more than 12 messages to test rolling buffer
         for i in 0..15 {
             let message = format!("Test message {}", i);
-            chat.process_message_with_session(&message, None, Some(session_id.clone())).await.unwrap();
+            chat.process_message_with_session(&message, None, Some(session_id.clone()))
+                .await
+                .unwrap();
         }
-        
+
         // Check that session history has max 12 messages
         let session = chat.get_session_history(&session_id).unwrap();
-        assert_eq!(session.turns.len(), 12, "Session should maintain max 12 messages in rolling buffer");
-        
+        assert_eq!(
+            session.turns.len(),
+            12,
+            "Session should maintain max 12 messages in rolling buffer"
+        );
+
         // Check that rolling buffer is working (oldest messages removed)
         let first_message = &session.turns.front().unwrap().content;
-        assert!(first_message.contains("Test message"), "Should contain test messages");
+        assert!(
+            first_message.contains("Test message"),
+            "Should contain test messages"
+        );
     }
 
     #[tokio::test]
     async fn test_session_history_isolation() {
         let mut chat = ChatInterface::new();
-        
+
         let session1 = "session-1".to_string();
         let session2 = "session-2".to_string();
-        
+
         // Add messages to different sessions
-        chat.process_message_with_session("Message for session 1", None, Some(session1.clone())).await.unwrap();
-        chat.process_message_with_session("Message for session 2", None, Some(session2.clone())).await.unwrap();
-        
+        chat.process_message_with_session("Message for session 1", None, Some(session1.clone()))
+            .await
+            .unwrap();
+        chat.process_message_with_session("Message for session 2", None, Some(session2.clone()))
+            .await
+            .unwrap();
+
         // Verify isolation
         let hist1 = chat.get_session_history(&session1).unwrap();
         let hist2 = chat.get_session_history(&session2).unwrap();
-        
+
         // Each session should have 2 messages (user + agent response)
         assert_eq!(hist1.turns.len(), 2);
         assert_eq!(hist2.turns.len(), 2);
@@ -1820,33 +2075,42 @@ mod tests {
     #[tokio::test]
     async fn test_anti_emit_template_fallback() {
         let mut chat = ChatInterface::new();
-        
+
         // Test that fallback responses are used when LLM is not configured
         let social_msg = "Hola, ¿cómo estás?";
         let resp = chat.process_message(social_msg).await.unwrap();
-        
+
         // Should return fallback response (not error) when LLM is not configured
-        assert!(!resp.content.is_empty(), "Fallback response should not be empty");
+        assert!(
+            !resp.content.is_empty(),
+            "Fallback response should not be empty"
+        );
         // The response should be generated by the dialogue gate system, not empty
-        assert!(resp.content.len() > 5, "Response should have meaningful content");
+        assert!(
+            resp.content.len() > 5,
+            "Response should have meaningful content"
+        );
     }
 
     #[tokio::test]
     async fn test_mode_change_with_llm_integration() {
         let mut chat = ChatInterface::new();
-        
+
         // Test mode change commands
         let mode_messages = vec![
             ("modo chat", ConversationMode::Chat),
             ("modo operador", ConversationMode::Operator),
             ("modo código", ConversationMode::Code),
         ];
-        
+
         for (message, expected_mode) in mode_messages {
             chat.process_message(message).await.unwrap();
             let current_mode = chat.get_dialogue_mode();
-            assert_eq!(current_mode, expected_mode, "Mode should change to {:?}", expected_mode);
+            assert_eq!(
+                current_mode, expected_mode,
+                "Mode should change to {:?}",
+                expected_mode
+            );
         }
     }
-
 }

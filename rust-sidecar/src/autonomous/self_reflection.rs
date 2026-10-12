@@ -1,5 +1,5 @@
 //! Self-Reflection and Auto-Correction System
-//! 
+//!
 //! This module provides:
 //! - Real-time self-reflection capabilities
 //! - Automatic error detection and correction
@@ -8,12 +8,12 @@
 //! - Quality assurance loops
 //! - Adaptive behavior modification
 
+use crate::error::Result;
+use crate::llm_integration::AdvancedLLMClient;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use crate::error::Result;
-use crate::llm_integration::AdvancedLLMClient;
 
 /// Reflection event
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -144,9 +144,15 @@ impl SelfReflectionEngine {
     }
 
     /// Reflect on an action before execution
-    pub async fn reflect_before_action(&self, action: &str, confidence: f32) -> Result<ReflectionResult> {
+    pub async fn reflect_before_action(
+        &self,
+        action: &str,
+        confidence: f32,
+    ) -> Result<ReflectionResult> {
         if confidence < self.config.confidence_threshold {
-            return self.perform_reflection(action, ReflectionTrigger::LowConfidence, confidence).await;
+            return self
+                .perform_reflection(action, ReflectionTrigger::LowConfidence, confidence)
+                .await;
         }
         Ok(ReflectionResult {
             needs_correction: false,
@@ -171,13 +177,16 @@ impl SelfReflectionEngine {
             ReflectionTrigger::ErrorDetected
         };
 
-        let reflection_result = self.perform_reflection_with_result(action, result, trigger.clone(), confidence).await?;
-        
+        let reflection_result = self
+            .perform_reflection_with_result(action, result, trigger.clone(), confidence)
+            .await?;
+
         let confidence_after = if reflection_result.needs_correction {
             confidence * 0.8 // Reduce confidence if correction needed
         } else {
             confidence * 1.1 // Boost confidence if all good
-        }.min(1.0);
+        }
+        .min(1.0);
 
         let event = ReflectionEvent {
             event_id: format!("reflection-{}", uuid::Uuid::new_v4()),
@@ -185,7 +194,9 @@ impl SelfReflectionEngine {
             trigger,
             original_action: action.to_string(),
             reflection_result: reflection_result.clone(),
-            correction_applied: if reflection_result.needs_correction && self.config.auto_correction_enabled {
+            correction_applied: if reflection_result.needs_correction
+                && self.config.auto_correction_enabled
+            {
                 Some(self.apply_correction(action, &reflection_result).await?)
             } else {
                 None
@@ -204,7 +215,8 @@ impl SelfReflectionEngine {
         }
 
         // Update metrics
-        self.update_metrics(success, confidence, confidence_after).await;
+        self.update_metrics(success, confidence, confidence_after)
+            .await;
 
         // Update confidence model
         self.update_confidence_model(confidence, success).await;
@@ -213,7 +225,12 @@ impl SelfReflectionEngine {
     }
 
     /// Perform reflection on an action
-    async fn perform_reflection(&self, action: &str, trigger: ReflectionTrigger, confidence: f32) -> Result<ReflectionResult> {
+    async fn perform_reflection(
+        &self,
+        action: &str,
+        trigger: ReflectionTrigger,
+        confidence: f32,
+    ) -> Result<ReflectionResult> {
         let system_prompt = "You are a self-reflection AI. Analyze the proposed action for potential issues, risks, or improvements. Be critical but constructive.";
         let user_prompt = format!(
             "Action: {}\nConfidence: {:.2}\nTrigger: {:?}\n\nAnalyze this action and determine if it needs correction. Provide reasoning and severity.",
@@ -242,7 +259,7 @@ impl SelfReflectionEngine {
         };
 
         let result = self.llm_client.generate(messages, params, None).await?;
-        
+
         self.parse_reflection_result(&result.content)
     }
 
@@ -282,18 +299,18 @@ impl SelfReflectionEngine {
         };
 
         let llm_result = self.llm_client.generate(messages, params, None).await?;
-        
+
         self.parse_reflection_result(&llm_result.content)
     }
 
     /// Parse reflection result from LLM response
     fn parse_reflection_result(&self, content: &str) -> Result<ReflectionResult> {
         let content_lower = content.to_lowercase();
-        
-        let needs_correction = content_lower.contains("correction") || 
-                              content_lower.contains("improvement") ||
-                              content_lower.contains("error") ||
-                              content_lower.contains("issue");
+
+        let needs_correction = content_lower.contains("correction")
+            || content_lower.contains("improvement")
+            || content_lower.contains("error")
+            || content_lower.contains("issue");
 
         let correction_type = if needs_correction {
             if content_lower.contains("retry") {
@@ -324,13 +341,18 @@ impl SelfReflectionEngine {
         };
 
         let suggested_improvement = if needs_correction {
-            Some(content.lines()
-                .filter(|line| line.to_lowercase().contains("suggest") || 
-                               line.to_lowercase().contains("recommend") ||
-                               line.to_lowercase().contains("should"))
-                .map(|line| line.trim().to_string())
-                .collect::<Vec<_>>()
-                .join("\n"))
+            Some(
+                content
+                    .lines()
+                    .filter(|line| {
+                        line.to_lowercase().contains("suggest")
+                            || line.to_lowercase().contains("recommend")
+                            || line.to_lowercase().contains("should")
+                    })
+                    .map(|line| line.trim().to_string())
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+            )
         } else {
             None
         };
@@ -345,7 +367,11 @@ impl SelfReflectionEngine {
     }
 
     /// Apply correction to an action
-    async fn apply_correction(&self, action: &str, reflection: &ReflectionResult) -> Result<String> {
+    async fn apply_correction(
+        &self,
+        action: &str,
+        reflection: &ReflectionResult,
+    ) -> Result<String> {
         let system_prompt = "You are a correction AI. Based on the reflection analysis, provide a corrected version of the action.";
         let user_prompt = format!(
             "Original action: {}\nReflection: {}\nSeverity: {:?}\n\nProvide the corrected action:",
@@ -380,40 +406,48 @@ impl SelfReflectionEngine {
     /// Update performance metrics
     async fn update_metrics(&self, success: bool, confidence_before: f32, confidence_after: f32) {
         let mut metrics = self.performance_metrics.write().await;
-        
+
         metrics.total_actions += 1;
         if success {
             metrics.successful_actions += 1;
         }
-        
+
         // Update average confidence
-        let total_confidence = metrics.average_confidence * (metrics.total_actions - 1) as f32 + confidence_before;
+        let total_confidence =
+            metrics.average_confidence * (metrics.total_actions - 1) as f32 + confidence_before;
         metrics.average_confidence = total_confidence / metrics.total_actions as f32;
-        
+
         // Update learning progress based on confidence improvement
         if confidence_after > confidence_before {
-            metrics.learning_progress += self.config.learning_rate * (confidence_after - confidence_before);
+            metrics.learning_progress +=
+                self.config.learning_rate * (confidence_after - confidence_before);
         }
     }
 
     /// Update confidence model based on feedback
     async fn update_confidence_model(&self, confidence: f32, was_accurate: bool) {
         let mut model = self.confidence_model.write().await;
-        
+
         model.recent_confidences.push(confidence);
         model.recent_accuracies.push(was_accurate);
-        
+
         // Keep only recent history
         if model.recent_confidences.len() > 50 {
             model.recent_confidences.remove(0);
             model.recent_accuracies.remove(0);
         }
-        
+
         // Recalibrate based on recent performance
         if model.recent_confidences.len() >= 10 {
-            let avg_confidence: f32 = model.recent_confidences.iter().sum::<f32>() / model.recent_confidences.len() as f32;
-            let accuracy_rate: f32 = model.recent_accuracies.iter().map(|&x| if x { 1.0 } else { 0.0 }).sum::<f32>() / model.recent_accuracies.len() as f32;
-            
+            let avg_confidence: f32 = model.recent_confidences.iter().sum::<f32>()
+                / model.recent_confidences.len() as f32;
+            let accuracy_rate: f32 = model
+                .recent_accuracies
+                .iter()
+                .map(|&x| if x { 1.0 } else { 0.0 })
+                .sum::<f32>()
+                / model.recent_accuracies.len() as f32;
+
             // Adjust calibration factor
             if accuracy_rate > avg_confidence {
                 model.calibration_factor *= 1.05; // Underconfident, boost
@@ -444,8 +478,9 @@ impl SelfReflectionEngine {
     pub async fn get_learning_insights(&self) -> LearningInsights {
         let history = self.reflection_history.read().await;
         let metrics = self.performance_metrics.read().await;
-        
-        let corrections_by_type: HashMap<String, usize> = history.iter()
+
+        let corrections_by_type: HashMap<String, usize> = history
+            .iter()
             .filter_map(|event| event.reflection_result.correction_type.as_ref())
             .map(|correction_type| (format!("{:?}", correction_type), 1))
             .fold(HashMap::new(), |mut acc, (type_name, count)| {
@@ -453,7 +488,8 @@ impl SelfReflectionEngine {
                 acc
             });
 
-        let common_issues: Vec<String> = history.iter()
+        let common_issues: Vec<String> = history
+            .iter()
             .filter(|event| event.reflection_result.needs_correction)
             .map(|event| event.reflection_result.reasoning.clone())
             .collect();
@@ -479,7 +515,7 @@ impl SelfReflectionEngine {
     pub async fn periodic_self_assessment(&self) -> Result<SelfAssessment> {
         let metrics = self.get_performance_metrics().await;
         let insights = self.get_learning_insights().await;
-        
+
         let system_prompt = "You are a self-assessment AI. Analyze the performance metrics and learning insights to provide a comprehensive self-assessment.";
         let user_prompt = format!(
             "Metrics: {:?}\nInsights: {:?}\n\nProvide a self-assessment including strengths, weaknesses, and recommendations for improvement.",
@@ -522,30 +558,39 @@ impl SelfReflectionEngine {
 
     /// Extract strengths from assessment
     fn extract_strengths(&self, content: &str) -> Vec<String> {
-        content.lines()
-            .filter(|line| line.to_lowercase().contains("strength") || 
-                           line.to_lowercase().contains("good") ||
-                           line.to_lowercase().contains("effective"))
+        content
+            .lines()
+            .filter(|line| {
+                line.to_lowercase().contains("strength")
+                    || line.to_lowercase().contains("good")
+                    || line.to_lowercase().contains("effective")
+            })
             .map(|line| line.trim().to_string())
             .collect()
     }
 
     /// Extract weaknesses from assessment
     fn extract_weaknesses(&self, content: &str) -> Vec<String> {
-        content.lines()
-            .filter(|line| line.to_lowercase().contains("weakness") || 
-                           line.to_lowercase().contains("improve") ||
-                           line.to_lowercase().contains("issue"))
+        content
+            .lines()
+            .filter(|line| {
+                line.to_lowercase().contains("weakness")
+                    || line.to_lowercase().contains("improve")
+                    || line.to_lowercase().contains("issue")
+            })
             .map(|line| line.trim().to_string())
             .collect()
     }
 
     /// Extract recommendations from assessment
     fn extract_recommendations(&self, content: &str) -> Vec<String> {
-        content.lines()
-            .filter(|line| line.to_lowercase().contains("recommend") || 
-                           line.to_lowercase().contains("suggest") ||
-                           line.to_lowercase().contains("should"))
+        content
+            .lines()
+            .filter(|line| {
+                line.to_lowercase().contains("recommend")
+                    || line.to_lowercase().contains("suggest")
+                    || line.to_lowercase().contains("should")
+            })
             .map(|line| line.trim().to_string())
             .collect()
     }
@@ -589,12 +634,14 @@ mod tests {
     fn test_parse_reflection_result() {
         let engine = SelfReflectionEngine::new(
             ReflectionConfig::default(),
-            Arc::new(AdvancedLLMClient::new(crate::llm_integration::LLMConfig::default()))
+            Arc::new(AdvancedLLMClient::new(
+                crate::llm_integration::LLMConfig::default(),
+            )),
         );
-        
+
         let content = "This action needs correction. There is a critical issue.";
         let result = engine.parse_reflection_result(content).unwrap();
-        
+
         assert!(result.needs_correction);
         assert_eq!(result.severity, Severity::Critical);
     }

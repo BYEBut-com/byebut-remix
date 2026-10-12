@@ -68,12 +68,10 @@ async fn main() {
     // ── Router ────────────────────────────────────────────────────────────
     // Start with the dashboard real-time routes (/ws + /broadcast) then add
     // the shared health check.
-    let app = build_router(state).merge(
-        Router::new().route(
-            "/health",
-            get(|| async { Json(json!({ "status": "ok", "service": "ws-server" })) }),
-        ),
-    );
+    let app = build_router(state).merge(Router::new().route(
+        "/health",
+        get(|| async { Json(json!({ "status": "ok", "service": "ws-server" })) }),
+    ));
 
     // ── Serve ─────────────────────────────────────────────────────────────
     info!("ByeBut WS server starting on ws://{addr}/ws");
@@ -83,7 +81,5 @@ async fn main() {
         .await
         .unwrap_or_else(|e| panic!("Failed to bind {addr}: {e}"));
 
-    axum::serve(listener, app)
-        .await
-        .expect("Axum server error");
+    axum::serve(listener, app).await.expect("Axum server error");
 }

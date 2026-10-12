@@ -58,7 +58,11 @@ pub struct ReviewOrchestrator {
 
 impl ReviewOrchestrator {
     pub fn new(local: Arc<dyn ModelProvider>, second: Option<Arc<dyn ModelProvider>>) -> Self {
-        ReviewOrchestrator { local, second, nervio: None }
+        ReviewOrchestrator {
+            local,
+            second,
+            nervio: None,
+        }
     }
 
     pub fn with_nervio(mut self, nervio: Arc<NervioBridge>) -> Self {
@@ -107,19 +111,23 @@ impl ReviewOrchestrator {
         let local_packet_path = format!("{}/packet.json", local_dir);
         let second_packet_path = format!("{}/packet.json", second_dir);
 
-        tokio::fs::write(&local_packet_path, serde_json::to_vec_pretty(&local_packet)?)
-            .await?;
-        tokio::fs::write(&second_packet_path, serde_json::to_vec_pretty(&second_packet)?)
-            .await?;
+        tokio::fs::write(
+            &local_packet_path,
+            serde_json::to_vec_pretty(&local_packet)?,
+        )
+        .await?;
+        tokio::fs::write(
+            &second_packet_path,
+            serde_json::to_vec_pretty(&second_packet)?,
+        )
+        .await?;
 
         info!("[ReviewOrchestrator] Packets written for run_id={}", run_id);
 
         // 4. Correr los dos reviewers en paralelo
         // second usa el mismo provider local si no se especificó uno distinto
-        let second_provider: Arc<dyn ModelProvider> = self
-            .second
-            .clone()
-            .unwrap_or_else(|| self.local.clone());
+        let second_provider: Arc<dyn ModelProvider> =
+            self.second.clone().unwrap_or_else(|| self.local.clone());
 
         let local_agent = ReviewSubagent::new(ReviewerId::LocalState, self.local.clone());
         let second_agent = ReviewSubagent::new(ReviewerId::SecondContract, second_provider);
@@ -130,13 +138,9 @@ impl ReviewOrchestrator {
 
         let mut set: JoinSet<Result<super::review_types::Findings, String>> = JoinSet::new();
 
-        set.spawn(async move {
-            local_agent.review(&lp).await.map_err(|e| e.to_string())
-        });
+        set.spawn(async move { local_agent.review(&lp).await.map_err(|e| e.to_string()) });
 
-        set.spawn(async move {
-            second_agent.review(&sp).await.map_err(|e| e.to_string())
-        });
+        set.spawn(async move { second_agent.review(&sp).await.map_err(|e| e.to_string()) });
 
         let mut all_findings = Vec::new();
         while let Some(result) = set.join_next().await {
@@ -158,8 +162,7 @@ impl ReviewOrchestrator {
 
         // 6. Escribir verdict.json
         let verdict_path = format!("{}/verdict.json", base);
-        tokio::fs::write(&verdict_path, serde_json::to_vec_pretty(&report)?)
-            .await?;
+        tokio::fs::write(&verdict_path, serde_json::to_vec_pretty(&report)?).await?;
 
         info!(
             "[ReviewOrchestrator] verdict.json written — run_id={} verdict={:?} issues={}",
@@ -172,7 +175,10 @@ impl ReviewOrchestrator {
         if let Some(nervio) = &self.nervio {
             let paths = vec![local_packet_path, second_packet_path, verdict_path];
             if let Err(e) = nervio.emit_implement_event(paths).await {
-                warn!("[ReviewOrchestrator] NervioBridge emit failed (non-fatal): {}", e);
+                warn!(
+                    "[ReviewOrchestrator] NervioBridge emit failed (non-fatal): {}",
+                    e
+                );
             }
         }
 

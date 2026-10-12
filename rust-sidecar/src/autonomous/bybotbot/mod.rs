@@ -12,9 +12,9 @@
 // Módulos
 
 pub mod bybotbot_runtime;
-pub mod task_orchestrator;
 pub mod memory;
+pub mod task_orchestrator;
 
-pub use bybotbot_runtime::{ByBotBotRuntime, ByBotBotConfig, AgentStatus};
-pub use task_orchestrator::{TaskOrchestrator, Task, TaskStatus, TaskPriority};
+pub use bybotbot_runtime::{AgentStatus, ByBotBotConfig, ByBotBotRuntime};
 pub use memory::{AgentMemory, MemoryItem, MemoryType};
+pub use task_orchestrator::{Task, TaskOrchestrator, TaskPriority, TaskStatus};

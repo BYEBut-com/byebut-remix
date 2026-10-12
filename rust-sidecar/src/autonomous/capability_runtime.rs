@@ -50,14 +50,16 @@ pub fn canonical_action_hash(action: &ActionContext) -> String {
         action.policy_version.as_str(),
         &action.destructive.to_string(),
         &action.sensitive.to_string(),
-    ].join("\n");
+    ]
+    .join("\n");
     let mut hasher = Sha256::new();
     hasher.update(canonical.as_bytes());
     format!("sha256:{}", hex::encode(hasher.finalize()))
 }
 
 pub fn evaluate_policy(action: &ActionContext, kill_switch_armed: bool) -> PolicyDecision {
-    if !kill_switch_armed || action.account_id.trim().is_empty() || action.run_id.trim().is_empty() {
+    if !kill_switch_armed || action.account_id.trim().is_empty() || action.run_id.trim().is_empty()
+    {
         return PolicyDecision::Deny;
     }
     if action.destructive || action.sensitive {
@@ -87,13 +89,21 @@ impl ApprovalLedger {
         if grant.expires_at <= Utc::now() {
             return Err("Approval must expire in the future".to_string());
         }
-        self.grants.lock().map_err(|_| "Approval ledger is unavailable".to_string())?.insert(grant.action_hash.clone(), grant);
+        self.grants
+            .lock()
+            .map_err(|_| "Approval ledger is unavailable".to_string())?
+            .insert(grant.action_hash.clone(), grant);
         Ok(())
     }
 
     pub fn consume(&self, action_hash: &str) -> Result<ApprovalGrant, String> {
-        let mut grants = self.grants.lock().map_err(|_| "Approval ledger is unavailable".to_string())?;
-        let grant = grants.remove(action_hash).ok_or_else(|| "Approval is missing or already consumed".to_string())?;
+        let mut grants = self
+            .grants
+            .lock()
+            .map_err(|_| "Approval ledger is unavailable".to_string())?;
+        let grant = grants
+            .remove(action_hash)
+            .ok_or_else(|| "Approval is missing or already consumed".to_string())?;
         if grant.expires_at <= Utc::now() {
             return Err("Approval has expired".to_string());
         }
@@ -139,11 +149,17 @@ pub struct EvidenceLedger {
 }
 
 impl EvidenceLedger {
-    pub fn append(&mut self, action_hash: String, summary: String, verified: bool) -> EvidenceRecord {
+    pub fn append(
+        &mut self,
+        action_hash: String,
+        summary: String,
+        verified: bool,
+    ) -> EvidenceRecord {
         let previous_hash = self.records.last().map(|record| record.record_hash.clone());
         let id = format!("cap-evidence-{}", self.records.len() + 1);
         let recorded_at = Utc::now();
-        let material = format!("{id}\n{action_hash}\n{summary}\n{verified}\n{previous_hash:?}\n{recorded_at}");
+        let material =
+            format!("{id}\n{action_hash}\n{summary}\n{verified}\n{previous_hash:?}\n{recorded_at}");
         let mut hasher = Sha256::new();
         hasher.update(material.as_bytes());
         let record = EvidenceRecord {
@@ -160,7 +176,9 @@ impl EvidenceLedger {
     }
 
     pub fn verify_chain(&self) -> bool {
-        self.records.windows(2).all(|pair| pair[1].previous_hash.as_ref() == Some(&pair[0].record_hash))
+        self.records
+            .windows(2)
+            .all(|pair| pair[1].previous_hash.as_ref() == Some(&pair[0].record_hash))
     }
 
     pub fn records(&self) -> &[EvidenceRecord] {
@@ -179,7 +197,12 @@ pub struct InnovationProposal {
 }
 
 pub fn innovation_score(proposal: &InnovationProposal) -> Result<f64, String> {
-    for value in [proposal.success_probability, proposal.benefit, proposal.failure_impact, proposal.cost] {
+    for value in [
+        proposal.success_probability,
+        proposal.benefit,
+        proposal.failure_impact,
+        proposal.cost,
+    ] {
         if !value.is_finite() || value < 0.0 {
             return Err("Innovation values must be finite and non-negative".to_string());
         }
@@ -190,7 +213,11 @@ pub fn innovation_score(proposal: &InnovationProposal) -> Result<f64, String> {
     let score = proposal.success_probability * proposal.benefit
         - (1.0 - proposal.success_probability) * proposal.failure_impact
         - proposal.cost;
-    Ok(if proposal.reversible { score } else { score - proposal.failure_impact })
+    Ok(if proposal.reversible {
+        score
+    } else {
+        score - proposal.failure_impact
+    })
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -203,10 +230,16 @@ pub struct TechnicalDebtItem {
 }
 
 pub fn debt_priority(item: &TechnicalDebtItem) -> Result<f64, String> {
-    if [item.impact, item.likelihood, item.remediation_cost].iter().any(|value| !value.is_finite() || *value < 0.0) {
+    if [item.impact, item.likelihood, item.remediation_cost]
+        .iter()
+        .any(|value| !value.is_finite() || *value < 0.0)
+    {
         return Err("Debt values must be finite and non-negative".to_string());
     }
-    Ok((item.impact * item.likelihood) / (1.0 + item.remediation_cost) + if item.blocks_release { 10.0 } else { 0.0 })
+    Ok(
+        (item.impact * item.likelihood) / (1.0 + item.remediation_cost)
+            + if item.blocks_release { 10.0 } else { 0.0 },
+    )
 }
 
 #[cfg(test)]
@@ -215,10 +248,17 @@ mod tests {
 
     fn action() -> ActionContext {
         ActionContext {
-            account_id: "account".into(), project_id: "project".into(), workspace_id: "workspace".into(),
-            run_id: "run".into(), actor_id: "operator".into(), capability: "filesystem".into(),
-            operation: "write".into(), target: "src/lib.rs".into(), policy_version: "v1".into(),
-            destructive: false, sensitive: false,
+            account_id: "account".into(),
+            project_id: "project".into(),
+            workspace_id: "workspace".into(),
+            run_id: "run".into(),
+            actor_id: "operator".into(),
+            capability: "filesystem".into(),
+            operation: "write".into(),
+            target: "src/lib.rs".into(),
+            policy_version: "v1".into(),
+            destructive: false,
+            sensitive: false,
         }
     }
 
@@ -229,22 +269,44 @@ mod tests {
         assert_eq!(action.action_hash(), action.action_hash());
         let mut sensitive = action.clone();
         sensitive.sensitive = true;
-        assert_eq!(evaluate_policy(&sensitive, true), PolicyDecision::RequiresApproval);
+        assert_eq!(
+            evaluate_policy(&sensitive, true),
+            PolicyDecision::RequiresApproval
+        );
         assert_eq!(evaluate_policy(&action, false), PolicyDecision::Deny);
     }
 
     #[test]
     fn approvals_are_single_use() {
         let ledger = ApprovalLedger::default();
-        ledger.grant(ApprovalGrant { action_hash: "hash".into(), approver_id: "operator".into(), expires_at: Utc::now() + chrono::Duration::minutes(5), single_use: true }).unwrap();
+        ledger
+            .grant(ApprovalGrant {
+                action_hash: "hash".into(),
+                approver_id: "operator".into(),
+                expires_at: Utc::now() + chrono::Duration::minutes(5),
+                single_use: true,
+            })
+            .unwrap();
         assert!(ledger.consume("hash").is_ok());
         assert!(ledger.consume("hash").is_err());
     }
 
     #[test]
     fn budgets_reject_unbounded_execution() {
-        assert!(validate_budget(&ResourceBudget { timeout_ms: 30_000, max_output_bytes: 1024, max_memory_mb: 256, allow_network: false }).is_ok());
-        assert!(validate_budget(&ResourceBudget { timeout_ms: 0, max_output_bytes: 1024, max_memory_mb: 256, allow_network: false }).is_err());
+        assert!(validate_budget(&ResourceBudget {
+            timeout_ms: 30_000,
+            max_output_bytes: 1024,
+            max_memory_mb: 256,
+            allow_network: false
+        })
+        .is_ok());
+        assert!(validate_budget(&ResourceBudget {
+            timeout_ms: 0,
+            max_output_bytes: 1024,
+            max_memory_mb: 256,
+            allow_network: false
+        })
+        .is_err());
     }
 
     #[test]
@@ -258,8 +320,23 @@ mod tests {
 
     #[test]
     fn innovation_and_debt_are_ranked() {
-        let score = innovation_score(&InnovationProposal { description: "native staging".into(), success_probability: 0.8, benefit: 10.0, failure_impact: 2.0, cost: 1.0, reversible: true }).unwrap();
-        let debt = debt_priority(&TechnicalDebtItem { id: "tests".into(), impact: 8.0, likelihood: 0.5, remediation_cost: 2.0, blocks_release: true }).unwrap();
+        let score = innovation_score(&InnovationProposal {
+            description: "native staging".into(),
+            success_probability: 0.8,
+            benefit: 10.0,
+            failure_impact: 2.0,
+            cost: 1.0,
+            reversible: true,
+        })
+        .unwrap();
+        let debt = debt_priority(&TechnicalDebtItem {
+            id: "tests".into(),
+            impact: 8.0,
+            likelihood: 0.5,
+            remediation_cost: 2.0,
+            blocks_release: true,
+        })
+        .unwrap();
         assert!(score > 0.0);
         assert!(debt > 10.0);
     }

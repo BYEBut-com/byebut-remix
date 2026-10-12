@@ -213,10 +213,7 @@ mod tests {
         // Errores al cuadrado: (10)^2 + (-10)^2 = 200
         // RMSE = sqrt(200/2) = sqrt(100) = 10
         let errors: Vec<(f64, f64)> = vec![(100.0, 90.0), (200.0, 210.0)];
-        let sum_squared: f64 = errors
-            .iter()
-            .map(|(est, real)| (est - real).powi(2))
-            .sum();
+        let sum_squared: f64 = errors.iter().map(|(est, real)| (est - real).powi(2)).sum();
         let rmse: f64 = (sum_squared / errors.len() as f64).sqrt();
 
         assert!((rmse - 10.0).abs() < 0.01);

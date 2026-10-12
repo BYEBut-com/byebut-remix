@@ -45,10 +45,10 @@ impl AnsiColor {
 /// Opciones de ordenamiento
 #[derive(Debug, Clone, Copy)]
 pub enum OpcionSort {
-    Relevancia,  // puntaje_relevancia DESC
-    Fecha,       // detectado_en DESC
-    Fuente,      // fuente ASC
-    Titulo,      // titulo ASC
+    Relevancia, // puntaje_relevancia DESC
+    Fecha,      // detectado_en DESC
+    Fuente,     // fuente ASC
+    Titulo,     // titulo ASC
 }
 
 impl OpcionSort {
@@ -104,8 +104,7 @@ pub async fn listar_insights(
     }
 
     // Parsear opción sort
-    let opcion_sort: OpcionSort = sort.parse()
-        .context("Opción sort inválida")?;
+    let opcion_sort: OpcionSort = sort.parse().context("Opción sort inválida")?;
 
     // Construir query
     let mut query_sql = "SELECT * FROM insights WHERE 1=1".to_string();
@@ -171,10 +170,7 @@ fn print_row(insight: &Insight, use_color: bool) {
     let color_code = color.code();
     let reset_code = AnsiColor::Normal.code();
 
-    let fecha_str = insight
-        .detectado_en
-        .format("%Y-%m-%d %H:%M")
-        .to_string();
+    let fecha_str = insight.detectado_en.format("%Y-%m-%d %H:%M").to_string();
 
     let titulo_short = if insight.titulo.len() > 40 {
         format!("{}...", &insight.titulo[..37])

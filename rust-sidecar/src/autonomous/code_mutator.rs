@@ -7,10 +7,10 @@
 use crate::error::Result;
 use serde::{Deserialize, Serialize};
 
-use std::fs;
-use std::path::PathBuf;
-use std::process::Command;
 use diffy::{apply, Patch};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 
 /// Tipo de cambio de código
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -85,7 +85,7 @@ impl Default for CodeMutatorConfig {
         Self {
             create_backups: true,
             validate_syntax: true,
-            validate_lint: false,  // Lint puede ser costoso
+            validate_lint: false, // Lint puede ser costoso
             auto_rollback_on_error: true,
             max_file_size_mb: 10,
         }
@@ -205,7 +205,9 @@ impl CodeMutator {
                     success: false,
                     validation: Some(validation.clone()),
                     backup_path,
-                    error_message: Some("Validation failed - auto-rollback prevented mutation".to_string()),
+                    error_message: Some(
+                        "Validation failed - auto-rollback prevented mutation".to_string(),
+                    ),
                     duration_ms: start_time.elapsed().as_millis() as u64,
                     timestamp: chrono::Utc::now().to_rfc3339(),
                 });
@@ -226,7 +228,7 @@ impl CodeMutator {
             file_path: mutation.file_path.clone(),
             success: true,
             validation,
-            backup_path: None,  // Backup limpiado
+            backup_path: None, // Backup limpiado
             error_message: None,
             duration_ms: start_time.elapsed().as_millis() as u64,
             timestamp: chrono::Utc::now().to_rfc3339(),
@@ -236,7 +238,7 @@ impl CodeMutator {
     /// Rollback de mutación
     pub fn rollback_mutation(&self, mutation_result: &MutationResult) -> Result<bool> {
         if mutation_result.status != MutationStatus::Applied {
-            return Ok(false);  // No se puede rollback si no fue aplicado
+            return Ok(false); // No se puede rollback si no fue aplicado
         }
 
         let file_path = self.resolve_file_path(&mutation_result.file_path)?;
@@ -256,21 +258,20 @@ impl CodeMutator {
     }
 
     /// Validar sintaxis de código
-    fn validate_syntax(&self, file_path: &PathBuf, content: &str) -> Result<CodeValidationResult> {
+    fn validate_syntax(&self, file_path: &Path, content: &str) -> Result<CodeValidationResult> {
         let start_time = std::time::Instant::now();
         let mut syntax_errors = Vec::new();
         let lint_errors = Vec::new();
         let mut type_errors = Vec::new();
 
-        let extension = file_path
-            .extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or("");
+        let extension = file_path.extension().and_then(|e| e.to_str()).unwrap_or("");
 
         match extension {
             "rs" => self.validate_rust_syntax(content, &mut syntax_errors, &mut type_errors)?,
             "py" => self.validate_python_syntax(content, &mut syntax_errors)?,
-            "ts" | "tsx" | "js" | "jsx" => self.validate_javascript_syntax(content, &mut syntax_errors, &mut type_errors)?,
+            "ts" | "tsx" | "js" | "jsx" => {
+                self.validate_javascript_syntax(content, &mut syntax_errors, &mut type_errors)?
+            }
             _ => {
                 // Extensiones no soportadas - asumir válido
             }
@@ -288,7 +289,12 @@ impl CodeMutator {
     }
 
     /// Validar sintaxis de Rust
-    fn validate_rust_syntax(&self, content: &str, syntax_errors: &mut Vec<String>, _type_errors: &mut Vec<String>) -> Result<()> {
+    fn validate_rust_syntax(
+        &self,
+        content: &str,
+        syntax_errors: &mut Vec<String>,
+        _type_errors: &mut [String],
+    ) -> Result<()> {
         // Usar rustc para validar sintaxis
         let temp_file = self.workspace_root.join(".temp_validation.rs");
         fs::write(&temp_file, content)?;
@@ -354,7 +360,12 @@ impl CodeMutator {
     }
 
     /// Validar sintaxis de JavaScript/TypeScript
-    fn validate_javascript_syntax(&self, content: &str, syntax_errors: &mut Vec<String>, type_errors: &mut Vec<String>) -> Result<()> {
+    fn validate_javascript_syntax(
+        &self,
+        content: &str,
+        syntax_errors: &mut Vec<String>,
+        type_errors: &mut Vec<String>,
+    ) -> Result<()> {
         // Usar tsc para TypeScript o node para JavaScript
         let extension = if content.contains(":") && content.contains("interface") {
             "ts"
@@ -362,19 +373,15 @@ impl CodeMutator {
             "js"
         };
 
-        let temp_file = self.workspace_root.join(format!(".temp_validation.{}", extension));
+        let temp_file = self
+            .workspace_root
+            .join(format!(".temp_validation.{}", extension));
         fs::write(&temp_file, content)?;
 
         let output = if extension == "ts" {
-            Command::new("tsc")
-                .arg("--noEmit")
-                .arg(&temp_file)
-                .output()
+            Command::new("tsc").arg("--noEmit").arg(&temp_file).output()
         } else {
-            Command::new("node")
-                .arg("--check")
-                .arg(&temp_file)
-                .output()
+            Command::new("node").arg("--check").arg(&temp_file).output()
         };
 
         let _ = fs::remove_file(&temp_file);
@@ -441,10 +448,12 @@ impl CodeMutator {
 
     /// Aplicar patch a contenido
     pub fn apply_patch(&self, content: &str, patch: &str) -> Result<String> {
-        let patch = Patch::from_str(patch)
-            .map_err(|e| crate::error::SidecarError::internal(format!("Failed to parse patch: {}", e)))?;
-        let result = apply(content, &patch)
-            .map_err(|e| crate::error::SidecarError::internal(format!("Failed to apply patch: {}", e)))?;
+        let patch = Patch::from_str(patch).map_err(|e| {
+            crate::error::SidecarError::internal(format!("Failed to parse patch: {}", e))
+        })?;
+        let result = apply(content, &patch).map_err(|e| {
+            crate::error::SidecarError::internal(format!("Failed to apply patch: {}", e))
+        })?;
         Ok(result)
     }
 }

@@ -1,5 +1,5 @@
 //! Agent CLI - Command-line interface for direct agent interaction
-//! 
+//!
 //! This system implements:
 //! - Interactive CLI for agent commands
 //! - Command history and completion
@@ -7,9 +7,9 @@
 //! - Help system
 //! - Interactive mode
 
-use std::io::{self, Write};
 use crate::agent_interface::AgentCommandProcessor;
 use crate::error::Result;
+use std::io::{self, Write};
 
 /// Agent CLI
 pub struct AgentCLI {
@@ -28,29 +28,29 @@ impl AgentCLI {
     /// Start interactive CLI
     pub async fn run_interactive(&mut self) -> Result<()> {
         self.running = true;
-        
+
         println!("🤖 Rust Autonomous Agent - Interactive Mode");
         println!("Type 'help' for available commands, 'exit' to quit");
         println!();
-        
+
         while self.running {
             print!("agent> ");
             io::stdout().flush()?;
-            
+
             let mut input = String::new();
             io::stdin().read_line(&mut input)?;
-            
+
             let input = input.trim();
-            
+
             if input.is_empty() {
                 continue;
             }
-            
+
             if let Err(e) = self.process_input(input).await {
                 println!("❌ Error: {}", e);
             }
         }
-        
+
         println!("👋 Goodbye!");
         Ok(())
     }
@@ -80,24 +80,27 @@ impl AgentCLI {
         } else {
             println!("❌ {}", response.message);
         }
-        
+
         if response.requires_approval {
             println!("⚠️  This command requires approval");
         }
-        
+
         if response.auto_executed {
-            println!("🚀 Auto-executed with confidence: {:.2}", response.confidence);
+            println!(
+                "🚀 Auto-executed with confidence: {:.2}",
+                response.confidence
+            );
         } else {
             println!("📊 Confidence: {:.2}", response.confidence);
         }
-        
+
         println!("⏱️  Execution time: {}ms", response.execution_time_ms);
-        
+
         if let Some(data) = &response.data {
             println!("📦 Data:");
             println!("{}", serde_json::to_string_pretty(data).unwrap_or_default());
         }
-        
+
         println!();
     }
 
@@ -144,7 +147,10 @@ impl AgentCLI {
     }
 
     /// Execute single command (non-interactive)
-    pub async fn execute_command(&mut self, input: &str) -> Result<crate::agent_interface::agent_commands::CommandResponse> {
+    pub async fn execute_command(
+        &mut self,
+        input: &str,
+    ) -> Result<crate::agent_interface::agent_commands::CommandResponse> {
         let command = self.command_processor.parse_command(input)?;
         let response = self.command_processor.process_command(command).await?;
         Ok(response)
