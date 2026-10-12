@@ -65,6 +65,141 @@ const SEGMENT_COMMUNITY: Record<
       { label: 'Solicitar capacitación institucional', href: '/contact' },
     ],
   },
+  government: {
+    title: 'Comunidad Pública',
+    description: 'Espacio para instituciones públicas y organizaciones con objetivos de cumplimiento y bienestar digital.',
+    features: [
+      'Compartir modelos de gobierno digital y soberanía de datos',
+      'Discutir políticas de cumplimiento y trazabilidad',
+      'Acceder a materiales institucionales y mejores prácticas',
+      'Participar en conversaciones de sector público',
+    ],
+    alternativeActions: [
+      { label: 'Ver recursos públicos', href: '/resources' },
+      { label: 'Explorar casos de gobierno', href: '/blog' },
+      { label: 'Hablar con el equipo', href: '/contact' },
+    ],
+  },
+  healthcare: {
+    title: 'Comunidad de Salud',
+    description: 'Connect con profesionales y organizaciones del sector de salud para privacidad y bienestar digital.',
+    features: [
+      'Compartir estrategias de privacidad y bienestar digital',
+      'Discutir seguridad en entornos clínicos',
+      'Acceder a guías de salud digital',
+      'Participar en webinars especializados',
+    ],
+    alternativeActions: [
+      { label: 'Ver recursos de salud', href: '/resources' },
+      { label: 'Leer artículos de salud', href: '/blog' },
+      { label: 'Solicitar demo médica', href: '/contact' },
+    ],
+  },
+  casino: {
+    title: 'Comunidad Casino',
+    description: 'Espacio para equipos de gaming responsable y cumplimiento con bienestar digital.',
+    features: [
+      'Compartir prácticas responsables de operación',
+      'Discutir métricas de juego responsable',
+      'Acceder a materiales regulatorios',
+      'Participar en consejos de sector',
+    ],
+    alternativeActions: [
+      { label: 'Ver recursos del sector', href: '/resources' },
+      { label: 'Explorar contenido de casino', href: '/blog' },
+      { label: 'Contactar especialistas', href: '/contact' },
+    ],
+  },
+  retail: {
+    title: 'Comunidad Retail',
+    description: 'Conectá con equipos retail para optimizar productividad y experiencia de clientes.',
+    features: [
+      'Compartir prácticas de eficiencia y bienestar',
+      'Discutir desempeño de equipos en tiendas',
+      'Acceder a guías operativas',
+      'Participar en conversaciones del sector',
+    ],
+    alternativeActions: [
+      { label: 'Ver recursos retail', href: '/resources' },
+      { label: 'Explorar contenido retail', href: '/blog' },
+      { label: 'Hablar con especialistas', href: '/contact' },
+    ],
+  },
+  office: {
+    title: 'Comunidad Office',
+    description: 'Espacio para equipos híbridos y productividad con enfoque en bienestar.',
+    features: [
+      'Compartir estrategias de foco y energía',
+      'Discutir bienestar digital en equipos híbridos',
+      'Acceder a guías operativas',
+      'Participar en sesiones y benchmarks',
+    ],
+    alternativeActions: [
+      { label: 'Ver recursos office', href: '/resources' },
+      { label: 'Explorar contenido office', href: '/blog' },
+      { label: 'Solicitar diagnóstico', href: '/contact' },
+    ],
+  },
+  'video-studio': {
+    title: 'Comunidad Video Studio',
+    description: 'Espacio para equipos creativos y de producción con foco y flujo de trabajo sano.',
+    features: [
+      'Compartir estrategias de foco creativo',
+      'Discutir organización de equipos',
+      'Acceder a material para productoras y estudios',
+      'Participar en conversations de creatividad',
+    ],
+    alternativeActions: [
+      { label: 'Ver recursos creativos', href: '/resources' },
+      { label: 'Explorar contenido studio', href: '/blog' },
+      { label: 'Hablar con el equipo', href: '/contact' },
+    ],
+  },
+  'tech-startups': {
+    title: 'Comunidad Startups',
+    description: 'Comunidad para fundadores y equipos emergentes con foco en crecimiento saludable.',
+    features: [
+      'Compartir prácticas de escala y bienestar',
+      'Discutir productividad acelerada',
+      'Acceder a guías de crecimiento',
+      'Participar en conversaciones de founders',
+    ],
+    alternativeActions: [
+      { label: 'Ver recursos startup', href: '/resources' },
+      { label: 'Explorar blog startup', href: '/blog' },
+      { label: 'Hablar con ventas', href: '/contact' },
+    ],
+  },
+  web3: {
+    title: 'Comunidad Web3',
+    description: 'Espacio para equipos web3 con foco en productividad, seguridad y sostenibilidad.',
+    features: [
+      'Compartir estrategias de focus y seguridad',
+      'Discutir medios de colaboración',
+      'Acceder a recursos sobre comunidades digitales',
+      'Participar en conversaciones del sector',
+    ],
+    alternativeActions: [
+      { label: 'Ver recursos Web3', href: '/resources' },
+      { label: 'Explorar contenido Web3', href: '/blog' },
+      { label: 'Contactar expertos', href: '/contact' },
+    ],
+  },
+  esg: {
+    title: 'Comunidad ESG',
+    description: 'Espacio para equipos de impacto ambiental, sostenibilidad y medición de huella.',
+    features: [
+      'Compartir estrategias de métricas ESG',
+      'Discutir reportes y sostenibilidad',
+      'Acceder a recursos de impacto',
+      'Participar en conversaciones de responsable',
+    ],
+    alternativeActions: [
+      { label: 'Ver recursos ESG', href: '/resources' },
+      { label: 'Explorar contenido ESG', href: '/blog' },
+      { label: 'Hablar con especialistas', href: '/contact' },
+    ],
+  },
 };
 
 export default function CommunityPage() {

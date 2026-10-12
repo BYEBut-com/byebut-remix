@@ -46,7 +46,9 @@ export default function BlogPage() {
     });
   }, [segment]);
 
-  const segmentInfo = {
+  const segmentInfo: Record<Segment, { label: string; description: string }> & {
+    all: { label: string; description: string };
+  } = {
     families: {
       label: '👨‍👩‍👧‍👦 Familias',
       description:
@@ -59,6 +61,42 @@ export default function BlogPage() {
     schools: {
       label: '🎓 Escuelas',
       description: 'Recursos para educadores sobre gestión de tecnología en el aula',
+    },
+    government: {
+      label: '🏛️ Gobierno',
+      description: 'Recursos para cumplimiento, seguridad y bienestar digital público',
+    },
+    healthcare: {
+      label: '🏥 Salud',
+      description: 'Contenido para entornos de salud y bienestar digital responsable',
+    },
+    casino: {
+      label: '🎰 Casino',
+      description: 'Artículos sobre juego responsable, métricas y cumplimiento',
+    },
+    retail: {
+      label: '🛍️ Retail',
+      description: 'Contenido sobre productividad retail y experiencia de clientes',
+    },
+    office: {
+      label: '💼 Oficina',
+      description: 'Recursos para foco, productividad y salud digital en equipos',
+    },
+    'video-studio': {
+      label: '🎬 Video Studio',
+      description: 'Artículos para creatividad, productividad y gestión del flujo digital',
+    },
+    'tech-startups': {
+      label: '🚀 Startups',
+      description: 'Recursos para equipos ágiles y crecimiento con bienestar digital',
+    },
+    web3: {
+      label: '⛓️ Web3',
+      description: 'Contenidos sobre tokenomics, productividad y seguridad digital',
+    },
+    esg: {
+      label: '🌱 ESG',
+      description: 'Artículos sobre impacto ambiental, métricas y sostenibilidad operativa',
     },
     all: {
       label: '📚 Todos',

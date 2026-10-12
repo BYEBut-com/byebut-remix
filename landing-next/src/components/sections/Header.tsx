@@ -42,23 +42,20 @@ import {
 } from 'lucide-react';
 import { Logo } from '@/components/brand';
 import { COLORS } from '@/lib/design-constants';
-
-type Segment =
-  | 'families'
-  | 'schools'
-  | 'enterprise'
-  | 'government'
-  | 'healthcare'
-  | 'casino'
-  | 'retail'
-  | 'office';
+import { type Segment } from '@/lib/segments';
 
 interface HeaderProps {
   segment?: Segment;
 }
 
 // Navegación simplificada y contextual por segmento
-const NAVIGATION_CONFIG = {
+const NAVIGATION_CONFIG: Record<
+  Segment,
+  {
+    primary: Array<{ label: string; href: string }>;
+    secondary: Array<{ label: string; href: string }>;
+  }
+> = {
   families: {
     primary: [
       { label: 'Ecosistema', href: '#ecosistema' },
@@ -118,6 +115,10 @@ const NAVIGATION_CONFIG = {
   casino: { primary: [], secondary: [] },
   retail: { primary: [], secondary: [] },
   office: { primary: [], secondary: [] },
+  'video-studio': { primary: [], secondary: [] },
+  'tech-startups': { primary: [], secondary: [] },
+  web3: { primary: [], secondary: [] },
+  esg: { primary: [], secondary: [] },
 };
 
 export function Header({ segment = 'families' }: HeaderProps) {

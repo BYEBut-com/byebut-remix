@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface GenerationProgressProps {
   appId: string | null;
@@ -16,12 +17,9 @@ export function GenerationProgress({ appId }: GenerationProgressProps) {
 
     const pollStatus = async () => {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-        const response = await fetch(`${apiUrl}/api/v1/generator/apps/${appId}`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}`,
-          },
-        });
+        const response = await authenticatedFetch(
+          `/api/v1/generator/apps/${encodeURIComponent(appId)}`
+        );
 
         if (!response.ok) throw new Error('Failed to fetch status');
 

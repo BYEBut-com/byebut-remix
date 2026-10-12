@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Bot, Download, Trash2, Play, AlertCircle, CheckCircle, Clock } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface GeneratedApp {
   id: string;
@@ -28,20 +29,13 @@ export default function AppGeneratorPanel() {
   const [description, setDescription] = useState('');
   const [showCreateForm, setShowCreateForm] = useState(false);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-  const authorization = () => `Bearer ${localStorage.getItem('auth_token') || ''}`;
-
   useEffect(() => {
     fetchApps();
   }, []);
 
   const fetchApps = async () => {
     try {
-      const response = await fetch(`${apiUrl}/api/v1/generator/apps`, {
-        headers: {
-          Authorization: authorization(),
-        },
-      });
+      const response = await authenticatedFetch('/api/v1/generator/apps');
 
       const data = await response.json().catch(() => ({}));
       if (response.status === 401)
@@ -68,12 +62,8 @@ export default function AppGeneratorPanel() {
     setError(null);
 
     try {
-      const response = await fetch(`${apiUrl}/api/v1/generator/create-app`, {
+      const response = await authenticatedFetch('/api/v1/generator/create-app', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: authorization(),
-        },
         body: JSON.stringify({
           template: selectedTemplate,
           app_name: appName.trim(),
@@ -105,11 +95,8 @@ export default function AppGeneratorPanel() {
     if (!confirm('Are you sure you want to delete this app?')) return;
 
     try {
-      const response = await fetch(`${apiUrl}/api/v1/generator/apps/${appId}`, {
+      const response = await authenticatedFetch(`/api/v1/generator/apps/${encodeURIComponent(appId)}`, {
         method: 'DELETE',
-        headers: {
-          Authorization: authorization(),
-        },
       });
 
       if (!response.ok) throw new Error('Delete failed');
@@ -121,11 +108,9 @@ export default function AppGeneratorPanel() {
 
   const handleDownload = async (appId: string, appName: string) => {
     try {
-      const response = await fetch(`${apiUrl}/api/v1/generator/apps/${appId}/download`, {
-        headers: {
-          Authorization: authorization(),
-        },
-      });
+      const response = await authenticatedFetch(
+        `/api/v1/generator/apps/${encodeURIComponent(appId)}/download`
+      );
 
       if (!response.ok) throw new Error('Download failed');
 

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Rocket, CheckCircle, Clock, XCircle, Download, Play } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface WorkflowStep {
   step_id: string;
@@ -33,8 +34,6 @@ export default function FullStackPanel() {
   const [appName, setAppName] = useState('');
   const [description, setDescription] = useState('');
 
-  const rustApiUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
-
   const startFullStackWorkflow = async () => {
     if (!goal || !appName) {
       alert('Please fill in goal and app name');
@@ -44,7 +43,7 @@ export default function FullStackPanel() {
     setIsRunning(true);
 
     try {
-      const response = await fetch(`${rustApiUrl}/api/v1/autonomous/full-stack-create`, {
+      const response = await authenticatedFetch('/api/v1/autonomous/full-stack-create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -75,7 +74,9 @@ export default function FullStackPanel() {
   const pollExecutionStatus = async (executionId: string) => {
     const interval = setInterval(async () => {
       try {
-        const response = await fetch(`${rustApiUrl}/api/v1/autonomous/full-stack/${executionId}`);
+        const response = await authenticatedFetch(
+          `/api/v1/autonomous/full-stack/${encodeURIComponent(executionId)}`
+        );
         if (!response.ok) throw new Error('Failed to get status');
 
         const data: FullStackExecution = await response.json();

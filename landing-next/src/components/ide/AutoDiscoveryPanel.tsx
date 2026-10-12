@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Search, AlertTriangle, CheckCircle, XCircle, Play, RefreshCw } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface DiscoveredNeed {
   id: string;
@@ -29,14 +30,12 @@ export default function AutoDiscoveryPanel() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>('all');
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-
   const runAutoDiscovery = async () => {
     setLoading(true);
     setError(null);
 
     try {
-      const response = await fetch(`${apiUrl}/api/v1/autonomous/auto-discover`, {
+      const response = await authenticatedFetch('/api/v1/autonomous/auto-discover', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ target_path: '.' }),

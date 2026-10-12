@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useTransition, useRef } from 'react';
 import React from 'react';
 import Editor from '@monaco-editor/react';
 import { ByeButAgentConsole } from '../agent/ByeButAgentConsole';
+import { authenticatedFetch } from '@/lib/api';
 // Self-contained SVG Icons to eliminate module factory cache issues
 import dynamic from 'next/dynamic';
 
@@ -68,10 +69,15 @@ const BiologicalSystemsPanel = dynamic(() => import('./BiologicalSystemsPanel'),
   ),
   ssr: false,
 });
+const MultiversePanel = dynamic(() => import('./MultiversePanel').then((m) => m.MultiversePanel), {
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Sintonizando Multiverso Cuántico...</div>
+  ),
+  ssr: false,
+});
 import { IDEPredictorBar } from './IDEPredictorBar';
 import { IDEIconButton, IDEActionButton, IDEStatusBar, IDEPanelHeader } from './IDEDesignSystem';
 
-const IDE_GATEWAY_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 // Self-contained SVG Icons to eliminate module factory cache issues
 interface IconProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
@@ -820,6 +826,7 @@ export function IDEDashboard() {
     | 'continuous-learning'
     | 'tech-radar'
     | 'biological-systems'
+    | 'multiverse'
   >('explorer');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
@@ -1543,13 +1550,13 @@ export function IDEDashboard() {
     let cancelled = false;
     const checkRust = async () => {
       try {
-        const res = await fetch(`${IDE_GATEWAY_URL}/api/agent/status`);
+        const res = await authenticatedFetch('/api/agent/status');
         if (!res.ok) throw new Error('health failed');
         const health = await res.json();
 
         let capabilities: string[] = [];
         try {
-          const capRes = await fetch('/api/agent/capabilities');
+          const capRes = await authenticatedFetch('/api/agent/capabilities');
           if (capRes.ok) {
             const capData = await capRes.json();
             capabilities = Object.values(capData.capabilities ?? {}).flatMap((items) =>
@@ -1672,7 +1679,7 @@ export function IDEDashboard() {
           });
         } else {
           // Fallback a Rust Sidecar
-          const rustRes = await fetch(`${IDE_GATEWAY_URL}/api/agent/file/read`, {
+          const rustRes = await authenticatedFetch('/api/agent/file/read', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ path }),
@@ -1755,7 +1762,7 @@ export function IDEDashboard() {
     }
 
     try {
-      const res = await fetch(`${IDE_GATEWAY_URL}/api/agent/shell/execute`, {
+      const res = await authenticatedFetch('/api/agent/shell/execute', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1861,7 +1868,7 @@ export function IDEDashboard() {
         });
       } else {
         // Fallback a Rust
-        const rustRes = await fetch(`${IDE_GATEWAY_URL}/api/agent/file/write`, {
+        const rustRes = await authenticatedFetch('/api/agent/file/write', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2163,7 +2170,7 @@ export function IDEDashboard() {
     });
 
     try {
-      const res = await fetch(`${IDE_GATEWAY_URL}/api/agent/inspect`, {
+      const res = await authenticatedFetch('/api/agent/inspect', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -2690,6 +2697,17 @@ export function IDEDashboard() {
                   title="Organismo Digital — 5 Subsistemas Biológicos"
                 >
                   <DnaIcon size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('multiverse');
+                  }}
+                  aria-label="Abrir panel Quantum Multiverse & Wormholes"
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'multiverse' ? 'bg-slate-800 text-emerald-300' : 'text-slate-400 hover:text-emerald-300 hover:bg-slate-800/40'}`}
+                  title="Quantum Multiverse & Wormholes (Portal Gun Engine)"
+                >
+                  <span className="text-base leading-none">🌀</span>
                 </button>
               </div>
             ) : (
@@ -3572,6 +3590,28 @@ export function IDEDashboard() {
                     />
                     <div className="flex-1 overflow-hidden">
                       <BiologicalSystemsPanel />
+                    </div>
+                  </div>
+                )}
+
+                {activePanel === 'multiverse' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <IDEPanelHeader
+                      title="Quantum Multiverse"
+                      badge="Portal Gun"
+                      actions={
+                        <button
+                          onClick={() => setActivePanel('explorer')}
+                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
+                          title="Cerrar panel"
+                          aria-label="Cerrar panel Quantum Multiverse"
+                        >
+                          <X size={12} />
+                        </button>
+                      }
+                    />
+                    <div className="flex-1 overflow-y-auto custom-scrollbar p-3">
+                      <MultiversePanel />
                     </div>
                   </div>
                 )}

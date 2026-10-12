@@ -12,37 +12,28 @@
 import { SPACING } from '@/lib/design-constants';
 import { useRef } from 'react';
 import { PREMIUM_SHADOWS, getGlowShadow } from '@/lib/design-system-v2';
+import { type Segment } from '@/lib/segments';
 
-// Type definitions
-type SocialProofSegment =
-  | 'families'
-  | 'schools'
-  | 'enterprise'
-  | 'healthcare'
-  | 'government'
-  | 'casino'
-  | 'retail'
-  | 'office';
+type SegmentConfig = {
+  title: string;
+  subtitle: string;
+  heroText: string;
+  heroDescription: string;
+  metrics: Array<{
+    text: string;
+    description: string;
+  }>;
+};
 
 // Constants
-const DEFAULT_SEGMENT: SocialProofSegment = 'families';
+const DEFAULT_SEGMENT: Segment = 'families';
 
-export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: SocialProofSegment }) {
+export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Segment }) {
   const sectionRef = useRef<HTMLDivElement>(null);
 
-  const segmentConfig: Record<
-    SocialProofSegment,
-    {
-      title: string;
-      subtitle: string;
-      heroText: string;
-      heroDescription: string;
-      metrics: Array<{
-        text: string;
-        description: string;
-      }>;
-    }
-  > = {
+  const segmentConfig: Partial<Record<Segment, SegmentConfig>> & {
+    families: SegmentConfig;
+  } = {
     families: {
       title: 'Herramientas para el bienestar familiar',
       subtitle: 'Configura reglas y revisa el uso de los dispositivos vinculados a tu hogar.',

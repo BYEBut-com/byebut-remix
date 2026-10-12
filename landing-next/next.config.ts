@@ -143,6 +143,14 @@ const nextConfig: NextConfig = {
         destination: `${rustSidecarUrl}/api/agent/:path*`,
       },
       {
+        source: '/api/v1/auth/webauthn/:path*',
+        destination: `${backendUrl}/api/v1/auth/webauthn/:path*`,
+      },
+      {
+        source: '/api/v1/drp/:path*',
+        destination: `${backendUrl}/api/v1/drp/:path*`,
+      },
+      {
         source: '/api/v1/:path*',
         destination: `${rustSidecarUrl}/api/v1/:path*`,
       },

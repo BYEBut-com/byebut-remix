@@ -5,17 +5,7 @@ import Link from 'next/link';
 import { Logo } from '@/components/brand';
 import { COLORS } from '@/lib/design-constants';
 import { getGlowShadow, PREMIUM_SHADOWS } from '@/lib/design-system-v2';
-
-// Type definitions
-type Segment =
-  | 'families'
-  | 'schools'
-  | 'enterprise'
-  | 'government'
-  | 'healthcare'
-  | 'casino'
-  | 'retail'
-  | 'office';
+import { type Segment } from '@/lib/segments';
 
 // Constants
 const DEFAULT_SEGMENT: Segment = 'families';

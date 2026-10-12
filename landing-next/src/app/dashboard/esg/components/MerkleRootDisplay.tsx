@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Copy, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Copy, CheckCircle2, ShieldCheck, Lock } from 'lucide-react';
 
 interface MerkleRootDisplayProps {
   merkle_root: string;
@@ -32,49 +32,79 @@ export default function MerkleRootDisplay({
   };
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-4">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-600" />
-          Verificación Merkle Root (SHA-256)
-        </h3>
-        {is_auditable && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-medium border border-emerald-200">
-            <CheckCircle2 className="w-3 h-3" />
-            Auditable
-          </span>
-        )}
+    <div
+      className="rounded-2xl p-6"
+      style={{
+        background: 'rgba(255,255,255,0.85)',
+        backdropFilter: 'blur(12px)',
+        border: '1px solid rgba(255,255,255,0.7)',
+        boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
+      }}
+    >
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center">
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-slate-700">Verificación Merkle Root</h3>
+            <p className="text-xs text-slate-400">SHA-256 · Auditable por terceros</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {is_auditable ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Auditable
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 text-slate-500 text-xs font-medium border border-slate-200">
+              <Lock className="w-3.5 h-3.5" />
+              Solo demostración
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Hash box */}
-      <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
-        <code className="flex-1 text-xs font-mono text-gray-800 break-all leading-relaxed">
+      <div
+        className="flex items-center gap-3 rounded-xl px-4 py-3.5 group"
+        style={{
+          background: 'rgba(15,23,42,0.04)',
+          border: '1px solid rgba(15,23,42,0.08)',
+        }}
+      >
+        <code className="flex-1 text-xs font-mono text-slate-700 break-all leading-relaxed select-all">
           {merkle_root}
         </code>
         <button
           onClick={handleCopy}
           aria-label="Copiar Merkle Root"
-          className="flex-shrink-0 p-1.5 rounded hover:bg-gray-200 transition-colors"
+          className="flex-shrink-0 p-2 rounded-lg hover:bg-slate-100 transition-all duration-200"
         >
           {copied ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           ) : (
-            <Copy className="w-4 h-4 text-gray-500" />
+            <Copy className="w-4 h-4 text-slate-400 group-hover:text-slate-600" />
           )}
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-4 text-xs text-gray-500">
-        <span>
-          <strong className="text-gray-700">{events_verified.toLocaleString('es-AR')}</strong>{' '}
-          eventos verificados
-        </span>
+      <div className="flex flex-wrap gap-6 mt-4 text-xs">
+        <div>
+          <p className="text-slate-400 font-medium">Eventos verificados</p>
+          <p className="font-bold text-slate-700 text-base mt-0.5">{events_verified.toLocaleString('es-AR')}</p>
+        </div>
         {report_hash && (
-          <span className="truncate max-w-xs">
-            Report hash:{' '}
-            <code className="font-mono text-gray-600">{report_hash.slice(0, 16)}…</code>
-          </span>
+          <div>
+            <p className="text-slate-400 font-medium">Report Hash</p>
+            <code className="font-mono text-slate-600 text-xs mt-0.5 block">{report_hash.slice(0, 20)}…</code>
+          </div>
         )}
+        <div>
+          <p className="text-slate-400 font-medium">Protocolo</p>
+          <p className="font-bold text-slate-700 mt-0.5">SHA-256 + ISO 14064</p>
+        </div>
       </div>
     </div>
   );

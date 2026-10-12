@@ -10,6 +10,7 @@
  */
 
 import { supabase } from './supabase';
+import { useAuthStore } from '@/contexts/auth-store';
 import type { AppSegmentType } from '../types';
 import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
 import { localDB, type StorageMode } from './lib/localDatabase';
@@ -159,12 +160,14 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
     'Content-Type': 'application/json',
   };
 
-  // Primary auth: httpOnly `byebut_session` cookie, sent automatically by the
-  // browser on same-origin/cross-origin credentialed requests. Never readable
-  // from JS, so an XSS cannot exfiltrate the session token.
+  const accessToken = useAuthStore.getState().session?.access_token;
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+    return headers;
+  }
 
-  // Fallback: Supabase client-side session token (Authorization header) for
-  // contexts where cookies are unavailable (e.g. some SSR/test environments).
+  // Use the backend-issued session token when present; the httpOnly cookie is
+  // also sent by authenticatedFetch for same-site requests.
   if (supabase) {
     const { data } = await supabase.auth.getSession();
     if (data.session?.access_token) {
@@ -173,6 +176,28 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   }
 
   return headers;
+}
+
+export async function authenticatedFetch(
+  path: string,
+  options: RequestInit = {}
+): Promise<Response> {
+  const headers = new Headers(await getAuthHeaders());
+  new Headers(options.headers).forEach((value, key) => headers.set(key, value));
+
+  if (
+    typeof FormData !== 'undefined' &&
+    options.body instanceof FormData &&
+    !new Headers(options.headers).has('Content-Type')
+  ) {
+    headers.delete('Content-Type');
+  }
+
+  return fetch(`${API_BASE_URL}${normalizePath(path)}`, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
 }
 
 // ─── Token Refresh Helper ─────────────────────────────────────────────────────

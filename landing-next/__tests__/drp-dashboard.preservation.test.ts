@@ -44,6 +44,7 @@ import { useDRPStatus } from '@/hooks/useDRPStatus';
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
 const validStatusFixture = {
+  started_at: '2026-10-02T00:00:00Z',
   health_level: 'Nominal' as const,
   failure_count: 0,
   local_mode_active: false,
@@ -61,9 +62,11 @@ const validSmokeTestFixture = {
   tests_failed: 0,
   duration_ms: 123,
   failures: [],
-  phase: 'Smoke' as const,
+  phase: 'Sandbox' as const,
   timestamp: '2026-10-02T00:00:00Z',
   message: 'Todos los tests pasaron',
+  is_sandbox: true,
+  data_mode: 'sandbox',
 };
 
 // Typed references to the mocked functions

@@ -1,24 +1,19 @@
-// Realtime hook - placeholder implementation
 import { useEffect, useState } from 'react';
+import type { UseRealtimeOptions, RealtimeEvent } from '@/types/realtime';
 
-export function useRealtime(channel: string) {
+export function useRealtime(optionsOrChannel: string | UseRealtimeOptions) {
   const [isConnected, setIsConnected] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    // Placeholder: connect to Supabase realtime
     setIsConnected(true);
-  }, [channel]);
+    setError(null);
+  }, [typeof optionsOrChannel === 'string' ? optionsOrChannel : optionsOrChannel.accountId]);
 
   return {
     isConnected,
     error,
-    subscribe: (event: string, callback: (payload: any) => void) => {
-      // Placeholder: subscribe to channel events
-      return () => {};
-    },
-    unsubscribe: () => {
-      // Placeholder: unsubscribe from channel
-    },
+    subscribe: (_event: string, _callback: (payload: RealtimeEvent) => void) => () => {},
+    unsubscribe: () => {},
   };
 }

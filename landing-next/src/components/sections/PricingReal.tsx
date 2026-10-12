@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FAMILY_PRICING, FREE_LIMITS, PERFORMANCE_PRICING, ESG_PRICING, DATA_PRICING, CONSULTING_PRICING, calculatePerformanceBill, calculateESGRevenueShare } from '@/lib/lib/pricing';
 import { getColors, CTA_STYLES } from '@/lib/design-constants';
 import { getGlowShadow, PREMIUM_SHADOWS, getStaggerDelay } from '@/lib/design-system-v2';
+import { type Segment } from '@/lib/segments';
 
 // Constants
 const FREE_PLAN_NAME = 'Gratis';
@@ -499,8 +500,16 @@ const pricing = {
   },
 };
 
-export function PricingReal({ segment = 'enterprise' }: { segment?: keyof typeof pricing }) {
-  const data = pricing[segment];
+function isPricingSegment(segment: Segment | keyof typeof pricing): segment is keyof typeof pricing {
+  return Object.prototype.hasOwnProperty.call(pricing, segment);
+}
+
+export function PricingReal({
+  segment = 'enterprise',
+}: {
+  segment?: Segment | keyof typeof pricing;
+}) {
+  const data = isPricingSegment(segment) ? pricing[segment] : pricing.enterprise;
   const [isVisible, setIsVisible] = useState(false);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
   const [roiCalculator, setRoiCalculator] = useState<{

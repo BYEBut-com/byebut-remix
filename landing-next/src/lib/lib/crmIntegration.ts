@@ -5,7 +5,7 @@
  * Tracks lead quality and conversion metrics.
  */
 
-import { getLeadAttribution } from '@/lib/leadAttribution';
+import { getLeadAttribution, type LeadAttributionRecord } from '@/lib/leadAttribution';
 
 interface LeadData {
   email: string;
@@ -17,17 +17,7 @@ interface LeadData {
   interests: string[];
   demoFeaturesViewed: string[];
   timestamp: string;
-  attribution?: {
-    source: string;
-    medium: string;
-    campaign: string;
-    content: string;
-    referral: string;
-    landingPage: string;
-    referrer: string;
-    sessionId: string;
-    generatedAt: string;
-  };
+  attribution?: LeadAttributionRecord;
 }
 
 interface NewsletterLeadCaptureResult {

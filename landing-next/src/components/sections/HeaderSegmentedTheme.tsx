@@ -2,20 +2,21 @@
 
 import { Header } from './Header';
 import { COLORS } from '@/lib/design-system-v2';
-
-// Type definitions
-type Segment =
-  | 'families'
-  | 'schools'
-  | 'enterprise'
-  | 'government'
-  | 'healthcare'
-  | 'casino'
-  | 'retail'
-  | 'office';
+import { type Segment } from '@/lib/segments';
 
 // Constants
 const DEFAULT_SEGMENT: Segment = 'families';
+type SegmentColors = {
+  primary: string;
+  secondary: string;
+  cta: string;
+};
+
+const DEFAULT_SEGMENT_COLORS = {
+  primary: COLORS.primary,
+  secondary: COLORS.accent,
+  cta: COLORS.cta,
+};
 
 interface HeaderSegmentedThemeProps {
   segment?: Segment;
@@ -31,7 +32,7 @@ interface HeaderSegmentedThemeProps {
  */
 export function HeaderSegmentedTheme({ segment = DEFAULT_SEGMENT }: HeaderSegmentedThemeProps) {
   // Map segment to design-system colors
-  const segmentColors = {
+  const segmentColors: Partial<Record<Segment, SegmentColors>> = {
     families: {
       primary: COLORS.primary, // Emerald-600 — bienestar, familia
       secondary: COLORS.accent, // Teal
@@ -74,7 +75,7 @@ export function HeaderSegmentedTheme({ segment = DEFAULT_SEGMENT }: HeaderSegmen
     },
   };
 
-  const colors = segmentColors[segment];
+  const colors = segmentColors[segment] ?? DEFAULT_SEGMENT_COLORS;
 
   const headerStyles: React.CSSProperties = {
     '--segment-primary': colors.primary,

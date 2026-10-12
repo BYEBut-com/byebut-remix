@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface Template {
   id: string;
@@ -24,8 +25,7 @@ export function TemplateSelector({ onSelect }: TemplateSelectorProps) {
   useEffect(() => {
     async function fetchTemplates() {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-        const response = await fetch(`${apiUrl}/api/v1/generator/templates`);
+        const response = await authenticatedFetch('/api/v1/generator/templates');
         if (!response.ok) throw new Error('Failed to fetch templates');
         const data = await response.json();
         setTemplates(data);

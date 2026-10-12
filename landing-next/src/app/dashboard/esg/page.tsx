@@ -6,52 +6,65 @@ import { useToast } from '@/hooks/use-toast';
 import { useEsgData } from './hooks/useEsgData';
 import EsgMetricsGrid from './components/EsgMetricsGrid';
 import Co2TrendChart from './components/Co2TrendChart';
-import MetricsComparisonChart from './components/MetricsComparisonChart';
+import EsgRadarChart from './components/EsgRadarChart';
 import MerkleRootDisplay from './components/MerkleRootDisplay';
 import KeyAchievementsSection from './components/KeyAchievementsSection';
 import AuditabilityInfo from './components/AuditabilityInfo';
 import EsgSkeletonLoader from './components/EsgSkeletonLoader';
+import EsgCertificatesTable from './components/EsgCertificatesTable';
+import EsgStandardsBanner from './components/EsgStandardsBanner';
+import { Leaf, RefreshCw, AlertCircle, BarChart3, FileCheck2, BookOpen } from 'lucide-react';
+
+type Tab = 'overview' | 'certificates' | 'standards';
+
+const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
+  { id: 'overview', label: 'Overview', icon: <BarChart3 className="w-4 h-4" /> },
+  { id: 'certificates', label: 'Certificados', icon: <FileCheck2 className="w-4 h-4" /> },
+  { id: 'standards', label: 'Estándares', icon: <BookOpen className="w-4 h-4" /> },
+];
 
 export default function EsgDashboardPage() {
   const { isAuthenticated } = useAuthStore();
   const { toast } = useToast();
-  const { data, loading, error, refetch } = useEsgData();
+  const { data, certificates, loading, error, refetch } = useEsgData();
   const [isMounted, setIsMounted] = useState(false);
+  const [activeTab, setActiveTab] = useState<Tab>('overview');
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Hydration guard — prevents SSR/CSR mismatch
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  useEffect(() => { setIsMounted(true); }, []);
 
-  // Not mounted yet (SSR): render skeleton to avoid hydration mismatch
-  if (!isMounted || loading) {
-    return <EsgSkeletonLoader />;
-  }
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await refetch();
+    setIsRefreshing(false);
+    toast({ title: 'Datos actualizados', description: 'Reporte ESG recargado correctamente.' });
+  };
 
-  // Auth check (secondary — DashboardShell + layout.tsx already guard this)
+  if (!isMounted || loading) return <EsgSkeletonLoader />;
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">Debes iniciar sesión para ver métricas ESG</p>
-          <a href="/auth" className="text-emerald-600 hover:underline">
-            Ir a autenticación
-          </a>
+          <p className="text-slate-600 mb-4">Debés iniciar sesión para ver métricas ESG</p>
+          <a href="/auth" className="text-emerald-600 hover:underline">Ir a autenticación</a>
         </div>
       </div>
     );
   }
 
-  // Error state
   if (error) {
     return (
-      <div className="m-6 bg-red-50 border border-red-200 rounded-lg p-6">
-        <h2 className="text-red-800 font-semibold">Error al cargar datos ESG</h2>
-        <p className="text-red-600 text-sm mt-2">{error}</p>
+      <div className="m-6 rounded-2xl p-8 border border-red-200 bg-red-50 flex flex-col items-center gap-4">
+        <AlertCircle className="w-12 h-12 text-red-400" />
+        <div className="text-center">
+          <h2 className="text-red-800 font-bold text-lg">Error al cargar datos ESG</h2>
+          <p className="text-red-600 text-sm mt-2">{error}</p>
+        </div>
         <button
           onClick={() => refetch()}
-          className="mt-4 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm"
+          className="px-5 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors text-sm font-semibold"
         >
           Reintentar
         </button>
@@ -59,11 +72,10 @@ export default function EsgDashboardPage() {
     );
   }
 
-  // Empty guard
   if (!data) {
     return (
       <div className="text-center py-16">
-        <p className="text-gray-500">No hay datos ESG disponibles.</p>
+        <p className="text-slate-400">No hay datos ESG disponibles.</p>
       </div>
     );
   }
@@ -71,28 +83,76 @@ export default function EsgDashboardPage() {
   const isSimulated = data.is_simulated || data.data_mode === 'simulated';
 
   return (
-    <div className="space-y-8 pb-12">
-      {/* ── Header ──────────────────────────────────────────────────────── */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900">ESG Dashboard</h1>
-        <p className="text-gray-500 mt-2">
-          Resultados de demostración; no representan telemetría operativa.
-        </p>
-        <p
-          role="status"
-          className="mt-3 inline-flex rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900"
-        >
-          {isSimulated ? '[SIMULADO] Datos sintéticos' : '[NO VERIFICADO] Fuente sin validar'}
-        </p>
-        <div className="mt-2 flex items-center gap-2">
-          <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-            {data.esg_rating}
-          </span>
-          <span className="text-xs text-gray-400">Score: {data.esg_score.toFixed(1)} / 100</span>
+    <div className="space-y-8 pb-16">
+
+      {/* ── Hero Header ────────────────────────────────────────────────── */}
+      <div
+        className="relative rounded-3xl overflow-hidden p-8 md:p-10"
+        style={{
+          background: 'linear-gradient(135deg, #064e3b 0%, #065f46 40%, #1e3a5f 100%)',
+        }}
+      >
+        {/* Decorative orbs */}
+        <div className="absolute top-0 right-0 w-80 h-80 rounded-full opacity-10 blur-3xl"
+          style={{ background: 'radial-gradient(circle, #34d399, transparent)' }} />
+        <div className="absolute bottom-0 left-0 w-64 h-64 rounded-full opacity-10 blur-3xl"
+          style={{ background: 'radial-gradient(circle, #818cf8, transparent)' }} />
+
+        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-start gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur flex items-center justify-center flex-shrink-0 border border-white/20">
+              <Leaf className="w-7 h-7 text-emerald-300" />
+            </div>
+            <div>
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight">
+                  ESG Dashboard
+                </h1>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-emerald-300">
+                  {data.esg_rating}
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/30 text-xs font-semibold text-amber-300">
+                  {isSimulated ? '🔬 SIMULADO' : '⚠️ No verificado'}
+                </span>
+              </div>
+              <p className="text-emerald-200/80 text-sm mt-2 max-w-lg">
+                Reporte de impacto ambiental generado por el Rust Sidecar.
+                Datos sintéticos — no representan telemetría operativa real.
+              </p>
+              <div className="flex flex-wrap gap-3 mt-4">
+                {[
+                  { label: 'GRI 305', color: 'bg-emerald-500/30 text-emerald-200 border-emerald-500/40' },
+                  { label: 'SASB TC-SI', color: 'bg-blue-500/30 text-blue-200 border-blue-500/40' },
+                  { label: 'TCFD', color: 'bg-sky-500/30 text-sky-200 border-sky-500/40' },
+                  { label: 'ISO 14064', color: 'bg-violet-500/30 text-violet-200 border-violet-500/40' },
+                ].map((badge) => (
+                  <span key={badge.label} className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${badge.color}`}>
+                    {badge.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-end gap-3">
+            <div className="text-right">
+              <p className="text-emerald-300/60 text-xs font-semibold uppercase tracking-wider">Score global</p>
+              <p className="text-5xl font-black text-white mt-1">{data.esg_score.toFixed(1)}</p>
+              <p className="text-emerald-300/60 text-xs">sobre 100 puntos</p>
+            </div>
+            <button
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-semibold hover:bg-white/20 transition-all disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              {isRefreshing ? 'Actualizando…' : 'Actualizar datos'}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* ── Metrics grid ────────────────────────────────────────────────── */}
+      {/* ── Metrics Grid ─────────────────────────────────────────────── */}
       <EsgMetricsGrid
         co2_saved_tonnes={data.total_co2_saved_tonnes}
         total_kwh_avoided={data.total_kwh_avoided}
@@ -100,34 +160,70 @@ export default function EsgDashboardPage() {
         equivalent_trees={data.equivalent_trees}
       />
 
-      {/* ── Charts ──────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Co2TrendChart
-          total_co2_saved_tonnes={data.total_co2_saved_tonnes}
-          events_verified={data.events_verified}
-        />
-        <MetricsComparisonChart
-          total_kwh_avoided={data.total_kwh_avoided}
-          equivalent_trees={data.equivalent_trees}
-        />
+      {/* ── Tabs ─────────────────────────────────────────────────────── */}
+      <div className="flex gap-1 p-1 rounded-xl w-fit"
+        style={{ background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.7)' }}
+      >
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            id={`esg-tab-${tab.id}`}
+            onClick={() => setActiveTab(tab.id)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
+              activeTab === tab.id
+                ? 'bg-white text-slate-800 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            {tab.icon}
+            {tab.label}
+          </button>
+        ))}
       </div>
 
-      {/* ── Merkle Root ─────────────────────────────────────────────────── */}
-      <MerkleRootDisplay
-        merkle_root={data.merkle_root}
-        report_hash={data.report_hash}
-        events_verified={data.events_verified}
-        is_auditable={data.is_auditable && !isSimulated}
-        onCopy={() =>
-          toast({ title: '¡Copiado!', description: 'Merkle Root copiado al portapapeles.' })
-        }
-      />
+      {/* ── Tab: Overview ────────────────────────────────────────────── */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Co2TrendChart
+              total_co2_saved_tonnes={data.total_co2_saved_tonnes}
+              events_verified={data.events_verified}
+            />
+            <EsgRadarChart
+              esg_score={data.esg_score}
+              total_co2_saved_tonnes={data.total_co2_saved_tonnes}
+              total_kwh_avoided={data.total_kwh_avoided}
+              equivalent_trees={data.equivalent_trees}
+              events_verified={data.events_verified}
+            />
+          </div>
 
-      {/* ── Key achievements ────────────────────────────────────────────── */}
-      <KeyAchievementsSection achievements={data.key_achievements} />
+          <MerkleRootDisplay
+            merkle_root={data.merkle_root}
+            report_hash={data.report_hash}
+            events_verified={data.events_verified}
+            is_auditable={data.is_auditable && !isSimulated}
+            onCopy={() => toast({ title: '¡Copiado!', description: 'Merkle Root copiado al portapapeles.' })}
+          />
 
-      {/* ── Auditability info ───────────────────────────────────────────── */}
-      <AuditabilityInfo reportHash={data.report_hash} generatedAt={data.generated_at} />
+          <KeyAchievementsSection achievements={data.key_achievements} />
+
+          <AuditabilityInfo reportHash={data.report_hash} generatedAt={data.generated_at} />
+        </div>
+      )}
+
+      {/* ── Tab: Certificates ────────────────────────────────────────── */}
+      {activeTab === 'certificates' && (
+        <EsgCertificatesTable certificates={certificates} />
+      )}
+
+      {/* ── Tab: Standards ───────────────────────────────────────────── */}
+      {activeTab === 'standards' && (
+        <div className="space-y-6">
+          <EsgStandardsBanner esg_rating={data.esg_rating} esg_score={data.esg_score} />
+          <AuditabilityInfo reportHash={data.report_hash} generatedAt={data.generated_at} />
+        </div>
+      )}
     </div>
   );
 }

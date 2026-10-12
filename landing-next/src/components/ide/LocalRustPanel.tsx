@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { authenticatedFetch } from '@/lib/api';
 import { ingestLocalRustEvidence, type LocalRustSummary } from './localRust';
 
 const statusStyles: Record<string, string> = {
@@ -25,9 +26,8 @@ export default function LocalRustPanel() {
       setError(null);
 
       try {
-        const response = await fetch('/api/agent/control-plane', {
+        const response = await authenticatedFetch('/api/agent/control-plane', {
           cache: 'no-store',
-          credentials: 'same-origin',
         });
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);

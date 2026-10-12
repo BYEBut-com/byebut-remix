@@ -13,12 +13,11 @@ import {
   DRPStatusResponseSchema,
   DRPSmokeTestResponseSchema,
 } from '@/types/drp';
+import { authenticatedFetch } from '@/lib/api';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-/** Direct connection to Rust sidecar */
-const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
-const BASE_URL = `${RUST_SIDECAR_URL}/api/v1/drp`;
+const BASE_URL = '/api/v1/drp';
 const TIMEOUT_MS = 30_000;
 const MAX_RETRIES = 3;
 
@@ -54,7 +53,7 @@ export class DRPClient {
 
     let response: Response;
     try {
-      response = await fetch(url, {
+      response = await authenticatedFetch(url, {
         ...options,
         signal: controller.signal,
         headers: {

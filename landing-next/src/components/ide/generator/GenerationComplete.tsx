@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { authenticatedFetch } from '@/lib/api';
 
 interface GenerationCompleteProps {
   appId: string;
@@ -17,12 +18,9 @@ export function GenerationComplete({ appId, onNewApp }: GenerationCompleteProps)
     setError(null);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-      const response = await fetch(`${apiUrl}/api/v1/generator/apps/${appId}/download`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}`,
-        },
-      });
+      const response = await authenticatedFetch(
+        `/api/v1/generator/apps/${encodeURIComponent(appId)}/download`
+      );
 
       if (!response.ok) throw new Error('Download failed');
 

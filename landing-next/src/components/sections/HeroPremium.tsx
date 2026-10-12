@@ -26,7 +26,13 @@ interface HeroPremiumProps {
 }
 
 // Segment-specific copy
-const SEGMENT_COPY = {
+const SEGMENT_COPY: Record<LandingSegment | 'null', {
+  headline: string;
+  subtitle: string;
+  cta: string;
+  badge: string;
+  ctaHref: string;
+}> = {
   families: {
     headline: 'Menos peleas por pantallas. Más tiempo juntos.',
     subtitle: 'Define horarios y límites de uso. Revisa cómo cambia la rutina desde un solo lugar.',
@@ -50,6 +56,69 @@ const SEGMENT_COPY = {
     badge: 'Seguridad + Educación',
     ctaHref: '/contact?type=schools&plan=schools-pilot',
   },
+  government: {
+    headline: 'Gobierno digital con soberanía y seguridad',
+    subtitle: 'Cumplimiento, trazabilidad y bienestar digital para instituciones públicas.',
+    cta: 'Hablar con ventas',
+    badge: 'Compliance + soberanía',
+    ctaHref: '/contact?type=government',
+  },
+  healthcare: {
+    headline: 'Salud digital con datos protegidos',
+    subtitle: 'Mejora el bienestar del equipo y protege información sensible del sector salud.',
+    cta: 'Solicitar demo médica',
+    badge: 'Salud + privacidad',
+    ctaHref: '/contact?type=healthcare',
+  },
+  casino: {
+    headline: 'Juego responsable con métricas en tiempo real',
+    subtitle: 'Monitoreo responsable, cumplimiento y bienestar en experiencias de casino.',
+    cta: 'Ver solución casino',
+    badge: 'Compliance + bienestar',
+    ctaHref: '/contact?type=casino',
+  },
+  retail: {
+    headline: 'Retail más productivo y con mejor experiencia',
+    subtitle: 'Optimiza horarios, reduce distracciones y mejora el desempeño del equipo.',
+    cta: 'Solicitar demo retail',
+    badge: 'Productividad retail',
+    ctaHref: '/contact?type=retail',
+  },
+  office: {
+    headline: 'Productividad enfocada para equipos híbridos',
+    subtitle: 'Reduce distracciones y sostén el bienestar del equipo en la oficina.',
+    cta: 'Ver solución office',
+    badge: 'Productividad + foco',
+    ctaHref: '/contact?type=office',
+  },
+  'video-studio': {
+    headline: 'Creatividad sin fricción para equipos de producción',
+    subtitle: 'Diseñado para equipos creativos que trabajan con foco y bajo presión.',
+    cta: 'Hablar con equipo',
+    badge: 'Video + productividad',
+    ctaHref: '/contact?type=video-studio',
+  },
+  'tech-startups': {
+    headline: 'Startup con mejor enfoque y menos distracciones',
+    subtitle: 'Acelera tu equipo con métricas claras, bienestar digital y seguridad.',
+    cta: 'Conocer más',
+    badge: 'Growth + focus',
+    ctaHref: '/contact?type=tech-startups',
+  },
+  web3: {
+    headline: 'Web3 con productividad y control',
+    subtitle: 'Gestiona dispositivos, seguridad y engagement para comunidades y equipos.',
+    cta: 'Explorar Web3',
+    badge: 'Web3 + seguridad',
+    ctaHref: '/contact?type=web3',
+  },
+  esg: {
+    headline: 'Impacto ambiental medible y accionable',
+    subtitle: 'Calcula, reporta y activa métricas ESG con trazabilidad práctica.',
+    cta: 'Ver ESG',
+    badge: 'Impacto + trazabilidad',
+    ctaHref: '/contact?type=esg',
+  },
   null: {
     headline: 'Bienestar digital, en todos los espacios.',
     subtitle:
@@ -58,7 +127,7 @@ const SEGMENT_COPY = {
     badge: 'Una plataforma · ocho soluciones',
     ctaHref: '#ecosistema',
   },
-} as const;
+};
 
 export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: HeroPremiumProps) {
   const [isSpeaking, setIsSpeaking] = useState(false);

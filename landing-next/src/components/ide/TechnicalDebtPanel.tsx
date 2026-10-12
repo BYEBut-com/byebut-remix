@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { AlertTriangle, FileCode2, Search, ShieldCheck } from 'lucide-react';
+import { authenticatedFetch } from '@/lib/api';
 
 interface AuditEvidence {
   path: string;
@@ -42,15 +43,14 @@ export default function TechnicalDebtPanel() {
   const [audit, setAudit] = useState<AuditResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const rustApiUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
-
   const runAudit = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${rustApiUrl}/api/agent/integrity-audit`, {
+      const response = await authenticatedFetch('/api/agent/integrity-audit', {
         method: 'POST',
         cache: 'no-store',
+        body: JSON.stringify({}),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       setAudit((await response.json()) as AuditResponse);
