@@ -1,0 +1,414 @@
+/**
+ * ByeBut Pricing Constants
+ * Unique Source of Truth (SSOT) for all pricing values across the platform
+ *
+ * Principios:
+ * - Centralized: Todas las modificaciones de precio ocurren aquí
+ * - Auditable: Cada cambio tiene fecha y motivo documentado
+ * - Type-safe: Exports tipados para prevenir errores en runtime
+ * - Inmutable: const as const para evitar mutaciones accidentales
+ */
+
+import type {
+  FamilyPlanConfig,
+  FamilyPlanFeatures,
+  CorporateTier,
+  SchoolPlanConfig,
+  PerformancePricingConfig,
+  HybridPricingConfig,
+  ESGPricingConfig,
+  DataPricingConfig,
+  ConsultingPricingConfig,
+} from './types.js';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// FAMILY PRICING - B2C FREEMIUM MODEL
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const FAMILY_PLAN_IDS = {
+  FREE: 'family-free-multi',
+  STARTER: 'family-starter',
+  PREMIUM: 'family-premium-multi',
+  ENTERPRISE_FAMILY: 'family-enterprise',
+} as const;
+
+export const FAMILY_PRICING_MULTI = {
+  free: {
+    id: FAMILY_PLAN_IDS.FREE,
+    monthlyUSD: 0,
+    annualUSD: 0,
+    maxDevices: 1,
+    features: {
+      maxDevices: 1,
+      analytics: 'basic' as const,
+      esgTracking: false,
+      esgCertification: false,
+      mentalHealthInsights: false,
+      prioritySupport: false,
+      consultoríaFamiliar: false,
+    } as FamilyPlanFeatures,
+    description: 'Control básico de dispositivos',
+  },
+  starter: {
+    id: FAMILY_PLAN_IDS.STARTER,
+    monthlyUSD: 19,
+    annualUSD: 190,
+    annualMonthlyEquivUSD: 15.83,
+    annualSavingsPct: 17,
+    maxDevices: 3,
+    features: {
+      maxDevices: 3,
+      analytics: 'basic' as const,
+      esgTracking: true,
+      esgCertification: false,
+      mentalHealthInsights: false,
+      prioritySupport: false,
+      consultoríaFamiliar: false,
+    } as FamilyPlanFeatures,
+    description: 'Bienestar digital + ESG tracking',
+  },
+  premium: {
+    id: FAMILY_PLAN_IDS.PREMIUM,
+    monthlyUSD: 35,
+    annualUSD: 350,
+    annualMonthlyEquivUSD: 29.17,
+    annualSavingsPct: 17,
+    maxDevices: 10,
+    features: {
+      maxDevices: 10,
+      analytics: 'advanced' as const,
+      esgTracking: true,
+      esgCertification: true,
+      mentalHealthInsights: true,
+      prioritySupport: false,
+      consultoríaFamiliar: false,
+    } as FamilyPlanFeatures,
+    description: 'Todo en Starter + ESG certificado + insights de salud mental',
+  },
+  enterpriseFamily: {
+    id: FAMILY_PLAN_IDS.ENTERPRISE_FAMILY,
+    monthlyUSD: 75,
+    annualUSD: 750,
+    annualMonthlyEquivUSD: 62.5,
+    annualSavingsPct: 17,
+    maxDevices: Infinity,
+    features: {
+      maxDevices: Infinity,
+      analytics: 'premium' as const,
+      esgTracking: true,
+      esgCertification: true,
+      mentalHealthInsights: true,
+      prioritySupport: true,
+      consultoríaFamiliar: true,
+    } as FamilyPlanFeatures,
+    description: 'Premium unlimited + soporte 24/7 + consultoría familiar',
+  },
+} as const;
+
+// Legacy pricing (deprecated) — maintained for backward compatibility
+export const FAMILY_PRICING = {
+  free: {
+    id: 'family-free',
+    monthlyUSD: 0,
+    annualUSD: 0,
+    annualMonthlyEquivUSD: 0,
+    trialDays: 0,
+    maxDevices: 1,
+  },
+  basic: {
+    id: 'family-basic',
+    monthlyUSD: 6.99,
+    annualUSD: 69.99,
+    annualMonthlyEquivUSD: 5.83,
+    annualSavingsPct: 17,
+    trialDays: 7,
+    maxDevices: 10,
+    mpPlanReason: 'Suscripción ByeBut Basic Familiar',
+  },
+  premium: {
+    id: 'family-premium',
+    monthlyUSD: 9.99,
+    annualUSD: 99.99,
+    annualMonthlyEquivUSD: 8.33,
+    annualSavingsPct: 17,
+    trialDays: 7,
+    maxDevices: 20,
+    mpPlanReason: 'Suscripción ByeBut Premium Familiar',
+  },
+  lifetime: {
+    id: 'family-lifetime',
+    oneTimeUSD: 149.99,
+    trialDays: 0,
+    maxDevices: Infinity,
+    mpPlanReason: 'ByeBut Premium Familiar — Lifetime',
+  },
+} as const;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CORPORATE PRICING - B2B SEAT-BASED MODEL
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const CORPORATE_TIERS: readonly CorporateTier[] = [
+  {
+    label: 'Starter' as const,
+    minSeats: 10,
+    maxSeats: 50,
+    monthlyPerSeatUSD: 10.0,
+    annualPerSeatUSD: 8.0,
+    annualSavingsPct: 20,
+    discountPct: 20,
+  },
+  {
+    label: 'Growth' as const,
+    minSeats: 51,
+    maxSeats: 250,
+    monthlyPerSeatUSD: 8.0,
+    annualPerSeatUSD: 6.4,
+    annualSavingsPct: 20,
+    discountPct: 20,
+  },
+  {
+    label: 'Scale' as const,
+    minSeats: 251,
+    maxSeats: 1000,
+    monthlyPerSeatUSD: 6.0,
+    annualPerSeatUSD: 4.8,
+    annualSavingsPct: 20,
+    discountPct: 20,
+  },
+  {
+    label: 'Custom' as const,
+    minSeats: 1001,
+    maxSeats: Infinity,
+    monthlyPerSeatUSD: 0,
+    annualPerSeatUSD: 0,
+    annualSavingsPct: 0,
+    discountPct: 0,
+  },
+] as const;
+
+export const CORPORATE_PRICING = {
+  trialDays: 7,
+} as const;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SCHOOL PRICING - B2B STUDENT-BASED MODEL
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const SCHOOL_PRICING: Record<string, SchoolPlanConfig> = {
+  pilot: {
+    id: 'school-pilot',
+    priceUSD: 1000,
+    durationDays: 60,
+    maxStudents: 100,
+  },
+  basic: {
+    id: 'school-basic',
+    pricePerStudentYearUSD: 25.0,
+    minStudents: 50,
+    annualMinUSD: 1250,
+  },
+  institutional: {
+    pricePerStudentYearUSD: 35.0,
+    minStudents: 100,
+    checkoutEnabled: false,
+  },
+  onPremise: {
+    id: 'school-onpremise',
+    priceUSD: undefined,
+    checkoutEnabled: false,
+  },
+} as const;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PERFORMANCE PRICING - B2B PAY-PER-SAVINGS MODEL
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const PERFORMANCE_PRICING: Record<string, PerformancePricingConfig> = {
+  casino: {
+    segment: 'casino' as const,
+    setupFeeUSD: 5000,
+    monthlyBaseUSD: 300,
+    perUnitUSD: 0.03, // $0.03 por kWh ahorrado
+    unitType: 'kwh' as const,
+    esgCertificationUSD: 1000,
+    minimumSavingsGuarantee: 30, // 30% de ahorro garantizado
+    description: 'Eco-dimming inteligente para displays 4K',
+  },
+  government: {
+    segment: 'government' as const,
+    setupFeeUSD: 5000,
+    monthlyBaseUSD: 500,
+    perUnitUSD: 50, // $50 por ton CO2 evitada
+    unitType: 'ton_co2' as const,
+    esgCertificationUSD: 1000,
+    minimumSavingsGuarantee: 25, // 25% de reducción garantizada
+    description: 'Compliance ESG gubernamental',
+  },
+  retail: {
+    segment: 'retail' as const,
+    setupFeeUSD: 2000,
+    monthlyBaseUSD: 100,
+    perUnitUSD: 0.015, // $0.015 por kWh ahorrado
+    unitType: 'kwh' as const,
+    esgCertificationUSD: 500,
+    minimumSavingsGuarantee: 20, // 20% de ahorro garantizado
+    description: 'Gestión energética en comercios',
+  },
+} as const;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// HYBRID PRICING - B2B SUBSCRIPTION + PERFORMANCE SHARE MODEL
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const HYBRID_PRICING: Record<string, HybridPricingConfig> = {
+  enterprise: {
+    segment: 'enterprise' as const,
+    monthlyBaseUSD: 300,
+    perUnitUSD: 8, // $8 por employee/mes
+    unitType: 'seat' as const,
+    performanceShareUSD: 0.01, // $0.01 por kWh ahorrado
+    minimumUnits: 10,
+    description: 'BYOD management + energy savings share',
+  },
+  schools: {
+    segment: 'schools' as const,
+    monthlyBaseUSD: 200,
+    perUnitUSD: 3, // $3 por student/mes
+    unitType: 'student' as const,
+    energySharePercent: 0.10, // 10% del ahorro energético
+    minimumUnits: 50,
+    description: 'Device management en educación + energy share',
+  },
+  healthcare: {
+    segment: 'healthcare' as const,
+    monthlyBaseUSD: 400,
+    perUnitUSD: 15, // $15 por bed/mes
+    unitType: 'bed' as const,
+    energySharePercent: 0.10, // 10% del ahorro energético
+    minimumUnits: 10,
+    description: 'Digital wellness en salud + energy share',
+  },
+} as const;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ESG PRICING - REVENUE SHARE MODEL
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const ESG_PRICING: Record<string, ESGPricingConfig> = {
+  basic: {
+    type: 'basic' as const,
+    certificationFeeUSD: 500,
+    revenueSharePercent: 0.20, // 20% del ahorro
+    annualRenewalUSD: 200,
+    minSavingsForCertification: 10000, // $10k mínimo de ahorro
+    description: 'Certificación ESG básica',
+  },
+  premium: {
+    type: 'premium' as const,
+    certificationFeeUSD: 1000,
+    revenueSharePercent: 0.25, // 25% del ahorro
+    annualRenewalUSD: 500,
+    minSavingsForCertification: 50000, // $50k mínimo de ahorro
+    description: 'Certificación ESG premium con auditoría',
+  },
+  enterprise: {
+    type: 'enterprise' as const,
+    certificationFeeUSD: 5000,
+    revenueSharePercent: 0.30, // 30% del ahorro
+    annualRenewalUSD: 2000,
+    minSavingsForCertification: 250000, // $250k mínimo de ahorro
+    description: 'Certificación ESG enterprise full audit',
+  },
+} as const;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// DATA & ANALYTICS PRICING - DAAS MODEL
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const DATA_PRICING: Record<string, DataPricingConfig> = {
+  analyticsDashboard: {
+    serviceType: 'analytics' as const,
+    monthlyFeeUSD: 50,
+    description: 'Dashboard de analytics básico',
+  },
+  benchmarkingReport: {
+    serviceType: 'benchmarking' as const,
+    monthlyFeeUSD: 200,
+    description: 'Reportes de benchmarking con peers',
+  },
+  customInsights: {
+    serviceType: 'insights' as const,
+    monthlyFeeUSD: 500,
+    description: 'Insights personalizados por cliente',
+  },
+  apiAccess: {
+    serviceType: 'api' as const,
+    monthlyFeeUSD: 200,
+    apiCallsIncluded: 10000,
+    overagePerCallUSD: 0.01,
+    description: 'API access para integraciones',
+  },
+} as const;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONSULTING PRICING - PROFESSIONAL SERVICES MODEL
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const CONSULTING_PRICING: Record<string, ConsultingPricingConfig> = {
+  implementation: {
+    projectType: 'implementation' as const,
+    agreedFeeUSD: 5000,
+    estimatedHours: 40,
+    hourlyRateUSD: 125,
+    description: 'Implementación completa de ByeBut',
+  },
+  optimization: {
+    projectType: 'optimization' as const,
+    agreedFeeUSD: 3000,
+    estimatedHours: 20,
+    hourlyRateUSD: 150,
+    description: 'Optimización de configuración existente',
+  },
+  esgConsulting: {
+    projectType: 'esg' as const,
+    agreedFeeUSD: 10000,
+    estimatedHours: 50,
+    hourlyRateUSD: 200,
+    description: 'Consultoría ESG completa',
+  },
+  trainingPerDay: {
+    projectType: 'training' as const,
+    agreedFeeUSD: 2000,
+    estimatedHours: 8,
+    hourlyRateUSD: 250,
+    description: 'Training de equipo (1 día)',
+  },
+} as const;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TRIAL & DEFAULTS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const TRIAL_DAYS_CONST = FAMILY_PRICING.premium.trialDays;
+export const TRIAL_PLAN_ID_CONST = 'trial-7';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// LIMITS & QUOTAS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const FREE_LIMITS = {
+  maxDevices: FAMILY_PRICING.free.maxDevices,
+  historyDays: 7,
+  maxSchedules: 1,
+  reportFrequency: 'weekly' as const,
+  contentFilter: 'basic' as const,
+} as const;
+
+export const PREMIUM_UNLOCKS = {
+  maxDevices: Infinity,
+  historyDays: Infinity,
+  maxSchedules: Infinity,
+  reportFrequency: 'daily' as const,
+  contentFilter: 'advanced' as const,
+} as const;

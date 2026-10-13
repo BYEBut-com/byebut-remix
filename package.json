@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "cd landing-next && npm run dev",
     "build": "cd landing-next && npm install && npm run build",

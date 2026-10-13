@@ -21,7 +21,8 @@
       "@sdk/*": ["./sdk/*"],
       "@landing/*": ["./landing-next/*"],
       "@device/*": ["./device-agent/*"],
-      "@rust/*": ["./rust-sidecar/*"]
+      "@rust/*": ["./rust-sidecar/*"],
+      "@byebut/pricing": ["./packages/pricing/src/index.ts"]
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
