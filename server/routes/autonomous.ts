@@ -13,7 +13,9 @@
  */
 
 import { Router, Request, Response } from 'express';
+import { z } from 'zod';
 import { autonomousBridge } from '../services/autonomousBridge.js';
+import { autonomousAgent } from '../services/autonomousAgent.js';
 import { logger } from '../services/logger.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 
@@ -504,6 +506,282 @@ autonomousRouter.get('/health', async (req: Request, res: Response) => {
       investigation: false,
       executor: false,
       timestamp: new Date().toISOString(),
+    });
+  }
+});
+
+// ============================================================================
+// PHASE 1B+ ROUTES — Autonomous Agent Services (Scaffold, Implement, Analyze, Debt, Rollback)
+// ============================================================================
+
+// Zod validation schemas
+const ScaffoldRequestSchema = z.object({
+  goal: z.string().min(10, 'Goal must be at least 10 characters'),
+  template: z
+    .enum(['generic', 'wellness', 'esg', 'parental'])
+    .refine(
+      (val) => ['generic', 'wellness', 'esg', 'parental'].includes(val),
+      'Template must be: generic | wellness | esg | parental'
+    ),
+  app_name: z
+    .string()
+    .regex(/^[a-z0-9-]+$/, 'App name must contain only lowercase letters, numbers, and hyphens'),
+  features: z.array(z.string()).min(1, 'At least one feature required'),
+  acceptance_criteria: z.array(z.string()).min(1, 'At least one acceptance criterion required'),
+});
+
+const ImplementRequestSchema = z.object({
+  goal: z.string().min(10),
+  feature_name: z.string().min(5),
+  affected_paths: z.array(z.string()).min(1),
+  acceptance_criteria: z.array(z.string()).min(1),
+  flags: z.record(z.string(), z.boolean()).optional(),
+});
+
+/**
+ * POST /api/v1/autonomous/scaffold
+ *
+ * Scaffold a new application with full-stack setup
+ *
+ * Body: { goal, template, app_name, features, acceptance_criteria }
+ *
+ * Response: { status, app_path, execution_id, files_affected, timeline, verification, error? }
+ */
+autonomousRouter.post('/scaffold', async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedRequest;
+  const userId = authReq.user?.id;
+
+  try {
+    // Validate request
+    const validation = ScaffoldRequestSchema.safeParse(req.body);
+    if (!validation.success) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        details: validation.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`),
+      });
+    }
+
+    const spec = validation.data;
+
+    logger.info('[Autonomous] Scaffold request', {
+      user_id: userId,
+      app_name: spec.app_name,
+      template: spec.template,
+    });
+
+    // Call autonomousAgent
+    const result = await autonomousAgent.scaffoldApp(spec);
+
+    const statusCode = result.status === 'success' ? 200 : result.status === 'partial' ? 202 : 500;
+
+    res.status(statusCode).json({
+      status: result.status,
+      execution_id: result.execution_id,
+      app_path: result.app_path,
+      files_affected: result.files_affected || [],
+      timeline_events: result.timeline.length,
+      verification: result.verification
+        ? {
+            passed: result.verification.passed,
+            summary: result.verification.summary,
+            failed_at: result.verification.failedAt,
+          }
+        : undefined,
+      error: result.error,
+      commit_message: result.commit_message,
+    });
+  } catch (error) {
+    logger.error('[Autonomous] Scaffold endpoint error', {
+      user_id: userId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+
+    res.status(500).json({
+      error: 'Scaffold failed',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * POST /api/v1/autonomous/implement
+ *
+ * Implement a feature in existing codebase
+ *
+ * Body: { goal, feature_name, affected_paths, acceptance_criteria, flags? }
+ *
+ * Response: { status, execution_id, files_affected, verification, predictor_analysis, error? }
+ */
+autonomousRouter.post('/implement', async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedRequest;
+  const userId = authReq.user?.id;
+
+  try {
+    // Validate request
+    const validation = ImplementRequestSchema.safeParse(req.body);
+    if (!validation.success) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        details: validation.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`),
+      });
+    }
+
+    const spec = validation.data as any;
+
+    logger.info('[Autonomous] Implement request', {
+      user_id: userId,
+      feature_name: spec.feature_name,
+      affected_paths_count: spec.affected_paths.length,
+    });
+
+    // Call autonomousAgent
+    const result = await autonomousAgent.implementFeature(spec);
+
+    const statusCode = result.status === 'success' ? 200 : result.status === 'partial' ? 202 : 500;
+
+    res.status(statusCode).json({
+      status: result.status,
+      execution_id: result.execution_id,
+      files_affected: result.files_affected || [],
+      verification: result.verification
+        ? {
+            passed: result.verification.passed,
+            summary: result.verification.summary,
+          }
+        : undefined,
+      predictor_analysis: result.predictor_analysis,
+      timeline_events: result.timeline.length,
+      error: result.error,
+    });
+  } catch (error) {
+    logger.error('[Autonomous] Implement endpoint error', {
+      user_id: userId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+
+    res.status(500).json({
+      error: 'Implementation failed',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * POST /api/v1/autonomous/analyze
+ *
+ * Analyze codebase structure and issues
+ *
+ * Body: {} (no parameters required)
+ *
+ * Response: { routes_count, components_count, rust_modules_count, migrations_count, tech_radar, issues }
+ */
+autonomousRouter.post('/analyze', async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedRequest;
+  const userId = authReq.user?.id;
+
+  try {
+    logger.info('[Autonomous] Analyze request', { user_id: userId });
+
+    const analysis = await autonomousAgent.analyzeCodebase();
+
+    res.json({
+      routes_count: analysis.routes_count,
+      components_count: analysis.components_count,
+      rust_modules_count: analysis.rust_modules_count,
+      migrations_count: analysis.migrations_count,
+      tech_radar: analysis.tech_radar,
+      issues: analysis.issues,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    logger.error('[Autonomous] Analyze endpoint error', {
+      user_id: userId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+
+    res.status(500).json({
+      error: 'Analysis failed',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * POST /api/v1/autonomous/debt
+ *
+ * Report technical debt
+ *
+ * Body: {} (no parameters required)
+ *
+ * Response: { modules_without_tests, endpoints_without_auth, orphaned_todos, cleanup_time_hours, recommended_tasks }
+ */
+autonomousRouter.post('/debt', async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedRequest;
+  const userId = authReq.user?.id;
+
+  try {
+    logger.info('[Autonomous] Debt report request', { user_id: userId });
+
+    const report = await autonomousAgent.reportDebt();
+
+    res.json({
+      modules_without_tests: report.modules_without_tests,
+      endpoints_without_auth: report.endpoints_without_auth,
+      orphaned_todos: report.orphaned_todos,
+      cleanup_time_hours: report.cleanup_time_hours,
+      recommended_tasks: report.recommended_tasks,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    logger.error('[Autonomous] Debt endpoint error', {
+      user_id: userId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+
+    res.status(500).json({
+      error: 'Debt report failed',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * POST /api/v1/autonomous/rollback
+ *
+ * Rollback changes from last execution
+ *
+ * Body: { hash? } (optional git commit hash)
+ *
+ * Response: { success, previous_state, decision_log_saved }
+ */
+autonomousRouter.post('/rollback', async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedRequest;
+  const userId = authReq.user?.id;
+  const { hash } = req.body || {};
+
+  try {
+    logger.info('[Autonomous] Rollback request', {
+      user_id: userId,
+      hash: hash || 'HEAD~1',
+    });
+
+    const result = await autonomousAgent.rollback(hash);
+
+    res.json({
+      success: result.success,
+      previous_state: result.previous_state,
+      decision_log_saved: result.decision_log_saved,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    logger.error('[Autonomous] Rollback endpoint error', {
+      user_id: userId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+
+    res.status(500).json({
+      error: 'Rollback failed',
+      message: error instanceof Error ? error.message : 'Unknown error',
     });
   }
 });
