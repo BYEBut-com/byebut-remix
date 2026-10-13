@@ -17,15 +17,11 @@ describe('Badge Component', () => {
   it('applies size variant', () => {
     const { container } = render(<Badge size="lg">Grande</Badge>);
     const badge = container.querySelector('div');
-    expect(badge?.className).toContain('lg');
+    expect(badge?.className).toContain('px-4');
   });
 
   it('renders badge with icon', () => {
-    render(
-      <Badge icon={<span data-testid="icon">🔔</span>}>
-        Notificación
-      </Badge>
-    );
+    render(<Badge icon={<span data-testid="icon">🔔</span>}>Notificación</Badge>);
     expect(screen.getByTestId('icon')).toBeInTheDocument();
   });
 
