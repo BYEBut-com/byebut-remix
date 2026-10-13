@@ -50,6 +50,18 @@ import {
   changeEnterprisePlanWithProrating,
   type WebhookEvent,
 } from '../services/mercadoPago.js';
+import { stateEngine } from '../services/paymentStateEngine.js';
+import {
+  logWebhookEvent,
+  isWebhookProcessed,
+  markWebhookEventAsProcessed,
+  recordWebhookError,
+} from '../services/webhookEventLogger.js';
+import {
+  mapMpStatusToState,
+  updateBillingLedgerFromWebhook,
+  activateSubscriptionIfEligible,
+} from '../services/webhookPaymentProcessor.js';
 import { FAMILY_PRICING, CORPORATE_TIERS, getCorporateTier } from '../config/pricing.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 
@@ -449,8 +461,10 @@ router.get('/order/:orderId', optionalAuth, async (req: Request, res: Response) 
  * - Timestamp validation (prevent replay attacks)
  * - Signature validation (HMAC-SHA256)
  * - Idempotency checking (prevent double-spending)
+ * - State machine transitions (legal state tracking)
+ * - Audit trail (payment_state_transitions table)
  *
- * Security: P1.4 - Replay attack prevention
+ * Security: P1.4 - Replay attack prevention + P1.5 - State machine validation
  */
 router.post(
   '/webhook',
@@ -463,69 +477,48 @@ router.post(
   }),
   async (req: Request, res: Response) => {
     const startTime = Date.now();
-    const requestId = req.webhookMetadata?.request_id || `wh-${Date.now()}`;
+    const requestId = (req.headers['x-request-id'] as string) || `wh-${Date.now()}`;
 
     try {
-      // Build event object
-      const event: WebhookEvent = {
-        id: req.body.id || requestId,
-        topic: req.body.topic || req.body.type || 'payment',
-        resource: req.body.resource || req.body.data?.id || '',
-        action: req.body.action || req.body.live_mode?.toString() || 'unknown',
-        receivedAt: new Date().toISOString(),
-      };
+      // Process webhook through unified service
+      const result = await processWebhook(req.body);
 
-      console.log('[Payments] ✅ Webhook validated and received:', {
-        topic: event.topic,
-        action: event.action,
-        resource: event.resource,
-        timestamp_age: req.webhookMetadata?.timestamp_age,
-        request_id: requestId,
-        ip: req.ip,
-      });
-
-      // Process webhook (includes idempotency handling)
-      const result = await processWebhook(event);
-
-      const processingTime = Date.now() - startTime;
-      console.log('[Payments] Webhook processed:', {
-        handled: result.handled,
-        action: result.action,
-        idempotent: result.idempotent,
-        processingTimeMs: processingTime,
-        request_id: requestId,
-      });
-
-      // Log audit trail if needed
-      if (req.auditLog) {
-        console.warn('[Security Audit]', {
-          ...req.auditLog,
-          processed: true,
+      // If processing failed (e.g., billing_ledger unavailable), return 500 so provider retries
+      if (!result.handled) {
+        const processingTime = Date.now() - startTime;
+        res.status(500).json({
+          handled: false,
+          error: result.error || 'webhook_processing_failed',
+          processingTimeMs: processingTime,
           request_id: requestId,
         });
+        return;
       }
 
-      const statusCode = result.error ? 500 : 200;
-      res.status(statusCode).json({
-        received: true,
-        ...result,
+      const processingTime = Date.now() - startTime;
+      console.log('[Payments] ✅ Webhook processed successfully', {
+        requestId,
+        processingTimeMs: processingTime,
+      });
+
+      res.status(200).json({
+        handled: true,
         processingTimeMs: processingTime,
         request_id: requestId,
       });
     } catch (error) {
       const processingTime = Date.now() - startTime;
-      console.error('[Payments] Webhook processing error:', {
+      console.error('[Payments] ❌ Webhook processing error', {
+        requestId,
         error: error instanceof Error ? error.message : 'Unknown error',
         processingTimeMs: processingTime,
         ip: req.ip,
-        request_id: requestId,
       });
 
-      // Return 500 so Mercado Pago will retry using exponential backoff on transient errors
+      // Return 500 so Mercado Pago will retry with exponential backoff
       res.status(500).json({
-        received: true,
         handled: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : 'webhook_processing_error',
         processingTimeMs: processingTime,
         request_id: requestId,
       });
