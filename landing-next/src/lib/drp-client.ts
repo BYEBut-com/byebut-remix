@@ -18,7 +18,7 @@ import { authenticatedFetch } from '@/lib/api';
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const BASE_URL = '/api/v1/drp';
-const TIMEOUT_MS = 30_000;
+const TIMEOUT_MS = 60_000; // Aumentado a 60 segundos para operaciones pesadas
 const MAX_RETRIES = 3;
 
 // ── Error class ───────────────────────────────────────────────────────────────

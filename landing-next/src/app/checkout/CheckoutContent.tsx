@@ -64,11 +64,11 @@ export default function CheckoutContent() {
         throw new Error(data.message || 'Error al crear checkout');
       }
 
-      // Redirect to Mercado Pago checkout
+      // Buscar checkout_url en top level (nuevo contract)
       if (data.checkout_url) {
         window.location.href = data.checkout_url;
       } else {
-        throw new Error('No se recibió URL de checkout');
+        throw new Error('No se recibió URL de checkout válida');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al procesar el pago');

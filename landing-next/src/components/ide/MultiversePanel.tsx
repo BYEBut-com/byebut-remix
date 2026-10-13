@@ -26,7 +26,7 @@ export const MultiversePanel: React.FC = () => {
 
   const fetchStatus = async () => {
     try {
-      const res = await fetch('http://localhost:8080/api/v1/multiverse/status');
+      const res = await fetch('/api/ide/multiverse?action=status');
       if (res.ok) {
         const data = await res.json();
         setStatus(data);
@@ -53,7 +53,7 @@ export const MultiversePanel: React.FC = () => {
   const handleFork = async () => {
     setForking(true);
     try {
-      const res = await fetch('http://localhost:8080/api/v1/multiverse/fork', {
+      const res = await fetch('/api/ide/multiverse?action=fork', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -97,7 +97,7 @@ export const MultiversePanel: React.FC = () => {
     setWormholeStatus('Calculando geodésica y calibrando tensor...');
     try {
       const target = recentForks[0]?.branch_id || 'prime-c137';
-      const res = await fetch('http://localhost:8080/api/v1/multiverse/wormhole', {
+      const res = await fetch('/api/ide/multiverse?action=wormhole', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

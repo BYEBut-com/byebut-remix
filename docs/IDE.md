@@ -176,11 +176,39 @@ Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 
 - Estado: `commandPaletteOpen` (boolean)
 - Query: `commandPaletteQuery` (string)
-- Filtro en tiempo real por label
+- Búsqueda difusa en tiempo real por label, ordenada por relevancia
 - Auto-focus al abrir
 - Cerrar con ESC
 
 **Estado:** ✅ LIVE
+
+---
+
+### Explorador: filtro y favoritos
+
+- El campo de filtro del explorador busca archivos y carpetas por coincidencia difusa en su ruta y expande las carpetas que contienen resultados.
+- El botón de estrella en cada fila agrega o quita archivos y carpetas de Favoritos.
+- Los favoritos se guardan localmente en `localStorage` (máximo 100 rutas) y se pueden abrir desde la parte superior del explorador.
+- Quick Open y Command Palette comparten puntuación difusa para ordenar resultados por relevancia; Quick Open conserva su límite de 10 resultados.
+- El modo Focus conserva y restaura el ancho, la visibilidad de paneles y la altura del terminal al regresar al layout anterior.
+
+---
+
+### Preferencias del editor Monaco
+
+El diálogo de Settings aplica y persiste tamaño de fuente, tema (oscuro, claro o alto contraste), minimapa, números de línea, word wrap, whitespace, colorización de pares, guías de indentación, folding, smooth scrolling y ligaduras. Las opciones se guardan en este navegador y afectan ambos editores, incluido split view. Los controles están conectados al estado efectivo de Monaco.
+
+---
+
+### Terminales independientes
+
+Cada pestaña de terminal mantiene su propio campo de entrada y su propio scrollback en memoria; cambiar o cerrar una pestaña no mezcla la salida con las demás. El scrollback está limitado a las 2.000 líneas más recientes por terminal. Siempre debe quedar al menos una terminal abierta. La sesión no persiste al recargar el IDE.
+
+---
+
+### Pestañas del editor
+
+Las pestañas del editor se pueden reordenar arrastrándolas, cerrar con el botón de cierre o con el botón medio del mouse, y recorrer con las flechas izquierda/derecha cuando una pestaña tiene foco. La pestaña seleccionada conserva su selección al reordenar.
 
 ---
 
@@ -360,6 +388,10 @@ Antes de agregar nuevas funcionalidades al IDE:
 
 **Solución:**
 Agregar `id` y `name` únicos al input (ver sección "Accesibilidad de Form Fields")
+
+### Barra lateral del IDE
+
+La barra lateral del IDE se puede redimensionar con el puntero o, al enfocar su separador, con las flechas izquierda/derecha. `Shift` aplica un ajuste mayor. El ancho se conserva localmente en el navegador y se normaliza al rango soportado (160–480 px); si el almacenamiento local no está disponible, el IDE mantiene el ancho predeterminado. El enlace "Saltar al editor" permite omitir la navegación superior con teclado.
 
 ---
 

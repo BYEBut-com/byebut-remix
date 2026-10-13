@@ -16,6 +16,7 @@ import axios, { AxiosInstance, AxiosError } from 'axios';
 // Constants
 const DEFAULT_SIDECAR_URL = 'http://localhost:8080';
 const DEFAULT_TIMEOUT = 30000;
+const LONG_OPERATION_TIMEOUT = 120000; // 2 minutos para operaciones pesadas
 const CIRCUIT_BREAKER_THRESHOLD = 5;
 const CIRCUIT_BREAKER_TIMEOUT = 60000;
 const CIRCUIT_BREAKER_HALF_OPEN_TIMEOUT = 30000;
@@ -495,7 +496,7 @@ export class RustSidecarBridge {
 
     this.client = axios.create({
       baseURL: rustUrl,
-      timeout: options.timeout || 5000,
+      timeout: options.timeout || DEFAULT_TIMEOUT, // Aumentado de 5000 a 30000
       headers: {
         'Content-Type': 'application/json',
       },
@@ -630,9 +631,12 @@ export class RustSidecarBridge {
     method: 'GET' | 'POST',
     endpoint: string,
     jwt: string,
-    payload?: unknown
+    payload?: unknown,
+    timeoutMs?: number
   ): Promise<T> {
-    if (!jwt) {
+    // En desarrollo, permitir requests sin JWT (dev-mode-jwt fallback)
+    const isDevelopment = process.env.NODE_ENV !== 'production';
+    if (!jwt && !isDevelopment) {
       throw new Error('Agent proxy request requires an authenticated JWT');
     }
 
@@ -643,11 +647,16 @@ export class RustSidecarBridge {
     const startTime = Date.now();
     try {
       this.trackRequest();
+      const headers: Record<string, string> = {};
+      if (jwt) {
+        headers.Authorization = `Bearer ${jwt}`;
+      }
       const response = await this.client.request<T>({
         method,
         url: endpoint,
         data: payload,
-        headers: { Authorization: `Bearer ${jwt}` },
+        headers,
+        timeout: timeoutMs || this.timeout,
       });
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();

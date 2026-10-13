@@ -20,6 +20,7 @@ const RUST_URL =
 
 const POLL_INTERVAL_MS = 30_000;
 const TIMEOUT_MS = 8_000;
+const RETRY_DELAY_MS = 5_000;
 
 export type PredictorConnectionState = 'connecting' | 'online' | 'degraded' | 'offline';
 
@@ -215,6 +216,7 @@ export function usePredictorStatus(): {
   const [status, setStatus] = useState<PredictorStatus>(DEFAULT_STATUS);
   const alertsRef = useRef<PredictorAlert[]>([]);
   const isMounted = useRef(true);
+  const retryCountRef = useRef(0);
 
   const poll = useCallback(async () => {
     const controller = new AbortController();
@@ -222,6 +224,34 @@ export function usePredictorStatus(): {
     try {
       const res = await fetch(`${RUST_URL}/api/agent/status`, { signal: controller.signal });
       clearTimeout(timeoutId);
+      
+      // Manejo específico de HTTP 429 (Rate Limiting)
+      if (res.status === 429) {
+        if (!isMounted.current) return;
+        const delay = RETRY_DELAY_MS * Math.pow(2, Math.min(retryCountRef.current, 3));
+        retryCountRef.current++;
+        setStatus((prev) => ({
+          ...prev,
+          connectionState: 'degraded',
+          healthScore: Math.max(0, prev.healthScore - 5),
+          alerts: [
+            {
+              id: 'rate-limit',
+              level: 'warning',
+              message: `Rate limit del LLM. Reintentando en ${Math.round(delay / 1000)}s...`,
+              source: 'predictor',
+              timestamp: new Date().toISOString(),
+            },
+            ...prev.alerts.filter((a) => a.id !== 'rate-limit'),
+          ],
+          lastPollAt: new Date().toISOString(),
+        }));
+        setTimeout(() => {
+          if (isMounted.current) void poll();
+        }, delay);
+        return;
+      }
+      
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as Record<string, unknown>;
       const healthScore = calculateHealthScore(data);
@@ -232,6 +262,7 @@ export function usePredictorStatus(): {
       );
       const alerts = generateAlerts(data, healthScore, alertsRef.current);
       alertsRef.current = alerts;
+      retryCountRef.current = 0; // Reset retry count on success
       if (isMounted.current) {
         setStatus((prev) => ({
           ...prev,

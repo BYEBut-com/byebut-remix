@@ -276,7 +276,7 @@ export const HYBRID_PRICING: Record<string, HybridPricingConfig> = {
     monthlyBaseUSD: 200,
     perUnitUSD: 3, // $3 por student/mes
     unitType: 'student' as const,
-    energySharePercent: 0.10, // 10% del ahorro energético
+    energySharePercent: 0.1, // 10% del ahorro energético
     minimumUnits: 50,
     description: 'Device management en educación + energy share',
   },
@@ -285,7 +285,7 @@ export const HYBRID_PRICING: Record<string, HybridPricingConfig> = {
     monthlyBaseUSD: 400,
     perUnitUSD: 15, // $15 por bed/mes
     unitType: 'bed' as const,
-    energySharePercent: 0.10, // 10% del ahorro energético
+    energySharePercent: 0.1, // 10% del ahorro energético
     minimumUnits: 10,
     description: 'Digital wellness en salud + energy share',
   },
@@ -299,7 +299,7 @@ export const ESG_PRICING: Record<string, ESGPricingConfig> = {
   basic: {
     type: 'basic' as const,
     certificationFeeUSD: 500,
-    revenueSharePercent: 0.20, // 20% del ahorro
+    revenueSharePercent: 0.2, // 20% del ahorro
     annualRenewalUSD: 200,
     minSavingsForCertification: 10000, // $10k mínimo de ahorro
     description: 'Certificación ESG básica',
@@ -315,7 +315,7 @@ export const ESG_PRICING: Record<string, ESGPricingConfig> = {
   enterprise: {
     type: 'enterprise' as const,
     certificationFeeUSD: 5000,
-    revenueSharePercent: 0.30, // 30% del ahorro
+    revenueSharePercent: 0.3, // 30% del ahorro
     annualRenewalUSD: 2000,
     minSavingsForCertification: 250000, // $250k mínimo de ahorro
     description: 'Certificación ESG enterprise full audit',

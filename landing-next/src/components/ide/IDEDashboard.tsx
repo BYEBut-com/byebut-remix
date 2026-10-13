@@ -1,10 +1,25 @@
 'use client';
 
-import { useState, useCallback, useEffect, useTransition, useRef } from 'react';
+import { useState, useCallback, useEffect, useTransition, useRef, Suspense } from 'react';
 import React from 'react';
 import Editor from '@monaco-editor/react';
 import { ByeButAgentConsole } from '../agent/ByeButAgentConsole';
 import { authenticatedFetch } from '@/lib/api';
+import { filterTreeByQuery, fuzzyMatchScore, parseFavoritePaths } from './ideSearch';
+import {
+  closeTerminalSession,
+  createTerminalSession,
+  updateTerminalInput,
+  updateTerminalOutput,
+} from './terminalSessions';
+import type { IDETerminalSession } from './terminalSessions';
+import { reorderEditorTabs } from './editorTabs';
+import {
+  DEFAULT_IDE_EDITOR_PREFERENCES,
+  IDE_EDITOR_PREFERENCES_KEY,
+  parseIDEEditorPreferences,
+} from './editorPreferences';
+import type { IDEEditorPreferences } from './editorPreferences';
 // Self-contained SVG Icons to eliminate module factory cache issues
 import dynamic from 'next/dynamic';
 
@@ -75,8 +90,22 @@ const MultiversePanel = dynamic(() => import('./MultiversePanel').then((m) => m.
   ),
   ssr: false,
 });
+
+// Loading fallback component for Suspense
+const PanelLoadingFallback = ({ name }: { name: string }) => (
+  <div className="p-4 text-xs font-mono text-slate-400 flex items-center gap-2">
+    <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+    Cargando {name}...
+  </div>
+);
 import { IDEPredictorBar } from './IDEPredictorBar';
 import { IDEIconButton, IDEActionButton, IDEStatusBar, IDEPanelHeader } from './IDEDesignSystem';
+import { IDEResizeHandle } from './IDEResizeHandle';
+import {
+  IDE_SIDEBAR_WIDTH,
+  normalizeIDESidebarWidth,
+  parseIDESidebarWidth,
+} from './sidebarWidth';
 
 // Self-contained SVG Icons to eliminate module factory cache issues
 interface IconProps extends React.SVGProps<SVGSVGElement> {
@@ -830,11 +859,10 @@ export function IDEDashboard() {
   >('explorer');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
+  const draggedTabPathRef = useRef<string | null>(null);
   const [editorContent, setEditorContent] = useState<string>('');
   const [originalContent, setOriginalContent] = useState<string>('');
   const [showSaveReview, setShowSaveReview] = useState(false);
-  const [terminalOutput, setTerminalOutput] = useState<string[]>([]);
-  const [terminalInput, setTerminalInput] = useState<string>('');
   const [runningTask, setRunningTask] = useState<string | null>(null);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [rustAgent, setRustAgent] = useState<{
@@ -849,6 +877,13 @@ export function IDEDashboard() {
   const [agentMaximized, setAgentMaximized] = useState(false);
   const [fileTree, setFileTree] = useState<FileNode[]>([]);
   const [treeLoading, setTreeLoading] = useState(true);
+  const [treeSearchQuery, setTreeSearchQuery] = useState('');
+  const [favoritePaths, setFavoritePaths] = useState<string[]>([]);
+  const [favoritesLoaded, setFavoritesLoaded] = useState(false);
+  const [editorPreferences, setEditorPreferences] = useState<IDEEditorPreferences>(
+    DEFAULT_IDE_EDITOR_PREFERENCES
+  );
+  const [editorPreferencesLoaded, setEditorPreferencesLoaded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFilter, setSearchFilter] = useState<'all' | 'files' | 'content'>('all');
   const [recentFiles, setRecentFiles] = useState<string[]>([]);
@@ -858,7 +893,7 @@ export function IDEDashboard() {
   const [agentCollapsed, setAgentCollapsed] = useState(false);
   const [agentCompactMode, setAgentCompactMode] = useState(false);
   const [terminalCollapsed, setTerminalCollapsed] = useState(false);
-  const [systemHealthCollapsed, setSystemHealthCollapsed] = useState(false);
+  const [systemHealthCollapsed, setSystemHealthCollapsed] = useState(true); // Colapsado por defecto al inicio
   const [systemHealthHidden, setSystemHealthHidden] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [commandPaletteQuery, setCommandPaletteQuery] = useState('');
@@ -866,8 +901,40 @@ export function IDEDashboard() {
   const [quickOpenQuery, setQuickOpenQuery] = useState('');
   const [quickOpenSelectedIndex, setQuickOpenSelectedIndex] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [terminalTabs, setTerminalTabs] = useState([{ id: 1, name: 'Terminal 1' }]);
+  const [terminalTabs, setTerminalTabs] = useState<IDETerminalSession[]>([
+    createTerminalSession(1),
+  ]);
   const [activeTerminalTab, setActiveTerminalTab] = useState(1);
+  const nextTerminalIdRef = useRef(2);
+  const activeTerminal = terminalTabs.find((tab) => tab.id === activeTerminalTab);
+  const terminalOutput = activeTerminal?.output ?? [];
+  const terminalInput = activeTerminal?.input ?? '';
+  const setTerminalOutput: React.Dispatch<React.SetStateAction<string[]>> = useCallback(
+    (update) => {
+      setTerminalTabs((sessions) => updateTerminalOutput(sessions, activeTerminalTab, update));
+    },
+    [activeTerminalTab]
+  );
+  const setTerminalInput = useCallback(
+    (input: string) => {
+      setTerminalTabs((sessions) => updateTerminalInput(sessions, activeTerminalTab, input));
+    },
+    [activeTerminalTab]
+  );
+  const createTerminal = useCallback(() => {
+    const newId = nextTerminalIdRef.current;
+    nextTerminalIdRef.current += 1;
+    setTerminalTabs((sessions) => [...sessions, createTerminalSession(newId)]);
+    setActiveTerminalTab(newId);
+  }, []);
+  const closeTerminal = useCallback(
+    (id: number) => {
+      const next = closeTerminalSession(terminalTabs, activeTerminalTab, id);
+      setTerminalTabs(next.sessions);
+      setActiveTerminalTab(next.activeId);
+    },
+    [activeTerminalTab, terminalTabs]
+  );
 
   // Split Editor state
   const [splitEditorEnabled, setSplitEditorEnabled] = useState(false);
@@ -884,6 +951,14 @@ export function IDEDashboard() {
   const [primarySidebarVisible, setPrimarySidebarVisible] = useState(true);
   const [secondarySidebarVisible, setSecondarySidebarVisible] = useState(true);
   const [layoutMode, setLayoutMode] = useState<'classic' | 'compact' | 'focus'>('classic');
+  const focusLayoutSnapshotRef = useRef<{
+    sidebarCollapsed: boolean;
+    sidebarWidth: number;
+    secondarySidebarVisible: boolean;
+    showAgent: boolean;
+    terminalCollapsed: boolean;
+    terminalHeight: number;
+  } | null>(null);
   const [explorerMoreOpen, setExplorerMoreOpen] = useState(false);
   const [gitViewFilter, setGitViewFilter] = useState<'all' | 'modified' | 'added' | 'branch'>(
     'all'
@@ -1107,9 +1182,11 @@ export function IDEDashboard() {
     },
   ];
 
-  const filteredCommands = commands.filter((cmd) =>
-    cmd.label.toLowerCase().includes(commandPaletteQuery.toLowerCase())
-  );
+  const filteredCommands = commands
+    .map((cmd) => ({ command: cmd, score: fuzzyMatchScore(commandPaletteQuery, cmd.label) }))
+    .filter((result) => result.score !== null)
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+    .map((result) => result.command);
 
   const explorerQuickActions = [
     { label: 'New File', action: () => setActivePanel('explorer'), icon: FileText },
@@ -1165,9 +1242,9 @@ export function IDEDashboard() {
       tone: rustAgent.status === 'offline' ? 'red' : 'emerald',
     },
     {
-      label: 'Diagnostics',
-      value: problems.length > 0 ? `${problems.length} issues` : 'clear',
-      tone: problems.length > 0 ? 'amber' : 'blue',
+      label: 'Actions',
+      value: `${DEVELOPMENT_TASKS.length} tasks`,
+      tone: 'purple',
     },
   ];
 
@@ -1177,18 +1254,35 @@ export function IDEDashboard() {
 
   useEffect(() => {
     if (layoutMode === 'focus') {
+      focusLayoutSnapshotRef.current ??= {
+        sidebarCollapsed,
+        sidebarWidth,
+        secondarySidebarVisible,
+        showAgent,
+        terminalCollapsed,
+        terminalHeight,
+      };
       setSecondarySidebarVisible(false);
       setShowAgent(false);
       setTerminalCollapsed(true);
       setSidebarWidth((prev) => Math.min(prev, 240));
+      return;
     }
+
+    const focusSnapshot = focusLayoutSnapshotRef.current;
+    if (focusSnapshot) {
+      focusLayoutSnapshotRef.current = null;
+      setSidebarCollapsed(focusSnapshot.sidebarCollapsed);
+      setSidebarWidth(focusSnapshot.sidebarWidth);
+      setSecondarySidebarVisible(focusSnapshot.secondarySidebarVisible);
+      setShowAgent(focusSnapshot.showAgent);
+      setTerminalCollapsed(focusSnapshot.terminalCollapsed);
+      setTerminalHeight(focusSnapshot.terminalHeight);
+    }
+
     if (layoutMode === 'compact') {
       setSidebarWidth((prev) => (prev < 220 ? prev : 220));
       setTerminalHeight((prev) => (prev > 160 ? 160 : prev));
-    }
-    if (layoutMode === 'classic') {
-      setSidebarWidth(272);
-      setTerminalHeight(176);
     }
   }, [layoutMode]);
 
@@ -1286,11 +1380,7 @@ export function IDEDashboard() {
       items: [
         {
           label: 'New Terminal',
-          action: () => {
-            const newId = Math.max(...terminalTabs.map((tab) => tab.id)) + 1;
-            setTerminalTabs([...terminalTabs, { id: newId, name: `Terminal ${newId}` }]);
-            setActiveTerminalTab(newId);
-          },
+          action: createTerminal,
         },
         { label: 'Toggle Terminal', action: () => setTerminalCollapsed((v) => !v) },
         { label: 'Clear Output', action: () => setTerminalOutput([]) },
@@ -1340,7 +1430,10 @@ export function IDEDashboard() {
 
   const allFiles = getAllFiles(fileTree);
   const filteredFiles = allFiles
-    .filter((file) => file.toLowerCase().includes(quickOpenQuery.toLowerCase()))
+    .map((file) => ({ file, score: fuzzyMatchScore(quickOpenQuery, file) }))
+    .filter((result) => result.score !== null)
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+    .map((result) => result.file)
     .slice(0, 10); // Limit to top 10 results
 
   // Combine recent files with filtered results
@@ -1435,9 +1528,88 @@ export function IDEDashboard() {
   }, [sidebarCollapsed, terminalCollapsed, activePanel, commandPaletteOpen]);
 
   // ─── Resizable panel dimensions ────────────────────────────────────────
-  const [sidebarWidth, setSidebarWidth] = useState(272); // px, min 160 max 480
+  const [sidebarWidth, setSidebarWidth] = useState<number>(IDE_SIDEBAR_WIDTH.default);
+  const [sidebarWidthLoaded, setSidebarWidthLoaded] = useState(false);
   const [agentWidth, setAgentWidth] = useState(400); // px, min 300 max 780
   const [terminalHeight, setTerminalHeight] = useState(176); // px, min 80 max 520
+
+  useEffect(() => {
+    try {
+      setSidebarWidth(
+        parseIDESidebarWidth(window.localStorage.getItem(IDE_SIDEBAR_WIDTH.storageKey))
+      );
+    } catch (error) {
+      console.error('[IDE] No se pudo recuperar el ancho de la barra lateral:', error);
+    } finally {
+      setSidebarWidthLoaded(true);
+    }
+
+    try {
+      setFavoritePaths(parseFavoritePaths(window.localStorage.getItem('byebut-ide-favorites')));
+    } catch (error) {
+      console.error('[IDE] No se pudieron recuperar los favoritos:', error);
+    } finally {
+      setFavoritesLoaded(true);
+    }
+
+    try {
+      setEditorPreferences(
+        parseIDEEditorPreferences(window.localStorage.getItem(IDE_EDITOR_PREFERENCES_KEY))
+      );
+    } catch (error) {
+      console.error('[IDE] No se pudieron recuperar las preferencias del editor:', error);
+    } finally {
+      setEditorPreferencesLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!sidebarWidthLoaded) return;
+
+    try {
+      window.localStorage.setItem(IDE_SIDEBAR_WIDTH.storageKey, String(sidebarWidth));
+    } catch (error) {
+      console.error('[IDE] No se pudo guardar el ancho de la barra lateral:', error);
+    }
+  }, [sidebarWidth, sidebarWidthLoaded]);
+
+  useEffect(() => {
+    if (!favoritesLoaded) return;
+
+    try {
+      window.localStorage.setItem('byebut-ide-favorites', JSON.stringify(favoritePaths));
+    } catch (error) {
+      console.error('[IDE] No se pudieron guardar los favoritos:', error);
+    }
+  }, [favoritePaths, favoritesLoaded]);
+
+  useEffect(() => {
+    if (!editorPreferencesLoaded) return;
+
+    try {
+      window.localStorage.setItem(
+        IDE_EDITOR_PREFERENCES_KEY,
+        JSON.stringify(editorPreferences)
+      );
+    } catch (error) {
+      console.error('[IDE] No se pudieron guardar las preferencias del editor:', error);
+    }
+  }, [editorPreferences, editorPreferencesLoaded]);
+
+  const updateEditorPreferences = useCallback(
+    (preferences: Partial<IDEEditorPreferences>) => {
+      setEditorPreferences((current) => ({ ...current, ...preferences }));
+    },
+    []
+  );
+
+  const toggleFavorite = useCallback((path: string) => {
+    setFavoritePaths((previous) =>
+      previous.includes(path)
+        ? previous.filter((favorite) => favorite !== path)
+        : [...previous, path].slice(-100)
+    );
+  }, []);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const dragSidebarRef = useRef<{ active: boolean; startX: number; startWidth: number }>({
@@ -1461,7 +1633,7 @@ export function IDEDashboard() {
     const onMove = (e: PointerEvent) => {
       if (dragSidebarRef.current.active) {
         const delta = e.clientX - dragSidebarRef.current.startX;
-        setSidebarWidth(Math.min(480, Math.max(160, dragSidebarRef.current.startWidth + delta)));
+        setSidebarWidth(normalizeIDESidebarWidth(dragSidebarRef.current.startWidth + delta));
       }
       if (dragAgentRef.current.active) {
         const delta = dragAgentRef.current.startX - e.clientX; // drag left = wider
@@ -1545,18 +1717,25 @@ export function IDEDashboard() {
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
 
-  // Verificar estado del Rust Sidecar (:8080)
+  // Verificar estado del Rust Sidecar (:8080) - Conexión directa para IDE interno
   useEffect(() => {
     let cancelled = false;
+    const rustApiUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+
     const checkRust = async () => {
       try {
-        const res = await authenticatedFetch('/api/agent/status');
+        // Conexión directa al Rust Sidecar sin pasar por Express (IDE interno)
+        const res = await fetch(`${rustApiUrl}/health`, {
+          cache: 'no-store',
+        });
         if (!res.ok) throw new Error('health failed');
         const health = await res.json();
 
         let capabilities: string[] = [];
         try {
-          const capRes = await authenticatedFetch('/api/agent/capabilities');
+          const capRes = await fetch(`${rustApiUrl}/api/agent/capabilities`, {
+            cache: 'no-store',
+          });
           if (capRes.ok) {
             const capData = await capRes.json();
             capabilities = Object.values(capData.capabilities ?? {}).flatMap((items) =>
@@ -1827,7 +2006,7 @@ export function IDEDashboard() {
         output,
       });
     },
-    [addActivity, runShellCommand]
+    [addActivity, runShellCommand, setTerminalOutput]
   );
 
   const runDevelopmentTask = useCallback(
@@ -1907,7 +2086,7 @@ export function IDEDashboard() {
         file: selectedFile,
       });
     }
-  }, [selectedFile, editorContent, addActivity]);
+  }, [selectedFile, editorContent, addActivity, setTerminalOutput]);
 
   // Búsqueda en el repositorio
   const handleSearch = useCallback(async (query: string) => {
@@ -2291,6 +2470,7 @@ export function IDEDashboard() {
   const renderTreeNodes = (nodes: FileNode[], depth = 0) => {
     return nodes.map((node) => {
       const isSelected = selectedFile === node.path;
+      const isFavorite = favoritePaths.includes(node.path);
       return (
         <div key={node.path}>
           <div
@@ -2308,7 +2488,7 @@ export function IDEDashboard() {
                 setContextMenu({ x: e.clientX, y: e.clientY, path: node.path });
               }
             }}
-            className={`flex items-center gap-1.5 py-1 px-2 rounded-md cursor-pointer transition-colors text-xs select-none ${
+            className={`group flex items-center gap-1.5 py-1 px-2 rounded-md cursor-pointer transition-colors text-xs select-none ${
               isSelected
                 ? 'bg-blue-600/30 text-white font-medium border-l-2 border-blue-400'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
@@ -2338,6 +2518,21 @@ export function IDEDashboard() {
               </>
             )}
             <span className="truncate">{node.name}</span>
+            <button
+              type="button"
+              aria-label={`${isFavorite ? 'Quitar de' : 'Agregar a'} favoritos: ${node.path}`}
+              aria-pressed={isFavorite}
+              onClick={(event) => {
+                event.stopPropagation();
+                toggleFavorite(node.path);
+              }}
+              className={`ml-auto rounded px-1 text-amber-300 hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 ${
+                isFavorite ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+              }`}
+              title={isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+            >
+              {isFavorite ? '★' : '☆'}
+            </button>
           </div>
 
           {node.type === 'folder' && node.expanded && (
@@ -2359,12 +2554,29 @@ export function IDEDashboard() {
     });
   };
 
+  const findTreeNode = (nodes: FileNode[], path: string): FileNode | undefined => {
+    for (const node of nodes) {
+      if (node.path === path) return node;
+      const match = node.children ? findTreeNode(node.children, path) : undefined;
+      if (match) return match;
+    }
+    return undefined;
+  };
+
+  const displayedTree = filterTreeByQuery(visibleTree(fileTree), treeSearchQuery);
+
   return (
     <div
       className={`flex h-screen flex-col font-sans antialiased overflow-hidden transition-all duration-200 ${
         isFocus ? 'bg-[#050A12] text-slate-50' : 'bg-[#07090E] text-slate-100'
       }`}
     >
+      <a
+        href="#ide-main-content"
+        className="sr-only z-[200] rounded bg-blue-600 px-4 py-2 text-white focus:not-sr-only focus:absolute focus:left-3 focus:top-3"
+      >
+        Saltar al editor
+      </a>
       {/* Top Bar Header */}
       <header className="flex shrink-0 items-center justify-between h-10 px-3 border-b border-white/[0.08] bg-[#0B0F19]/95 backdrop-blur z-20 transition-all duration-200">
         <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -2488,18 +2700,49 @@ export function IDEDashboard() {
           </div>
 
           {/* Agent Console Button */}
-          <button
-            onClick={() => setShowAgent(!showAgent)}
-            aria-label="Alternar consola del Agente Autónomo Rust"
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-all ${
-              showAgent
-                ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30'
-                : 'text-slate-300 hover:text-white bg-[#0F1422] border border-white/[0.08] hover:border-slate-600'
-            }`}
-          >
-            <Sparkles size={12} className="text-blue-400" />
-            <span>Agente Rust</span>
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => {
+                if (agentMaximized) {
+                  setAgentMaximized(false);
+                  setAgentCollapsed(false);
+                } else if (agentCollapsed) {
+                  setAgentCollapsed(false);
+                  setAgentCompactMode(false);
+                } else if (agentCompactMode) {
+                  setAgentCompactMode(false);
+                  setAgentCollapsed(true);
+                } else {
+                  setAgentCompactMode(true);
+                }
+              }}
+              aria-label="Cambiar tamaño del panel del agente"
+              className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
+              title={
+                agentMaximized
+                  ? 'Normal'
+                  : agentCollapsed
+                    ? 'Expandir'
+                    : agentCompactMode
+                      ? 'Minimizar'
+                      : 'Compacto'
+              }
+            >
+              {agentMaximized ? <Minimize2 size={14} /> : agentCollapsed ? <Columns size={14} /> : agentCompactMode ? <ChevronRight size={14} /> : <Columns size={14} />}
+            </button>
+            <button
+              onClick={() => setShowAgent(!showAgent)}
+              aria-label="Alternar consola del Agente Autónomo Rust"
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-all ${
+                showAgent
+                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30'
+                  : 'text-slate-300 hover:text-white bg-[#0F1422] border border-white/[0.08] hover:border-slate-600'
+              }`}
+            >
+              <Sparkles size={12} className="text-blue-400" />
+              <span>Agente Rust</span>
+            </button>
+          </div>
 
           {/* Settings Button */}
           <button
@@ -2536,6 +2779,7 @@ export function IDEDashboard() {
         {/* Left Side Panel — resizable */}
         {primarySidebarVisible && (
           <aside
+            id="ide-sidebar"
             style={{ width: sidebarCollapsed ? 44 : sidebarWidth }}
             className={`border-r border-white/[0.08] bg-[#0F1422] flex flex-col shrink-0 select-none relative transition-all duration-200 ${
               sidebarCollapsed ? 'items-center' : ''
@@ -2790,8 +3034,17 @@ export function IDEDashboard() {
                             </div>
                           </div>
                         </div>
-                        <div className="rounded-full border border-emerald-800/60 bg-emerald-950/40 px-1.5 py-0.5 text-[9px] text-emerald-300">
-                          live
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => setLayoutMode(layoutMode === 'compact' ? 'classic' : 'compact')}
+                            className="rounded border px-1.5 py-0.5 text-[9px] font-mono transition-colors hover:bg-slate-800"
+                            title={layoutMode === 'compact' ? 'Modo confortable' : 'Modo compacto'}
+                          >
+                            {layoutMode === 'compact' ? 'Compact' : 'Normal'}
+                          </button>
+                          <div className="rounded-full border border-emerald-800/60 bg-emerald-950/40 px-1.5 py-0.5 text-[9px] text-emerald-300">
+                            live
+                          </div>
                         </div>
                       </div>
 
@@ -2822,17 +3075,67 @@ export function IDEDashboard() {
                       </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto custom-scrollbar p-2">
+                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto custom-scrollbar p-2">
+                      <label className="mb-2 flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900/70 px-2 py-1.5">
+                        <Search size={12} className="shrink-0 text-slate-500" />
+                        <input
+                          type="search"
+                          value={treeSearchQuery}
+                          onChange={(event) => setTreeSearchQuery(event.target.value)}
+                          placeholder="Filtrar archivos y carpetas…"
+                          aria-label="Filtrar archivos y carpetas"
+                          className="min-w-0 flex-1 bg-transparent text-xs text-slate-200 outline-none placeholder:text-slate-600"
+                        />
+                        {treeSearchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setTreeSearchQuery('')}
+                            aria-label="Limpiar filtro del explorador"
+                            className="text-slate-500 hover:text-white"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </label>
+                      {favoritePaths.length > 0 && (
+                        <section aria-label="Archivos favoritos" className="mb-2">
+                          <div className="mb-1 px-1 text-[9px] font-semibold uppercase tracking-wider text-amber-400">
+                            Favoritos
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {favoritePaths.map((path) => {
+                              const node = findTreeNode(fileTree, path);
+                              return (
+                                <button
+                                  key={path}
+                                  type="button"
+                                  onClick={() => {
+                                    if (node?.type === 'folder') void toggleFolder(path);
+                                    else if (node) void selectFile(path);
+                                    else toggleFavorite(path);
+                                  }}
+                                  title={node ? path : `${path} — clic para quitar de favoritos`}
+                                  className="max-w-full truncate rounded border border-amber-900/50 bg-amber-950/20 px-1.5 py-1 text-[10px] text-amber-100 hover:bg-amber-900/40"
+                                >
+                                  ★ {path.split('/').pop() || path}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </section>
+                      )}
                       {treeLoading ? (
                         <div className="flex items-center gap-2 p-3 text-xs text-slate-500">
                           <RefreshCw size={12} className="animate-spin text-blue-400" />
                           <span>Cargando repositorio completo...</span>
                         </div>
-                      ) : fileTree.length > 0 ? (
-                        renderTreeNodes(fileTree)
+                      ) : displayedTree.length > 0 ? (
+                        renderTreeNodes(displayedTree)
                       ) : (
                         <div className="p-3 text-xs text-slate-500 text-center">
-                          No se encontraron elementos en el workspace
+                          {treeSearchQuery
+                            ? 'No hay coincidencias para este filtro'
+                            : 'No se encontraron elementos en el workspace'}
                         </div>
                       )}
                     </div>
@@ -3620,7 +3923,13 @@ export function IDEDashboard() {
 
             {/* Sidebar resize handle - only when expanded */}
             {!sidebarCollapsed && (
-              <div
+              <IDEResizeHandle
+                value={sidebarWidth}
+                min={IDE_SIDEBAR_WIDTH.min}
+                max={IDE_SIDEBAR_WIDTH.max}
+                controls="ide-sidebar"
+                label="Redimensionar barra lateral"
+                onValueChange={setSidebarWidth}
                 onPointerDown={(e) => {
                   e.preventDefault();
                   dragSidebarRef.current = {
@@ -3631,18 +3940,15 @@ export function IDEDashboard() {
                   document.body.style.cursor = 'col-resize';
                   document.body.style.userSelect = 'none';
                 }}
-                className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize z-30 group hover:bg-blue-500/20 transition-colors"
-                title="Arrastrar para redimensionar sidebar"
-              >
-                <div className="absolute inset-y-0 right-0 w-px bg-slate-800/80 group-hover:bg-blue-500/60 group-active:bg-blue-400 transition-colors" />
-                <div className="absolute top-1/2 right-[-3px] -translate-y-1/2 h-10 w-1.5 rounded-full bg-slate-700 group-hover:bg-blue-500 opacity-0 group-hover:opacity-100 transition-all" />
-              </div>
+              />
             )}
           </aside>
         )}
 
         {/* Central Editor Area */}
         <main
+          id="ide-main-content"
+          tabIndex={-1}
           className="flex-1 flex flex-col overflow-hidden bg-[#07090E] min-w-0"
           style={{ minHeight: 0 }}
         >
@@ -3656,46 +3962,103 @@ export function IDEDashboard() {
                   : ''
             }`}
           >
-            {openTabs.map((tab) => {
-              const isActive = selectedFile === tab.path;
-              return (
-                <div
-                  key={tab.path}
-                  onClick={() => void selectFile(tab.path)}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs border-r border-slate-800/60 cursor-pointer select-none transition-colors ${
-                    isActive
-                      ? 'bg-[#07090E] text-white font-medium border-t-2 border-t-blue-500'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <File
-                    size={12}
-                    className={tab.path.endsWith('.rs') ? 'text-orange-400' : 'text-blue-400'}
-                  />
-                  <span className="truncate max-w-44">{tab.name}</span>
-                  {isActive && hasUnsavedChanges && (
-                    <span
-                      className="h-1.5 w-1.5 rounded-full bg-amber-400"
-                      title="Cambios sin guardar"
-                    />
-                  )}
-                  <button
-                    onClick={(e) => closeTab(tab.path, e)}
-                    className="text-slate-500 hover:text-white rounded p-0.5 hover:bg-slate-700/50"
-                    title={`Cerrar ${tab.name}`}
-                    aria-label={`Cerrar pestaña ${tab.name}`}
+            <div role="tablist" aria-label="Archivos abiertos" className="flex items-center">
+              {openTabs.map((tab) => {
+                const isActive = selectedFile === tab.path;
+                const tabId = `ide-editor-tab-${encodeURIComponent(tab.path)}`;
+                return (
+                  <div
+                    key={tab.path}
+                    className={`flex items-center border-r border-slate-800/60 ${
+                      isActive ? 'border-t-2 border-t-blue-500 bg-[#07090E]' : ''
+                    }`}
                   >
-                    <X size={11} />
-                  </button>
-                </div>
-              );
-            })}
+                    <button
+                      id={tabId}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-controls="ide-editor-tabpanel"
+                      tabIndex={isActive ? 0 : -1}
+                      draggable
+                      onClick={() => void selectFile(tab.path)}
+                      onAuxClick={(event) => {
+                        if (event.button === 1) {
+                          event.preventDefault();
+                          closeTab(tab.path, event);
+                        }
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                        event.preventDefault();
+                        const currentIndex = openTabs.findIndex((item) => item.path === tab.path);
+                        const direction = event.key === 'ArrowRight' ? 1 : -1;
+                        const nextIndex = (currentIndex + direction + openTabs.length) % openTabs.length;
+                        const nextTab = openTabs[nextIndex];
+                        if (nextTab) {
+                          void selectFile(nextTab.path);
+                          document
+                            .getElementById(`ide-editor-tab-${encodeURIComponent(nextTab.path)}`)
+                            ?.focus();
+                        }
+                      }}
+                      onDragStart={(event) => {
+                        draggedTabPathRef.current = tab.path;
+                        event.dataTransfer.effectAllowed = 'move';
+                        event.dataTransfer.setData('text/plain', tab.path);
+                      }}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = 'move';
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        const draggedPath = draggedTabPathRef.current;
+                        if (draggedPath) {
+                          setOpenTabs((tabs) => reorderEditorTabs(tabs, draggedPath, tab.path));
+                        }
+                        draggedTabPathRef.current = null;
+                      }}
+                      onDragEnd={() => {
+                        draggedTabPathRef.current = null;
+                      }}
+                      className={`flex items-center gap-2 px-3 py-1.5 text-xs select-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-400 ${
+                        isActive
+                          ? 'text-white font-medium'
+                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                      }`}
+                      title={`${tab.path} · arrastrar para reordenar · click medio para cerrar`}
+                    >
+                      <File
+                        size={12}
+                        className={tab.path.endsWith('.rs') ? 'text-orange-400' : 'text-blue-400'}
+                      />
+                      <span className="truncate max-w-44">{tab.name}</span>
+                      {isActive && hasUnsavedChanges && (
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-amber-400"
+                          title="Cambios sin guardar"
+                        />
+                      )}
+                    </button>
+                    <button
+                      onClick={(event) => closeTab(tab.path, event)}
+                      className="mr-1 rounded p-0.5 text-slate-500 hover:bg-slate-700/50 hover:text-white"
+                      title={`Cerrar ${tab.name}`}
+                      aria-label={`Cerrar pestaña ${tab.name}`}
+                    >
+                      <X size={11} />
+                    </button>
+                  </div>
+                );
+              })}
 
-            {openTabs.length === 0 && (
-              <div className="px-3 py-1.5 text-xs text-slate-500">
-                Espacio de trabajo activo · Seleccioná cualquier archivo del explorador
-              </div>
-            )}
+              {openTabs.length === 0 && (
+                <div className="px-3 py-1.5 text-xs text-slate-500">
+                  Espacio de trabajo activo · Seleccioná cualquier archivo del explorador
+                </div>
+              )}
+            </div>
 
             <div className="flex-1" />
 
@@ -3753,7 +4116,17 @@ export function IDEDashboard() {
           </div>
 
           {/* Monaco Editor Container */}
-          <div className="flex-1 overflow-hidden relative flex flex-col">
+          <div
+            id="ide-editor-tabpanel"
+            role="tabpanel"
+            aria-labelledby={
+              selectedFile
+                ? `ide-editor-tab-${encodeURIComponent(selectedFile)}`
+                : undefined
+            }
+            tabIndex={0}
+            className="flex-1 overflow-hidden relative flex flex-col"
+          >
             {selectedFile && (
               <div className="flex items-center gap-1 px-3 py-1.5 border-b border-slate-800/60 bg-[#0B0F19] text-xs text-slate-400">
                 {selectedFile.split('/').map((part, idx, arr) => (
@@ -3793,19 +4166,32 @@ export function IDEDashboard() {
                       beforeMount={(monaco) => {
                         monaco.editor.defineTheme('premium-dark', monacoPremiumTheme);
                       }}
-                      theme="premium-dark"
+                      theme={
+                        editorPreferences.theme === 'light'
+                          ? 'vs'
+                          : editorPreferences.theme === 'high-contrast'
+                            ? 'hc-black'
+                            : 'premium-dark'
+                      }
                       options={{
-                        minimap: { enabled: !splitEditorEnabled },
-                        fontSize: 13,
-                        lineNumbers: 'on',
+                        minimap: { enabled: editorPreferences.minimapEnabled && !splitEditorEnabled },
+                        fontSize: editorPreferences.fontSize,
+                        lineNumbers: editorPreferences.lineNumbers ? 'on' : 'off',
                         scrollBeyondLastLine: false,
                         automaticLayout: true,
                         fontFamily: "'JetBrains Mono', 'Fira Code', 'Consolas', monospace",
-                        fontLigatures: true,
-                        smoothScrolling: true,
+                        fontLigatures: editorPreferences.fontLigatures,
+                        smoothScrolling: editorPreferences.smoothScrolling,
                         cursorBlinking: 'smooth',
                         cursorSmoothCaretAnimation: 'on',
                         tabSize: 2,
+                        wordWrap: editorPreferences.wordWrap ? 'on' : 'off',
+                        renderWhitespace: editorPreferences.renderWhitespace ? 'all' : 'none',
+                        bracketPairColorization: {
+                          enabled: editorPreferences.bracketPairColorization,
+                        },
+                        guides: { indentation: editorPreferences.indentGuides },
+                        folding: editorPreferences.folding,
                       }}
                     />
                   </div>
@@ -3849,19 +4235,34 @@ export function IDEDashboard() {
                               beforeMount={(monaco) => {
                                 monaco.editor.defineTheme('premium-dark', monacoPremiumTheme);
                               }}
-                              theme="premium-dark"
+                              theme={
+                                editorPreferences.theme === 'light'
+                                  ? 'vs'
+                                  : editorPreferences.theme === 'high-contrast'
+                                    ? 'hc-black'
+                                    : 'premium-dark'
+                              }
                               options={{
-                                minimap: { enabled: false },
-                                fontSize: 13,
-                                lineNumbers: 'on',
+                                minimap: {
+                                  enabled: editorPreferences.minimapEnabled,
+                                },
+                                fontSize: editorPreferences.fontSize,
+                                lineNumbers: editorPreferences.lineNumbers ? 'on' : 'off',
                                 scrollBeyondLastLine: false,
                                 automaticLayout: true,
                                 fontFamily: "'JetBrains Mono', 'Fira Code', 'Consolas', monospace",
-                                fontLigatures: true,
-                                smoothScrolling: true,
+                                fontLigatures: editorPreferences.fontLigatures,
+                                smoothScrolling: editorPreferences.smoothScrolling,
                                 cursorBlinking: 'smooth',
                                 cursorSmoothCaretAnimation: 'on',
                                 tabSize: 2,
+                                wordWrap: editorPreferences.wordWrap ? 'on' : 'off',
+                                renderWhitespace: editorPreferences.renderWhitespace ? 'all' : 'none',
+                                bracketPairColorization: {
+                                  enabled: editorPreferences.bracketPairColorization,
+                                },
+                                guides: { indentation: editorPreferences.indentGuides },
+                                folding: editorPreferences.folding,
                               }}
                             />
                           </div>
@@ -4090,31 +4491,44 @@ export function IDEDashboard() {
                       Terminal
                     </span>
                     {/* Terminal Tabs */}
-                    <div className="flex items-center gap-1 ml-4">
+                    <div role="tablist" aria-label="Terminales" className="ml-4 flex items-center gap-1">
                       {terminalTabs.map((tab) => (
-                        <button
+                        <span
                           key={tab.id}
-                          onClick={() => setActiveTerminalTab(tab.id)}
-                          className={`px-2 py-0.5 rounded text-[10px] transition-colors ${
+                          className={`group flex items-center rounded text-[10px] ${
                             activeTerminalTab === tab.id
                               ? 'bg-slate-700 text-white'
-                              : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
+                              : 'text-slate-500 hover:bg-slate-800 hover:text-slate-300'
                           }`}
                         >
-                          {tab.name}
-                        </button>
+                          <button
+                            id={`terminal-tab-${tab.id}`}
+                            role="tab"
+                            aria-selected={activeTerminalTab === tab.id}
+                            aria-controls="terminal-panel"
+                            onClick={() => setActiveTerminalTab(tab.id)}
+                            className="px-2 py-0.5"
+                          >
+                            {tab.name}
+                          </button>
+                          {terminalTabs.length > 1 && (
+                            <button
+                              type="button"
+                              aria-label={`Cerrar ${tab.name}`}
+                              title={`Cerrar ${tab.name}`}
+                              onClick={() => closeTerminal(tab.id)}
+                              className="px-1 text-slate-500 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
+                            >
+                              ×
+                            </button>
+                          )}
+                        </span>
                       ))}
                       <button
-                        onClick={() => {
-                          const newId = Math.max(...terminalTabs.map((t) => t.id)) + 1;
-                          setTerminalTabs([
-                            ...terminalTabs,
-                            { id: newId, name: `Terminal ${newId}` },
-                          ]);
-                          setActiveTerminalTab(newId);
-                        }}
+                        onClick={createTerminal}
                         className="text-slate-500 hover:text-white px-1 rounded hover:bg-slate-800"
                         title="New Terminal"
+                        aria-label="Crear terminal"
                       >
                         +
                       </button>
@@ -4153,6 +4567,9 @@ export function IDEDashboard() {
               <>
                 {/* Terminal Output */}
                 <div
+                  id="terminal-panel"
+                  role="tabpanel"
+                  aria-labelledby={`terminal-tab-${activeTerminalTab}`}
                   className={`flex-1 overflow-y-auto custom-scrollbar font-mono space-y-1 ${
                     workspaceDensity === 'compact'
                       ? 'p-2 text-[10px]'
@@ -4364,7 +4781,7 @@ export function IDEDashboard() {
       {!systemHealthHidden && (
         <section className="shrink-0 border-t border-slate-800/80 z-20 bg-[#07090E]">
           <div
-            className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-slate-800/30 transition-colors"
+            className="flex items-center justify-between px-4 py-2 cursor-pointer hover:bg-slate-800/30 transition-colors"
             onClick={() => setSystemHealthCollapsed(!systemHealthCollapsed)}
           >
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -4394,8 +4811,8 @@ export function IDEDashboard() {
             </div>
           </div>
           {!systemHealthCollapsed && (
-            <div className="p-4 pt-0">
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="p-3 pt-0">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 <DRPStatusPanel />
                 <DRPSmokeTestPanel />
               </div>
@@ -4957,7 +5374,13 @@ export function IDEDashboard() {
       )}
 
       {/* Settings Modal */}
-      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && (
+        <SettingsPanel
+          preferences={editorPreferences}
+          onChange={updateEditorPreferences}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
     </div>
   );
 }

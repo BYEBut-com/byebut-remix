@@ -23,6 +23,7 @@ import express, { Request, Response } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
+import { z } from 'zod';
 import { logger } from './services/logger.js';
 import { checkDatabaseHealth } from './services/dbCheck.js';
 import { initializePool, closePool, getPoolStats } from './services/dbPool.js';
@@ -63,6 +64,33 @@ if (!secretManager.initialize()) {
   logger.error('Failed to initialize Secret Manager. Server cannot start safely.');
   logger.error('Validation errors:', secretManager.getValidationErrors());
   process.exit(1);
+}
+
+// ─── Validate Mercado Pago environment variables ──────────────────────────
+const MercadoPagoEnvSchema = z.object({
+  MERCADOPAGO_ACCESS_TOKEN: z.string().min(1, 'MERCADOPAGO_ACCESS_TOKEN is required'),
+  MERCADOPAGO_PUBLIC_KEY: z.string().min(1, 'MERCADOPAGO_PUBLIC_KEY is required'),
+  MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),
+  FORCE_SIMULATION_MODE: z.enum(['true', 'false']).optional(),
+});
+
+const mercadoPagoEnvValidation = MercadoPagoEnvSchema.safeParse({
+  MERCADOPAGO_ACCESS_TOKEN: process.env.MERCADOPAGO_ACCESS_TOKEN,
+  MERCADOPAGO_PUBLIC_KEY: process.env.MERCADOPAGO_PUBLIC_KEY,
+  MERCADOPAGO_WEBHOOK_SECRET: process.env.MERCADOPAGO_WEBHOOK_SECRET,
+  FORCE_SIMULATION_MODE: process.env.FORCE_SIMULATION_MODE,
+});
+
+if (!mercadoPagoEnvValidation.success) {
+  logger.error('Missing required Mercado Pago environment variables for checkout functionality');
+  logger.error('Validation errors:', mercadoPagoEnvValidation.error.issues);
+  if (process.env.NODE_ENV === 'production') {
+    process.exit(1);
+  } else {
+    logger.warn(
+      'Continuing in development mode, but payments will fail. Configure .env for checkout to work.'
+    );
+  }
 }
 
 const app = express();

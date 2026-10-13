@@ -216,33 +216,33 @@ export const DRPStatusPanel = () => {
   return (
     <div
       data-testid="drp-status-panel"
-      className="rounded-xl border border-slate-700/50 bg-slate-900/50 p-4 hover:border-slate-600/60 transition-colors"
+      className="rounded-lg border border-slate-700/50 bg-slate-900/50 p-3 hover:border-slate-600/60 transition-colors"
     >
       {/* ── Header ── */}
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span
-            className={`h-3 w-3 rounded-full ${healthConfig.dot} shrink-0`}
+            className={`h-2 w-2 rounded-full ${healthConfig.dot} shrink-0`}
             aria-hidden="true"
           />
-          <span className="text-xs font-semibold text-slate-200">System Health</span>
+          <span className="text-[11px] font-semibold text-slate-200">System Health</span>
         </div>
         <span
-          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${healthConfig.badge}`}
+          className={`rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${healthConfig.badge}`}
         >
           {healthConfig.label}
         </span>
       </div>
 
       {/* ── Metrics grid ── */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {/* Failure Load */}
         <div>
-          <div className="mb-1 flex items-center justify-between text-[10px]">
+          <div className="mb-0.5 flex items-center justify-between text-[9px]">
             <span className="text-slate-400">Failure Load</span>
             <span className="font-mono text-slate-300">{status.failure_count} failures</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+          <div className="h-1 w-full overflow-hidden rounded-full bg-slate-800">
             <div
               className={`h-full rounded-full transition-all duration-500 ${progressBarColor(failureLoad)}`}
               style={{ width: `${failureLoad}%` }}

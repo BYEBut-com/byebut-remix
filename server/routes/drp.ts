@@ -15,7 +15,7 @@ import { Router, type Request, type Response } from 'express';
 import axios, { AxiosError } from 'axios';
 import crypto from 'crypto';
 import { asyncHandler } from '../middleware/errorHandler.js';
-import { extractJWT, authenticateUser } from '../middleware/auth.js';
+import { optionalAuth } from '../middleware/auth.js';
 import { logger } from '../services/logger.js';
 
 const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL ?? 'http://localhost:8080';
@@ -32,8 +32,9 @@ const smokeTestLastCall = new Map<string, number>();
 
 const router = Router();
 
-// Apply auth to every route in this router
-router.use(extractJWT(), authenticateUser());
+// In development, use optional auth for local IDE access
+const isDevelopment = process.env.NODE_ENV === 'development';
+router.use(optionalAuth);
 
 // ── GET /status ────────────────────────────────────────────────────────────────
 

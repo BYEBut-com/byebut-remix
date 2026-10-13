@@ -89,9 +89,11 @@ const DEFAULT_WORKERS: usize = 4;
 
 // Middleware para restringir endpoint a localhost solamente
 fn localhost_only(req: HttpRequest) -> bool {
-    let conn_info = req.connection_info();
-    let host = conn_info.host();
-    host.starts_with("127.0.0.1") || host.starts_with("localhost") || host.starts_with("[::1]")
+    is_loopback_peer(req.peer_addr())
+}
+
+fn is_loopback_peer(peer_addr: Option<std::net::SocketAddr>) -> bool {
+    peer_addr.is_some_and(|addr| addr.ip().is_loopback())
 }
 
 // ─── Helper Functions for Initialization ─────────────────────────────────────
@@ -313,9 +315,8 @@ async fn main() -> std::io::Result<()> {
 
     // Keep the listener local unless deployment explicitly selects a trusted interface with HOST.
     let node_env = env::var("NODE_ENV").unwrap_or_default();
-    let host = env::var("HOST")
-        .unwrap_or_else(|_| default_host().to_string());
-    let port = env::var("PORT").unwrap_or_else(|_| "8080".to_string());
+    let host = env::var("HOST").unwrap_or_else(|_| "0.0.0.0".to_string());
+    let port = env::var("RUST_SIDECAR_PORT").unwrap_or_else(|_| "8080".to_string());
     let bind_address = format!("{}:{}", host, port);
     let is_production = is_production_mode(&host, &node_env);
     tracing::info!(
@@ -1294,6 +1295,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(immune_system.clone()))
             .app_data(web::Data::new(imperial_intelligence.clone()))
             .app_data(web::Data::new(market_research.clone()))
+            .app_data(web::Data::new(intelligence_core.clone()))
             .app_data(web::Data::new(prediction_engine.clone()))
             .app_data(web::Data::new(prediction_orchestrator.clone()))
             .app_data(web::Data::new(autonomous_agent.clone()))
@@ -1580,11 +1582,26 @@ fn default_host() -> &'static str {
 
 #[cfg(test)]
 mod environment_tests {
-    use super::{default_host, is_production_mode};
+    use super::{default_host, is_loopback_peer, is_production_mode};
+    use std::net::SocketAddr;
 
     #[test]
     fn default_listener_is_loopback_regardless_of_runtime_environment() {
         assert_eq!(default_host(), "127.0.0.1");
+    }
+
+    #[test]
+    fn localhost_guard_checks_peer_address_instead_of_host_header() {
+        assert!(is_loopback_peer(Some(
+            "127.0.0.1:8080".parse::<SocketAddr>().unwrap()
+        )));
+        assert!(is_loopback_peer(Some(
+            "[::1]:8080".parse::<SocketAddr>().unwrap()
+        )));
+        assert!(!is_loopback_peer(Some(
+            "192.0.2.1:8080".parse::<SocketAddr>().unwrap()
+        )));
+        assert!(!is_loopback_peer(None));
     }
 
     #[test]

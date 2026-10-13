@@ -5,8 +5,7 @@
 
 use crate::modules::data_loss_prevention::{DlpEngine, DlpPolicy};
 use crate::modules::data_sovereignty::{DataSovereigntyLayer, SovereigntyConfig};
-#[allow(deprecated)]
-use crate::modules::rule_engine::RuleEngine;
+use crate::modules::intelligence_engine::IntelligenceEngine;
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex};
@@ -15,8 +14,7 @@ use std::sync::{Arc, Mutex};
 #[derive(Clone)]
 pub struct SecurityState {
     pub dlp_engine: Arc<Mutex<DlpEngine>>,
-    #[allow(deprecated)]
-    pub rule_engine: Arc<Mutex<RuleEngine>>,
+    pub intelligence_engine: Arc<Mutex<IntelligenceEngine>>,
     pub sovereignty_layer: Arc<Mutex<DataSovereigntyLayer>>,
 }
 
@@ -24,15 +22,13 @@ impl SecurityState {
     pub fn new() -> Self {
         let dlp_policy = DlpPolicy::default();
         let dlp_engine = DlpEngine::new(dlp_policy);
-        // TODO [2026-10-10][devin]: Migrate DPI patterns to IntelligenceEngine - currently using deprecated RuleEngine for DPI
-        #[allow(deprecated)]
-        let rule_engine = RuleEngine::new();
+        let intelligence_engine = IntelligenceEngine::new();
         let sovereignty_config = SovereigntyConfig::default();
         let sovereignty_layer = DataSovereigntyLayer::new(sovereignty_config);
 
         Self {
             dlp_engine: Arc::new(Mutex::new(dlp_engine)),
-            rule_engine: Arc::new(Mutex::new(rule_engine)),
+            intelligence_engine: Arc::new(Mutex::new(intelligence_engine)),
             sovereignty_layer: Arc::new(Mutex::new(sovereignty_layer)),
         }
     }
@@ -158,18 +154,13 @@ pub async fn validate_content_export(
     state: web::Data<SecurityState>,
     req: web::Json<ValidateContentRequest>,
 ) -> impl Responder {
-    #[allow(deprecated)]
-    let rule_engine = state.rule_engine.lock().unwrap();
+    let intelligence_engine = state.intelligence_engine.lock().unwrap();
 
-    #[allow(deprecated)]
-    let risk_score = rule_engine.calculate_exfiltration_risk(&req.content);
-    #[allow(deprecated)]
-    let detected_patterns = rule_engine.scan_packet_content(&req.content);
-    #[allow(deprecated)]
+    let risk_score = intelligence_engine.calculate_exfiltration_risk(&req.content);
+    let detected_patterns = intelligence_engine.scan_packet_content(&req.content);
     let pattern_names: Vec<String> = detected_patterns.iter().map(|p| p.name.clone()).collect();
 
-    #[allow(deprecated)]
-    let allowed = rule_engine.should_block_content(&req.content, req.destination.as_deref());
+    let allowed = intelligence_engine.should_block_content(&req.content, req.destination.as_deref());
 
     HttpResponse::Ok().json(ValidateContentResponse {
         allowed: !allowed, // Invert: should_block returns true if should block

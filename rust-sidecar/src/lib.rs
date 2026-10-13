@@ -33,6 +33,12 @@ pub mod modules;
 pub mod nervio_bridge;
 pub mod nervio_conflict_predictor;
 pub mod nervio_swarm_interceptor;
+
+// Re-export nervio crate for workspace visibility
+pub use nervio;
+
+// Re-export SensitiveDataPattern for DPI operations
+pub use modules::intelligence_engine::SensitiveDataPattern;
 pub mod optimization; // PHASE 2-7: Lock contention, async I/O, profiling, load testing
 pub mod project_knowledge;
 pub mod speech;

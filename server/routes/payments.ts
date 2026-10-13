@@ -13,6 +13,7 @@
  */
 
 import express, { Request, Response } from 'express';
+import { z, ZodError } from 'zod';
 import {
   createSubscriptionPlan,
   createFamilySubscription,
@@ -65,6 +66,37 @@ import { validateWebhookSecurity } from '../middleware/webhookSecurity.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 
 const router = express.Router();
+
+// ─── Zod Schemas for Validation ────────────────────────────────────────────
+
+/**
+ * Schema para validar body de POST /api/payments/family-subscription
+ */
+const FamilySubscriptionRequestSchema = z.object({
+  planId: z.string().min(1, 'planId is required'),
+  payerEmail: z.string().email('payerEmail must be a valid email'),
+  billingCycle: z.enum(['monthly', 'annual']),
+  currency: z.string().length(3).toUpperCase().default('USD'),
+  externalReference: z.string().optional(),
+});
+
+/**
+ * Schema para validar body de POST /api/payments/checkout
+ */
+const CheckoutRequestSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        title: z.string().min(1),
+        quantity: z.number().positive().optional().default(1),
+        unitPrice: z.number().positive(),
+        currencyId: z.string().optional().default('ARS'),
+      })
+    )
+    .min(1, 'At least one item is required'),
+  payerEmail: z.string().email('payerEmail must be a valid email'),
+  externalReference: z.string().optional(),
+});
 
 // ─── Health / Config ────────────────────────────────────────────────────────
 
@@ -182,11 +214,24 @@ router.post('/subscription-plan', optionalAuth, async (req: Request, res: Respon
  * Crea una suscripción recurrente para el plan Premium Familiar.
  * Precio y trial vienen de server/config/pricing.ts (fuente única de verdad).
  * Body: { planId, payerEmail, billingCycle, currency, externalReference? }
+ * Auth: requireAuth (usuario DEBE estar autenticado)
  */
-router.post('/family-subscription', optionalAuth, async (req: Request, res: Response) => {
+router.post('/family-subscription', requireAuth, async (req: Request, res: Response) => {
   try {
-    const { planId, payerEmail, billingCycle, currency, externalReference } = req.body;
+    // Validar body con Zod
+    const parsed = FamilySubscriptionRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Request body validation failed',
+        details: parsed.error.issues,
+      });
+      return;
+    }
 
+    const { planId, payerEmail, billingCycle, currency, externalReference } = parsed.data;
+
+    // Validar que el plan sea el permitido
     if (planId !== FAMILY_PREMIUM_PLAN_ID) {
       res.status(400).json({
         error: 'CHECKOUT_NOT_AVAILABLE',
@@ -195,24 +240,19 @@ router.post('/family-subscription', optionalAuth, async (req: Request, res: Resp
       return;
     }
 
-    if (!payerEmail || !SUPPORTED_BILLING_CYCLES.has(billingCycle)) {
-      res.status(400).json({
-        error: 'VALIDATION_ERROR',
-        message: 'payerEmail y billingCycle (monthly o annual) son requeridos',
-      });
-      return;
-    }
-
     const ref = externalReference || `BB-FAM-${Date.now().toString().slice(-10)}`;
     const plan = await createFamilySubscription({
       payerEmail,
       billingCycle,
-      currency: currency || 'USD',
+      currency,
       externalReference: ref,
     });
 
+    // Retornar con estructura de checkout_url al top level
     res.status(201).json({
       success: true,
+      checkout_url: plan.initPoint,
+      preference_id: plan.id,
       plan,
       pricing: {
         planId: FAMILY_PREMIUM_PLAN_ID,
@@ -312,18 +352,22 @@ router.get('/subscription/status', optionalAuth, async (req: Request, res: Respo
 /**
  * POST /api/payments/checkout
  * Creates an order using Mercado Pago Orders API for enterprise robustness
+ * Auth: requireAuth (usuario DEBE estar autenticado)
  */
-router.post('/checkout', optionalAuth, async (req: Request, res: Response) => {
+router.post('/checkout', requireAuth, async (req: Request, res: Response) => {
   try {
-    const { items, payerEmail, externalReference } = req.body;
-
-    if (!items?.length || !payerEmail) {
+    // Validar body con Zod
+    const parsed = CheckoutRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
       res.status(400).json({
         error: 'VALIDATION_ERROR',
-        message: 'items and payerEmail are required',
+        message: 'Request body validation failed',
+        details: parsed.error.issues,
       });
       return;
     }
+
+    const { items, payerEmail, externalReference } = parsed.data;
 
     const order = await createOrder({
       items: items.map((item: any) => ({
@@ -344,6 +388,8 @@ router.post('/checkout', optionalAuth, async (req: Request, res: Response) => {
 
     res.status(201).json({
       success: true,
+      checkout_url: order.initPoint,
+      preference_id: order.id,
       order,
       apiType: 'orders-api', // Indicate we're using Orders API
     });

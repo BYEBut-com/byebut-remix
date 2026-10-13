@@ -70,14 +70,14 @@ export type {
 
 /**
  * DEPRECATED CONTENT - KEPT FOR REFERENCE ONLY
- * 
+ *
  * This file previously contained inline pricing constants.
  * All constants have been moved to packages/pricing/ for centralized management.
- * 
+ *
  * Migration path for existing code:
  * - Old: import { FAMILY_PRICING, getCorporateTier } from 'server/config/pricing'
  * - New: import { FAMILY_PRICING, getCorporateTier } from '@byebut/pricing'
- * 
+ *
  * For now, server/config/pricing.ts acts as a pass-through re-export for backward compatibility.
  * This file should be removed in the next major version.
  */

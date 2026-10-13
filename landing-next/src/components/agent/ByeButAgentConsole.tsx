@@ -888,8 +888,11 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       console.log('Permiso del micrófono concedido');
 
-      // Crear MediaRecorder para capturar audio
-      const mediaRecorder = new MediaRecorder(stream);
+      // Crear MediaRecorder con bitrate optimizado para reducir payload
+      const options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 128000 }
+        : undefined;
+      const mediaRecorder = new MediaRecorder(stream, options);
       const audioChunks: Blob[] = [];
 
       mediaRecorder.ondataavailable = (event) => {
@@ -906,18 +909,61 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
           const audioBuffer = await audioContext.decodeAudioData(audioArrayBuffer);
           const audioData = audioBuffer.getChannelData(0);
+          
+          // Downsample audio para reducir payload (de 48kHz a 16kHz es suficiente para speech)
+          const downsampleFactor = Math.floor(audioBuffer.sampleRate / 16000);
+          const downsampledData = downsampleFactor > 1 
+            ? audioData.filter((_, i) => i % downsampleFactor === 0)
+            : audioData;
+          
           const response = await fetch('/api/v1/speech/transcribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              samples: Array.from(audioData),
-              sample_rate: audioBuffer.sampleRate,
-              channels: audioBuffer.numberOfChannels,
+              samples: Array.from(downsampledData),
+              sample_rate: 16000,
+              channels: 1,
             }),
           });
 
           const isJson = response.headers.get('content-type')?.includes('application/json');
           const result = isJson ? await response.json() : null;
+
+          // Manejo específico de errores HTTP 413 y 429
+          if (response.status === 413) {
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `transcription-error-${Date.now()}`,
+                role: 'Agent',
+                content: 'Audio demasiado largo. Por favor, graba un mensaje más corto (máx 8 segundos).',
+                timestamp: new Date().toISOString(),
+              },
+            ]);
+            setVoiceState('error_network');
+            return;
+          }
+
+          if (response.status === 429) {
+            const retryDelay = 2000 * Math.pow(2, Math.min(retryCountRef.current, 3));
+            retryCountRef.current++;
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `transcription-error-${Date.now()}`,
+                role: 'Agent',
+                content: `Rate limit del servicio de transcripción. Reintentando en ${Math.round(retryDelay / 1000)}s...`,
+                timestamp: new Date().toISOString(),
+              },
+            ]);
+            setVoiceState('error_network');
+            setTimeout(() => {
+              if (retryCountRef.current <= 3) {
+                void startVoice();
+              }
+            }, retryDelay);
+            return;
+          }
 
           if (
             response.ok &&
@@ -928,18 +974,19 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             console.log('Transcripción completada:', result.text);
             setInput(result.text.trim());
             setVoiceState('idle');
+            retryCountRef.current = 0; // Reset retry count on success
 
-            // Reiniciar el timeout de 10 segundos
+            // Reiniciar el timeout de 8 segundos
             if (voiceTimeoutRef.current) {
               clearTimeout(voiceTimeoutRef.current);
             }
             voiceTimeoutRef.current = setTimeout(() => {
-              console.log('10 segundos sin hablar, enviando mensaje automáticamente');
+              console.log('8 segundos sin hablar, enviando mensaje automáticamente');
               if (inputRef.current?.value.trim()) {
                 sendMessage(inputRef.current.value);
                 stopVoice();
               }
-            }, 10000);
+            }, 8000);
           } else {
             const reason =
               result?.error ?? `El servicio de transcripción respondió HTTP ${response.status}.`;
@@ -974,11 +1021,11 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       setVoiceState('listening');
       retryCountRef.current = 0;
 
-      // Grabar por 10 segundos
+      // Grabar por 8 segundos (reducido de 10 para evitar HTTP 413)
       setTimeout(() => {
         mediaRecorder.stop();
         stream.getTracks().forEach((track) => track.stop());
-      }, 10000);
+      }, 8000);
     } catch (error) {
       console.error('Error al iniciar grabación:', error);
       setVoiceState('error_permission');

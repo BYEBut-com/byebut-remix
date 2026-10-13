@@ -41,7 +41,10 @@ export function getCorporateTier(seats: number): CorporateTier {
  * @param cycle - Billing cycle (monthly or annual)
  * @returns Calculated cost breakdown with tier information
  */
-export function calculateCorporateTotal(seats: number, cycle: BillingCycle = 'monthly'): CorporateTotalResult {
+export function calculateCorporateTotal(
+  seats: number,
+  cycle: BillingCycle = 'monthly'
+): CorporateTotalResult {
   const tier = getCorporateTier(seats);
   if (tier.label === 'Custom') return { perSeat: 0, total: 0, tier };
   const perSeat = cycle === 'annual' ? tier.annualPerSeatUSD : tier.monthlyPerSeatUSD;

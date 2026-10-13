@@ -79,23 +79,25 @@ console.log(formatUSD(result.total)); // $2,400.00
 El archivo `server/config/pricing.ts` ahora re-exporta desde `@byebut/pricing` para mantener compatibilidad hacia atrás.
 
 **Antes**:
+
 ```typescript
 import { FAMILY_PRICING, getCorporateTier } from 'server/config/pricing';
 ```
 
 **Ahora**:
+
 ```typescript
 import { FAMILY_PRICING_MULTI, getCorporateTier } from '@byebut/pricing';
 ```
 
 ### Estado de Migración
 
-| Componente | Estado | Ubicación |
-|-----------|--------|-----------|
-| Backend (Express) | ✅ Migrado | `server/config/pricing.ts` (re-exports) |
-| Frontend (Next.js) | ✅ Disponible | `@byebut/pricing` |
-| Tests | ✅ Type-safe | Importar desde `@byebut/pricing` |
-| Workspace config | ✅ Configurado | Root `package.json` |
+| Componente         | Estado         | Ubicación                               |
+| ------------------ | -------------- | --------------------------------------- |
+| Backend (Express)  | ✅ Migrado     | `server/config/pricing.ts` (re-exports) |
+| Frontend (Next.js) | ✅ Disponible  | `@byebut/pricing`                       |
+| Tests              | ✅ Type-safe   | Importar desde `@byebut/pricing`        |
+| Workspace config   | ✅ Configurado | Root `package.json`                     |
 
 ## Streams de Monetización
 
@@ -107,6 +109,7 @@ const tier = FAMILY_PRICING_MULTI.premium;
 ```
 
 Tiers:
+
 - **free**: $0/mo, 1 device, analytics básico
 - **starter**: $19/mo, 3 devices, ESG tracking
 - **premium**: $35/mo, 10 devices, ESG certification + mental health insights
@@ -120,6 +123,7 @@ const pricing = PERFORMANCE_PRICING.government;
 ```
 
 Modelos:
+
 - **casino**: $5k setup + $300/mo + $0.03/kWh
 - **government**: $5k setup + $500/mo + $50/ton CO2
 - **retail**: $2k setup + $100/mo + $0.015/kWh
@@ -129,13 +133,14 @@ Modelos:
 ```typescript
 const billing = calculateHybridBill(
   HYBRID_PRICING.enterprise,
-  50,     // 50 seats
-  10000   // 10,000 kWh saved
+  50, // 50 seats
+  10000 // 10,000 kWh saved
 );
 // { monthlyBase: 300, perUnitFee: 400, performanceFee: 100, total: 800 }
 ```
 
 Segmentos:
+
 - **enterprise**: $300/mo base + $8/seat + $0.01/kWh
 - **schools**: $200/mo base + $3/student + 10% energy share
 - **healthcare**: $400/mo base + $15/bed + 10% energy share
@@ -145,12 +150,13 @@ Segmentos:
 ```typescript
 const esgShare = calculateESGRevenueShare(
   ESG_PRICING.premium,
-  100000  // $100k savings
+  100000 // $100k savings
 );
 // { revenueShare: 25000, roi: 2400%, ... }
 ```
 
 Tiers:
+
 - **basic**: $500 cert + 20% revenue share
 - **premium**: $1000 cert + 25% revenue share
 - **enterprise**: $5000 cert + 30% revenue share
@@ -162,6 +168,7 @@ const analyticsPrice = DATA_PRICING.analyticsDashboard.monthlyFeeUSD; // 50
 ```
 
 Servicios:
+
 - **analytics**: $50/mo dashboard
 - **benchmarking**: $200/mo reportes
 - **insights**: $500/mo personalizados
@@ -175,6 +182,7 @@ const implementation = CONSULTING_PRICING.implementation;
 ```
 
 Tipos:
+
 - **implementation**: $5000 (40h @ $125/h)
 - **optimization**: $3000 (20h @ $150/h)
 - **esg**: $10000 (50h @ $200/h)
@@ -193,12 +201,12 @@ Para cambiar un precio:
 
 El paquete es la fuente única de verdad. Todos los módulos deben importar de aquí:
 
-| Módulo | Importar de | Razón |
-|--------|------------|-------|
-| Backend Express | `@byebut/pricing` | SSOT centralizado |
-| Landing Next | `@byebut/pricing` | Sincronización garantizada |
-| Tests E2E | `@byebut/pricing` | No hardcodear precios |
-| Rust Sidecar | Endpoint `/api/v1/pricing` | API REST hacia Express |
+| Módulo          | Importar de                | Razón                      |
+| --------------- | -------------------------- | -------------------------- |
+| Backend Express | `@byebut/pricing`          | SSOT centralizado          |
+| Landing Next    | `@byebut/pricing`          | Sincronización garantizada |
+| Tests E2E       | `@byebut/pricing`          | No hardcodear precios      |
+| Rust Sidecar    | Endpoint `/api/v1/pricing` | API REST hacia Express     |
 
 ## Lint & Type Checking
 
@@ -229,6 +237,7 @@ import { FAMILY_PRICING_MULTI } from '@byebut/pricing';
 ### No resuelve `@byebut/pricing` en landing-next
 
 Verifica:
+
 - ✅ Root `package.json` tiene `"workspaces": ["packages/*"]`
 - ✅ `landing-next/package.json` tiene `@byebut/pricing` en dependencies
 - ✅ `tsconfig.json` tiene path alias configurado
@@ -237,6 +246,7 @@ Verifica:
 ### Errores de tipos al importar
 
 Asegúrate de:
+
 - ✅ Usas imports nombrados: `import { FAMILY_PRICING_MULTI } from '@byebut/pricing'`
 - ✅ No importas funciones que no existen
 - ✅ Path alias está configurado en tu `tsconfig.json`

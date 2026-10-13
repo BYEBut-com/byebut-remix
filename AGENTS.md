@@ -8,9 +8,9 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 
 ---
 
-## 🚨 ESTADO DEL SCHEMA Y MÓDULOS (2026-10-09)
+## 🚨 ESTADO DEL SCHEMA Y MÓDULOS (2026-10-12)
 
-**WAVE 6 - DRP + ESG COMPLETADA (LIVE)** + **RAILWAY INTEGRATION INICIADA** + **TECHNICAL DEBT RESUELTA** + **IDE UX MEJORADA (LIVE)** + **ADVANCED GENERATOR FEATURES COMPLETADAS (LIVE)** + **LANDING INTELLIGENCE ENGINE COMPLETADA (LIVE)** + **ACTIVATION REPORT GENERATOR REACTIVADO (LIVE)**
+**WAVE 6 - DRP + ESG COMPLETADA (LIVE)** + **RAILWAY INTEGRATION INICIADA** + **TECHNICAL DEBT RESUELTA** + **IDE UX MEJORADA (LIVE)** + **ADVANCED GENERATOR FEATURES COMPLETADAS (LIVE)** + **LANDING INTELLIGENCE ENGINE COMPLETADA (LIVE)** + **ACTIVATION REPORT GENERATOR REACTIVADO (LIVE)** + **DASHBOARDS DRP Y ESG COMPLETADOS (LIVE)**
 
 - **Módulos Compilados**: `DrpOrchestrator` (700 líneas) + `EsgReportingEngine` (500 líneas)
 - **Endpoints Montados**:
@@ -149,15 +149,15 @@ Predicción → Ejecución → Verificación → Learning → Pattern Mining →
 
 ## 🎯 TAREAS EN PARALELO (OPCIÓN A: Oct 1-21, 2026)
 
-| Tarea                        | Owner      | Timeline | Status       |
-| ---------------------------- | ---------- | -------- | ------------ |
-| **DRP Orchestrator**         | Kiro       | Sem 1    | ✅ COMPLETO  |
-| **ESG Reporting Engine**     | Rust Agent | Sem 1    | ✅ COMPLETO  |
-| **Landing Intelligence**     | Devin      | Sem 1    | ✅ COMPLETO  |
-| **Dashboard /ide (DRP)**     | Kiro       | Sem 2-3  | ⏳ PENDIENTE |
-| **Dashboard /dashboard/esg** | Rust Agent | Sem 2-3  | ⏳ PENDIENTE |
-| **Integration Tests**        | Ambos      | Sem 3    | ⏳ PENDIENTE |
-| **Investor Pack**            | Kiro       | Sem 4    | ⏳ PENDIENTE |
+| Tarea                        | Owner      | Timeline | Status                    |
+| ---------------------------- | ---------- | -------- | ------------------------- |
+| **DRP Orchestrator**         | Kiro       | Sem 1    | ✅ COMPLETO               |
+| **ESG Reporting Engine**     | Rust Agent | Sem 1    | ✅ COMPLETO               |
+| **Landing Intelligence**     | Devin      | Sem 1    | ✅ COMPLETO               |
+| **Dashboard /ide (DRP)**     | Kiro       | Sem 2-3  | ✅ COMPLETO               |
+| **Dashboard /dashboard/esg** | Rust Agent | Sem 2-3  | ✅ COMPLETO               |
+| **Integration Tests**        | Ambos      | Sem 3    | 🔄 85% COMPLETO (18+ tests) |
+| **Investor Pack**            | Kiro       | Sem 4    | ✅ COMPLETO (3 docs)      |
 
 ---
 

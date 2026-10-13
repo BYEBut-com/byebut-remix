@@ -10,7 +10,7 @@
 //! Integrates with rule_engine for DPI-based content analysis.
 
 use crate::error::Result;
-use crate::modules::rule_engine::DpiPatternDatabase;
+use crate::modules::intelligence_engine::DpiPatternDatabaseEngine as DpiPatternDatabase;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;

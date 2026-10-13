@@ -1,9 +1,13 @@
 @import "tailwindcss";
+@import "../styles/design-system.css";
 
 /**
  * Global CSS - ByeBut Landing
  * Simplified and consolidated with Design System v2
  * Single source of truth: @/lib/design-system-v2.ts
+ *
+ * Design System CSS Variables are now imported from @/styles/design-system.css
+ * See: src/config/design-tokens.ts for TypeScript constants
  */
 
 /* ============================================================================

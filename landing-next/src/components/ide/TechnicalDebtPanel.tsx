@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { AlertTriangle, FileCode2, Search, ShieldCheck } from 'lucide-react';
-import { authenticatedFetch } from '@/lib/api';
 
 interface AuditEvidence {
   path: string;
@@ -43,13 +42,19 @@ export default function TechnicalDebtPanel() {
   const [audit, setAudit] = useState<AuditResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const rustApiUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+
   const runAudit = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await authenticatedFetch('/api/agent/integrity-audit', {
+      // Conexión directa al Rust Sidecar para IDE interno (sin auth)
+      const response = await fetch(`${rustApiUrl}/api/agent/integrity-audit`, {
         method: 'POST',
         cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({}),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -63,34 +68,34 @@ export default function TechnicalDebtPanel() {
 
   return (
     <section className="h-full min-h-screen overflow-y-auto bg-[#0B0F19] text-slate-100">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 bg-slate-950/60 p-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 bg-slate-950/60 p-3">
         <div>
-          <div className="text-[11px] uppercase tracking-[0.18em] text-sky-400">Auditoría local</div>
-          <h1 className="mt-1 text-xl font-semibold text-white">Integridad del repositorio</h1>
-          <p className="mt-1 text-sm text-slate-400">Correlación de workflows, scripts y targets; solo lectura.</p>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-sky-400">Auditoría local</div>
+          <h1 className="mt-0.5 text-sm font-semibold text-white">Integridad del repositorio</h1>
+          <p className="mt-0.5 text-[11px] text-slate-400">Correlación de workflows, scripts y targets; solo lectura.</p>
         </div>
         <button
           type="button"
           onClick={() => void runAudit()}
           disabled={loading}
-          className="inline-flex min-h-10 items-center gap-2 border border-sky-500/40 bg-sky-500/10 px-4 text-sm font-medium text-sky-100 transition hover:bg-sky-500/20 disabled:cursor-wait disabled:opacity-60"
+          className="inline-flex min-h-8 items-center gap-1.5 border border-sky-500/40 bg-sky-500/10 px-3 text-[11px] font-medium text-sky-100 transition hover:bg-sky-500/20 disabled:cursor-wait disabled:opacity-60"
         >
-          <Search size={16} aria-hidden="true" />
-          {loading ? 'Auditando…' : audit ? 'Repetir auditoría' : 'Ejecutar auditoría'}
+          <Search size={14} aria-hidden="true" />
+          {loading ? 'Auditando…' : audit ? 'Repetir' : 'Ejecutar'}
         </button>
       </header>
 
-      <div className="space-y-4 p-5">
+      <div className="space-y-3 p-3">
         {error && (
-          <div role="alert" className="border border-red-900/70 bg-red-950/40 p-4 text-sm text-red-200">
+          <div role="alert" className="border border-red-900/70 bg-red-950/40 p-3 text-[11px] text-red-200">
             No se pudo completar la auditoría: {error}
           </div>
         )}
 
         {!audit && !loading && !error && (
-          <div className="border border-slate-800 bg-slate-900/60 p-5 text-sm text-slate-300">
+          <div className="border border-slate-800 bg-slate-900/60 p-3 text-[11px] text-slate-300">
             <div className="flex items-center gap-2 font-medium text-white">
-              <ShieldCheck size={18} className="text-emerald-300" aria-hidden="true" />
+              <ShieldCheck size={16} className="text-emerald-300" aria-hidden="true" />
               Auditoría bajo demanda
             </div>
             <p className="mt-2 text-slate-400">El escaneo no comienza hasta que lo solicites.</p>

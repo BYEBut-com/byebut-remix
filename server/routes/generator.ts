@@ -85,10 +85,9 @@ function mergeGeneratedFiles(target: Map<string, string>, generatedFiles: unknow
  *     coverage_target?: number (default: 80)
  *   }
  */
-generatorRouter.post('/create-app', /* requireAdmin, */ async (req: Request, res: Response) => {
+generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Response) => {
   try {
-    // Temporarily disabled auth for testing - use hardcoded test user with valid UUID
-    const user = (req as AuthenticatedRequest).user || { id: '00000000-0000-0000-0000-000000000001', role: 'admin' };
+    const user = (req as AuthenticatedRequest).user;
     if (!user) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
@@ -395,10 +394,9 @@ generatorRouter.get('/apps/:id', requireAdmin, async (req: Request, res: Respons
  * GET /api/v1/generator/apps/:id/download
  * Download generated app as ZIP (ADMIN ONLY)
  */
-generatorRouter.get('/apps/:id/download', /* requireAdmin, */ async (req: Request, res: Response) => {
+generatorRouter.get('/apps/:id/download', requireAdmin, async (req: Request, res: Response) => {
   try {
-    // Temporarily disabled auth for testing
-    const user = (req as AuthenticatedRequest).user || { id: '00000000-0000-0000-0000-000000000001', role: 'admin' };
+    const user = (req as AuthenticatedRequest).user;
     if (!user) {
       return res.status(401).json({ error: 'Unauthorized' });
     }

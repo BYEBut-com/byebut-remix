@@ -37,6 +37,91 @@ pub use crate::modules::local_ai::LocalAiEvaluation;
 #[allow(deprecated)]
 pub use crate::modules::rule_engine::DpiPatternDatabase;
 
+// DPI Pattern Database (migrated from deprecated RuleEngine)
+#[derive(Debug, Clone)]
+pub struct SensitiveDataPattern {
+    pub name: String,
+    pub regex_pattern: String,
+    pub severity: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct DpiPatternDatabaseEngine {
+    patterns: Vec<SensitiveDataPattern>,
+}
+
+impl Default for DpiPatternDatabaseEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl DpiPatternDatabaseEngine {
+    pub fn new() -> Self {
+        Self {
+            patterns: vec![
+                SensitiveDataPattern {
+                    name: "Credit Card".to_string(),
+                    regex_pattern: r"\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13}|6(?:011|5[0-9]{2})[0-9]{12})\b".to_string(),
+                    severity: "CRITICAL".to_string(),
+                },
+                SensitiveDataPattern {
+                    name: "SSN".to_string(),
+                    regex_pattern: r"\b\d{3}-\d{2}-\d{4}\b".to_string(),
+                    severity: "CRITICAL".to_string(),
+                },
+                SensitiveDataPattern {
+                    name: "API Key".to_string(),
+                    regex_pattern: r"(?i)(api[_-]?key|secret[_-]?key|access[_-]?token)[\s=:]{1,2}[a-zA-Z0-9._-]{20,}".to_string(),
+                    severity: "HIGH".to_string(),
+                },
+                SensitiveDataPattern {
+                    name: "Email Address".to_string(),
+                    regex_pattern: r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b".to_string(),
+                    severity: "MEDIUM".to_string(),
+                },
+            ],
+        }
+    }
+
+    /// Scan content for sensitive data patterns
+    pub fn scan_content(&self, content: &str) -> Vec<&SensitiveDataPattern> {
+        let mut detected = Vec::new();
+        let sanitized = content.replace('-', "");
+        for pattern in &self.patterns {
+            let re = regex::Regex::new(&pattern.regex_pattern).unwrap();
+            let mut matched = re.is_match(content);
+            if !matched {
+                matched = re.is_match(&sanitized);
+            }
+            if matched {
+                detected.push(pattern);
+            }
+        }
+        detected
+    }
+
+    /// Calculate exfiltration risk score (0.0 - 1.0)
+    pub fn calculate_risk_score(&self, content: &str) -> f64 {
+        let detected = self.scan_content(content);
+        if detected.is_empty() {
+            return 0.0;
+        }
+
+        let base_score = detected.len() as f64 * 0.25;
+        let severity_multiplier: f64 = detected
+            .iter()
+            .map(|p| match p.severity.as_str() {
+                "CRITICAL" => 0.5,
+                "HIGH" => 0.3,
+                _ => 0.0,
+            })
+            .sum();
+
+        (base_score + severity_multiplier).min(1.0)
+    }
+}
+
 // ============================================================================
 // LOCAL AI COMPONENT
 // ============================================================================
@@ -214,6 +299,7 @@ pub struct IntelligenceEngine {
     sentiment_lexicon: HashMap<String, Sentiment>,
     evaluation_history: Vec<RuleEvaluationResult>,
     idempotency_cache: HashMap<String, DateTime<Utc>>,
+    dpi_patterns: DpiPatternDatabaseEngine,
 }
 
 impl IntelligenceEngine {
@@ -224,6 +310,7 @@ impl IntelligenceEngine {
             sentiment_lexicon: Self::initialize_sentiment_lexicon(),
             evaluation_history: Vec::new(),
             idempotency_cache: HashMap::new(),
+            dpi_patterns: DpiPatternDatabaseEngine::new(),
         }
     }
 
@@ -515,6 +602,51 @@ impl IntelligenceEngine {
 
     pub fn clear_idempotency_cache(&mut self) {
         self.idempotency_cache.clear();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // DPI METHODS (migrated from deprecated RuleEngine)
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    /// DPI: Scan packet content for sensitive data patterns
+    pub fn scan_packet_content(&self, content: &str) -> Vec<&SensitiveDataPattern> {
+        let mut detected = self.dpi_patterns.scan_content(content);
+        let sanitized = content.replace('-', "");
+        let extra = self.dpi_patterns.scan_content(&sanitized);
+        for pat in extra {
+            if !detected.iter().any(|&d| std::ptr::eq(d, pat)) {
+                detected.push(pat);
+            }
+        }
+        detected
+    }
+
+    /// DPI: Calculate exfiltration risk score for content
+    pub fn calculate_exfiltration_risk(&self, content: &str) -> f64 {
+        self.dpi_patterns.calculate_risk_score(content)
+    }
+
+    /// DPI: Check if content should be blocked based on DPI rules
+    pub fn should_block_content(&self, content: &str, destination: Option<&str>) -> bool {
+        let risk_score = self.calculate_exfiltration_risk(content);
+
+        if risk_score >= 0.7 {
+            return true;
+        }
+
+        if let Some(dest) = destination {
+            if risk_score > 0.3 && !self.is_domain_allowed(dest) {
+                return true;
+            }
+        }
+
+        false
+    }
+
+    /// Check if domain is in allowed list (for payments, etc.)
+    fn is_domain_allowed(&self, domain: &str) -> bool {
+        let allowed_domains = ["api.mercadopago.com", "api.stripe.com", "paypal.com"];
+        allowed_domains.iter().any(|d| domain.ends_with(d))
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════

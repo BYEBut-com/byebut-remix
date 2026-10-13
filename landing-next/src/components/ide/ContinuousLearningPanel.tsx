@@ -52,7 +52,7 @@ export default function ContinuousLearningPanel() {
   const refreshLearningData = async () => {
     setLoading(true);
     try {
-      // Intentar obtener métricas de swarm / predicciones si el sidecar está activo
+      // Conexión directa al Rust Sidecar para IDE interno (sin auth)
       const res = await fetch(`${rustApiUrl}/api/v1/swarm/metrics`, {
         cache: 'no-store',
       });
