@@ -234,10 +234,9 @@ export class RuntimeManager {
       if (fs.existsSync(cargoSerialPath)) {
         return `powershell -ExecutionPolicy Bypass -File "${cargoSerialPath}" run --bin byebut-sidecar`;
       }
-      logger.warn(
-        '[RuntimeManager] cargo-serial.ps1 not found; falling back to direct cargo',
-        { path: cargoSerialPath }
-      );
+      logger.warn('[RuntimeManager] cargo-serial.ps1 not found; falling back to direct cargo', {
+        path: cargoSerialPath,
+      });
     }
     return 'cargo run --bin byebut-sidecar';
   }

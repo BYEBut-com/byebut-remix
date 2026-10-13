@@ -10,6 +10,8 @@ Requirements:
 - Console window disabled (runs in system tray only)
 - Custom icon included (if available)
 - Data files bundled (config examples, assets)
+
+FIXED: Added cffi hidden import to resolve PyNaCl _cffi_backend error
 """
 
 import os
@@ -48,65 +50,10 @@ a = Analysis(
     binaries=[],
     datas=datas,
     hiddenimports=[
-        # Windows-specific modules
-        'pywintypes',
-        'win32timezone',
-        'win32com',
-        'win32api',
-        'win32con',
-        'win32gui',
-        'win32process',
-        'win32security',
-        'win32service',
-        'win32serviceutil',
-        # Flask and web server (for local UI)
-        'flask',
-        'werkzeug',
-        'werkzeug.security',
-        'werkzeug.serving',
-        'jinja2',
-        'itsdangerous',
-        'click',
-        'markupsafe',
-        # Encryption
-        'nacl',
-        'nacl.bindings',
-        'nacl.encoding',
-        'nacl.exceptions',
-        'nacl.pwhash',
-        'nacl.utils',
+        # CRITICAL: cffi backend for PyNaCl (fixes _cffi_backend error)
+        'cffi',
         'nacl.signing',
-        'nacl.hash',
-        'nacl.secret',
-        # System monitoring
-        'psutil',
-        'psutil._psutil_windows',
-        # System tray
-        'pystray',
-        'pystray._win32',
-        'PIL',
-        'PIL._imaging',
-        'PIL.Image',
-        'PIL.ImageDraw',
-        # HTTP requests
-        'requests',
-        'urllib3',
-        'certifi',
-        'charset_normalizer',
-        'idna',
-        # QR code generation (for pairing)
-        'qrcode',
-        'qrcode.image',
-        'qrcode.image.pil',
-        # Storage manager and related modules
-        'storage_manager',
-        'windows_enforcement',
-        'screen_time_tracker',
-        'auto_updater',
-        'anti_tampering',
-        'dpapi_encryption',
-        'tray_icon',
-        'encryption',
+        'nacl.encoding',
     ],
     hookspath=[],
     hooksconfig={},
@@ -123,8 +70,6 @@ a = Analysis(
         'jupyter',
         'notebook',
         'sphinx',
-        'setuptools',
-        'distutils',
     ],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,

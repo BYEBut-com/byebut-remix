@@ -3,7 +3,7 @@
  * Calculations and utilities for pricing operations
  */
 
-import { CORPORATE_TIERS } from './constants.js';
+import { CORPORATE_TIERS } from './constants';
 import type {
   CorporateTier,
   PerformancePricingConfig,
@@ -14,7 +14,7 @@ import type {
   HybridBillResult,
   CorporateTotalResult,
   BillingCycle,
-} from './types.js';
+} from './types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // CORPORATE TIER LOOKUPS

@@ -57,10 +57,8 @@ export function SettingsPanel({ preferences, onChange, onClose }: SettingsPanelP
     }
   };
 
-  const setBooleanPreference = (
-    key: (typeof booleanSettings)[number]['key'],
-    value: boolean
-  ) => onChange({ [key]: value });
+  const setBooleanPreference = (key: (typeof booleanSettings)[number]['key'], value: boolean) =>
+    onChange({ [key]: value });
 
   return (
     <div
@@ -168,8 +166,8 @@ export function SettingsPanel({ preferences, onChange, onClose }: SettingsPanelP
               Persistence
             </h3>
             <p className="text-xs leading-relaxed text-slate-400">
-              Estas preferencias se guardan en este navegador y se aplican a ambos editores,
-              también en vista dividida.
+              Estas preferencias se guardan en este navegador y se aplican a ambos editores, también
+              en vista dividida.
             </p>
           </section>
         </div>

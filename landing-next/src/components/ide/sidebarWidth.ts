@@ -7,9 +7,7 @@ export const IDE_SIDEBAR_WIDTH = {
 
 export function normalizeIDESidebarWidth(width: number): number {
   if (!Number.isFinite(width)) return IDE_SIDEBAR_WIDTH.default;
-  return Math.round(
-    Math.min(IDE_SIDEBAR_WIDTH.max, Math.max(IDE_SIDEBAR_WIDTH.min, width))
-  );
+  return Math.round(Math.min(IDE_SIDEBAR_WIDTH.max, Math.max(IDE_SIDEBAR_WIDTH.min, width)));
 }
 
 export function parseIDESidebarWidth(value: string | null): number {

@@ -17,11 +17,7 @@ const statusConfig = {
   warning: { color: 'warning', label: 'Advertencia' },
 } as const;
 
-export const StatusIndicator: React.FC<StatusIndicatorProps> = ({
-  status,
-  label,
-  details,
-}) => {
+export const StatusIndicator: React.FC<StatusIndicatorProps> = ({ status, label, details }) => {
   const config = statusConfig[status];
 
   return (
@@ -30,9 +26,7 @@ export const StatusIndicator: React.FC<StatusIndicatorProps> = ({
         color={config.color as any}
         size="md"
         icon={
-          status === 'running' && (
-            <span className="w-2 h-2 bg-current rounded-full animate-pulse" />
-          )
+          status === 'running' && <span className="w-2 h-2 bg-current rounded-full animate-pulse" />
         }
       >
         {label || config.label}

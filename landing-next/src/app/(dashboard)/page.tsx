@@ -61,11 +61,39 @@ interface ActivityRow {
 async function getDashboardStats(): Promise<DashboardStats | null> {
   // Fetch live stats from Express backend — graceful null fallback when unavailable.
   // The UI already handles null with "Datos no disponibles" badges.
+  //
+  // Auth: reads the Supabase session server-side and forwards the access token
+  // as Bearer. The Express route requires requireAuth; without a token it returns
+  // 401 and we degrade gracefully.
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 
   try {
+    // Read session from cookies (server-side) to get the access token
+    const cookieStore = await cookies();
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey =
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+    let accessToken: string | undefined;
+
+    if (supabaseUrl && supabaseKey) {
+      const supabaseClient = createServerClient(supabaseUrl, supabaseKey, {
+        cookies: {
+          getAll() {
+            return cookieStore.getAll();
+          },
+          setAll() {},
+        },
+      });
+      const { data: sessionData } = await supabaseClient.auth.getSession();
+      accessToken = sessionData.session?.access_token;
+    }
+
+    if (!accessToken) return null;
+
     const res = await fetch(`${apiUrl}/api/v1/dashboard/stats`, {
-      // ISR is handled at segment level via `export const revalidate = 60`
+      headers: { Authorization: `Bearer ${accessToken}` },
       next: { revalidate: 60 },
     });
     if (!res.ok) return null;

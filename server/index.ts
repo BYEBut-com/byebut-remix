@@ -36,6 +36,7 @@ import { loadAccessTokenFromDatabase } from './services/mercadoPago.js';
 import { startDunningCron } from './scripts/dunningCronJob.js';
 import { startEmailCron } from './cron/emailCron.js';
 import { startStakingApyCron } from './cron/stakingApyCron.js';
+import { startPaymentReconciliationCron } from './cron/paymentReconciliation.js';
 import { graphqlHandler } from './graphql/handler.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck, readinessCheck } from './routes/health.js';
@@ -603,8 +604,19 @@ async function startServer() {
           '⚠️  Staking APY cron job initialization failed - continuing without automated staking rewards'
         );
       }
+
+      try {
+        startPaymentReconciliationCron();
+        logger.info('💰 Payment reconciliation cron job initialized');
+      } catch (reconciliationError) {
+        logger.warn(
+          '⚠️  Payment reconciliation cron job initialization failed - continuing without automated payment reconciliation'
+        );
+      }
     } else {
-      logger.info('Background jobs disabled outside production; set ENABLE_BACKGROUND_JOBS=true to opt in.');
+      logger.info(
+        'Background jobs disabled outside production; set ENABLE_BACKGROUND_JOBS=true to opt in.'
+      );
     }
 
     if (process.env.ENABLE_AUXILIARY_JOBS === 'true') {

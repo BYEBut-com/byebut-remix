@@ -32,6 +32,7 @@
 ### Opción A: Rollup Mensual (Recomendada para Producción)
 
 **Proceso:**
+
 1. Crear migración de rollup que consolide todas las migraciones anteriores a 2026-10-01
 2. Ejecutar rollup en staging primero
 3. Verificar que el schema resultante es idéntico
@@ -39,44 +40,52 @@
 5. Archivar migraciones históricas (solo después de rollup exitoso)
 
 **Ventajas:**
+
 - Mantiene historial completo en una sola migración
 - Reduce tiempo de startup de Supabase
 - Facilita rollback (una sola migración para revertir)
 
 **Riesgos:**
+
 - Rollup manual es propenso a errores
 - Requiere verificación exhaustiva de schema
 
 ### Opción B: Archivo Simple (Más Seguro)
 
 **Proceso:**
+
 1. Crear directorio `supabase/migrations/archive/`
 2. Mover migraciones anteriores a 2026-10-01 a archive/
 3. Mantener solo últimas 10 migraciones activas
 4. Documentar que migraciones están en archive/
 
 **Ventajas:**
+
 - Operación no destructiva (solo mover archivos)
 - Fácil de revertir (mover archivos de vuelta)
 - Migraciones archivadas aún accesibles
 
 **Riesgos:**
+
 - Supabase podría intentar ejecutar migraciones en orden cronológico
 - Puede causar confusión en deployment
 
 ### Opción C: No Archivar (Más Conservador)
 
 **Proceso:**
+
 1. NO mover archivos
 2. Documentar que hay 120 migraciones
 3. Crear índice de migraciones por categoría
 4. Planificar rollup futuro cuando sea seguro
 
 **Ventajas:**
+
 - Cero riesgo de romper deployment
 - Migraciones siempre disponibles en orden
 
 **Riesgos:**
+
 - Tiempo de startup de Supabase puede ser lento
 - 120 archivos es difícil de mantener
 
@@ -85,12 +94,14 @@
 **Opción C (Conservadora) - NO archivar migraciones ahora**
 
 **Razones:**
+
 1. Archivar migraciones en producción es operación destructiva
 2. Requiere testing exhaustivo en staging
 3. Rollup manual es propenso a errores
 4. 120 migraciones no es crítico para performance (Supabase maneja bien)
 
 **Plan Futuro:**
+
 1. Crear script automatizado para generar rollup
 2. Probar rollup en staging por 1 semana
 3. Verificar schema diff
@@ -99,24 +110,28 @@
 ## Migraciones por Categoría
 
 ### Core Schema (2024-09 - 2024-07)
+
 - devices_unified
 - organizations
 - user_profiles
 - auth triggers
 
 ### Payments & Billing (2024-07 - 2024-10)
+
 - payment_events
 - subscriptions
 - invoices
 - billing_events
 
 ### ESG & Sustainability (2024-08 - 2024-09)
+
 - esg_reports
 - carbon_logs
 - esg_certificates
 - co2_real_sources
 
 ### Advanced Features (2024-09 - 2024-10)
+
 - NFTs & gamification
 - Web3 & Layer2
 - Autonomous agents

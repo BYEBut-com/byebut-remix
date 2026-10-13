@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { FileText, Download, Eye, Loader2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { useAuthStore } from '@/contexts/auth-store';
 
 interface Invoice {
   id: string;
@@ -28,6 +29,7 @@ export default function InvoiceGenerator({ userId }: InvoiceGeneratorProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState<string | null>(null);
+  const { session } = useAuthStore();
 
   useEffect(() => {
     loadInvoices();
@@ -40,11 +42,15 @@ export default function InvoiceGenerator({ userId }: InvoiceGeneratorProps) {
     setError(null);
 
     try {
-      const response = await fetch(`/api/payments/invoices?user_id=${userId}`);
+      const response = await fetch(`/api/payments/invoices?user_id=${userId}`, {
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
+      });
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Error al cargar facturas');
+        throw new Error(data.error || data.message || 'Error al cargar facturas');
       }
 
       setInvoices(data.invoices || []);
@@ -63,14 +69,17 @@ export default function InvoiceGenerator({ userId }: InvoiceGeneratorProps) {
     try {
       const response = await fetch('/api/payments/invoices/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
         body: JSON.stringify({ payment_id: paymentId, user_id: userId }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Error al generar factura');
+        throw new Error(data.error || data.message || 'Error al generar factura');
       }
 
       // Reload invoices

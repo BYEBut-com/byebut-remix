@@ -14,7 +14,7 @@ import express, { Request, Response } from 'express';
 import { Router } from 'express';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { validateBody, rules } from '../middleware/validation.js';
-import { extractJWT, authenticateUser } from '../middleware/auth.js';
+import { extractJWT, authenticateUser, extractJWTDevBypass, authenticateUserDevBypass } from '../middleware/auth.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { logger } from '../services/logger.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
@@ -555,5 +555,126 @@ function markEsgDemoData(value: unknown): Record<string, unknown> {
     is_auditable: false,
   };
 }
+
+/**
+ * GET /api/esg/score/:id
+ * Get ESG score for an organization
+ */
+router.get(
+  '/score/:id',
+  extractJWTDevBypass(),
+  authenticateUserDevBypass(),
+  asyncHandler(async (req: Request, res: Response) => {
+    const authUser = (req as any).user as { id?: string };
+    const { id: organizationId } = req.params;
+
+    if (!authUser?.id) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    try {
+      // Bypass ownership check in development mode
+      if (process.env.NODE_ENV === 'development') {
+        logger.debug('Development mode: organization ownership check bypassed');
+      } else {
+        // Verify user has access to this organization
+        const { data: org, error: orgError } = await supabaseAdmin
+          .from('organizations')
+          .select('*')
+          .eq('id', organizationId)
+          .eq('owner_user_id', authUser.id)
+          .single();
+
+        if (orgError || !org) {
+          return res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied to organization' });
+        }
+      }
+
+      // Get carbon credentials (or use mock data in dev)
+      let credentials = null;
+      if (process.env.NODE_ENV === 'development') {
+        credentials = {
+          certification_level: 'silver',
+          co2_avoided_kg: 1250,
+        };
+      } else {
+        const { data: creds, error: credError } = await supabaseAdmin
+          .from('carbon_credentials')
+          .select('*')
+          .eq('organization_id', organizationId)
+          .single();
+
+        if (credError) {
+          logger.warn(`ESG score credentials error: ${credError.message}`);
+        }
+        credentials = creds;
+      }
+
+      // Calculate ESG score based on credentials
+      const certificationLevel = credentials?.certification_level || 'basic';
+      let score = 65; // Base score
+      let environmental = 65;
+      let social = 65;
+      let governance = 65;
+
+      switch (certificationLevel) {
+        case 'platinum':
+          score = 95;
+          environmental = 95;
+          social = 90;
+          governance = 95;
+          break;
+        case 'gold':
+          score = 85;
+          environmental = 85;
+          social = 80;
+          governance = 85;
+          break;
+        case 'silver':
+          score = 75;
+          environmental = 75;
+          social = 70;
+          governance = 75;
+          break;
+        case 'bronze':
+          score = 65;
+          environmental = 65;
+          social = 60;
+          governance = 65;
+          break;
+        default:
+          score = 60;
+          environmental = 60;
+          social = 55;
+          governance = 60;
+      }
+
+      // Adjust based on CO2 savings
+      if (credentials && credentials.co2_avoided_kg > 0) {
+        const co2Bonus = Math.min(10, credentials.co2_avoided_kg / 1000); // Max 10 points bonus
+        score += co2Bonus;
+        environmental += co2Bonus;
+      }
+
+      // Ensure score is within 0-100
+      score = Math.min(100, Math.max(0, score));
+      environmental = Math.min(100, Math.max(0, environmental));
+      social = Math.min(100, Math.max(0, social));
+      governance = Math.min(100, Math.max(0, governance));
+
+      return res.json({
+        score,
+        environmental,
+        social,
+        governance,
+        certification_level: certificationLevel,
+        esg_compliance: score >= 70,
+      });
+    } catch (error) {
+      logger.error(`ESG score error: ${String(error)}`);
+      return res.status(500).json({ error: 'Failed to get ESG score' });
+    }
+  })
+);
 
 export default router;

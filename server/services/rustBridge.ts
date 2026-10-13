@@ -27,7 +27,11 @@ const RUST_AUTOMATION_FUNCTIONS = {
   optimize_thresholds: { method: 'POST', path: '/api/v1/automation/optimize' },
   get_healing_history: { method: 'GET', path: '/api/v1/automation/healing/history' },
   get_healing_statistics: { method: 'GET', path: '/api/v1/automation/healing/history' },
-  get_lessons_learned: { method: 'GET', path: '/api/v1/automation/lessons', failureTypeQuery: true },
+  get_lessons_learned: {
+    method: 'GET',
+    path: '/api/v1/automation/lessons',
+    failureTypeQuery: true,
+  },
   get_all_lessons: { method: 'GET', path: '/api/v1/automation/lessons' },
   get_console_alerts: { method: 'GET', path: '/api/v1/automation/alerts' },
 } as const;
@@ -656,7 +660,7 @@ export class RustSidecarBridge {
         url: endpoint,
         data: payload,
         headers,
-        timeout: timeoutMs || this.timeout,
+        timeout: timeoutMs || 30000, // Default 30s timeout
       });
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();

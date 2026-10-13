@@ -55,8 +55,7 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   loading?: boolean;
   icon?: React.ReactNode;
 }
@@ -76,7 +75,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         }
         {...props}
       >
-        {loading && <span className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full" />}
+        {loading && (
+          <span className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full" />
+        )}
         {icon && !loading && icon}
         {children}
       </button>

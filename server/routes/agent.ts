@@ -25,11 +25,7 @@ router.use(optionalAuth);
 router.get('/capabilities', async (req: Request, res: Response) => {
   try {
     const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
-    const result = await rustBridge.proxyAgentRequest(
-      'GET',
-      '/api/agent/capabilities',
-      jwt
-    );
+    const result = await rustBridge.proxyAgentRequest('GET', '/api/agent/capabilities', jwt);
     return res.json(result);
   } catch {
     return res.status(502).json({ error: 'Agent sidecar unavailable' });
@@ -39,11 +35,7 @@ router.get('/capabilities', async (req: Request, res: Response) => {
 router.get('/control-plane', async (req: Request, res: Response) => {
   try {
     const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
-    const result = await rustBridge.proxyAgentRequest(
-      'GET',
-      '/api/agent/control-plane',
-      jwt
-    );
+    const result = await rustBridge.proxyAgentRequest('GET', '/api/agent/control-plane', jwt);
     return res.json(result);
   } catch {
     return res.status(502).json({ error: 'Agent sidecar unavailable' });
@@ -191,13 +183,7 @@ const proxyImperialRequest = async (
 ) => {
   try {
     const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
-    const result = await rustBridge.proxyAgentRequest(
-      method,
-      endpoint,
-      jwt,
-      payload,
-      timeoutMs
-    );
+    const result = await rustBridge.proxyAgentRequest(method, endpoint, jwt, payload, timeoutMs);
     return res.json(result);
   } catch (error) {
     console.error('Imperial intelligence proxy failed:', error);
@@ -239,7 +225,14 @@ router.get('/imperial-intelligence/predictions/priority', async (req: Request, r
 });
 
 router.post('/imperial-intelligence/scan', async (req: Request, res: Response) => {
-  return proxyImperialRequest(req, res, 'POST', '/api/imperial-intelligence/scan', req.body, 120000);
+  return proxyImperialRequest(
+    req,
+    res,
+    'POST',
+    '/api/imperial-intelligence/scan',
+    req.body,
+    120000
+  );
 });
 
 router.post('/imperial-intelligence/predictions/generate', async (req: Request, res: Response) => {
@@ -252,15 +245,18 @@ router.post('/imperial-intelligence/predictions/generate', async (req: Request, 
   );
 });
 
-router.post('/imperial-intelligence/predictions/comprehensive', async (req: Request, res: Response) => {
-  return proxyImperialRequest(
-    req,
-    res,
-    'POST',
-    '/api/imperial-intelligence/predictions/comprehensive',
-    req.body
-  );
-});
+router.post(
+  '/imperial-intelligence/predictions/comprehensive',
+  async (req: Request, res: Response) => {
+    return proxyImperialRequest(
+      req,
+      res,
+      'POST',
+      '/api/imperial-intelligence/predictions/comprehensive',
+      req.body
+    );
+  }
+);
 
 router.post('/imperial-intelligence/frontend/analyze', async (req: Request, res: Response) => {
   return proxyImperialRequest(

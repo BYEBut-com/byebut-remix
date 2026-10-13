@@ -60,9 +60,11 @@ app.use((error: Error, _request: any, response: any, _next: any) => {
 
 describe('POST /api/v1/esg/certificate-claim', () => {
   beforeEach(() => {
-    mocks.from.mockReset().mockImplementation((table: string) =>
-      table === 'carbon_logs' ? mocks.carbonQuery : mocks.certificateQuery
-    );
+    mocks.from
+      .mockReset()
+      .mockImplementation((table: string) =>
+        table === 'carbon_logs' ? mocks.carbonQuery : mocks.certificateQuery
+      );
 
     mocks.carbonQuery.select.mockReset().mockReturnValue(mocks.carbonQuery);
     mocks.carbonQuery.eq.mockReset().mockReturnValue(mocks.carbonQuery);
@@ -106,14 +108,17 @@ describe('POST /api/v1/esg/certificate-claim', () => {
     expect(mocks.carbonQuery.lt).toHaveBeenCalledWith('created_at', end);
   });
 
-  it.each(['2026-13', '2026-00', '2026-Q5'])('rejects invalid period %s before querying data', async (period) => {
-    const response = await request(app)
-      .post('/api/v1/esg/certificate-claim')
-      .send({ period, region: 'US' });
+  it.each(['2026-13', '2026-00', '2026-Q5'])(
+    'rejects invalid period %s before querying data',
+    async (period) => {
+      const response = await request(app)
+        .post('/api/v1/esg/certificate-claim')
+        .send({ period, region: 'US' });
 
-    expect(response.status).toBe(400);
-    expect(mocks.from).not.toHaveBeenCalled();
-  });
+      expect(response.status).toBe(400);
+      expect(mocks.from).not.toHaveBeenCalled();
+    }
+  );
 
   it('rejects a body user_id that differs from the authenticated user', async () => {
     const response = await request(app)

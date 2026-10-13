@@ -56,11 +56,13 @@ npm run dev
 ```
 
 **Pasos**:
+
 1. Esperar a que inicie en puerto 3000
 2. Abrir browser: `http://localhost:3000`
 3. Navegar a `/ide`
 
 **Verificaciones visuales**:
+
 - [ ] Página carga sin errores en consola
 - [ ] Fondo oscuro (#0B0F19) es visible
 - [ ] Texto es legible (gris claro)
@@ -75,6 +77,7 @@ Ruta: http://localhost:3000/ide/component-library
 ```
 
 **Verificaciones**:
+
 - [ ] Página carga sin errores
 - [ ] Botones renderean (todas las variantes)
 - [ ] Tarjetas tienen glassmorphism visible
@@ -91,6 +94,7 @@ Ruta: http://localhost:3000/ide/component-library
 ## 7. Theme Toggle (Manual)
 
 **En Component Library**:
+
 1. Click en botón "Tema: dark" (arriba a la derecha)
 2. Verificar que tema cambia a light
 3. Reload página `F5`
@@ -98,6 +102,7 @@ Ruta: http://localhost:3000/ide/component-library
 5. Click nuevamente para volver a dark
 
 **Esperado**:
+
 - [ ] Tema cambia visualmente
 - [ ] localStorage se actualiza (`ide-theme`)
 - [ ] Persist en reload
@@ -115,6 +120,7 @@ Ruta: http://localhost:3000/ide/component-library
    - [ ] Cumulative Layout Shift: < 0.1
 
 **Bundle Size** (DevTools → Network):
+
 - [ ] Initial JS: < 500KB
 - [ ] CSS: < 100KB
 
@@ -133,17 +139,17 @@ npm run test:e2e
 
 ## Resultados Finales
 
-| Check | Status | Notes |
-|-------|--------|-------|
-| type-check | ⬜ | Pendiente |
-| lint | ⬜ | Pendiente |
-| test | ⬜ | Pendiente |
-| build | ⬜ | Pendiente |
-| dev server | ⬜ | Pendiente |
-| component library | ⬜ | Pendiente |
-| theme toggle | ⬜ | Pendiente |
-| lighthouse | ⬜ | Opcional |
-| e2e | ⬜ | Opcional |
+| Check             | Status | Notes     |
+| ----------------- | ------ | --------- |
+| type-check        | ⬜     | Pendiente |
+| lint              | ⬜     | Pendiente |
+| test              | ⬜     | Pendiente |
+| build             | ⬜     | Pendiente |
+| dev server        | ⬜     | Pendiente |
+| component library | ⬜     | Pendiente |
+| theme toggle      | ⬜     | Pendiente |
+| lighthouse        | ⬜     | Opcional  |
+| e2e               | ⬜     | Opcional  |
 
 ---
 
@@ -152,22 +158,27 @@ npm run test:e2e
 ### Errores comunes:
 
 **Error: "Cannot find module '@/config/design-tokens'"**
+
 - Verificar que archivo existe: `src/config/design-tokens.ts`
 - Verificar que tsconfig.json tiene alias: `"@": "src"`
 
 **Error: "cva is not defined"**
+
 - Verificar que `class-variance-authority` está instalado
 - Está en package.json ya
 
 **Error: "Lucide React: Icon not found"**
+
 - Verificar que `lucide-react` está instalado (ya está)
 - Reemplazar ícono con otro disponible
 
 **Error: "Cannot find module 'xterm'"**
+
 - `npm install xterm` aún en progreso
 - Esperar 2-3 minutos más
 
 **TypeScript timeout**
+
 - Normal en primera compilación
 - Reintenta: `npm run type-check`
 

@@ -117,6 +117,8 @@ import videoRoutes from './video.js';
 import imageGenerationRoutes from './image-generation.js';
 import bybotbotRoutes from './bybotbot.js';
 import automationRoutes from './automation.js';
+import quantumSwarmRoutes from './quantum_swarm.js';
+import knowledgeSynthesizerRoutes from './knowledge_synthesizer.js';
 // Multi-Model Billing Routes
 import performanceBillingRoutes from './performanceBilling.js';
 import esgCertificationRoutes from './esgCertification.js';
@@ -237,6 +239,10 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/bybotbot', extractJWT(), authenticateUser(), bybotbotRoutes);
   // Automation Metrics API (2026-10-06)
   apiV1Router.use('/automation', automationRoutes);
+  // Quantum Swarm Copilot API (2026-10-13)
+  apiV1Router.use('/quantum', quantumSwarmRoutes);
+  // Knowledge Synthesizer (Hybrid RAG + IAEA nuclear knowledge)
+  apiV1Router.use('/knowledge', knowledgeSynthesizerRoutes);
   apiV1Router.use('/video/image', imageGenerationRoutes); // No auth global: tiene propio verifyAuth con dev bypass
   // videoRoutes maneja su propio verifyAuth (con dev-bypass en /generate).
   // NO montar /video/generate separado — causa doble-prefix /video/generate/generate.

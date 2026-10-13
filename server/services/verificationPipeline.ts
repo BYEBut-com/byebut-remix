@@ -135,9 +135,7 @@ export class VerificationPipeline {
       passed,
       steps,
       failedAt,
-      summary: passed
-        ? 'All verification steps passed'
-        : `Verification failed at: ${failedAt}`,
+      summary: passed ? 'All verification steps passed' : `Verification failed at: ${failedAt}`,
       totalDurationMs: totalDuration,
     };
   }

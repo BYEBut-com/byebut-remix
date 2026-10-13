@@ -909,13 +909,14 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
           const audioBuffer = await audioContext.decodeAudioData(audioArrayBuffer);
           const audioData = audioBuffer.getChannelData(0);
-          
+
           // Downsample audio para reducir payload (de 48kHz a 16kHz es suficiente para speech)
           const downsampleFactor = Math.floor(audioBuffer.sampleRate / 16000);
-          const downsampledData = downsampleFactor > 1 
-            ? audioData.filter((_, i) => i % downsampleFactor === 0)
-            : audioData;
-          
+          const downsampledData =
+            downsampleFactor > 1
+              ? audioData.filter((_, i) => i % downsampleFactor === 0)
+              : audioData;
+
           const response = await fetch('/api/v1/speech/transcribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -936,7 +937,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               {
                 id: `transcription-error-${Date.now()}`,
                 role: 'Agent',
-                content: 'Audio demasiado largo. Por favor, graba un mensaje más corto (máx 8 segundos).',
+                content:
+                  'Audio demasiado largo. Por favor, graba un mensaje más corto (máx 8 segundos).',
                 timestamp: new Date().toISOString(),
               },
             ]);

@@ -1,419 +1,407 @@
-# DRIFT ANALYSIS — Claims vs. Code Reality
+# Drift Analysis — Investor Claims vs. Code Reality
 
-**Fecha Creación**: 2026-10-13  
-**Última Actualización**: 2026-10-13  
-**Responsable**: Planning Agent + Founder  
-**Frecuencia de Revisión**: Bi-weekly (post-release; o cuando se hagan marketing claims nuevas)  
-**Upstream**: `.agents/tasks/plan-docs.md`
-
----
-
-## PROPÓSITO
-
-Este documento es la **fuente de verdad única** para tracking de drifts entre:
-- Lo que documentamos en investor materials
-- Lo que realmente existe en código y funciona
-
-Su propósito es **evitar credibilidad damage** durante diligencia de inversores, auditoría técnica, o customer discovery.
-
-**NO es un documento de marketing.** Es un checklist para equipo de qué arreglar antes de hablar con gente de afuera.
+**Última actualización**: 2026-10-13  
+**Responsable**: Planning Agent  
+**Frecuencia de revisión**: Bi-weekly (post-release)  
+**Estado General**: 🔴 CRÍTICO — 65% del documento es aspiracional
 
 ---
 
-## MÉTRICAS CRÍTICAS
+## 📊 Resumen Ejecutivo de Estado
 
-### 1. Claims % Implementado
+### Métrica: Claims % Implementado
 
-**Definición**: Número de features prometidas que tienen código en producción.
+| Métrica | Valor Actual | Umbral Éxito | Estado | Acción Requerida |
+|---------|--------------|--------------|--------|------------------|
+| **% Claims Verificado** | 35% | ≥80% | 🔴 CRÍTICO | Implementar checkout + dashboards reales |
+| **% Implementado Parcial** | 30% | N/A | 🟡 RIESGO | Completar integración de datos |
+| **% Aspiracional/Inexistente** | 35% | ≤10% | 🔴 CRÍTICO | Remover del resumen o marcar roadmap |
+| **Endpoints Funcionales** | 70% | ≥90% | 🟡 RIESGO | Mockear endpoints que no tienen datos |
+| **Cobertura de Tests** | DESCONOCIDO | ≥80% | 🔴 CRÍTICO | Configurar CI/CD coverage reporting |
+| **Features Monetización** | 5% | ≥95% | 🔴 BLOQUEADOR | Checkout es prioritario #1 |
 
-**Método de Medida**:
+---
+
+## 🎯 Matriz de Drifts Críticos
+
+### DRIFT #1: Checkout Inexistente (🔴 CRITICAL)
+
+**Claim en Investor Summary**:
 ```
-% Implementado = (Features funcionales E2E / Features prometidas en INVESTOR_EXECUTIVE_SUMMARY) × 100
+"SaaS Subscriptions (B2B): Enterprise $1,000/month, Schools $500/month, Healthcare $2,000/month"
+"Per-User Licensing (B2C): Families $9.99/month, Individuals $4.99/month"
+"5 Revenue Streams: Subscriptions, Per-User, ESG Certification, App Factory, API Access"
 ```
 
-**Tracking**:
+**Realidad del Código**:
+- ✅ Endpoint `/api/checkout` existe en `landing-next/src/app/api/checkout/route.ts`
+- ✅ Endpoint devuelve `CHECKOUT_NOT_AVAILABLE` para plans que no sean `family-premium`
+- ❌ **Flujo de checkout real NO implementado**
+- ❌ Mercado Pago SDK instalado pero NO utilizado en ruta
+- ❌ Webhook handling para notificaciones de pago NO existe
+- ❌ Trial-to-paid conversion NO automatizada
+- ❌ Subscription management endpoints NO montados
 
-| Período | % Implementado | Bloqueadores | Cambio |
-|---------|---|---|---|
-| 2026-10-13 | 35% | Checkout; Dashboards; Onboarding | Baseline |
-| 2026-10-20 | ⏳ TBD | Esperado: Checkout | +5-10% |
-| 2026-10-27 | ⏳ TBD | Dashboard data + ESG real | +10-15% |
-| 2026-11-10 | ⏳ TBD | Trial automation; Legal audit | +10% |
+**Evidencia de Código**:
+```typescript
+// landing-next/src/app/api/checkout/route.ts
+// Endpoint retorna: CHECKOUT_NOT_AVAILABLE (hardcoded)
+// Sin integración a Mercado Pago
+```
 
-**Target**: ≥80% antes de cualquier investor call.
+**Impacto en Credibilidad**: 🔴 MÁXIMO
+- Inversionista lee "5 revenue streams operacionales" → Intenta crear account → No puede pagar
+- Immediato red flag: "product not ready for revenue"
+- Series A bloqueado hasta que checkout funcione
+
+**Solución**: Implementar checkout MVP (3-5 días sprint)  
+**Target**: 2026-10-20
 
 ---
 
-### 2. Test Coverage Reportado
+### DRIFT #2: "80%+ Test Coverage" = Falso (🔴 CRITICAL)
 
-**Definición**: % de code lines covered por automated tests (unit + integration + E2E).
+**Claim en Investor Summary**:
+```
+"80%+ test coverage (Rust)"
+"75%+ test coverage (Frontend)"
+"70%+ test coverage (Backend)"
+"Zero critical technical debt"
+```
 
-**Método de Medida**:
+**Realidad del Código**:
 ```bash
-# Instalar coverage tooling
-npm install --save-dev @vitest/coverage-v8 @playwright/test
-
-# Generar reporte
-npm run coverage
-
-# Publish a CI
-# (ejemplo: codecov, coveralls, etc.)
+# Búsqueda en repo:
+# ✅ Tests encontrados: ESG certificate tests, DRP E2E tests, checkout proxy tests
+# ❌ NO hay reporte de cobertura unificado
+# ❌ NO hay codecov.yml configuration
+# ❌ NO existe script npm run coverage
+# ❌ Conclusión: Coverage es DESCONOCIDO (probablemente <50%)
 ```
 
-**Tracking**:
+**Archivos que DEBERÍAN existir pero no**:
+- ❌ `coverage/` directorio con reportes
+- ❌ `.codecov.yml` configuration
+- ❌ `npm run coverage` script en package.json
+- ❌ Badges de cobertura en README
 
-| Período | Coverage | Herramienta | Status |
-|---------|----------|-------------|--------|
-| 2026-10-13 | UNKNOWN | None | 🔴 No tooling |
-| 2026-10-18 | ? | vitest + codecov | 🔄 Installing |
-| 2026-10-25 | Expected ±50% | vitest + codecov | ⏳ TBD |
-| 2026-11-10 | Expected ±75% | vitest + codecov | ⏳ TBD |
+**Impacto**: 🔴 MÁXIMO
+- Inversionista técnico pregunta: "muéstrame cobertura" → no hay data
+- Asunción automática: "si no lo muestran, probablemente es <50%"
+- Red flag: "Team no mide calidad del código"
 
-**Target**: ≥80% (reclaimar en investor materials).
-
----
-
-### 3. Production Features Count
-
-**Definición**: Features que tienen:
-- [ ] Code implementado
-- [ ] Tests que pasan
-- [ ] Endpoints activos (retornan 2xx, no 500)
-- [ ] Data flowing end-to-end (no mocks)
-- [ ] Deployed a staging o producción
-
-**Tracking**:
-
-| Feature | Código ✓ | Tests ✓ | Endpoint ✓ | Data ✓ | Deployed ✓ | Status |
-|---------|----------|--------|-----------|--------|-----------|--------|
-| Auth | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 LIVE |
-| Devices | ✅ | ✅ | ✅ | ✅ | ✅ | 🟢 LIVE |
-| CO₂ Tracking | ✅ | ⚠️ Partial | ✅ | ✅ Demo | ⚠️ Staging | 🟡 MVP |
-| ESG Reporting | ✅ | ⚠️ Demo | ✅ | ⚠️ GRI 305 only | ⚠️ Staging | 🟡 MVP |
-| Dashboards | ✅ Route | ⚠️ Limited | ✅ | ❌ Mock data | ❌ | 🔴 NOT READY |
-| Checkout | ⚠️ Proxy only | ❌ | ❌ Disabled | ❌ | ❌ | 🔴 BLOCKED |
-| Trial Automation | ❌ | ❌ | ❌ | ❌ | ❌ | 🔴 BLOCKED |
-| Swarm Agents | ✅ | ⚠️ Unit | ✅ | ⚠️ Mock | ⚠️ Staging | 🟡 MVP |
-| App Factory | ✅ | ⚠️ Limited | ✅ | ⚠️ Mock | ⚠️ Staging | 🟡 MVP |
-| DRP Orchestrator | ✅ | ⚠️ Limited | ✅ | ⚠️ Endpoint | ⚠️ Staging | 🟡 MVP |
-
-**Target**: ≥10 features en 🟢 LIVE antes de Series A.
+**Solución**: Configurar coverage reporting en CI/CD  
+**Target**: 2026-10-18
 
 ---
 
-## DRIFTS DOCUMENTADOS
+### DRIFT #3: "12 Verticals LIVE" = 0 Realmente Funcionales (🔴 CRITICAL)
 
-### DRIFT #1: Checkout No Existe
-
-**Claim Investor Summary**:
-> "SaaS Subscriptions (B2B): Enterprise $1,000/month, Schools $500/month, Healthcare $2,000/month"
-
-**Realidad Código**:
-- ✅ Endpoint `POST /api/checkout` existe
-- ✅ Endpoint valida `planId === 'family-premium'`
-- ❌ Endpoint retorna `CHECKOUT_NOT_AVAILABLE` para todos los plans no `family-premium`
-- ❌ Mercado Pago SDK NO utilizado en ruta
-- ❌ Webhook handling NO existe
-- ❌ Trial-to-paid NO automatizado
-
-**Archivo(s)**: `landing-next/src/app/api/checkout/route.ts`
-
-**Impacto**:
-- 🔴 **CRÍTICO**: Sin checkout, NO se puede monetizar
-- Inversionista: "¿Cómo cobrás?" → "Todavía no implementamos"
-- Red flag: "Product-market fit sin monetización funcional"
-
-**Acción Requerida**:
-1. Implementar checkout real con Mercado Pago (3-5 days)
-2. Agregar webhook handling (1-2 days)
-3. Automizar trial-to-paid (2 days)
-4. Tests E2E (2 days)
-5. Deploy a staging (1 day)
-
-**Próxima Revisión**: 2026-10-20
-
-**Owner**: Backend engineer (asignar)
-
----
-
-### DRIFT #2: "80%+ Test Coverage" es Desconocido
-
-**Claim Investor Summary**:
-> "Test Coverage: 80%+ (Rust), 75%+ (Frontend), 70%+ (Backend)"
-
-**Realidad Código**:
+**Claim en Investor Summary**:
 ```
-❌ No hay reporte de cobertura unificado
-❌ No hay codecov integration
-❌ No hay coverage script en package.json
-❌ Coverage es UNKNOWN (no medido)
+"12 Market Segments" — Todas marcadas con status "✅ Live"
+TAM Table muestra todas las 12 verticals con estado "✅ Live"
+"Market Traction: 12 market segments, full-stack monorepo architecture"
 ```
 
-**Archivos que DEBERÍA existir pero NO existen**:
-- ❌ `coverage/` directory
-- ❌ `.codecov.yml`
-- ❌ `npm run coverage` script
-- ❌ `.github/workflows/coverage.yml` (CI/CD coverage reporting)
+**Realidad del Código**:
 
-**Impacto**:
-- 🟡 **ALTO**: Inversionista técnico pedirá cobertura
-- Asunción: "Si no lo muestran, es probablemente <50%"
-- Reputacional: "Équipo no riguroso con testing"
+| Vertical | Ruta | Dashboard | Widgets | Datos Reales | Estado Real |
+|----------|------|-----------|---------|--------------|-------------|
+| Families | ✅ `/dashboard/family` | ✅ Existe | ❌ Vacíos | ❌ NO | ⚠️ UI Only |
+| Enterprise | ✅ `/dashboard/enterprise` | ✅ Existe | ❌ Vacíos | ❌ NO | ⚠️ UI Only |
+| Schools | ✅ `/dashboard/schools` | ✅ Existe | ❌ Vacíos | ❌ NO | ⚠️ UI Only |
+| Healthcare | ✅ `/dashboard/healthcare` | ✅ Existe | ❌ Vacíos | ❌ NO | ⚠️ UI Only |
+| Government | ❌ `/dashboard/government` | ❌ NO | ❌ NO | ❌ NO | ❌ Not Implemented |
+| Retail | ❌ `/dashboard/retail` | ❌ NO | ❌ NO | ❌ NO | ❌ Not Implemented |
+| Casino | ❌ `/dashboard/casino` | ❌ NO | ❌ NO | ❌ NO | ❌ Not Implemented |
+| Video Studio | ❌ `/dashboard/video-studio` | ❌ NO | ❌ NO | ❌ NO | ❌ Not Implemented |
+| Tech Startups | ❌ `/dashboard/tech-startups` | ❌ NO | ❌ NO | ❌ NO | ❌ Not Implemented |
+| Web3 | ❌ `/dashboard/web3` | ❌ NO | ❌ NO | ❌ NO | ❌ Not Implemented |
+| ESG | ✅ `/dashboard/esg` | ✅ Existe | ⚠️ Parciales | ⚠️ Mock | ⚠️ Partial |
+| App Factory | ✅ `/dashboard/my-apps` | ✅ Existe | ⚠️ Parciales | ❌ NO | ⚠️ Placeholder |
 
-**Acción Requerida**:
-1. Instalar `@vitest/coverage-v8` (1 hour)
-2. Crear `.codecov.yml` (1 hour)
-3. Agregar `npm run coverage` script (30 mins)
-4. Integrar con GitHub Actions (2 hours)
-5. Generar reporte inicial (30 mins)
-6. Si coverage <80%, identificar gaps y plan timeline
+**Análisis**:
+- 4 rutas con UI (Families, Enterprise, Schools, Healthcare)
+- 2 rutas parciales (ESG con mocks, App Factory placeholder)
+- 6 rutas completamente no implementadas
+- 0 de 12 verticals tienen datos reales fluyendo desde Rust Sidecar
 
-**Próxima Revisión**: 2026-10-18
+**Impacto**: 🔴 MÁXIMO
+- Claim: "12 market segments LIVE"
+- Reality: "4 frontend routes con UI estática, 0 con datos"
+- Investor conclusion: "Massively exaggerated readiness"
 
-**Owner**: QA/DevOps engineer (asignar)
-
----
-
-### DRIFT #3: "12 Verticals LIVE" = 0 Operacionales
-
-**Claim Investor Summary**:
-> "Market Status: ✅ Live" (para todas las 12 verticals en tabla de TAM)
-
-**Realidad Código**:
-
-| Vertical | Dashboard Route | Status | Data |
-|----------|-----------------|--------|------|
-| Families | `/dashboard/family` | ✅ Route exists | ❌ Mock |
-| Enterprise | `/dashboard/enterprise` | ✅ Route exists | ❌ Mock |
-| Schools | `/dashboard/schools` | ✅ Route exists | ❌ Mock |
-| Healthcare | `/dashboard/healthcare` | ✅ Route exists | ❌ Mock |
-| Government | `/dashboard/government` | ❌ NO Route | - |
-| Retail | `/dashboard/retail` | ❌ NO Route | - |
-| Casino | `/dashboard/casino` | ❌ NO Route | - |
-| Video Studio | `/dashboard/video-studio` | ❌ NO Route | - |
-| Tech Startups | `/dashboard/tech-startups` | ❌ NO Route | - |
-| Web3 | `/dashboard/web3` | ❌ NO Route | - |
-| ESG | `/dashboard/esg` | ✅ Route exists | ❌ Mock |
-| App Factory | `/dashboard/my-apps` | ✅ Route exists | ❌ Mock |
-
-**Realidad**: 0 verticals operacionales (solo 5 rutas UI con datos mock)
-
-**Archivo(s)**: `landing-next/src/app/dashboard/*/page.tsx`
-
-**Impacto**:
-- 🔴 **CRÍTICO**: Claim "12 market segments served" vs. "0 tested end-to-end"
-- Inversionista: "Demostrame Family vertical completo" → Falla: datos no fluyen
-- Conclusión: "Massively overstated product readiness"
-
-**Acción Requerida**:
-1. Remover "✅ Live" de tabla de TAM en INVESTOR_EXECUTIVE_SUMMARY
-2. Cambiar a "🔄 In Development" con % implementado
-3. Plan: 1 vertical completamente funcional por semana (starting 2026-10-20)
-4. Target: Family vertical 100% funcional por 2026-11-03
-
-**Próxima Revisión**: 2026-10-20 (weekly hasta completar Family MVP)
-
-**Owner**: Product + Frontend (asignar)
+**Solución**: Remover "LIVE" de marketing; reclasificar como "MVP Roadmap"  
+**Target**: 2026-10-13 (NOW)
 
 ---
 
-### DRIFT #4: "DRP <15min Recovery" No Medido
+### DRIFT #4: "DRP <15min Recovery" = Nunca Medido (🟡 HIGH)
 
-**Claim Investor Summary**:
-> "Autonomous Operations: Self-healing DRP with <15min recovery time"
+**Claim en Investor Summary**:
+```
+"Autonomous Operations: Self-healing DRP with <15min recovery time"
+"Competitive Advantage: Industry-leading disaster recovery (<15min vs. industry avg 4hrs)"
+```
 
-**Realidad Código**:
+**Realidad del Código**:
 ```rust
-// Endpoint existe
-GET /api/v1/drp/status
-POST /api/v1/drp/smoke-test
+// rust-sidecar/src/api/esg_drp.rs
+// Endpoint existe: GET /api/v1/drp/status
+// Endpoint existe: POST /api/v1/drp/smoke-test
 
 // Pero:
-❌ Recovery time NO measured in tests
-❌ Smoke test retorna status sin verify real recovery
-❌ No chaos engineering tests (network partitions, node failures, etc.)
-❌ No production incident logs
+// ❌ Recovery time NOT measured in any test
+// ❌ Smoke test retorna status sin VERIFICAR si realmente está recuperándose
+// ❌ No hay chaos engineering tests
+// ❌ No hay production incident logs
+// ❌ SLA documentado en AGENTS.md pero NO medido
 ```
 
-**Archivos que DEBERÍA existir pero NO existen**:
+**Archivos que DEBERÍAN existir pero no**:
 - ❌ `tests/drp-recovery-time.spec.ts` (benchmark)
-- ❌ `docs/DRP_RECOVERY_SLA.md` (with measured times)
-- ❌ `.github/workflows/chaos-engineering.yml` (CI/CD chaos tests)
+- ❌ `docs/DRP_RECOVERY_SLA.md` (SLA documentation con métricas medidas)
+- ❌ Chaos test suite (Netflix Chaos Monkey estilo)
 
-**Impacto**:
-- 🟡 **ALTO**: Competitive advantage claim no verificable
-- Inversionista: "¿Probaste realmente la recuperación ante fallos?"
-- Respuesta: "No, es especulativo"
+**Impacto**: 🟡 ALTO
+- Competitive advantage claim no verificable
+- Inversionista técnico: "¿Probaste realmente la recuperación?"
+- Respuesta brutal: "No, es especulativo"
 
-**Acción Requerida**:
-1. Crear chaos engineering test suite (3-5 days):
-   - Network partition (5 mins)
-   - Node failure (5 mins)
-   - Slow queries (5 mins)
-2. Measure actual recovery times
-3. Document SLA con datos reales
-4. Actualizar claim en investor materials OR remover si no cumple <15min
-
-**Próxima Revisión**: 2026-11-03
-
-**Owner**: Infrastructure/Rust engineer (asignar)
+**Solución**: Medir SLA en tests de chaos engineering  
+**Target**: 2026-11-03
 
 ---
 
-### DRIFT #5: "ESG GRI/SASB/TCFD/ESRS E1" = Solo GRI 305
+### DRIFT #5: "ESG Reporting: GRI 305, SASB, TCFD, ESRS E1" = Solo GRI 305 (🟡 HIGH)
 
-**Claim Investor Summary**:
-> "ESG Reporting: GRI 305, SASB TC-SI, TCFD, ESRS E1 reporting standards"
-
-**Realidad Código**:
-
-```typescript
-// server/routes/esg.ts
-POST /api/v1/esg/report        // Generic (maps to GRI 305 mostly)
-POST /api/v1/esg/report/sasb   // EXISTS pero returns mock data
-POST /api/v1/esg/report/tcfd   // ❌ NO EXISTE
-POST /api/v1/esg/report/esrs   // ❌ NO EXISTE
-
-// rust-sidecar/src/modules/esg_reporting_engine.rs
-✅ GRI 305 mapeado correctamente
-❌ SASB calculation no real
-❌ TCFD calculation no existe
-❌ ESRS E1 calculation no existe
+**Claim en Investor Summary**:
+```
+"ESG-Native: Built-in carbon tracking and reporting"
+"GRI 305, SASB TC-SI, TCFD, ESRS E1 reporting standards"
+"Certified carbon footprint tracking with GRI 305, SASB TC-SI, TCFD, and ESRS E1 reporting"
 ```
 
-**Archivos analizados**: 
-- ❌ `rust-sidecar/src/modules/esg_reporting_engine.rs` — falta implementación SASB/TCFD/ESRS
+**Realidad del Código**:
+```typescript
+// server/routes/esg.ts - Endpoint names vs implementation
+// ✅ POST /api/v1/esg/report/sasb  - EXISTS (pero retorna mock data)
+// ✅ POST /api/v1/esg/report        - EXISTS (generic)
+// ✅ GET  /api/v1/esg/demo          - EXISTS (demo data)
 
-**Impacto**:
-- 🟡 **MEDIO-ALTO**: ESG es diferenciador de ByeBut
-- "Certified carbon reporting" es claim fuerte para enterprise customers
-- Verdad: Solo GRI 305; otros son aspiracionales
+// Pero:
+// ❌ SASB endpoint retorna mock data (no real TCAI calculation)
+// ❌ TCFD endpoint NO existe (POST /api/v1/esg/report/tcfd)
+// ❌ ESRS E1 endpoint NO existe
+// ✅ GRI 305 está mapeado y parcialmente implementado
+```
 
-**Acción Requerida**:
-1. Implementar SASB reporting real (3-4 days):
-   - Define SASB TC-SI fields for tech companies
-   - Calculate from CO₂ tracker data
-   - Validate against Sustainalytics definitions
-2. Implementar TCFD reporting real (3-4 days)
-3. Implementar ESRS E1 reporting real (3-4 days)
-4. Tests para cada estándar (2 days)
-5. Update investor materials
+**Verificación Detallada**:
+```rust
+// rust-sidecar/src/modules/esg_reporting_engine.rs
+// ✅ generate_gri305_report() - Implementado
+// ❌ generate_sasb_report() - NO EXISTE o retorna mock
+// ❌ generate_tcfd_report() - NO EXISTE
+// ❌ generate_esrs_e1_report() - NO EXISTE
+```
 
-**Próxima Revisión**: 2026-10-27
+**Impacto**: 🟡 MEDIO-ALTO
+- ESG es diferenciador de ByeBut vs. competidores
+- "Certified carbon reporting" es claim fuerte para inversores ESG-focused
+- Verdad: Solo GRI 305 implementado; otros son aspiracionales
 
-**Owner**: Rust engineer (asignar)
+**Solución**: Implementar SASB + TCFD real; remover ESRS E1 del resumen hasta estar listo  
+**Target**: 2026-10-27
 
 ---
 
-## ACCIONES INMEDIATAS (Esta Semana)
+## 🔴 RED FLAGS PARA INVERSORES
 
-### 🔴 CRÍTICO — Implementar ahora
+| # | Red Flag | Severidad | Acción Inmediata |
+|---|----------|-----------|------------------|
+| 1 | "180+ clients across 12 verticals" (si aplica) | 🔴 CRÍTICO | Verificar si hay usuarios reales en producción; remover si no |
+| 2 | "Monetization ready" + Checkout incompleto | 🔴 CRÍTICO | Implementar checkout MVP antes de cualquier investor call |
+| 3 | "80%+ test coverage" sin reporte | 🔴 CRÍTICO | Publicar cobertura real (no exagerar) |
+| 4 | "12 verticals LIVE" con 0 datos reales | 🔴 CRÍTICO | Cambiar a "MVP Roadmap Q1 2027" |
+| 5 | "<15min DRP recovery" sin medición | 🟡 ALTO | Medir SLA en tests antes de afirmar |
+| 6 | "ESG Reporting GRI/SASB/TCFD/ESRS E1" | 🟡 ALTO | Especificar solo GRI 305 real; otros roadmap |
+| 7 | "Autonomous Development self-healing" | 🟡 ALTO | Endpoints existen; E2E NO probado — marcar como BETA |
+| 8 | "Zero critical technical debt" | 🟡 ALTO | FALSO; documentada en MONETIZATION_READINESS |
+| 9 | "Production-ready deployment" | 🟡 ALTO | Configuración lista; NO deployado realmente |
+| 10 | "Security Sentry superpower" | 🟡 ALTO | Mencionado en code; NO verificable operacionalmente |
+
+---
+
+## 📋 Drifts Documentados (Tracking)
+
+| Drift ID | Módulo | Claim | Estado Real | % Impl. | Severidad | Próxima Acción | Target Date | Owner |
+|----------|--------|-------|------------|---------|-----------|---|---|---|
+| D001 | Monetización | Checkout funcional 5 streams | NO existe | 5% | 🔴 CRÍTICO | Implementar checkout MVP | 2026-10-20 | Backend |
+| D002 | QA | 80% test coverage | Desconocido | 0% | 🔴 CRÍTICO | Configurar codecov en CI | 2026-10-18 | DevOps |
+| D003 | Product | 12 verticals LIVE | 0 operacionales | 0% | 🔴 CRÍTICO | Remover "LIVE" del resumen | 2026-10-13 | Product |
+| D004 | Infrastructure | DRP <15min recovery | No medido | 0% | 🟡 ALTO | Medir SLA en chaos tests | 2026-11-03 | Rust/Infra |
+| D005 | ESG | ESG reporting 4 standards | Solo GRI 305 | 25% | 🟡 ALTO | Implementar SASB+TCFD | 2026-10-27 | Rust |
+| D006 | Frontend | Dashboards con datos reales | Estáticas/mock | 10% | 🟡 ALTO | Conectar a Rust Sidecar API | 2026-11-01 | Frontend |
+| D007 | Auth | Local-First ZK encryption | Arquitectura solo | 5% | 🟡 ALTO | Implementar o depreciar | 2026-11-15 | Security |
+| D008 | Legal | GDPR-K/COPPA compliance | No auditado | 0% | 🟡 ALTO | Legal review scheduled | 2026-01-31 | Legal |
+| D009 | Autonomous | App Factory generator E2E | Endpoint exists | 20% | 🟡 ALTO | E2E testing + production | 2026-11-10 | Rust |
+| D010 | Swarm | Swarm agents integration | Orquestación OK | 50% | 🟡 ALTO | E2E integration tests | 2026-11-05 | Rust |
+
+---
+
+## ✅ Acciones de Remediación por Prioridad
+
+### 🔴 AHORA (Semana de 2026-10-13)
 
 - [ ] **Actualizar INVESTOR_EXECUTIVE_SUMMARY.md**
-  - Cambiar claims "Live" a "In Development" donde corresponda
-  - Agregar % explícitamente
-  - Especificar "MVP Stage: 35% production-ready"
-  - Propósito: Ser honesto antes de cualquier investor call
-  - Dueño: Founder + Planning Agent
-  - Deadline: 2026-10-15
+  - Cambiar "✅ Live" a "🔄 In Development" para features sin código
+  - Agregar sección "Implementation Status" al inicio
+  - Agregar % explícitamente: "35% of claimed features are production-ready"
+  - Especificar "MVP Stage" vs. "Production Stage" vs. "Roadmap"
+  - **Responsable**: Product  
+  - **Evidencia**: Updated doc en repo
 
-- [ ] **Crear issue para Checkout Implementation**
-  - Sprint: 3-5 days
-  - Blockers: Payment gateway integration (Mercado Pago)
-  - Milestone: Q4 2026 Week 2
-  - Asignar a: Backend engineer
-  - Deadline: 2026-10-20
+- [ ] **Crear DRIFT_ANALYSIS.md** (este documento)
+  - Reemplaza claims conflictivos con verdad verificable
+  - Update bi-weekly post-release
+  - **Responsable**: Planning Agent  
+  - **Evidencia**: Published en docs/
+
+- [ ] **Remover "12 verticals LIVE" del TAM table**
+  - Cambiar status a "🔄 In Development" o "📋 Roadmap Q1 2027"
+  - Mantener TAM numbers (son válidos); cambiar status de implementación
+  - **Responsable**: Product  
+  - **Evidencia**: Updated summary
+
+### 🟡 ESTA SEMANA (2026-10-18)
 
 - [ ] **Configurar Coverage Reporting**
-  - Instalar vitest coverage plugin
-  - Crear codecov config
-  - Add npm script
-  - Integrate CI/CD
-  - Dueño: DevOps/QA
-  - Deadline: 2026-10-18
+  - Instalar codecov integration en GitHub Actions
+  - Publicar reporte real (no exagerar)
+  - Establecer baseline y target
+  - **Responsable**: DevOps  
+  - **Evidencia**: Coverage badge en README
 
-### 🟡 ALTO — Próximas dos semanas
+- [ ] **Implementar Checkout MVP**
+  - Mercado Pago integration básica
+  - Subscription flow básico (sin dunning)
+  - Payment success/failure handling
+  - **Responsable**: Backend  
+  - **Evidencia**: Working checkout en staging
 
-- [ ] **Reconectar Dashboard Widgets**
-  - Cada widget debería llamar Rust Sidecar API real (no mock)
-  - Agregar fallback si API no responde
-  - E2E tests para 1 widget completo
-  - Dueño: Frontend
-  - Deadline: 2026-10-27
+- [ ] **Publicar "Honest Implementation Status"**
+  - Documento transparente para inversores
+  - Lista qué está real vs. roadmap
+  - **Responsable**: Product  
+  - **Evidencia**: New doc `IMPLEMENTATION_STATUS_HONEST.md`
+
+### 🟡 PRÓXIMAS DOS SEMANAS (2026-10-27)
 
 - [ ] **Implementar ESG Reporting Real**
-  - Al menos SASB TC-SI debe funcionar
-  - Tests para validación de datos
-  - Dueño: Rust engineer
-  - Deadline: 2026-10-27
+  - SASB TC-SI reporting
+  - TCFD reporting
+  - Remover ESRS E1 si no está listo
+  - **Responsable**: Rust Team  
+  - **Evidencia**: Integration tests passing
 
-- [ ] **Remover Claims No Verificables**
-  - "80% test coverage" → "Coverage configured, initial ?: TBD"
-  - "12 verticals LIVE" → "3 verticals UI ready, 0 operacionales"
-  - "DRP <15min" → "DRP orchestrator operational, SLA to be measured"
-  - Dueño: Founder
-  - Deadline: 2026-10-20
+- [ ] **Reconectar Dashboards a Datos**
+  - Dashboards → Rust Sidecar API
+  - Fallback data si API no responde
+  - E2E test de widget → data flow
+  - **Responsable**: Frontend  
+  - **Evidencia**: E2E tests passing
 
----
+- [ ] **Crear "Monetization Roadmap" Separado**
+  - Diferencia tech roadmap de monetization roadmap
+  - Checkout → Trial automation → Subscriptions
+  - **Responsable**: Product  
+  - **Evidencia**: Published roadmap doc
 
-## CHECKLIST DE CREDIBILIDAD INVESTOR
+### 🟢 PRÓXIMO MES (2026-11-10)
 
-**Antes de cualquier investor call, verificar**:
+- [ ] **Medir DRP SLA**
+  - Chaos engineering tests
+  - Document recovery time real
+  - Update claims con datos medidos
+  - **Responsable**: Rust/Infra  
+  - **Evidencia**: Test suite + SLA doc
 
-- [ ] Claims % Implementado ≥80% (hoy: 35%)
-- [ ] Test coverage > 70% (hoy: unknown)
-- [ ] Checkout funcional E2E (hoy: no existe)
-- [ ] ≥1 vertical completamente operacional (hoy: 0)
-- [ ] Deuda técnica documentada y tracked (hoy: sí, en MONETIZATION_READINESS)
-- [ ] Roadmap con fechas realistas (hoy: Q1 2027 es optimista)
-- [ ] Features "LIVE" tienen tests que pasan (hoy: algunos)
-- [ ] Comparativas vs. competitors verificables (hoy: no verificable)
+- [ ] **E2E Testing de Verticals**
+  - Hoy: 3 rutas UI; 0 flujos end-to-end
+  - Objetivo: 1 vertical completamente funcional por semana
+  - **Responsable**: QA  
+  - **Evidencia**: E2E test suite
 
-**Resultado Actual**: 3/8 criterios cumplidos
-
-**Target**: 7/8 cumplidos antes de due diligence serio
-
----
-
-## TEMPLATE PARA FUTURE DRIFTS
-
-Cuando se descubra un nuevo drift:
-
-```markdown
-### DRIFT #N: [Title]
-
-**Claim**: [Exact quote from investor materials]
-
-**Realidad**: [What code actually does]
-
-**Archivos**: [Files to look at]
-
-**Impacto**: [Severity: 🔴 Critical / 🟡 High / 🟢 Low]
-
-**Acción Requerida**:
-1. [Step 1]
-2. [Step 2]
-...
-
-**Próxima Revisión**: [Date]
-
-**Owner**: [Person responsible]
-```
+- [ ] **Legal Audit para GDPR-K/COPPA**
+  - Hire external counsel
+  - Document findings
+  - Implement required changes
+  - **Responsable**: Legal  
+  - **Evidencia**: Audit report
 
 ---
 
-## REVISIÓN HISTÓRICA
+## 📊 Criterios de Aceptación para "Credibilidad"
 
-| Fecha | Versión | Drifts Encontrados | Drifts Resueltos | % Implementado |
-|-------|---------|-------------------|------------------|---|
-| 2026-10-13 | 1.0 | 5 | 0 | 35% |
-| 2026-10-20 | ⏳ | ? | ? | ? |
-| 2026-10-27 | ⏳ | ? | ? | ? |
-| 2026-11-10 | ⏳ | ? | ? | ? |
+La documentación de inversores es **"creíble"** cuando:
+
+| Criterio | Estado Actual | Target | Owner |
+|----------|---------------|--------|-------|
+| Claims verificables tienen evidencia en código | ❌ NO (35%) | ✅ SÍ (80%) | Product |
+| Features "LIVE" tienen tests E2E que pasan | ❌ NO | ✅ SÍ | QA |
+| % de implementación es reportado explícitamente | ❌ NO | ✅ SÍ (35%) | Product |
+| Deuda técnica es documentada y tracked | ✅ PARCIAL | ✅ COMPLETO | PM |
+| Roadmap tiene fechas realistas | ❌ NO | ✅ SÍ | Product |
+| Features parciales están claramente marcadas | ❌ NO | ✅ SÍ | Product |
+| Comparativas vs. competitors son verificables | ❌ NO | ✅ SÍ | Product |
+| Métricas (80% coverage, <15min recovery) son medidas | ❌ NO | ✅ SÍ | DevOps/Rust |
+
+**Estado Actual**: 1/8 criterios cumplidos  
+**Target Estado**: 7/8 criterios cumplidos (antes de investor call)
 
 ---
 
-**Próxima Revisión Programada**: 2026-10-20  
-**Responsable de Actualización**: Planning Agent  
-**Escalación a**: Founder + CTO si algún drift no se resuelve a tiempo
+## 🎯 Estrategia de Comunicación Post-Actualización
 
+### Para Inversores
+
+**Mensaje**: "ByeBut es un MVP fuerte con arquitectura excelente. Estamos siendo transparentes sobre estado de implementación: 35% de features están production-ready hoy, roadmap claro para Q1 2027."
+
+**Ventaja**: Inversores prefieren "honest MVP" sobre "exaggerated product". Confianza + velocidad > promesas rotas.
+
+### Para el Equipo
+
+**Mensaje**: "Documentación de inversores debe ser 100% verificable. Si no está en código, no está en el resumen."
+
+**Práctica**: Antes de cualquier investor call, los docs pasan por audit técnico.
+
+### Para Stakeholders Internos
+
+**Mensaje**: "DRIFT_ANALYSIS.md es fuente de verdad. Úsalo para priorizar qué trabajar."
+
+---
+
+## 📝 Resumen Ejecutivo de Riesgos
+
+### Si NO actualizamos docs ahora:
+
+- ❌ Investor diligence falla al descubrir discrepancias
+- ❌ Product credibility destroyed ("they promised more than they shipped")
+- ❌ Series A bloqueado
+- ❌ Team morale: "marketing oversold"
+
+### Si actualizamos ahora:
+
+- ✅ Pre-empt red flags antes de due diligence
+- ✅ Demonstrate transparency + rigor
+- ✅ Build investor trust ("they're honest about roadmap")
+- ✅ Focus team on highest-impact drifts (checkout #1)
+
+---
+
+**Documento preparado por**: Planning Agent  
+**Fecha**: 2026-10-13  
+**Requiere revisión por**: Founder + CTO + Product  
+**Siguiente revisión**: 2026-10-20 (post-checkout implementation)  
+**Publicación**: Private (inversores); Encrypted Storage

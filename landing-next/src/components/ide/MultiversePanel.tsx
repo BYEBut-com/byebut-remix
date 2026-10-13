@@ -216,9 +216,7 @@ export const MultiversePanel: React.FC = () => {
                 key={fork.branch_id}
                 className="flex items-center justify-between p-2 rounded bg-slate-950/60 border border-slate-800/60 text-[11px] font-mono"
               >
-                <span className="text-emerald-400 truncate max-w-[220px]">
-                  {fork.branch_id}
-                </span>
+                <span className="text-emerald-400 truncate max-w-[220px]">{fork.branch_id}</span>
                 <div className="flex items-center space-x-3 text-slate-400">
                   <span>Estabilidad: {(fork.stability_index * 100).toFixed(1)}%</span>
                   <span className="text-purple-400">Entropía: {fork.entropy_score.toFixed(3)}</span>

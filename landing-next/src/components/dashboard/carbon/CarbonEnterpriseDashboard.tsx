@@ -76,6 +76,17 @@ export default function CarbonEnterpriseDashboard() {
   const [certifications, setCertifications] = useState<CarbonCertification[]>([]);
   const [showGenerateModal, setShowGenerateModal] = useState(false);
 
+  // Backend URL - usar environment variable pública o fallback a localhost
+  const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:3002';
+
+  // Obtener token de autenticación
+  const getToken = () => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('token') || localStorage.getItem('auth_token');
+    }
+    return null;
+  };
+
   useEffect(() => {
     loadCarbonData();
     loadCreditsData();
@@ -88,17 +99,27 @@ export default function CarbonEnterpriseDashboard() {
 
     try {
       const organizationId = '123e4567-e89b-12d3-a456-426614174000'; // En producción, obtener del auth context
+      const token = getToken();
 
       // Cargar métricas de carbono
       const metricsResponse = await fetch(
-        `/api/carbon/organization/${organizationId}?period=${selectedPeriod}`
+        `${backendUrl}/api/v1/carbon/organization/${organizationId}?period=${selectedPeriod}`,
+        {
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        }
       );
       if (!metricsResponse.ok) throw new Error('Error loading carbon metrics');
       const metricsData = await metricsResponse.json();
       setMetrics(metricsData);
 
       // Cargar ESG score
-      const esgResponse = await fetch(`/api/esg/score/${organizationId}`);
+      const esgResponse = await fetch(`${backendUrl}/api/v1/esg/score/${organizationId}`, {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
       if (!esgResponse.ok) throw new Error('Error loading ESG score');
       const esgData = await esgResponse.json();
       setEsgScore(esgData);
@@ -113,8 +134,13 @@ export default function CarbonEnterpriseDashboard() {
   const loadCreditsData = async () => {
     try {
       const organizationId = '123e4567-e89b-12d3-a456-426614174000';
+      const token = getToken();
 
-      const creditsResponse = await fetch(`/api/carbon/credits/organization/${organizationId}`);
+      const creditsResponse = await fetch(`${backendUrl}/api/v1/carbon/credits/organization/${organizationId}`, {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
       if (creditsResponse.ok) {
         const creditsData = await creditsResponse.json();
         setCredits(creditsData.credits || []);
@@ -127,8 +153,13 @@ export default function CarbonEnterpriseDashboard() {
   const loadCertificationsData = async () => {
     try {
       const organizationId = '123e4567-e89b-12d3-a456-426614174000';
+      const token = getToken();
 
-      const certResponse = await fetch(`/api/carbon/certifications/${organizationId}`);
+      const certResponse = await fetch(`${backendUrl}/api/v1/carbon/certifications/${organizationId}`, {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
       if (certResponse.ok) {
         const certData = await certResponse.json();
         setCertifications(certData.certifications || []);
@@ -141,11 +172,13 @@ export default function CarbonEnterpriseDashboard() {
   const handleGenerateCredits = async () => {
     try {
       const organizationId = '123e4567-e89b-12d3-a456-426614174000';
+      const token = getToken();
 
-      const response = await fetch('/api/carbon/credits/generate', {
+      const response = await fetch(`${backendUrl}/api/v1/carbon/credits/generate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
           organization_id: organizationId,

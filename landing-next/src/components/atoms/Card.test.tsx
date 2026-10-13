@@ -26,10 +26,7 @@ describe('Card Component', () => {
 
   it('renders actions when provided', () => {
     render(
-      <Card
-        title="Título"
-        actions={<button>Acción</button>}
-      >
+      <Card title="Título" actions={<button>Acción</button>}>
         Contenido
       </Card>
     );

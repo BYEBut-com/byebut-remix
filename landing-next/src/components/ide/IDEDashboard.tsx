@@ -91,6 +91,23 @@ const MultiversePanel = dynamic(() => import('./MultiversePanel').then((m) => m.
   ssr: false,
 });
 
+const QuantumSwarmPanel = dynamic(() => import('./QuantumSwarmPanel'), {
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Activando Quantum Swarm Copilot...</div>
+  ),
+  ssr: false,
+});
+
+const KnowledgeSynthesizerPanel = dynamic(
+  () => import('./KnowledgeSynthesizerPanel').then((m) => m.KnowledgeSynthesizerPanel),
+  {
+    loading: () => (
+      <div className="p-4 text-xs font-mono text-slate-400">Cargando Knowledge Synthesizer...</div>
+    ),
+    ssr: false,
+  }
+);
+
 // Loading fallback component for Suspense
 const PanelLoadingFallback = ({ name }: { name: string }) => (
   <div className="p-4 text-xs font-mono text-slate-400 flex items-center gap-2">
@@ -101,11 +118,7 @@ const PanelLoadingFallback = ({ name }: { name: string }) => (
 import { IDEPredictorBar } from './IDEPredictorBar';
 import { IDEIconButton, IDEActionButton, IDEStatusBar, IDEPanelHeader } from './IDEDesignSystem';
 import { IDEResizeHandle } from './IDEResizeHandle';
-import {
-  IDE_SIDEBAR_WIDTH,
-  normalizeIDESidebarWidth,
-  parseIDESidebarWidth,
-} from './sidebarWidth';
+import { IDE_SIDEBAR_WIDTH, normalizeIDESidebarWidth, parseIDESidebarWidth } from './sidebarWidth';
 
 // Self-contained SVG Icons to eliminate module factory cache issues
 interface IconProps extends React.SVGProps<SVGSVGElement> {
@@ -184,6 +197,25 @@ const Folder = ({ size = 16, className = '', ...props }: IconProps) => (
     {...props}
   >
     <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+  </svg>
+);
+
+const BookIcon = ({ size = 16, className = '', ...props }: IconProps) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+    <path d="M6 6h10" />
+    <path d="M6 10h10" />
   </svg>
 );
 
@@ -856,6 +888,8 @@ export function IDEDashboard() {
     | 'tech-radar'
     | 'biological-systems'
     | 'multiverse'
+    | 'quantum-swarm'
+    | 'knowledge-synthesizer'
   >('explorer');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
@@ -874,6 +908,7 @@ export function IDEDashboard() {
   const [isInspecting, setIsInspecting] = useState(false);
   const [gitChanges, setGitChanges] = useState<GitChange[]>([]);
   const [showAgent, setShowAgent] = useState(false);
+  const [showAgentLoaded, setShowAgentLoaded] = useState(false);
   const [agentMaximized, setAgentMaximized] = useState(false);
   const [fileTree, setFileTree] = useState<FileNode[]>([]);
   const [treeLoading, setTreeLoading] = useState(true);
@@ -1144,6 +1179,13 @@ export function IDEDashboard() {
       shortcut: '',
       category: 'Panels',
       action: () => setActivePanel('full-stack'),
+    },
+    {
+      id: 'quantum-swarm',
+      label: 'Go to Quantum Swarm Copilot',
+      shortcut: '',
+      category: 'Panels',
+      action: () => setActivePanel('quantum-swarm'),
     },
     {
       id: 'toggle-sidebar',
@@ -1561,6 +1603,15 @@ export function IDEDashboard() {
     } finally {
       setEditorPreferencesLoaded(true);
     }
+
+    try {
+      const savedShowAgent = window.localStorage.getItem('byebut-ide-show-agent');
+      setShowAgent(savedShowAgent === 'true');
+    } catch (error) {
+      console.error('[IDE] No se pudo recuperar el estado del agente:', error);
+    } finally {
+      setShowAgentLoaded(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -1587,21 +1638,25 @@ export function IDEDashboard() {
     if (!editorPreferencesLoaded) return;
 
     try {
-      window.localStorage.setItem(
-        IDE_EDITOR_PREFERENCES_KEY,
-        JSON.stringify(editorPreferences)
-      );
+      window.localStorage.setItem(IDE_EDITOR_PREFERENCES_KEY, JSON.stringify(editorPreferences));
     } catch (error) {
       console.error('[IDE] No se pudieron guardar las preferencias del editor:', error);
     }
   }, [editorPreferences, editorPreferencesLoaded]);
 
-  const updateEditorPreferences = useCallback(
-    (preferences: Partial<IDEEditorPreferences>) => {
-      setEditorPreferences((current) => ({ ...current, ...preferences }));
-    },
-    []
-  );
+  useEffect(() => {
+    if (!showAgentLoaded) return;
+
+    try {
+      window.localStorage.setItem('byebut-ide-show-agent', String(showAgent));
+    } catch (error) {
+      console.error('[IDE] No se pudo guardar el estado del agente:', error);
+    }
+  }, [showAgent, showAgentLoaded]);
+
+  const updateEditorPreferences = useCallback((preferences: Partial<IDEEditorPreferences>) => {
+    setEditorPreferences((current) => ({ ...current, ...preferences }));
+  }, []);
 
   const toggleFavorite = useCallback((path: string) => {
     setFavoritePaths((previous) =>
@@ -2527,7 +2582,9 @@ export function IDEDashboard() {
                 toggleFavorite(node.path);
               }}
               className={`ml-auto rounded px-1 text-amber-300 hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 ${
-                isFavorite ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+                isFavorite
+                  ? 'opacity-100'
+                  : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
               }`}
               title={isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos'}
             >
@@ -2728,20 +2785,30 @@ export function IDEDashboard() {
                       : 'Compacto'
               }
             >
-              {agentMaximized ? <Minimize2 size={14} /> : agentCollapsed ? <Columns size={14} /> : agentCompactMode ? <ChevronRight size={14} /> : <Columns size={14} />}
+              {agentMaximized ? (
+                <Minimize2 size={14} />
+              ) : agentCollapsed ? (
+                <Columns size={14} />
+              ) : agentCompactMode ? (
+                <ChevronRight size={14} />
+              ) : (
+                <Columns size={14} />
+              )}
             </button>
-            <button
-              onClick={() => setShowAgent(!showAgent)}
-              aria-label="Alternar consola del Agente Autónomo Rust"
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-all ${
-                showAgent
-                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30'
-                  : 'text-slate-300 hover:text-white bg-[#0F1422] border border-white/[0.08] hover:border-slate-600'
-              }`}
-            >
-              <Sparkles size={12} className="text-blue-400" />
-              <span>Agente Rust</span>
-            </button>
+            {showAgentLoaded && (
+              <button
+                onClick={() => setShowAgent(!showAgent)}
+                aria-label="Alternar consola del Agente Autónomo Rust"
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-all ${
+                  showAgent
+                    ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30'
+                    : 'text-slate-300 hover:text-white bg-[#0F1422] border border-white/[0.08] hover:border-slate-600'
+                }`}
+              >
+                <Sparkles size={12} className="text-blue-400" />
+                <span>Agente Rust</span>
+              </button>
+            )}
           </div>
 
           {/* Settings Button */}
@@ -2953,6 +3020,28 @@ export function IDEDashboard() {
                 >
                   <span className="text-base leading-none">🌀</span>
                 </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('quantum-swarm');
+                  }}
+                  aria-label="Abrir panel Quantum Swarm Copilot"
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'quantum-swarm' ? 'bg-slate-800 text-purple-400' : 'text-slate-400 hover:text-purple-400 hover:bg-slate-800/40'}`}
+                  title="Quantum Swarm Copilot — Bio-Inspired Multi-Agent System"
+                >
+                  <span className="text-base leading-none">🐝</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('knowledge-synthesizer');
+                  }}
+                  aria-label="Abrir panel Knowledge Synthesizer"
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'knowledge-synthesizer' ? 'bg-slate-800 text-purple-400' : 'text-slate-400 hover:text-purple-400 hover:bg-slate-800/40'}`}
+                  title="Knowledge Synthesizer (Hybrid RAG + IAEA)"
+                >
+                  <BookIcon size={16} />
+                </button>
               </div>
             ) : (
               // Full panel content when expanded
@@ -3036,7 +3125,9 @@ export function IDEDashboard() {
                         </div>
                         <div className="flex items-center gap-1">
                           <button
-                            onClick={() => setLayoutMode(layoutMode === 'compact' ? 'classic' : 'compact')}
+                            onClick={() =>
+                              setLayoutMode(layoutMode === 'compact' ? 'classic' : 'compact')
+                            }
                             className="rounded border px-1.5 py-0.5 text-[9px] font-mono transition-colors hover:bg-slate-800"
                             title={layoutMode === 'compact' ? 'Modo confortable' : 'Modo compacto'}
                           >
@@ -3918,6 +4009,50 @@ export function IDEDashboard() {
                     </div>
                   </div>
                 )}
+
+                {activePanel === 'quantum-swarm' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <IDEPanelHeader
+                      title="Quantum Swarm Copilot"
+                      badge="Bio-Agents"
+                      actions={
+                        <button
+                          onClick={() => setActivePanel('explorer')}
+                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
+                          title="Cerrar panel"
+                          aria-label="Cerrar panel Quantum Swarm Copilot"
+                        >
+                          <X size={12} />
+                        </button>
+                      }
+                    />
+                    <div className="flex-1 overflow-hidden">
+                      <QuantumSwarmPanel />
+                    </div>
+                  </div>
+                )}
+
+                {activePanel === 'knowledge-synthesizer' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <IDEPanelHeader
+                      title="Knowledge Synthesizer"
+                      badge="Hybrid RAG"
+                      actions={
+                        <button
+                          onClick={() => setActivePanel('explorer')}
+                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
+                          title="Cerrar panel"
+                          aria-label="Cerrar panel Knowledge Synthesizer"
+                        >
+                          <X size={12} />
+                        </button>
+                      }
+                    />
+                    <div className="flex-1 overflow-hidden">
+                      <KnowledgeSynthesizerPanel />
+                    </div>
+                  </div>
+                )}
               </>
             )}
 
@@ -3993,7 +4128,8 @@ export function IDEDashboard() {
                         event.preventDefault();
                         const currentIndex = openTabs.findIndex((item) => item.path === tab.path);
                         const direction = event.key === 'ArrowRight' ? 1 : -1;
-                        const nextIndex = (currentIndex + direction + openTabs.length) % openTabs.length;
+                        const nextIndex =
+                          (currentIndex + direction + openTabs.length) % openTabs.length;
                         const nextTab = openTabs[nextIndex];
                         if (nextTab) {
                           void selectFile(nextTab.path);
@@ -4120,9 +4256,7 @@ export function IDEDashboard() {
             id="ide-editor-tabpanel"
             role="tabpanel"
             aria-labelledby={
-              selectedFile
-                ? `ide-editor-tab-${encodeURIComponent(selectedFile)}`
-                : undefined
+              selectedFile ? `ide-editor-tab-${encodeURIComponent(selectedFile)}` : undefined
             }
             tabIndex={0}
             className="flex-1 overflow-hidden relative flex flex-col"
@@ -4174,7 +4308,9 @@ export function IDEDashboard() {
                             : 'premium-dark'
                       }
                       options={{
-                        minimap: { enabled: editorPreferences.minimapEnabled && !splitEditorEnabled },
+                        minimap: {
+                          enabled: editorPreferences.minimapEnabled && !splitEditorEnabled,
+                        },
                         fontSize: editorPreferences.fontSize,
                         lineNumbers: editorPreferences.lineNumbers ? 'on' : 'off',
                         scrollBeyondLastLine: false,
@@ -4257,7 +4393,9 @@ export function IDEDashboard() {
                                 cursorSmoothCaretAnimation: 'on',
                                 tabSize: 2,
                                 wordWrap: editorPreferences.wordWrap ? 'on' : 'off',
-                                renderWhitespace: editorPreferences.renderWhitespace ? 'all' : 'none',
+                                renderWhitespace: editorPreferences.renderWhitespace
+                                  ? 'all'
+                                  : 'none',
                                 bracketPairColorization: {
                                   enabled: editorPreferences.bracketPairColorization,
                                 },
@@ -4491,7 +4629,11 @@ export function IDEDashboard() {
                       Terminal
                     </span>
                     {/* Terminal Tabs */}
-                    <div role="tablist" aria-label="Terminales" className="ml-4 flex items-center gap-1">
+                    <div
+                      role="tablist"
+                      aria-label="Terminales"
+                      className="ml-4 flex items-center gap-1"
+                    >
                       {terminalTabs.map((tab) => (
                         <span
                           key={tab.id}
@@ -4648,7 +4790,7 @@ export function IDEDashboard() {
         </main>
 
         {/* Right Side Agent Console — resizable, Cursor/Devin style */}
-        {showAgent && secondarySidebarVisible && (
+        {showAgentLoaded && showAgent && secondarySidebarVisible && (
           <aside
             style={{
               width: agentMaximized ? '100%' : agentWidth,

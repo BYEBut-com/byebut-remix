@@ -224,7 +224,7 @@ export function usePredictorStatus(): {
     try {
       const res = await fetch(`${RUST_URL}/api/agent/status`, { signal: controller.signal });
       clearTimeout(timeoutId);
-      
+
       // Manejo específico de HTTP 429 (Rate Limiting)
       if (res.status === 429) {
         if (!isMounted.current) return;
@@ -251,7 +251,7 @@ export function usePredictorStatus(): {
         }, delay);
         return;
       }
-      
+
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as Record<string, unknown>;
       const healthScore = calculateHealthScore(data);

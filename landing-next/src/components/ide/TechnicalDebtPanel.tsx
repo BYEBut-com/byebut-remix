@@ -60,7 +60,9 @@ export default function TechnicalDebtPanel() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       setAudit((await response.json()) as AuditResponse);
     } catch (fetchError) {
-      setError(fetchError instanceof Error ? fetchError.message : 'No se pudo ejecutar la auditoría');
+      setError(
+        fetchError instanceof Error ? fetchError.message : 'No se pudo ejecutar la auditoría'
+      );
     } finally {
       setLoading(false);
     }
@@ -70,9 +72,13 @@ export default function TechnicalDebtPanel() {
     <section className="h-full min-h-screen overflow-y-auto bg-[#0B0F19] text-slate-100">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 bg-slate-950/60 p-3">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.18em] text-sky-400">Auditoría local</div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-sky-400">
+            Auditoría local
+          </div>
           <h1 className="mt-0.5 text-sm font-semibold text-white">Integridad del repositorio</h1>
-          <p className="mt-0.5 text-[11px] text-slate-400">Correlación de workflows, scripts y targets; solo lectura.</p>
+          <p className="mt-0.5 text-[11px] text-slate-400">
+            Correlación de workflows, scripts y targets; solo lectura.
+          </p>
         </div>
         <button
           type="button"
@@ -87,7 +93,10 @@ export default function TechnicalDebtPanel() {
 
       <div className="space-y-3 p-3">
         {error && (
-          <div role="alert" className="border border-red-900/70 bg-red-950/40 p-3 text-[11px] text-red-200">
+          <div
+            role="alert"
+            className="border border-red-900/70 bg-red-950/40 p-3 text-[11px] text-red-200"
+          >
             No se pudo completar la auditoría: {error}
           </div>
         )}
@@ -103,7 +112,10 @@ export default function TechnicalDebtPanel() {
         )}
 
         {loading && (
-          <div role="status" className="border border-slate-800 bg-slate-900/60 p-4 text-sm text-slate-300">
+          <div
+            role="status"
+            className="border border-slate-800 bg-slate-900/60 p-4 text-sm text-slate-300"
+          >
             Escaneando archivos permitidos del workspace…
           </div>
         )}
@@ -115,12 +127,20 @@ export default function TechnicalDebtPanel() {
               <span>{(audit.scanned_bytes / 1_048_576).toFixed(1)} MiB</span>
               <span>{audit.skipped_large_files} archivos grandes excluidos</span>
               <span>{audit.scan_errors} errores de lectura</span>
-              {audit.limit_reached && <span className="text-amber-200">Alcanzó el límite de escaneo</span>}
+              {audit.limit_reached && (
+                <span className="text-amber-200">Alcanzó el límite de escaneo</span>
+              )}
             </div>
 
             <div className="flex items-start gap-2 border border-slate-800 bg-slate-900/40 p-3 text-xs text-slate-400">
-              <AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-300" aria-hidden="true" />
-              <span>Gitleaks histórico: {audit.secret_scan.status}. {audit.secret_scan.reason}</span>
+              <AlertTriangle
+                size={15}
+                className="mt-0.5 shrink-0 text-amber-300"
+                aria-hidden="true"
+              />
+              <span>
+                Gitleaks histórico: {audit.secret_scan.status}. {audit.secret_scan.reason}
+              </span>
             </div>
 
             {audit.findings.length === 0 ? (
@@ -132,7 +152,9 @@ export default function TechnicalDebtPanel() {
                 {audit.findings.map((finding) => (
                   <article key={finding.id} className="border border-slate-800 bg-slate-900/50 p-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`border px-2 py-1 text-xs font-semibold uppercase ${severityStyles[finding.severity] ?? severityStyles.low}`}>
+                      <span
+                        className={`border px-2 py-1 text-xs font-semibold uppercase ${severityStyles[finding.severity] ?? severityStyles.low}`}
+                      >
                         {finding.severity}
                       </span>
                       <span className="text-xs text-slate-400">{finding.check}</span>
@@ -149,8 +171,15 @@ export default function TechnicalDebtPanel() {
                     )}
                     <div className="mt-3 space-y-2">
                       {finding.evidence.map((evidence) => (
-                        <div key={`${evidence.path}:${evidence.line}`} className="flex items-start gap-2 text-sm">
-                          <FileCode2 size={15} className="mt-0.5 shrink-0 text-sky-300" aria-hidden="true" />
+                        <div
+                          key={`${evidence.path}:${evidence.line}`}
+                          className="flex items-start gap-2 text-sm"
+                        >
+                          <FileCode2
+                            size={15}
+                            className="mt-0.5 shrink-0 text-sky-300"
+                            aria-hidden="true"
+                          />
                           <div className="min-w-0">
                             <div className="break-all font-mono text-xs text-sky-100">
                               {evidence.path}:{evidence.line}

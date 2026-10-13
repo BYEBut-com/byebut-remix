@@ -13,7 +13,7 @@ import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/lib/pricing';
 interface SubscriptionStatus {
   plan: string;
   deviceCount: number;
-  trialStatus: {
+  trialStatus?: {
     isActive: boolean;
     daysRemaining?: number;
   };
@@ -40,7 +40,12 @@ export default function BillingContent() {
   const fetchSubscriptionStatus = async () => {
     setSubscriptionLoading(true);
     try {
-      const response = await fetch('/api/payments/subscription/status', {
+      const apiUrl =
+        process.env.NODE_ENV === 'production'
+          ? `${process.env.NEXT_PUBLIC_API_URL || ''}/api/v1/subscriptions/status`
+          : 'http://localhost:3002/api/v1/subscriptions/status';
+
+      const response = await fetch(apiUrl, {
         headers: session?.access_token
           ? { Authorization: `Bearer ${session.access_token}` }
           : undefined,
@@ -340,7 +345,7 @@ export default function BillingContent() {
             <div>
               <p className="font-medium text-blue-900">
                 Plan actual: {currentPlan?.name || 'Free'}
-                {subscriptionStatus.trialStatus.isActive &&
+                {subscriptionStatus.trialStatus?.isActive &&
                   ` · Trial (${subscriptionStatus.trialStatus.daysRemaining} días restantes)`}
               </p>
               <p className="text-sm text-blue-700">

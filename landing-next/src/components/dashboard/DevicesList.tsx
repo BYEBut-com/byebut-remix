@@ -43,8 +43,8 @@ export default function DevicesListClient({ userId }: { userId: string }) {
         // Llamar API Express
         const apiUrl =
           process.env.NODE_ENV === 'production'
-            ? `${process.env.NEXT_PUBLIC_API_URL || ''}/api/v1/devices`
-            : 'http://localhost:3002/api/v1/devices';
+            ? `${process.env.NEXT_PUBLIC_API_URL || ''}/api/v1/devices/list`
+            : 'http://localhost:3002/api/v1/devices/list';
 
         const response = await fetch(apiUrl, {
           method: 'GET',

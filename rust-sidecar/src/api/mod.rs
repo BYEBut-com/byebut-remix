@@ -34,6 +34,7 @@ pub mod health_summary; // NEW: Unified health summary endpoint (2026-10-10)
 pub mod heartbeat;
 pub mod imperial_intelligence;
 pub mod integrity_audit;
+pub mod knowledge_synthesizer;
 pub mod landing;
 pub mod layer2_token;
 pub mod legal_compliance;
@@ -45,6 +46,7 @@ pub mod orchestrator;
 pub mod policy;
 pub mod predictions; // NEW: Prediction Feedback Loop API (Loop 1 - Cohesión/Disgregación/Intuición)
 pub mod prometheus_metrics; // FIX 7: Prometheus metrics endpoint (GET /metrics)
+pub mod quantum_swarm; // NEW: Quantum Swarm Copilot API (2026-10-13)
 pub mod review_api; // NEW: Semantic Review API (2026-10-02)
 pub mod rules;
 pub mod scientific_calculator;

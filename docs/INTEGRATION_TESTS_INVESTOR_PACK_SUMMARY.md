@@ -13,6 +13,7 @@
 **File**: <ref_file file="C:\Users\byebu\Desktop\ByeBut Remix\docs\INVESTOR_EXECUTIVE_SUMMARY.md" />
 
 **Contents**:
+
 - Market opportunity analysis ($95.1B SAM across 12 verticals)
 - Technology stack overview (Next.js, Express, Rust, PostgreSQL)
 - Business model (SaaS, per-user licensing, ESG certification, App Factory, API access)
@@ -29,6 +30,7 @@
 **File**: <ref_file file="C:\Users\byebu\Desktop\ByeBut Remix\docs\INVESTOR_ESG_METRICS.md" />
 
 **Contents**:
+
 - ESG framework overview (GRI 305, SASB TC-SI, TCFD, ESRS E1)
 - Environmental metrics (CO₂ saved, kWh avoided, equivalent trees)
 - Social metrics (digital wellbeing impact, data privacy, accessibility)
@@ -44,6 +46,7 @@
 **File**: <ref_file file="C:\Users\byebu\Desktop\ByeBut Remix\docs\INVESTOR_ROADMAP.md" />
 
 **Contents**:
+
 - Phase 1: Foundation (Q4 2026 - Q1 2027)
   - DRP Orchestrator integration
   - ESG Dashboard live
@@ -80,6 +83,7 @@
 **File**: <ref_file file="C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar\tests\drp_orchestrator_integration_tests.rs" />
 
 **Test Coverage**:
+
 - ✅ P0 Tests: DRP Orchestrator Status (9 tests)
   - Initial state verification (Nominal, 0 failures)
   - Health level transitions (Nominal → Warning → Critical → DisasterRecovery)
@@ -103,6 +107,7 @@
 **File**: <ref_file file="C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar\src\modules\drp_orchestrator.rs" />
 
 **Changes**:
+
 - ✅ Added `std::fmt::Display` trait to `SystemHealth` enum
 - ✅ Added `std::fmt::Display` trait to `TestPhase` enum
 - ✅ This enables string representation for API responses and tests
@@ -110,6 +115,7 @@
 **File**: <ref_file file="C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar\src\api\esg_drp.rs" />
 
 **Changes**:
+
 - ✅ Connected `GET /api/v1/drp/status` to `DrpOrchestrator` (was NOT_IMPLEMENTED)
 - ✅ Connected `POST /api/v1/drp/smoke-test` to `DrpOrchestrator`
 - ✅ Added `Arc<DrpOrchestrator>` dependency injection
@@ -117,6 +123,7 @@
 **File**: <ref_file file="C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\types\drp.ts" />
 
 **Changes**:
+
 - ✅ Updated `DRPStatusResponse` to match Rust `RecoveryStatus` struct
 - ✅ Updated `DRPSmokeTestResponse` to include `is_sandbox` and `data_mode`
 - ✅ Added 'Sandbox' to `DRPTestPhase` type
@@ -129,6 +136,7 @@
 **File**: <ref_file file="C:\Users\byebu\Desktop\ByeBut Remix\server\routes\landingIntelligence.test.ts" />
 
 **Test Coverage**:
+
 - ✅ POST /api/v1/landing/intelligence/track (5 tests)
   - Track navigation event successfully
   - Reject invalid action enum
@@ -158,6 +166,7 @@
 **File**: <ref_file file="C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar\tests\tech_radar_integration_tests.rs" />
 
 **Test Coverage**:
+
 - ✅ P0 Tests: Tech Radar Worker Initialization (2 tests)
   - Initial state has baseline signals and valid metrics
   - Baseline signals have valid structure
@@ -185,6 +194,7 @@
 **File**: <ref_file file="C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar\tests\autonomous_agent_integration_tests.rs" />
 
 **Test Coverage**:
+
 - ✅ P0 Tests: Health Check (1 test)
   - Autonomous agent health check responds correctly
 - ✅ P1 Tests: Anticipation Engine (2 tests)
@@ -309,4 +319,4 @@
 
 ---
 
-*This summary will be updated as integration tests are completed.*
+_This summary will be updated as integration tests are completed._

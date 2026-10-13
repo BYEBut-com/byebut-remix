@@ -605,16 +605,19 @@ router.get('/organization/:id', async (req: Request, res: Response) => {
     }
 
     // Calculate metrics
-    const totalEnergySavedKwh = transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0) * 0.5, 0) || 0; // Approximate: 1kg CO2 ≈ 0.5 kWh
-    const totalCo2SavedTonnes = (transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0), 0) || 0) / 1000;
+    const totalEnergySavedKwh =
+      transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0) * 0.5, 0) || 0; // Approximate: 1kg CO2 ≈ 0.5 kWh
+    const totalCo2SavedTonnes =
+      (transactions?.reduce((sum, tx) => sum + (tx.co2_avoided_kg || 0), 0) || 0) / 1000;
     const totalCreditsIssued = credentials?.total_credits || 0;
     const activeCredits = credentials?.available_credits || 0;
-    const employeeCount = process.env.NODE_ENV === 'development' ? 45 : (org?.employee_count || 0);
+    const employeeCount = process.env.NODE_ENV === 'development' ? 45 : org?.employee_count || 0;
     const monetaryValueUsd = totalEnergySavedKwh * 0.12; // Approximate $0.12 per kWh
     const productivityValueUsd = totalEnergySavedKwh * 0.25; // Approximate productivity gain
     const totalValueUsd = monetaryValueUsd + productivityValueUsd;
     const carbonCreditMarketValue = activeCredits * 15; // Approximate $15 per credit
-    const carbonIntensityAvg = employeeCount > 0 ? (totalCo2SavedTonnes * 1000000) / employeeCount : 0;
+    const carbonIntensityAvg =
+      employeeCount > 0 ? (totalCo2SavedTonnes * 1000000) / employeeCount : 0;
     const energyEfficiencyScore = Math.min(100, (totalEnergySavedKwh / (deviceCount * 100)) * 100);
     const wellnessScore = Math.min(100, energyEfficiencyScore * 0.8 + 20);
     const esgCompliance = credentials?.certification_level !== 'bronze';
@@ -639,7 +642,9 @@ router.get('/organization/:id', async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('[Carbon] Organization metrics error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to get organization metrics' });
+    res
+      .status(500)
+      .json({ error: 'INTERNAL_ERROR', message: 'Failed to get organization metrics' });
   }
 });
 
@@ -707,17 +712,19 @@ router.get('/credits/organization/:id', async (req: Request, res: Response) => {
       nfts = nftData;
     }
 
-    const credits = nfts?.map((nft) => ({
-      credit_id: nft.token_id,
-      organization_id: nft.organization_id,
-      co2_grams: nft.co2_credits_kg * 1000,
-      co2_tonnes: nft.co2_credits_kg / 1000,
-      energy_saved_kwh: nft.co2_credits_kg * 0.5,
-      issued_at: nft.created_at,
-      expires_at: nft.expires_at || new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-      status: nft.is_retired ? 'retired' : 'active',
-      certification_level: nft.certification_level || 'basic',
-    })) || [];
+    const credits =
+      nfts?.map((nft) => ({
+        credit_id: nft.token_id,
+        organization_id: nft.organization_id,
+        co2_grams: nft.co2_credits_kg * 1000,
+        co2_tonnes: nft.co2_credits_kg / 1000,
+        energy_saved_kwh: nft.co2_credits_kg * 0.5,
+        issued_at: nft.created_at,
+        expires_at:
+          nft.expires_at || new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        status: nft.is_retired ? 'retired' : 'active',
+        certification_level: nft.certification_level || 'basic',
+      })) || [];
 
     res.status(200).json({ credits });
   } catch (error) {
@@ -775,18 +782,27 @@ router.get('/certifications/:id', async (req: Request, res: Response) => {
     }
 
     // Mock certifications for now
-    const certifications = credentials ? [{
-      certification_id: credentials.id,
-      organization_id: organizationId,
-      certification_level: credentials.certification_level,
-      certification_type: 'carbon_offset',
-      esg_score: credentials.certification_level === 'platinum' ? 95 :
-                 credentials.certification_level === 'gold' ? 85 :
-                 credentials.certification_level === 'silver' ? 75 : 65,
-      issued_at: credentials.created_at || new Date().toISOString(),
-      valid_until: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-      verification_status: 'verified',
-    }] : [];
+    const certifications = credentials
+      ? [
+          {
+            certification_id: credentials.id,
+            organization_id: organizationId,
+            certification_level: credentials.certification_level,
+            certification_type: 'carbon_offset',
+            esg_score:
+              credentials.certification_level === 'platinum'
+                ? 95
+                : credentials.certification_level === 'gold'
+                  ? 85
+                  : credentials.certification_level === 'silver'
+                    ? 75
+                    : 65,
+            issued_at: credentials.created_at || new Date().toISOString(),
+            valid_until: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+            verification_status: 'verified',
+          },
+        ]
+      : [];
 
     res.status(200).json({ certifications });
   } catch (error) {

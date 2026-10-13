@@ -501,6 +501,69 @@ export function requireRole(...roles: string[]) {
 // EXPORT
 // ============================================
 
+// Auth with development bypass (for local development without auth)
+export const requireAuthDevBypass = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  // Bypass auth in development mode
+  if (process.env.NODE_ENV === 'development') {
+    logger.debug('Development mode: auth bypassed');
+    // Set a mock user for development
+    req.user = {
+      id: 'dev-user-123',
+      email: 'dev@byebut.local',
+      role: 'admin',
+    };
+    return next();
+  }
+
+  // In production, use regular auth
+  let authenticated = false;
+
+  extractJWT()(req, res, () => {
+    authenticated = true;
+  });
+  if (!authenticated) return;
+
+  await authenticateUser()(req, res, next);
+};
+
+// Extract JWT with development bypass
+export function extractJWTDevBypass() {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    // Bypass in development mode
+    if (process.env.NODE_ENV === 'development') {
+      logger.debug('Development mode: JWT extraction bypassed');
+      req.jwt = 'dev-jwt-token';
+      return next();
+    }
+
+    // In production, use regular JWT extraction
+    extractJWT()(req, res, next);
+  };
+}
+
+// Authenticate user with development bypass
+export function authenticateUserDevBypass() {
+  return async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    // Bypass in development mode
+    if (process.env.NODE_ENV === 'development') {
+      logger.debug('Development mode: user authentication bypassed');
+      req.user = {
+        id: 'dev-user-123',
+        email: 'dev@byebut.local',
+        role: 'admin',
+      };
+      return next();
+    }
+
+    // In production, use regular authentication
+    await authenticateUser()(req, res, next);
+  };
+}
+
 export const authMiddleware = {
   extractJWT,
   authenticateUser,
@@ -509,6 +572,7 @@ export const authMiddleware = {
   isOwner: isAccountOwner,
   hasRole: hasAccountRole,
   hasAnyRole: hasAnyAccountRole,
+  requireAuthDevBypass,
 };
 
 export default authMiddleware;

@@ -6,6 +6,7 @@
 ## 🎯 Propósito del IDE
 
 El IDE (`/ide`) es una herramienta **INTERNA para desarrollo del sistema**, NO para el usuario final. Permite:
+
 - Edición de código con Monaco Editor
 - Auditoría de integridad del repositorio
 - Visualización de 5 Loops de Aprendizaje Rust
@@ -24,6 +25,7 @@ Next.js (3000) → Express Backend (3002) → Rust Sidecar (8080)
 ```
 
 **Problemas**:
+
 - Express requiere JWT en todos los endpoints `/api/agent/*`
 - IDE interno no tenía usuario autenticado
 - CORS bloqueaba Next.js → Rust Sidecar
@@ -40,6 +42,7 @@ Next.js (3000) → Rust Sidecar (8080) [Directo]
 ```
 
 **Soluciones**:
+
 - Conexión directa Next.js → Rust Sidecar (sin Express)
 - CORS configurado: `CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000`
 - AgentAuth permite loopback sin JWT
@@ -70,37 +73,42 @@ impl FromRequest for AgentAuth {
 ```
 
 **Reglas**:
+
 - ✅ Loopback (127.0.0.1, localhost) → Permite sin JWT
 - ❌ Remoto → Bloquea con 403 Forbidden
 
 ### Endpoints del IDE
 
-| Endpoint | Auth | CORS | Uso IDE |
-|----------|------|------|---------|
-| `GET /health` | ❌ No | ✅ Loopback | Health check |
-| `GET /api/agent/capabilities` | ✅ AgentAuth (loopback) | ✅ Loopback | Capacidades Rust |
-| `POST /api/agent/integrity-audit` | ✅ AgentAuth (loopback) | ✅ Loopback | Auditoría |
-| `GET /api/v1/swarm/metrics` | ❌ No | ✅ Loopback | Loops de aprendizaje |
+| Endpoint                          | Auth                    | CORS        | Uso IDE              |
+| --------------------------------- | ----------------------- | ----------- | -------------------- |
+| `GET /health`                     | ❌ No                   | ✅ Loopback | Health check         |
+| `GET /api/agent/capabilities`     | ✅ AgentAuth (loopback) | ✅ Loopback | Capacidades Rust     |
+| `POST /api/agent/integrity-audit` | ✅ AgentAuth (loopback) | ✅ Loopback | Auditoría            |
+| `GET /api/v1/swarm/metrics`       | ❌ No                   | ✅ Loopback | Loops de aprendizaje |
 
 ## 📝 Archivos Modificados
 
 ### 1. `.env`
+
 ```env
 # CORS para Rust Sidecar (permite Next.js → :8080)
 CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 ```
 
 ### 2. `landing-next/src/components/ide/IDEDashboard.tsx`
+
 - ❌ Eliminado: `authenticatedFetch('/api/agent/status')`
 - ✅ Agregado: `fetch('http://localhost:8080/health')`
 - Conexión directa sin JWT
 
 ### 3. `landing-next/src/components/ide/TechnicalDebtPanel.tsx`
+
 - ❌ Eliminado: `authenticatedFetch('/api/agent/integrity-audit')`
 - ✅ Agregado: `fetch('http://localhost:8080/api/agent/integrity-audit')`
 - Eliminada importación de `authenticatedFetch`
 
 ### 4. `landing-next/src/components/ide/ContinuousLearningPanel.tsx`
+
 - ✅ Mantenido: `fetch('http://localhost:8080/api/v1/swarm/metrics')`
 - Ya estaba conectado directamente
 
@@ -109,9 +117,11 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 ### Coherencia Documentación ↔ Código
 
 **AGENTS.md** dice:
+
 > "/ide es para uso INTERNO de desarrollo, no para el usuario final"
 
 **Implementación**:
+
 - ✅ Conexión directa a Rust Sidecar (bypass Express auth)
 - ✅ No expone herramientas autónomas al público
 - ✅ Solo accesible desde localhost
@@ -119,10 +129,12 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 ### Coherencia Seguridad ↔ Funcionalidad
 
 **Política**:
+
 - Endpoints públicos → JWT required
 - Endpoints internos (IDE) → Loopback allowed
 
 **Implementación**:
+
 - ✅ AgentAuth permite loopback sin JWT
 - ✅ Bloquea acceso remoto
 - ✅ CORS restringido a localhost
@@ -130,9 +142,11 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 ### Coherencia Arquitectura ↔ Performance
 
 **Diseño**:
+
 - IDE debe ser responsive (no latencia de Express)
 
 **Implementación**:
+
 - ✅ Conexión directa Next.js → Rust (1 hop)
 - ✅ Eliminado Express como bottleneck
 - ✅ Health checks cada 15s sin overhead
@@ -144,15 +158,17 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
    - useEffect inicia health check
 
 2. **Health Check**
+
    ```typescript
-   fetch('http://localhost:8080/health')
+   fetch('http://localhost:8080/health');
    ```
    - Rust Sidecar responde: `{ status: "healthy", version: "0.1.0" }`
    - IDE muestra: "Rust :8080 LIVE"
 
 3. **Capacidades**
+
    ```typescript
-   fetch('http://localhost:8080/api/agent/capabilities')
+   fetch('http://localhost:8080/api/agent/capabilities');
    ```
    - AgentAuth valida loopback ✅
    - Rust Sidecar responde: `{ capabilities: [...] }`
@@ -160,11 +176,12 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 
 4. **Auditoría**
    - Usuario clic "Ejecutar auditoría"
+
    ```typescript
    fetch('http://localhost:8080/api/agent/integrity-audit', {
      method: 'POST',
-     body: JSON.stringify({})
-   })
+     body: JSON.stringify({}),
+   });
    ```
    - AgentAuth valida loopback ✅
    - Rust Sidecar escanea workspace
@@ -172,35 +189,38 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 
 5. **Loops de Aprendizaje**
    ```typescript
-   fetch('http://localhost:8080/api/v1/swarm/metrics')
+   fetch('http://localhost:8080/api/v1/swarm/metrics');
    ```
    - Rust Sidecar responde métricas Swarm
    - Panel ContinuousLearning muestra datos
 
 ## 📊 Estado Actual
 
-| Componente | Puerto | Estado | IDE Connection |
-|------------|--------|--------|----------------|
-| Next.js | 3000 | ✅ Running | Origin |
-| Express Backend | 3002 | ✅ Running | No usado por IDE |
-| Rust Sidecar | 8080 | ✅ Running | Direct connection |
-| PostgreSQL | 5432 | ✅ Running | Rust Sidecar |
+| Componente      | Puerto | Estado     | IDE Connection    |
+| --------------- | ------ | ---------- | ----------------- |
+| Next.js         | 3000   | ✅ Running | Origin            |
+| Express Backend | 3002   | ✅ Running | No usado por IDE  |
+| Rust Sidecar    | 8080   | ✅ Running | Direct connection |
+| PostgreSQL      | 5432   | ✅ Running | Rust Sidecar      |
 
 ## 🔧 Troubleshooting
 
 ### Si IDE muestra "desconectado"
 
 1. Verificar Rust Sidecar corriendo:
+
    ```bash
    cd rust-sidecar && cargo run
    ```
 
 2. Verificar puerto 8080:
+
    ```bash
    netstat -ano | findstr :8080
    ```
 
 3. Verificar CORS:
+
    ```bash
    # Debe ver en logs de Rust Sidecar:
    # No CORS warning (debe estar configurado)
@@ -215,6 +235,7 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 ### Si auditoría falla
 
 1. Verificar endpoint directo:
+
    ```bash
    curl -X POST http://localhost:8080/api/agent/integrity-audit
    ```

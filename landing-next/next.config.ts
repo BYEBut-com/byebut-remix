@@ -134,6 +134,15 @@ const nextConfig: NextConfig = {
     ).replace(/\/$/, '');
 
     return [
+      // Carbon & ESG endpoints (Express backend)
+      {
+        source: '/api/v1/carbon/:path*',
+        destination: `${backendUrl}/api/v1/carbon/:path*`,
+      },
+      {
+        source: '/api/v1/esg/:path*',
+        destination: `${backendUrl}/api/v1/esg/:path*`,
+      },
       {
         source: '/api/agent/control-plane',
         destination: `${backendUrl}/api/agent/control-plane`,

@@ -48,7 +48,19 @@ interface HeaderProps {
   segment?: Segment;
 }
 
-// Navegación simplificada y contextual por segmento
+/**
+ * ESTRATEGIA DE NAVEGACIÓN (Opción C — decidida 2026-10-13):
+ *
+ * primary  → anchors internos (#)  — secciones de la vertical actual.
+ *            Indicador visual: icono ChevronDown pequeño (hint de scroll).
+ *
+ * secondary → rutas externas (/)  — navegación entre verticales.
+ *             Sin indicador extra; el usuario ya reconoce este patrón.
+ *
+ * Rationale: distinguir claramente "esto mueve la página" (primary/anchor)
+ * de "esto te lleva a otro sitio" (secondary/ruta). Consistente en desktop
+ * y mobile drawer.
+ */
 const NAVIGATION_CONFIG: Record<
   Segment,
   {
@@ -233,13 +245,19 @@ export function Header({ segment = 'families' }: HeaderProps) {
             {/* Desktop Navigation - Centro con micro-interacciones premium */}
             <nav className="hidden lg:flex items-center gap-1" aria-label="Navegación principal">
               {navConfig.primary.map((item) => (
+                // primary = anchor interno → icono ↓ indica que hace scroll en la página actual
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition-all duration-300 hover:scale-105 relative group"
+                  className="px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition-all duration-300 hover:scale-105 relative group inline-flex items-center gap-1"
                   style={{ letterSpacing: '-0.01em' }}
+                  title={`Ir a sección: ${item.label}`}
                 >
                   {item.label}
+                  <ChevronDown
+                    className="w-3 h-3 text-gray-400 group-hover:text-gray-600 group-hover:translate-y-0.5 transition-all duration-200"
+                    aria-hidden="true"
+                  />
                   <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-emerald-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
                 </Link>
               ))}
@@ -379,14 +397,20 @@ export function Header({ segment = 'families' }: HeaderProps) {
           >
             <div className="max-w-7xl mx-auto flex flex-col gap-4">
               {navConfig.primary.map((item, index) => (
+                // primary = anchor → icono ↓ hint de scroll
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setIsOpen(false)}
-                  className="px-4 py-3 text-base font-medium text-gray-900 rounded-lg hover:bg-gradient-to-r hover:from-emerald-50 hover:to-cyan-50 transition-all duration-300 hover:scale-105 hover:translate-x-2"
+                  className="px-4 py-3 text-base font-medium text-gray-900 rounded-lg hover:bg-gradient-to-r hover:from-emerald-50 hover:to-cyan-50 transition-all duration-300 hover:scale-105 hover:translate-x-2 inline-flex items-center gap-2"
                   style={{ animationDelay: `${index * 50}ms` }}
+                  title={`Ir a sección: ${item.label}`}
                 >
                   {item.label}
+                  <ChevronDown
+                    className="w-3.5 h-3.5 text-gray-400"
+                    aria-hidden="true"
+                  />
                 </Link>
               ))}
 

@@ -32,18 +32,18 @@ import requests
 import logging
 from pathlib import Path
 
-# Storage manager (local/cloud/hybrid modes)
-from storage_manager import StorageManager
-
-# State gap detector (Layer 1 - Brain of 5-layer architecture)
-from state_gap_detector import StateGapDetector, StateSnapshot
-
-# Configure logging first (MUST be before any logger.* calls)
+# Configure logging FIRST (before any imports that might fail)
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+# Storage manager (local/cloud/hybrid modes)
+from storage_manager import StorageManager
+
+# State gap detector (Layer 1 - Brain of 5-layer architecture)
+from state_gap_detector import StateGapDetector, StateSnapshot
 
 # Ed25519 signing (PyNaCl already in requirements.txt)
 try:

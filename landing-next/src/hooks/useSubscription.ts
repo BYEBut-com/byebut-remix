@@ -31,6 +31,29 @@ const INITIAL_STATUS: SubscriptionStatus = {
   expiresAt: null,
 };
 
+/** Status values ByeBut considers "active" for access gating. */
+const ACTIVE_STATUSES = new Set(['active', 'trialing']);
+
+/**
+ * Validates a raw status string against the allowed union.
+ * Payment providers (Stripe, MercadoPago) use variants like 'trial', 'authorized',
+ * 'expired', 'cancelled' (British spelling) that are not in our union — treat them
+ * as null rather than letting an invalid value silently pass the type system.
+ */
+const VALID_STATUSES = new Set<NonNullable<SubscriptionStatus['status']>>([
+  'active',
+  'trialing',
+  'past_due',
+  'canceled',
+]);
+
+function safeStatus(raw: string | undefined): SubscriptionStatus['status'] {
+  if (!raw) return null;
+  return VALID_STATUSES.has(raw as NonNullable<SubscriptionStatus['status']>)
+    ? (raw as NonNullable<SubscriptionStatus['status']>)
+    : null;
+}
+
 export function useSubscription() {
   const [subscription, setSubscription] = useState<SubscriptionStatus>(INITIAL_STATUS);
   const [isLoading, setIsLoading] = useState(true);
@@ -59,12 +82,11 @@ export function useSubscription() {
           | undefined;
 
         if (meta?.status) {
-          const activeStatuses = ['active', 'trialing'];
           if (!cancelled) {
             setSubscription({
-              hasActiveSubscription: activeStatuses.includes(meta.status),
+              hasActiveSubscription: ACTIVE_STATUSES.has(meta.status),
               plan: meta.plan ?? null,
-              status: (meta.status as SubscriptionStatus['status']) ?? null,
+              status: safeStatus(meta.status),
               expiresAt: meta.expires_at ?? null,
             });
           }
@@ -94,7 +116,7 @@ export function useSubscription() {
               setSubscription({
                 hasActiveSubscription: data.hasActiveSubscription ?? false,
                 plan: data.plan ?? null,
-                status: (data.status as SubscriptionStatus['status']) ?? null,
+                status: safeStatus(data.status),
                 expiresAt: data.expiresAt ?? null,
               });
             }

@@ -13,6 +13,7 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { InitAuthProvider } from '@/contexts/InitAuthProvider';
 import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistration';
 import { I18nProvider } from '@/components/I18nProvider';
+import { ScrollToTop } from '@/components/ScrollToTop';
 
 // SEO: Enhanced metadata with structured data
 const enhancedMetadata: Metadata = {
@@ -88,6 +89,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Web3ConditionalProvider>
                   <AuthProvider>
                     <InitAuthProvider>
+                      <ScrollToTop />
                       <Analytics />
                       <SpeedInsights />
                       <VercelAnalytics />

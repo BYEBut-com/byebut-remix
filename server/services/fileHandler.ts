@@ -121,10 +121,7 @@ export class FileHandler {
         exclude: ['node_modules', 'dist'],
       };
 
-      await writeFileAsync(
-        path.join(appPath, 'tsconfig.json'),
-        JSON.stringify(tsConfig, null, 2)
-      );
+      await writeFileAsync(path.join(appPath, 'tsconfig.json'), JSON.stringify(tsConfig, null, 2));
 
       // Create basic README with variables
       const readme = `# ${appName}

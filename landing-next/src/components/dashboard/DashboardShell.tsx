@@ -97,7 +97,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   // ── Account type & role — derived from Supabase Auth user_metadata ──────
   // Source: user.user_metadata.account_type / user.user_metadata.role
   // Set at sign-up or updated via updateProfile().
-  // TODO: replace with dedicated accounts table once it is wired (task 3.x)
+  // TODO(@byebu/platform) 2026-11-30: migrar a tabla `accounts` (account_type, role)
+  //   una vez que exista la migración — leer desde /api/accounts/me en lugar de user_metadata.
+  //   Acción: crear migración + endpoint GET /api/v1/accounts/me, actualizar DashboardShell.
   const VALID_ACCOUNT_TYPES: AccountType[] = ['family', 'enterprise', 'school', 'government'];
   const VALID_ROLES: Role[] = [
     'owner',

@@ -103,7 +103,11 @@ export class AutonomousAgent {
         template: spec.template,
         features: spec.features.join(','),
       });
-      this.addTimelineEvent('predict_modules', 'completed', `Predicted ${modulePrediction.modules.length} modules`);
+      this.addTimelineEvent(
+        'predict_modules',
+        'completed',
+        `Predicted ${modulePrediction.modules.length} modules`
+      );
 
       // Step 2: Scaffold files
       this.addTimelineEvent('scaffold_files', 'started', 'Creating application structure');
@@ -114,7 +118,11 @@ export class AutonomousAgent {
         });
         this.addTimelineEvent('scaffold_files', 'completed', 'Application structure created');
       } catch (error) {
-        this.addTimelineEvent('scaffold_files', 'failed', error instanceof Error ? error.message : String(error));
+        this.addTimelineEvent(
+          'scaffold_files',
+          'failed',
+          error instanceof Error ? error.message : String(error)
+        );
         throw error;
       }
 
@@ -148,7 +156,11 @@ export class AutonomousAgent {
           verification = await verificationPipeline.verify(appPath, 'quick');
 
           if (verification.passed) {
-            this.addTimelineEvent(`auto_correct_attempt_${retries}`, 'completed', 'Auto-correction successful');
+            this.addTimelineEvent(
+              `auto_correct_attempt_${retries}`,
+              'completed',
+              'Auto-correction successful'
+            );
           } else {
             this.addTimelineEvent(
               `auto_correct_attempt_${retries}`,
@@ -182,7 +194,11 @@ export class AutonomousAgent {
 
       return result;
     } catch (error) {
-      this.addTimelineEvent('scaffold_start', 'failed', error instanceof Error ? error.message : String(error));
+      this.addTimelineEvent(
+        'scaffold_start',
+        'failed',
+        error instanceof Error ? error.message : String(error)
+      );
       this.persistTimeline();
 
       return {
@@ -214,10 +230,18 @@ export class AutonomousAgent {
       this.addTimelineEvent('predict_analysis', 'started', 'Analyzing feature with predictor');
 
       const analysis = await predictorBridge.analyze(spec.goal, spec.affected_paths[0], 'feature');
-      this.addTimelineEvent('predict_analysis', 'completed', `Predictor confidence: ${analysis.confidence}`);
+      this.addTimelineEvent(
+        'predict_analysis',
+        'completed',
+        `Predictor confidence: ${analysis.confidence}`
+      );
 
       if (!analysis.approved && analysis.risks.length > 0) {
-        this.addTimelineEvent('predict_analysis', 'warning', `Risks detected: ${analysis.risks.join(', ')}`);
+        this.addTimelineEvent(
+          'predict_analysis',
+          'warning',
+          `Risks detected: ${analysis.risks.join(', ')}`
+        );
       }
 
       // Step 2: Stub implementation (real logic would patch files)
@@ -227,7 +251,11 @@ export class AutonomousAgent {
       // Step 3: Verification
       this.addTimelineEvent('verify', 'started', 'Running verification');
       const verification = await verificationPipeline.verify(this.workspaceRoot, 'typecheck-only');
-      this.addTimelineEvent('verify', verification.passed ? 'completed' : 'failed', verification.summary);
+      this.addTimelineEvent(
+        'verify',
+        verification.passed ? 'completed' : 'failed',
+        verification.summary
+      );
 
       // Step 4: Persist timeline
       this.persistTimeline();
@@ -249,7 +277,11 @@ export class AutonomousAgent {
 
       return result;
     } catch (error) {
-      this.addTimelineEvent('implement_start', 'failed', error instanceof Error ? error.message : String(error));
+      this.addTimelineEvent(
+        'implement_start',
+        'failed',
+        error instanceof Error ? error.message : String(error)
+      );
       this.persistTimeline();
 
       return {
@@ -275,9 +307,15 @@ export class AutonomousAgent {
       const migrationsPath = path.join(this.workspaceRoot, 'supabase/migrations');
 
       const routesCount = fs.existsSync(routesPath) ? fs.readdirSync(routesPath).length : 0;
-      const componentsCount = fs.existsSync(componentsPath) ? fs.readdirSync(componentsPath).length : 0;
-      const rustModulesCount = fs.existsSync(rustModulesPath) ? fs.readdirSync(rustModulesPath).length : 0;
-      const migrationsCount = fs.existsSync(migrationsPath) ? fs.readdirSync(migrationsPath).length : 0;
+      const componentsCount = fs.existsSync(componentsPath)
+        ? fs.readdirSync(componentsPath).length
+        : 0;
+      const rustModulesCount = fs.existsSync(rustModulesPath)
+        ? fs.readdirSync(rustModulesPath).length
+        : 0;
+      const migrationsCount = fs.existsSync(migrationsPath)
+        ? fs.readdirSync(migrationsPath).length
+        : 0;
 
       const analysis: CodebaseAnalysis = {
         routes_count: routesCount,
@@ -316,7 +354,9 @@ export class AutonomousAgent {
    * Report technical debt
    */
   async reportDebt(): Promise<DebtReport> {
-    logger.info(`[AutonomousAgent] Reporting technical debt`, { workspace_root: this.workspaceRoot });
+    logger.info(`[AutonomousAgent] Reporting technical debt`, {
+      workspace_root: this.workspaceRoot,
+    });
 
     try {
       // Stub: real implementation would scan for tests, auth, TODOs
@@ -351,7 +391,9 @@ export class AutonomousAgent {
   /**
    * Rollback changes
    */
-  async rollback(hash?: string): Promise<{ success: boolean; previous_state: string; decision_log_saved: boolean }> {
+  async rollback(
+    hash?: string
+  ): Promise<{ success: boolean; previous_state: string; decision_log_saved: boolean }> {
     logger.info(`[AutonomousAgent] Rolling back`, { hash, execution_id: this.executionId });
 
     try {

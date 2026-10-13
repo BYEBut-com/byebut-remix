@@ -39,10 +39,7 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({
   const config = statusConfig[engine.status];
 
   return (
-    <Card
-      className="flex flex-col gap-md"
-      animated
-    >
+    <Card className="flex flex-col gap-md" animated>
       <div className="flex items-start justify-between gap-md">
         <div className="flex items-start gap-md flex-1">
           <span className="text-2xl">{engineIcons[engine.engine_id] || '⚡'}</span>

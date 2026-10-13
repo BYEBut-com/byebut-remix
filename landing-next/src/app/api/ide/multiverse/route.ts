@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
-const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
+const RUST_SIDECAR_URL =
+  process.env.RUST_SIDECAR_URL ||
+  process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ||
+  'http://localhost:8080';
+const BACKEND_URL =
+  process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -39,9 +43,10 @@ export async function POST(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const action = searchParams.get('action') || 'fork';
 
-    const targetUrl = action === 'wormhole'
-      ? `${RUST_SIDECAR_URL}/api/v1/multiverse/wormhole`
-      : `${RUST_SIDECAR_URL}/api/v1/multiverse/fork`;
+    const targetUrl =
+      action === 'wormhole'
+        ? `${RUST_SIDECAR_URL}/api/v1/multiverse/wormhole`
+        : `${RUST_SIDECAR_URL}/api/v1/multiverse/fork`;
 
     try {
       const response = await fetch(targetUrl, {

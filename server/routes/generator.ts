@@ -32,12 +32,15 @@ import { getSingleRouteParam } from '../utils/routeParams.js';
 export const generatorRouter = Router();
 
 // In-memory cache for testing (bypasses DB persistence issues)
-const generatedAppsCache = new Map<string, {
-  app_name: string;
-  files: Map<string, string>;
-  manifest: any;
-  generated_at: string;
-}>();
+const generatedAppsCache = new Map<
+  string,
+  {
+    app_name: string;
+    files: Map<string, string>;
+    manifest: any;
+    generated_at: string;
+  }
+>();
 
 // Type guards
 function isValidTemplate(value: any): value is TemplateType {
@@ -127,7 +130,9 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
     const user_id = user.id;
 
     // Skip DB persistence for testing - generate directly and return
-    logger.info(`[GeneratorAPI] Generating ${template} app: ${app_name} (testing mode - no DB persistence)`);
+    logger.info(
+      `[GeneratorAPI] Generating ${template} app: ${app_name} (testing mode - no DB persistence)`
+    );
 
     // Generate code
     try {
@@ -277,7 +282,9 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
       }
 
       // Skip DB update for testing - store in memory cache instead
-      logger.info(`[GeneratorAPI] Successfully generated app ${app_id} (testing mode - memory cache)`);
+      logger.info(
+        `[GeneratorAPI] Successfully generated app ${app_id} (testing mode - memory cache)`
+      );
 
       // Store in memory cache for download
       generatedAppsCache.set(app_id, {

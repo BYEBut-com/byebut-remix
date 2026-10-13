@@ -74,7 +74,11 @@ export default function ComponentLibraryPage() {
             <Card
               title="Tarjeta Animada"
               animated
-              actions={<Button size="sm" variant="ghost">Acción</Button>}
+              actions={
+                <Button size="sm" variant="ghost">
+                  Acción
+                </Button>
+              }
             >
               Esta tarjeta entra con fade-in animation
             </Card>
@@ -117,16 +121,8 @@ export default function ComponentLibraryPage() {
                 placeholder="Campo con error"
                 error="Este campo es requerido"
               />
-              <Input
-                label="Input con prefijo"
-                prefix="@"
-                placeholder="username"
-              />
-              <Input
-                label="Input con sufijo"
-                suffix="€"
-                placeholder="0.00"
-              />
+              <Input label="Input con prefijo" prefix="@" placeholder="username" />
+              <Input label="Input con sufijo" suffix="€" placeholder="0.00" />
             </div>
           </Card>
         </section>

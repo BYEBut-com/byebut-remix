@@ -220,7 +220,7 @@ pub fn configure_quantum_swarm_routes(
     state: web::Data<QuantumSwarmState>,
 ) {
     cfg.service(
-        web::scope("/v1/quantum")
+        web::scope("/api/v1/quantum")
             .app_data(state)
             .route("/swarm/discover", web::post().to(discover_swarm))
             .route("/shark/scan", web::post().to(scan_shark))

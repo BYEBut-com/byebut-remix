@@ -48,7 +48,7 @@ export type {
   ESGRevenueShareResult,
   HybridBillResult,
   CorporateTotalResult,
-} from './types.js';
+} from './types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // CONSTANTS - UNIQUE SOURCE OF TRUTH (SSOT)
@@ -69,7 +69,7 @@ export {
   TRIAL_PLAN_ID_CONST,
   FREE_LIMITS,
   PREMIUM_UNLOCKS,
-} from './constants.js';
+} from './constants';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // HELPER FUNCTIONS
@@ -86,7 +86,7 @@ export {
   calculateAnnualDiscount,
   isCustomTier,
   getTiersSeatsRange,
-} from './helpers.js';
+} from './helpers';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // VERSION & METADATA

@@ -28,10 +28,7 @@ export function fuzzyMatchScore(query: string, candidate: string): number | null
   return null;
 }
 
-export function filterTreeByQuery<T extends SearchableTreeNode>(
-  nodes: T[],
-  query: string
-): T[] {
+export function filterTreeByQuery<T extends SearchableTreeNode>(nodes: T[], query: string): T[] {
   const normalizedQuery = query.trim();
   if (!normalizedQuery) return nodes;
 

@@ -27,9 +27,7 @@ describe('AutonomousAgent', () => {
         summary: 'All passed',
         totalDurationMs: 100,
       });
-      vi.mocked(fileHandler.getChangeLog).mockReturnValue([
-        { path: 'app/src', action: 'created' },
-      ]);
+      vi.mocked(fileHandler.getChangeLog).mockReturnValue([{ path: 'app/src', action: 'created' }]);
 
       const result = await autonomousAgent.scaffoldApp({
         goal: 'Create a test application',

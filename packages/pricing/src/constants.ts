@@ -19,7 +19,7 @@ import type {
   ESGPricingConfig,
   DataPricingConfig,
   ConsultingPricingConfig,
-} from './types.js';
+} from './types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // FAMILY PRICING - B2C FREEMIUM MODEL

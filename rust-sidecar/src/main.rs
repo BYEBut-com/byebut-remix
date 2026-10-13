@@ -1241,6 +1241,13 @@ async fn main() -> std::io::Result<()> {
         router: multiverse_router.clone(),
     });
 
+    // Initialize Quantum Swarm Copilot state
+    let quantum_swarm_state = web::Data::new(api::quantum_swarm::QuantumSwarmState::default());
+
+    // Initialize Knowledge Synthesizer (Hybrid RAG + IAEA Scraper + Local KB)
+    let knowledge_synthesizer_state =
+        Arc::new(api::knowledge_synthesizer::KnowledgeSynthesizerState::new().await);
+
     HttpServer::new(move || {
         let allowed_origins = cors_allowed_origins.clone();
         let cors = Cors::default()
@@ -1556,7 +1563,18 @@ async fn main() -> std::io::Result<()> {
                         web::scope("")
                             .app_data(multiverse_state.clone())
                             .configure(api::multiverse::configure),
-                    ),
+                    )
+                    // Quantum Swarm Copilot API
+                    .service(
+                        web::scope("")
+                            .app_data(quantum_swarm_state.clone())
+                            .configure(|cfg| {
+                                api::quantum_swarm::configure_quantum_swarm_routes(cfg, quantum_swarm_state.clone())
+                            }),
+                    )
+                    // Knowledge Synthesizer (Hybrid RAG & IAEA Nuclear Knowledge)
+                    .app_data(web::Data::new(knowledge_synthesizer_state.clone()))
+                    .configure(api::knowledge_synthesizer::configure),
             )
             .route("/ws/relay", web::get().to(blind_relay::ws_connect));
 

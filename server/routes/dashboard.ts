@@ -43,7 +43,7 @@ router.get(
       const result = await pool.query<{ total_devices: string; online_devices: string }>(
         `SELECT
            COUNT(*) AS total_devices,
-           COUNT(CASE WHEN last_seen > NOW() - INTERVAL '5 minutes' THEN 1 END) AS online_devices
+           COUNT(CASE WHEN last_heartbeat > NOW() - INTERVAL '5 minutes' THEN 1 END) AS online_devices
          FROM devices_unified
          WHERE owner_id = $1`,
         [userId]
