@@ -127,7 +127,7 @@ export default function FamiliesPage() {
       <FamilySchemeSection />
 
       {/* Solution Section */}
-      <section className={`${SPACING.section} bg-gray-50`}>
+      <section id="ecosistema" className={`${SPACING.section} bg-gray-50`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
@@ -182,7 +182,7 @@ export default function FamiliesPage() {
       </section>
 
       {/* Trust Section - Beneficios reales para familias */}
-      <section className={`${SPACING.section} bg-white`}>
+      <section id="impacto" className={`${SPACING.section} bg-white`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
@@ -224,6 +224,7 @@ export default function FamiliesPage() {
 
       {/* CTA Section */}
       <section
+        id="planes"
         className={`${SPACING.section} bg-gradient-to-r ${GRADIENTS.families.hero} text-white`}
       >
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">

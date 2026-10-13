@@ -91,7 +91,7 @@ export default function EnterprisePageClient({
       </section>
 
       {/* Solution Section */}
-      <section className={`${SPACING.section} bg-gray-50`}>
+      <section id="soluciones" className={`${SPACING.section} bg-gray-50`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
@@ -175,7 +175,7 @@ export default function EnterprisePageClient({
       </section>
 
       {/* Architecture Section */}
-      <section className={`${SPACING.section} bg-gray-50`}>
+      <section id="seguridad" className={`${SPACING.section} bg-gray-50`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">Arquitectura Híbrida Flexible</h2>
@@ -337,7 +337,7 @@ export default function EnterprisePageClient({
       </section>
 
       {/* Pricing Section */}
-      <section className={`${SPACING.section} bg-gray-50`}>
+      <section id="precios" className={`${SPACING.section} bg-gray-50`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">Precios Empresariales</h2>
