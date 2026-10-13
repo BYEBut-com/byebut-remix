@@ -29,7 +29,12 @@ vi.mock('../services/supabaseClient.js', () => ({
 
 vi.mock('../middleware/auth.js', () => ({
   extractJWT: () => (_request: any, _response: any, next: any) => next(),
+  extractJWTDevBypass: () => (_request: any, _response: any, next: any) => next(),
   authenticateUser: () => (request: any, _response: any, next: any) => {
+    Object.assign(request, { user: { id: 'user-a' } });
+    next();
+  },
+  authenticateUserDevBypass: () => (request: any, _response: any, next: any) => {
     Object.assign(request, { user: { id: 'user-a' } });
     next();
   },
