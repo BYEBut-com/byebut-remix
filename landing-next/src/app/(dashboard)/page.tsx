@@ -1,6 +1,9 @@
 import { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { Metadata } from 'next';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { createServerClient } from '@supabase/ssr';
 import { Smartphone, Clock, Leaf, Award, Activity, Monitor, Tv } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -56,26 +59,21 @@ interface ActivityRow {
 // ---------------------------------------------------------------------------
 
 async function getDashboardStats(): Promise<DashboardStats | null> {
-  // Returns null when API is unavailable — graceful fallback for build stability
-  return null;
-
-  /* 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!apiUrl) return null;
+  // Fetch live stats from Express backend — graceful null fallback when unavailable.
+  // The UI already handles null with "Datos no disponibles" badges.
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 
   try {
-    const res = await fetch(`${apiUrl}/api/dashboard/stats`, {
-      // ISR handled at segment level via `export const revalidate = 60`
-      // For RSC fetch we also hint the cache layer
+    const res = await fetch(`${apiUrl}/api/v1/dashboard/stats`, {
+      // ISR is handled at segment level via `export const revalidate = 60`
       next: { revalidate: 60 },
     });
     if (!res.ok) return null;
     return res.json() as Promise<DashboardStats>;
   } catch {
-    // API not available yet — graceful fallback
+    // Backend unavailable — graceful fallback
     return null;
   }
-  */
 }
 
 // ---------------------------------------------------------------------------
@@ -292,10 +290,61 @@ function RecentActivitySkeleton() {
 /**
  * Dashboard Overview Page (RSC)
  *
+ * On first load at /dashboard, redirects the user to their account-type-specific
+ * sub-dashboard based on user_metadata.account_type. If the type is unknown or
+ * the user is unauthenticated (edge case — layout handles the full auth guard),
+ * falls through to the generic dashboard.
+ *
  * Data fetching via getDashboardStats() — graceful null fallback while
- * GET /api/dashboard/stats (task 2.11) is not yet implemented.
+ * GET /api/v1/dashboard/stats is unavailable.
  */
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  // ── Smart routing by account type ────────────────────────────────────────
+  // The layout already verified the session. We re-read the user here to
+  // derive the account_type for routing without prop drilling through the layout.
+  try {
+    const cookieStore = await cookies();
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey =
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+    if (supabaseUrl && supabaseKey) {
+      const supabase = createServerClient(supabaseUrl, supabaseKey, {
+        cookies: {
+          getAll() {
+            return cookieStore.getAll();
+          },
+          setAll() {},
+        },
+      });
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (user) {
+        // Mapping: account_type → dedicated sub-dashboard route
+        const accountTypeRoutes: Record<string, string> = {
+          family: '/dashboard/family',
+          enterprise: '/dashboard/enterprise',
+          school: '/dashboard/school',
+          government: '/dashboard/government',
+          healthcare: '/dashboard/healthcare',
+        };
+
+        const accountType = user.user_metadata?.account_type as string | undefined;
+        const targetRoute = accountType ? accountTypeRoutes[accountType] : undefined;
+
+        if (targetRoute) {
+          redirect(targetRoute);
+        }
+        // 'retail', 'casino', or unknown types fall through to the generic dashboard below
+      }
+    }
+  } catch {
+    // Auth read failed — render generic dashboard, do not redirect
+  }
   return (
     <div className="space-y-8">
       {/* Page Header */}

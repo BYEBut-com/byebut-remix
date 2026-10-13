@@ -32,6 +32,7 @@ import {
   type Role,
 } from '@/lib/navigation-config';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSubscription } from '@/hooks/useSubscription';
 
 // Map icon name strings → Lucide components (avoids JSX in the config file)
 const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> = {
@@ -89,11 +90,37 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
-  // TODO: replace with real values from account context once accounts table is wired
-  const accountType: AccountType = 'family';
-  const role: Role = 'parent';
+  // ── Subscription state ──────────────────────────────────────────────────
+  const { subscription } = useSubscription();
+  const hasSubscription = subscription.hasActiveSubscription;
 
-  const navItems = getNavigationItems(accountType, role);
+  // ── Account type & role — derived from Supabase Auth user_metadata ──────
+  // Source: user.user_metadata.account_type / user.user_metadata.role
+  // Set at sign-up or updated via updateProfile().
+  // TODO: replace with dedicated accounts table once it is wired (task 3.x)
+  const VALID_ACCOUNT_TYPES: AccountType[] = ['family', 'enterprise', 'school', 'government'];
+  const VALID_ROLES: Role[] = [
+    'owner',
+    'admin',
+    'manager',
+    'parent',
+    'teacher',
+    'staff',
+    'employee',
+  ];
+
+  const rawAccountType = user?.user_metadata?.account_type as string | undefined;
+  const rawRole = user?.user_metadata?.role as string | undefined;
+
+  const accountType: AccountType =
+    rawAccountType && VALID_ACCOUNT_TYPES.includes(rawAccountType as AccountType)
+      ? (rawAccountType as AccountType)
+      : 'family'; // default: family dashboard
+
+  const role: Role =
+    rawRole && VALID_ROLES.includes(rawRole as Role) ? (rawRole as Role) : 'owner'; // default: owner role
+
+  const navItems = getNavigationItems(accountType, role, hasSubscription);
 
   // ── Sign-out handler ────────────────────────────────────────────────────
   const handleSignOut = async () => {

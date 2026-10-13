@@ -121,6 +121,7 @@ import automationRoutes from './automation.js';
 import performanceBillingRoutes from './performanceBilling.js';
 import esgCertificationRoutes from './esgCertification.js';
 import dataAnalyticsRoutes from './dataAnalytics.js';
+import dashboardRoutes from './dashboard.js';
 import consultingRoutes from './consulting.js';
 
 export function loadRoutes(app: Express) {
@@ -179,6 +180,7 @@ export function loadRoutes(app: Express) {
 
   // 5. Analytics, Admin & Monitoring
   apiV1Router.use('/analytics', analyticsRoutes);
+  apiV1Router.use('/dashboard', dashboardRoutes);
   apiV1Router.use('/dashboard-analytics', dashboardAnalyticsRoutes);
   apiV1Router.use('/enterprise-metrics', enterpriseMetricsRoutes);
   apiV1Router.use('/performance', performanceRoutes);

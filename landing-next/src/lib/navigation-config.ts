@@ -164,13 +164,24 @@ export const NAV_ITEMS: NavItem[] = [
 
 /**
  * Return navigation items visible to a given account type + role combination.
+ *
+ * @param accountType - The user's account type (family, enterprise, school, government)
+ * @param role        - The user's role within their account
+ * @param hasSubscription - Whether the user has an active paid subscription (default: false).
+ *                         Items marked requiresSubscription: true are hidden when false.
  */
-export function getNavigationItems(accountType: AccountType, role: Role): NavItem[] {
+export function getNavigationItems(
+  accountType: AccountType,
+  role: Role,
+  hasSubscription: boolean = false
+): NavItem[] {
   return NAV_ITEMS.filter((item) => {
     if (!item.accountTypes.includes(accountType)) return false;
     if (item.roles && item.roles.length > 0) {
-      return item.roles.includes(role);
+      if (!item.roles.includes(role)) return false;
     }
+    // Hide paid-tier features from users without an active subscription
+    if (item.requiresSubscription && !hasSubscription) return false;
     return true;
   });
 }
