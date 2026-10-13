@@ -21,7 +21,9 @@ import type {
 // Internal dev tooling must stay behind the authenticated API gateway.
 // Browsers are never allowed to call the loopback Rust sidecar directly.
 const RUST_SIDECAR_URL =
-  process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:3002';
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ||
+  'http://localhost:3002';
 const DEFAULT_TIMEOUT_MS = 30000; // 30 segundos timeout default
 const LONG_OPERATION_TIMEOUT_MS = 120000; // 2 minutos para operaciones pesadas (scan, predictions)
 
@@ -281,39 +283,47 @@ export async function getInsights(
     return [
       {
         insight_id: 'mock-1',
-        insight_type: 'Performance',
+        insight_type: 'innovation',
         title: 'Optimización de consultas a base de datos',
-        description: 'Se detectaron oportunidades para optimizar queries SQL en el módulo de usuarios. Agregar índices podría reducir latencia en 40%.',
+        description:
+          'Se detectaron oportunidades para optimizar queries SQL en el módulo de usuarios. Agregar índices podría reducir latencia en 40%.',
+        detailed_analysis: 'Mock insight for development',
         actionable_items: [
           {
-            id: 'item-1',
-            description: 'Agregar índice en columnas user_id y timestamp',
-            impact: 'Alta',
-            effort: 'Baja',
-            priority: 'High',
+            action: 'Agregar índice en columnas user_id y timestamp',
+            priority: 'high',
+            estimated_effort: 'quick',
+            expected_benefit: 'Alta',
           },
         ],
         confidence: 0.85,
-        priority: 'High',
-        timestamp: new Date().toISOString(),
+        urgency: 'high',
+        data_sources: ['mock'],
+        generated_by: 'rule_engine',
+        generated_at: new Date().toISOString(),
+        tags: [],
       },
       {
         insight_id: 'mock-2',
-        insight_type: 'Security',
+        insight_type: 'warning',
         title: 'Validación de entradas en API endpoints',
-        description: 'Los endpoints de autenticación podrían beneficiarse de validación más estricta de inputs para prevenir inyección SQL.',
+        description:
+          'Los endpoints de autenticación podrían beneficiarse de validación más estricta de inputs para prevenir inyección SQL.',
+        detailed_analysis: 'Mock insight for development',
         actionable_items: [
           {
-            id: 'item-2',
-            description: 'Implementar schema validation con Zod',
-            impact: 'Crítica',
-            effort: 'Media',
-            priority: 'Critical',
+            action: 'Implementar schema validation con Zod',
+            priority: 'critical',
+            estimated_effort: 'medium',
+            expected_benefit: 'Crítica',
           },
         ],
         confidence: 0.92,
-        priority: 'Critical',
-        timestamp: new Date().toISOString(),
+        urgency: 'critical',
+        data_sources: ['mock'],
+        generated_by: 'heuristic',
+        generated_at: new Date().toISOString(),
+        tags: [],
       },
     ];
   }

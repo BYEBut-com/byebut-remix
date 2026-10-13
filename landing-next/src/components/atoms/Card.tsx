@@ -4,12 +4,7 @@ import React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 
 const cardVariants = cva(
-  [
-    'glass',
-    'rounded-lg',
-    'border border-border-light',
-    'transition-all duration-base',
-  ],
+  ['glass', 'rounded-lg', 'border border-border-light', 'transition-all duration-base'],
   {
     variants: {
       variant: {
@@ -25,7 +20,7 @@ const cardVariants = cva(
 );
 
 export interface CardProps
-  extends React.HTMLAttributes<HTMLDivElement>,
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'>,
     VariantProps<typeof cardVariants> {
   title?: React.ReactNode;
   subtitle?: React.ReactNode;

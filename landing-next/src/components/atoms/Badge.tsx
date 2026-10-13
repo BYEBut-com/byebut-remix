@@ -34,7 +34,7 @@ const badgeVariants = cva(
 );
 
 export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'color'>,
     VariantProps<typeof badgeVariants> {
   icon?: React.ReactNode;
 }
@@ -42,11 +42,7 @@ export interface BadgeProps
 const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
   ({ className, color, size, icon, children, ...props }, ref) => {
     return (
-      <div
-        ref={ref}
-        className={badgeVariants({ color, size, className })}
-        {...props}
-      >
+      <div ref={ref} className={badgeVariants({ color, size, className })} {...props}>
         {icon && icon}
         {children}
       </div>
