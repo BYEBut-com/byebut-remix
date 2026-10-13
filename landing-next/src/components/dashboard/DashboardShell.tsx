@@ -117,8 +117,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       ? (rawAccountType as AccountType)
       : 'family'; // default: family dashboard
 
-  const role: Role =
-    rawRole && VALID_ROLES.includes(rawRole as Role) ? (rawRole as Role) : 'owner'; // default: owner role
+  const role: Role = rawRole && VALID_ROLES.includes(rawRole as Role) ? (rawRole as Role) : 'owner'; // default: owner role
 
   const navItems = getNavigationItems(accountType, role, hasSubscription);
 
