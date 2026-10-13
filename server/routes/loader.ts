@@ -71,7 +71,6 @@ import familyAgreementsRoutes from './familyAgreements.js';
 import storageRoutes from './storage.js';
 import qualityMetricsRoutes from './qualityMetrics.js';
 import deviceEnrollmentRoutes from './deviceEnrollment.js';
-// @ts-ignore
 import publicApiRoutes from './publicApi.js';
 import adminSubscriptionsRoutes from './admin/subscriptions.js';
 import userProfileRoutes from './userProfile.js';
