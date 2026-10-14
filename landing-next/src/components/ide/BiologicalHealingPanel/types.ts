@@ -162,6 +162,7 @@ export type BiologicalHealingTab =
   | 'history'
   | 'trending'
   | 'predictions'
+  | 'policies'
   | 'settings'
   | 'audit';
 

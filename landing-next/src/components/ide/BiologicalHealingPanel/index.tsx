@@ -38,6 +38,7 @@ import { AuditLogTab } from './AuditLogTab';
 import { HistoricalMetricsChart } from './HistoricalMetricsChart';
 import { TrendingAnalysisPanel } from './TrendingAnalysisPanel';
 import { PredictionPanel } from './PredictionPanel';
+import { PoliciesPanel } from './PoliciesPanel';
 
 // === Constants ===
 
@@ -49,6 +50,7 @@ const TABS: { id: BiologicalHealingTab; label: string; icon: React.FC<any> }[] =
   { id: 'history', label: 'History', icon: BarChart3 },
   { id: 'trending', label: 'Trending', icon: LineChartIcon },
   { id: 'predictions', label: 'Predictions', icon: Lightbulb },
+  { id: 'policies', label: 'Policies', icon: Settings },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'audit', label: 'Audit Log', icon: BookOpen },
 ];
@@ -1070,6 +1072,13 @@ export function BiologicalHealingPanel() {
           <PredictionPanel
             deviceId={deviceId}
             enabled={process.env.NEXT_PUBLIC_ENABLE_PREDICTIONS === 'true'}
+          />
+        )}
+
+        {state.activeTab === 'policies' && (
+          <PoliciesPanel
+            deviceId={deviceId}
+            enabled={process.env.NEXT_PUBLIC_ENABLE_AUTO_RECOVERY === 'true'}
           />
         )}
 
