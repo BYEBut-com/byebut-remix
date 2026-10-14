@@ -1,10 +1,5 @@
-use actix_web::{web, HttpResponse, Responder};
-use serde::{Deserialize, Serialize};
-use chrono::{DateTime, Utc};
-use std::sync::Arc;
-use std::env;
-use tokio::sync::RwLock;
-use once_cell::sync::Lazy;
+use crate::modules::biological::historical_metrics::{HistoricalDataPoint, HistoricalMetricsAnalyzer};
+use crate::modules::biological::prediction_engine::{PredictionEngine, RiskLevel};
 
 // === Feature Flags ===
 
@@ -21,6 +16,11 @@ fn websocket_enabled() -> bool {
 /// Check if audit logging is enabled
 fn audit_logging_enabled() -> bool {
     env::var("ENABLE_AUDIT").unwrap_or_default() != "false" // default true
+}
+
+/// Check if predictions are enabled
+fn predictions_enabled() -> bool {
+    env::var("ENABLE_PREDICTIONS").unwrap_or_default() == "true"
 }
 
 // === Global System Instances (Singletons with RwLock) ===
@@ -679,16 +679,19 @@ pub async fn biological_ws_handler() -> impl Responder {
         );
     }
     
-    // Full WebSocket implementation requires actix-web-actors setup
-    // Verify actix-web-actors is in Cargo.toml (✅ it is)
-    // For now, return 501 with clear message
-    HttpResponse::NotImplemented().json(
-        serde_json::json!({
-            "error": "WebSocket handler not yet configured",
-            "fallback": "polling available",
-            "requires": "actix-web-actors integration in main.rs"
-        })
-    )
+    // ✅ FIX 2: Return proper HTTP error instead of 501
+    // This tells the client that WebSocket upgrade is not available
+    // The client can detect this and fall back to polling
+    HttpResponse::build(actix_web::http::StatusCode::UPGRADE_REQUIRED)
+        .json(
+            serde_json::json!({
+                "error": "WebSocket handler not implemented",
+                "status": "Not Implemented",
+                "code": 426,
+                "fallback": "polling available",
+                "message": "WebSocket streaming requires actix-web-actors integration"
+            })
+        )
 }
 
 // === Audit Logs Handler (Feature Flag: ENABLE_AUDIT) ===
@@ -697,6 +700,82 @@ pub async fn biological_ws_handler() -> impl Responder {
 pub struct AuditLogsQuery {
     pub limit: usize,
     pub offset: usize,
+}
+
+// === Phase 4 & 5: Historical & Prediction Types ===
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct HistoryQuery {
+    pub system_type: Option<String>,
+    pub days: Option<usize>,
+    pub group_by: Option<String>, // "hour", "day"
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct HistoryResponse {
+    pub data: Vec<HistoricalDataPoint>,
+    pub count: usize,
+    pub days_requested: usize,
+    pub group_by: String,
+    pub generated_at: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct TrendingQuery {
+    pub system_type: Option<String>,
+    pub days: Option<usize>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct MetricsExportRequest {
+    pub system_type: String,
+    pub format: String, // "csv" | "json"
+    pub days: usize,
+    pub metrics: Option<Vec<String>>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct PredictionQuery {
+    pub system_type: Option<String>,
+    pub days: Option<usize>,
+    pub confidence: Option<f64>, // 0.68 or 0.95
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct PredictionResponse {
+    pub forecast: Vec<f64>,
+    pub confidence_intervals: Vec<(f64, f64)>,
+    pub model: String,
+    pub mae: f64,
+    pub rmse: f64,
+    pub risk_level: String,
+    pub estimated_mtbf_hours: f64,
+    pub recommended_actions: Vec<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct RecoveryEstimate {
+    pub current_efficiency: f64,
+    pub degradation_rate: f64,
+    pub estimated_hours: f64,
+    pub recovery_trajectory: Vec<f64>,
+    pub confidence: f64,
+    pub based_on_samples: usize,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct SimulationScenario {
+    pub scenario: String, // "high_load" | "gradual_degradation" | "sudden_failure"
+    pub duration_hours: u32,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct SimulationResult {
+    pub scenario: String,
+    pub duration_hours: u32,
+    pub hourly_points: Vec<f64>,
+    pub final_efficiency: f64,
+    pub risk_during_scenario: String,
 }
 
 pub async fn get_audit_logs(query: web::Query<AuditLogsQuery>) -> impl Responder {
@@ -734,6 +813,272 @@ pub async fn get_rate_limit_status() -> impl Responder {
     )
 }
 
+// === Phase 4 Handlers: Historical & Trending ===
+
+/// GET /api/biological/metrics/history?days=90&group_by=hour
+pub async fn get_metrics_history(query: web::Query<HistoryQuery>) -> impl Responder {
+    let days = query.days.unwrap_or(90).min(90);
+    let group_by = query.group_by.clone().unwrap_or_else(|| "hour".to_string());
+
+    // Mock: Generate 90 days of sample data
+    let mut data = vec![];
+    let now = Utc::now();
+    for i in 0..days {
+        data.push(HistoricalDataPoint {
+            timestamp: now - chrono::Duration::days((days - i) as i64),
+            efficiency: 0.90 + (i as f64 * 0.0001).sin() * 0.05,
+            error_rate: 0.05 - (i as f64 * 0.00005).cos() * 0.02,
+            homeostasis: 0.92 + (i as f64 * 0.00008).sin() * 0.04,
+        });
+    }
+
+    // Aggregate if requested
+    let interval_hours = match group_by.as_str() {
+        "day" => 24,
+        _ => 1,
+    };
+    let aggregated = HistoricalMetricsAnalyzer::aggregate_by_interval(&data, interval_hours as i64);
+
+    let response = HistoryResponse {
+        count: aggregated.len(),
+        days_requested: days,
+        group_by,
+        data: aggregated,
+        generated_at: Utc::now().to_rfc3339(),
+    };
+
+    log_biological_action_async(
+        "metrics_history_requested",
+        "historical",
+        serde_json::json!({"days": days}),
+    );
+
+    HttpResponse::Ok().json(response)
+}
+
+/// GET /api/biological/metrics/trending?days=90
+pub async fn get_metrics_trending(query: web::Query<TrendingQuery>) -> impl Responder {
+    let days = query.days.unwrap_or(90).min(90);
+
+    // Mock: Generate 90 days of sample data
+    let mut data = vec![];
+    let now = Utc::now();
+    for i in 0..days {
+        data.push(HistoricalDataPoint {
+            timestamp: now - chrono::Duration::days((days - i) as i64),
+            efficiency: 0.90 + (i as f64 * 0.00005) + (i as f64 * 0.0001).sin() * 0.05,
+            error_rate: 0.05 - (i as f64 * 0.00002) - (i as f64 * 0.00005).cos() * 0.02,
+            homeostasis: 0.92 + (i as f64 * 0.00003) + (i as f64 * 0.00008).sin() * 0.04,
+        });
+    }
+
+    let trending = HistoricalMetricsAnalyzer::analyze_trending(&data);
+
+    log_biological_action_async(
+        "metrics_trending_analyzed",
+        "historical",
+        serde_json::json!({"days": days}),
+    );
+
+    HttpResponse::Ok().json(trending)
+}
+
+/// POST /api/biological/metrics/export
+pub async fn export_metrics(req: web::Json<MetricsExportRequest>) -> impl Responder {
+    let days = req.days.min(90);
+
+    // Mock: Generate sample data
+    let mut data = vec![];
+    let now = Utc::now();
+    for i in 0..days {
+        data.push(HistoricalDataPoint {
+            timestamp: now - chrono::Duration::days((days - i) as i64),
+            efficiency: 0.90 + (i as f64 * 0.0001).sin() * 0.05,
+            error_rate: 0.05 - (i as f64 * 0.00005).cos() * 0.02,
+            homeostasis: 0.92 + (i as f64 * 0.00008).sin() * 0.04,
+        });
+    }
+
+    let export_data = match req.format.as_str() {
+        "csv" => {
+            let csv = HistoricalMetricsAnalyzer::export_to_csv(&data);
+            return HttpResponse::Ok()
+                .content_type("text/csv")
+                .body(csv);
+        }
+        _ => {
+            // JSON export
+            match HistoricalMetricsAnalyzer::export_to_json(&data) {
+                Ok(json) => json,
+                Err(_) => {
+                    return HttpResponse::InternalServerError()
+                        .json(serde_json::json!({"error": "JSON serialization failed"}));
+                }
+            }
+        }
+    };
+
+    log_biological_action_async(
+        "metrics_export",
+        "historical",
+        serde_json::json!({"format": &req.format, "days": days}),
+    );
+
+    HttpResponse::Ok()
+        .content_type("application/json")
+        .body(export_data)
+}
+
+// === Phase 5 Handlers: Prediction ===
+
+/// GET /api/biological/predict/degradation?days=90
+pub async fn predict_degradation(query: web::Query<PredictionQuery>) -> impl Responder {
+    if !predictions_enabled() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "Predictions disabled",
+            "enable_via": "ENABLE_PREDICTIONS=true"
+        }));
+    }
+
+    let days = query.days.unwrap_or(90).min(90);
+
+    // Generate mock data
+    let mut data = vec![];
+    let now = Utc::now();
+    for i in 0..days {
+        data.push(HistoricalDataPoint {
+            timestamp: now - chrono::Duration::days((days - i) as i64),
+            efficiency: 0.90 + (i as f64 * 0.00005) - (i as f64 * 0.0001).sin() * 0.05,
+            error_rate: 0.05,
+            homeostasis: 0.92,
+        });
+    }
+
+    // Predict
+    match PredictionEngine::predict_efficiency_7days(&data) {
+        Ok(pred) => {
+            let mtbf = PredictionEngine::calculate_mtbf(data[data.len() - 1].efficiency);
+            let risk_str = pred.risk_level.to_string();
+
+            let recommended_actions = match pred.risk_level {
+                RiskLevel::Stable => vec!["Continue monitoring".to_string()],
+                RiskLevel::Risky => vec![
+                    "Increase monitoring frequency".to_string(),
+                    "Review recent changes".to_string(),
+                ],
+                RiskLevel::Critical => vec![
+                    "Run checkpoint immediately".to_string(),
+                    "Prepare auto-recovery policies".to_string(),
+                    "Notify system administrators".to_string(),
+                ],
+            };
+
+            log_biological_action_async(
+                "prediction_generated",
+                "prediction",
+                serde_json::json!({"risk_level": &risk_str, "mtbf_hours": mtbf}),
+            );
+
+            HttpResponse::Ok().json(PredictionResponse {
+                forecast: pred.forecast,
+                confidence_intervals: pred.confidence_68,
+                model: pred.model_used,
+                mae: pred.mae,
+                rmse: pred.rmse,
+                risk_level: risk_str,
+                estimated_mtbf_hours: mtbf,
+                recommended_actions,
+            })
+        }
+        Err(e) => {
+            HttpResponse::BadRequest().json(serde_json::json!({
+                "error": e,
+                "min_required_days": 30
+            }))
+        }
+    }
+}
+
+/// GET /api/biological/predict/recovery
+pub async fn predict_recovery(_query: web::Query<PredictionQuery>) -> impl Responder {
+    if !predictions_enabled() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "Predictions disabled",
+            "enable_via": "ENABLE_PREDICTIONS=true"
+        }));
+    }
+
+    // Mock: Generate recent data
+    let mut data = vec![];
+    let now = Utc::now();
+    for i in 0..10 {
+        data.push(HistoricalDataPoint {
+            timestamp: now - chrono::Duration::hours((10 - i) as i64),
+            efficiency: 0.75 + (i as f64 * 0.02),
+            error_rate: 0.05,
+            homeostasis: 0.88,
+        });
+    }
+
+    match PredictionEngine::estimate_recovery_trajectory(&data) {
+        Ok(traj) => {
+            HttpResponse::Ok().json(RecoveryEstimate {
+                current_efficiency: traj.current_efficiency,
+                degradation_rate: traj.degradation_rate,
+                estimated_hours: traj.estimated_recovery_hours,
+                recovery_trajectory: traj.recovery_trajectory,
+                confidence: 0.85,
+                based_on_samples: data.len(),
+            })
+        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e
+        })),
+    }
+}
+
+/// POST /api/biological/predict/simulate
+pub async fn simulate_degradation(req: web::Json<SimulationScenario>) -> impl Responder {
+    if !predictions_enabled() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "Predictions disabled",
+            "enable_via": "ENABLE_PREDICTIONS=true"
+        }));
+    }
+
+    let mut hourly_points = vec![];
+    let mut current = 0.90;
+
+    let degradation_per_hour = match req.scenario.as_str() {
+        "high_load" => 0.015,
+        "gradual_degradation" => 0.005,
+        "sudden_failure" => 0.05,
+        _ => 0.01,
+    };
+
+    for _hour in 0..req.duration_hours {
+        current = (current - degradation_per_hour).max(0.0);
+        hourly_points.push(current);
+    }
+
+    let risk_during = if current < 0.3 {
+        "Critical".to_string()
+    } else if current < 0.7 {
+        "Risky".to_string()
+    } else {
+        "Stable".to_string()
+    };
+
+    HttpResponse::Ok().json(SimulationResult {
+        scenario: req.scenario.clone(),
+        duration_hours: req.duration_hours,
+        hourly_points,
+        final_efficiency: current,
+        risk_during_scenario: risk_during,
+    })
+}
+
+
 // === Route Configuration ===
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
@@ -762,5 +1107,15 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             // Audit and monitoring endpoints
             .route("/audit-logs", web::get().to(get_audit_logs))
             .route("/rate-limit-status", web::get().to(get_rate_limit_status))
+            
+            // === Phase 4: Historical & Trending ===
+            .route("/metrics/history", web::get().to(get_metrics_history))
+            .route("/metrics/trending", web::get().to(get_metrics_trending))
+            .route("/metrics/export", web::post().to(export_metrics))
+            
+            // === Phase 5: Prediction ===
+            .route("/predict/degradation", web::get().to(predict_degradation))
+            .route("/predict/recovery", web::get().to(predict_recovery))
+            .route("/predict/simulate", web::post().to(simulate_degradation))
     );
 }

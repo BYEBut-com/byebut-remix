@@ -99,7 +99,7 @@ router.post(
       return res.status(400).json({
         success: false,
         error: 'Invalid request',
-        details: validation.error.errors,
+        details: validation.error.issues,
       });
     }
 
@@ -152,7 +152,7 @@ router.post(
       return res.status(400).json({
         success: false,
         error: 'Invalid request',
-        details: validation.error.errors,
+        details: validation.error.issues,
       });
     }
 
@@ -205,7 +205,7 @@ router.post(
       return res.status(400).json({
         success: false,
         error: 'Invalid request',
-        details: validation.error.errors,
+        details: validation.error.issues,
       });
     }
 
@@ -252,10 +252,11 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     try {
       const response = await fetch(
-        process.env.RUST_SIDECAR_URL || 'http://localhost:8080' + '/api/energy/discover-sources',
+        process.env.RUST_SIDECAR_URL || 'http://localhost:8080' + '/api/energy/discover',
         {
-          method: 'GET',
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
         }
       );
 
@@ -302,7 +303,7 @@ router.post(
       return res.status(400).json({
         success: false,
         error: 'Invalid request',
-        details: validation.error.errors,
+        details: validation.error.issues,
       });
     }
 
@@ -388,7 +389,7 @@ router.post(
       return res.status(400).json({
         success: false,
         error: 'Invalid request',
-        details: validation.error.errors,
+        details: validation.error.issues,
       });
     }
 

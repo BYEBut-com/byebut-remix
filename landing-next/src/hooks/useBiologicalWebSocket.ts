@@ -50,7 +50,7 @@ export function useBiologicalWebSocket(options: UseBiologicalWebSocketOptions) {
     }
 
     const rustSidecarUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ?? 'http://localhost:8080';
-    const wsUrl = rustSidecarUrl.replace(/^http/, 'ws') + '/ws/biological';
+    const wsUrl = rustSidecarUrl.replace(/^http/, 'ws') + '/api/biological/ws';
 
     try {
       const ws = new WebSocket(wsUrl);
@@ -82,20 +82,31 @@ export function useBiologicalWebSocket(options: UseBiologicalWebSocketOptions) {
         }
       };
 
-      ws.onclose = () => {
+      ws.onclose = (event) => {
         setConnected(false);
-        if (reconnectAttemptsRef.current < MAX_RECONNECT) {
+        
+        // ✅ FIX 3: Detect if server doesn't support WebSocket (426 or similar)
+        // If code is 1006 (abnormal) or 1002 (protocol error), likely server doesn't support WS
+        const abnormalClose = [1002, 1006, 1011].includes(event.code);
+        
+        if (reconnectAttemptsRef.current < MAX_RECONNECT && !abnormalClose) {
           reconnectAttemptsRef.current++;
           setTimeout(connectWebSocket, 2000 * reconnectAttemptsRef.current);
         } else {
+          // Fall back to polling after max attempts or abnormal close
+          setMode('polling');
           startPolling();
         }
       };
 
-      ws.onerror = () => {
+      ws.onerror = (event) => {
+        // ✅ FIX 3: More graceful error handling
+        console.debug('WebSocket error detected, will attempt fallback to polling');
         ws.close();
       };
-    } catch {
+    } catch (err) {
+      // Connection attempt failed — use polling
+      console.debug('WebSocket connection failed, falling back to polling', err);
       startPolling();
     }
   }, [startPolling, options]);

@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS biological_alerts (
     metrics_snapshot JSONB DEFAULT '{}',
     auto_resolved BOOLEAN DEFAULT FALSE,
     resolved_at TIMESTAMPTZ,
-    user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+    -- ✅ FIX 3: Ensure user_id is not null for audit trail
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -28,9 +29,10 @@ CREATE INDEX IF NOT EXISTS idx_ba_unresolved ON biological_alerts(auto_resolved,
 -- RLS: Each user sees only their own alerts; admins see all
 ALTER TABLE biological_alerts ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Service role can insert alerts"
+-- ✅ FIX 3: Add CHECK constraint to ensure service role inserts always have user_id
+CREATE POLICY "Service role can insert alerts with valid user_id"
     ON biological_alerts FOR INSERT
-    WITH CHECK (true);
+    WITH CHECK (user_id IS NOT NULL);
 
 CREATE POLICY "Users can view their own alerts"
     ON biological_alerts FOR SELECT

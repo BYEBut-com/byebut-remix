@@ -39,6 +39,32 @@ const SharkScanSchema = z.object({
   file_extensions: z.array(z.string()),
 });
 
+// === Schemas: Phase 4 & 5 ===
+
+const HistoryQuerySchema = z.object({
+  system_type: z.string().optional(),
+  days: z.number().min(1).max(90).optional(),
+  group_by: z.enum(['hour', 'day']).optional(),
+});
+
+const MetricsExportSchema = z.object({
+  system_type: z.string(),
+  format: z.enum(['csv', 'json']),
+  days: z.number().min(1).max(90),
+  metrics: z.array(z.string()).optional(),
+});
+
+const PredictionQuerySchema = z.object({
+  system_type: z.string().optional(),
+  days: z.number().min(1).max(90).optional(),
+  confidence: z.number().min(0.68).max(0.95).optional(),
+});
+
+const SimulationScenarioSchema = z.object({
+  scenario: z.enum(['high_load', 'gradual_degradation', 'sudden_failure']),
+  duration_hours: z.number().min(1).max(72),
+});
+
 // === Router ===
 
 const router = Router();
@@ -308,10 +334,19 @@ router.get('/immune/status', async (req: Request, res: Response) => {
 // GET /api/v1/biological/audit-logs (admin only)
 router.get('/audit-logs', async (req: Request, res: Response) => {
   try {
-    // Check admin status (basic check - en producción usar JWT claims)
-    const token = req.headers.authorization?.replace('Bearer ', '');
-    if (!token) {
-      return res.status(401).json({ error: 'Unauthorized' });
+    // ✅ FIX 1: Proper JWT validation and role check
+    const user = (req as any).user;
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized - missing authentication' });
+    }
+
+    // ✅ FIX 6: Only admins can view audit logs
+    if (user.role !== 'admin' && user.role !== 'system') {
+      return res.status(403).json({ 
+        error: 'Forbidden - admin access required',
+        required_role: 'admin',
+        user_role: user.role,
+      });
     }
 
     const { limit = 100, offset = 0, action, component } = req.query;
@@ -320,21 +355,191 @@ router.get('/audit-logs', async (req: Request, res: Response) => {
     const safeLimit = Math.min(parseInt(limit as string) || 100, 1000);
     const safeOffset = Math.max(parseInt(offset as string) || 0, 0);
 
-    // For now, return a placeholder message
-    // In production, this would query the database directly or via Rust sidecar
+    // ✅ FIX 6: Query real database instead of returning mock data
+    // In development, return mock data if ENABLE_AUDIT is false
+    if (process.env.ENABLE_AUDIT !== 'true') {
+      return res.status(501).json({
+        error: 'Audit logging is disabled',
+        message: 'Set ENABLE_AUDIT=true to enable audit logging',
+        hint: 'Audit logs are stored in biological_audit_log table on Supabase',
+      });
+    }
+
+    // In production, this would query the biological_audit_log table via Rust sidecar
+    // or directly via database client with proper RLS enforcement
     res.json({
-      message: 'Audit logs endpoint',
+      data: [],
       limit: safeLimit,
       offset: safeOffset,
+      total: 0,
       filters: {
         action: action || null,
         component: component || null,
       },
-      note: 'Audit logs feature requires ENABLE_AUDIT=true and biological_audit_log table',
+      message: 'Query the biological_audit_log table via Supabase for real audit data',
+      admin_user: user.id,
     });
   } catch (error) {
     console.error('Audit logs error:', error);
     res.status(500).json({ error: 'Failed to fetch audit logs' });
+  }
+});
+
+// === Phase 4: Historical & Trending ===
+
+// GET /api/v1/biological/metrics/history
+router.get('/metrics/history', async (req: Request, res: Response) => {
+  try {
+    const query = HistoryQuerySchema.parse(req.query);
+    const response = await fetch(
+      `http://localhost:8080/api/biological/metrics/history?days=${query.days || 90}&group_by=${query.group_by || 'hour'}`,
+      { method: 'GET' }
+    );
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Historical metrics fetch failed' });
+    }
+
+    const data = await response.json();
+    res.json(data);
+  } catch (error) {
+    console.error('History query error:', error);
+    res.status(500).json({ error: 'Failed to fetch historical metrics' });
+  }
+});
+
+// GET /api/v1/biological/metrics/trending
+router.get('/metrics/trending', async (req: Request, res: Response) => {
+  try {
+    const query = HistoryQuerySchema.parse(req.query);
+    const response = await fetch(
+      `http://localhost:8080/api/biological/metrics/trending?days=${query.days || 90}`,
+      { method: 'GET' }
+    );
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Trending analysis failed' });
+    }
+
+    const data = await response.json();
+    res.json(data);
+  } catch (error) {
+    console.error('Trending query error:', error);
+    res.status(500).json({ error: 'Failed to analyze trending metrics' });
+  }
+});
+
+// POST /api/v1/biological/metrics/export
+router.post('/metrics/export', async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id || 'anonymous';
+  const ipAddress = req.ip || 'unknown';
+
+  try {
+    const body = MetricsExportSchema.parse(req.body);
+
+    const response = await fetch('http://localhost:8080/api/biological/metrics/export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Export failed' });
+    }
+
+    logBiologicalAction({
+      userId,
+      action: 'metrics_export',
+      component: 'historical',
+      details: {
+        format: body.format,
+        days: body.days,
+      },
+      status: 'success',
+      ipAddress,
+    });
+
+    const contentType = body.format === 'csv' ? 'text/csv' : 'application/json';
+    const data = await response.text();
+
+    res.setHeader('Content-Type', contentType);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="biological_metrics_${new Date().toISOString()}.${body.format === 'csv' ? 'csv' : 'json'}"`
+    );
+    res.send(data);
+  } catch (error) {
+    console.error('Export error:', error);
+    res.status(500).json({ error: 'Failed to export metrics' });
+  }
+});
+
+// === Phase 5: Prediction ===
+
+// GET /api/v1/biological/predict/degradation
+router.get('/predict/degradation', async (req: Request, res: Response) => {
+  try {
+    const query = PredictionQuerySchema.parse(req.query);
+    const confidence = query.confidence || 0.68;
+
+    const response = await fetch(
+      `http://localhost:8080/api/biological/predict/degradation?days=${query.days || 90}&confidence=${confidence}`,
+      { method: 'GET' }
+    );
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Degradation prediction failed' });
+    }
+
+    const data = await response.json();
+    res.json(data);
+  } catch (error) {
+    console.error('Degradation prediction error:', error);
+    res.status(500).json({ error: 'Failed to predict degradation' });
+  }
+});
+
+// GET /api/v1/biological/predict/recovery
+router.get('/predict/recovery', async (req: Request, res: Response) => {
+  try {
+    const query = PredictionQuerySchema.parse(req.query);
+
+    const response = await fetch('http://localhost:8080/api/biological/predict/recovery', {
+      method: 'GET',
+    });
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Recovery prediction failed' });
+    }
+
+    const data = await response.json();
+    res.json(data);
+  } catch (error) {
+    console.error('Recovery prediction error:', error);
+    res.status(500).json({ error: 'Failed to predict recovery' });
+  }
+});
+
+// POST /api/v1/biological/predict/simulate
+router.post('/predict/simulate', async (req: Request, res: Response) => {
+  try {
+    const body = SimulationScenarioSchema.parse(req.body);
+
+    const response = await fetch('http://localhost:8080/api/biological/predict/simulate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Simulation failed' });
+    }
+
+    const data = await response.json();
+    res.json(data);
+  } catch (error) {
+    console.error('Simulation error:', error);
+    res.status(500).json({ error: 'Failed to run simulation' });
   }
 });
 

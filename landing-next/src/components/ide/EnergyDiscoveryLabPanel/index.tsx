@@ -549,7 +549,9 @@ export default function EnergyDiscoveryLabPanel() {
             </button>
             {esgResult && (
               <div className="bg-slate-800/30 border-2 border-green-600/50 rounded p-3 space-y-2">
-                <div className="text-xs font-medium text-green-400">✓ ESG Certificate Generated</div>
+                <div className="text-xs font-medium text-green-400">
+                  ✓ ESG Certificate Generated
+                </div>
                 <div className="space-y-1 text-[10px] text-slate-300">
                   <div>
                     <span className="text-slate-400">Certificate ID:</span>{' '}
@@ -557,7 +559,9 @@ export default function EnergyDiscoveryLabPanel() {
                   </div>
                   <div>
                     <span className="text-slate-400">Carbon Offset:</span>{' '}
-                    <span className="font-mono">{esgResult.certificate.total_carbon_offset_kg.toFixed(2)} kg</span>
+                    <span className="font-mono">
+                      {esgResult.certificate.total_carbon_offset_kg.toFixed(2)} kg
+                    </span>
                   </div>
                   <div>
                     <span className="text-slate-400">Merkle Root:</span>{' '}
@@ -567,7 +571,9 @@ export default function EnergyDiscoveryLabPanel() {
                   </div>
                   <div>
                     <span className="text-slate-400">Issued:</span>{' '}
-                    <span className="font-mono">{new Date(esgResult.certificate.issued_at).toLocaleString()}</span>
+                    <span className="font-mono">
+                      {new Date(esgResult.certificate.issued_at).toLocaleString()}
+                    </span>
                   </div>
                 </div>
               </div>

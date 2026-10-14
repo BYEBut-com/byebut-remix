@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import { isAuditEnabled } from './biologicalAuditLogger';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
@@ -19,7 +20,8 @@ export const THRESHOLDS = {
 
 // Non-blocking alert emission
 export function emitBiologicalAlert(payload: AlertPayload): void {
-  if (process.env.ENABLE_AUDIT !== 'true') return;
+  // ✅ FIX 4: Use consistent audit enablement check
+  if (!isAuditEnabled()) return;
 
   // Persist async
   pool

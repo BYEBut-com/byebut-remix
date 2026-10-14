@@ -103,18 +103,26 @@ export function AuditLogTab({ className = '' }: AuditLogTabProps) {
               </thead>
               <tbody>
                 {logs.map((log) => (
-                  <tr key={log.id} className="border-b border-gray-800 hover:bg-slate-800/50 transition">
+                  <tr
+                    key={log.id}
+                    className="border-b border-gray-800 hover:bg-slate-800/50 transition"
+                  >
                     <td className="py-2 pr-2 text-gray-400">
                       {new Date(log.timestamp).toLocaleTimeString()}
                     </td>
                     <td className="py-2 px-2 font-mono text-gray-300">{log.action}</td>
                     <td className="py-2 px-2 text-gray-400">{log.component}</td>
-                    <td className={`py-2 pl-2 font-medium ${
-                      log.status === 'success' ? 'text-emerald-400' :
-                      log.status === 'failure' ? 'text-red-400' :
-                      log.status === 'pending' ? 'text-yellow-400' :
-                      'text-gray-400'
-                    }`}>
+                    <td
+                      className={`py-2 pl-2 font-medium ${
+                        log.status === 'success'
+                          ? 'text-emerald-400'
+                          : log.status === 'failure'
+                            ? 'text-red-400'
+                            : log.status === 'pending'
+                              ? 'text-yellow-400'
+                              : 'text-gray-400'
+                      }`}
+                    >
                       {log.status}
                     </td>
                   </tr>

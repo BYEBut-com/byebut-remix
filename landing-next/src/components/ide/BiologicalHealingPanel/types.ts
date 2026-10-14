@@ -119,7 +119,7 @@ export interface SeverityBreakdown {
   critical: number;
 }
 
-export type FixStrategy = 
+export type FixStrategy =
   | { type: 'Refactor'; replacement: string }
   | { type: 'AddTest'; test_template: string }
   | { type: 'ExtractModule'; suggested_name: string }
@@ -154,33 +154,34 @@ export interface ThreatMemory {
 
 // === Panel State ===
 
-export type BiologicalHealingTab = 'mitochondrial' | 'octopus' | 'shark' | 'immune' | 'settings' | 'audit';
+export type BiologicalHealingTab =
+  'mitochondrial' | 'octopus' | 'shark' | 'immune' | 'settings' | 'audit';
 
 export interface BiologicalHealingPanelState {
   activeTab: BiologicalHealingTab;
-  
+
   // Mitochondrial
   mitoLoading: boolean;
   mitoHealth: MitochondrialHealth | null;
   mitoError: string | null;
   autoHealingEnabled: boolean;
   autoApoptosisEnabled: boolean;
-  
+
   // Octopus
   octopusLoading: boolean;
   octopusStatus: OctopusStatus | null;
   octopusError: string | null;
-  
+
   // Shark
   sharkLoading: boolean;
   sharkStatus: SharkStatus | null;
   sharkError: string | null;
-  
+
   // Immune
   immuneLoading: boolean;
   immuneStatus: ImmuneStatus | null;
   immuneError: string | null;
-  
+
   // Settings
   efficiencyThreshold: number;
   errorRateThreshold: number;

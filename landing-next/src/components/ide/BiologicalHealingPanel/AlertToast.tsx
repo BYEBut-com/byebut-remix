@@ -14,7 +14,10 @@ interface AlertToastProps {
   onDismiss: (id: string) => void;
 }
 
-const SEVERITY_STYLES: Record<string, { bg: string; border: string; text: string; icon: React.FC<any> }> = {
+const SEVERITY_STYLES: Record<
+  string,
+  { bg: string; border: string; text: string; icon: React.FC<any> }
+> = {
   CRITICAL: {
     bg: 'bg-red-900',
     border: 'border-red-500',

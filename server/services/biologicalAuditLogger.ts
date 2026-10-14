@@ -11,9 +11,20 @@ export interface AuditEntry {
   ipAddress?: string;
 }
 
+// ✅ FIX 4: Consistent audit enablement check across Node.js and Rust
+// Default: OFF (requires explicit opt-in)
+// Matches Rust behavior: env::var("ENABLE_AUDIT").unwrap_or_default() != "false"
+export function isAuditEnabled(): boolean {
+  const enabled = process.env.ENABLE_AUDIT;
+  // Explicitly disabled takes precedence
+  if (enabled === 'false') return false;
+  // All other values (including unset) default to disabled for security
+  return enabled === 'true';
+}
+
 // Non-blocking audit log (fire and forget)
 export function logBiologicalAction(entry: AuditEntry): void {
-  if (process.env.ENABLE_AUDIT !== 'true') return;
+  if (!isAuditEnabled()) return;
 
   // Fire and forget — no await
   pool

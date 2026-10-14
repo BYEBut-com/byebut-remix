@@ -339,7 +339,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         web::scope("/api/energy")
             .route("/analyze-molecular", web::post().to(analyze_molecular))
             .route("/simulate-physics", web::post().to(simulate_energy_system))
-            .route("/discover-sources", web::get().to(discover_energy_sources))
+            .route("/discover", web::post().to(discover_energy_sources))
             .route("/code-to-energy", web::post().to(code_to_energy))
             .route("/batch-simulate", web::post().to(batch_simulate))
             .route("/discoveries", web::get().to(list_discoveries))

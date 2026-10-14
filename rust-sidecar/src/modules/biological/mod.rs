@@ -50,6 +50,14 @@ pub mod bacterial_module;
 /// Octopus Nervous System — distributed semi-autonomous agent routing
 pub mod octopus_brain;
 
+// ── NEW: Phase 4-5 Prediction & Historical Metrics ─────────────────────────
+
+/// Historical Metrics — 90-day tracking, trending analysis, anomaly detection
+pub mod historical_metrics;
+
+/// Prediction Engine — ARIMA(1,1,1) + linear regression, MTBF, risk analysis
+pub mod prediction_engine;
+
 // ── Re-exports: Existing ───────────────────────────────────────────────────
 
 pub use immune_system::{
@@ -94,4 +102,14 @@ pub use bacterial_module::{
 pub use octopus_brain::{
     CentralDecision, OctopusBrain, OctopusBrainStats, OctopusTask, TaskCategory, Tentacle,
     TentacleOutcome,
+};
+
+// ── Re-exports: Phase 4-5 Historical & Prediction ──────────────────────────
+
+pub use historical_metrics::{
+    Anomaly, HistoricalDataPoint, HistoricalMetricsAnalyzer, TrendingMetrics,
+};
+
+pub use prediction_engine::{
+    DegradationAnalysis, PredictionEngine, PredictionResult, RecoveryTrajectory, RiskLevel,
 };

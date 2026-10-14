@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState, useCallback, useEffect } from 'react';
-import { 
-  Activity, 
-  GitBranch, 
-  ShieldAlert, 
+import {
+  Activity,
+  GitBranch,
+  ShieldAlert,
   Cpu,
   Settings,
   RefreshCw,
@@ -18,15 +18,18 @@ import {
   TrendingDown,
   BookOpen,
 } from 'lucide-react';
-import type { 
-  BiologicalHealingPanelState, 
+import type {
+  BiologicalHealingPanelState,
   BiologicalHealingTab,
   MitochondrialHealth,
   OctopusStatus,
   SharkStatus,
   ImmuneStatus,
 } from './types';
-import { useBiologicalWebSocket, type BiologicalUpdate } from '../../../hooks/useBiologicalWebSocket';
+import {
+  useBiologicalWebSocket,
+  type BiologicalUpdate,
+} from '../../../hooks/useBiologicalWebSocket';
 import { AlertToast, type AlertToastData } from './AlertToast';
 import { AuditLogTab } from './AuditLogTab';
 
@@ -50,26 +53,24 @@ const STATUS_COLORS: Record<string, string> = {
 
 // === Sub-components ===
 
-function TabButton({ 
-  id, 
-  label, 
-  icon: Icon, 
-  isActive, 
-  onClick 
-}: { 
-  id: BiologicalHealingTab; 
-  label: string; 
-  icon: React.FC<any>; 
-  isActive: boolean; 
+function TabButton({
+  id,
+  label,
+  icon: Icon,
+  isActive,
+  onClick,
+}: {
+  id: BiologicalHealingTab;
+  label: string;
+  icon: React.FC<any>;
+  isActive: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       onClick={onClick}
       className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
-        isActive 
-          ? 'bg-emerald-600 text-white' 
-          : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+        isActive ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
       }`}
     >
       <Icon size={16} />
@@ -78,49 +79,53 @@ function TabButton({
   );
 }
 
-function HealthCard({ 
-  title, 
-  value, 
-  subtext, 
-  status, 
-  trend 
-}: { 
-  title: string; 
-  value: string | number; 
-  subtext?: string; 
+function HealthCard({
+  title,
+  value,
+  subtext,
+  status,
+  trend,
+}: {
+  title: string;
+  value: string | number;
+  subtext?: string;
   status?: 'good' | 'warning' | 'critical';
   trend?: 'up' | 'down' | 'stable';
 }) {
-  const statusColor = status === 'good' ? 'text-emerald-400' : status === 'warning' ? 'text-yellow-400' : 'text-red-400';
+  const statusColor =
+    status === 'good'
+      ? 'text-emerald-400'
+      : status === 'warning'
+        ? 'text-yellow-400'
+        : 'text-red-400';
   const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : null;
-  
+
   return (
     <div className="bg-slate-800 border border-slate-700 rounded-lg p-4">
       <div className="text-xs text-slate-500 mb-1">{title}</div>
       <div className="flex items-center justify-between">
         <div className={`text-2xl font-mono ${statusColor || 'text-white'}`}>{value}</div>
-        {TrendIcon && <TrendIcon size={16} className={status === 'good' ? 'text-emerald-500' : 'text-red-500'} />}
+        {TrendIcon && (
+          <TrendIcon
+            size={16}
+            className={status === 'good' ? 'text-emerald-500' : 'text-red-500'}
+          />
+        )}
       </div>
       {subtext && <div className="text-xs text-slate-400 mt-1">{subtext}</div>}
     </div>
   );
 }
 
-function StageVisualizer({ 
-  stages, 
-  bottleneck 
-}: { 
-  stages: any[]; 
-  bottleneck: string | null;
-}) {
+function StageVisualizer({ stages, bottleneck }: { stages: any[]; bottleneck: string | null }) {
   return (
     <div className="space-y-3">
       {stages.map((stage, idx) => (
-        <div 
+        <div
           key={stage.name}
           className={`p-3 rounded-lg border ${
-            stage.name === bottleneck 
-              ? 'bg-orange-900/20 border-orange-700' 
+            stage.name === bottleneck
+              ? 'bg-orange-900/20 border-orange-700'
               : 'bg-slate-800 border-slate-700'
           }`}
         >
@@ -135,7 +140,7 @@ function StageVisualizer({
               {(stage.efficiency * 100).toFixed(1)}%
             </div>
           </div>
-          
+
           <div className="grid grid-cols-3 gap-2 text-xs">
             <div>
               <span className="text-slate-500">Input:</span>
@@ -143,14 +148,16 @@ function StageVisualizer({
             </div>
             <div>
               <span className="text-slate-500">Output:</span>
-              <span className="ml-1 font-mono text-slate-300">{stage.output_energy.toFixed(1)}</span>
+              <span className="ml-1 font-mono text-slate-300">
+                {stage.output_energy.toFixed(1)}
+              </span>
             </div>
             <div>
               <span className="text-slate-500">Leakage:</span>
               <span className="ml-1 font-mono text-slate-300">{stage.leakage.toFixed(1)}</span>
             </div>
           </div>
-          
+
           {stage.error_rate > 0 && (
             <div className="mt-2 text-xs text-red-400">
               Error rate: {(stage.error_rate * 100).toFixed(2)}%
@@ -191,17 +198,17 @@ function ErrorAlert({ message, onRetry }: { message: string; onRetry?: () => voi
 
 // === Tab Components ===
 
-function MitochondrialTab({ 
-  loading, 
-  health, 
-  error, 
+function MitochondrialTab({
+  loading,
+  health,
+  error,
   autoApoptosisEnabled,
   onRefresh,
   onExecuteApoptosis,
-  onToggleAutoApoptosis 
-}: { 
-  loading: boolean; 
-  health: MitochondrialHealth | null; 
+  onToggleAutoApoptosis,
+}: {
+  loading: boolean;
+  health: MitochondrialHealth | null;
   error: string | null;
   autoApoptosisEnabled: boolean;
   onRefresh: () => void;
@@ -210,18 +217,19 @@ function MitochondrialTab({
 }) {
   if (loading) return <LoadingSpinner />;
   if (error) return <ErrorAlert message={error} onRetry={onRefresh} />;
-  if (!health) return (
-    <div className="text-center py-12">
-      <Zap className="mx-auto text-slate-600 mb-4" size={48} />
-      <p className="text-slate-400 mb-4">No health data available</p>
-      <button
-        onClick={onRefresh}
-        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition"
-      >
-        Load Health Data
-      </button>
-    </div>
-  );
+  if (!health)
+    return (
+      <div className="text-center py-12">
+        <Zap className="mx-auto text-slate-600 mb-4" size={48} />
+        <p className="text-slate-400 mb-4">No health data available</p>
+        <button
+          onClick={onRefresh}
+          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition"
+        >
+          Load Health Data
+        </button>
+      </div>
+    );
 
   return (
     <div className="space-y-6">
@@ -229,10 +237,16 @@ function MitochondrialTab({
       <div className={`p-4 rounded-lg border ${STATUS_COLORS[health.health_metrics.status]}`}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            {health.health_metrics.status === 'Optimal' && <CheckCircle className="text-white" size={24} />}
-            {health.health_metrics.status === 'Critical' && <XCircle className="text-white" size={24} />}
+            {health.health_metrics.status === 'Optimal' && (
+              <CheckCircle className="text-white" size={24} />
+            )}
+            {health.health_metrics.status === 'Critical' && (
+              <XCircle className="text-white" size={24} />
+            )}
             <div>
-              <h3 className="font-semibold text-white text-lg">System Status: {health.health_metrics.status}</h3>
+              <h3 className="font-semibold text-white text-lg">
+                System Status: {health.health_metrics.status}
+              </h3>
               <div className="text-sm text-white/80">
                 Last measured: {new Date(health.health_metrics.measured_at).toLocaleString()}
               </div>
@@ -254,24 +268,30 @@ function MitochondrialTab({
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <HealthCard 
-          title="Energy Efficiency" 
+        <HealthCard
+          title="Energy Efficiency"
           value={`${(health.health_metrics.energy_efficiency * 100).toFixed(1)}%`}
-          status={health.health_metrics.energy_efficiency > 0.9 ? 'good' : health.health_metrics.energy_efficiency > 0.7 ? 'warning' : 'critical'}
+          status={
+            health.health_metrics.energy_efficiency > 0.9
+              ? 'good'
+              : health.health_metrics.energy_efficiency > 0.7
+                ? 'warning'
+                : 'critical'
+          }
           trend={health.health_metrics.energy_efficiency > 0.9 ? 'stable' : 'down'}
         />
-        <HealthCard 
-          title="Error Neutralization" 
+        <HealthCard
+          title="Error Neutralization"
           value={`${(health.health_metrics.error_neutralization_rate * 100).toFixed(2)}%`}
           status={health.health_metrics.error_neutralization_rate > 0.99 ? 'good' : 'warning'}
         />
-        <HealthCard 
-          title="Homeostasis" 
+        <HealthCard
+          title="Homeostasis"
           value={`${(health.health_metrics.homeostasis_score * 100).toFixed(1)}%`}
           status={health.health_metrics.homeostasis_score > 0.95 ? 'good' : 'warning'}
         />
-        <HealthCard 
-          title="Debt Apoptosis" 
+        <HealthCard
+          title="Debt Apoptosis"
           value={`${(health.health_metrics.debt_apoptosis_rate * 100).toFixed(1)}%`}
           status={health.health_metrics.debt_apoptosis_rate > 0.8 ? 'good' : 'warning'}
         />
@@ -283,15 +303,21 @@ function MitochondrialTab({
         <div className="grid grid-cols-3 gap-4">
           <div>
             <div className="text-xs text-slate-500 mb-1">Potential</div>
-            <div className="text-lg font-mono text-emerald-400">{health.energy_gradient.potential.toFixed(2)}</div>
+            <div className="text-lg font-mono text-emerald-400">
+              {health.energy_gradient.potential.toFixed(2)}
+            </div>
           </div>
           <div>
             <div className="text-xs text-slate-500 mb-1">Leakage</div>
-            <div className="text-lg font-mono text-orange-400">{health.energy_gradient.leakage.toFixed(2)}</div>
+            <div className="text-lg font-mono text-orange-400">
+              {health.energy_gradient.leakage.toFixed(2)}
+            </div>
           </div>
           <div>
             <div className="text-xs text-slate-500 mb-1">Efficiency</div>
-            <div className="text-lg font-mono text-white">{(health.energy_gradient.efficiency * 100).toFixed(1)}%</div>
+            <div className="text-lg font-mono text-white">
+              {(health.energy_gradient.efficiency * 100).toFixed(1)}%
+            </div>
           </div>
         </div>
       </div>
@@ -316,7 +342,9 @@ function MitochondrialTab({
       {/* Apoptosis Queue */}
       {health.apoptosis_queue.length > 0 && (
         <div>
-          <h4 className="font-medium text-white mb-3">Apoptosis Queue ({health.apoptosis_queue.length})</h4>
+          <h4 className="font-medium text-white mb-3">
+            Apoptosis Queue ({health.apoptosis_queue.length})
+          </h4>
           <div className="space-y-2">
             {health.apoptosis_queue.map((decision, idx) => (
               <div key={idx} className="bg-red-900/20 border border-red-700 rounded-lg p-4">
@@ -351,31 +379,32 @@ function MitochondrialTab({
   );
 }
 
-function OctopusTab({ 
-  loading, 
-  status, 
-  error, 
-  onRefresh 
-}: { 
-  loading: boolean; 
-  status: OctopusStatus | null; 
-  error: string | null; 
+function OctopusTab({
+  loading,
+  status,
+  error,
+  onRefresh,
+}: {
+  loading: boolean;
+  status: OctopusStatus | null;
+  error: string | null;
   onRefresh: () => void;
 }) {
   if (loading) return <LoadingSpinner />;
   if (error) return <ErrorAlert message={error} onRetry={onRefresh} />;
-  if (!status) return (
-    <div className="text-center py-12">
-      <GitBranch className="mx-auto text-slate-600 mb-4" size={48} />
-      <p className="text-slate-400 mb-4">No octopus data available</p>
-      <button
-        onClick={onRefresh}
-        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition"
-      >
-        Load Octopus Status
-      </button>
-    </div>
-  );
+  if (!status)
+    return (
+      <div className="text-center py-12">
+        <GitBranch className="mx-auto text-slate-600 mb-4" size={48} />
+        <p className="text-slate-400 mb-4">No octopus data available</p>
+        <button
+          onClick={onRefresh}
+          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition"
+        >
+          Load Octopus Status
+        </button>
+      </div>
+    );
 
   return (
     <div className="space-y-6">
@@ -387,11 +416,15 @@ function OctopusTab({
         </div>
         <div className="bg-slate-800 border border-slate-700 rounded-lg p-4">
           <div className="text-xs text-slate-500 mb-1">Avg Success Rate</div>
-          <div className="text-2xl font-mono text-emerald-400">{(status.stats.avg_success_rate * 100).toFixed(1)}%</div>
+          <div className="text-2xl font-mono text-emerald-400">
+            {(status.stats.avg_success_rate * 100).toFixed(1)}%
+          </div>
         </div>
         <div className="bg-slate-800 border border-slate-700 rounded-lg p-4">
           <div className="text-xs text-slate-500 mb-1">Total Time</div>
-          <div className="text-2xl font-mono text-white">{(status.stats.total_execution_time_ms / 1000).toFixed(1)}s</div>
+          <div className="text-2xl font-mono text-white">
+            {(status.stats.total_execution_time_ms / 1000).toFixed(1)}s
+          </div>
         </div>
       </div>
 
@@ -403,7 +436,9 @@ function OctopusTab({
             <div key={idx} className="bg-slate-800 border border-slate-700 rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="font-medium text-white">{tentacle.category}</div>
-                <div className="text-sm font-mono text-emerald-400">{(tentacle.success_rate * 100).toFixed(1)}%</div>
+                <div className="text-sm font-mono text-emerald-400">
+                  {(tentacle.success_rate * 100).toFixed(1)}%
+                </div>
               </div>
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <div>
@@ -416,7 +451,9 @@ function OctopusTab({
                 </div>
                 <div>
                   <span className="text-slate-500">Avg Time:</span>
-                  <span className="ml-1 text-slate-300">{tentacle.avg_response_time_ms.toFixed(0)}ms</span>
+                  <span className="ml-1 text-slate-300">
+                    {tentacle.avg_response_time_ms.toFixed(0)}ms
+                  </span>
                 </div>
               </div>
             </div>
@@ -427,33 +464,34 @@ function OctopusTab({
   );
 }
 
-function SharkTab({ 
-  loading, 
-  status, 
-  error, 
-  onRefresh, 
-  onScan 
-}: { 
-  loading: boolean; 
-  status: SharkStatus | null; 
-  error: string | null; 
+function SharkTab({
+  loading,
+  status,
+  error,
+  onRefresh,
+  onScan,
+}: {
+  loading: boolean;
+  status: SharkStatus | null;
+  error: string | null;
   onRefresh: () => void;
   onScan: () => void;
 }) {
   if (loading) return <LoadingSpinner />;
   if (error) return <ErrorAlert message={error} onRetry={onRefresh} />;
-  if (!status) return (
-    <div className="text-center py-12">
-      <ShieldAlert className="mx-auto text-slate-600 mb-4" size={48} />
-      <p className="text-slate-400 mb-4">No shark data available</p>
-      <button
-        onClick={onRefresh}
-        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition"
-      >
-        Load Shark Status
-      </button>
-    </div>
-  );
+  if (!status)
+    return (
+      <div className="text-center py-12">
+        <ShieldAlert className="mx-auto text-slate-600 mb-4" size={48} />
+        <p className="text-slate-400 mb-4">No shark data available</p>
+        <button
+          onClick={onRefresh}
+          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition"
+        >
+          Load Shark Status
+        </button>
+      </div>
+    );
 
   return (
     <div className="space-y-6">
@@ -499,31 +537,32 @@ function SharkTab({
   );
 }
 
-function ImmuneTab({ 
-  loading, 
-  status, 
-  error, 
-  onRefresh 
-}: { 
-  loading: boolean; 
-  status: ImmuneStatus | null; 
-  error: string | null; 
+function ImmuneTab({
+  loading,
+  status,
+  error,
+  onRefresh,
+}: {
+  loading: boolean;
+  status: ImmuneStatus | null;
+  error: string | null;
   onRefresh: () => void;
 }) {
   if (loading) return <LoadingSpinner />;
   if (error) return <ErrorAlert message={error} onRetry={onRefresh} />;
-  if (!status) return (
-    <div className="text-center py-12">
-      <Activity className="mx-auto text-slate-600 mb-4" size={48} />
-      <p className="text-slate-400 mb-4">No immune data available</p>
-      <button
-        onClick={onRefresh}
-        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition"
-      >
-        Load Immune Status
-      </button>
-    </div>
-  );
+  if (!status)
+    return (
+      <div className="text-center py-12">
+        <Activity className="mx-auto text-slate-600 mb-4" size={48} />
+        <p className="text-slate-400 mb-4">No immune data available</p>
+        <button
+          onClick={onRefresh}
+          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition"
+        >
+          Load Immune Status
+        </button>
+      </div>
+    );
 
   return (
     <div className="space-y-6">
@@ -534,11 +573,13 @@ function ImmuneTab({
             <h4 className="font-medium text-white">Immune System Status</h4>
             <div className="text-xs text-slate-500 mt-1">Multi-layer cybersecurity defense</div>
           </div>
-          <div className={`px-3 py-1 rounded text-sm font-medium ${
-            status.overall_status === 'Active' 
-              ? 'bg-emerald-900 text-emerald-100' 
-              : 'bg-red-900 text-red-100'
-          }`}>
+          <div
+            className={`px-3 py-1 rounded text-sm font-medium ${
+              status.overall_status === 'Active'
+                ? 'bg-emerald-900 text-emerald-100'
+                : 'bg-red-900 text-red-100'
+            }`}
+          >
             {status.overall_status}
           </div>
         </div>
@@ -581,14 +622,14 @@ function ImmuneTab({
   );
 }
 
-function SettingsTab({ 
-  efficiencyThreshold, 
-  errorRateThreshold, 
+function SettingsTab({
+  efficiencyThreshold,
+  errorRateThreshold,
   homeostasisTarget,
   onEfficiencyThresholdChange,
   onErrorRateThresholdChange,
-  onHomeostasisTargetChange 
-}: { 
+  onHomeostasisTargetChange,
+}: {
   efficiencyThreshold: number;
   errorRateThreshold: number;
   homeostasisTarget: number;
@@ -600,7 +641,7 @@ function SettingsTab({
     <div className="space-y-6">
       <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
         <h4 className="font-medium text-white mb-4">Mitochondrial Thresholds</h4>
-        
+
         <div className="space-y-4">
           <div>
             <label className="block text-sm text-slate-400 mb-2">
@@ -649,9 +690,7 @@ function SettingsTab({
           </div>
 
           <div>
-            <label className="block text-sm text-slate-400 mb-2">
-              Homeostasis Target
-            </label>
+            <label className="block text-sm text-slate-400 mb-2">Homeostasis Target</label>
             <div className="flex items-center gap-4">
               <input
                 type="range"
@@ -666,9 +705,7 @@ function SettingsTab({
                 {(homeostasisTarget * 100).toFixed(0)}%
               </div>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Desired system stability score
-            </p>
+            <p className="text-xs text-slate-500 mt-1">Desired system stability score</p>
           </div>
         </div>
       </div>
@@ -679,7 +716,8 @@ function SettingsTab({
           <div>
             <h4 className="font-medium text-white mb-1">Warning</h4>
             <p className="text-sm text-slate-300">
-              Changing thresholds may affect system stability. Lower thresholds increase sensitivity to degradation, while higher thresholds may miss early warning signs.
+              Changing thresholds may affect system stability. Lower thresholds increase sensitivity
+              to degradation, while higher thresholds may miss early warning signs.
             </p>
           </div>
         </div>
@@ -707,7 +745,7 @@ export function BiologicalHealingPanel() {
     immuneLoading: false,
     immuneStatus: null,
     immuneError: null,
-    efficiencyThreshold: 0.90,
+    efficiencyThreshold: 0.9,
     errorRateThreshold: 0.001,
     homeostasisTarget: 0.95,
   });
@@ -719,7 +757,7 @@ export function BiologicalHealingPanel() {
     onUpdate: (update: BiologicalUpdate) => {
       // Handle real-time updates from WebSocket
       if (update.type === 'mitochondrial_update') {
-        setState(prev => ({
+        setState((prev) => ({
           ...prev,
           mitoHealth: update.data as unknown as MitochondrialHealth,
         }));
@@ -732,7 +770,7 @@ export function BiologicalHealingPanel() {
         message: alert.message,
         timestamp: new Date().toISOString(),
       };
-      setAlerts(prev => [...prev, newAlert]);
+      setAlerts((prev) => [...prev, newAlert]);
       // Auto-dismiss non-critical alerts after 5 seconds
       if (newAlert.severity !== 'CRITICAL') {
         setTimeout(() => dismissAlert(newAlert.id), 5000);
@@ -741,90 +779,93 @@ export function BiologicalHealingPanel() {
   });
 
   const dismissAlert = useCallback((id: string) => {
-    setAlerts(prev => prev.filter(a => a.id !== id));
+    setAlerts((prev) => prev.filter((a) => a.id !== id));
   }, []);
   useEffect(() => {
     handleFetchMitoHealth();
     handleFetchOctopusStatus();
     handleFetchSharkStatus();
     handleFetchImmuneStatus();
-    
+
     const interval = setInterval(() => {
       handleFetchMitoHealth();
       handleFetchOctopusStatus();
     }, 5000);
-    
+
     return () => clearInterval(interval);
   }, []);
 
   // === Mitochondrial Handlers ===
 
   const handleFetchMitoHealth = useCallback(async () => {
-    setState(prev => ({ ...prev, mitoLoading: true, mitoError: null }));
-    
+    setState((prev) => ({ ...prev, mitoLoading: true, mitoError: null }));
+
     try {
       const response = await fetch('/api/v1/biological/mitochondrial/health', {
         method: 'GET',
       });
-      
+
       const data = await response.json();
-      setState(prev => ({ 
-        ...prev, 
+      setState((prev) => ({
+        ...prev,
         mitoHealth: data,
-        mitoLoading: false 
+        mitoLoading: false,
       }));
     } catch (error) {
-      setState(prev => ({ 
-        ...prev, 
-        mitoError: 'Mitochondrial health fetch failed', 
-        mitoLoading: false 
+      setState((prev) => ({
+        ...prev,
+        mitoError: 'Mitochondrial health fetch failed',
+        mitoLoading: false,
       }));
     }
   }, []);
 
-  const handleExecuteApoptosis = useCallback(async (component: string) => {
-    try {
-      const response = await fetch('/api/v1/biological/mitochondrial/apoptosis', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          component,
-          reason: 'Manual execution',
-          should_restart: true,
-        }),
-      });
-      
-      const data = await response.json();
-      
-      if (data.success) {
-        handleFetchMitoHealth();
+  const handleExecuteApoptosis = useCallback(
+    async (component: string) => {
+      try {
+        const response = await fetch('/api/v1/biological/mitochondrial/apoptosis', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            component,
+            reason: 'Manual execution',
+            should_restart: true,
+          }),
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          handleFetchMitoHealth();
+        }
+      } catch (error) {
+        console.error('Apoptosis execution failed:', error);
       }
-    } catch (error) {
-      console.error('Apoptosis execution failed:', error);
-    }
-  }, [handleFetchMitoHealth]);
+    },
+    [handleFetchMitoHealth]
+  );
 
   // === Octopus Handlers ===
 
   const handleFetchOctopusStatus = useCallback(async () => {
-    setState(prev => ({ ...prev, octopusLoading: true, octopusError: null }));
-    
+    setState((prev) => ({ ...prev, octopusLoading: true, octopusError: null }));
+
     try {
       const response = await fetch('/api/v1/biological/octopus/status', {
         method: 'GET',
       });
-      
+
       const data = await response.json();
-      setState(prev => ({ 
-        ...prev, 
+      setState((prev) => ({
+        ...prev,
         octopusStatus: data,
-        octopusLoading: false 
+        octopusLoading: false,
       }));
     } catch (error) {
-      setState(prev => ({ 
-        ...prev, 
-        octopusError: 'Octopus status fetch failed', 
-        octopusLoading: false 
+      setState((prev) => ({
+        ...prev,
+        octopusError: 'Octopus status fetch failed',
+        octopusLoading: false,
       }));
     }
   }, []);
@@ -832,31 +873,31 @@ export function BiologicalHealingPanel() {
   // === Shark Handlers ===
 
   const handleFetchSharkStatus = useCallback(async () => {
-    setState(prev => ({ ...prev, sharkLoading: true, sharkError: null }));
-    
+    setState((prev) => ({ ...prev, sharkLoading: true, sharkError: null }));
+
     try {
       const response = await fetch('/api/v1/biological/shark/status', {
         method: 'GET',
       });
-      
+
       const data = await response.json();
-      setState(prev => ({ 
-        ...prev, 
+      setState((prev) => ({
+        ...prev,
         sharkStatus: data,
-        sharkLoading: false 
+        sharkLoading: false,
       }));
     } catch (error) {
-      setState(prev => ({ 
-        ...prev, 
-        sharkError: 'Shark status fetch failed', 
-        sharkLoading: false 
+      setState((prev) => ({
+        ...prev,
+        sharkError: 'Shark status fetch failed',
+        sharkLoading: false,
       }));
     }
   }, []);
 
   const handleSharkScan = useCallback(async () => {
-    setState(prev => ({ ...prev, sharkLoading: true, sharkError: null }));
-    
+    setState((prev) => ({ ...prev, sharkLoading: true, sharkError: null }));
+
     try {
       const response = await fetch('/api/v1/biological/shark/scan', {
         method: 'POST',
@@ -866,21 +907,21 @@ export function BiologicalHealingPanel() {
           file_extensions: ['ts', 'tsx', 'js', 'jsx', 'rs', 'py'],
         }),
       });
-      
+
       const data = await response.json();
-      setState(prev => ({ 
-        ...prev, 
+      setState((prev) => ({
+        ...prev,
         sharkStatus: {
           ...prev.sharkStatus!,
           last_scan_results: data.scan_report,
         },
-        sharkLoading: false 
+        sharkLoading: false,
       }));
     } catch (error) {
-      setState(prev => ({ 
-        ...prev, 
-        sharkError: 'Shark scan failed', 
-        sharkLoading: false 
+      setState((prev) => ({
+        ...prev,
+        sharkError: 'Shark scan failed',
+        sharkLoading: false,
       }));
     }
   }, []);
@@ -888,24 +929,24 @@ export function BiologicalHealingPanel() {
   // === Immune Handlers ===
 
   const handleFetchImmuneStatus = useCallback(async () => {
-    setState(prev => ({ ...prev, immuneLoading: true, immuneError: null }));
-    
+    setState((prev) => ({ ...prev, immuneLoading: true, immuneError: null }));
+
     try {
       const response = await fetch('/api/v1/biological/immune/status', {
         method: 'GET',
       });
-      
+
       const data = await response.json();
-      setState(prev => ({ 
-        ...prev, 
+      setState((prev) => ({
+        ...prev,
         immuneStatus: data,
-        immuneLoading: false 
+        immuneLoading: false,
       }));
     } catch (error) {
-      setState(prev => ({ 
-        ...prev, 
-        immuneError: 'Immune status fetch failed', 
-        immuneLoading: false 
+      setState((prev) => ({
+        ...prev,
+        immuneError: 'Immune status fetch failed',
+        immuneLoading: false,
       }));
     }
   }, []);
@@ -925,10 +966,12 @@ export function BiologicalHealingPanel() {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setState(prev => ({ ...prev, autoHealingEnabled: !prev.autoHealingEnabled }))}
+              onClick={() =>
+                setState((prev) => ({ ...prev, autoHealingEnabled: !prev.autoHealingEnabled }))
+              }
               className={`px-3 py-1.5 rounded-lg text-sm transition ${
-                state.autoHealingEnabled 
-                  ? 'bg-emerald-600 text-white' 
+                state.autoHealingEnabled
+                  ? 'bg-emerald-600 text-white'
                   : 'bg-slate-700 text-slate-400'
               }`}
             >
@@ -949,17 +992,17 @@ export function BiologicalHealingPanel() {
             </button>
           </div>
         </div>
-        
+
         {/* Tabs */}
         <div className="flex gap-2">
-          {TABS.map(tab => (
+          {TABS.map((tab) => (
             <TabButton
               key={tab.id}
               id={tab.id}
               label={tab.label}
               icon={tab.icon}
               isActive={state.activeTab === tab.id}
-              onClick={() => setState(prev => ({ ...prev, activeTab: tab.id }))}
+              onClick={() => setState((prev) => ({ ...prev, activeTab: tab.id }))}
             />
           ))}
         </div>
@@ -968,28 +1011,30 @@ export function BiologicalHealingPanel() {
       {/* Content */}
       <div className="flex-1 overflow-auto p-4">
         {state.activeTab === 'mitochondrial' && (
-          <MitochondrialTab 
+          <MitochondrialTab
             loading={state.mitoLoading}
             health={state.mitoHealth}
             error={state.mitoError}
             autoApoptosisEnabled={state.autoApoptosisEnabled}
             onRefresh={handleFetchMitoHealth}
             onExecuteApoptosis={handleExecuteApoptosis}
-            onToggleAutoApoptosis={() => setState(prev => ({ ...prev, autoApoptosisEnabled: !prev.autoApoptosisEnabled }))}
+            onToggleAutoApoptosis={() =>
+              setState((prev) => ({ ...prev, autoApoptosisEnabled: !prev.autoApoptosisEnabled }))
+            }
           />
         )}
-        
+
         {state.activeTab === 'octopus' && (
-          <OctopusTab 
+          <OctopusTab
             loading={state.octopusLoading}
             status={state.octopusStatus}
             error={state.octopusError}
             onRefresh={handleFetchOctopusStatus}
           />
         )}
-        
+
         {state.activeTab === 'shark' && (
-          <SharkTab 
+          <SharkTab
             loading={state.sharkLoading}
             status={state.sharkStatus}
             error={state.sharkError}
@@ -997,30 +1042,34 @@ export function BiologicalHealingPanel() {
             onScan={handleSharkScan}
           />
         )}
-        
+
         {state.activeTab === 'immune' && (
-          <ImmuneTab 
+          <ImmuneTab
             loading={state.immuneLoading}
             status={state.immuneStatus}
             error={state.immuneError}
             onRefresh={handleFetchImmuneStatus}
           />
         )}
-        
+
         {state.activeTab === 'settings' && (
-          <SettingsTab 
+          <SettingsTab
             efficiencyThreshold={state.efficiencyThreshold}
             errorRateThreshold={state.errorRateThreshold}
             homeostasisTarget={state.homeostasisTarget}
-            onEfficiencyThresholdChange={(val) => setState(prev => ({ ...prev, efficiencyThreshold: val }))}
-            onErrorRateThresholdChange={(val) => setState(prev => ({ ...prev, errorRateThreshold: val }))}
-            onHomeostasisTargetChange={(val) => setState(prev => ({ ...prev, homeostasisTarget: val }))}
+            onEfficiencyThresholdChange={(val) =>
+              setState((prev) => ({ ...prev, efficiencyThreshold: val }))
+            }
+            onErrorRateThresholdChange={(val) =>
+              setState((prev) => ({ ...prev, errorRateThreshold: val }))
+            }
+            onHomeostasisTargetChange={(val) =>
+              setState((prev) => ({ ...prev, homeostasisTarget: val }))
+            }
           />
         )}
-        
-        {state.activeTab === 'audit' && (
-          <AuditLogTab className="h-full" />
-        )}
+
+        {state.activeTab === 'audit' && <AuditLogTab className="h-full" />}
       </div>
 
       {/* Alert Toasts */}

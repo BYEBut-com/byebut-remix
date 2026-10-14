@@ -98,12 +98,17 @@ const QuantumSwarmPanel = dynamic(() => import('./QuantumSwarmPanel'), {
   ssr: false,
 });
 
-const BiologicalHealingPanel = dynamic(() => import('./BiologicalHealingPanel').then((m) => m.BiologicalHealingPanel), {
-  loading: () => (
-    <div className="p-4 text-xs font-mono text-slate-400">Inicializando Biological Self-Healing...</div>
-  ),
-  ssr: false,
-});
+const BiologicalHealingPanel = dynamic(
+  () => import('./BiologicalHealingPanel').then((m) => m.BiologicalHealingPanel),
+  {
+    loading: () => (
+      <div className="p-4 text-xs font-mono text-slate-400">
+        Inicializando Biological Self-Healing...
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 const KnowledgeSynthesizerPanel = dynamic(
   () => import('./KnowledgeSynthesizerPanel').then((m) => m.KnowledgeSynthesizerPanel),
@@ -115,15 +120,12 @@ const KnowledgeSynthesizerPanel = dynamic(
   }
 );
 
-const EnergyDiscoveryLabPanel = dynamic(
-  () => import('./EnergyDiscoveryLabPanel'),
-  {
-    loading: () => (
-      <div className="p-4 text-xs font-mono text-slate-400">Iniciando Quantum Energy Lab...</div>
-    ),
-    ssr: false,
-  }
-);
+const EnergyDiscoveryLabPanel = dynamic(() => import('./EnergyDiscoveryLabPanel'), {
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Iniciando Quantum Energy Lab...</div>
+  ),
+  ssr: false,
+});
 
 // Loading fallback component for Suspense
 const PanelLoadingFallback = ({ name }: { name: string }) => (
