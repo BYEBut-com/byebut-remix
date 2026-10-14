@@ -239,13 +239,15 @@ export default function QuantumSwarmPanel() {
                       Winner: {state.discoverResult.consensus_result.winner.label}
                     </div>
                     <div className="text-[10px] text-green-400">
-                      {(state.discoverResult.consensus_result.confidence * 100).toFixed(1)}% confidence
+                      {(state.discoverResult.consensus_result.confidence * 100).toFixed(1)}%
+                      confidence
                     </div>
                   </div>
                   <div className="text-[10px] text-slate-400">
                     Domain: {state.discoverResult.consensus_result.winner.domain} • Votes:{' '}
                     {state.discoverResult.consensus_result.winner_votes}/
-                    {state.discoverResult.consensus_result.total_votes} • {state.discoverResult.execution_time_ms}ms
+                    {state.discoverResult.consensus_result.total_votes} •{' '}
+                    {state.discoverResult.execution_time_ms}ms
                   </div>
                   {state.discoverResult.consensus_result.winner.evidence.length > 0 && (
                     <div className="mt-2 space-y-1">
@@ -263,14 +265,20 @@ export default function QuantumSwarmPanel() {
                   <div>
                     <div className="text-[11px] text-slate-500 mb-1">Other Candidates:</div>
                     <div className="space-y-1">
-                      {state.discoverResult.consensus_result.candidates.slice(1, 5).map((cand, i) => (
-                        <div key={i} className="p-2 bg-slate-800/30 border border-slate-700/30 rounded text-[10px]">
-                          <span className="text-slate-300">{cand.label}</span>
-                          <span className="text-slate-500 ml-2">
-                            ({cand.vote_count} votes, {(cand.avg_quality * 100).toFixed(0)}% quality)
-                          </span>
-                        </div>
-                      ))}
+                      {state.discoverResult.consensus_result.candidates
+                        .slice(1, 5)
+                        .map((cand, i) => (
+                          <div
+                            key={i}
+                            className="p-2 bg-slate-800/30 border border-slate-700/30 rounded text-[10px]"
+                          >
+                            <span className="text-slate-300">{cand.label}</span>
+                            <span className="text-slate-500 ml-2">
+                              ({cand.vote_count} votes, {(cand.avg_quality * 100).toFixed(0)}%
+                              quality)
+                            </span>
+                          </div>
+                        ))}
                     </div>
                   </div>
                 )}
@@ -304,10 +312,7 @@ export default function QuantumSwarmPanel() {
               <div className="space-y-2">
                 <div className="grid grid-cols-4 gap-2">
                   {(['critical', 'error', 'warning', 'info'] as const).map((sev) => (
-                    <div
-                      key={sev}
-                      className={`p-2 rounded border ${getSeverityColor(sev)}`}
-                    >
+                    <div key={sev} className={`p-2 rounded border ${getSeverityColor(sev)}`}>
                       <div className="text-[10px] uppercase">{sev}</div>
                       <div className="text-lg font-bold">
                         {state.scanResult!.scan_report.by_severity[sev]}
@@ -370,7 +375,10 @@ export default function QuantumSwarmPanel() {
               <div className="space-y-2">
                 <div className="text-[11px] text-slate-500">Forked Branches:</div>
                 {state.forkedBranches.map((branch) => (
-                  <div key={branch.branch_id} className="p-3 bg-slate-800/50 border border-slate-700/50 rounded">
+                  <div
+                    key={branch.branch_id}
+                    className="p-3 bg-slate-800/50 border border-slate-700/50 rounded"
+                  >
                     <div className="flex items-center gap-2 mb-2">
                       <input
                         type="checkbox"
@@ -393,7 +401,9 @@ export default function QuantumSwarmPanel() {
                               style={{ width: `${branch.stability_index * 100}%` }}
                             />
                           </div>
-                          <span className="text-green-400">{(branch.stability_index * 100).toFixed(1)}%</span>
+                          <span className="text-green-400">
+                            {(branch.stability_index * 100).toFixed(1)}%
+                          </span>
                         </div>
                       </div>
                       <div>
@@ -444,7 +454,9 @@ export default function QuantumSwarmPanel() {
                   </div>
                   <div>
                     <span className="text-slate-400">Execution Time:</span>{' '}
-                    <span className="text-blue-400">{state.collapseResult.execution_time_ms}ms</span>
+                    <span className="text-blue-400">
+                      {state.collapseResult.execution_time_ms}ms
+                    </span>
                   </div>
                 </div>
               </div>
@@ -470,15 +482,17 @@ export default function QuantumSwarmPanel() {
                     state.healthResult.health_metrics.status === 'optimal'
                       ? 'bg-green-500/10 border-green-500/30'
                       : state.healthResult.health_metrics.status === 'healthy'
-                      ? 'bg-blue-500/10 border-blue-500/30'
-                      : state.healthResult.health_metrics.status === 'degraded'
-                      ? 'bg-yellow-500/10 border-yellow-500/30'
-                      : 'bg-red-500/10 border-red-500/30'
+                        ? 'bg-blue-500/10 border-blue-500/30'
+                        : state.healthResult.health_metrics.status === 'degraded'
+                          ? 'bg-yellow-500/10 border-yellow-500/30'
+                          : 'bg-red-500/10 border-red-500/30'
                   }`}
                 >
                   <div className="text-sm mb-2">
                     Status:{' '}
-                    <span className={`font-bold uppercase ${getHealthColor(state.healthResult.health_metrics.status)}`}>
+                    <span
+                      className={`font-bold uppercase ${getHealthColor(state.healthResult.health_metrics.status)}`}
+                    >
                       {state.healthResult.health_metrics.status}
                     </span>
                   </div>
@@ -486,23 +500,44 @@ export default function QuantumSwarmPanel() {
 
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { label: 'Energy Efficiency', value: state.healthResult.health_metrics.energy_efficiency },
-                    { label: 'Error Neutralization', value: state.healthResult.health_metrics.error_neutralization_rate },
-                    { label: 'Homeostasis', value: state.healthResult.health_metrics.homeostasis_score },
-                    { label: 'Debt Apoptosis', value: state.healthResult.health_metrics.debt_apoptosis_rate },
+                    {
+                      label: 'Energy Efficiency',
+                      value: state.healthResult.health_metrics.energy_efficiency,
+                    },
+                    {
+                      label: 'Error Neutralization',
+                      value: state.healthResult.health_metrics.error_neutralization_rate,
+                    },
+                    {
+                      label: 'Homeostasis',
+                      value: state.healthResult.health_metrics.homeostasis_score,
+                    },
+                    {
+                      label: 'Debt Apoptosis',
+                      value: state.healthResult.health_metrics.debt_apoptosis_rate,
+                    },
                   ].map((metric) => (
-                    <div key={metric.label} className="p-3 bg-slate-800/50 border border-slate-700/50 rounded">
+                    <div
+                      key={metric.label}
+                      className="p-3 bg-slate-800/50 border border-slate-700/50 rounded"
+                    >
                       <div className="text-[10px] text-slate-400 mb-1">{metric.label}</div>
                       <div className="flex items-center gap-2">
                         <div className="flex-1 h-2 bg-slate-700 rounded-full overflow-hidden">
                           <div
                             className={`h-full ${
-                              metric.value > 0.9 ? 'bg-green-500' : metric.value > 0.7 ? 'bg-yellow-500' : 'bg-red-500'
+                              metric.value > 0.9
+                                ? 'bg-green-500'
+                                : metric.value > 0.7
+                                  ? 'bg-yellow-500'
+                                  : 'bg-red-500'
                             }`}
                             style={{ width: `${metric.value * 100}%` }}
                           />
                         </div>
-                        <div className="text-sm font-bold text-slate-200">{(metric.value * 100).toFixed(1)}%</div>
+                        <div className="text-sm font-bold text-slate-200">
+                          {(metric.value * 100).toFixed(1)}%
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -516,9 +551,14 @@ export default function QuantumSwarmPanel() {
                 )}
 
                 <div className="p-2 bg-slate-800/30 border border-slate-700/30 rounded text-[10px]">
-                  <div>Energy Potential: {state.healthResult.energy_gradient.potential.toFixed(2)}</div>
+                  <div>
+                    Energy Potential: {state.healthResult.energy_gradient.potential.toFixed(2)}
+                  </div>
                   <div>Energy Leakage: {state.healthResult.energy_gradient.leakage.toFixed(2)}</div>
-                  <div>Pipeline Efficiency: {(state.healthResult.energy_gradient.efficiency * 100).toFixed(1)}%</div>
+                  <div>
+                    Pipeline Efficiency:{' '}
+                    {(state.healthResult.energy_gradient.efficiency * 100).toFixed(1)}%
+                  </div>
                   <div>Stages: {state.healthResult.energy_gradient.stages}</div>
                 </div>
               </div>

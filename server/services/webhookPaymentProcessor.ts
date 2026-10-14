@@ -65,7 +65,7 @@ export async function updateBillingLedgerFromWebhook({
         .from('billing_ledger')
         .update({
           webhook_event_id: webhookEventId,
-          webhook_attempt_count: await getWebhookAttemptCount(paymentId) + 1,
+          webhook_attempt_count: (await getWebhookAttemptCount(paymentId)) + 1,
           updated_at: new Date().toISOString(),
         })
         .eq('provider_reference_id', paymentId);
@@ -118,7 +118,9 @@ export async function activateSubscriptionIfEligible({
   paymentId: string;
 }): Promise<void> {
   if (!externalReference) {
-    logger.debug('[WebhookPaymentProcessor] No externalReference, skipping subscription activation');
+    logger.debug(
+      '[WebhookPaymentProcessor] No externalReference, skipping subscription activation'
+    );
     return;
   }
 
@@ -135,36 +137,27 @@ export async function activateSubscriptionIfEligible({
     }
 
     if (!subscription) {
-      logger.warn(
-        '[WebhookPaymentProcessor] Subscription not found for externalReference',
-        {
-          externalReference,
-          paymentId,
-        }
-      );
+      logger.warn('[WebhookPaymentProcessor] Subscription not found for externalReference', {
+        externalReference,
+        paymentId,
+      });
       return;
     }
 
     // Check criteria for eligibility
     if (subscription.status === 'active') {
-      logger.info(
-        '[WebhookPaymentProcessor] Subscription already active, skipping',
-        {
-          externalReference,
-          subscriptionId: subscription.id,
-        }
-      );
+      logger.info('[WebhookPaymentProcessor] Subscription already active, skipping', {
+        externalReference,
+        subscriptionId: subscription.id,
+      });
       return;
     }
 
     if (!subscription.user_id) {
-      logger.warn(
-        '[WebhookPaymentProcessor] Subscription missing user_id, cannot activate',
-        {
-          externalReference,
-          subscriptionId: subscription.id,
-        }
-      );
+      logger.warn('[WebhookPaymentProcessor] Subscription missing user_id, cannot activate', {
+        externalReference,
+        subscriptionId: subscription.id,
+      });
       return;
     }
 
@@ -181,13 +174,10 @@ export async function activateSubscriptionIfEligible({
     }
 
     if (refunds && refunds.length > 0) {
-      logger.warn(
-        '[WebhookPaymentProcessor] Recent refund found, not activating subscription',
-        {
-          externalReference,
-          paymentId,
-        }
-      );
+      logger.warn('[WebhookPaymentProcessor] Recent refund found, not activating subscription', {
+        externalReference,
+        paymentId,
+      });
       return;
     }
 

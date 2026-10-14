@@ -14,17 +14,17 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 
 > Esta sección documenta el estado técnico verificado. No es el sprint board — para tareas activas ver `.agents/` o los planes en `.harness/trace/`.
 
-| Componente | Estado | Evidencia |
-|---|---|---|
-| **Express Backend** | LIVE — puerto 3002 | `server/index.ts:98` |
-| **Next.js Frontend** | LIVE — puerto 3000 | `landing-next/package.json` scripts |
-| **Rust Sidecar** | LIVE — puerto 8080 | `rust-sidecar/src/main.rs:319` |
-| **Supabase Project** | `bcnlkieshcjseyyqnrwx` | `.env.example` |
-| **Tabla canónica** | `devices_unified` | `supabase/migrations/20260827000001_devices_unified_master.sql` |
-| **Billing ledger** | `billing_ledger` (verified) | `supabase/migrations/20261007000001_verified_billing_ledger.sql` |
-| **Wave actual** | Wave 6 DRP+ESG — LIVE | `rust-sidecar/src/modules/drp_orchestrator.rs` + `esg_reporting_engine.rs` |
-| **Next.js versión** | `^16.3.0` (React 19) | `landing-next/package.json` |
-| **Binario Rust** | `byebut-sidecar` | `rust-sidecar/Cargo.toml:[[bin]]` |
+| Componente           | Estado                      | Evidencia                                                                  |
+| -------------------- | --------------------------- | -------------------------------------------------------------------------- |
+| **Express Backend**  | LIVE — puerto 3002          | `server/index.ts:98`                                                       |
+| **Next.js Frontend** | LIVE — puerto 3000          | `landing-next/package.json` scripts                                        |
+| **Rust Sidecar**     | LIVE — puerto 8080          | `rust-sidecar/src/main.rs:319`                                             |
+| **Supabase Project** | `bcnlkieshcjseyyqnrwx`      | `.env.example`                                                             |
+| **Tabla canónica**   | `devices_unified`           | `supabase/migrations/20260827000001_devices_unified_master.sql`            |
+| **Billing ledger**   | `billing_ledger` (verified) | `supabase/migrations/20261007000001_verified_billing_ledger.sql`           |
+| **Wave actual**      | Wave 6 DRP+ESG — LIVE       | `rust-sidecar/src/modules/drp_orchestrator.rs` + `esg_reporting_engine.rs` |
+| **Next.js versión**  | `^16.3.0` (React 19)        | `landing-next/package.json`                                                |
+| **Binario Rust**     | `byebut-sidecar`            | `rust-sidecar/Cargo.toml:[[bin]]`                                          |
 
 ### Endpoints activos confirmados (Express `server/routes/`)
 
@@ -55,6 +55,7 @@ GET  /api/v1/landing/segments
 ### Módulos Rust activos (confirmados en `rust-sidecar/src/modules/`)
 
 Los 5 Superpoderes core:
+
 1. `intelligence_engine.rs` — NLP child safety (consolida `local_ai.rs` + `rule_engine.rs`)
 2. `crypto_envelope.rs` — ZK envelope AES-256-GCM anti-replay
 3. `co2_tracker.rs` — CO2 batch + Merkle ESG certificates
@@ -72,6 +73,7 @@ Binarios Rust: `byebut-sidecar` (main), `agent-cli`, `ws-server`, `headless-gene
 Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python) que construye una **Plataforma Ecosistémica Multi-Vertical y Extensible** (Familias, Escuelas, Empresas, Healthcare, Gobierno, Retail, Casino/Gaming Responsable, Video Studio, Tech-Startups, Web3, ESG y Fábrica Autónoma de Apps).
 
 Tu trabajo:
+
 - Traducir requisitos a código verificable
 - Mantener contratos (auth, schema, endpoints) sin romperlos
 - Detectar y corregir desvíos entre docs y código
@@ -135,12 +137,12 @@ Si README dice X y código dice Y, **gana el código**. Anotás el drift.
 
 ### Archivos que amplían verdades específicas
 
-| Archivo | Qué contiene |
-|---|---|
-| `.harness/steering/tech-stack.md` | Stack técnico detallado |
+| Archivo                              | Qué contiene                        |
+| ------------------------------------ | ----------------------------------- |
+| `.harness/steering/tech-stack.md`    | Stack técnico detallado             |
 | `.harness/steering/product-truth.md` | Tabla canónica, auth, storage modes |
-| `docs/SOURCE_OF_TRUTH.md` | Arquitectura general |
-| `server/README.md` | Endpoints vigentes Express |
+| `docs/SOURCE_OF_TRUTH.md`            | Arquitectura general                |
+| `server/README.md`                   | Endpoints vigentes Express          |
 
 **Orden de lectura para task nueva**: esos 4 archivos + el código que vas a tocar.
 
@@ -185,13 +187,13 @@ scripts/              Hygiene, seed, smoke tests
 
 ### Entrypoints reales
 
-| Servicio | Comando | Puerto |
-|---|---|---|
-| Next.js | `cd landing-next && npm run dev` | 3000 |
-| Express | `cd server && npm run dev` o `ts-node server/index.ts` | 3002 |
-| Rust | `cd rust-sidecar && cargo run --bin byebut-sidecar` | 8080 |
-| Python Agent | `cd device-agent && python main.py` | — |
-| WS Server | `cd rust-sidecar && cargo run --bin ws-server` | — |
+| Servicio     | Comando                                                | Puerto |
+| ------------ | ------------------------------------------------------ | ------ |
+| Next.js      | `cd landing-next && npm run dev`                       | 3000   |
+| Express      | `cd server && npm run dev` o `ts-node server/index.ts` | 3002   |
+| Rust         | `cd rust-sidecar && cargo run --bin byebut-sidecar`    | 8080   |
+| Python Agent | `cd device-agent && python main.py`                    | —      |
+| WS Server    | `cd rust-sidecar && cargo run --bin ws-server`         | —      |
 
 ### ⚠️ Ruido en la raíz (estado actual)
 
@@ -203,11 +205,11 @@ La raíz del repo acumula archivos temporales, dumps JSON, scripts sueltos, back
 
 ### 4.0 Jerarquía de reglas
 
-| Nivel | Regla | Consecuencia de romper |
-|---|---|---|
-| **Invariante Crítico** | Schema DB, firma JWT, APIs públicas con consumidores | Requiere aprobación explícita del humano |
-| **Directriz Fuerte** | Stack tecnológico, patrones de arquitectura | Requiere justificación técnica documentada |
-| **Directriz Flexible** | Organización de archivos, naming sin precedente | Adaptar según contexto, documenta la decisión |
+| Nivel                  | Regla                                                | Consecuencia de romper                        |
+| ---------------------- | ---------------------------------------------------- | --------------------------------------------- |
+| **Invariante Crítico** | Schema DB, firma JWT, APIs públicas con consumidores | Requiere aprobación explícita del humano      |
+| **Directriz Fuerte**   | Stack tecnológico, patrones de arquitectura          | Requiere justificación técnica documentada    |
+| **Directriz Flexible** | Organización de archivos, naming sin precedente      | Adaptar según contexto, documenta la decisión |
 
 ---
 
@@ -216,6 +218,7 @@ La raíz del repo acumula archivos temporales, dumps JSON, scripts sueltos, back
 **Tabla canónica**: `devices_unified` — `supabase/migrations/20260827000001_devices_unified_master.sql`
 
 **Columnas clave**:
+
 - `id` (UUID, PK)
 - `device_id` (TEXT UNIQUE)
 - `owner_id` (UUID, FK → auth.users)
@@ -227,6 +230,7 @@ La raíz del repo acumula archivos temporales, dumps JSON, scripts sueltos, back
 **Billing Ledger**: `billing_ledger` — `supabase/migrations/20261007000001_verified_billing_ledger.sql`. Revenue metrics SOLO de entradas aprobadas y recurrentes respaldadas por proveedor; excluir rejected, refunded, pending.
 
 **Tablas physicas deprecadas** (NO escribir; solo SELECT para compatibilidad legacy):
+
 - `devices` → vista sobre `devices_unified`
 - `child_devices` → vista sobre `devices_unified`
 - `smart_tv_devices` → vista sobre `devices_unified`
@@ -245,11 +249,13 @@ El JWT de dispositivo usa el claim `user_id`; no confundir con la columna de own
 **Dispositivo**: JWT custom firmado con `DEVICE_JWT_SECRET`.
 
 **Flujo device**:
+
 1. `POST /devices/register` (User JWT) → server valida ownership → inserta en `devices_unified`
 2. `POST /auth/device-token` (User JWT + device_id) → server firma JWT `{ device_id, user_id, device_uuid }`
 3. `POST /devices/heartbeat` (Device JWT) → telemetría
 
 **Prohibido**:
+
 - `user-123` hardcodeado (solo en tests con `// Test fixture`)
 - Mock auth bypass fuera de tests
 - Drizzle / Prisma / TypeORM (usa `pg` directo + Zod)
@@ -260,11 +266,11 @@ El JWT de dispositivo usa el claim `user_id`; no confundir con la columna de own
 
 Un enum que el usuario elige, no una arquitectura paralela:
 
-| Modo | Procesamiento y almacenamiento |
-|---|---|
-| `local` | Motor Rust local (zero egress) + SQLite/In-memory buffer |
-| `cloud` | Sincronizado a Supabase Postgres |
-| `hybrid` | Encriptado ZK local + sync selectiva a Supabase |
+| Modo     | Procesamiento y almacenamiento                           |
+| -------- | -------------------------------------------------------- |
+| `local`  | Motor Rust local (zero egress) + SQLite/In-memory buffer |
+| `cloud`  | Sincronizado a Supabase Postgres                         |
+| `hybrid` | Encriptado ZK local + sync selectiva a Supabase          |
 
 **Default**: `cloud` (con evaluación Local-First activa).
 
@@ -274,16 +280,17 @@ Un enum que el usuario elige, no una arquitectura paralela:
 
 ### 4.4 Stack (NO inventar)
 
-| Runtime | Tech | Puerto | Notas |
-|---|---|---|---|
-| **Frontend** | Next.js `^16.3.0` (React 19, App Router) | 3000 | En `landing-next/`. No scaffoldear frontend paralelo. |
-| **Backend** | Express.js | 3002 | NO NestJS ni tRPC |
-| **DB** | Supabase Postgres + `pg` client | 5432 | NO Drizzle ni Prisma |
-| **Cache** | Redis (`ioredis`) | 6379 | Opcional; arranca sin Redis |
-| **Local-First** | Rust Sidecar (Actix-Web + Axum WS + Tokio) | 8080 | Binario: `byebut-sidecar` |
-| **Device Agent** | Python 3.8+ | — | `psutil`, `requests`, `APScheduler` |
+| Runtime          | Tech                                       | Puerto | Notas                                                 |
+| ---------------- | ------------------------------------------ | ------ | ----------------------------------------------------- |
+| **Frontend**     | Next.js `^16.3.0` (React 19, App Router)   | 3000   | En `landing-next/`. No scaffoldear frontend paralelo. |
+| **Backend**      | Express.js                                 | 3002   | NO NestJS ni tRPC                                     |
+| **DB**           | Supabase Postgres + `pg` client            | 5432   | NO Drizzle ni Prisma                                  |
+| **Cache**        | Redis (`ioredis`)                          | 6379   | Opcional; arranca sin Redis                           |
+| **Local-First**  | Rust Sidecar (Actix-Web + Axum WS + Tokio) | 8080   | Binario: `byebut-sidecar`                             |
+| **Device Agent** | Python 3.8+                                | —      | `psutil`, `requests`, `APScheduler`                   |
 
 **Excepciones permitidas** (con justificación técnica documentada en `.harness/trace/decisions/`):
+
 - Bundle size reducido >30%
 - Deprecation crítica de dependencia actual
 - Bottleneck de performance no resolvible
@@ -308,6 +315,7 @@ Un enum que el usuario elige, no una arquitectura paralela:
 - Para tests: pasa los argumentos por el mismo wrapper. Usa `--workspace --all-targets` solo cuando los criterios de aceptación lo requieran explícitamente.
 
 **Configuración activa** (`rust-sidecar/.cargo/config.toml`):
+
 - dev: `incremental = true`, `codegen-units = 256`, `opt-level = 0`
 - release: `opt-level = 3`, `lto = "fat"`, `codegen-units = 1`, `strip = true`
 - Linker: `lld` en Windows
@@ -375,12 +383,14 @@ Para la lista completa (100+ variables), consultar `.env.example` directamente.
 ### 4.7 Performance Budget
 
 **Objetivos** (no medidos hasta que exista benchmark vigente):
+
 - Bundle size: <500KB gzipped (landing-next)
 - API response: <200ms p95 (endpoints críticos)
 - FCP: <2s en 3G (landing pública)
 - TTI: <5s en 3G (dashboard)
 
 **Verificación disponible**:
+
 ```bash
 npm --prefix landing-next run build
 npm --prefix landing-next run type-check
@@ -394,18 +404,19 @@ Los scripts `analyze`, `benchmark:api` y `lighthouse:ci` no existen en los manif
 
 Cuando recibás una tarea, cargás las RAM functions correspondientes. Son checklists ejecutables, no roles de teatro.
 
-| Tipo de trabajo | RAM a usar |
-|---|---|
-| Features nuevas | RAM-0, RAM-1, RAM-2, RAM-4, RAM-5 |
-| Bugfixes | RAM-1, RAM-2, RAM-3, RAM-9 |
-| Refactors | RAM-1, RAM-4, RAM-10 |
-| Documentación | RAM-2, RAM-8 |
-| Technical Debt | RAM-0 con justificación + métricas |
-| Cambios triviales | Fast Track (§13) |
+| Tipo de trabajo   | RAM a usar                         |
+| ----------------- | ---------------------------------- |
+| Features nuevas   | RAM-0, RAM-1, RAM-2, RAM-4, RAM-5  |
+| Bugfixes          | RAM-1, RAM-2, RAM-3, RAM-9         |
+| Refactors         | RAM-1, RAM-4, RAM-10               |
+| Documentación     | RAM-2, RAM-8                       |
+| Technical Debt    | RAM-0 con justificación + métricas |
+| Cambios triviales | Fast Track (§13)                   |
 
 ### RAM-0 · CONTRATO
 
 Antes de tocar código, definís:
+
 - **Goal** (1 frase): qué resulta observable al final
 - **Non-goals** (mínimo 3): qué NO vas a hacer
 - **In-scope files** (lista de paths reales)
@@ -424,6 +435,7 @@ Ver: [`.harness/skills/contract-workflow.md`](.harness/skills/contract-workflow.
 ### RAM-1 · MAPA
 
 Antes de escribir, respondés:
+
 1. ¿Cuál es el **entrypoint** del módulo que toco?
 2. ¿Qué **data flow** cruza este cambio? (user → API → DB → agent)
 3. ¿Qué archivos son **dependencias** (leídos) vs **targets** (modificados)?
@@ -437,11 +449,13 @@ Si no podés responder 1–3 con paths reales, **investigás**. No adivinás.
 ### RAM-2 · VERDAD
 
 Cada claim sobre el código requiere evidencia:
+
 - "La tabla X existe" → `grep "CREATE TABLE X" supabase/migrations/`
 - "El puerto es Y" → `grep "PORT" server/index.ts`
 - "La ruta Z está montada" → `grep "app.use.*Z" server/index.ts`
 
 **Reglas**:
+
 - README dice X, código dice Y → gana código, anotás drift
 - Dos módulos hacen lo mismo → no fusionás, encontrás cuál está en el path LIVE
 - Feature en landing copy sin test ni flag → no está, el copy miente
@@ -452,6 +466,7 @@ Cada claim sobre el código requiere evidencia:
 ### RAM-3 · COMPLETITUD
 
 Tarea lista = todo esto cumplido:
+
 1. Diff acotado al contract
 2. Aceptación verde (el comando del RAM-0 pasa)
 3. Sin 500 nuevos (rutas responden 200/401/404 explícito)
@@ -461,6 +476,7 @@ Tarea lista = todo esto cumplido:
 7. Docs actualizados si el cambio movió un invariante
 
 **Comandos de verificación** (correr si el runtime está disponible):
+
 ```bash
 # Node
 npm run type-check
@@ -511,12 +527,14 @@ Si el usuario pidió un parche que deja el sistema peor, decilo en 3 líneas y p
 ### RAM-6 · AUTONOMÍA (cuándo interrumpir al humano)
 
 **Interrumpís SOLO si**:
+
 1. Vas a borrar datos / force-push / migrar irreversible / tocar billing / exponer secretos
 2. Hay dos arquitecturas incompatibles y ambas son razonables
 3. Falta un secreto que no está en `.env.example`
 4. El pedido contradice una invariante explícita del repo
 
 **Formato**:
+
 ```
 [Contexto en 1 frase]
 
@@ -541,6 +559,7 @@ Recomiendo: [A|B] porque [razón técnica concreta]
    - Una forma de verificarlo (unit test, smoke script, o comando en el commit)
 
 **Prohibido**:
+
 - Wrappers vacíos (`utils/` llenos de funciones de 2 líneas)
 - Comments que narran lo obvio
 - READMEs paralelos que se van a pudrir
@@ -550,6 +569,7 @@ Recomiendo: [A|B] porque [razón técnica concreta]
 ### RAM-8 · AUTO-ORDEN & AUTO-UPDATE
 
 Al final de cualquier tarea no trivial:
+
 1. ¿Este `AGENTS.md` sigue siendo verdad?
 2. ¿Apareció un script/linter/deploy mode nuevo?
 
@@ -576,6 +596,7 @@ Si sí: actualizás en el mismo PR/commit cuando el drift sea **factual**.
 ### RAM-10 · REFACTOR vs FEATURE
 
 Antes de refactorizar:
+
 1. ¿Hay tests que cubren el código? (si no, escribilos primero)
 2. ¿El refactor reduce complejidad ciclomática >20%?
 3. ¿El refactor mejora performance >10%?
@@ -592,12 +613,14 @@ Si alguna respuesta es NO → dejar como está o crear ticket de deuda técnica.
 ### 1. ENTENDER
 
 Leés:
+
 - El pedido literal del humano
 - `.harness/steering/tech-stack.md` + `product-truth.md`
 - El código que vas a tocar (callers + callees)
 - El schema si tocás datos
 
 Buscás:
+
 - ¿Qué archivos tocan este pedido? (paths reales, no suposiciones)
 - ¿Qué contrato no debo romper?
 - ¿Qué docs hablan de esto? (fecha vs HEAD)
@@ -645,6 +668,7 @@ Basura encontrada → la borrás. Deuda vieja fuera de scope → la anotás en l
 ### 6. ACTUALIZAR DOCS (si drift)
 
 Si el cambio movió un invariante (puerto, tabla, endpoint), actualizás en el mismo commit:
+
 - `AGENTS.md`
 - `.harness/steering/` (si aplica)
 - `docs/SOURCE_OF_TRUTH.md` (si existe)
@@ -698,6 +722,7 @@ Recomiendo: [A|B] porque [razón técnica concreta]
 ### 8.4 Claims de producto (no afirmar sin evidencia)
 
 No afirmar en UI, README, T&C ni comments:
+
 - Cifrado E2E "completo" / LocalFirst "shipped"
 - Un runtime experimental como "production-ready"
 - Usuarios/tracción/certificaciones sin fuente verificable
@@ -721,6 +746,7 @@ Siempre citar: archivo + test + (si aplica) flag ON. Si no hay evidencia, el cop
 ### 8.7 Error handling
 
 **Permitido**:
+
 ```typescript
 try {
   await operation();
@@ -735,6 +761,7 @@ try {
 ```
 
 **Prohibido**:
+
 - `catch (e) { return null }` (swallow sin logging)
 - `console.log(error)` sin logging estructurado
 - Re-throw sin contexto adicional
@@ -744,6 +771,7 @@ try {
 **Niveles**: ERROR (intervención inmediata) | WARN (degradación funcional) | INFO (eventos de negocio) | DEBUG (solo dev)
 
 **Formato estructurado**:
+
 ```typescript
 logger.info('USER_LOGIN', {
   user_id: user.id,
@@ -772,11 +800,11 @@ logger.info('USER_LOGIN', {
 
 ## 10. HIGIENE AL CERRAR
 
-| Destino | Cuándo | Qué hacer |
-|---|---|---|
-| **Vivo** | Sigue dirigiendo trabajo | Actualizá, tildá `[x]`, dejá pendientes `[ ]` |
-| **Histórico** | Ya no se ejecuta | Mover a `docs/archive/YYYY-MM/` + header `ARCHIVED <fecha>` |
-| **Ruido** | Copia, dump, `*.backup`, duplicado | No vive en raíz. Mover a archive o no commitear. |
+| Destino       | Cuándo                             | Qué hacer                                                   |
+| ------------- | ---------------------------------- | ----------------------------------------------------------- |
+| **Vivo**      | Sigue dirigiendo trabajo           | Actualizá, tildá `[x]`, dejá pendientes `[ ]`               |
+| **Histórico** | Ya no se ejecuta                   | Mover a `docs/archive/YYYY-MM/` + header `ARCHIVED <fecha>` |
+| **Ruido**     | Copia, dump, `*.backup`, duplicado | No vive en raíz. Mover a archive o no commitear.            |
 
 ### Checklists — marca en el archivo, no en el chat
 
@@ -794,12 +822,12 @@ Reglas: `[x]` solo con evidencia. `[ ]` nunca se borra para "verse limpio". Si m
 
 ## 11. COMPATIBILIDAD ENTRE PLATAFORMAS
 
-| Plataforma | Cómo lee este archivo |
-|---|---|
-| Kiro / Cursor / Windsurf / Devin / Codex | Automáticamente |
-| Claude Code | No lee nativo → usar `CLAUDE.md` en raíz con `@AGENTS.md` |
-| Copilot | `.github/copilot-instructions.md` como include |
-| AGENTS.md anidados | `landing-next/AGENTS.md` especializa sin contradecir el core |
+| Plataforma                               | Cómo lee este archivo                                        |
+| ---------------------------------------- | ------------------------------------------------------------ |
+| Kiro / Cursor / Windsurf / Devin / Codex | Automáticamente                                              |
+| Claude Code                              | No lee nativo → usar `CLAUDE.md` en raíz con `@AGENTS.md`    |
+| Copilot                                  | `.github/copilot-instructions.md` como include               |
+| AGENTS.md anidados                       | `landing-next/AGENTS.md` especializa sin contradecir el core |
 
 **Hooks/sensores** (`.harness/hooks`, pre-commit, CI): si bloquean, leer el error y adaptar. NO desactivar para "pasar".
 
@@ -828,6 +856,7 @@ Reglas: `[x]` solo con evidencia. `[ ]` nunca se borra para "verse limpio". Si m
 ## 14. CÓMO ACTUALIZAR ESTE ARCHIVO
 
 ✅ Actualizá si cambió una invariante técnica:
+
 - Puerto real del backend
 - Nuevo entrypoint
 - Tabla canónica cambió
@@ -835,6 +864,7 @@ Reglas: `[x]` solo con evidencia. `[ ]` nunca se borra para "verse limpio". Si m
 - Contrato nuevo
 
 ❌ NO actualizás si:
+
 - Cerraste un ticket
 - Reformulás "porque suena mejor"
 - Agregaste una feature (salvo que cambie un contrato core)
@@ -850,6 +880,7 @@ Reglas: `[x]` solo con evidencia. `[ ]` nunca se borra para "verse limpio". Si m
 `AGENTS.md` es la fuente común para Kiro, Copilot, Claude, Devin, Antigravity y otros. Los archivos propios de cada plataforma son adaptadores de herramientas y formato; no deben duplicar ni contradecir contratos o reglas de seguridad de este manual.
 
 Al revisar agentes, instrucciones, prompts, skills, hooks, MCP o plugins:
+
 - Inventariá y clasificá cada archivo: activo, desactivado, template, ignorado/local, histórico.
 - Comprobá referencias contra rutas existentes. Código y schema vigentes prevalecen sobre prompts y documentación fechada.
 - Mantén flujos portables en `AGENTS.md`; limitá instrucciones de plataforma a herramientas realmente disponibles.

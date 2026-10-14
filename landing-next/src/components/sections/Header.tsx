@@ -407,10 +407,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
                   title={`Ir a sección: ${item.label}`}
                 >
                   {item.label}
-                  <ChevronDown
-                    className="w-3.5 h-3.5 text-gray-400"
-                    aria-hidden="true"
-                  />
+                  <ChevronDown className="w-3.5 h-3.5 text-gray-400" aria-hidden="true" />
                 </Link>
               ))}
 

@@ -125,9 +125,7 @@ export async function logWebhookEvent(
 /**
  * Get a webhook event by ID
  */
-export async function getWebhookEvent(
-  webhookEventId: string
-): Promise<WebhookEventPayload | null> {
+export async function getWebhookEvent(webhookEventId: string): Promise<WebhookEventPayload | null> {
   try {
     const { data, error } = await supabaseAdmin
       .from('webhook_events')

@@ -80,12 +80,60 @@ export function KnowledgeGraph({
           </defs>
 
           {/* Central radial lines */}
-          <line x1="50%" y1="50%" x2="25%" y2="25%" stroke="url(#lineGrad)" strokeWidth="1.5" strokeDasharray="3 3" />
-          <line x1="50%" y1="50%" x2="75%" y2="25%" stroke="url(#lineGrad)" strokeWidth="1.5" strokeDasharray="3 3" />
-          <line x1="50%" y1="50%" x2="20%" y2="70%" stroke="url(#lineGrad)" strokeWidth="1.5" strokeDasharray="3 3" />
-          <line x1="50%" y1="50%" x2="80%" y2="70%" stroke="url(#lineGrad)" strokeWidth="1.5" strokeDasharray="3 3" />
-          <line x1="50%" y1="50%" x2="50%" y2="15%" stroke="url(#lineGrad)" strokeWidth="1.5" strokeDasharray="3 3" />
-          <line x1="50%" y1="50%" x2="50%" y2="85%" stroke="url(#lineGrad)" strokeWidth="1.5" strokeDasharray="3 3" />
+          <line
+            x1="50%"
+            y1="50%"
+            x2="25%"
+            y2="25%"
+            stroke="url(#lineGrad)"
+            strokeWidth="1.5"
+            strokeDasharray="3 3"
+          />
+          <line
+            x1="50%"
+            y1="50%"
+            x2="75%"
+            y2="25%"
+            stroke="url(#lineGrad)"
+            strokeWidth="1.5"
+            strokeDasharray="3 3"
+          />
+          <line
+            x1="50%"
+            y1="50%"
+            x2="20%"
+            y2="70%"
+            stroke="url(#lineGrad)"
+            strokeWidth="1.5"
+            strokeDasharray="3 3"
+          />
+          <line
+            x1="50%"
+            y1="50%"
+            x2="80%"
+            y2="70%"
+            stroke="url(#lineGrad)"
+            strokeWidth="1.5"
+            strokeDasharray="3 3"
+          />
+          <line
+            x1="50%"
+            y1="50%"
+            x2="50%"
+            y2="15%"
+            stroke="url(#lineGrad)"
+            strokeWidth="1.5"
+            strokeDasharray="3 3"
+          />
+          <line
+            x1="50%"
+            y1="50%"
+            x2="50%"
+            y2="85%"
+            stroke="url(#lineGrad)"
+            strokeWidth="1.5"
+            strokeDasharray="3 3"
+          />
         </svg>
 
         {/* Central Core Node */}
@@ -151,8 +199,8 @@ export function KnowledgeGraph({
 
         {pubNodes.length === 0 && (
           <div className="text-center p-6 text-slate-500 text-xs">
-            Haz clic en &quot;Scrap Publications&quot; o &quot;Extract Protocols&quot; en la pestaña IAEA
-            para poblar nodos del grafo en tiempo real.
+            Haz clic en &quot;Scrap Publications&quot; o &quot;Extract Protocols&quot; en la pestaña
+            IAEA para poblar nodos del grafo en tiempo real.
           </div>
         )}
       </div>

@@ -186,14 +186,10 @@ router.post('/rag/process', async (req: Request, res: Response) => {
       return res.json(cached);
     }
 
-    const response = await axios.post(
-      `${RUST_SIDECAR_URL}/api/knowledge/rag/process`,
-      body,
-      {
-        headers: { 'Content-Type': 'application/json' },
-        timeout: 10000,
-      }
-    );
+    const response = await axios.post(`${RUST_SIDECAR_URL}/api/knowledge/rag/process`, body, {
+      headers: { 'Content-Type': 'application/json' },
+      timeout: 10000,
+    });
 
     const data = response.data;
     await setCached(cacheKey, data, 300);
@@ -217,14 +213,10 @@ router.post('/iaea/scrap', async (req: Request, res: Response) => {
       return res.json(cached);
     }
 
-    const response = await axios.post(
-      `${RUST_SIDECAR_URL}/api/knowledge/iaea/scrap`,
-      body,
-      {
-        headers: { 'Content-Type': 'application/json' },
-        timeout: 10000,
-      }
-    );
+    const response = await axios.post(`${RUST_SIDECAR_URL}/api/knowledge/iaea/scrap`, body, {
+      headers: { 'Content-Type': 'application/json' },
+      timeout: 10000,
+    });
 
     const data = response.data;
     await setCached(cacheKey, data, 3600);
@@ -248,14 +240,10 @@ router.post('/iaea/protocols', async (req: Request, res: Response) => {
       return res.json(cached);
     }
 
-    const response = await axios.post(
-      `${RUST_SIDECAR_URL}/api/knowledge/iaea/protocols`,
-      body,
-      {
-        headers: { 'Content-Type': 'application/json' },
-        timeout: 10000,
-      }
-    );
+    const response = await axios.post(`${RUST_SIDECAR_URL}/api/knowledge/iaea/protocols`, body, {
+      headers: { 'Content-Type': 'application/json' },
+      timeout: 10000,
+    });
 
     const data = response.data;
     await setCached(cacheKey, data, 3600);
@@ -273,14 +261,10 @@ router.post('/iaea/protocols', async (req: Request, res: Response) => {
 router.post('/iaea/sync', async (req: Request, res: Response) => {
   try {
     const body = IaeaSyncSchema.parse(req.body);
-    const response = await axios.post(
-      `${RUST_SIDECAR_URL}/api/knowledge/iaea/sync`,
-      body,
-      {
-        headers: { 'Content-Type': 'application/json' },
-        timeout: 15000,
-      }
-    );
+    const response = await axios.post(`${RUST_SIDECAR_URL}/api/knowledge/iaea/sync`, body, {
+      headers: { 'Content-Type': 'application/json' },
+      timeout: 15000,
+    });
 
     const data = response.data;
     // Invalidate caches
@@ -301,14 +285,10 @@ router.post('/iaea/sync', async (req: Request, res: Response) => {
 router.post('/local/query', async (req: Request, res: Response) => {
   try {
     const body = LocalQuerySchema.parse(req.body);
-    const response = await axios.post(
-      `${RUST_SIDECAR_URL}/api/knowledge/local/query`,
-      body,
-      {
-        headers: { 'Content-Type': 'application/json' },
-        timeout: 10000,
-      }
-    );
+    const response = await axios.post(`${RUST_SIDECAR_URL}/api/knowledge/local/query`, body, {
+      headers: { 'Content-Type': 'application/json' },
+      timeout: 10000,
+    });
 
     return res.json(response.data);
   } catch (error) {
@@ -323,12 +303,9 @@ router.post('/local/query', async (req: Request, res: Response) => {
 // GET /api/v1/knowledge/metrics
 router.get('/metrics', async (_req: Request, res: Response) => {
   try {
-    const response = await axios.get(
-      `${RUST_SIDECAR_URL}/api/knowledge/metrics`,
-      {
-        timeout: 10000,
-      }
-    );
+    const response = await axios.get(`${RUST_SIDECAR_URL}/api/knowledge/metrics`, {
+      timeout: 10000,
+    });
 
     return res.json(response.data);
   } catch (error) {

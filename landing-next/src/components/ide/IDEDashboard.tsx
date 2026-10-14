@@ -98,11 +98,28 @@ const QuantumSwarmPanel = dynamic(() => import('./QuantumSwarmPanel'), {
   ssr: false,
 });
 
+const BiologicalHealingPanel = dynamic(() => import('./BiologicalHealingPanel').then((m) => m.BiologicalHealingPanel), {
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Inicializando Biological Self-Healing...</div>
+  ),
+  ssr: false,
+});
+
 const KnowledgeSynthesizerPanel = dynamic(
   () => import('./KnowledgeSynthesizerPanel').then((m) => m.KnowledgeSynthesizerPanel),
   {
     loading: () => (
       <div className="p-4 text-xs font-mono text-slate-400">Cargando Knowledge Synthesizer...</div>
+    ),
+    ssr: false,
+  }
+);
+
+const EnergyDiscoveryLabPanel = dynamic(
+  () => import('./EnergyDiscoveryLabPanel'),
+  {
+    loading: () => (
+      <div className="p-4 text-xs font-mono text-slate-400">Iniciando Quantum Energy Lab...</div>
     ),
     ssr: false,
   }
@@ -890,6 +907,7 @@ export function IDEDashboard() {
     | 'multiverse'
     | 'quantum-swarm'
     | 'knowledge-synthesizer'
+    | 'energy-lab'
   >('explorer');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
@@ -1186,6 +1204,13 @@ export function IDEDashboard() {
       shortcut: '',
       category: 'Panels',
       action: () => setActivePanel('quantum-swarm'),
+    },
+    {
+      id: 'energy-lab',
+      label: 'Go to Quantum Energy Discovery Lab',
+      shortcut: '',
+      category: 'Panels',
+      action: () => setActivePanel('energy-lab'),
     },
     {
       id: 'toggle-sidebar',
@@ -3042,6 +3067,17 @@ export function IDEDashboard() {
                 >
                   <BookIcon size={16} />
                 </button>
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('energy-lab');
+                  }}
+                  aria-label="Abrir panel Quantum Energy Discovery Lab"
+                  className={`p-2 rounded-lg transition-colors ${activePanel === 'energy-lab' ? 'bg-slate-800 text-emerald-400' : 'text-slate-400 hover:text-emerald-400 hover:bg-slate-800/40'}`}
+                  title="Quantum Energy Discovery Lab"
+                >
+                  <span className="text-base leading-none">⚡</span>
+                </button>
               </div>
             ) : (
               // Full panel content when expanded
@@ -4050,6 +4086,28 @@ export function IDEDashboard() {
                     />
                     <div className="flex-1 overflow-hidden">
                       <KnowledgeSynthesizerPanel />
+                    </div>
+                  </div>
+                )}
+
+                {activePanel === 'energy-lab' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <IDEPanelHeader
+                      title="Quantum Energy Discovery Lab"
+                      badge="Research"
+                      actions={
+                        <button
+                          onClick={() => setActivePanel('explorer')}
+                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
+                          title="Cerrar panel"
+                          aria-label="Cerrar panel Energy Lab"
+                        >
+                          <X size={12} />
+                        </button>
+                      }
+                    />
+                    <div className="flex-1 overflow-hidden">
+                      <EnergyDiscoveryLabPanel />
                     </div>
                   </div>
                 )}

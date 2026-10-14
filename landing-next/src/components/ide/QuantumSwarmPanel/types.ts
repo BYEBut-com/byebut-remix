@@ -48,7 +48,8 @@ export interface SwarmDiscoverResponse {
 export type DebtSeverity = 'info' | 'warning' | 'error' | 'critical';
 
 export interface FixStrategy {
-  type: 'refactor' | 'add_test' | 'extract_module' | 'delete' | 'add_documentation' | 'manual_review';
+  type:
+    'refactor' | 'add_test' | 'extract_module' | 'delete' | 'add_documentation' | 'manual_review';
   [key: string]: unknown;
 }
 

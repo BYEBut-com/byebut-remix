@@ -63,56 +63,103 @@ function handleProxyError(err: unknown, res: Response, requestId: string, endpoi
 }
 
 // POST /swarm/discover
-router.post('/swarm/discover', asyncHandler(async (req: Request, res: Response) => {
-  const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
-  const parsed = SwarmDiscoverSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
-  try {
-    const response = await axios.post(`${RUST_SIDECAR_URL}/api/v1/quantum/swarm/discover`, parsed.data, { timeout: DEFAULT_TIMEOUT_MS });
-    return res.status(response.status).json(response.data);
-  } catch (err) { return handleProxyError(err, res, requestId, '/quantum/swarm/discover'); }
-}));
+router.post(
+  '/swarm/discover',
+  asyncHandler(async (req: Request, res: Response) => {
+    const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
+    const parsed = SwarmDiscoverSchema.safeParse(req.body);
+    if (!parsed.success)
+      return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
+    try {
+      const response = await axios.post(
+        `${RUST_SIDECAR_URL}/api/v1/quantum/swarm/discover`,
+        parsed.data,
+        { timeout: DEFAULT_TIMEOUT_MS }
+      );
+      return res.status(response.status).json(response.data);
+    } catch (err) {
+      return handleProxyError(err, res, requestId, '/quantum/swarm/discover');
+    }
+  })
+);
 
 // POST /shark/scan
-router.post('/shark/scan', asyncHandler(async (req: Request, res: Response) => {
-  const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
-  const parsed = SharkScanSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
-  try {
-    const response = await axios.post(`${RUST_SIDECAR_URL}/api/v1/quantum/shark/scan`, parsed.data, { timeout: SCAN_TIMEOUT_MS });
-    return res.status(response.status).json(response.data);
-  } catch (err) { return handleProxyError(err, res, requestId, '/quantum/shark/scan'); }
-}));
+router.post(
+  '/shark/scan',
+  asyncHandler(async (req: Request, res: Response) => {
+    const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
+    const parsed = SharkScanSchema.safeParse(req.body);
+    if (!parsed.success)
+      return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
+    try {
+      const response = await axios.post(
+        `${RUST_SIDECAR_URL}/api/v1/quantum/shark/scan`,
+        parsed.data,
+        { timeout: SCAN_TIMEOUT_MS }
+      );
+      return res.status(response.status).json(response.data);
+    } catch (err) {
+      return handleProxyError(err, res, requestId, '/quantum/shark/scan');
+    }
+  })
+);
 
 // POST /multiverse/fork
-router.post('/multiverse/fork', asyncHandler(async (req: Request, res: Response) => {
-  const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
-  const parsed = MultiverseForkSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
-  try {
-    const response = await axios.post(`${RUST_SIDECAR_URL}/api/v1/quantum/multiverse/fork`, parsed.data, { timeout: DEFAULT_TIMEOUT_MS });
-    return res.status(response.status).json(response.data);
-  } catch (err) { return handleProxyError(err, res, requestId, '/quantum/multiverse/fork'); }
-}));
+router.post(
+  '/multiverse/fork',
+  asyncHandler(async (req: Request, res: Response) => {
+    const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
+    const parsed = MultiverseForkSchema.safeParse(req.body);
+    if (!parsed.success)
+      return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
+    try {
+      const response = await axios.post(
+        `${RUST_SIDECAR_URL}/api/v1/quantum/multiverse/fork`,
+        parsed.data,
+        { timeout: DEFAULT_TIMEOUT_MS }
+      );
+      return res.status(response.status).json(response.data);
+    } catch (err) {
+      return handleProxyError(err, res, requestId, '/quantum/multiverse/fork');
+    }
+  })
+);
 
 // POST /multiverse/collapse
-router.post('/multiverse/collapse', asyncHandler(async (req: Request, res: Response) => {
-  const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
-  const parsed = MultiverseCollapseSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
-  try {
-    const response = await axios.post(`${RUST_SIDECAR_URL}/api/v1/quantum/multiverse/collapse`, parsed.data, { timeout: DEFAULT_TIMEOUT_MS });
-    return res.status(response.status).json(response.data);
-  } catch (err) { return handleProxyError(err, res, requestId, '/quantum/multiverse/collapse'); }
-}));
+router.post(
+  '/multiverse/collapse',
+  asyncHandler(async (req: Request, res: Response) => {
+    const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
+    const parsed = MultiverseCollapseSchema.safeParse(req.body);
+    if (!parsed.success)
+      return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
+    try {
+      const response = await axios.post(
+        `${RUST_SIDECAR_URL}/api/v1/quantum/multiverse/collapse`,
+        parsed.data,
+        { timeout: DEFAULT_TIMEOUT_MS }
+      );
+      return res.status(response.status).json(response.data);
+    } catch (err) {
+      return handleProxyError(err, res, requestId, '/quantum/multiverse/collapse');
+    }
+  })
+);
 
 // GET /mitochondrial/health
-router.get('/mitochondrial/health', asyncHandler(async (req: Request, res: Response) => {
-  const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
-  try {
-    const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/quantum/mitochondrial/health`, { timeout: DEFAULT_TIMEOUT_MS });
-    return res.status(response.status).json(response.data);
-  } catch (err) { return handleProxyError(err, res, requestId, '/quantum/mitochondrial/health'); }
-}));
+router.get(
+  '/mitochondrial/health',
+  asyncHandler(async (req: Request, res: Response) => {
+    const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
+    try {
+      const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/quantum/mitochondrial/health`, {
+        timeout: DEFAULT_TIMEOUT_MS,
+      });
+      return res.status(response.status).json(response.data);
+    } catch (err) {
+      return handleProxyError(err, res, requestId, '/quantum/mitochondrial/health');
+    }
+  })
+);
 
 export default router;

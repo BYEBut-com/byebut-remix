@@ -9,13 +9,13 @@
 
 ## 🔴 BLOCKERS ACTUALES PARA PRIMER REVENUE
 
-| Rank | Blocker | Impacto | Estado | Solución | Target |
-|------|---------|---------|--------|----------|--------|
-| #1 | **Checkout Payment Flow Inexistente** | 🔴 Revenue = $0 MRR | ❌ NOT IMPLEMENTED | Build MVP checkout with Mercado Pago | 2026-10-20 |
-| #2 | **Trial-to-Paid Automation** | 🟡 Manual payments only | ❌ NOT IMPLEMENTED | Job scheduler for trial expiration | 2026-10-27 |
-| #3 | **Dashboards Disconnected from Data** | 🟡 Customers see empty UI | ⚠️ PARTIAL (UI done) | Connect Rust Sidecar API | 2026-11-01 |
-| #4 | **Subscription Management (upgrade/downgrade/cancel)** | 🟡 Cannot manage subscriptions | ❌ NOT IMPLEMENTED | API endpoints for subscription lifecycle | 2026-10-27 |
-| #5 | **Invoice Generation** | 🟡 No billing records | ❌ NOT IMPLEMENTED | PDF generation + email automation | 2026-11-03 |
+| Rank | Blocker                                                | Impacto                        | Estado               | Solución                                 | Target     |
+| ---- | ------------------------------------------------------ | ------------------------------ | -------------------- | ---------------------------------------- | ---------- |
+| #1   | **Checkout Payment Flow Inexistente**                  | 🔴 Revenue = $0 MRR            | ❌ NOT IMPLEMENTED   | Build MVP checkout with Mercado Pago     | 2026-10-20 |
+| #2   | **Trial-to-Paid Automation**                           | 🟡 Manual payments only        | ❌ NOT IMPLEMENTED   | Job scheduler for trial expiration       | 2026-10-27 |
+| #3   | **Dashboards Disconnected from Data**                  | 🟡 Customers see empty UI      | ⚠️ PARTIAL (UI done) | Connect Rust Sidecar API                 | 2026-11-01 |
+| #4   | **Subscription Management (upgrade/downgrade/cancel)** | 🟡 Cannot manage subscriptions | ❌ NOT IMPLEMENTED   | API endpoints for subscription lifecycle | 2026-10-27 |
+| #5   | **Invoice Generation**                                 | 🟡 No billing records          | ❌ NOT IMPLEMENTED   | PDF generation + email automation        | 2026-11-03 |
 
 **Conclusión**: Sin checkout, no hay monetización posible. Todas las proyecciones de revenue están congeladas hasta que esto se implemente.
 

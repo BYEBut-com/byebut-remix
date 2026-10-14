@@ -1,10 +1,6 @@
 // === RAG Processing Types ===
 export type ProcessingPath =
-  | 'LocalOnly'
-  | 'LocalWithContext'
-  | 'LocalWithLLM'
-  | 'LLMOnly'
-  | 'HybridCascade';
+  'LocalOnly' | 'LocalWithContext' | 'LocalWithLLM' | 'LLMOnly' | 'HybridCascade';
 
 export interface LatencyBreakdown {
   local_ai_us: number;

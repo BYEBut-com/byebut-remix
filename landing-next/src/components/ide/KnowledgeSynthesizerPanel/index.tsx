@@ -29,7 +29,11 @@ import { CostTracker } from './CostTracker';
 import { KnowledgeGraph } from './KnowledgeGraph';
 
 // === Constants ===
-const TABS: { id: KnowledgeSynthesizerTab; label: string; icon: React.FC<{ size?: number; className?: string }> }[] = [
+const TABS: {
+  id: KnowledgeSynthesizerTab;
+  label: string;
+  icon: React.FC<{ size?: number; className?: string }>;
+}[] = [
   { id: 'query', label: 'RAG Query', icon: Search },
   { id: 'iaea', label: 'IAEA Knowledge', icon: Book },
   { id: 'local', label: 'Local KB', icon: Database },
@@ -119,11 +123,11 @@ function ProcessingPathVisualizer({
           <React.Fragment key={step.name}>
             <div className="bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5">
               <div className="text-[10px] text-slate-500 uppercase">{step.name}</div>
-              <div className="text-xs font-mono font-semibold text-slate-200">
-                {step.time} μs
-              </div>
+              <div className="text-xs font-mono font-semibold text-slate-200">{step.time} μs</div>
             </div>
-            {idx < steps.length - 1 && <ChevronRight className="text-slate-600 shrink-0" size={14} />}
+            {idx < steps.length - 1 && (
+              <ChevronRight className="text-slate-600 shrink-0" size={14} />
+            )}
           </React.Fragment>
         ))}
       </div>
@@ -400,7 +404,8 @@ export function KnowledgeSynthesizerPanel() {
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Zero-egress local processing, thresholds adaptativos y scraping de publicaciones nucleares
+              Zero-egress local processing, thresholds adaptativos y scraping de publicaciones
+              nucleares
             </p>
           </div>
           <CostTracker totalCost={state.totalCost} totalSavings={state.totalSavings} compact />
@@ -607,7 +612,9 @@ function QueryTab({
                 </div>
                 <div className="flex justify-between py-1 border-b border-slate-800/60">
                   <span className="text-slate-400">Ahorro Estimado:</span>
-                  <span className="font-mono text-emerald-400">${result.savings_usd.toFixed(6)}</span>
+                  <span className="font-mono text-emerald-400">
+                    ${result.savings_usd.toFixed(6)}
+                  </span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-slate-800/60">
                   <span className="text-slate-400">Latencia Total:</span>
@@ -714,9 +721,7 @@ function IaeaTab({
                     {pub.nuclear_category}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  {pub.authors.join(', ')}
-                </p>
+                <p className="text-[11px] text-slate-400">{pub.authors.join(', ')}</p>
                 {pub.isotopic_data && (
                   <div className="flex items-center gap-3 text-[11px] text-emerald-400 font-mono bg-slate-950/60 p-2 rounded border border-slate-800/60">
                     <span>Elementos: {pub.isotopic_data.elements.join(', ')}</span>
@@ -773,7 +778,8 @@ function IaeaTab({
       <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 space-y-3">
         <h4 className="text-xs font-semibold text-white">Sincronización con Bases IAEA</h4>
         <p className="text-xs text-slate-400">
-          Sincronice publicaciones y tablas neutrónicas oficiales con los repositorios internacionales:
+          Sincronice publicaciones y tablas neutrónicas oficiales con los repositorios
+          internacionales:
         </p>
         <div className="flex flex-wrap gap-2">
           {['ENDF', 'NNDC', 'INIS'].map((source) => (
@@ -1029,7 +1035,9 @@ function MetricsTab({
             <div className="w-full bg-slate-800 rounded-full h-1.5">
               <div
                 className="bg-blue-500 h-1.5 rounded-full"
-                style={{ width: `${(metrics.path_distribution.local_with_context / total) * 100}%` }}
+                style={{
+                  width: `${(metrics.path_distribution.local_with_context / total) * 100}%`,
+                }}
               />
             </div>
           </div>

@@ -3,7 +3,7 @@
 **Documento**: Technical Specification  
 **Fecha**: 2026-10-12  
 **Estado**: Ready for Implementation  
-**Autor**: Planning + Implementation Team  
+**Autor**: Planning + Implementation Team
 
 🚨 **CRITICAL**: Este documento define contratos de API, esquemas Postgres, y arquitectura de componentes para Phase 1 MVP. Desviaciones requieren aprobación del tech lead.
 
@@ -22,6 +22,7 @@
 **Auth**: User JWT o Device JWT
 
 **Request Body**:
+
 ```json
 {
   "app_id": "iot-industrial-anomaly-detector",
@@ -43,6 +44,7 @@
 ```
 
 **Response (200 OK)**:
+
 ```json
 {
   "app_id": "iot-industrial-anomaly-detector",
@@ -53,6 +55,7 @@
 ```
 
 **Response (400 Bad Request)**:
+
 ```json
 {
   "error_code": "INVALID_SEGMENT",
@@ -61,6 +64,7 @@
 ```
 
 **Response (409 Conflict)**:
+
 ```json
 {
   "error_code": "APP_ALREADY_REGISTERED",
@@ -69,6 +73,7 @@
 ```
 
 **Validaciones**:
+
 - `app_id`: [a-z0-9-]{3,63}, UNIQUE
 - `segment`: Must match allowed segment list (enum)
 - `health_endpoint`: Must be valid HTTP URL
@@ -85,6 +90,7 @@
 **Auth**: App JWT o Device JWT
 
 **Request Body**:
+
 ```json
 {
   "app_id": "iot-industrial-anomaly-detector",
@@ -100,6 +106,7 @@
 ```
 
 **Response (200 OK)**:
+
 ```json
 {
   "app_id": "iot-industrial-anomaly-detector",
@@ -110,6 +117,7 @@
 ```
 
 **Response (404 Not Found)**:
+
 ```json
 {
   "error_code": "APP_NOT_REGISTERED",
@@ -128,6 +136,7 @@
 **Auth**: User JWT
 
 **Query Params**:
+
 - `segment` (optional): Filter by segment
 - `status` (optional): Filter by health status (Healthy, Degraded, Failed, Unknown)
 - `limit` (optional): Max results (default 100, max 1000)
@@ -136,6 +145,7 @@
 **Example**: `GET /api/v1/saoe/registry?segment=iot-industrial&status=Healthy&limit=50`
 
 **Response (200 OK)**:
+
 ```json
 {
   "apps": [
@@ -177,6 +187,7 @@
 **Auth**: User JWT
 
 **Response (200 OK)**:
+
 ```json
 {
   "app_id": "iot-industrial-anomaly-detector",
@@ -194,6 +205,7 @@
 ```
 
 **Response (404 Not Found)**:
+
 ```json
 {
   "error_code": "APP_NOT_FOUND",
@@ -210,6 +222,7 @@
 **Auth**: User JWT or Admin
 
 **Response (200 OK)**:
+
 ```json
 {
   "app_id": "iot-industrial-anomaly-detector",
@@ -229,6 +242,7 @@
 **Auth**: App JWT
 
 **Request Body**:
+
 ```json
 {
   "app_id": "iot-industrial-anomaly-detector",
@@ -244,6 +258,7 @@
 ```
 
 **Response (202 Accepted)**:
+
 ```json
 {
   "event_id": "evt-uuid-xxx",
@@ -267,6 +282,7 @@
 **Auth**: User JWT
 
 **Query Params**:
+
 - `from_segment` (required): Source segment
 - `to_segment` (required): Destination segment
 - `sla` (optional): SLA requirement (99, 99.9, 99.99, 99.999)
@@ -274,6 +290,7 @@
 **Example**: `GET /api/v1/saoe/suggest-route?from_segment=iot-industrial&to_segment=government&sla=99.9`
 
 **Response (200 OK)**:
+
 ```json
 {
   "suggested_route": {
@@ -298,6 +315,7 @@
 ```
 
 **Response (404 Not Found)**:
+
 ```json
 {
   "error_code": "NO_ROUTE_FOUND",
@@ -315,12 +333,14 @@
 **Auth**: User JWT
 
 **Query Params**:
+
 - `from_segment` (optional): Filter by source
 - `to_segment` (optional): Filter by destination
 - `min_frequency` (optional): Only patterns with freq ≥ N (default 1)
 - `limit` (optional): Max results (default 100)
 
 **Response (200 OK)**:
+
 ```json
 {
   "patterns": [
@@ -360,6 +380,7 @@
 **Auth**: User JWT
 
 **Response (200 OK)**:
+
 ```json
 {
   "matrix": {
@@ -383,6 +404,7 @@
 **Endpoint**: `ws://localhost:8080/saoe/events`
 
 **Connection**:
+
 ```javascript
 const ws = new WebSocket('ws://localhost:8080/saoe/events');
 ws.onmessage = (event) => {
@@ -394,6 +416,7 @@ ws.onmessage = (event) => {
 **Message Types**:
 
 #### `app_registered`
+
 ```json
 {
   "type": "app_registered",
@@ -404,6 +427,7 @@ ws.onmessage = (event) => {
 ```
 
 #### `app_health_changed`
+
 ```json
 {
   "type": "app_health_changed",
@@ -416,6 +440,7 @@ ws.onmessage = (event) => {
 ```
 
 #### `circuit_breaker_state_changed`
+
 ```json
 {
   "type": "circuit_breaker_state_changed",
@@ -428,6 +453,7 @@ ws.onmessage = (event) => {
 ```
 
 #### `pattern_updated`
+
 ```json
 {
   "type": "pattern_updated",
@@ -451,43 +477,43 @@ ws.onmessage = (event) => {
 -- SAOE App Registry
 CREATE TABLE IF NOT EXISTS saoe_app_registry (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  
+
   -- App identity
   app_id TEXT NOT NULL UNIQUE,
   segment TEXT NOT NULL,
   version TEXT,
-  
+
   -- Health & status
   health_status TEXT NOT NULL DEFAULT 'Unknown'
     CHECK (health_status IN ('Healthy', 'Degraded', 'Failed', 'Unknown')),
   circuit_breaker_state TEXT NOT NULL DEFAULT 'CLOSED'
     CHECK (circuit_breaker_state IN ('CLOSED', 'OPEN', 'HALF_OPEN')),
-  
+
   -- Heartbeat tracking
   last_heartbeat TIMESTAMP WITH TIME ZONE,
   heartbeat_interval_ms INTEGER NOT NULL DEFAULT 10000
     CHECK (heartbeat_interval_ms BETWEEN 5000 AND 60000),
-  
+
   -- Endpoints & health checks
   health_endpoint TEXT,
-  
+
   -- Failure tracking
   failure_count_recent INTEGER DEFAULT 0,
   failure_count_total INTEGER DEFAULT 0,
   last_failure_reason TEXT,
-  
+
   -- Capabilities & metadata
   capabilities JSONB,
   metadata JSONB,
   backup_app_id TEXT,
-  
+
   -- Ownership
   owner_id UUID NOT NULL REFERENCES auth.users(id),
-  
+
   -- Timestamps
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-  
+
   -- Lifecycle
   deleted_at TIMESTAMP WITH TIME ZONE
 );
@@ -500,11 +526,11 @@ CREATE INDEX idx_saoe_app_registry_created_at ON saoe_app_registry(created_at DE
 -- SAOE Patterns (cross-segment interactions)
 CREATE TABLE IF NOT EXISTS saoe_patterns (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  
+
   -- Pattern identity
   from_segment TEXT NOT NULL,
   to_segment TEXT NOT NULL,
-  
+
   -- Pattern metrics
   frequency INTEGER NOT NULL DEFAULT 0,
   latency_avg_ms DECIMAL(10, 2),
@@ -512,47 +538,47 @@ CREATE TABLE IF NOT EXISTS saoe_patterns (
   latency_p95_ms INTEGER,
   latency_p99_ms INTEGER,
   success_rate DECIMAL(5, 4) DEFAULT 1.0,
-  
+
   -- Timestamps
   last_observed TIMESTAMP WITH TIME ZONE,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
-CREATE UNIQUE INDEX idx_saoe_patterns_segment_pair 
+CREATE UNIQUE INDEX idx_saoe_patterns_segment_pair
   ON saoe_patterns(from_segment, to_segment);
-CREATE INDEX idx_saoe_patterns_frequency 
+CREATE INDEX idx_saoe_patterns_frequency
   ON saoe_patterns(frequency DESC);
-CREATE INDEX idx_saoe_patterns_updated_at 
+CREATE INDEX idx_saoe_patterns_updated_at
   ON saoe_patterns(updated_at DESC);
 
 -- SAOE Events (raw event log for pattern extraction)
 CREATE TABLE IF NOT EXISTS saoe_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  
+
   -- Event identity
   app_id TEXT NOT NULL,
   event_type TEXT NOT NULL
     CHECK (event_type IN ('cross_segment_call', 'health_check', 'error', 'scaling')),
-  
+
   -- Source & target
   from_segment TEXT,
   to_segment TEXT,
   target_app_id TEXT,
-  
+
   -- Metrics
   latency_ms INTEGER,
   request_size_bytes BIGINT,
   response_size_bytes BIGINT,
   success BOOLEAN,
-  
+
   -- Error info
   error_code TEXT,
   error_message TEXT,
-  
+
   -- Metadata
   metadata JSONB,
-  
+
   -- Timestamp
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
@@ -560,47 +586,47 @@ CREATE TABLE IF NOT EXISTS saoe_events (
 CREATE INDEX idx_saoe_events_app_id ON saoe_events(app_id);
 CREATE INDEX idx_saoe_events_event_type ON saoe_events(event_type);
 CREATE INDEX idx_saoe_events_created_at ON saoe_events(created_at DESC);
-CREATE INDEX idx_saoe_events_segment_pair 
+CREATE INDEX idx_saoe_events_segment_pair
   ON saoe_events(from_segment, to_segment, created_at DESC)
   WHERE event_type = 'cross_segment_call';
 
 -- SAOE Latency Matrix (time-series data)
 CREATE TABLE IF NOT EXISTS saoe_latency_measurements (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  
+
   -- Segment pair
   from_segment TEXT NOT NULL,
   to_segment TEXT NOT NULL,
-  
+
   -- Measurement
   latency_ms INTEGER NOT NULL,
   success BOOLEAN NOT NULL DEFAULT true,
-  
+
   -- Timestamp (for time-series aggregation)
   measured_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_saoe_latency_segment_pair 
+CREATE INDEX idx_saoe_latency_segment_pair
   ON saoe_latency_measurements(from_segment, to_segment, measured_at DESC);
 
 -- SAOE Circuit Breaker States (audit trail)
 CREATE TABLE IF NOT EXISTS saoe_circuit_breaker_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  
+
   -- App & state
   app_id TEXT NOT NULL,
   from_state TEXT NOT NULL CHECK (from_state IN ('CLOSED', 'OPEN', 'HALF_OPEN')),
   to_state TEXT NOT NULL CHECK (to_state IN ('CLOSED', 'OPEN', 'HALF_OPEN')),
-  
+
   -- Context
   failure_count INTEGER,
   reason TEXT,
-  
+
   -- Timestamp
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_saoe_circuit_breaker_app_id 
+CREATE INDEX idx_saoe_circuit_breaker_app_id
   ON saoe_circuit_breaker_events(app_id, created_at DESC);
 
 -- RLS Policies
@@ -624,7 +650,7 @@ CREATE POLICY saoe_events_insert_own ON saoe_events
 CREATE POLICY saoe_patterns_select_owned ON saoe_patterns
   FOR SELECT USING (
     from_segment IN (
-      SELECT DISTINCT segment FROM saoe_app_registry 
+      SELECT DISTINCT segment FROM saoe_app_registry
       WHERE owner_id = auth.uid()
     )
   );
@@ -649,7 +675,7 @@ FROM saoe_latency_measurements
 WHERE measured_at > now() - interval '24 hours'
 GROUP BY from_segment, to_segment;
 
-CREATE UNIQUE INDEX idx_saoe_latency_matrix_pair 
+CREATE UNIQUE INDEX idx_saoe_latency_matrix_pair
   ON saoe_latency_matrix(from_segment, to_segment);
 ```
 
@@ -926,7 +952,7 @@ export class SaoeRustBridge {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-      }).then(r => r.json())
+      }).then((r) => r.json())
     );
   }
 
@@ -936,7 +962,7 @@ export class SaoeRustBridge {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-      }).then(r => r.json())
+      }).then((r) => r.json())
     );
   }
 
@@ -1048,4 +1074,3 @@ npm run bench:saoe-dashboard
 ---
 
 **Next**: See `SEGMENT_AWARE_ORCHESTRATION_ENGINE.md` for full roadmap and Phase 1 timeline.
-

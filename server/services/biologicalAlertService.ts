@@ -48,10 +48,7 @@ export function evaluateMetricsForAlerts(
 ): AlertPayload[] {
   const alerts: AlertPayload[] = [];
 
-  if (
-    metrics.efficiency !== undefined &&
-    metrics.efficiency < THRESHOLDS.CRITICAL_EFFICIENCY
-  ) {
+  if (metrics.efficiency !== undefined && metrics.efficiency < THRESHOLDS.CRITICAL_EFFICIENCY) {
     alerts.push({
       alertType: 'EFFICIENCY_CRITICAL',
       severity: 'CRITICAL',
@@ -62,10 +59,7 @@ export function evaluateMetricsForAlerts(
     });
   }
 
-  if (
-    metrics.errorRate !== undefined &&
-    metrics.errorRate > THRESHOLDS.CRITICAL_ERROR_RATE
-  ) {
+  if (metrics.errorRate !== undefined && metrics.errorRate > THRESHOLDS.CRITICAL_ERROR_RATE) {
     alerts.push({
       alertType: 'ERROR_RATE_CRITICAL',
       severity: 'CRITICAL',
@@ -76,10 +70,7 @@ export function evaluateMetricsForAlerts(
     });
   }
 
-  if (
-    metrics.homeostasis !== undefined &&
-    metrics.homeostasis < THRESHOLDS.WARNING_HOMEOSTASIS
-  ) {
+  if (metrics.homeostasis !== undefined && metrics.homeostasis < THRESHOLDS.WARNING_HOMEOSTASIS) {
     alerts.push({
       alertType: 'HOMEOSTASIS_WARNING',
       severity: 'WARNING',

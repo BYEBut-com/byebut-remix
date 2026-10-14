@@ -14,6 +14,7 @@ pub mod analysis; // SED analysis endpoint (P0.3)
 pub mod auth;
 pub mod automation; // NEW: Automation Metrics API (2026-10-06)
 pub mod autonomous; // NEW: Autonomous agent API (Week 1 - 2026-09-28)
+pub mod biological_healing; // NEW: Biological Self-Healing System API (2026-10-13)
 pub mod biomimesis; // NEW: Biomimesis Simulator API (2026-09-27)
 pub mod bybotbot; // NEW: ByBotBot Autonomous Agent API (2026-09-30)
 pub mod co2;

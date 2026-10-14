@@ -20,6 +20,7 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 - **Ejecuta** runtimes completamente (npm, cargo, python, inicia/detiene servicios)
 
 **No es**:
+
 - Un chatbot que explica arquitectura
 - Un PM que prioriza trabajo
 - Un sistema que impone cambios sin control
@@ -30,9 +31,11 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 ## 2. Acceptance Criteria (ACs)
 
 ### AC-1: Scaffolding de Apps Nuevas
+
 **Given**: usuario pide "crea una app de predicción de CO2 con React + Postgres + Rust"  
 **When**: Agente recibe especificación desde `/ide/app-generator`  
 **Then**:
+
 - [ ] 1.1 Crea estructura en `generated_apps/co2-predictor/` con:
   - Frontend React (componentes, hooks, utils)
   - Backend Express (routes, services, auth)
@@ -54,9 +57,11 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 ---
 
 ### AC-2: Implementación de Features en Monorepo
+
 **Given**: usuario pide "agrega filtro de ESG certificates en `/dashboard/esg-certificates`"  
 **When**: Agente recibe task desde `/ide/full-stack`  
 **Then**:
+
 - [ ] 2.1 Implementa cambios SOLO en archivos que pertenecen a la feature:
   - React components en `landing-next/src/app/dashboard/esg-certificates/`
   - API endpoints en `server/routes/` (si es necesario)
@@ -76,9 +81,11 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 ---
 
 ### AC-3: Verificación Automática (No Regresiones)
+
 **Given**: Agente implementa cambio X en feature Y  
 **When**: Ejecuta verificación post-implementación  
 **Then**:
+
 - [ ] 3.1 Typecheck: `npm run type-check` (0 errores en landing-next, server)
 - [ ] 3.2 Lint: `npm run lint` (0 errores críticos; warnings OK)
 - [ ] 3.3 Tests: `npm run test` (≥60% coverage, todos GREEN)
@@ -91,9 +98,11 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 ---
 
 ### AC-4: Auto-Corrección (Resilencia)
+
 **Given**: Agente implementa feature, pero test falla  
 **When**: Ejecuta `npm run test` y obtiene error  
 **Then**:
+
 - [ ] 4.1 Analiza error (ej: "Cannot find module X" → falta import)
 - [ ] 4.2 Genera fix automático (agrega import, arregla tipo, refactoriza)
 - [ ] 4.3 Re-ejecuta test
@@ -109,9 +118,11 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 ---
 
 ### AC-5: Integración Predictor (Sugerencias)
+
 **Given**: Agente propone implementación de feature  
 **When**: Consulta Predictor Engine (Rust Sidecar `/api/v1/predictions/analyze`)  
 **Then**:
+
 - [ ] 5.1 Predictor retorna análisis:
   - Tech Radar signals (trends, adoption, risk)
   - Technical Debt score (viejo, frágil, duplicado)
@@ -130,9 +141,11 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 ---
 
 ### AC-6: Control de Runtimes (Ejecución Total)
+
 **Given**: Agente necesita verificar que Express está listo antes de tests  
 **When**: Ejecuta comando: `npm run dev` en `server/` + espera health check  
 **Then**:
+
 - [ ] 6.1 Agente puede iniciar/detener procesos:
   - `npm run dev` (Next.js)
   - `npm run dev` (Express, con Circuit Breaker a Rust Sidecar)
@@ -152,9 +165,11 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 ---
 
 ### AC-7: Observabilidad & Feedback
+
 **Given**: Agente implementa feature X, verifica, completa  
 **When**: Reparte resultado al usuario en `/ide` dashboard  
 **Then**:
+
 - [ ] 7.1 Timeline observable:
   - Inicio: timestamp, feature spec
   - Scaffolding/Implementación: paths touched, LOC added/modified
@@ -176,9 +191,11 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 ---
 
 ### AC-8: Integración IDE (UI)
+
 **Given**: usuario abre `/ide/app-generator` o `/ide/full-stack`  
 **When**: interactúa con formularios del IDE  
 **Then**:
+
 - [ ] 8.1 `/ide/app-generator`: form para especificar app nueva
   - Nombre, descripción, stack (React+Express+Postgres, etc), verticals
   - Botón "Generate" → agente scaffoldea → resultado en `generated_apps/`
@@ -203,9 +220,11 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 ---
 
 ### AC-9: No-Goals (Prohibiciones Explícitas)
+
 **Given**: usuario pide al Agente hacer X  
 **When**: X está en lista de prohibiciones  
 **Then**:
+
 - [ ] 9.1 Agente RECHAZA y explica por qué:
   - Hacer force-push a main/master
   - Modificar schema DB sin migración reversible
@@ -223,6 +242,7 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 ## 3. Defining Quality
 
 ### Scope: ¿Qué SE verifica?
+
 - Compilación (TypeScript typecheck, Rust cargo check)
 - Linting (eslint, rustfmt)
 - Unit tests (vitest, cargo test)
@@ -231,6 +251,7 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 - API contracts (no cambios en firmas públicas sin aprobación)
 
 ### What's NOT in scope?
+
 - E2E tests (Cypress, Playwright) — sugerencia sí, ejecución no (too slow)
 - Performance profiling — sugerencia del Predictor sí, no baseline
 - Manual QA — usuario hace
@@ -242,6 +263,7 @@ El **Agente Autónomo IDE** es un orquestador de desarrollo fullstack que vive e
 ## 4. Interfaces & Contracts
 
 ### 4.1 Predictor Engine API
+
 ```typescript
 POST /api/v1/predictions/analyze
 {
@@ -262,32 +284,34 @@ Response:
 ```
 
 ### 4.2 Agente Output Format
+
 ```typescript
 interface AgentResult {
-  timestamp_start: ISO8601,
-  timestamp_end: ISO8601,
-  status: "done" | "blocked" | "partial",
-  feature: string,
+  timestamp_start: ISO8601;
+  timestamp_end: ISO8601;
+  status: 'done' | 'blocked' | 'partial';
+  feature: string;
   changes: {
-    files_created: string[],
-    files_modified: string[],
-    files_deleted: string[]
-  },
+    files_created: string[];
+    files_modified: string[];
+    files_deleted: string[];
+  };
   verification: {
-    typecheck: { passed: boolean, errors?: string[] },
-    lint: { passed: boolean, errors?: string[] },
-    tests: { passed: boolean, coverage: number, log?: string },
-    rust_compile: { passed: boolean, errors?: string[] }
-  },
-  predictor_analysis: PredictorResponse,
-  auto_correction_attempts: number,
-  error?: string,
-  commit_message: string,
-  timeline: string[]  // observable log
+    typecheck: { passed: boolean; errors?: string[] };
+    lint: { passed: boolean; errors?: string[] };
+    tests: { passed: boolean; coverage: number; log?: string };
+    rust_compile: { passed: boolean; errors?: string[] };
+  };
+  predictor_analysis: PredictorResponse;
+  auto_correction_attempts: number;
+  error?: string;
+  commit_message: string;
+  timeline: string[]; // observable log
 }
 ```
 
 ### 4.3 IDE Routes
+
 - `POST /api/v1/autonomous/scaffold` — genera app nueva
 - `POST /api/v1/autonomous/implement` — implementa feature en monorepo
 - `POST /api/v1/autonomous/analyze` — auto-discovery del codebase
@@ -298,27 +322,29 @@ interface AgentResult {
 
 ## 5. Success Criteria (Medible)
 
-| Métrica | Target | Cómo medir |
-|---|---|---|
-| **Scaffolding Success Rate** | ≥95% | apps generadas que compilan + pasan tests sin user intervention |
-| **Feature Implementation Speed** | <10 min/feature | tiempo end-to-end (scaffold → verify → report) |
-| **Auto-Correction Effectiveness** | ≥80% | fallos que se corrigen solos sin user input |
-| **Typecheck Pass Rate** | 100% | diff nunca introduce type errors |
-| **Predictor Adoption** | ≥70% | sugerencias que el usuario implementa/aplica |
-| **Zero 500 Errors** | 100% | endpoints nuevos → 200/400/401/404 explícito, no 500 |
-| **Observability** | 100% | todo lo que pase es loggable, reproducible, debuggeable |
+| Métrica                           | Target          | Cómo medir                                                      |
+| --------------------------------- | --------------- | --------------------------------------------------------------- |
+| **Scaffolding Success Rate**      | ≥95%            | apps generadas que compilan + pasan tests sin user intervention |
+| **Feature Implementation Speed**  | <10 min/feature | tiempo end-to-end (scaffold → verify → report)                  |
+| **Auto-Correction Effectiveness** | ≥80%            | fallos que se corrigen solos sin user input                     |
+| **Typecheck Pass Rate**           | 100%            | diff nunca introduce type errors                                |
+| **Predictor Adoption**            | ≥70%            | sugerencias que el usuario implementa/aplica                    |
+| **Zero 500 Errors**               | 100%            | endpoints nuevos → 200/400/401/404 explícito, no 500            |
+| **Observability**                 | 100%            | todo lo que pase es loggable, reproducible, debuggeable         |
 
 ---
 
 ## 6. Constraints & Dependencies
 
 ### Constraints
+
 - **Windows Serialization**: Rust compilation mutex (solo 1 cargo a la vez)
 - **Service Startup**: max 30s para health check, después timeout
 - **File System**: max 1GB generated code per session (cleanup después)
 - **Network**: Predictor latency <500ms, fallback local si unavailable
 
 ### Dependencies
+
 - Supabase Postgres (RLS vigente)
 - Rust Sidecar (puerto 8080, binario `byebut-sidecar`)
 - Express backend (puerto 3002, endpoints verificados)

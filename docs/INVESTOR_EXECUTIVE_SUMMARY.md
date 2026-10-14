@@ -10,18 +10,19 @@
 
 **Overall State**: MVP Stage — **35% production-ready features**
 
-| Metric | Current | Target | Gap |
-|--------|---------|--------|-----|
-| Features Implemented & Verified | 35% | 80% | -45% |
-| Features In Development | 30% | 15% | +15% |
-| Features Planned (Roadmap) | 35% | 5% | +30% |
-| Test Coverage | UNKNOWN* | 80% | Critical Gap |
-| Revenue Implementation | 5% | 100% | -95% (Checkout blocking) |
-| Dashboard Real-time Data | 10% | 100% | -90% |
+| Metric                          | Current  | Target | Gap                      |
+| ------------------------------- | -------- | ------ | ------------------------ |
+| Features Implemented & Verified | 35%      | 80%    | -45%                     |
+| Features In Development         | 30%      | 15%    | +15%                     |
+| Features Planned (Roadmap)      | 35%      | 5%     | +30%                     |
+| Test Coverage                   | UNKNOWN* | 80%    | Critical Gap             |
+| Revenue Implementation          | 5%       | 100%   | -95% (Checkout blocking) |
+| Dashboard Real-time Data        | 10%      | 100%   | -90%                     |
 
 *Coverage reporting not yet configured in CI/CD. Recommend external audit before Series A.
 
-**⚠️ Critical Blockers**: 
+**⚠️ Critical Blockers**:
+
 1. Checkout payment flow incomplete → **Revenue = $0 MRR**
 2. Dashboards disconnected from data → Users see static UI
 3. 12 verticals claim needs clarification → Only 4 UI routes implemented, 0 operationally
@@ -48,20 +49,20 @@ ByeBut is a **multi-vertical ecosystem platform** that combines digital wellbein
 
 ### Addressable Market
 
-| Segment | TAM (Global) | ByeBut TAM | Status | Implementation |
-|---------|--------------|------------|--------|-----------------|
-| Digital Wellbeing (Families) | $15B | $1.5B | [ROADMAP Q1] | ⚠️ UI ready, no real data |
-| EdTech (Schools) | $254B | $25B | [ROADMAP Q1] | ⚠️ UI ready, no real data |
-| Enterprise Productivity | $60B | $6B | [ROADMAP Q1] | ⚠️ UI ready, no real data |
-| Healthcare Compliance | $45B | $4.5B | [ROADMAP Q1] | ⚠️ UI ready, no real data |
-| Government Digital Services | $120B | $12B | [ROADMAP Q2] | ❌ Not implemented |
-| Retail Analytics | $85B | $8.5B | [ROADMAP Q2] | ❌ Not implemented |
-| Responsible Gaming | $12B | $1.2B | [ROADMAP Q2] | ❌ Not implemented |
-| Video Studio AI | $35B | $3.5B | [ROADMAP Q2] | ❌ Not implemented |
-| Tech Startups | $200B | $20B | [ROADMAP Q1] | ⚠️ Partial (App Factory) |
-| Web3 & DeFi | $80B | $8B | [ROADMAP Q2] | ❌ Not implemented |
-| ESG Reporting | $15B | $1.5B | [BETA] | ⚠️ GRI 305 only; SASB/TCFD roadmap |
-| App Factory (B2B) | $30B | $3B | [ROADMAP Q1] | ⚠️ Endpoint exists, E2E not tested |
+| Segment                      | TAM (Global) | ByeBut TAM | Status       | Implementation                     |
+| ---------------------------- | ------------ | ---------- | ------------ | ---------------------------------- |
+| Digital Wellbeing (Families) | $15B         | $1.5B      | [ROADMAP Q1] | ⚠️ UI ready, no real data          |
+| EdTech (Schools)             | $254B        | $25B       | [ROADMAP Q1] | ⚠️ UI ready, no real data          |
+| Enterprise Productivity      | $60B         | $6B        | [ROADMAP Q1] | ⚠️ UI ready, no real data          |
+| Healthcare Compliance        | $45B         | $4.5B      | [ROADMAP Q1] | ⚠️ UI ready, no real data          |
+| Government Digital Services  | $120B        | $12B       | [ROADMAP Q2] | ❌ Not implemented                 |
+| Retail Analytics             | $85B         | $8.5B      | [ROADMAP Q2] | ❌ Not implemented                 |
+| Responsible Gaming           | $12B         | $1.2B      | [ROADMAP Q2] | ❌ Not implemented                 |
+| Video Studio AI              | $35B         | $3.5B      | [ROADMAP Q2] | ❌ Not implemented                 |
+| Tech Startups                | $200B        | $20B       | [ROADMAP Q1] | ⚠️ Partial (App Factory)           |
+| Web3 & DeFi                  | $80B         | $8B        | [ROADMAP Q2] | ❌ Not implemented                 |
+| ESG Reporting                | $15B         | $1.5B      | [BETA]       | ⚠️ GRI 305 only; SASB/TCFD roadmap |
+| App Factory (B2B)            | $30B         | $3B        | [ROADMAP Q1] | ⚠️ Endpoint exists, E2E not tested |
 
 **Total Addressable Market**: $951B  
 **ByeBut Serviceable Addressable Market**: $95.1B  
@@ -171,11 +172,11 @@ ByeBut is a **multi-vertical ecosystem platform** that combines digital wellbein
 
 ### Year 1-3 Revenue Forecast
 
-| Year | ARR | Growth | Key Drivers |
-|------|-----|--------|-------------|
-| Y1 (2027) | $2.5M | - | Launch 8 verticals, enterprise pilots |
-| Y2 (2028) | $8.5M | 240% | Full 12 verticals, ESG certifications |
-| Y3 (2029) | $25M | 194% | Market expansion, API platform |
+| Year      | ARR   | Growth | Key Drivers                           |
+| --------- | ----- | ------ | ------------------------------------- |
+| Y1 (2027) | $2.5M | -      | Launch 8 verticals, enterprise pilots |
+| Y2 (2028) | $8.5M | 240%   | Full 12 verticals, ESG certifications |
+| Y3 (2029) | $25M  | 194%   | Market expansion, API platform        |
 
 ### Unit Economics
 
@@ -196,26 +197,31 @@ ByeBut is a **multi-vertical ecosystem platform** that combines digital wellbein
 ## 🎯 Use Cases by Vertical
 
 ### 1. Families (Digital Wellbeing)
+
 - **Problem**: Screen time addiction, cyberbullying, online safety
 - **Solution**: Curfew enforcement, content filtering, activity insights
 - **Value**: Healthier digital habits, peace of mind for parents
 
 ### 2. Schools (EdTech)
+
 - **Problem**: Student distraction, device management, compliance
 - **Solution**: Classroom focus mode, analytics dashboard, COPPA compliance
 - **Value**: Improved learning outcomes, reduced IT overhead
 
 ### 3. Enterprise (Productivity)
+
 - **Problem**: Employee burnout, security risks, compliance
 - **Solution**: Productivity insights, threat detection, audit trails
 - **Value**: 25% productivity increase, reduced security incidents
 
 ### 4. Healthcare (Compliance)
+
 - **Problem**: Patient data privacy, device usage tracking
 - **Solution**: HIPAA-compliant monitoring, staff device management
 - **Value**: Regulatory compliance, operational efficiency
 
 ### 5. ESG (Sustainability)
+
 - **Problem**: Carbon reporting complexity, greenwashing accusations
 - **Solution**: Automated GRI/SASB/TCFD reporting, verified Merkle roots
 - **Value**: Certified sustainability reports, investor confidence
@@ -275,33 +281,34 @@ ByeBut is a **multi-vertical ecosystem platform** that combines digital wellbein
 
 ### Market Risks
 
-| Risk | Impact | Mitigation |
-|------|--------|------------|
-| Competition from giants (Google, Apple) | High | Focus on multi-vertical niche, faster innovation |
-| Regulatory changes (COPPA, GDPR) | Medium | Built-in compliance, legal team on retainer |
-| Market adoption slower than expected | Medium | Freemium model, pilot programs, case studies |
+| Risk                                    | Impact | Mitigation                                       |
+| --------------------------------------- | ------ | ------------------------------------------------ |
+| Competition from giants (Google, Apple) | High   | Focus on multi-vertical niche, faster innovation |
+| Regulatory changes (COPPA, GDPR)        | Medium | Built-in compliance, legal team on retainer      |
+| Market adoption slower than expected    | Medium | Freemium model, pilot programs, case studies     |
 
 ### Technical Risks
 
-| Risk | Impact | Mitigation |
-|------|--------|------------|
-| Rust talent shortage | Medium | Training program, remote hiring, Rust evangelism |
-| Scalability at 1M+ users | Medium | Load testing, horizontal scaling, DRP tested |
-| Security breach | High | Zero-Knowledge architecture, bug bounties, audits |
+| Risk                     | Impact | Mitigation                                        |
+| ------------------------ | ------ | ------------------------------------------------- |
+| Rust talent shortage     | Medium | Training program, remote hiring, Rust evangelism  |
+| Scalability at 1M+ users | Medium | Load testing, horizontal scaling, DRP tested      |
+| Security breach          | High   | Zero-Knowledge architecture, bug bounties, audits |
 
 ### Financial Risks
 
-| Risk | Impact | Mitigation |
-|------|--------|------------|
-| Longer sales cycles in enterprise | Medium | Freemium entry, self-service onboarding |
-| Infrastructure cost growth | Low | Multi-cloud strategy, cost optimization, tiered pricing |
-| Funding gap before break-even | Medium | Bridge financing, grants, strategic partnerships |
+| Risk                              | Impact | Mitigation                                              |
+| --------------------------------- | ------ | ------------------------------------------------------- |
+| Longer sales cycles in enterprise | Medium | Freemium entry, self-service onboarding                 |
+| Infrastructure cost growth        | Low    | Multi-cloud strategy, cost optimization, tiered pricing |
+| Funding gap before break-even     | Medium | Bridge financing, grants, strategic partnerships        |
 
 ---
 
 ## 📅 Roadmap
 
 ### Q4 2026 (Current)
+
 - ✅ DRP Orchestrator integration in IDE
 - ✅ ESG Dashboard live
 - ✅ Rust Sidecar 5 superpowers production-ready
@@ -309,24 +316,28 @@ ByeBut is a **multi-vertical ecosystem platform** that combines digital wellbein
 - 🔄 Investor pack creation (in progress)
 
 ### Q1 2027
+
 - 🎯 Launch 8 verticals to production
 - 🎯 Enterprise pilot programs (5 companies)
 - 🎯 ESG certification for first 10 organizations
 - 🎯 App Factory beta launch
 
 ### Q2 2027
+
 - 🎯 Full 12 verticals live
 - 🎯 API platform public beta
 - 🎯 Marketplace for generated apps
 - 🎯 Series A funding ($5-10M target)
 
 ### Q3 2027
+
 - 🎯 International expansion (LATAM, EU)
 - 🎯 Enterprise SLA and support offering
 - 🎯 Advanced analytics and AI predictions
 - 🎯 Strategic partnerships (EdTech, ESG)
 
 ### Q4 2027
+
 - 🎯 $10M ARR milestone
 - 🎯 100K active users across all verticals
 - 🎯 Series B preparation
@@ -369,7 +380,7 @@ ByeBut is a **multi-vertical ecosystem platform** that combines digital wellbein
 ### What's Production-Ready Today ✅
 
 - ✅ Authentication & user management (Supabase)
-- ✅ Device registration & management  
+- ✅ Device registration & management
 - ✅ CO₂ tracking calculations (Rust sidecar)
 - ✅ Basic ESG reporting (GRI 305 standard)
 - ✅ DRP orchestrator module (compiled, endpoints live)
@@ -395,7 +406,7 @@ ByeBut is a **multi-vertical ecosystem platform** that combines digital wellbein
 
 ### Critical Dependencies for Revenue
 
-**🔴 Priority #1 - Checkout Implementation**: 
+**🔴 Priority #1 - Checkout Implementation**:
 All 5 revenue streams are blocked until payment processing is complete. No MRR possible until checkout MVP ships (planned 2026-10-20).
 
 ---
@@ -447,4 +458,4 @@ GitHub: https://github.com/byebut/byebut-remix
 
 ---
 
-*This document is confidential and intended solely for the use of the individual or entity to whom it is addressed. If you are not the intended recipient, please notify the sender immediately and delete this document from your system.*
+_This document is confidential and intended solely for the use of the individual or entity to whom it is addressed. If you are not the intended recipient, please notify the sender immediately and delete this document from your system._

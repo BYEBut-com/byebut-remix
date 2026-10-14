@@ -14,7 +14,12 @@ import express, { Request, Response } from 'express';
 import { Router } from 'express';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { validateBody, rules } from '../middleware/validation.js';
-import { extractJWT, authenticateUser, extractJWTDevBypass, authenticateUserDevBypass } from '../middleware/auth.js';
+import {
+  extractJWT,
+  authenticateUser,
+  extractJWTDevBypass,
+  authenticateUserDevBypass,
+} from '../middleware/auth.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { logger } from '../services/logger.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
@@ -586,7 +591,9 @@ router.get(
           .single();
 
         if (orgError || !org) {
-          return res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied to organization' });
+          return res
+            .status(403)
+            .json({ error: 'FORBIDDEN', message: 'Access denied to organization' });
         }
       }
 

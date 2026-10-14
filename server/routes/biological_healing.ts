@@ -1,6 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
-import { apoptosisRateLimiter, recordApoptosisSuccess, recordApoptosisFailure } from '../middleware/apoptosisRateLimiter';
+import {
+  apoptosisRateLimiter,
+  recordApoptosisSuccess,
+  recordApoptosisFailure,
+} from '../middleware/apoptosisRateLimiter';
 import { logBiologicalAction } from '../services/biologicalAuditLogger';
 import { evaluateMetricsForAlerts, emitBiologicalAlert } from '../services/biologicalAlertService';
 
@@ -42,15 +46,12 @@ const router = Router();
 // GET /api/v1/biological/mitochondrial/health
 router.get('/mitochondrial/health', async (req: Request, res: Response) => {
   try {
-    const response = await fetch(
-      'http://localhost:8080/api/biological/mitochondrial/health',
-      {
-        method: 'GET',
-      }
-    );
+    const response = await fetch('http://localhost:8080/api/biological/mitochondrial/health', {
+      method: 'GET',
+    });
 
     const data = await response.json();
-    
+
     // Evaluate metrics for alerts
     if (data && typeof data === 'object') {
       const alerts = evaluateMetricsForAlerts(
@@ -58,16 +59,16 @@ router.get('/mitochondrial/health', async (req: Request, res: Response) => {
         'mitochondrial',
         (req as any).user?.id
       );
-      
+
       // Emit alerts (async, non-blocking)
-      alerts.forEach(alert => {
+      alerts.forEach((alert) => {
         emitBiologicalAlert(alert);
       });
-      
+
       // Include alerts in response
       (data as any).alerts = alerts;
     }
-    
+
     res.json(data);
   } catch (error) {
     console.error('Mitochondrial health error:', error);
@@ -80,14 +81,11 @@ router.post('/mitochondrial/checkpoint', async (req: Request, res: Response) => 
   try {
     const body = CheckpointSchema.parse(req.body);
 
-    const response = await fetch(
-      'http://localhost:8080/api/biological/mitochondrial/checkpoint',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }
-    );
+    const response = await fetch('http://localhost:8080/api/biological/mitochondrial/checkpoint', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
 
     const data = await response.json();
     res.json(data);
@@ -104,21 +102,18 @@ router.post(
   async (req: Request, res: Response) => {
     const userId = (req as any).user?.id || 'anonymous';
     const ipAddress = req.ip || 'unknown';
-    
+
     try {
       const body = ManualApoptosisSchema.parse(req.body);
 
-      const response = await fetch(
-        'http://localhost:8080/api/biological/mitochondrial/apoptosis',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }
-      );
+      const response = await fetch('http://localhost:8080/api/biological/mitochondrial/apoptosis', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
 
       const data = await response.json();
-      
+
       if (response.ok) {
         // Log successful apoptosis
         logBiologicalAction({
@@ -133,7 +128,7 @@ router.post(
           status: 'success',
           ipAddress,
         });
-        
+
         // Record success for rate limiter
         recordApoptosisSuccess(userId);
       } else {
@@ -150,13 +145,13 @@ router.post(
           status: 'failure',
           ipAddress,
         });
-        
+
         // Record failure for rate limiter (circuit breaker)
         recordApoptosisFailure(userId);
-        
+
         return res.status(response.status).json(data);
       }
-      
+
       res.json(data);
     } catch (error) {
       // Log parse or network error
@@ -170,10 +165,10 @@ router.post(
         status: 'failure',
         ipAddress,
       });
-      
+
       // Record failure
       recordApoptosisFailure(userId);
-      
+
       console.error('Manual apoptosis error:', error);
       res.status(500).json({ error: 'Manual apoptosis failed' });
     }
@@ -183,12 +178,9 @@ router.post(
 // GET /api/v1/biological/octopus/status
 router.get('/octopus/status', async (req: Request, res: Response) => {
   try {
-    const response = await fetch(
-      'http://localhost:8080/api/biological/octopus/status',
-      {
-        method: 'GET',
-      }
-    );
+    const response = await fetch('http://localhost:8080/api/biological/octopus/status', {
+      method: 'GET',
+    });
 
     const data = await response.json();
     res.json(data);
@@ -203,14 +195,11 @@ router.post('/octopus/distribute', async (req: Request, res: Response) => {
   try {
     const body = OctopusDistributeSchema.parse(req.body);
 
-    const response = await fetch(
-      'http://localhost:8080/api/biological/octopus/distribute',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }
-    );
+    const response = await fetch('http://localhost:8080/api/biological/octopus/distribute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
 
     const data = await response.json();
     res.json(data);
@@ -223,12 +212,9 @@ router.post('/octopus/distribute', async (req: Request, res: Response) => {
 // GET /api/v1/biological/shark/status
 router.get('/shark/status', async (req: Request, res: Response) => {
   try {
-    const response = await fetch(
-      'http://localhost:8080/api/biological/shark/status',
-      {
-        method: 'GET',
-      }
-    );
+    const response = await fetch('http://localhost:8080/api/biological/shark/status', {
+      method: 'GET',
+    });
 
     const data = await response.json();
     res.json(data);
@@ -242,21 +228,18 @@ router.get('/shark/status', async (req: Request, res: Response) => {
 router.post('/shark/scan', async (req: Request, res: Response) => {
   const userId = (req as any).user?.id || 'anonymous';
   const ipAddress = req.ip || 'unknown';
-  
+
   try {
     const body = SharkScanSchema.parse(req.body);
 
-    const response = await fetch(
-      'http://localhost:8080/api/biological/shark/scan',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }
-    );
+    const response = await fetch('http://localhost:8080/api/biological/shark/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
 
     const data = await response.json();
-    
+
     // Log shark scan
     logBiologicalAction({
       userId,
@@ -270,7 +253,7 @@ router.post('/shark/scan', async (req: Request, res: Response) => {
       status: response.ok ? 'success' : 'failure',
       ipAddress,
     });
-    
+
     res.json(data);
   } catch (error) {
     logBiologicalAction({
@@ -283,7 +266,7 @@ router.post('/shark/scan', async (req: Request, res: Response) => {
       status: 'failure',
       ipAddress,
     });
-    
+
     console.error('Shark scan error:', error);
     res.status(500).json({ error: 'Shark scan failed' });
   }
@@ -292,15 +275,12 @@ router.post('/shark/scan', async (req: Request, res: Response) => {
 // GET /api/v1/biological/immune/status
 router.get('/immune/status', async (req: Request, res: Response) => {
   try {
-    const response = await fetch(
-      'http://localhost:8080/api/biological/immune/status',
-      {
-        method: 'GET',
-      }
-    );
+    const response = await fetch('http://localhost:8080/api/biological/immune/status', {
+      method: 'GET',
+    });
 
     const data = await response.json();
-    
+
     // Evaluate metrics for alerts
     if (data && typeof data === 'object') {
       const alerts = evaluateMetricsForAlerts(
@@ -308,16 +288,16 @@ router.get('/immune/status', async (req: Request, res: Response) => {
         'immune',
         (req as any).user?.id
       );
-      
+
       // Emit alerts (async, non-blocking)
-      alerts.forEach(alert => {
+      alerts.forEach((alert) => {
         emitBiologicalAlert(alert);
       });
-      
+
       // Include alerts in response
       (data as any).alerts = alerts;
     }
-    
+
     res.json(data);
   } catch (error) {
     console.error('Immune status error:', error);

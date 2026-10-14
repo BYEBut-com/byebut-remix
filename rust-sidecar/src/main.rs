@@ -1362,6 +1362,7 @@ async fn main() -> std::io::Result<()> {
                     .service(api::auth::auth_routes())
                     .service(api::curfew::curfew_routes())
                     .service(api::co2::co2_routes())
+                    .configure(api::energy_discovery_v2::configure)
                     .service(api::habits::habit_routes())
                     .service(api::xp::xp_routes())
                     .service(api::scientific_calculator::scientific_calculator_routes())
@@ -1557,6 +1558,8 @@ async fn main() -> std::io::Result<()> {
                     .configure(byebut_sidecar::modules::code_generator::config)
                     // .configure(byebut_sidecar::modules::debugger::config)
                     // .configure(byebut_sidecar::modules::iterative_refinement::config)
+                    // Biological Self-Healing System API (2026-10-13)
+                    .service(web::scope("/api").configure(api::biological_healing::configure))
                     .configure(api::security::configure_security_routes)
                     // Quantum Speculative Reality Engine (Multiverse & Wormhole Router) API
                     .service(

@@ -5,7 +5,7 @@ Esta documentación describe la arquitectura conceptual del SAOE. La implementac
 
 **Última actualización**: 2026-10-12  
 **Estado técnico**: Blueprint → Phase 1 MVP en planificación  
-**Autor**: User Vision + Planning Agent  
+**Autor**: User Vision + Planning Agent
 
 ---
 
@@ -41,13 +41,13 @@ Esta documentación describe la arquitectura conceptual del SAOE. La implementac
 
 **Diferenciación**:
 
-| Aspecto | Kubernetes | Service Mesh | Serverless | ByeBut SAOE |
-|--------|-----------|-----------|-----------|-----------|
-| Orquestación | ✅ Containers | ✅ Routes | ✅ Functions | ✅ Apps |
-| Segment-Aware | ❌ | ❌ | ❌ | ✅ Único |
-| Pattern Learning | ❌ | ❌ | ❌ | ✅ Único |
-| Failure Isolation | ⚠️ Manual | ⚠️ Manual | ✅ Auto | ✅ Auto + Smart |
-| Prediction | ❌ | ❌ | ❌ | ✅ Único |
+| Aspecto           | Kubernetes    | Service Mesh | Serverless   | ByeBut SAOE     |
+| ----------------- | ------------- | ------------ | ------------ | --------------- |
+| Orquestación      | ✅ Containers | ✅ Routes    | ✅ Functions | ✅ Apps         |
+| Segment-Aware     | ❌            | ❌           | ❌           | ✅ Único        |
+| Pattern Learning  | ❌            | ❌           | ❌           | ✅ Único        |
+| Failure Isolation | ⚠️ Manual     | ⚠️ Manual    | ✅ Auto      | ✅ Auto + Smart |
+| Prediction        | ❌            | ❌           | ❌           | ✅ Único        |
 
 ---
 
@@ -74,6 +74,7 @@ Esta documentación describe la arquitectura conceptual del SAOE. La implementac
 #### 1. App Registry (Semanas 1-2, 60 horas)
 
 **Archivos a crear**:
+
 - `rust-sidecar/src/modules/saoe/mod.rs` - Module entrypoint
 - `rust-sidecar/src/modules/saoe/app_registry.rs` - Registry trait + Postgres impl
 - `rust-sidecar/src/modules/saoe/models.rs` - Data structures
@@ -112,6 +113,7 @@ pub trait AppRegistry: Send + Sync {
 #### 2. AutoDiscoverEngine (Semanas 2-3, 50 horas)
 
 **Archivos a crear**:
+
 - `rust-sidecar/src/modules/saoe/auto_discover.rs`
 - `server/routes/saoe.ts` - Express bridge
 - `server/services/saoeRustBridge.ts` - Circuit breaker al Rust sidecar
@@ -151,6 +153,7 @@ impl AutoDiscoverEngine {
 ```
 
 **HTTP Endpoints**:
+
 - `POST /api/v1/saoe/register` - Register app
 - `POST /api/v1/saoe/heartbeat` - Heartbeat from app
 - `GET /api/v1/saoe/registry` - List all apps
@@ -166,6 +169,7 @@ impl AutoDiscoverEngine {
 #### 3. Pattern Learning Engine (Semanas 4-5, 60 horas)
 
 **Archivos a crear**:
+
 - `rust-sidecar/src/modules/saoe/pattern_learning.rs`
 - `rust-sidecar/src/modules/saoe/pattern_repository.rs`
 - `supabase/migrations/20261012000002_saoe_patterns.sql` - Pattern tables
@@ -211,6 +215,7 @@ impl PatternLearningEngine {
 ```
 
 **HTTP Endpoints**:
+
 - `POST /api/v1/saoe/events` - Ingest app event (async)
 - `GET /api/v1/saoe/suggest-route?from_segment=X&to_segment=Y` - Route suggestion
 - `GET /api/v1/saoe/patterns` - List all patterns
@@ -222,6 +227,7 @@ impl PatternLearningEngine {
 #### 4. Failure Isolation Engine (Semanas 5-6, 70 horas)
 
 **Archivos a crear**:
+
 - `rust-sidecar/src/modules/saoe/failure_isolation.rs`
 - `rust-sidecar/src/modules/saoe/circuit_breaker.rs`
 - `rust-sidecar/src/modules/saoe/health_check.rs`
@@ -266,6 +272,7 @@ impl FailureIsolationEngine {
 ```
 
 **Circuit Breaker State Machine**:
+
 ```
 CLOSED: Normal operation
   ↓ (5 failures in 10s)
@@ -283,6 +290,7 @@ HALF_OPEN: Allow test request
 #### 5. Cross-Segment Routing Engine (Semanas 7-8, 65 horas)
 
 **Archivos a crear**:
+
 - `rust-sidecar/src/modules/saoe/routing_engine.rs`
 - `rust-sidecar/src/modules/saoe/latency_matrix.rs`
 
@@ -323,6 +331,7 @@ impl RoutingEngine {
 ```
 
 **HTTP Endpoints**:
+
 - `GET /api/v1/saoe/route?from_segment=X&to_segment=Y&sla=99.9` - Compute route
 - `GET /api/v1/saoe/latency-matrix` - Latency metrics
 
@@ -333,6 +342,7 @@ impl RoutingEngine {
 #### 6. SAOE Dashboard (Semanas 8-9, 50 horas)
 
 **Archivos a crear**:
+
 - `landing-next/src/app/ide/saoe/page.tsx` - Main dashboard
 - `landing-next/src/app/ide/saoe/components/RegistryPanel.tsx`
 - `landing-next/src/app/ide/saoe/components/PatternsPanel.tsx`
@@ -352,16 +362,16 @@ impl RoutingEngine {
 
 ### Dependencias: Qué se Reutiliza del Rust Sidecar Existente
 
-| Componente SAOE | Reutiliza de Sidecar | Status |
-|--------|-----------|--------|
-| **AppRegistry** | PgPool, config | ✅ Existente |
-| **HTTP Server** | Actix-Web infrastructure | ✅ Existente |
-| **WebSocket** | Axum WS handlers | ✅ Existente |
-| **Auth** | JWT validation middleware | ✅ Existente |
-| **Logging** | tracing/tokio | ✅ Existente |
-| **Error handling** | SidecarError enum | ✅ Existente |
-| **Pattern Learning** | ContinuousLearning module (adaptar) | ⚠️ Parcial |
-| **Prediction** | PredictionEngine (integrar) | ⚠️ Parcial |
+| Componente SAOE      | Reutiliza de Sidecar                | Status       |
+| -------------------- | ----------------------------------- | ------------ |
+| **AppRegistry**      | PgPool, config                      | ✅ Existente |
+| **HTTP Server**      | Actix-Web infrastructure            | ✅ Existente |
+| **WebSocket**        | Axum WS handlers                    | ✅ Existente |
+| **Auth**             | JWT validation middleware           | ✅ Existente |
+| **Logging**          | tracing/tokio                       | ✅ Existente |
+| **Error handling**   | SidecarError enum                   | ✅ Existente |
+| **Pattern Learning** | ContinuousLearning module (adaptar) | ⚠️ Parcial   |
+| **Prediction**       | PredictionEngine (integrar)         | ⚠️ Parcial   |
 
 ---
 
@@ -408,21 +418,22 @@ SEMANA 12: Dashboard + Docs
 
 ### Resources: Developer-Hours Estimados
 
-| Componente | Horas | Rol | Semanas |
-|--------|-------|-----|--------|
-| Foundation (Design + Schema) | 60 | Senior Rust | 1-2 |
-| AppRegistry | 50 | Senior Rust | 2-3 |
-| AutoDiscoverEngine | 50 | Senior Rust | 3-4 |
-| Pattern Learning | 60 | Senior Rust | 4-5 |
-| Failure Isolation | 70 | Senior Rust | 6-7 |
-| Routing Engine | 65 | Senior Rust | 7-8 |
-| Express Bridge (All) | 80 | Senior TS/Node | 1-12 (paralelo) |
-| Dashboard | 50 | Frontend | 8-9 |
-| Testing & Integration | 100 | Senior Rust + QA | 1-12 (paralelo) |
-| Docs + Investor Summary | 50 | PM/Writer | 11-12 |
-| **TOTAL** | **635 horas** | Mixed | 12 semanas |
+| Componente                   | Horas         | Rol              | Semanas         |
+| ---------------------------- | ------------- | ---------------- | --------------- |
+| Foundation (Design + Schema) | 60            | Senior Rust      | 1-2             |
+| AppRegistry                  | 50            | Senior Rust      | 2-3             |
+| AutoDiscoverEngine           | 50            | Senior Rust      | 3-4             |
+| Pattern Learning             | 60            | Senior Rust      | 4-5             |
+| Failure Isolation            | 70            | Senior Rust      | 6-7             |
+| Routing Engine               | 65            | Senior Rust      | 7-8             |
+| Express Bridge (All)         | 80            | Senior TS/Node   | 1-12 (paralelo) |
+| Dashboard                    | 50            | Frontend         | 8-9             |
+| Testing & Integration        | 100           | Senior Rust + QA | 1-12 (paralelo) |
+| Docs + Investor Summary      | 50            | PM/Writer        | 11-12           |
+| **TOTAL**                    | **635 horas** | Mixed            | 12 semanas      |
 
 **Team composition**:
+
 - 1 Senior Rust Developer (100%) = 480 horas / 12 weeks
 - 1 Senior TS/Node Developer (70%) = 336 horas / 12 weeks
 - 1 Frontend Developer (40%) = 192 horas / 12 weeks
@@ -433,6 +444,7 @@ SEMANA 12: Dashboard + Docs
 ### Definition of Done: Criterios Verificables (Phase 1)
 
 **Feature Completeness**:
+
 - [x] AutoDiscoverEngine descubre apps automáticamente
 - [x] AppRegistry mantiene 1000+ apps sin degradación
 - [x] Health checks ejecutan cada 10 seg sin lag
@@ -442,6 +454,7 @@ SEMANA 12: Dashboard + Docs
 - [x] Dashboard SAOE renderiza en tiempo real < 100ms
 
 **Quality**:
+
 - [x] Code coverage ≥ 80% (unit + integration tests)
 - [x] All endpoints return explicit status (200/401/404, NO 500)
 - [x] No panic! in production code paths
@@ -449,6 +462,7 @@ SEMANA 12: Dashboard + Docs
 - [x] TypeScript: `npm run type-check` pass, no unused imports
 
 **Performance Benchmarks**:
+
 - [x] Heartbeat loop: < 50ms latency (p95)
 - [x] Pattern extraction: < 500ms para 10K events
 - [x] Routing decision: < 5ms latency (p95)
@@ -456,6 +470,7 @@ SEMANA 12: Dashboard + Docs
 - [x] Circuit breaker decision: < 1ms
 
 **Documentation**:
+
 - [x] API spec (OpenAPI YAML) complete + validated
 - [x] Architecture guide with diagrams
 - [x] Deployment guide (Docker, Render, Vercel)
@@ -463,6 +478,7 @@ SEMANA 12: Dashboard + Docs
 - [x] README in each module (Rust modules + TS routes)
 
 **Integration**:
+
 - [x] Rust sidecar compiles without warnings
 - [x] Express backend compiles without type errors
 - [x] All endpoints authenticated (JWT or device token)
@@ -475,35 +491,39 @@ SEMANA 12: Dashboard + Docs
 
 ### Matriz de Implementación: Blueprint vs Código
 
-| Componente | Especificación | Código | Brecha | Semanas |
-|-----------|-------------|--------|--------|---------|
-| **Auto-Discover** | ✅ Completa | ❌ No existe | Alta | 2-3 |
-| **AppRegistry** | ✅ Completa | ❌ No existe | Alta | 1-2 |
-| **Pattern Learning** | ✅ Completa | ⚠️ Básico | Media | 2 |
-| **Failure Isolation** | ✅ Completa | ⚠️ Parcial | Alta | 2-3 |
-| **Routing Engine** | ✅ Completa | ❌ No existe | Alta | 2 |
-| **Health Checks** | ✅ Completa | ⚠️ Existe pero no integrado | Media | 1 |
-| **Dashboard** | ✅ Documentado | ❌ No existe | Alta | 1-2 |
-| **API Endpoints** | ✅ Especificados | ❌ No existe | Alta | 2-3 |
+| Componente            | Especificación   | Código                      | Brecha | Semanas |
+| --------------------- | ---------------- | --------------------------- | ------ | ------- |
+| **Auto-Discover**     | ✅ Completa      | ❌ No existe                | Alta   | 2-3     |
+| **AppRegistry**       | ✅ Completa      | ❌ No existe                | Alta   | 1-2     |
+| **Pattern Learning**  | ✅ Completa      | ⚠️ Básico                   | Media  | 2       |
+| **Failure Isolation** | ✅ Completa      | ⚠️ Parcial                  | Alta   | 2-3     |
+| **Routing Engine**    | ✅ Completa      | ❌ No existe                | Alta   | 2       |
+| **Health Checks**     | ✅ Completa      | ⚠️ Existe pero no integrado | Media  | 1       |
+| **Dashboard**         | ✅ Documentado   | ❌ No existe                | Alta   | 1-2     |
+| **API Endpoints**     | ✅ Especificados | ❌ No existe                | Alta   | 2-3     |
 
 ### Existente en Rust Sidecar (Reutilizable)
 
 ✅ **Autónomo Agent Framework**:
+
 - `rust-sidecar/src/autonomous/autonomous_agent.rs` - 7-step executor
 - `rust-sidecar/src/autonomous/continuous_learning.rs` - Event logging
 - `rust-sidecar/src/autonomous/` - 30+ sub-agentes
 
 ✅ **Prediction Engine**:
+
 - `rust-sidecar/src/modules/prediction_engine.rs` - 7 motores
 - Integración tests: 11/13 PASS
 
 ✅ **Infrastructure**:
+
 - Actix-Web REST server (8080)
 - Axum WebSocket handlers
 - JWT auth middleware
 - Circuit breaker patterns (Express side)
 
 ❌ **FALTA en Rust Sidecar**:
+
 - SAOE-specific modules (saoe/auto_discover.rs, pattern_learning.rs, etc.)
 - AppRegistry trait + implementation
 - Postgres migrations para SAOE tables
@@ -562,7 +582,6 @@ Supabase:
 - Pero... ¿cómo orquestar 100.000 apps sin caos?
 
 ---
-
 
 ## 💡 La Innovación: Segment-Aware Orchestration Engine (Phase 0 Vision)
 
@@ -684,6 +703,7 @@ impl PatternLearningEngine {
 **Función**: Aísla fallos para que una app no afecte al resto.
 
 **Implementación**:
+
 ```rust
 pub struct FailureIsolationEngine {
     circuit_breakers: Arc<RwLock<HashMap<AppId, CircuitBreaker>>>,
@@ -836,36 +856,42 @@ impl PredictionEngine {
 ## 🔧 Implementación Roadmap
 
 ### Fase 1: Core Foundation (2 semanas)
+
 - [ ] Auto-Discover Engine básico
 - [ ] Registry central de apps
 - [ ] Health checks automatizados
 - [ ] gRPC + WebSocket communication layer
 
 ### Fase 2: Pattern Learning (3 semanas)
+
 - [ ] Pattern Learning Engine con ML básico
 - [ ] Event logging estructurado
 - [ ] Pattern detection automatizada
 - [ ] Dashboard de patrones en tiempo real
 
 ### Fase 3: Failure Isolation (2 semanas)
+
 - [ ] Circuit breakers por app
 - [ ] Auto-healing básico
 - [ ] Failure detection avanzada
 - [ ] Manual override capabilities
 
 ### Fase 4: Cross-Segment Routing (3 semanas)
+
 - [ ] Routing table dinámica
 - [ ] Latency matrix en tiempo real
 - [ ] Cost-aware routing
 - [ ] SLA-aware routing
 
 ### Fase 5: Prediction Engine (4 semanas)
+
 - [ ] Prediction models por segmento
 - [ ] Scale prediction
 - [ ] Failure prediction
 - [ ] Resource pre-allocation
 
 ### Fase 6: Integration & Testing (2 semanas)
+
 - [ ] Integración con Rust Sidecar existente
 - [ ] Load testing con 10.000 apps simuladas
 - [ ] Chaos engineering testing

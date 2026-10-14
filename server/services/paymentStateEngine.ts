@@ -218,10 +218,7 @@ export class PaymentStateEngine {
   /**
    * Get transition history for a payment
    */
-  async getTransitionHistory(
-    paymentId: string,
-    limit: number = 50
-  ): Promise<PaymentTransition[]> {
+  async getTransitionHistory(paymentId: string, limit: number = 50): Promise<PaymentTransition[]> {
     try {
       // First, get the billing_ledger ID
       const { data: ledgerData, error: ledgerError } = await supabaseAdmin

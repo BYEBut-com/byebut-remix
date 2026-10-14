@@ -173,6 +173,7 @@ UI: "Rolled back. Previous state restored. You can re-try differently."
 ### 3.1 IDE UI (`landing-next/src/app/ide/`)
 
 **Routes**:
+
 - `/ide` — main dashboard with 4 panels
 - `/ide/app-generator` — form to scaffold new app
 - `/ide/full-stack` — form to implement feature
@@ -180,12 +181,14 @@ UI: "Rolled back. Previous state restored. You can re-try differently."
 - `/ide/technical-debt` — debt report + cleanup actions
 
 **Panels** (all same page, tabs):
+
 1. **Generator Panel**: Dropdown (stack), input (app name), button "Generate"
 2. **Full-Stack Panel**: Textarea (spec), multiselect (components), button "Implement"
 3. **Auto-Discovery Panel**: Button "Analyze", then display results
 4. **Technical Debt Panel**: Display report, button "Cleanup"
 
 **Timeline View** (visible during execution):
+
 ```
 Start: 14:35:22 — Scaffolding co2-predictor app
   ├─ 14:35:25 — Created src/components/
@@ -209,6 +212,7 @@ Result: App ready in generated_apps/co2-predictor/
 **Files to create**:
 
 #### `server/routes/autonomous/scaffold.ts`
+
 ```typescript
 POST /api/v1/autonomous/scaffold
 
@@ -235,6 +239,7 @@ Response:
 ```
 
 #### `server/routes/autonomous/implement.ts`
+
 ```typescript
 POST /api/v1/autonomous/implement
 
@@ -262,6 +267,7 @@ Response:
 ```
 
 #### `server/routes/autonomous/analyze.ts`
+
 ```typescript
 POST /api/v1/autonomous/analyze
 
@@ -282,6 +288,7 @@ Response:
 ```
 
 #### `server/routes/autonomous/debt.ts`
+
 ```typescript
 POST /api/v1/autonomous/debt
 
@@ -299,6 +306,7 @@ Response:
 ```
 
 #### `server/routes/autonomous/rollback.ts`
+
 ```typescript
 POST /api/v1/autonomous/rollback
 
@@ -317,56 +325,60 @@ Response:
 ### 3.3 Services (`server/services/`)
 
 #### `autonomousAgent.ts`
+
 ```typescript
 class AutonomousAgent {
-  async scaffoldApp(spec: ScaffoldSpec): Promise<ScaffoldResult>
-  async implementFeature(spec: FeatureSpec): Promise<ImplementResult>
-  async analyzeCodebase(): Promise<CodebaseAnalysis>
-  async reportDebt(): Promise<DebtReport>
-  async rollback(hash?: string): Promise<void>
+  async scaffoldApp(spec: ScaffoldSpec): Promise<ScaffoldResult>;
+  async implementFeature(spec: FeatureSpec): Promise<ImplementResult>;
+  async analyzeCodebase(): Promise<CodebaseAnalysis>;
+  async reportDebt(): Promise<DebtReport>;
+  async rollback(hash?: string): Promise<void>;
 
-  private async predict(proposal: string, context: string): Promise<PredictorAnalysis>
-  private async verify(path: string, type: "app" | "feature"): Promise<VerificationResult>
-  private async autoCorrect(error: Error, attempt: number): Promise<boolean>
+  private async predict(proposal: string, context: string): Promise<PredictorAnalysis>;
+  private async verify(path: string, type: 'app' | 'feature'): Promise<VerificationResult>;
+  private async autoCorrect(error: Error, attempt: number): Promise<boolean>;
 }
 ```
 
 #### `runtimeManager.ts`
+
 ```typescript
 class RuntimeManager {
-  private processes: Map<string, ChildProcess> = new Map()
-  private serializer: Mutex  // for Windows Cargo
+  private processes: Map<string, ChildProcess> = new Map();
+  private serializer: Mutex; // for Windows Cargo
 
-  async startService(name: "next" | "express" | "rust"): Promise<void>
-  async stopService(name: "next" | "express" | "rust"): Promise<void>
-  async runCommand(cmd: string, cwd: string): Promise<CommandResult>
-  async waitForHealth(url: string, timeout: number): Promise<void>
-  async buildAndTest(path: string): Promise<VerificationResult>
+  async startService(name: 'next' | 'express' | 'rust'): Promise<void>;
+  async stopService(name: 'next' | 'express' | 'rust'): Promise<void>;
+  async runCommand(cmd: string, cwd: string): Promise<CommandResult>;
+  async waitForHealth(url: string, timeout: number): Promise<void>;
+  async buildAndTest(path: string): Promise<VerificationResult>;
 }
 ```
 
 #### `fileHandler.ts`
+
 ```typescript
 class FileHandler {
-  async scaffold(template: string, targetPath: string): Promise<void>
-  async patchFile(path: string, search: string, replace: string): Promise<void>
-  async readDiff(): Promise<string>
-  async createMigration(tableName: string, columns: Column[]): Promise<string>
-  async rollbackFiles(hash: string): Promise<void>
+  async scaffold(template: string, targetPath: string): Promise<void>;
+  async patchFile(path: string, search: string, replace: string): Promise<void>;
+  async readDiff(): Promise<string>;
+  async createMigration(tableName: string, columns: Column[]): Promise<string>;
+  async rollbackFiles(hash: string): Promise<void>;
 }
 ```
 
 #### `predictorBridge.ts`
+
 ```typescript
 class PredictorBridge {
   async analyze(
     code_proposal: string,
     module_path: string,
-    feature_type: "new" | "enhancement" | "bugfix"
-  ): Promise<PredictorResponse>
+    feature_type: 'new' | 'enhancement' | 'bugfix'
+  ): Promise<PredictorResponse>;
 
-  private mapToRustPayload(proposal: string): RustPayload
-  private mapFromRustResponse(rust: any): PredictorResponse
+  private mapToRustPayload(proposal: string): RustPayload;
+  private mapFromRustResponse(rust: any): PredictorResponse;
 }
 ```
 
@@ -375,6 +387,7 @@ class PredictorBridge {
 ### 3.4 Verification Pipeline
 
 **Sequence**:
+
 1. **Typecheck** (fast): `npm run type-check` (0.5s)
 2. **Lint** (fast): `npm run lint` (1s)
 3. **Unit Tests** (medium): `npm run test` (5-10s)
@@ -384,6 +397,7 @@ class PredictorBridge {
 **Early exit**: if typecheck fails, don't run tests. Auto-correct typecheck errors first.
 
 **Retry Logic**:
+
 ```
 Attempt 1: run verification → if fail, analyze error
 Attempt 2: auto-fix + retry
@@ -431,14 +445,14 @@ Attempt 4: blocker, report to user
 
 ### Error Categories
 
-| Category | Example | Handling |
-|---|---|---|
-| **Spec Invalid** | Stack not recognized | Reject early, explain to user |
-| **Type Error** | Missing import in TS | Auto-correct attempt 1: add import, recheck |
-| **Test Fail** | Assertion mismatch | Auto-correct attempt 2: debug test, update code |
-| **Compilation** | Rust syntax error | Auto-correct attempt 3: simplify logic, recompile |
-| **External** | Postgres unavailable | Fail gracefully, report blocker |
-| **Permission** | Can't write to fs | Fail gracefully, suggest user intervention |
+| Category         | Example              | Handling                                          |
+| ---------------- | -------------------- | ------------------------------------------------- |
+| **Spec Invalid** | Stack not recognized | Reject early, explain to user                     |
+| **Type Error**   | Missing import in TS | Auto-correct attempt 1: add import, recheck       |
+| **Test Fail**    | Assertion mismatch   | Auto-correct attempt 2: debug test, update code   |
+| **Compilation**  | Rust syntax error    | Auto-correct attempt 3: simplify logic, recompile |
+| **External**     | Postgres unavailable | Fail gracefully, report blocker                   |
+| **Permission**   | Can't write to fs    | Fail gracefully, suggest user intervention        |
 
 ### Auto-Correction Rules
 
@@ -464,6 +478,7 @@ Rust Error:
 ### When to Give Up
 
 After 3 attempts, if still failing:
+
 ```
 return {
   status: "blocked",
@@ -481,6 +496,7 @@ return {
 ### Prohibited Actions
 
 Agente rechaza SIEMPRE:
+
 - `rm -rf /` (destructive without backup)
 - `git push -f origin main` (force push to main)
 - Modify `.env` (read-only, use `.env.example` only)
@@ -491,19 +507,19 @@ Agente rechaza SIEMPRE:
 ### Authorization Checks
 
 ```typescript
-if (action === "modify_db_schema") {
-  if (!user.is_authenticated) return error("Auth required");
-  if (!user.is_developer) return error("Developer role required");
+if (action === 'modify_db_schema') {
+  if (!user.is_authenticated) return error('Auth required');
+  if (!user.is_developer) return error('Developer role required');
   // proceed
 }
 
-if (action === "force_push_main") {
-  return error("Prohibited action");
+if (action === 'force_push_main') {
+  return error('Prohibited action');
 }
 
-if (action === "execute_migration") {
+if (action === 'execute_migration') {
   // Validate migration is reversible
-  if (!migration.has_rollback) return error("Rollback required");
+  if (!migration.has_rollback) return error('Rollback required');
   // proceed
 }
 ```
@@ -513,15 +529,18 @@ if (action === "execute_migration") {
 ## 6. Integration Points
 
 ### Rust Sidecar `/api/v1/predictions/*`
+
 - **Input**: code snippet + module path + feature type
 - **Output**: tech radar signals, debt score, risk assessment, pattern match
 - **Latency**: <500ms target (fallback local if timeout)
 
 ### Supabase RLS Policies
+
 - **Validation**: after implementing feature that touches auth, verify RLS policies match intent
 - **Tools**: test RLS with PostgREST client (fake JWT)
 
 ### Git Workflow
+
 - **Commit messages**: auto-generated from timeline + decisions
 - **Diff**: always available for review before pushing
 - **Rollback**: `git reset --soft HEAD~1` + decision log
@@ -531,15 +550,18 @@ if (action === "execute_migration") {
 ## 7. Testing Strategy
 
 ### Unit Tests
+
 - Each service has test suite (`autonomousAgent.test.ts`, etc)
 - Mock Predictor, fs, runtime
 
 ### Integration Tests
+
 - Scaffold a small app, verify all layers created
 - Implement a feature, verify diff is clean
 - Rollback, verify previous state
 
 ### E2E Tests (Manual for now)
+
 - User opens `/ide`, fills form, submits
 - Verifies timeline appears, result is clickable
 - Verifies app works in browser
@@ -548,13 +570,13 @@ if (action === "execute_migration") {
 
 ## 8. Performance Targets
 
-| Operation | Target | Why |
-|---|---|---|
-| Scaffolding | <2 min | User sees progress, patience limit |
-| Feature Impl | <10 min | Iteration cycles, feedback loops |
-| Auto-correct | <5s per attempt | Retry quickly |
-| Verification | <30s | Tests + compile, should be fast |
-| Predictor call | <500ms | Real-time feedback, UX |
+| Operation      | Target          | Why                                |
+| -------------- | --------------- | ---------------------------------- |
+| Scaffolding    | <2 min          | User sees progress, patience limit |
+| Feature Impl   | <10 min         | Iteration cycles, feedback loops   |
+| Auto-correct   | <5s per attempt | Retry quickly                      |
+| Verification   | <30s            | Tests + compile, should be fast    |
+| Predictor call | <500ms          | Real-time feedback, UX             |
 
 ---
 
