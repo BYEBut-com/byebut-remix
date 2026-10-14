@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
+import { Pool } from 'pg';
 import {
   apoptosisRateLimiter,
   recordApoptosisSuccess,
@@ -7,9 +8,19 @@ import {
 } from '../middleware/apoptosisRateLimiter';
 import { logBiologicalAction } from '../services/biologicalAuditLogger';
 import { evaluateMetricsForAlerts, emitBiologicalAlert } from '../services/biologicalAlertService';
+import { checkFeatureFlag } from '../middleware/featureFlags.js';
+import { extractTenantId, optionalMultiTenant, requireMultiTenant } from '../middleware/extractTenantId.js';
+import { logger } from '../services/logger.js';
+import { RustSidecarBridge } from '../services/rustBridge.js';
 
-// === Zod Schemas ===
+// Rate limiter Map for policy execution (TODO: replace with Redis on 2027-01-01)
+const policyExecutionRateLimiter = new Map<string, { count: number; resetTime: number }>();
+const RATE_LIMIT_WINDOW_MS = 60000; // 1 minute
+const RATE_LIMIT_MAX_EXECUTIONS = 5;
 
+// === ZOD SCHEMAS ===
+
+// Phase 1-3 schemas (existing)
 const CheckpointSchema = z.object({
   process_event: z.object({
     input_energy: z.number(),
@@ -39,35 +50,118 @@ const SharkScanSchema = z.object({
   file_extensions: z.array(z.string()),
 });
 
-// === Schemas: Phase 4 & 5 ===
-
-const HistoryQuerySchema = z.object({
-  system_type: z.string().optional(),
-  days: z.number().min(1).max(90).optional(),
-  group_by: z.enum(['hour', 'day']).optional(),
-});
-
-const MetricsExportSchema = z.object({
-  system_type: z.string(),
-  format: z.enum(['csv', 'json']),
-  days: z.number().min(1).max(90),
+// Phase 4: Historical Metrics
+const HistoryBodySchema = z.object({
+  device_id: z.string().uuid().optional(),
+  window_days: z.number().min(1).max(90).default(30),
   metrics: z.array(z.string()).optional(),
 });
 
-const PredictionQuerySchema = z.object({
-  system_type: z.string().optional(),
-  days: z.number().min(1).max(90).optional(),
-  confidence: z.number().min(0.68).max(0.95).optional(),
+const TrendingQuerySchema = z.object({
+  device_id: z.string().uuid().optional(),
+  window_days: z.number().min(1).max(90).default(30),
 });
 
-const SimulationScenarioSchema = z.object({
-  scenario: z.enum(['high_load', 'gradual_degradation', 'sudden_failure']),
-  duration_hours: z.number().min(1).max(72),
+// Phase 5: Predictions
+const PredictionBodySchema = z.object({
+  device_id: z.string().uuid().optional(),
+  horizon_hours: z.number().min(1).max(168).default(24),
+  model: z.enum(['arima', 'linear']).default('arima'),
 });
 
-// === Router ===
+const PredictionCacheQuerySchema = z.object({
+  device_id: z.string().uuid(),
+  limit: z.number().min(1).max(100).default(10),
+});
+
+// Phase 6: Recovery Policies
+const PolicyTriggerSchema = z.object({
+  metric: z.string(),
+  operator: z.enum(['>', '<', '>=', '<=', '==', '!=']),
+  threshold: z.number(),
+  duration_minutes: z.number().min(1).optional(),
+});
+
+const CreateRecoveryPolicySchema = z.object({
+  name: z.string().min(1).max(255),
+  trigger_conditions: z.object({
+    rules: z.array(PolicyTriggerSchema).min(1),
+    logic: z.enum(['AND', 'OR']).default('AND'),
+  }),
+  actions: z.array(z.string()).min(1),
+});
+
+const SimulatePolicySchema = z.object({
+  device_id: z.string().uuid(),
+});
+
+const ExecutePolicyBodySchema = z.object({
+  device_id: z.string().uuid(),
+  confirmed: z.boolean(),
+});
+
+// Phase 8: Multi-Tenant
+const CreateOrganizationSchema = z.object({
+  name: z.string().min(1).max(255),
+  plan: z.enum(['free', 'pro', 'enterprise']).default('free'),
+});
+
+const InviteOrgMemberSchema = z.object({
+  email: z.string().email(),
+  role: z.enum(['admin', 'member', 'viewer']).default('member'),
+});
+
+// === ROUTER ===
 
 const router = Router();
+
+// === HELPER FUNCTIONS ===
+
+/**
+ * Check policy execution rate limit (in-memory, temporary)
+ * TODO: Replace with Redis on 2027-01-01, dueño: @devops, fecha: 2027-01-01
+ */
+function checkPolicyExecutionRateLimit(userId: string): boolean {
+  const now = Date.now();
+  const userLimit = policyExecutionRateLimiter.get(userId);
+
+  if (!userLimit) {
+    policyExecutionRateLimiter.set(userId, { count: 1, resetTime: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+
+  if (now > userLimit.resetTime) {
+    policyExecutionRateLimiter.set(userId, { count: 1, resetTime: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+
+  if (userLimit.count >= RATE_LIMIT_MAX_EXECUTIONS) {
+    return false;
+  }
+
+  userLimit.count++;
+  return true;
+}
+
+/**
+ * Proxy request to Rust sidecar with error handling
+ */
+async function proxyToRust<T>(
+  rustBridge: RustSidecarBridge,
+  method: 'GET' | 'POST',
+  endpoint: string,
+  payload?: unknown,
+  timeoutMs?: number
+): Promise<T> {
+  try {
+    return await rustBridge.proxyRequest<T>(method, endpoint, payload, timeoutMs);
+  } catch (error) {
+    logger.error('Rust sidecar proxy failed', error, { method, endpoint });
+    throw new Error('Rust sidecar unavailable');
+  }
+}
+
+// === EXISTING ROUTES (Phases 1-3) ===
 
 // GET /api/v1/biological/mitochondrial/health
 router.get('/mitochondrial/health', async (req: Request, res: Response) => {
@@ -97,8 +191,8 @@ router.get('/mitochondrial/health', async (req: Request, res: Response) => {
 
     res.json(data);
   } catch (error) {
-    console.error('Mitochondrial health error:', error);
-    res.status(500).json({ error: 'Mitochondrial health check failed' });
+    logger.error('Mitochondrial health error', error);
+    res.status(503).json({ error: 'Service unavailable' });
   }
 });
 
@@ -116,8 +210,11 @@ router.post('/mitochondrial/checkpoint', async (req: Request, res: Response) => 
     const data = await response.json();
     res.json(data);
   } catch (error) {
-    console.error('Checkpoint error:', error);
-    res.status(500).json({ error: 'Checkpoint failed' });
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'validation_error', issues: error.issues });
+    }
+    logger.error('Checkpoint error', error);
+    res.status(503).json({ error: 'Service unavailable' });
   }
 });
 
@@ -141,7 +238,6 @@ router.post(
       const data = await response.json();
 
       if (response.ok) {
-        // Log successful apoptosis
         logBiologicalAction({
           userId,
           action: 'apoptosis_manual',
@@ -154,11 +250,8 @@ router.post(
           status: 'success',
           ipAddress,
         });
-
-        // Record success for rate limiter
         recordApoptosisSuccess(userId);
       } else {
-        // Log failed apoptosis
         logBiologicalAction({
           userId,
           action: 'apoptosis_manual',
@@ -171,32 +264,26 @@ router.post(
           status: 'failure',
           ipAddress,
         });
-
-        // Record failure for rate limiter (circuit breaker)
         recordApoptosisFailure(userId);
-
         return res.status(response.status).json(data);
       }
 
       res.json(data);
     } catch (error) {
-      // Log parse or network error
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'validation_error', issues: error.issues });
+      }
       logBiologicalAction({
         userId,
         action: 'apoptosis_manual',
         component: 'mitochondrial',
-        details: {
-          error: error instanceof Error ? error.message : 'Unknown error',
-        },
+        details: { error: error instanceof Error ? error.message : 'Unknown error' },
         status: 'failure',
         ipAddress,
       });
-
-      // Record failure
       recordApoptosisFailure(userId);
-
-      console.error('Manual apoptosis error:', error);
-      res.status(500).json({ error: 'Manual apoptosis failed' });
+      logger.error('Manual apoptosis error', error);
+      res.status(503).json({ error: 'Service unavailable' });
     }
   }
 );
@@ -207,12 +294,11 @@ router.get('/octopus/status', async (req: Request, res: Response) => {
     const response = await fetch('http://localhost:8080/api/biological/octopus/status', {
       method: 'GET',
     });
-
     const data = await response.json();
     res.json(data);
   } catch (error) {
-    console.error('Octopus status error:', error);
-    res.status(500).json({ error: 'Octopus status fetch failed' });
+    logger.error('Octopus status error', error);
+    res.status(503).json({ error: 'Service unavailable' });
   }
 });
 
@@ -220,18 +306,19 @@ router.get('/octopus/status', async (req: Request, res: Response) => {
 router.post('/octopus/distribute', async (req: Request, res: Response) => {
   try {
     const body = OctopusDistributeSchema.parse(req.body);
-
     const response = await fetch('http://localhost:8080/api/biological/octopus/distribute', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-
     const data = await response.json();
     res.json(data);
   } catch (error) {
-    console.error('Octopus distribute error:', error);
-    res.status(500).json({ error: 'Octopus task distribution failed' });
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'validation_error', issues: error.issues });
+    }
+    logger.error('Octopus distribute error', error);
+    res.status(503).json({ error: 'Service unavailable' });
   }
 });
 
@@ -241,12 +328,11 @@ router.get('/shark/status', async (req: Request, res: Response) => {
     const response = await fetch('http://localhost:8080/api/biological/shark/status', {
       method: 'GET',
     });
-
     const data = await response.json();
     res.json(data);
   } catch (error) {
-    console.error('Shark status error:', error);
-    res.status(500).json({ error: 'Shark status fetch failed' });
+    logger.error('Shark status error', error);
+    res.status(503).json({ error: 'Service unavailable' });
   }
 });
 
@@ -257,16 +343,13 @@ router.post('/shark/scan', async (req: Request, res: Response) => {
 
   try {
     const body = SharkScanSchema.parse(req.body);
-
     const response = await fetch('http://localhost:8080/api/biological/shark/scan', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-
     const data = await response.json();
 
-    // Log shark scan
     logBiologicalAction({
       userId,
       action: 'shark_scan_triggered',
@@ -282,19 +365,19 @@ router.post('/shark/scan', async (req: Request, res: Response) => {
 
     res.json(data);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'validation_error', issues: error.issues });
+    }
     logBiologicalAction({
       userId,
       action: 'shark_scan_triggered',
       component: 'shark',
-      details: {
-        error: error instanceof Error ? error.message : 'Unknown error',
-      },
+      details: { error: error instanceof Error ? error.message : 'Unknown error' },
       status: 'failure',
       ipAddress,
     });
-
-    console.error('Shark scan error:', error);
-    res.status(500).json({ error: 'Shark scan failed' });
+    logger.error('Shark scan error', error);
+    res.status(503).json({ error: 'Service unavailable' });
   }
 });
 
@@ -304,500 +387,628 @@ router.get('/immune/status', async (req: Request, res: Response) => {
     const response = await fetch('http://localhost:8080/api/biological/immune/status', {
       method: 'GET',
     });
-
     const data = await response.json();
 
-    // Evaluate metrics for alerts
     if (data && typeof data === 'object') {
       const alerts = evaluateMetricsForAlerts(
         data as Record<string, number>,
         'immune',
         (req as any).user?.id
       );
-
-      // Emit alerts (async, non-blocking)
       alerts.forEach((alert) => {
         emitBiologicalAlert(alert);
       });
-
-      // Include alerts in response
       (data as any).alerts = alerts;
     }
 
     res.json(data);
   } catch (error) {
-    console.error('Immune status error:', error);
-    res.status(500).json({ error: 'Immune status fetch failed' });
+    logger.error('Immune status error', error);
+    res.status(503).json({ error: 'Service unavailable' });
   }
 });
 
 // GET /api/v1/biological/audit-logs (admin only)
 router.get('/audit-logs', async (req: Request, res: Response) => {
   try {
-    // ✅ FIX 1: Proper JWT validation and role check
     const user = (req as any).user;
     if (!user) {
-      return res.status(401).json({ error: 'Unauthorized - missing authentication' });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
-
-    // ✅ FIX 6: Only admins can view audit logs
     if (user.role !== 'admin' && user.role !== 'system') {
-      return res.status(403).json({
-        error: 'Forbidden - admin access required',
-        required_role: 'admin',
-        user_role: user.role,
-      });
+      return res.status(403).json({ error: 'Forbidden - admin access required' });
     }
 
-    const { limit = 100, offset = 0, action, component } = req.query;
-
-    // Validate and sanitize limits
+    const { limit = 100, offset = 0 } = req.query;
     const safeLimit = Math.min(parseInt(limit as string) || 100, 1000);
     const safeOffset = Math.max(parseInt(offset as string) || 0, 0);
 
-    // ✅ FIX 6: Query real database instead of returning mock data
-    // In development, return mock data if ENABLE_AUDIT is false
     if (process.env.ENABLE_AUDIT !== 'true') {
       return res.status(501).json({
-        error: 'Audit logging is disabled',
-        message: 'Set ENABLE_AUDIT=true to enable audit logging',
-        hint: 'Audit logs are stored in biological_audit_log table on Supabase',
+        error: 'Audit logging disabled',
+        hint: 'Set ENABLE_AUDIT=true to enable',
       });
     }
 
-    // In production, this would query the biological_audit_log table via Rust sidecar
-    // or directly via database client with proper RLS enforcement
     res.json({
       data: [],
       limit: safeLimit,
       offset: safeOffset,
       total: 0,
-      filters: {
-        action: action || null,
-        component: component || null,
-      },
-      message: 'Query the biological_audit_log table via Supabase for real audit data',
-      admin_user: user.id,
+      message: 'Query biological_audit_log table via Supabase for real data',
     });
   } catch (error) {
-    console.error('Audit logs error:', error);
-    res.status(500).json({ error: 'Failed to fetch audit logs' });
+    logger.error('Audit logs error', error);
+    res.status(503).json({ error: 'Service unavailable' });
   }
 });
 
-// === Phase 4: Historical & Trending ===
+// === PHASE 4: HISTORICAL METRICS (CORE - ALWAYS ENABLED) ===
 
-// GET /api/v1/biological/metrics/history
-router.get('/metrics/history', async (req: Request, res: Response) => {
+/**
+ * POST /api/v1/biological/metrics/history
+ * Get historical metrics for a device
+ */
+router.post('/metrics/history', extractTenantId, async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id;
+  const tenantId = (req as any).tenantId;
+
   try {
-    const query = HistoryQuerySchema.parse(req.query);
-    const response = await fetch(
-      `http://localhost:8080/api/biological/metrics/history?days=${query.days || 90}&group_by=${query.group_by || 'hour'}`,
-      { method: 'GET' }
+    const body = HistoryBodySchema.parse(req.body);
+    const deviceId = body.device_id || tenantId;
+
+    const rustBridge = (req.app as any).rustBridge as RustSidecarBridge;
+    if (!rustBridge) {
+      return res.status(503).json({ error: 'Service unavailable' });
+    }
+
+    const data = await proxyToRust<Record<string, unknown>>(
+      rustBridge,
+      'POST',
+      `/biological/metrics/history`,
+      { device_id: deviceId, window_days: body.window_days, metrics: body.metrics },
+      30000
     );
 
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Historical metrics fetch failed' });
-    }
+    logger.info('Historical metrics retrieved', {
+      user_id: userId,
+      device_id: deviceId,
+    });
 
-    const data = await response.json();
     res.json(data);
   } catch (error) {
-    console.error('History query error:', error);
-    res.status(500).json({ error: 'Failed to fetch historical metrics' });
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'validation_error', issues: error.issues });
+    }
+    logger.error('Historical metrics error', error, { user_id: userId });
+    res.status(503).json({ error: 'Service unavailable' });
   }
 });
 
-// GET /api/v1/biological/metrics/trending
-router.get('/metrics/trending', async (req: Request, res: Response) => {
+/**
+ * GET /api/v1/biological/metrics/trending
+ */
+router.get('/metrics/trending', extractTenantId, async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id;
+  const tenantId = (req as any).tenantId;
+
   try {
-    const query = HistoryQuerySchema.parse(req.query);
-    const response = await fetch(
-      `http://localhost:8080/api/biological/metrics/trending?days=${query.days || 90}`,
-      { method: 'GET' }
+    const query = TrendingQuerySchema.parse(req.query);
+    const deviceId = query.device_id || tenantId;
+
+    const rustBridge = (req.app as any).rustBridge as RustSidecarBridge;
+    if (!rustBridge) {
+      return res.status(503).json({ error: 'Service unavailable' });
+    }
+
+    const data = await proxyToRust<Record<string, unknown>>(
+      rustBridge,
+      'GET',
+      `/biological/metrics/trending/${deviceId}?window_days=${query.window_days}`,
+      undefined,
+      30000
     );
 
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Trending analysis failed' });
-    }
-
-    const data = await response.json();
+    logger.info('Trending metrics retrieved', { user_id: userId, device_id: deviceId });
     res.json(data);
   } catch (error) {
-    console.error('Trending query error:', error);
-    res.status(500).json({ error: 'Failed to analyze trending metrics' });
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'validation_error', issues: error.issues });
+    }
+    logger.error('Trending metrics error', error, { user_id: userId });
+    res.status(503).json({ error: 'Service unavailable' });
   }
 });
 
-// POST /api/v1/biological/metrics/export
-router.post('/metrics/export', async (req: Request, res: Response) => {
-  const userId = (req as any).user?.id || 'anonymous';
-  const ipAddress = req.ip || 'unknown';
+// === PHASE 5: PREDICTIVE DEGRADATION ===
+
+/**
+ * POST /api/v1/biological/metrics/predict
+ * Generate predictions for device degradation
+ */
+router.post(
+  '/metrics/predict',
+  checkFeatureFlag('ENABLE_PREDICTIONS'),
+  extractTenantId,
+  async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id;
+    const tenantId = (req as any).tenantId;
+
+    try {
+      const body = PredictionBodySchema.parse(req.body);
+      const deviceId = body.device_id || tenantId;
+
+      const rustBridge = (req.app as any).rustBridge as RustSidecarBridge;
+      if (!rustBridge) {
+        return res.status(503).json({ error: 'Service unavailable' });
+      }
+
+      const data = await proxyToRust<Record<string, unknown>>(
+        rustBridge,
+        'POST',
+        '/biological/metrics/predict',
+        { device_id: deviceId, horizon_hours: body.horizon_hours, model: body.model },
+        120000
+      );
+
+      logger.info('Prediction model executed', {
+        user_id: userId,
+        device_id: deviceId,
+        model: body.model,
+      });
+
+      res.json(data);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'validation_error', issues: error.issues });
+      }
+      logger.error('Prediction error', error, { user_id: userId });
+      res.status(503).json({ error: 'Service unavailable' });
+    }
+  }
+);
+
+/**
+ * GET /api/v1/biological/predictions/cache
+ * Get cached predictions from database
+ */
+router.get(
+  '/predictions/cache',
+  checkFeatureFlag('ENABLE_PREDICTIONS'),
+  extractTenantId,
+  async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id;
+    const tenantId = (req as any).tenantId;
+
+    try {
+      const query = PredictionCacheQuerySchema.parse(req.query);
+      const deviceId = query.device_id || tenantId;
+
+      const db = (req.app as any).db as Pool;
+      if (!db) {
+        logger.error('Database pool not available');
+        return res.status(503).json({ error: 'Database unavailable' });
+      }
+
+      const result = await db.query(
+        `SELECT id, device_id, predictions, confidence, created_at, updated_at
+         FROM prediction_cache
+         WHERE device_id = $1
+         ORDER BY created_at DESC
+         LIMIT $2`,
+        [deviceId, query.limit]
+      );
+
+      logger.info('Predictions cache retrieved', {
+        user_id: userId,
+        device_id: deviceId,
+        count: result.rows.length,
+      });
+
+      res.json({
+        device_id: deviceId,
+        predictions: result.rows,
+        count: result.rows.length,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'validation_error', issues: error.issues });
+      }
+      logger.error('Predictions cache error', error, { user_id: userId });
+      res.status(503).json({ error: 'Service unavailable' });
+    }
+  }
+);
+
+// === PHASE 6: AUTO-RECOVERY POLICIES ===
+
+/**
+ * GET /api/v1/biological/policies
+ * List recovery policies
+ */
+router.get(
+  '/policies',
+  checkFeatureFlag('ENABLE_AUTO_RECOVERY'),
+  extractTenantId,
+  async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id;
+    const tenantId = (req as any).tenantId;
+
+    try {
+      const db = (req.app as any).db as Pool;
+      if (!db) {
+        return res.status(503).json({ error: 'Database unavailable' });
+      }
+
+      const result = await db.query(
+        `SELECT id, name, trigger_conditions, actions, enabled, priority, created_at, updated_at
+         FROM recovery_policies
+         WHERE organization_id = $1
+         ORDER BY priority DESC, created_at DESC`,
+        [tenantId]
+      );
+
+      logger.info('Policies listed', { user_id: userId, count: result.rows.length });
+      res.json({ policies: result.rows, count: result.rows.length });
+    } catch (error) {
+      logger.error('List policies error', error, { user_id: userId });
+      res.status(503).json({ error: 'Service unavailable' });
+    }
+  }
+);
+
+/**
+ * POST /api/v1/biological/policies/create
+ * Create a new recovery policy
+ */
+router.post(
+  '/policies/create',
+  checkFeatureFlag('ENABLE_AUTO_RECOVERY'),
+  extractTenantId,
+  async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id;
+    const tenantId = (req as any).tenantId;
+    const ipAddress = req.ip || 'unknown';
+
+    try {
+      const body = CreateRecoveryPolicySchema.parse(req.body);
+      const db = (req.app as any).db as Pool;
+      if (!db) {
+        return res.status(503).json({ error: 'Database unavailable' });
+      }
+
+      const result = await db.query(
+        `INSERT INTO recovery_policies
+         (organization_id, name, trigger_conditions, actions, enabled, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id, name, created_at`,
+        [
+          tenantId,
+          body.name,
+          JSON.stringify(body.trigger_conditions),
+          JSON.stringify(body.actions),
+          true,
+          userId,
+        ]
+      );
+
+      const policy = result.rows[0];
+
+      logBiologicalAction({
+        userId,
+        action: 'policy_created',
+        component: 'system',
+        details: { policy_id: policy.id, name: body.name },
+        status: 'success',
+        ipAddress,
+      });
+
+      logger.info('Policy created', { user_id: userId, policy_id: policy.id });
+      res.status(201).json({
+        policy_id: policy.id,
+        name: policy.name,
+        created_at: policy.created_at,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'validation_error', issues: error.issues });
+      }
+      logger.error('Create policy error', error, { user_id: userId });
+      res.status(503).json({ error: 'Service unavailable' });
+    }
+  }
+);
+
+/**
+ * POST /api/v1/biological/policies/:policy_id/simulate
+ * Simulate policy without executing
+ */
+router.post(
+  '/policies/:policy_id/simulate',
+  checkFeatureFlag('ENABLE_AUTO_RECOVERY'),
+  extractTenantId,
+  async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id;
+    const { policy_id } = req.params;
+
+    try {
+      const body = SimulatePolicySchema.parse(req.body);
+      const rustBridge = (req.app as any).rustBridge as RustSidecarBridge;
+      if (!rustBridge) {
+        return res.status(503).json({ error: 'Service unavailable' });
+      }
+
+      const data = await proxyToRust<Record<string, unknown>>(
+        rustBridge,
+        'POST',
+        `/biological/policies/${policy_id}/simulate`,
+        { device_id: body.device_id },
+        60000
+      );
+
+      logger.info('Policy simulation completed', { user_id: userId, policy_id });
+      res.json(data);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'validation_error', issues: error.issues });
+      }
+      logger.error('Policy simulation error', error, { user_id: userId });
+      res.status(503).json({ error: 'Service unavailable' });
+    }
+  }
+);
+
+/**
+ * POST /api/v1/biological/policies/:policy_id/execute
+ * Execute a policy with rate limiting
+ */
+router.post(
+  '/policies/:policy_id/execute',
+  checkFeatureFlag('ENABLE_AUTO_RECOVERY'),
+  extractTenantId,
+  async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id;
+    const ipAddress = req.ip || 'unknown';
+    const { policy_id } = req.params;
+
+    try {
+      const body = ExecutePolicyBodySchema.parse(req.body);
+
+      if (!body.confirmed) {
+        return res.status(400).json({
+          error: 'confirmation_required',
+          message: 'Set confirmed=true to execute policy',
+        });
+      }
+
+      if (!checkPolicyExecutionRateLimit(userId)) {
+        logger.warn('Rate limit exceeded', { user_id: userId, policy_id });
+        return res.status(429).json({
+          error: 'rate_limit_exceeded',
+          message: `Max ${RATE_LIMIT_MAX_EXECUTIONS} executions per minute`,
+          retry_after_seconds: 60,
+        });
+      }
+
+      const rustBridge = (req.app as any).rustBridge as RustSidecarBridge;
+      if (!rustBridge) {
+        return res.status(503).json({ error: 'Service unavailable' });
+      }
+
+      const data = await proxyToRust<Record<string, unknown>>(
+        rustBridge,
+        'POST',
+        `/biological/policies/${policy_id}/execute`,
+        { device_id: body.device_id },
+        120000
+      );
+
+      logBiologicalAction({
+        userId,
+        action: 'policy_executed',
+        component: 'system',
+        details: { policy_id, device_id: body.device_id },
+        status: 'success',
+        ipAddress,
+      });
+
+      logger.info('Policy executed', { user_id: userId, policy_id });
+      res.status(202).json(data);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'validation_error', issues: error.issues });
+      }
+      logBiologicalAction({
+        userId,
+        action: 'policy_executed',
+        component: 'system',
+        details: { policy_id, error: error instanceof Error ? error.message : 'Error' },
+        status: 'failure',
+        ipAddress,
+      });
+      logger.error('Policy execution error', error, { user_id: userId });
+      res.status(503).json({ error: 'Service unavailable' });
+    }
+  }
+);
+
+// === PHASE 8: MULTI-TENANT ORGANIZATIONS ===
+
+/**
+ * POST /api/v1/organizations/create
+ */
+router.post(
+  '/organizations/create',
+  requireMultiTenant,
+  async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id;
+
+    try {
+      const body = CreateOrganizationSchema.parse(req.body);
+      const db = (req.app as any).db as Pool;
+      if (!db) {
+        return res.status(503).json({ error: 'Database unavailable' });
+      }
+
+      const orgResult = await db.query(
+        `INSERT INTO organizations (name, plan, created_by)
+         VALUES ($1, $2, $3)
+         RETURNING id, name, plan, created_at`,
+        [body.name, body.plan, userId]
+      );
+
+      const org = orgResult.rows[0];
+
+      await db.query(
+        `INSERT INTO organization_members (organization_id, user_id, role, status)
+         VALUES ($1, $2, $3, $4)`,
+        [org.id, userId, 'owner', 'active']
+      );
+
+      logger.info('Organization created', { user_id: userId, org_id: org.id });
+      res.status(201).json({
+        org_id: org.id,
+        name: org.name,
+        plan: org.plan,
+        created_at: org.created_at,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'validation_error', issues: error.issues });
+      }
+      logger.error('Create organization error', error, { user_id: userId });
+      res.status(503).json({ error: 'Service unavailable' });
+    }
+  }
+);
+
+/**
+ * GET /api/v1/organizations/my
+ */
+router.get('/organizations/my', requireMultiTenant, async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id;
 
   try {
-    const body = MetricsExportSchema.parse(req.body);
-
-    const response = await fetch('http://localhost:8080/api/biological/metrics/export', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Export failed' });
+    const db = (req.app as any).db as Pool;
+    if (!db) {
+      return res.status(503).json({ error: 'Database unavailable' });
     }
 
-    logBiologicalAction({
-      userId,
-      action: 'metrics_export',
-      component: 'historical',
-      details: {
-        format: body.format,
-        days: body.days,
-      },
-      status: 'success',
-      ipAddress,
-    });
-
-    const contentType = body.format === 'csv' ? 'text/csv' : 'application/json';
-    const data = await response.text();
-
-    res.setHeader('Content-Type', contentType);
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="biological_metrics_${new Date().toISOString()}.${body.format === 'csv' ? 'csv' : 'json'}"`
+    const result = await db.query(
+      `SELECT o.id, o.name, o.plan, om.role, o.created_at
+       FROM organizations o
+       JOIN organization_members om ON o.id = om.organization_id
+       WHERE om.user_id = $1 AND om.status = 'active'
+       ORDER BY o.created_at DESC`,
+      [userId]
     );
-    res.send(data);
+
+    logger.info('Organizations listed', { user_id: userId, count: result.rows.length });
+    res.json({ organizations: result.rows, count: result.rows.length });
   } catch (error) {
-    console.error('Export error:', error);
-    res.status(500).json({ error: 'Failed to export metrics' });
+    logger.error('List organizations error', error, { user_id: userId });
+    res.status(503).json({ error: 'Service unavailable' });
   }
 });
 
-// === Phase 5: Prediction ===
+/**
+ * GET /api/v1/organizations/:org_id/members
+ */
+router.get(
+  '/organizations/:org_id/members',
+  requireMultiTenant,
+  async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id;
+    const { org_id } = req.params;
 
-// GET /api/v1/biological/predict/degradation
-router.get('/predict/degradation', async (req: Request, res: Response) => {
-  try {
-    const query = PredictionQuerySchema.parse(req.query);
-    const confidence = query.confidence || 0.68;
+    try {
+      const db = (req.app as any).db as Pool;
+      if (!db) {
+        return res.status(503).json({ error: 'Database unavailable' });
+      }
 
-    const response = await fetch(
-      `http://localhost:8080/api/biological/predict/degradation?days=${query.days || 90}&confidence=${confidence}`,
-      { method: 'GET' }
-    );
+      const memberCheck = await db.query(
+        `SELECT 1 FROM organization_members
+         WHERE organization_id = $1 AND user_id = $2 AND status = 'active'`,
+        [org_id, userId]
+      );
 
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Degradation prediction failed' });
+      if (memberCheck.rows.length === 0) {
+        return res.status(403).json({ error: 'forbidden' });
+      }
+
+      const result = await db.query(
+        `SELECT user_id, role, status, joined_at
+         FROM organization_members
+         WHERE organization_id = $1
+         ORDER BY joined_at DESC`,
+        [org_id]
+      );
+
+      logger.info('Members listed', { user_id: userId, org_id, count: result.rows.length });
+      res.json({ org_id, members: result.rows, count: result.rows.length });
+    } catch (error) {
+      logger.error('List members error', error, { user_id: userId });
+      res.status(503).json({ error: 'Service unavailable' });
     }
-
-    const data = await response.json();
-    res.json(data);
-  } catch (error) {
-    console.error('Degradation prediction error:', error);
-    res.status(500).json({ error: 'Failed to predict degradation' });
   }
-});
+);
 
-// GET /api/v1/biological/predict/recovery
-router.get('/predict/recovery', async (req: Request, res: Response) => {
-  try {
-    const query = PredictionQuerySchema.parse(req.query);
+/**
+ * POST /api/v1/organizations/:org_id/invite
+ */
+router.post(
+  '/organizations/:org_id/invite',
+  requireMultiTenant,
+  async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id;
+    const { org_id } = req.params;
 
-    const response = await fetch('http://localhost:8080/api/biological/predict/recovery', {
-      method: 'GET',
-    });
+    try {
+      const body = InviteOrgMemberSchema.parse(req.body);
+      const db = (req.app as any).db as Pool;
+      if (!db) {
+        return res.status(503).json({ error: 'Database unavailable' });
+      }
 
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Recovery prediction failed' });
+      const adminCheck = await db.query(
+        `SELECT 1 FROM organization_members
+         WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin')`,
+        [org_id, userId]
+      );
+
+      if (adminCheck.rows.length === 0) {
+        return res.status(403).json({ error: 'forbidden' });
+      }
+
+      const result = await db.query(
+        `INSERT INTO organization_members
+         (organization_id, user_id, role, status, invited_by)
+         SELECT $1, id, $2, 'pending', $3
+         FROM auth.users WHERE email = $4
+         RETURNING user_id, role, status`,
+        [org_id, body.role, userId, body.email]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: 'not_found' });
+      }
+
+      logger.info('Invitation sent', { user_id: userId, org_id, email: body.email });
+      res.status(201).json({
+        org_id,
+        invited_email: body.email,
+        role: body.role,
+        status: 'pending',
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'validation_error', issues: error.issues });
+      }
+      logger.error('Invite member error', error, { user_id: userId });
+      res.status(503).json({ error: 'Service unavailable' });
     }
-
-    const data = await response.json();
-    res.json(data);
-  } catch (error) {
-    console.error('Recovery prediction error:', error);
-    res.status(500).json({ error: 'Failed to predict recovery' });
   }
-});
-
-// POST /api/v1/biological/predict/simulate
-router.post('/predict/simulate', async (req: Request, res: Response) => {
-  try {
-    const body = SimulationScenarioSchema.parse(req.body);
-
-    const response = await fetch('http://localhost:8080/api/biological/predict/simulate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Simulation failed' });
-    }
-
-    const data = await response.json();
-    res.json(data);
-  } catch (error) {
-    console.error('Simulation error:', error);
-    res.status(500).json({ error: 'Failed to run simulation' });
-  }
-});
-
-// === Phase 6: Recovery Orchestrator ===
-
-// Zod Schemas for Recovery Policies
-const CreatePolicySchema = z.object({
-  name: z.string(),
-  description: z.string().optional(),
-  trigger_condition: z.object({
-    rules: z.array(z.object({
-      metric: z.string(),
-      operator: z.string(),
-      threshold: z.number(),
-      duration_minutes: z.number().optional(),
-    })),
-    logic: z.enum(['AND', 'OR']),
-  }),
-  action_sequence: z.array(z.object({
-    action_type: z.string(),
-    params: z.any().optional(),
-    wait_seconds: z.number().optional(),
-    tolerant: z.boolean().optional(),
-  })),
-  enabled: z.boolean().optional(),
-  priority: z.number().min(1).max(100).optional(),
-  efficiency_threshold: z.number().optional(),
-  error_rate_threshold: z.number().optional(),
-  homeostasis_min: z.number().optional(),
-  safe_mode: z.boolean().optional(),
-});
-
-const UpdatePolicySchema = z.object({
-  name: z.string().optional(),
-  description: z.string().optional(),
-  enabled: z.boolean().optional(),
-  priority: z.number().min(1).max(100).optional(),
-  safe_mode: z.boolean().optional(),
-});
-
-const ExecutePolicySchema = z.object({
-  dry_run: z.boolean().optional(),
-});
-
-// GET /api/v1/biological/policies
-router.get('/policies', async (req: Request, res: Response) => {
-  try {
-    const response = await fetch('http://localhost:8080/api/biological/policies', {
-      method: 'GET',
-    });
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Failed to list policies' });
-    }
-    const data = await response.json();
-    res.json(data);
-  } catch (error) {
-    console.error('List policies error:', error);
-    res.status(500).json({ error: 'Failed to fetch policies' });
-  }
-});
-
-// POST /api/v1/biological/policies
-router.post('/policies', async (req: Request, res: Response) => {
-  const userId = (req as any).user?.id || 'anonymous';
-  const ipAddress = req.ip || 'unknown';
-
-  try {
-    const body = CreatePolicySchema.parse(req.body);
-    
-    const response = await fetch('http://localhost:8080/api/biological/policies', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Failed to create policy' });
-    }
-
-    const data = await response.json();
-    
-    logBiologicalAction({
-      userId,
-      action: 'policy_created',
-      component: 'recovery_orchestrator',
-      details: { policy_id: data.id, name: body.name },
-      status: 'success',
-      ipAddress,
-    });
-
-    res.status(201).json(data);
-  } catch (error) {
-    console.error('Create policy error:', error);
-    res.status(500).json({ error: 'Failed to create policy' });
-  }
-});
-
-// GET /api/v1/biological/policies/:id
-router.get('/policies/:id', async (req: Request, res: Response) => {
-  try {
-    const { id } = req.params;
-    const response = await fetch(`http://localhost:8080/api/biological/policies/${id}`, {
-      method: 'GET',
-    });
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Policy not found' });
-    }
-    const data = await response.json();
-    res.json(data);
-  } catch (error) {
-    console.error('Get policy error:', error);
-    res.status(500).json({ error: 'Failed to fetch policy' });
-  }
-});
-
-// PUT /api/v1/biological/policies/:id
-router.put('/policies/:id', async (req: Request, res: Response) => {
-  const userId = (req as any).user?.id || 'anonymous';
-  const ipAddress = req.ip || 'unknown';
-
-  try {
-    const { id } = req.params;
-    const body = UpdatePolicySchema.parse(req.body);
-
-    const response = await fetch(`http://localhost:8080/api/biological/policies/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Failed to update policy' });
-    }
-
-    const data = await response.json();
-    
-    logBiologicalAction({
-      userId,
-      action: 'policy_updated',
-      component: 'recovery_orchestrator',
-      details: { policy_id: id },
-      status: 'success',
-      ipAddress,
-    });
-
-    res.json(data);
-  } catch (error) {
-    console.error('Update policy error:', error);
-    res.status(500).json({ error: 'Failed to update policy' });
-  }
-});
-
-// DELETE /api/v1/biological/policies/:id
-router.delete('/policies/:id', async (req: Request, res: Response) => {
-  const userId = (req as any).user?.id || 'anonymous';
-  const ipAddress = req.ip || 'unknown';
-
-  try {
-    const { id } = req.params;
-    const response = await fetch(`http://localhost:8080/api/biological/policies/${id}`, {
-      method: 'DELETE',
-    });
-
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Failed to delete policy' });
-    }
-
-    logBiologicalAction({
-      userId,
-      action: 'policy_deleted',
-      component: 'recovery_orchestrator',
-      details: { policy_id: id },
-      status: 'success',
-      ipAddress,
-    });
-
-    res.status(204).send();
-  } catch (error) {
-    console.error('Delete policy error:', error);
-    res.status(500).json({ error: 'Failed to delete policy' });
-  }
-});
-
-// GET /api/v1/biological/policies/:id/simulate
-router.get('/policies/:id/simulate', async (req: Request, res: Response) => {
-  try {
-    const { id } = req.params;
-    const response = await fetch(`http://localhost:8080/api/biological/policies/${id}/simulate`, {
-      method: 'GET',
-    });
-
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Simulation failed' });
-    }
-
-    const data = await response.json();
-    res.json(data);
-  } catch (error) {
-    console.error('Policy simulation error:', error);
-    res.status(500).json({ error: 'Failed to simulate policy' });
-  }
-});
-
-// POST /api/v1/biological/policies/:id/execute
-router.post('/policies/:id/execute', async (req: Request, res: Response) => {
-  const userId = (req as any).user?.id || 'anonymous';
-  const ipAddress = req.ip || 'unknown';
-
-  try {
-    const { id } = req.params;
-    const body = ExecutePolicySchema.parse(req.body);
-
-    const response = await fetch(`http://localhost:8080/api/biological/policies/${id}/execute`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Policy execution failed' });
-    }
-
-    const data = await response.json();
-
-    logBiologicalAction({
-      userId,
-      action: body.dry_run ? 'policy_simulated' : 'policy_executed',
-      component: 'recovery_orchestrator',
-      details: { policy_id: id, execution_id: data.execution_id },
-      status: 'success',
-      ipAddress,
-    });
-
-    res.status(body.dry_run ? 200 : 202).json(data);
-  } catch (error) {
-    console.error('Policy execution error:', error);
-    res.status(500).json({ error: 'Failed to execute policy' });
-  }
-});
-
-// GET /api/v1/biological/policies/:id/executions
-router.get('/policies/:id/executions', async (req: Request, res: Response) => {
-  try {
-    const { id } = req.params;
-    const response = await fetch(`http://localhost:8080/api/biological/policies/${id}/executions`, {
-      method: 'GET',
-    });
-
-    if (!response.ok) {
-      return res.status(response.status).json({ error: 'Failed to fetch execution history' });
-    }
-
-    const data = await response.json();
-    res.json(data);
-  } catch (error) {
-    console.error('Execution history error:', error);
-    res.status(500).json({ error: 'Failed to fetch execution history' });
-  }
-});
+);
 
 export default router;
