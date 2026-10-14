@@ -18,6 +18,7 @@
 //! Requisito externo: ffmpeg en PATH (winget install Gyan.FFmpeg)
 
 use image::{ImageBuffer, Rgba, RgbaImage};
+use serde::{Serialize, Deserialize};
 use std::time::Instant;
 use tracing::{info, warn};
 
@@ -56,6 +57,7 @@ impl Default for VideoRequest {
 }
 
 /// Resultado de generación de video (campos originales + metadata enriquecida)
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VideoResult {
     /// Bytes del archivo MP4
     pub mp4_bytes: Vec<u8>,

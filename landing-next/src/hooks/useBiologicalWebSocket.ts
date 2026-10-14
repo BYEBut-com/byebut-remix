@@ -84,11 +84,11 @@ export function useBiologicalWebSocket(options: UseBiologicalWebSocketOptions) {
 
       ws.onclose = (event) => {
         setConnected(false);
-        
+
         // ✅ FIX 3: Detect if server doesn't support WebSocket (426 or similar)
         // If code is 1006 (abnormal) or 1002 (protocol error), likely server doesn't support WS
         const abnormalClose = [1002, 1006, 1011].includes(event.code);
-        
+
         if (reconnectAttemptsRef.current < MAX_RECONNECT && !abnormalClose) {
           reconnectAttemptsRef.current++;
           setTimeout(connectWebSocket, 2000 * reconnectAttemptsRef.current);

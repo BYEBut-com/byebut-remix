@@ -1,3 +1,11 @@
+use std::env;
+use serde::{Serialize, Deserialize};
+use actix_web::{web, HttpResponse, Responder};
+use once_cell::sync::Lazy;
+use std::sync::Arc;
+use tokio::sync::RwLock;
+use chrono::{DateTime, Utc};
+
 use crate::modules::biological::historical_metrics::{HistoricalDataPoint, HistoricalMetricsAnalyzer};
 use crate::modules::biological::prediction_engine::{PredictionEngine, RiskLevel};
 use crate::modules::biological::recovery_orchestrator::{
@@ -1103,7 +1111,7 @@ pub async fn simulate_degradation(req: web::Json<SimulationScenario>) -> impl Re
     }
 
     let mut hourly_points = vec![];
-    let mut current = 0.90;
+    let mut current: f64 = 0.90;
 
     let degradation_per_hour = match req.scenario.as_str() {
         "high_load" => 0.015,
@@ -1183,7 +1191,7 @@ pub async fn create_policy(req: web::Json<CreatePolicyRequest>) -> impl Responde
         name: req.name.clone(),
         description: req.description.clone(),
         trigger_condition: serde_json::from_value(req.trigger_condition.clone())
-            .unwrap_or_default(),
+            .unwrap_or_else(|_| crate::modules::biological::recovery_orchestrator::TriggerCondition::default()),
         action_sequence: vec![],
         enabled: req.enabled.unwrap_or(false),
         priority: req.priority.unwrap_or(50),

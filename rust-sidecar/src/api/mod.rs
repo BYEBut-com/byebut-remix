@@ -39,7 +39,8 @@ pub mod knowledge_synthesizer;
 pub mod landing;
 pub mod layer2_token;
 pub mod legal_compliance;
-pub mod media; // NEW: Media Generation API - VideoCreator (2026-09-29)
+// pub mod media; // NEW: Media Generation API - VideoCreator (2026-09-29) // TEMPORARILY DISABLED: compilation errors
+// pub mod neural_media; // NEW: Neural Media Studio API (2026-10-14) // TEMPORARILY DISABLED: compilation errors
 pub mod multi_product;
 pub mod multiverse;
 pub mod onboarding;

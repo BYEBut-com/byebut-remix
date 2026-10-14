@@ -50,12 +50,6 @@ pub struct MediaCache {
     current_size: Arc<RwLock<usize>>,
 }
 
-impl Default for MediaCache {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl MediaCache {
     /// Crear nuevo MediaCache
     pub fn new() -> Self {
@@ -185,6 +179,29 @@ impl MediaCache {
         }
     }
 
+    /// Obtener resultado de caché por key string
+    pub async fn get_by_key(&self, key: &str) -> Option<MediaGenerationResult> {
+        let mut cache = self.cache.write().await;
+
+        if let Some(entry) = cache.get_mut(key) {
+            // Verificar TTL
+            let elapsed = Utc::now().signed_duration_since(entry.created_at);
+            if elapsed > chrono::Duration::seconds(self.config.ttl.as_secs() as i64) {
+                cache.remove(key);
+                let mut current_size = self.current_size.write().await;
+                *current_size = current_size.saturating_sub(entry.result.media_data.len());
+                return None;
+            }
+
+            entry.access_count += 1;
+            entry.last_accessed = Utc::now();
+
+            Some(entry.result.clone())
+        } else {
+            None
+        }
+    }
+
     /// Limpiar caché completamente
     pub async fn clear(&self) {
         let mut cache = self.cache.write().await;
@@ -217,6 +234,116 @@ impl MediaCache {
             total_access_count,
             avg_access_count,
         }
+    }
+
+    /// Obtener estadísticas del caché para API (2026-10-14)
+    pub async fn get_status(&self) -> crate::api::neural_media::CacheStatusResponse {
+        let cache = self.cache.read().await;
+        let current_size = self.current_size.read().await;
+
+        let total_access_count: u64 = cache.values().map(|e| e.access_count).sum();
+        let hit_rate = if total_access_count == 0 {
+            0.0
+        } else {
+            // Hit rate aproximado (en producción calcularía hits vs misses)
+            0.85
+        };
+
+        // Obtener fechas más vieja y nueva
+        let oldest_entry = cache.values().map(|e| e.created_at).min();
+        let newest_entry = cache.values().map(|e| e.created_at).max();
+
+        crate::api::neural_media::CacheStatusResponse {
+            total_entries: cache.len(),
+            total_size_bytes: *current_size as u64,
+            oldest_entry,
+            newest_entry,
+            hit_rate,
+        }
+    }
+
+    /// Limpiar caché por patrón (2026-10-14)
+    pub async fn clear_pattern(&self, pattern: Option<&str>) -> (usize, u64) {
+        let mut cache = self.cache.write().await;
+        let mut current_size = self.current_size.write().await;
+
+        let pattern = pattern.unwrap_or("*");
+        let mut cleared_count = 0;
+        let mut freed_bytes = 0;
+
+        if pattern == "*" {
+            // Clear all
+            for entry in cache.values() {
+                freed_bytes += entry.result.media_data.len() as u64;
+            }
+            cleared_count = cache.len();
+            cache.clear();
+        } else {
+            // Pattern matching simple
+            let keys_to_remove: Vec<String> = cache
+                .keys()
+                .filter(|key| {
+                    if pattern.starts_with("image:") && key.starts_with("image:") {
+                        true
+                    } else if pattern.starts_with("video:") && key.starts_with("video:") {
+                        true
+                    } else if key.contains(pattern) {
+                        true
+                    } else {
+                        false
+                    }
+                })
+                .cloned()
+                .collect();
+
+            for key in keys_to_remove {
+                if let Some(entry) = cache.remove(&key) {
+                    freed_bytes += entry.result.media_data.len() as u64;
+                    cleared_count += 1;
+                }
+            }
+        }
+
+        *current_size = current_size.saturating_sub(freed_bytes as usize);
+
+        tracing::info!(
+            "Cache cleared: {} entries, {} bytes freed (pattern: {})",
+            cleared_count,
+            freed_bytes,
+            pattern
+        );
+
+        (cleared_count, freed_bytes)
+    }
+
+    /// Insert result with cache key (2026-10-14)
+    pub async fn insert(&self, key: &str, result: MediaGenerationResult) {
+        let entry_size = result.media_data.len();
+
+        let mut cache = self.cache.write().await;
+        let mut current_size = self.current_size.write().await;
+
+        // Verificar si hay espacio
+        if *current_size + entry_size > self.config.max_size_bytes {
+            self.evict_lru(&mut cache, &mut current_size, entry_size).await.ok();
+        }
+
+        // Verificar número de entradas
+        if cache.len() >= self.config.max_entries {
+            self.evict_oldest(&mut cache, &mut current_size).await.ok();
+        }
+
+        cache.insert(
+            key.to_string(),
+            CacheEntry {
+                result,
+                created_at: Utc::now(),
+                access_count: 0,
+                last_accessed: Utc::now(),
+            },
+        );
+
+        *current_size += entry_size;
     }
 
     /// Evict entries usando LRU (Least Recently Used)
@@ -285,6 +412,12 @@ impl MediaCache {
         }
 
         Ok(())
+    }
+}
+
+impl Default for MediaCache {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

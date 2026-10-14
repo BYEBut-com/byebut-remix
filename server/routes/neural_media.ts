@@ -1,0 +1,308 @@
+/**
+ * Neural Media Studio API Routes
+ *
+ * Express proxy to Rust Sidecar neural media endpoints
+ *
+ * Endpoints:
+ * - POST   /api/v1/media/generate-image - Generate image (DALL-E 3 or local)
+ * - POST   /api/v1/media/generate-video - Generate video (ffmpeg + frames)
+ * - POST   /api/v1/media/batch-generate - Batch generation
+ * - POST   /api/v1/media/quality-check - Quality check from base64
+ * - GET    /api/v1/media/cache-status - Cache statistics
+ * - POST   /api/v1/media/clear-cache - Clear cache by pattern
+ * - GET    /api/v1/media/templates - Brand templates list
+ */
+
+import { Router, Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import { RustSidecarBridge } from '../services/rustBridge.js';
+
+const router = Router();
+const rustBridge = new RustSidecarBridge();
+
+// ============================================================================
+// ZOD SCHEMAS
+// ============================================================================
+
+const ImageGenerationSchema = z.object({
+  prompt: z.string().min(1).max(1000),
+  provider: z.enum(['openai', 'local', 'stable-diffusion']),
+  size: z.enum(['256x256', '512x512', '1024x1024', '1792x1024', '1024x1792']),
+  style: z.string().optional(),
+  context: z.string().optional(),
+});
+
+const VideoGenerationSchema = z.object({
+  prompt: z.string().min(1).max(500),
+  duration_seconds: z.number().min(1).max(60),
+  fps: z.number().min(24).max(60),
+  resolution: z.enum(['720p', '1080p', '4k']),
+  frames_per_second: z.number().min(1).max(60),
+});
+
+const BatchGenerationSchema = z.object({
+  requests: z.array(
+    z.object({
+      id: z.string().uuid(),
+      prompt: z.string().min(1).max(500),
+      type: z.enum(['image', 'video']),
+      provider: z.enum(['openai', 'local', 'stable-diffusion']),
+      parameters: z.any(),
+    })
+  ),
+});
+
+const QualityCheckSchema = z.object({
+  image_data: z.string(), // Base64
+  image_id: z.string(),
+});
+
+const ClearCacheSchema = z.object({
+  pattern: z.string().optional(),
+});
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export interface ImageGenerationRequest {
+  prompt: string;
+  provider: 'openai' | 'local' | 'stable-diffusion';
+  size: '256x256' | '512x512' | '1024x1024' | '1792x1024' | '1024x1792';
+  style?: string;
+  context?: string;
+}
+
+export interface ImageGenerationResponse {
+  result: MediaGenerationResult;
+  quality_metrics: QualityMetrics;
+  cached: boolean;
+  execution_time_ms: number;
+}
+
+export interface MediaGenerationResult {
+  id: string;
+  media_type: 'image' | 'video';
+  provider: string;
+  url?: string;
+  base64_data?: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface QualityMetrics {
+  sharpness: number;
+  color_balance: number;
+  composition_score: number;
+  brightness: number;
+  contrast: number;
+  overall_score: number;
+}
+
+export interface VideoGenerationRequest {
+  prompt: string;
+  duration_seconds: number;
+  fps: number;
+  resolution: '720p' | '1080p' | '4k';
+  frames_per_second: number;
+}
+
+export interface VideoGenerationResponse {
+  result: VideoResult;
+  execution_time_ms: number;
+}
+
+export interface VideoResult {
+  id: string;
+  video_path: string;
+  duration_seconds: number;
+  fps: number;
+  resolution: string;
+  metadata: Record<string, unknown>;
+}
+
+export interface BatchGenerationResponse {
+  results: BatchGenerationItemResult[];
+  total_execution_time_ms: number;
+}
+
+export interface BatchGenerationItemResult {
+  id: string;
+  result?: MediaGenerationResult;
+  error?: string;
+  execution_time_ms: number;
+}
+
+export interface CacheStatusResponse {
+  total_entries: number;
+  total_size_bytes: number;
+  oldest_entry: string | null;
+  newest_entry: string | null;
+  hit_rate: number;
+}
+
+export interface ClearCacheResponse {
+  cleared_count: number;
+  freed_bytes: number;
+}
+
+export interface BrandTemplate {
+  id: string;
+  name: string;
+  description: string;
+  prompt_template: string;
+  default_style: string;
+  default_size: string;
+}
+
+// ============================================================================
+// HELPER FUNCTIONS
+// ============================================================================
+
+const handleError = (res: Response, error: Error, endpoint: string): Response => {
+  console.error(`[${endpoint}] Error:`, error.message);
+
+  if (error.message.includes('ffmpeg not found')) {
+    return res.status(503).json({
+      error: 'ffmpeg not available',
+      message: 'Install ffmpeg from https://ffmpeg.org/download.html',
+    });
+  }
+
+  if (error.message.includes('OPENAI_API_KEY')) {
+    return res.status(500).json({
+      error: 'OpenAI API key missing',
+      message: 'Set OPENAI_API_KEY env var for DALL-E 3 generation',
+    });
+  }
+
+  return res.status(500).json({ error: 'Internal server error' });
+};
+
+// ============================================================================
+// ROUTES
+// ============================================================================
+
+// POST /api/v1/media/generate-image
+router.post('/generate-image', async (req: Request, res: Response) => {
+  try {
+    const body = ImageGenerationSchema.parse(req.body);
+
+    const data = await rustBridge.proxyRequest(
+      'POST',
+      '/api/v1/neural/generate-image',
+      body,
+      30000
+    );
+
+    res.json(data);
+  } catch (error: any) {
+    handleError(res, error, 'generate-image');
+  }
+});
+
+// POST /api/v1/media/generate-video
+router.post('/generate-video', async (req: Request, res: Response) => {
+  try {
+    const body = VideoGenerationSchema.parse(req.body);
+
+    const data = await rustBridge.proxyRequest(
+      'POST',
+      '/api/v1/neural/generate-video',
+      body,
+      120000
+    );
+
+    res.json(data);
+  } catch (error: any) {
+    handleError(res, error, 'generate-video');
+  }
+});
+
+// POST /api/v1/media/batch-generate
+router.post('/batch-generate', async (req: Request, res: Response) => {
+  try {
+    const body = BatchGenerationSchema.parse(req.body);
+
+    const data = await rustBridge.proxyRequest(
+      'POST',
+      '/api/v1/neural/batch-generate',
+      body,
+      120000
+    );
+
+    res.json(data);
+  } catch (error: any) {
+    handleError(res, error, 'batch-generate');
+  }
+});
+
+// POST /api/v1/media/quality-check
+router.post('/quality-check', async (req: Request, res: Response) => {
+  try {
+    const body = QualityCheckSchema.parse(req.body);
+
+    const data = await rustBridge.proxyRequest(
+      'POST',
+      '/api/v1/neural/quality-check',
+      body,
+      5000
+    );
+
+    res.json(data);
+  } catch (error: any) {
+    handleError(res, error, 'quality-check');
+  }
+});
+
+// GET /api/v1/media/cache-status
+router.get('/cache-status', async (req: Request, res: Response) => {
+  try {
+    const data = await rustBridge.proxyRequest(
+      'GET',
+      '/api/v1/neural/cache-status',
+      undefined,
+      5000
+    );
+
+    res.json(data);
+  } catch (error: any) {
+    handleError(res, error, 'cache-status');
+  }
+});
+
+// POST /api/v1/media/clear-cache
+router.post('/clear-cache', async (req: Request, res: Response) => {
+  try {
+    const body = ClearCacheSchema.parse(req.body);
+
+    const data = await rustBridge.proxyRequest(
+      'POST',
+      '/api/v1/neural/clear-cache',
+      body,
+      10000
+    );
+
+    res.json(data);
+  } catch (error: any) {
+    handleError(res, error, 'clear-cache');
+  }
+});
+
+// GET /api/v1/media/templates
+router.get('/templates', async (req: Request, res: Response) => {
+  try {
+    const data = await rustBridge.proxyRequest(
+      'GET',
+      '/api/v1/neural/templates',
+      undefined,
+      5000
+    );
+
+    res.json(data);
+  } catch (error: any) {
+    handleError(res, error, 'templates');
+  }
+});
+
+export default router;

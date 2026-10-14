@@ -98,6 +98,7 @@ import dataConsentRoutes from './dataConsent.js';
 import b2bMarketplaceRoutes from './b2bMarketplace.js';
 import insuranceRoutes from './insurance.js';
 import landingIntelligenceRoutes from './landingIntelligence.js';
+import ecosystemRoutes from './ecosystem.js';
 import esgRoutes from './esg.js';
 import drpRoutes from './drp.js';
 import adminRevenueRoutes from './admin/revenue.js';
@@ -121,6 +122,7 @@ import biologicalHealingRoutes from './biological_healing.js';
 import quantumSwarmRoutes from './quantum_swarm.js';
 import knowledgeSynthesizerRoutes from './knowledge_synthesizer.js';
 import energyDiscoveryRoutes from './energy_discovery.js';
+import neuralMediaRoutes from './neural_media.js';
 // Multi-Model Billing Routes
 import performanceBillingRoutes from './performanceBilling.js';
 import esgCertificationRoutes from './esgCertification.js';
@@ -203,6 +205,10 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/co2', co2Routes);
   apiV1Router.use('/esg', esgRoutes);
   apiV1Router.use('/energy', energyDiscoveryRoutes);
+  // Neural Media Studio (Media Generation API)
+  apiV1Router.use('/media', neuralMediaRoutes);
+  // Ecosystem Fusion (Wellbeing + Energy + Carbon + $BYE)
+  apiV1Router.use('/ecosystem', ecosystemRoutes);
   // Sustainability Excellence Routes (Advanced ESG, Gamification, Marketplace, Tokenization)
   apiV1Router.use('/sustainability', extractJWT(), authenticateUser(), sustainabilityRouter);
   // carbon-log (new unified dashboard endpoint) must be registered before legacy carbonRoutes

@@ -40,4 +40,5 @@ pub use image_generator::ImageGenerator;
 pub use local_image_generator::LocalImageGenerator;
 pub use media_cache::MediaCache;
 pub use quality_checker::QualityChecker;
+pub use quality_checker::QualityMetrics;
 pub use video_generator::{generate_video, VideoRequest, VideoResult};

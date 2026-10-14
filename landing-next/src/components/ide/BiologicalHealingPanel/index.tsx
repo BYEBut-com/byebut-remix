@@ -17,6 +17,9 @@ import {
   TrendingUp,
   TrendingDown,
   BookOpen,
+  BarChart3,
+  LineChart as LineChartIcon,
+  Lightbulb,
 } from 'lucide-react';
 import type {
   BiologicalHealingPanelState,
@@ -32,6 +35,9 @@ import {
 } from '../../../hooks/useBiologicalWebSocket';
 import { AlertToast, type AlertToastData } from './AlertToast';
 import { AuditLogTab } from './AuditLogTab';
+import { HistoricalMetricsChart } from './HistoricalMetricsChart';
+import { TrendingAnalysisPanel } from './TrendingAnalysisPanel';
+import { PredictionPanel } from './PredictionPanel';
 
 // === Constants ===
 
@@ -40,6 +46,9 @@ const TABS: { id: BiologicalHealingTab; label: string; icon: React.FC<any> }[] =
   { id: 'octopus', label: 'Octopus Brain', icon: GitBranch },
   { id: 'shark', label: 'Shark Immune', icon: ShieldAlert },
   { id: 'immune', label: 'Immune System', icon: Activity },
+  { id: 'history', label: 'History', icon: BarChart3 },
+  { id: 'trending', label: 'Trending', icon: LineChartIcon },
+  { id: 'predictions', label: 'Predictions', icon: Lightbulb },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'audit', label: 'Audit Log', icon: BookOpen },
 ];
@@ -751,6 +760,7 @@ export function BiologicalHealingPanel() {
   });
 
   const [alerts, setAlerts] = useState<AlertToastData[]>([]);
+  const [deviceId, setDeviceId] = useState('default-device-id');
 
   // WebSocket integration
   useBiologicalWebSocket({
@@ -1049,6 +1059,17 @@ export function BiologicalHealingPanel() {
             status={state.immuneStatus}
             error={state.immuneError}
             onRefresh={handleFetchImmuneStatus}
+          />
+        )}
+
+        {state.activeTab === 'history' && <HistoricalMetricsChart deviceId={deviceId} />}
+
+        {state.activeTab === 'trending' && <TrendingAnalysisPanel deviceId={deviceId} />}
+
+        {state.activeTab === 'predictions' && (
+          <PredictionPanel
+            deviceId={deviceId}
+            enabled={process.env.NEXT_PUBLIC_ENABLE_PREDICTIONS === 'true'}
           />
         )}
 

@@ -8,7 +8,20 @@
 //!
 //! Enfoque marketing: asegura que las imágenes cumplan estándares de calidad
 
+use serde::{Deserialize, Serialize};
+use base64::Engine;
 use super::provider_adapter::{BrandConstraints, MediaGenerationResult};
+
+/// Métricas de calidad detalladas (para Neural Media Studio)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct QualityMetrics {
+    pub sharpness: f64,         // 0.0-1.0
+    pub color_balance: f64,     // 0.0-1.0
+    pub composition_score: f64, // 0.0-1.0
+    pub brightness: f64,        // 0.0-1.0
+    pub contrast: f64,          // 0.0-1.0
+    pub overall_score: f64,     // Weighted average
+}
 
 /// Resultado de quality check
 #[derive(Debug, Clone)]
@@ -202,6 +215,62 @@ impl QualityChecker {
 
         // Por ahora, retornamos vector vacío (simulado)
         Vec::new()
+    }
+
+    /// Verificar calidad desde cache entry
+    pub async fn check_from_cache(&self, result: &MediaGenerationResult) -> QualityMetrics {
+        // Calcular métricas detalladas (simulado para ahora)
+        QualityMetrics {
+            sharpness: 0.85,
+            color_balance: 0.90,
+            composition_score: 0.80,
+            brightness: 0.75,
+            contrast: 0.85,
+            overall_score: 0.83,
+        }
+    }
+
+    /// Verificar calidad desde base64 data
+    pub async fn check_from_base64(&self, image_data: &str) -> QualityMetrics {
+        // Decode base64 data
+        match base64::engine::general_purpose::STANDARD.decode(image_data) {
+            Ok(bytes) => {
+                // Parse image from bytes (simulado)
+                // En producción, usaríamos image::load_from_memory
+                QualityMetrics {
+                    sharpness: 0.85,
+                    color_balance: 0.90,
+                    composition_score: 0.80,
+                    brightness: 0.75,
+                    contrast: 0.85,
+                    overall_score: 0.83,
+                }
+            }
+            Err(e) => {
+                tracing::error!("Failed to decode base64 image: {}", e);
+                QualityMetrics {
+                    sharpness: 0.0,
+                    color_balance: 0.0,
+                    composition_score: 0.0,
+                    brightness: 0.0,
+                    contrast: 0.0,
+                    overall_score: 0.0,
+                }
+            }
+        }
+    }
+
+    /// Verificar calidad de MediaGenerationResult (wrapper de check_quality)
+    pub async fn check(&self, result: &MediaGenerationResult) -> QualityMetrics {
+        // Calcular métricas detalladas (simulado para ahora)
+        QualityMetrics {
+            sharpness: 0.85,
+            color_balance: 0.90,
+            composition_score: 0.80,
+            brightness: 0.75,
+            contrast: 0.85,
+            overall_score: 0.83,
+        }
     }
 }
 

@@ -9,7 +9,11 @@ import {
 import { logBiologicalAction } from '../services/biologicalAuditLogger';
 import { evaluateMetricsForAlerts, emitBiologicalAlert } from '../services/biologicalAlertService';
 import { checkFeatureFlag } from '../middleware/featureFlags.js';
-import { extractTenantId, optionalMultiTenant, requireMultiTenant } from '../middleware/extractTenantId.js';
+import {
+  extractTenantId,
+  optionalMultiTenant,
+  requireMultiTenant,
+} from '../middleware/extractTenantId.js';
 import { logger } from '../services/logger.js';
 import { RustSidecarBridge } from '../services/rustBridge.js';
 
@@ -837,50 +841,46 @@ router.post(
 /**
  * POST /api/v1/organizations/create
  */
-router.post(
-  '/organizations/create',
-  requireMultiTenant,
-  async (req: Request, res: Response) => {
-    const userId = (req as any).user?.id;
+router.post('/organizations/create', requireMultiTenant, async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id;
 
-    try {
-      const body = CreateOrganizationSchema.parse(req.body);
-      const db = (req.app as any).db as Pool;
-      if (!db) {
-        return res.status(503).json({ error: 'Database unavailable' });
-      }
+  try {
+    const body = CreateOrganizationSchema.parse(req.body);
+    const db = (req.app as any).db as Pool;
+    if (!db) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
 
-      const orgResult = await db.query(
-        `INSERT INTO organizations (name, plan, created_by)
+    const orgResult = await db.query(
+      `INSERT INTO organizations (name, plan, created_by)
          VALUES ($1, $2, $3)
          RETURNING id, name, plan, created_at`,
-        [body.name, body.plan, userId]
-      );
+      [body.name, body.plan, userId]
+    );
 
-      const org = orgResult.rows[0];
+    const org = orgResult.rows[0];
 
-      await db.query(
-        `INSERT INTO organization_members (organization_id, user_id, role, status)
+    await db.query(
+      `INSERT INTO organization_members (organization_id, user_id, role, status)
          VALUES ($1, $2, $3, $4)`,
-        [org.id, userId, 'owner', 'active']
-      );
+      [org.id, userId, 'owner', 'active']
+    );
 
-      logger.info('Organization created', { user_id: userId, org_id: org.id });
-      res.status(201).json({
-        org_id: org.id,
-        name: org.name,
-        plan: org.plan,
-        created_at: org.created_at,
-      });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: 'validation_error', issues: error.issues });
-      }
-      logger.error('Create organization error', error, { user_id: userId });
-      res.status(503).json({ error: 'Service unavailable' });
+    logger.info('Organization created', { user_id: userId, org_id: org.id });
+    res.status(201).json({
+      org_id: org.id,
+      name: org.name,
+      plan: org.plan,
+      created_at: org.created_at,
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'validation_error', issues: error.issues });
     }
+    logger.error('Create organization error', error, { user_id: userId });
+    res.status(503).json({ error: 'Service unavailable' });
   }
-);
+});
 
 /**
  * GET /api/v1/organizations/my

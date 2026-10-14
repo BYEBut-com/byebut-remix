@@ -672,6 +672,43 @@ export class RustSidecarBridge {
     }
   }
 
+  // ==========================================================================
+  // GENERIC PROXY REQUEST (for neural_media, media generation, etc.)
+  // ==========================================================================
+
+  async proxyRequest<T>(
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    endpoint: string,
+    payload?: unknown,
+    timeoutMs?: number
+  ): Promise<T> {
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking proxy request');
+    }
+
+    const startTime = Date.now();
+    try {
+      this.trackRequest();
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      const response = await this.client.request<T>({
+        method,
+        url: endpoint,
+        data: payload,
+        headers,
+        timeout: timeoutMs || 30000, // Default 30s timeout
+      });
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, `Proxy request failed: ${endpoint}`);
+    }
+  }
+
   async callRustFunction(
     functionName: string,
     parameters: Record<string, unknown> = {}

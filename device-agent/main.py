@@ -70,6 +70,14 @@ except ImportError:
     SCREEN_TIME_TRACKER_AVAILABLE = False
     logger.warning("Screen time tracker module not available")
 
+# Inactive rewards module (micro-rewards for device inactivity)
+try:
+    from inactive_rewards import InactiveRewardsTracker, AutoRewardMonitor
+    INACTIVE_REWARDS_AVAILABLE = True
+except ImportError:
+    INACTIVE_REWARDS_AVAILABLE = False
+    logger.warning("Inactive rewards module not available")
+
 # Auto-update module
 try:
     from auto_updater import AutoUpdater
@@ -218,6 +226,16 @@ class DeviceAgent:
                 logger.info("Screen time tracker initialized")
             except Exception as e:
                 logger.error(f"Failed to initialize screen time tracker: {e}")
+
+        # Initialize inactive rewards tracker (micro-rewards for inactivity)
+        self.inactive_rewards_tracker = None
+        self.auto_reward_monitor = None
+        if INACTIVE_REWARDS_AVAILABLE:
+            try:
+                # Will initialize after registration when we have user_id
+                logger.info("Inactive rewards module available (will init after registration)")
+            except Exception as e:
+                logger.error(f"Failed to initialize inactive rewards: {e}")
         
         # Initialize auto-updater
         self.auto_updater = None

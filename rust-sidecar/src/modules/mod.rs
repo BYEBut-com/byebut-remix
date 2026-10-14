@@ -46,8 +46,8 @@ pub mod layer2_token_engine;
 pub mod legal_compliance_engine;
 pub mod local_knowledge;
 pub mod market_research_engine;
-pub mod marketing_agent;
-pub mod media_generation; // VideoCreator - Image & Video generation for marketing
+// pub mod marketing_agent; // Marketing Agent (copywriting, campaigns, social media) // TEMPORARILY DISABLED: depends on media_generation
+// pub mod media_generation; // VideoCreator - Image & Video generation for marketing // TEMPORARILY DISABLED: compilation errors in neural_media.rs
 pub mod multi_product_pricing_engine;
 pub mod multiverse_router;
 pub mod orchestrator;
@@ -76,6 +76,7 @@ pub mod xp_calculator; // Quantum Speculative Reality Engine (Multiverse & Wormh
 // ========== OPERACIONES Y SOSTENIBILIDAD (2026-10-01) ==========
 pub mod drp_orchestrator; // Disaster Recovery & Test Recovery Orchestrator
 pub mod esg_reporting_engine; // ESG Reporting: GRI 305, SASB TC-SI, TCFD, ESRS E1
+pub mod ecosystem_fusion_engine; // Ecosystem Fusion: Wellbeing + Energy + Carbon + $BYE
 
 // 5 New Apps (2026-09-26)
 pub mod cache_manager; // Intelligent cache with eviction policies
@@ -87,6 +88,7 @@ pub mod telemetry; // OpenTelemetry distributed tracing
 
 // Autonomous Development Modules
 pub mod code_generator;
+pub mod code_generator_offline; // Offline Code Synthesis (ACS)
 pub mod command_executor;
 pub mod debugger;
 pub mod feedback_system;

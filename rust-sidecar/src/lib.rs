@@ -66,6 +66,9 @@ pub use modules::esg_reporting_engine::{
     ConsolidatedEsgReport, EsgReportingEngine, Gri305Report, ReportPeriod, ReportStandard,
     SasbReport, TcfdReport,
 };
+pub use modules::ecosystem_fusion_engine::{
+    EcosystemFusionEngine, FusionError, FusionResult, SustainableAction, UserEcosystemImpact,
+};
 pub use modules::policy_validator;
 pub use modules::prediction_learning::{
     LearnedThresholds, PredictionAccuracyMetrics, PredictionExecutionRecord,
@@ -115,7 +118,7 @@ pub use modules::hybrid_rag_prompts;
 pub use modules::intelligence_engine::{
     LocalAiClassifier, LocalAiConfig, RiskSeverity, RuleEngine,
 };
-pub use modules::marketing_agent;
+// pub use modules::marketing_agent; // TEMPORARILY DISABLED: depends on media_generation
 pub use modules::system_prompts;
 
 /// Library version

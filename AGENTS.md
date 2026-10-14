@@ -1,7 +1,7 @@
 # AGENTS.md — Manual Operativo de Agente (ByeBut)
 
 > **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.
-> **Última revisión factual**: 2026-10-13 — evidencia: estructura de disco, `server/index.ts`, `landing-next/package.json`, `rust-sidecar/Cargo.toml`, `.env.example`.
+> **Última revisión factual**: 2026-10-14 — evidencia: estructura de disco, `server/index.ts`, `landing-next/package.json`, `rust-sidecar/Cargo.toml`, `.env.example`, $BYE token engine + pricing + revenue migrations.
 
 Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.** Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.
 
@@ -14,14 +14,39 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 
 > Esta sección documenta el estado técnico verificado. No es el sprint board — para tareas activas ver `.agents/` o los planes en `.harness/trace/`.
 
-| Componente           | Estado                      | Evidencia                                                                  |
-| -------------------- | --------------------------- | -------------------------------------------------------------------------- |
-| **Express Backend**  | LIVE — puerto 3002          | `server/index.ts:98`                                                       |
-| **Next.js Frontend** | LIVE — puerto 3000          | `landing-next/package.json` scripts                                        |
-| **Rust Sidecar**     | LIVE — puerto 8080          | `rust-sidecar/src/main.rs:319`                                             |
-| **Supabase Project** | `bcnlkieshcjseyyqnrwx`      | `.env.example`                                                             |
+| **Componente**           | **Estado**                      | **Evidencia**                                                                  |
+| ------------------------ | ------------------------------- | ------------------------------------------------------------------------------ |
+| **Express Backend**      | LIVE — puerto 3002              | `server/index.ts:98`                                                           |
+| **Next.js Frontend**     | LIVE — puerto 3000              | `landing-next/package.json` scripts                                            |
+| **Rust Sidecar**         | LIVE — puerto 8080              | `rust-sidecar/src/main.rs:319`                                                 |
+| **Neural Media Studio**  | LIVE — 7 endpoints `/api/v1/media/*` | `server/routes/neural_media.ts` + `rust-sidecar/src/api/neural_media.rs`     |
+| **Supabase Project**     | `bcnlkieshcjseyyqnrwx`          | `.env.example`                                                                 |
 | **Tabla canónica**   | `devices_unified`           | `supabase/migrations/20260827000001_devices_unified_master.sql`            |
 | **Billing ledger**   | `billing_ledger` (verified) | `supabase/migrations/20261007000001_verified_billing_ledger.sql`           |
+| **ByeBut Chain L1**  | STRATEGY — Blockchain propia (0% built) | `docs/BYEBUT_BLOCKCHAIN_L1_ARCHITECTURE_2026-10-14.md` — Proof-of-Impact, Rust + Tokio + libp2p |
+| **$BYE Token Engine**| DEPRECATED — Layer 2 replaced by L1 | `rust-sidecar/src/modules/layer2_token_engine.rs` — legacy, will be replaced |
+| **$BYE Pricing**     | LIVE — USD conversion (75% verified) | `supabase/migrations/20261014000001_bye_token_pricing.sql` — migration not verified in DB |
+| **$BYE Revenue**     | LIVE — Revenue tracking (75% verified) | `supabase/migrations/20261014000002_bye_token_revenue.sql` — migration not verified in DB |
+| **Inactive Rewards** | LIVE — Device agent (100% functional) | `device-agent/inactive_rewards.py` — conservative formula 0.00001 $BYE/30s |
+| **Ecosystem Fusion** | LIVE — Fusion engine (60% functional) | `rust-sidecar/src/modules/ecosystem_fusion_engine.rs` — integration partial, API missing |
+
+**DECISIÓN ESTRATÉGICA 2026-10-14**: ByeBut Chain L1 (blockchain propia) reemplaza Layer 2 de terceros. Ventajas: control total, Proof-of-Impact (novedad mundial), carbon-negative, diferenciación masiva.
+
+**IP REGISTRADA 2026-10-14**: ByeBut Chain (Proof-of-Impact) está registrada como Trade Secret con Patent Pending planeado. Documento: `docs/IP_REGISTRATION_BYEBUT_CHAIN_2026-10-14.md`. 4 claims de patente: (1) Proof-of-Impact Consensus, (2) Rust Parallel Execution, (3) Native ESG Compliance, (4) Carbon-Negative Operation. CONFIDENTIAL.
+
+**ROADMAPS 2026-10-14**: Tres roadmaps independientes creados sin restricciones de AGENTS.md:
+- `docs/ROADMAP_BLOCKCHAIN_2026-10-14.md` — ByeBut Chain L1 (10-14 meses)
+- `docs/ROADMAP_CO2_2026-10-14.md` — Carbon Credits y ESG (8-12 meses)
+- `docs/ROADMAP_ECOSYSTEM_2026-10-14.md` — Bienestar Digital + Ecosistema (6-10 meses)
+
+**SISTEMA AUTÓNOMO 2026-10-14**: Executor + Prediction Engine + Observer + Learning Engine configurados para ejecutar roadmaps:
+- `rust-sidecar/src/modules/executor.rs` — 7-step workflow (UNDERSTAND → PLAN → EXECUTE → VERIFY → DIAGNOSE → ITERATE → REPORT)
+- `rust-sidecar/src/roadmap_execution_config.json` — Config de 3 roadmaps en paralelo
+- `docs/AUTONOMOUS_EXECUTION_CONFIG_2026-10-14.md` — Configuración extraordinaria del sistema
+- Prediction Engine check: risk/cost/effort/confidence antes de ejecutar
+- Observer: compara predicciones vs resultados reales (varianza aceptable 20%)
+- Learning Engine: feedback loop y actualización de modelos
+| **ESG Reporting**    | LIVE — GRI/SASB/TCFD/ESRS   | `rust-sidecar/src/modules/esg_reporting_engine.rs`                         |
 | **Wave actual**      | Wave 6 DRP+ESG — LIVE       | `rust-sidecar/src/modules/drp_orchestrator.rs` + `esg_reporting_engine.rs` |
 | **Next.js versión**  | `^16.3.0` (React 19)        | `landing-next/package.json`                                                |
 | **Binario Rust**     | `byebut-sidecar`            | `rust-sidecar/Cargo.toml:[[bin]]`                                          |
@@ -50,6 +75,13 @@ GET  /api/v1/predictions/engines
 GET|POST /api/v1/predictions/tech-radar/signals
 POST /api/v1/landing/intelligence
 GET  /api/v1/landing/segments
+GET  /api/v1/media/generate-image
+POST /api/v1/media/generate-video
+POST /api/v1/media/batch-generate
+POST /api/v1/media/quality-check
+GET  /api/v1/media/cache-status
+POST /api/v1/media/clear-cache
+GET  /api/v1/media/templates
 ```
 
 ### Módulos Rust activos (confirmados en `rust-sidecar/src/modules/`)

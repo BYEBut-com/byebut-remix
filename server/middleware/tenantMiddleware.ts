@@ -242,7 +242,8 @@ export async function optionalTenantMiddleware(
   }
 
   // Multi-tenant: try to extract org_id, but don't fail if missing
-  const orgId = (user.org_id as string | undefined) ||
+  const orgId =
+    (user.org_id as string | undefined) ||
     (req.query.org_id as string | undefined) ||
     (req.headers['x-org-id'] as string | undefined);
 

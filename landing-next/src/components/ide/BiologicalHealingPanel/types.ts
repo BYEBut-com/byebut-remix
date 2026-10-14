@@ -155,7 +155,15 @@ export interface ThreatMemory {
 // === Panel State ===
 
 export type BiologicalHealingTab =
-  'mitochondrial' | 'octopus' | 'shark' | 'immune' | 'settings' | 'audit';
+  | 'mitochondrial'
+  | 'octopus'
+  | 'shark'
+  | 'immune'
+  | 'history'
+  | 'trending'
+  | 'predictions'
+  | 'settings'
+  | 'audit';
 
 export interface BiologicalHealingPanelState {
   activeTab: BiologicalHealingTab;

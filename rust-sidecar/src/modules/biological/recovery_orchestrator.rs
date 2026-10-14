@@ -55,10 +55,16 @@ pub struct RecoveryPolicy {
     pub updated_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct TriggerCondition {
+    #[serde(default)]
     pub rules: Vec<ConditionRule>,
+    #[serde(default = "default_logic")]
     pub logic: String, // "AND" or "OR"
+}
+
+fn default_logic() -> String {
+    "AND".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

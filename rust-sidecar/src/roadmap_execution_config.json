@@ -1,0 +1,92 @@
+{
+  "execution_id": "roadmap_execution_2026-10-14",
+  "phase": "phase_1_parallel",
+  "roadmaps": [
+    {
+      "name": "BLOCKCHAIN",
+      "phase_1": {
+        "goal": "Implementar ByeBut Chain Core (Consensus PoI, P2P, RPC, Genesis)",
+        "template": "blockchain_core_template",
+        "acceptance_criteria": [
+          "Consensus Engine (PoI) implementado",
+          "Block structure + Merkle Patricia Trie",
+          "P2P Network (libp2p) funcional",
+          "RPC Server (JSON-RPC) funcional",
+          "WASM VM Runtime funcional",
+          "State DB (RocksDB) funcional",
+          "Genesis block creado",
+          "Testing core (unit + integration) pasado"
+        ],
+        "context": {
+          "technology": "Rust + Tokio",
+          "consensus": "Proof-of-Impact",
+          "block_time_target_ms": 100,
+          "tps_target": 10000,
+          "genesis_validators": 21
+        }
+      }
+    },
+    {
+      "name": "CO2",
+      "phase_1": {
+        "goal": "Implementar CO2 Tracker (energy tracking, CO2 calculation, Merkle certificates)",
+        "template": "co2_tracker_template",
+        "acceptance_criteria": [
+          "CO2 batch calculation optimizado",
+          "Regional grid intensity integrado",
+          "Device-specific kWh factors",
+          "Merkle ESG certificates",
+          "Integration con device-agent",
+          "Testing CO2 tracker pasado"
+        ],
+        "context": {
+          "technology": "Rust",
+          "grid_factors_source": "external_oracle",
+          "merkle_algorithm": "SHA-256",
+          "kwh_target": 1000000
+        }
+      }
+    },
+    {
+      "name": "ECOSYSTEM",
+      "phase_1": {
+        "goal": "Implementar Inactive Rewards (0.00001 $BYE/30s, anti-cheat, API, UI)",
+        "template": "inactive_rewards_template",
+        "acceptance_criteria": [
+          "Inactive rewards optimizado",
+          "Anti-cheat robusto (hourly cap 0.0012, daily cap 0.02)",
+          "Device-agent integration",
+          "Backend API endpoints (POST /api/v1/ecosystem/inactive-reward)",
+          "Frontend inactive rewards UI",
+          "Testing pasado"
+        ],
+        "context": {
+          "technology": "Python + Rust + Express + Next.js",
+          "reward_formula": "0.00001 $BYE per 30 seconds",
+          "hourly_cap": 0.0012,
+          "daily_cap": 0.02
+        }
+      }
+    }
+  ],
+  "prediction_engine_config": {
+    "enabled": true,
+    "check_risk": true,
+    "check_cost": true,
+    "check_effort": true,
+    "check_confidence": true,
+    "accept_if_confidence_above": 0.7,
+    "reject_if_risk_above": 0.7
+  },
+  "learning_engine_config": {
+    "enabled": true,
+    "feedback_loop": true,
+    "model_updates": true
+  },
+  "observer_config": {
+    "enabled": true,
+    "track_all_work": true,
+    "compare_predictions": true,
+    "acceptable_prediction_variance": 0.2
+  }
+}

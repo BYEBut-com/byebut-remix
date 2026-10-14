@@ -32,6 +32,7 @@ use crate::modules::performance_metrics::{
 };
 use crate::modules::web_search_bridge::WebSearchBridge;
 use crate::nervio_bridge::NervioBridge;
+use crate::modules::code_generator_offline::OfflineCodeGenerator;
 use std::fs;
 use std::process::Command;
 
@@ -120,6 +121,7 @@ pub struct SevenStepExecutor {
     #[allow(dead_code)]
     web_search: Arc<WebSearchBridge>,
     code_generator: Option<Arc<CodeGenerator>>,
+    offline_generator: Option<Arc<OfflineCodeGenerator>>,
     goal_validator: Option<Arc<GoalValidator>>,
     nervio_bridge: Option<Arc<NervioBridge>>,
     executions: Arc<tokio::sync::Mutex<HashMap<String, ExecutionReport>>>,
@@ -139,6 +141,7 @@ impl SevenStepExecutor {
             investigation,
             web_search,
             code_generator: None,
+            offline_generator: None,
             goal_validator: None,
             nervio_bridge: None,
             executions: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
@@ -161,6 +164,7 @@ impl SevenStepExecutor {
             investigation,
             web_search,
             code_generator: Some(code_generator),
+            offline_generator: None,
             goal_validator: Some(goal_validator),
             nervio_bridge: None,
             executions: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
@@ -182,6 +186,7 @@ impl SevenStepExecutor {
             investigation,
             web_search,
             code_generator: None,
+            offline_generator: None,
             goal_validator: None,
             nervio_bridge: None,
             executions: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
@@ -204,12 +209,59 @@ impl SevenStepExecutor {
             investigation,
             web_search,
             code_generator: None,
+            offline_generator: None,
             goal_validator: None,
             nervio_bridge: None,
             executions: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
             batch_persistence: Some(batch_persistence),
             performance_metrics: Arc::new(PerformanceMetrics::new(1000)),
             learning_engine: Some(learning_engine),
+        }
+    }
+
+    /// Create with offline generator (NEW - CodeGenerator Offline)
+    pub fn with_offline_generator(
+        anticipation: Arc<AnticipationEngine>,
+        investigation: Arc<InvestigationEngine>,
+        web_search: Arc<WebSearchBridge>,
+        offline_generator: Arc<OfflineCodeGenerator>,
+    ) -> Self {
+        SevenStepExecutor {
+            anticipation,
+            investigation,
+            web_search,
+            code_generator: None,
+            offline_generator: Some(offline_generator),
+            goal_validator: None,
+            nervio_bridge: None,
+            executions: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
+            batch_persistence: None,
+            performance_metrics: Arc::new(PerformanceMetrics::new(1000)),
+            learning_engine: None,
+        }
+    }
+
+    /// Create with both LLM and offline generators (LLM + fallback)
+    pub fn with_hybrid_generator(
+        anticipation: Arc<AnticipationEngine>,
+        investigation: Arc<InvestigationEngine>,
+        web_search: Arc<WebSearchBridge>,
+        code_generator: Arc<CodeGenerator>,
+        offline_generator: Arc<OfflineCodeGenerator>,
+    ) -> Self {
+        let goal_validator = Arc::new(GoalValidator::new(code_generator.clone()));
+        SevenStepExecutor {
+            anticipation,
+            investigation,
+            web_search,
+            code_generator: Some(code_generator),
+            offline_generator: Some(offline_generator),
+            goal_validator: Some(goal_validator),
+            nervio_bridge: None,
+            executions: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
+            batch_persistence: None,
+            performance_metrics: Arc::new(PerformanceMetrics::new(1000)),
+            learning_engine: None,
         }
     }
 
@@ -228,6 +280,7 @@ impl SevenStepExecutor {
             investigation,
             web_search,
             code_generator: Some(code_generator),
+            offline_generator: None,
             goal_validator: Some(goal_validator),
             nervio_bridge: None,
             executions: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
@@ -253,6 +306,7 @@ impl SevenStepExecutor {
             investigation,
             web_search,
             code_generator: Some(code_generator),
+            offline_generator: None,
             goal_validator: Some(goal_validator),
             nervio_bridge: Some(nervio_bridge),
             executions: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
@@ -658,27 +712,26 @@ impl SevenStepExecutor {
     }
 
     async fn step3_execute(&self, plan: &ExecutionPlan) -> Result<ExecutionResult, String> {
-        // REAL execution with CodeGenerator
+        // Build enriched prompt con goal completo
+        let prompt = format!(
+            "GOAL: {}\n\nTARGET FILES: {:?}\n\nLANGUAGE: {:?}\n\nCONTEXT: {:?}\n\nDEPENDENCIES: {:?}\n\nGenerate production-ready code that fulfills this goal.",
+            plan.request_goal,
+            plan.target_files,
+            plan.language,
+            plan.context,
+            plan.dependencies
+        );
+
+        tracing::info!("[Executor] Generating code for goal: {}", plan.request_goal);
+
+        // STEP 1: Intentar CodeGenerator con LLM (si existe)
         if let Some(code_gen) = &self.code_generator {
-            tracing::info!("[Executor] Step 3 (Execute) - Using CodeGenerator for real execution");
+            tracing::info!("[Executor] Step 3 (Execute) - Using CodeGenerator (LLM)");
 
-            // Build enriched prompt con goal completo
-            let prompt = format!(
-                "GOAL: {}\n\nTARGET FILES: {:?}\n\nLANGUAGE: {:?}\n\nCONTEXT: {:?}\n\nDEPENDENCIES: {:?}\n\nGenerate production-ready code that fulfills this goal.",
-                plan.request_goal,
-                plan.target_files,
-                plan.language,
-                plan.context,
-                plan.dependencies
-            );
-
-            tracing::info!("[Executor] Generating code for goal: {}", plan.request_goal);
-
-            // Generar código con lenguaje correcto (no hardcodeado)
             match code_gen
                 .generate(
                     &prompt,
-                    plan.language.as_deref(), // Usar lenguaje inferido, no hardcodeado
+                    plan.language.as_deref(),
                     Some(&serde_json::to_string(&plan.context).unwrap_or_default()),
                     Some(8192),
                 )
@@ -689,29 +742,60 @@ impl SevenStepExecutor {
                         "[Executor] Code generation successful: {} tokens used",
                         result.tokens_used
                     );
-                    Ok(ExecutionResult {
+                    return Ok(ExecutionResult {
                         success: true,
                         output: result.code,
                         errors: vec![],
-                    })
+                    });
                 }
                 Err(e) => {
-                    tracing::error!("[Executor] Code generation failed: {}", e);
-                    Err(format!("Code generation failed: {}", e))
+                    tracing::warn!("[Executor] LLM CodeGenerator failed: {}, trying offline...", e);
+                    // Continuar a fallback offline
                 }
             }
-        } else {
-            // Fallback to mock si no hay code generator
-            tracing::warn!("[Executor] Step 3 (Execute) - No CodeGenerator, using mock");
-            Ok(ExecutionResult {
-                success: true,
-                output: format!(
-                    "Generated {} files (mock - no CodeGenerator)",
-                    plan.target_files.len()
-                ),
-                errors: vec![],
-            })
         }
+
+        // STEP 2: Fallback a OfflineCodeGenerator (si existe)
+        if let Some(offline_gen) = &self.offline_generator {
+            tracing::info!("[Executor] Step 3 (Execute) - Using OfflineCodeGenerator (fallback)");
+
+            let offline_request = crate::modules::code_generator_offline::GenerateRequest {
+                prompt: prompt.clone(),
+                language: Some(plan.language.clone().unwrap_or_else(|| "rust".to_string())),
+                project_path: plan.context.get("project_path").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                context: Some(serde_json::to_string(&plan.context).unwrap_or_default()),
+                offline_mode: true,
+            };
+
+            match offline_gen.generate(&offline_request).await {
+                Ok(result) => {
+                    tracing::info!(
+                        "[Executor] Offline generation successful: confidence={}",
+                        result.confidence
+                    );
+                    return Ok(ExecutionResult {
+                        success: true,
+                        output: result.code,
+                        errors: vec![],
+                    });
+                }
+                Err(e) => {
+                    tracing::error!("[Executor] Offline generation failed: {}", e);
+                    return Err(format!("All generation methods failed: {}", e));
+                }
+            }
+        }
+
+        // STEP 3: Fallback final a mock
+        tracing::warn!("[Executor] Step 3 (Execute) - No generator available, using mock");
+        Ok(ExecutionResult {
+            success: true,
+            output: format!(
+                "Generated {} files (mock - no CodeGenerator)",
+                plan.target_files.len()
+            ),
+            errors: vec![],
+        })
     }
 
     async fn step4_verify(
@@ -1205,6 +1289,7 @@ impl Default for SevenStepExecutor {
             investigation: Arc::new(InvestigationEngine::new()),
             web_search: Arc::new(WebSearchBridge::new()),
             code_generator: None,
+            offline_generator: None,
             goal_validator: None,
             nervio_bridge: None,
             executions: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
