@@ -200,6 +200,50 @@ router.get('/mitochondrial/health', async (req: Request, res: Response) => {
   }
 });
 
+// DEPRECATED: Use /api/v1/biological/mitochondrial/health instead
+// Alias for backward compatibility - added 2026-10-15
+// TODO: Remove after 2027-01-01
+router.get('/status', async (req: Request, res: Response) => {
+  logger.warn('DEPRECATED_ROUTE_USED', { 
+    old_route: '/api/v1/biological/status', 
+    new_route: '/api/v1/biological/mitochondrial/health',
+    user_id: (req as any).user?.id || 'anonymous',
+    ip: req.ip || 'unknown',
+    timestamp: new Date().toISOString()
+  });
+  
+  // Call the same handler as /mitochondrial/health
+  try {
+    const response = await fetch('http://localhost:8080/api/biological/mitochondrial/health', {
+      method: 'GET',
+    });
+
+    const data = await response.json();
+
+    // Evaluate metrics for alerts
+    if (data && typeof data === 'object') {
+      const alerts = evaluateMetricsForAlerts(
+        data as Record<string, number>,
+        'mitochondrial',
+        (req as any).user?.id
+      );
+
+      // Emit alerts (async, non-blocking)
+      alerts.forEach((alert) => {
+        emitBiologicalAlert(alert);
+      });
+
+      // Include alerts in response
+      (data as any).alerts = alerts;
+    }
+
+    res.json(data);
+  } catch (error) {
+    logger.error('Mitochondrial health error', error);
+    res.status(503).json({ error: 'Service unavailable' });
+  }
+});
+
 // POST /api/v1/biological/mitochondrial/checkpoint
 router.post('/mitochondrial/checkpoint', async (req: Request, res: Response) => {
   try {
@@ -227,6 +271,86 @@ router.post(
   '/mitochondrial/apoptosis',
   apoptosisRateLimiter,
   async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id || 'anonymous';
+    const ipAddress = req.ip || 'unknown';
+
+    try {
+      const body = ManualApoptosisSchema.parse(req.body);
+
+      const response = await fetch('http://localhost:8080/api/biological/mitochondrial/apoptosis', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        logBiologicalAction({
+          userId,
+          action: 'apoptosis_manual',
+          component: 'mitochondrial',
+          details: {
+            component_name: body.component,
+            reason: body.reason,
+            should_restart: body.should_restart,
+          },
+          status: 'success',
+          ipAddress,
+        });
+        recordApoptosisSuccess(userId);
+      } else {
+        logBiologicalAction({
+          userId,
+          action: 'apoptosis_manual',
+          component: 'mitochondrial',
+          details: {
+            component_name: body.component,
+            reason: body.reason,
+            error: (data as any).error || 'Unknown error',
+          },
+          status: 'failure',
+          ipAddress,
+        });
+        recordApoptosisFailure(userId);
+        return res.status(response.status).json(data);
+      }
+
+      res.json(data);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'validation_error', issues: error.issues });
+      }
+      logBiologicalAction({
+        userId,
+        action: 'apoptosis_manual',
+        component: 'mitochondrial',
+        details: { error: error instanceof Error ? error.message : 'Unknown error' },
+        status: 'failure',
+        ipAddress,
+      });
+      recordApoptosisFailure(userId);
+      logger.error('Manual apoptosis error', error);
+      res.status(503).json({ error: 'Service unavailable' });
+    }
+  }
+);
+
+// DEPRECATED: Use /api/v1/biological/mitochondrial/apoptosis instead
+// Alias for backward compatibility - added 2026-10-15
+// TODO: Remove after 2027-01-01
+router.post(
+  '/apoptosis',
+  apoptosisRateLimiter,
+  async (req: Request, res: Response) => {
+    logger.warn('DEPRECATED_ROUTE_USED', { 
+      old_route: '/api/v1/biological/apoptosis', 
+      new_route: '/api/v1/biological/mitochondrial/apoptosis',
+      user_id: (req as any).user?.id || 'anonymous',
+      ip: req.ip || 'unknown',
+      timestamp: new Date().toISOString()
+    });
+    
     const userId = (req as any).user?.id || 'anonymous';
     const ipAddress = req.ip || 'unknown';
 
@@ -444,6 +568,44 @@ router.get('/audit-logs', async (req: Request, res: Response) => {
   } catch (error) {
     logger.error('Audit logs error', error);
     res.status(503).json({ error: 'Service unavailable' });
+  }
+});
+
+// DEPRECATED: Use specific metric endpoints (/mitochondrial/health, /metrics/history, /metrics/trending)
+// Alias for backward compatibility - added 2026-10-15
+// TODO: Remove after 2027-01-01
+router.get('/metrics', async (req: Request, res: Response) => {
+  logger.warn('DEPRECATED_ROUTE_USED', { 
+    old_route: '/api/v1/biological/metrics', 
+    new_route: '/api/v1/biological/mitochondrial/health for health metrics',
+    user_id: (req as any).user?.id || 'anonymous',
+    ip: req.ip || 'unknown',
+    timestamp: new Date().toISOString()
+  });
+  
+  try {
+    // Get mitochondrial health as basic metrics
+    const response = await fetch('http://localhost:8080/api/biological/mitochondrial/health', {
+      method: 'GET',
+    });
+
+    const data = await response.json();
+
+    // Format as simple metrics response
+    const metricsResponse = {
+      status: response.ok ? 'healthy' : 'degraded',
+      timestamp: new Date().toISOString(),
+      metrics: data,
+      note: 'This endpoint is deprecated. Use /mitochondrial/health for health metrics or /metrics/history for historical data.'
+    };
+
+    res.json(metricsResponse);
+  } catch (error) {
+    logger.error('Basic metrics error', error);
+    res.status(503).json({ 
+      error: 'Service unavailable',
+      timestamp: new Date().toISOString()
+    });
   }
 });
 
@@ -1012,3 +1174,82 @@ router.post(
 );
 
 export default router;
+
+// === PHASE 1-3 BACKWARD COMPATIBILITY ALIASES ===
+// These aliases ensure legacy clients continue to work while new clients use /api/v1/biological/* paths
+
+/**
+ * GET /api/v1/biological/status
+ * @deprecated Use specific endpoint (e.g., /mitochondrial/health)
+ */
+router.get('/status', optionalMultiTenant, async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id;
+  logger.warn('Deprecated endpoint used', { user_id: userId, endpoint: 'GET /api/v1/biological/status' });
+  
+  // Return aggregated status from existing endpoints
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    note: 'This endpoint is deprecated. Use specific endpoints instead.',
+  });
+});
+
+/**
+ * GET /api/v1/biological/metrics
+ * @deprecated Use /metrics/history or /metrics/trending
+ */
+router.get('/metrics', optionalMultiTenant, async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id;
+  logger.warn('Deprecated endpoint used', { user_id: userId, endpoint: 'GET /api/v1/biological/metrics' });
+  
+  // Redirect/proxy to /metrics/history
+  return res.redirect(307, '/api/v1/biological/metrics/history?window_days=7');
+});
+
+/**
+ * POST /api/v1/biological/apoptosis
+ * @deprecated Use POST /mitochondrial/apoptosis instead
+ */
+router.post('/apoptosis', apoptosisRateLimiter, async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id;
+  logger.warn('Deprecated endpoint used', { user_id: userId, endpoint: 'POST /api/v1/biological/apoptosis' });
+  
+  // Forward to mitochondrial apoptosis handler
+  try {
+    const body = ManualApoptosisSchema.parse(req.body);
+    const ipAddress = req.ip || 'unknown';
+    
+    const rustBridge = (req.app as any).rustBridge as RustSidecarBridge;
+    if (!rustBridge) {
+      return res.status(503).json({ error: 'Service unavailable' });
+    }
+
+    const data = await proxyToRust<Record<string, unknown>>(
+      rustBridge,
+      'POST',
+      `/biological/mitochondrial/apoptosis`,
+      { component: body.component, reason: body.reason, should_restart: body.should_restart },
+      30000
+    );
+
+    recordApoptosisSuccess(userId);
+    logBiologicalAction({
+      userId,
+      action: 'apoptosis',
+      component: 'mitochondrial',
+      details: { reason: body.reason, should_restart: body.should_restart },
+      status: 'success',
+      ipAddress,
+    });
+
+    logger.info('Apoptosis triggered (deprecated endpoint)', { user_id: userId, component: body.component });
+    res.status(202).json(data);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'validation_error', issues: error.issues });
+    }
+    recordApoptosisFailure(userId);
+    logger.error('Apoptosis error (deprecated endpoint)', error, { user_id: userId });
+    res.status(503).json({ error: 'Service unavailable' });
+  }
+});
