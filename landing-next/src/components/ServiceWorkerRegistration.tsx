@@ -35,14 +35,25 @@ export function ServiceWorkerRegistration() {
       return;
     }
 
-    if (!('serviceWorker' in navigator)) return;
+    if (!('serviceWorker' in navigator)) {
+      console.warn('[SW] Service Worker not supported');
+      return;
+    }
 
     const registerServiceWorker = async () => {
       try {
-        const registration = await navigator.serviceWorker.register('/service-worker.js', {
+        const registration = await navigator.serviceWorker.register('/sw.js', {
           scope: '/',
         });
         console.log('[SW] Registered successfully in production:', registration);
+
+        // Check for updates every 6 hours
+        setInterval(
+          () => {
+            registration.update();
+          },
+          6 * 60 * 60 * 1000
+        );
       } catch (error) {
         console.error('[SW] Registration failed:', error);
       }

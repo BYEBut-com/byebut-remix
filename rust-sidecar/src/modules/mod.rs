@@ -36,8 +36,9 @@ pub mod fatigue_predictor;
 pub mod general_knowledge;
 pub mod hybrid_rag;
 pub mod hybrid_rag_metrics;
-pub mod hybrid_rag_prompts;
+pub mod hybrid_rag_promlines;
 pub mod imperial_intelligence_engine;
+pub mod interactive_training_bot;
 pub mod intelligence_engine; // Consolidated local_ai + rule_engine
 pub mod intelligent_cache;
 pub mod knowledge_ingester;

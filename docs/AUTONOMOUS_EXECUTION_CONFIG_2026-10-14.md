@@ -27,6 +27,7 @@ El Executor existente en `rust-sidecar/src/modules/executor.rs` ejecuta:
 **Activado**: ✅ Sí
 
 **Configuración**:
+
 - Check risk score (si > 0.7 = reject)
 - Check cost score (si > 0.7 = reject)
 - Check effort score (si > 0.7 = reject)
@@ -35,6 +36,7 @@ El Executor existente en `rust-sidecar/src/modules/executor.rs` ejecuta:
 - Comparación de predicción vs resultado real
 
 **Archivos**:
+
 - `rust-sidecar/src/modules/prediction_engine.rs`
 - `rust-sidecar/src/modules/prediction_orchestrator.rs`
 
@@ -45,12 +47,14 @@ El Executor existente en `rust-sidecar/src/modules/executor.rs` ejecuta:
 **Activado**: ✅ Sí
 
 **Función**:
+
 - Observa todo el trabajo realizado
 - Compara predicciones del Prediction Engine con resultados reales
 - Varianza aceptable: 20% (0.2)
 - Si la varianza > 20%, alerta y ajusta modelo
 
 **Archivos**:
+
 - `rust-sidecar/src/modules/prediction_metrics.rs`
 - `rust-sidecar/src/modules/performance_metrics.rs`
 
@@ -61,12 +65,14 @@ El Executor existente en `rust-sidecar/src/modules/executor.rs` ejecuta:
 **Activado**: ✅ Sí
 
 **Función**:
+
 - Feedback loop de ejecuciones
 - Actualiza modelos de predicción
 - Aprende de errores
 - Mejora predicciones futuras
 
 **Archivos**:
+
 - `rust-sidecar/src/modules/learning_engine.rs`
 - `rust-sidecar/src/modules/prediction_learning.rs`
 
@@ -79,6 +85,7 @@ El Executor existente en `rust-sidecar/src/modules/executor.rs` ejecuta:
 **Goal**: Implementar ByeBut Chain Core (Consensus PoI, P2P, RPC, Genesis)
 
 **Acceptance Criteria**:
+
 - Consensus Engine (PoI) implementado
 - Block structure + Merkle Patricia Trie
 - P2P Network (libp2p) funcional
@@ -89,6 +96,7 @@ El Executor existente en `rust-sidecar/src/modules/executor.rs` ejecuta:
 - Testing core (unit + integration) pasado
 
 **Context**:
+
 - Technology: Rust + Tokio
 - Consensus: Proof-of-Impact
 - Block time target: 100ms
@@ -102,6 +110,7 @@ El Executor existente en `rust-sidecar/src/modules/executor.rs` ejecuta:
 **Goal**: Implementar CO2 Tracker (energy tracking, CO2 calculation, Merkle certificates)
 
 **Acceptance Criteria**:
+
 - CO2 batch calculation optimizado
 - Regional grid intensity integrado
 - Device-specific kWh factors
@@ -110,6 +119,7 @@ El Executor existente en `rust-sidecar/src/modules/executor.rs` ejecuta:
 - Testing CO2 tracker pasado
 
 **Context**:
+
 - Technology: Rust
 - Grid factors source: external oracle
 - Merkle algorithm: SHA-256
@@ -122,6 +132,7 @@ El Executor existente en `rust-sidecar/src/modules/executor.rs` ejecuta:
 **Goal**: Implementar Inactive Rewards (0.00001 $BYE/30s, anti-cheat, API, UI)
 
 **Acceptance Criteria**:
+
 - Inactive rewards optimizado
 - Anti-cheat robusto (hourly cap 0.0012, daily cap 0.02)
 - Device-agent integration
@@ -130,6 +141,7 @@ El Executor existente en `rust-sidecar/src/modules/executor.rs` ejecuta:
 - Testing pasado
 
 **Context**:
+
 - Technology: Python + Rust + Express + Next.js
 - Reward formula: 0.00001 $BYE per 30 seconds
 - Hourly cap: 0.0012
@@ -161,6 +173,7 @@ Los 3 roadmaps se ejecutan en paralelo durante Fase 1 porque son independientes:
 ### Prediction Engine Check
 
 **Antes de cada ejecución**:
+
 1. Prediction Engine evalúa risk, cost, effort, confidence
 2. Si confidence < 0.7 → reject
 3. Si risk > 0.7 → reject
@@ -168,6 +181,7 @@ Los 3 roadmaps se ejecutan en paralelo durante Fase 1 porque son independientes:
 5. Si effort > 0.7 → reject
 
 **Después de cada ejecución**:
+
 1. Observer compara predicción vs resultado
 2. Si varianza > 20% → alerta
 3. Learning Engine actualiza modelo
@@ -175,6 +189,7 @@ Los 3 roadmaps se ejecutan en paralelo durante Fase 1 porque son independientes:
 ### Goal Validator Check
 
 **Antes de marcar como "success"**:
+
 1. Goal Validator verifica todos los acceptance criteria
 2. Si algún criterion no se cumple → mark as "partial" o "failed"
 3. Si todo se cumple → mark as "success"

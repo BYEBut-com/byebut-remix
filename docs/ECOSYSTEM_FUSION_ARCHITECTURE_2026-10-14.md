@@ -83,13 +83,13 @@ Un ecosistema donde cada acción sostenible genera impacto medible y recompensas
 
 **Funcionalidades**:
 
-| Función | Descripción |
-|---------|-------------|
-| `process_action()` | Procesa acción sostenible y calcula impacto en todos los ecosistemas |
-| `mint_bye_tokens()` | Mint $BYE tokens como recompensa por acción sostenible |
-| `calculate_kwh_for_device()` | Calcula kWh evitados por tipo de dispositivo |
-| `update_price()` | Actualiza precio $BYE desde pricing oracle |
-| `get_user_impact()` | Obtiene impacto total del usuario en todos los ecosistemas |
+| Función                      | Descripción                                                          |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `process_action()`           | Procesa acción sostenible y calcula impacto en todos los ecosistemas |
+| `mint_bye_tokens()`          | Mint $BYE tokens como recompensa por acción sostenible               |
+| `calculate_kwh_for_device()` | Calcula kWh evitados por tipo de dispositivo                         |
+| `update_price()`             | Actualiza precio $BYE desde pricing oracle                           |
+| `get_user_impact()`          | Obtiene impacto total del usuario en todos los ecosistemas           |
 
 **Tipos de Acciones Sostenibles**:
 
@@ -144,6 +144,7 @@ pub struct FusionResult {
 **Propósito**: Historical pricing del token $BYE en USD
 
 **Features**:
+
 - ✅ Time ranges (effective_from, effective_to)
 - ✅ Pricing sources (oracle, manual, market)
 - ✅ Función `get_current_bye_price()` (precio actual)
@@ -157,6 +158,7 @@ pub struct FusionResult {
 **Propósito**: Revenue tracking $BYE → USD con integración billing_ledger
 
 **Features**:
+
 - ✅ Conversión automática $BYE → USD
 - ✅ Función `create_bye_revenue_entry()` (auto-crear revenue)
 - ✅ Función `get_user_bye_revenue()` (reportes por usuario)
@@ -176,6 +178,7 @@ pub struct FusionResult {
 **Usado por**: `EcosystemFusionEngine`
 
 **Integración**:
+
 - ✅ Device-specific kWh factors
 - ✅ Regional grid intensity (LATAM, Europe, North America)
 - ✅ Batch processing de screen time events
@@ -187,6 +190,7 @@ pub struct FusionResult {
 **Usado por**: `EcosystemFusionEngine`
 
 **Integración**:
+
 - ✅ GRI 305 report generation
 - ✅ Merkle Root SHA-256 verification
 - ✅ Verra VM0042 carbon credits
@@ -198,6 +202,7 @@ pub struct FusionResult {
 **Usado por**: `EcosystemFusionEngine`
 
 **Integración**:
+
 - ✅ Mint $BYE tokens como recompensas
 - ✅ Wallet management por usuario
 - ✅ State transitions con Merkle tree
@@ -237,36 +242,36 @@ pub struct FusionResult {
 
 ### Por Usuario
 
-| Métrica | Cálculo | Ejemplo (1 user, 1h/day) |
-|---------|---------|--------------------------|
-| **Screen Time Reduced** | minutos_reduced | 60 min/day = 21,900 min/year |
-| **kWh Avoided** | device_kwh × hours | 0.045 kWh × 365 = 16.4 kWh/year |
-| **CO2 Saved** | kwh × grid_intensity | 16.4 × 0.28 = 4.6 kg CO2/year |
-| **Carbon Credits** | co2_kg / 1000 | 0.0046 tCO2e/year |
-| **$BYE Earned** | co2_kg × 10 | 46 $BYE/year |
-| **Revenue USD** | bye × price_usd | 46 × $1.00 = $46 USD/year |
+| Métrica                 | Cálculo              | Ejemplo (1 user, 1h/day)        |
+| ----------------------- | -------------------- | ------------------------------- |
+| **Screen Time Reduced** | minutos_reduced      | 60 min/day = 21,900 min/year    |
+| **kWh Avoided**         | device_kwh × hours   | 0.045 kWh × 365 = 16.4 kWh/year |
+| **CO2 Saved**           | kwh × grid_intensity | 16.4 × 0.28 = 4.6 kg CO2/year   |
+| **Carbon Credits**      | co2_kg / 1000        | 0.0046 tCO2e/year               |
+| **$BYE Earned**         | co2_kg × 10          | 46 $BYE/year                    |
+| **Revenue USD**         | bye × price_usd      | 46 × $1.00 = $46 USD/year       |
 
 ### Por Escala (100 users)
 
-| Métrica | Anual |
-|---------|-------|
+| Métrica                 | Anual                        |
+| ----------------------- | ---------------------------- |
 | **Screen Time Reduced** | 2,190,000 min = 36,500 hours |
-| **kWh Avoided** | 1,640 kWh |
-| **CO2 Saved** | 459 kg CO2 = 0.459 tCO2e |
-| **Carbon Credits** | 0.459 tCO2e |
-| **$BYE Earned** | 4,590 $BYE |
-| **Revenue USD** | $4,590 USD |
+| **kWh Avoided**         | 1,640 kWh                    |
+| **CO2 Saved**           | 459 kg CO2 = 0.459 tCO2e     |
+| **Carbon Credits**      | 0.459 tCO2e                  |
+| **$BYE Earned**         | 4,590 $BYE                   |
+| **Revenue USD**         | $4,590 USD                   |
 
 ### Por Escala (10,000 users)
 
-| Métrica | Anual |
-|---------|-------|
+| Métrica                 | Anual                             |
+| ----------------------- | --------------------------------- |
 | **Screen Time Reduced** | 219,000,000 min = 3,650,000 hours |
-| **kWh Avoided** | 164,000 kWh |
-| **CO2 Saved** | 45,900 kg CO2 = 45.9 tCO2e |
-| **Carbon Credits** | 45.9 tCO2e |
-| **$BYE Earned** | 459,000 $BYE |
-| **Revenue USD** | $459,000 USD |
+| **kWh Avoided**         | 164,000 kWh                       |
+| **CO2 Saved**           | 45,900 kg CO2 = 45.9 tCO2e        |
+| **Carbon Credits**      | 45.9 tCO2e                        |
+| **$BYE Earned**         | 459,000 $BYE                      |
+| **Revenue USD**         | $459,000 USD                      |
 
 ---
 
@@ -274,21 +279,21 @@ pub struct FusionResult {
 
 ### Revenue por Usuario
 
-| Modelo | Revenue Anual | Comentarios |
-|-------|--------------|-------------|
-| **$BYE Rewards Only** | $46-$200/user | Basado en 1-4h/day screen time reduction |
-| **Subscription + $BYE** | $96-$240/user | $8-10/month + $BYE rewards |
-| **Enterprise + ESG** | $20,000-$45,000/client | ISO 50001 + ESG reporting |
+| Modelo                  | Revenue Anual          | Comentarios                              |
+| ----------------------- | ---------------------- | ---------------------------------------- |
+| **$BYE Rewards Only**   | $46-$200/user          | Basado en 1-4h/day screen time reduction |
+| **Subscription + $BYE** | $96-$240/user          | $8-10/month + $BYE rewards               |
+| **Enterprise + ESG**    | $20,000-$45,000/client | ISO 50001 + ESG reporting                |
 
 ### Revenue Potencial (2027)
 
-| Segment | Users/Clientes | Revenue Anual |
-|---------|-----------------|---------------|
-| **Consumer** | 10,000 users | $459,000 USD |
-| **Enterprise** | 100 clients | $2,000,000-$4,500,000 USD |
-| **Finance** | 50 clients | $1,500,000-$3,000,000 USD |
-| **Agriculture** | 20 clients | $300,000-$700,000 USD |
-| **TOTAL** | — | **$4.3M-$8.7M USD** |
+| Segment         | Users/Clientes | Revenue Anual             |
+| --------------- | -------------- | ------------------------- |
+| **Consumer**    | 10,000 users   | $459,000 USD              |
+| **Enterprise**  | 100 clients    | $2,000,000-$4,500,000 USD |
+| **Finance**     | 50 clients     | $1,500,000-$3,000,000 USD |
+| **Agriculture** | 20 clients     | $300,000-$700,000 USD     |
+| **TOTAL**       | —              | **$4.3M-$8.7M USD**       |
 
 ---
 
@@ -296,22 +301,22 @@ pub struct FusionResult {
 
 ### Inmediato (Esta Semana)
 
-| Tarea | Estado | Deadline |
-|-------|--------|----------|
-| ✅ Migraciones ejecutadas | DONE | 2026-10-14 |
-| ✅ Ecosystem Fusion Engine creado | DONE | 2026-10-14 |
-| ⏳ API REST endpoints para fusion | TODO | 2026-10-16 |
-| ⏳ Frontend dashboard "Ecosystem Impact" | TODO | 2026-10-18 |
-| ⏳ Integración con device-agent (real-time data) | TODO | 2026-10-20 |
+| Tarea                                            | Estado | Deadline   |
+| ------------------------------------------------ | ------ | ---------- |
+| ✅ Migraciones ejecutadas                        | DONE   | 2026-10-14 |
+| ✅ Ecosystem Fusion Engine creado                | DONE   | 2026-10-14 |
+| ⏳ API REST endpoints para fusion                | TODO   | 2026-10-16 |
+| ⏳ Frontend dashboard "Ecosystem Impact"         | TODO   | 2026-10-18 |
+| ⏳ Integración con device-agent (real-time data) | TODO   | 2026-10-20 |
 
 ### Próxima Semana
 
-| Tarea | Estado | Deadline |
-|-------|--------|----------|
-| ⏳ Pricing oracle integration (external price feed) | TODO | 2026-10-22 |
-| ⏳ Automated $BYE → USD conversion in billing_ledger | TODO | 2026-10-24 |
-| ⏳ ESG report auto-generation on significant carbon savings | TODO | 2026-10-25 |
-| ⏳ Carbon marketplace UI ($BYE as payment method) | TODO | 2026-10-27 |
+| Tarea                                                       | Estado | Deadline   |
+| ----------------------------------------------------------- | ------ | ---------- |
+| ⏳ Pricing oracle integration (external price feed)         | TODO   | 2026-10-22 |
+| ⏳ Automated $BYE → USD conversion in billing_ledger        | TODO   | 2026-10-24 |
+| ⏳ ESG report auto-generation on significant carbon savings | TODO   | 2026-10-25 |
+| ⏳ Carbon marketplace UI ($BYE as payment method)           | TODO   | 2026-10-27 |
 
 ---
 
@@ -319,21 +324,21 @@ pub struct FusionResult {
 
 ### Impacto Ambiental (10,000 users en 2027)
 
-| Métrica | Valor |
-|---------|-------|
-| **CO2 Saved** | 45.9 tCO2e/year |
-| **Equivalent Trees** | 2,186 trees (21 kg CO2/tree/year) |
-| **Equivalent Car km** | 382,500 km (0.12 kg CO2/km) |
-| **kWh Avoided** | 164,000 kWh/year |
-| **Energy Cost Saved** | $24,600/year ($0.15/kWh) |
+| Métrica               | Valor                             |
+| --------------------- | --------------------------------- |
+| **CO2 Saved**         | 45.9 tCO2e/year                   |
+| **Equivalent Trees**  | 2,186 trees (21 kg CO2/tree/year) |
+| **Equivalent Car km** | 382,500 km (0.12 kg CO2/km)       |
+| **kWh Avoided**       | 164,000 kWh/year                  |
+| **Energy Cost Saved** | $24,600/year ($0.15/kWh)          |
 
 ### Impacto Social (Wellbeing)
 
-| Métrica | Valor |
-|---------|-------|
-| **Burnout Reduction** | 20-30% reduction (estimado por 1-4h/day reduction) |
-| **Digital Detox Hours** | 3,650,000 hours/year |
-| **Family Connection Time** | +2h/day/family (screen time reclaimed) |
+| Métrica                    | Valor                                              |
+| -------------------------- | -------------------------------------------------- |
+| **Burnout Reduction**      | 20-30% reduction (estimado por 1-4h/day reduction) |
+| **Digital Detox Hours**    | 3,650,000 hours/year                               |
+| **Family Connection Time** | +2h/day/family (screen time reclaimed)             |
 
 ---
 

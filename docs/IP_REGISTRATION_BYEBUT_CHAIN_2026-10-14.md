@@ -31,6 +31,7 @@
    - ESG compliance (GRI, SASB, TCFD, ESRS reporting)
 
 2. **Validator Selection Algorithm**: Weighted random selection where probability of being selected as validator is proportional to accumulated impact points:
+
    ```
    P(validator) = validator_impact_points / total_network_impact_points
    ```
@@ -130,25 +131,25 @@
 
 ### Architecture Components
 
-| Component | Technology | Innovation |
-|-----------|-----------|------------|
-| **Consensus** | Proof-of-Impact (PoI) | Novel consensus based on real-world impact |
-| **Execution** | Rust Parallel Execution | 55% faster than Solidity, sub-100ms block time |
-| **State Storage** | Merkle Patricia Trie + RocksDB | Proven efficiency |
-| **P2P Network** | libp2p (Rust) | Modular, battle-tested |
-| **RPC** | JSON-RPC over WebSocket | Compatible with existing tools |
-| **Smart Contracts** | Rust WASM | Memory-safe, high-performance |
-| **Block Time** | 100ms | 3.45x faster than Arbitrum L2 (345ms) |
-| **TPS** | 50,000 | 221x more throughput than Arbitrum L2 (226 TPS) |
+| Component           | Technology                     | Innovation                                      |
+| ------------------- | ------------------------------ | ----------------------------------------------- |
+| **Consensus**       | Proof-of-Impact (PoI)          | Novel consensus based on real-world impact      |
+| **Execution**       | Rust Parallel Execution        | 55% faster than Solidity, sub-100ms block time  |
+| **State Storage**   | Merkle Patricia Trie + RocksDB | Proven efficiency                               |
+| **P2P Network**     | libp2p (Rust)                  | Modular, battle-tested                          |
+| **RPC**             | JSON-RPC over WebSocket        | Compatible with existing tools                  |
+| **Smart Contracts** | Rust WASM                      | Memory-safe, high-performance                   |
+| **Block Time**      | 100ms                          | 3.45x faster than Arbitrum L2 (345ms)           |
+| **TPS**             | 50,000                         | 221x more throughput than Arbitrum L2 (226 TPS) |
 
 ### Performance Benchmarks
 
-| Workload | Solidity (μs) | Rust (μs) | Improvement |
-|----------|--------------|-----------|-------------|
-| ERC-20 Transfer | 142 | 68 | 55% faster |
-| NFT Mint | 287 | 124 | 57% faster |
-| DEX Swap | 512 | 231 | 55% faster |
-| Multi-Sig Approval | 421 | 198 | 53% faster |
+| Workload           | Solidity (μs) | Rust (μs) | Improvement |
+| ------------------ | ------------- | --------- | ----------- |
+| ERC-20 Transfer    | 142           | 68        | 55% faster  |
+| NFT Mint           | 287           | 124       | 57% faster  |
+| DEX Swap           | 512           | 231       | 55% faster  |
+| Multi-Sig Approval | 421           | 198       | 53% faster  |
 
 ---
 
@@ -156,32 +157,32 @@
 
 ### vs Proof-of-Work (Bitcoin)
 
-| Aspect | Bitcoin (PoW) | ByeBut Chain (PoI) |
-|--------|---------------|-------------------|
-| **Consensus** | Computational work | Real-world impact |
-| **Energy** | 100+ MW | Carbon-negative |
-| **Purpose** | Store of value | Impact generation |
-| **Validators** | Miners (GPU/ASIC) | Impact providers (companies, schools) |
+| Aspect         | Bitcoin (PoW)      | ByeBut Chain (PoI)                    |
+| -------------- | ------------------ | ------------------------------------- |
+| **Consensus**  | Computational work | Real-world impact                     |
+| **Energy**     | 100+ MW            | Carbon-negative                       |
+| **Purpose**    | Store of value     | Impact generation                     |
+| **Validators** | Miners (GPU/ASIC)  | Impact providers (companies, schools) |
 
 ### vs Proof-of-Stake (Ethereum, Solana)
 
-| Aspect | ETH/SOL (PoS) | ByeBut Chain (PoI) |
-|--------|---------------|-------------------|
-| **Consensus** | Financial stake | Real-world impact |
-| **Stake** | Capital locked | Impact accumulated |
-| **Incentives** | Passive yield | Active impact creation |
-| **ESG** | Optional | Native/baked-in |
+| Aspect         | ETH/SOL (PoS)   | ByeBut Chain (PoI)     |
+| -------------- | --------------- | ---------------------- |
+| **Consensus**  | Financial stake | Real-world impact      |
+| **Stake**      | Capital locked  | Impact accumulated     |
+| **Incentives** | Passive yield   | Active impact creation |
+| **ESG**        | Optional        | Native/baked-in        |
 
 ### vs Layer 2 (Arbitrum, Optimism)
 
-| Aspect | Arbitrum (L2) | ByeBut Chain (L1) |
-|--------|---------------|-------------------|
-| **Control** | Depends on ETH | Total sovereignty |
-| **Block time** | 345ms | 100ms (3.45x faster) |
-| **Execution** | Sequential | Parallel (55% faster) |
-| **TPS** | 226 | 50,000 (221x more) |
-| **Gas fees** | $0.001 | 0 (carbon-negative) |
-| **ESG** | Layer on top | Native protocol |
+| Aspect         | Arbitrum (L2)  | ByeBut Chain (L1)     |
+| -------------- | -------------- | --------------------- |
+| **Control**    | Depends on ETH | Total sovereignty     |
+| **Block time** | 345ms          | 100ms (3.45x faster)  |
+| **Execution**  | Sequential     | Parallel (55% faster) |
+| **TPS**        | 226            | 50,000 (221x more)    |
+| **Gas fees**   | $0.001         | 0 (carbon-negative)   |
+| **ESG**        | Layer on top   | Native protocol       |
 
 ---
 
@@ -194,6 +195,7 @@ This invention is protected as a **trade secret** under applicable law. All tech
 ### Patent Filing (Planned)
 
 **Planned Patent Applications**:
+
 1. **US Patent**: Proof-of-Impact Consensus Mechanism
 2. **US Patent**: Rust Parallel Execution for Impact Blockchain
 3. **US Patent**: Native ESG Compliance Blockchain Layer
@@ -201,6 +203,7 @@ This invention is protected as a **trade secret** under applicable law. All tech
 5. **PCT International Application**: Worldwide coverage
 
 **Timeline**:
+
 - Provisional Patent Application: 2026-11-01 (within 30 days)
 - Non-Provisional Patent Application: 2027-02-01 (within 90 days)
 - PCT International Filing: 2027-05-01 (within 12 months)
@@ -208,12 +211,14 @@ This invention is protected as a **trade secret** under applicable law. All tech
 ### Trademark (Planned)
 
 **Planned Trademarks**:
+
 - "ByeBut Chain" (word mark)
 - "Proof-of-Impact" (word mark)
 - "PoI" (logo mark)
 - "$BYE" (token symbol)
 
 **Timeline**:
+
 - USPTO Trademark Application: 2026-11-01
 - International Trademark (Madrid Protocol): 2027-02-01
 
@@ -226,6 +231,7 @@ This invention is protected as a **trade secret** under applicable law. All tech
 This document contains proprietary and confidential information of ByeBut Foundation. Unauthorized reproduction, distribution, or disclosure of this document or any portion hereof is strictly prohibited.
 
 **Authorized Personnel**:
+
 - ByeBut Foundation Founders
 - ByeBut Foundation CTO
 - ByeBut Foundation Legal Counsel
@@ -240,18 +246,21 @@ This document contains proprietary and confidential information of ByeBut Founda
 ## ✅ SIGNATURES
 
 **Inventor**:
+
 - Name: [Founder Name]
 - Title: Founder & CEO, ByeBut Foundation
 - Date: 2026-10-14
 - Signature: _______________________
 
 **CTO / Technical Lead**:
+
 - Name: [CTO Name]
 - Title: CTO, ByeBut Foundation
 - Date: 2026-10-14
 - Signature: _______________________
 
 **Legal Counsel**:
+
 - Name: [Attorney Name]
 - Title: Patent Attorney
 - Date: 2026-10-14
@@ -276,12 +285,12 @@ This document contains proprietary and confidential information of ByeBut Founda
 
 ### Appendix C: Innovation Claims Summary
 
-| Claim # | Title | Novelty |
-|---------|-------|---------|
-| 1 | Proof-of-Impact Consensus Mechanism | First consensus based on real-world impact |
-| 2 | Rust Parallel Execution for Impact Blockchain | First impact blockchain with sub-100ms block time |
-| 3 | Native ESG Compliance Layer | First blockchain with protocol-level ESG compliance |
-| 4 | Carbon-Negative Operation | First blockchain designed to be carbon-negative |
+| Claim # | Title                                         | Novelty                                             |
+| ------- | --------------------------------------------- | --------------------------------------------------- |
+| 1       | Proof-of-Impact Consensus Mechanism           | First consensus based on real-world impact          |
+| 2       | Rust Parallel Execution for Impact Blockchain | First impact blockchain with sub-100ms block time   |
+| 3       | Native ESG Compliance Layer                   | First blockchain with protocol-level ESG compliance |
+| 4       | Carbon-Negative Operation                     | First blockchain designed to be carbon-negative     |
 
 ---
 

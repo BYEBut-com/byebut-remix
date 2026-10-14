@@ -18,7 +18,8 @@ export function VideoGenerator({ state, onChange, onGenerate }: VideoGeneratorPr
           onChange={(e) => onChange({ prompt: e.target.value })}
         />
         <p className="mt-2 text-xs text-slate-500">
-          Describe acciones y transiciones. Ej: "Una ciudad se despierta con el sol saliendo entre rascacielos"
+          Describe acciones y transiciones. Ej: "Una ciudad se despierta con el sol saliendo entre
+          rascacielos"
         </p>
       </div>
 
@@ -80,11 +81,15 @@ export function VideoGenerator({ state, onChange, onGenerate }: VideoGeneratorPr
           <select
             className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             value={state.model}
-            onChange={(e) => onChange({ model: e.target.value as typeof models[number] })}
+            onChange={(e) => onChange({ model: e.target.value as (typeof models)[number] })}
           >
             {models.map((model) => (
               <option key={model} value={model}>
-                {model === 'gemini-2.0-flash-exp' ? 'Gemini 2.0 Flash' : model === 'stable-video-diffusion' ? 'SVD' : 'Local Video Gen'}
+                {model === 'gemini-2.0-flash-exp'
+                  ? 'Gemini 2.0 Flash'
+                  : model === 'stable-video-diffusion'
+                    ? 'SVD'
+                    : 'Local Video Gen'}
               </option>
             ))}
           </select>
@@ -111,9 +116,11 @@ export function VideoGenerator({ state, onChange, onGenerate }: VideoGeneratorPr
           disabled={state.isLoading || !state.prompt}
           className={`
             flex-1 rounded-lg px-6 py-3 font-medium text-white transition-colors
-            ${state.isLoading || !state.prompt
-              ? 'cursor-not-allowed bg-slate-700'
-              : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800'}
+            ${
+              state.isLoading || !state.prompt
+                ? 'cursor-not-allowed bg-slate-700'
+                : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800'
+            }
           `}
         >
           {state.isLoading ? (
@@ -150,9 +157,7 @@ export function VideoGenerator({ state, onChange, onGenerate }: VideoGeneratorPr
               className="h-full w-full object-contain"
               poster={state.result.video_base64 ? undefined : undefined}
             >
-              {state.result.video_base64 && (
-                <track kind="captions" srcLang="es" label="Video" />
-              )}
+              {state.result.video_base64 && <track kind="captions" srcLang="es" label="Video" />}
             </video>
           </div>
           <div className="grid grid-cols-2 gap-4">

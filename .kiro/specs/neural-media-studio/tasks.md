@@ -13,6 +13,7 @@ Esta implementación sigue el patrón "Integración Backend-First" para un panel
 7. **Testing (T20)**: Cobertura completa
 
 **Dependencias críticas**:
+
 - T1,T2 → T3 (Rust API before Express proxy)
 - T3,T5 → T6 (Express types and Rust endpoints before React UI)
 - T6 → T7 (Main component before subcomponents)
@@ -21,6 +22,7 @@ Esta implementación sigue el patrón "Integración Backend-First" para un panel
 - **NEW CRITICAL**: DALL-E 3 key validation → T1,T3 (API key required before OpenAI calls)
 
 **NEW CRITICAL FIXES (post-review)**:
+
 - **ffmpeg dependency**: Runtime check en Rust con error claro + download link
 - **DALL-E 3 secrets**: API key en `OPENAI_API_KEY` env var. Validation before request. Error claro si falta
 - **Video generation logic**: ffmpeg + image crate frames. Streaming updates (SSE/WebSocket). Cleanup temp files

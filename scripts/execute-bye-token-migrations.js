@@ -54,12 +54,12 @@ async function main() {
   const migrations = [
     {
       path: path.join(__dirname, '../supabase/migrations/20261014000001_bye_token_pricing.sql'),
-      name: 'bye_token_pricing'
+      name: 'bye_token_pricing',
     },
     {
       path: path.join(__dirname, '../supabase/migrations/20261014000002_bye_token_revenue.sql'),
-      name: 'bye_token_revenue'
-    }
+      name: 'bye_token_revenue',
+    },
   ];
 
   let successCount = 0;

@@ -3,16 +3,16 @@ import { logger } from '../services/logger.js';
 
 /**
  * Extract tenant ID from request
- * 
+ *
  * In single-tenant mode (ENABLE_MULTI_TENANT=false):
  *   - tenantId = user.id
  *   - organizationId = user.id
- * 
+ *
  * In multi-tenant mode (ENABLE_MULTI_TENANT=true):
  *   - Requires org_id query param or X-Tenant-ID header
  *   - Verifies user is member of organization
  *   - tenantId = organizationId
- * 
+ *
  * Attaches to req:
  *   - req.tenantId: UUID of tenant (user.id or org.id)
  *   - req.organizationId: UUID of organization (same as tenantId in single-tenant)

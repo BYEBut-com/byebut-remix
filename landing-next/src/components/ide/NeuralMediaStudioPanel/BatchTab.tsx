@@ -19,7 +19,8 @@ export function BatchTab({ state, onChange, onGenerate }: BatchGeneratorProps) {
           onChange={(e) => onChange({ prompt: e.target.value })}
         />
         <p className="mt-2 text-xs text-slate-500">
-          Usa &#123;variable&#125; para variaciones. Ej: &quot;Un retrato &#123;color&#125; en estilo &#123;artista&#125;&quot;
+          Usa &#123;variable&#125; para variaciones. Ej: &quot;Un retrato &#123;color&#125; en
+          estilo &#123;artista&#125;&quot;
         </p>
       </div>
 
@@ -45,11 +46,15 @@ export function BatchTab({ state, onChange, onGenerate }: BatchGeneratorProps) {
           <select
             className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             value={state.model}
-            onChange={(e) => onChange({ model: e.target.value as typeof models[number] })}
+            onChange={(e) => onChange({ model: e.target.value as (typeof models)[number] })}
           >
             {models.map((model) => (
               <option key={model} value={model}>
-                {model === 'dall-e-3' ? 'DALL·E 3' : model === 'stable-diffusion-xl' ? 'Stable Diffusion XL' : 'Local Flux'}
+                {model === 'dall-e-3'
+                  ? 'DALL·E 3'
+                  : model === 'stable-diffusion-xl'
+                    ? 'Stable Diffusion XL'
+                    : 'Local Flux'}
               </option>
             ))}
           </select>
@@ -61,7 +66,7 @@ export function BatchTab({ state, onChange, onGenerate }: BatchGeneratorProps) {
           <select
             className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             value={state.quality}
-            onChange={(e) => onChange({ quality: e.target.value as typeof qualities[number] })}
+            onChange={(e) => onChange({ quality: e.target.value as (typeof qualities)[number] })}
           >
             {qualities.map((quality) => (
               <option key={quality} value={quality}>
@@ -100,9 +105,11 @@ export function BatchTab({ state, onChange, onGenerate }: BatchGeneratorProps) {
           disabled={state.isLoading || !state.prompt}
           className={`
             flex-1 rounded-lg px-6 py-3 font-medium text-white transition-colors
-            ${state.isLoading || !state.prompt
-              ? 'cursor-not-allowed bg-slate-700'
-              : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800'}
+            ${
+              state.isLoading || !state.prompt
+                ? 'cursor-not-allowed bg-slate-700'
+                : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800'
+            }
           `}
         >
           {state.isLoading ? (

@@ -20,7 +20,8 @@ export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorPr
           onChange={(e) => onChange({ prompt: e.target.value })}
         />
         <p className="mt-2 text-xs text-slate-500">
-          Usa descripciones detalladas para mejores resultados. Ej: "Un paisaje futurista con ríos de luz y cielo estrellado"
+          Usa descripciones detalladas para mejores resultados. Ej: "Un paisaje futurista con ríos
+          de luz y cielo estrellado"
         </p>
       </div>
 
@@ -32,11 +33,15 @@ export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorPr
           <select
             className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             value={state.model}
-            onChange={(e) => onChange({ model: e.target.value as typeof models[number] })}
+            onChange={(e) => onChange({ model: e.target.value as (typeof models)[number] })}
           >
             {models.map((model) => (
               <option key={model} value={model}>
-                {model === 'dall-e-3' ? 'DALL·E 3' : model === 'stable-diffusion-xl' ? 'Stable Diffusion XL' : model}
+                {model === 'dall-e-3'
+                  ? 'DALL·E 3'
+                  : model === 'stable-diffusion-xl'
+                    ? 'Stable Diffusion XL'
+                    : model}
               </option>
             ))}
           </select>
@@ -48,7 +53,7 @@ export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorPr
           <select
             className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             value={state.quality}
-            onChange={(e) => onChange({ quality: e.target.value as typeof qualities[number] })}
+            onChange={(e) => onChange({ quality: e.target.value as (typeof qualities)[number] })}
           >
             {qualities.map((quality) => (
               <option key={quality} value={quality}>
@@ -85,7 +90,7 @@ export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorPr
           <select
             className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             value={state.style}
-            onChange={(e) => onChange({ style: e.target.value as typeof styles[number] })}
+            onChange={(e) => onChange({ style: e.target.value as (typeof styles)[number] })}
           >
             {styles.map((style) => (
               <option key={style} value={style}>
@@ -116,9 +121,11 @@ export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorPr
           disabled={state.isLoading || !state.prompt}
           className={`
             flex-1 rounded-lg px-6 py-3 font-medium text-white transition-colors
-            ${state.isLoading || !state.prompt
-              ? 'cursor-not-allowed bg-slate-700'
-              : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800'}
+            ${
+              state.isLoading || !state.prompt
+                ? 'cursor-not-allowed bg-slate-700'
+                : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800'
+            }
           `}
         >
           {state.isLoading ? (
@@ -150,7 +157,11 @@ export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorPr
       {state.result?.image_url && (
         <div className="space-y-4">
           <div className="aspect-video w-full overflow-hidden rounded-lg border border-slate-700 bg-slate-900">
-            <img src={state.result.image_url} alt="Generated image" className="h-full w-full object-contain" />
+            <img
+              src={state.result.image_url}
+              alt="Generated image"
+              className="h-full w-full object-contain"
+            />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="rounded-lg bg-slate-900 p-4">

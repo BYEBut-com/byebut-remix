@@ -7,7 +7,11 @@ import { requireMultiTenant } from '../middleware/extractTenantId.js';
 
 const CreateOrganizationSchema = z.object({
   name: z.string().min(1).max(255),
-  slug: z.string().min(1).max(50).regex(/^[a-z0-9-]+$/),
+  slug: z
+    .string()
+    .min(1)
+    .max(50)
+    .regex(/^[a-z0-9-]+$/),
 });
 
 const UpdateOrganizationSchema = z.object({

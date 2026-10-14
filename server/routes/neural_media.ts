@@ -242,12 +242,7 @@ router.post('/quality-check', async (req: Request, res: Response) => {
   try {
     const body = QualityCheckSchema.parse(req.body);
 
-    const data = await rustBridge.proxyRequest(
-      'POST',
-      '/api/v1/neural/quality-check',
-      body,
-      5000
-    );
+    const data = await rustBridge.proxyRequest('POST', '/api/v1/neural/quality-check', body, 5000);
 
     res.json(data);
   } catch (error: any) {
@@ -276,12 +271,7 @@ router.post('/clear-cache', async (req: Request, res: Response) => {
   try {
     const body = ClearCacheSchema.parse(req.body);
 
-    const data = await rustBridge.proxyRequest(
-      'POST',
-      '/api/v1/neural/clear-cache',
-      body,
-      10000
-    );
+    const data = await rustBridge.proxyRequest('POST', '/api/v1/neural/clear-cache', body, 10000);
 
     res.json(data);
   } catch (error: any) {
@@ -292,12 +282,7 @@ router.post('/clear-cache', async (req: Request, res: Response) => {
 // GET /api/v1/media/templates
 router.get('/templates', async (req: Request, res: Response) => {
   try {
-    const data = await rustBridge.proxyRequest(
-      'GET',
-      '/api/v1/neural/templates',
-      undefined,
-      5000
-    );
+    const data = await rustBridge.proxyRequest('GET', '/api/v1/neural/templates', undefined, 5000);
 
     res.json(data);
   } catch (error: any) {

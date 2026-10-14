@@ -77,7 +77,7 @@ Neural Media Studio es un panel IDE integrado en el dashboard de desarrollo que 
 1. WHEN an image is generated, THE system SHALL store in cache with key format "image:provider:size:prompt" and value containing base64 image data, timestamp, and provider metadata
 2. WHEN a video is generated, THE system SHALL store in cache with key format "video:prompt:resolution:fps" and value containing file path, metadata, and optional preview frame path
 3. WHEN GET /api/media/cache-status is called, THE system SHALL return total entries count, total size in bytes, hit rate percentage, and list of cache entries with keys and timestamps
-4. WHEN POST /api/media/clear-cache is called with pattern parameter, THEN the system SHALL delete all entries matching glob pattern (e.g., "image:*", "video:2024-01*")
+4. WHEN POST /api/media/clear-cache is called with pattern parameter, THEN the system SHALL delete all entries matching glob pattern (e.g., "image:_", "video:2024-01_")
 5. IF POST /api/media/clear-cache is called with "all" pattern, THEN the system SHALL delete all cache entries and return count of deleted entries
 
 **Validates:** RC06, RNF01
@@ -231,64 +231,64 @@ Neural Media Studio es un panel IDE integrado en el dashboard de desarrollo que 
 
 ## Correctness Properties
 
-*A property is a characteristic or behavior that should hold true across all valid executions of a system—essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+_A property is a characteristic or behavior that should hold true across all valid executions of a system—essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees._
 
 ### Property 1: Image Generation Idempotence
 
-*For any* valid image generation request with identical parameters (provider, size, prompt, style), generating the same image twice should produce identical base64 output (assuming same cache state and external API consistency)
+_For any_ valid image generation request with identical parameters (provider, size, prompt, style), generating the same image twice should produce identical base64 output (assuming same cache state and external API consistency)
 
 **Validates:** Requirements 1.1, 1.5
 
 ### Property 2: Cache Key Uniqueness
 
-*For any* two distinct image generation requests, if they differ in provider, size, or prompt content, their cache keys MUST be different (no hash collision)
+_For any_ two distinct image generation requests, if they differ in provider, size, or prompt content, their cache keys MUST be different (no hash collision)
 
 **Validates:** Requirements 1.5, 4.1
 
 ### Property 3: Quality Score Monotonicity
 
-*For any* image, if sharpness, color_balance, and composition_score all improve or stay the same, the overall_score MUST not decrease
+_For any_ image, if sharpness, color_balance, and composition_score all improve or stay the same, the overall_score MUST not decrease
 
 **Validates:** Requirements 3.2
 
 ### Property 4: Batch Atomicity Per Item
 
-*For any* batch generation request, each individual item in the batch either succeeds independently or fails independently—no partial state where some items are generated but cache not updated
+_For any_ batch generation request, each individual item in the batch either succeeds independently or fails independently—no partial state where some items are generated but cache not updated
 
 **Validates:** Requirements 7.3
 
 ### Property 5: Cache Consistency
 
-*For any* media cache entry, the stored timestamp MUST be greater than or equal to the generation completion time, and the stored key MUST match the derived key format
+_For any_ media cache entry, the stored timestamp MUST be greater than or equal to the generation completion time, and the stored key MUST match the derived key format
 
 **Validates:** Requirements 4.1, 4.2
 
 ### Property 6: Predictions Graceful Degradation
 
-*For any* media generation request, if Predictions Engine is unavailable, the system MUST still return the generated media with quality scores even if prediction data is missing
+_For any_ media generation request, if Predictions Engine is unavailable, the system MUST still return the generated media with quality scores even if prediction data is missing
 
 **Validates:** Requirements 6.3
 
 ### Property 7: Error Message Safety
 
-*For any* error response returned to client, the error message MUST NOT include stack traces, file paths, or internal system information—only user-actionable guidance
+_For any_ error response returned to client, the error message MUST NOT include stack traces, file paths, or internal system information—only user-actionable guidance
 
 **Validates:** Requirements 10.5
 
 ### Property 8: UI State Consistency
 
-*For any* user interaction with Neural Media Studio tabs, switching between tabs MUST preserve the state of each tab (form inputs, results, settings) when returning to previously visited tabs
+_For any_ user interaction with Neural Media Studio tabs, switching between tabs MUST preserve the state of each tab (form inputs, results, settings) when returning to previously visited tabs
 
 **Validates:** Requirements 9.3
 
 ### Property 9: Keyboard Navigation Completeness
 
-*For any* interactive element in Neural Media Studio, if the element can receive focus, then pressing Enter or Space MUST trigger the element's default action
+_For any_ interactive element in Neural Media Studio, if the element can receive focus, then pressing Enter or Space MUST trigger the element's default action
 
 **Validates:** Requirements 9.8, 9.9
 
 ### Property 10: Export Format Fidelity
 
-*For any* exported image in PNG format, re-importing that PNG and comparing pixel values to original (within tolerance) MUST show no meaningful degradation (PSNR > 40dB)
+_For any_ exported image in PNG format, re-importing that PNG and comparing pixel values to original (within tolerance) MUST show no meaningful degradation (PSNR > 40dB)
 
 **Validates:** Requirements 8.1

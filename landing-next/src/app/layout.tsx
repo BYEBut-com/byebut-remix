@@ -13,7 +13,7 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { InitAuthProvider } from '@/contexts/InitAuthProvider';
 import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistration';
 import { I18nProvider } from '@/components/I18nProvider';
-import { ScrollToTop } from '@/components/ScrollToTop';
+import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 
 // SEO: Enhanced metadata with structured data
 const enhancedMetadata: Metadata = {
@@ -70,8 +70,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es" suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#0D1117" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
+        <meta name="theme-color" content="#0B0F19" />
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5"
+        />
         <meta
           name="description"
           content="Gestiona dispositivos, límites de uso y bienestar digital en familias, empresas y escuelas. Opcional: mide impacto ambiental."
@@ -80,6 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           name="keywords"
           content="bienestar digital, control de uso, familias, empresas, escuelas, parental control"
         />
+        <link rel="manifest" href="/manifest.json" />
       </head>
       <body>
         <I18nProvider>
@@ -90,6 +94,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <AuthProvider>
                     <InitAuthProvider>
                       <ScrollToTop />
+                      <PWAInstallPrompt />
                       <Analytics />
                       <SpeedInsights />
                       <VercelAnalytics />

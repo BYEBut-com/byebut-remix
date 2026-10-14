@@ -9,12 +9,15 @@
 ## 🌌 **VISIÓN: DE OTRO MUNDO**
 
 ### El problema actual
+
 - CodeGenerator depende 100% de LLM externos (OpenAI, DeepSeek, etc.)
 - Sin créditos = sin generación de código
 - Scrapping Engine solo carga patrones de estilo, NO genera código
 
 ### La solución: Autonomous Code Synthesis (ACS)
+
 Un sistema que **sintetiza código** combinando:
+
 1. **Análisis estático** (entender código existente)
 2. **Pattern matching** (transformar código existente)
 3. **Template engine procedimental** (generar código adaptativo)
@@ -63,9 +66,11 @@ Un sistema que **sintetiza código** combinando:
 ## 🔬 **COMPONENTE 1: Static Analysis Engine**
 
 ### Propósito
+
 Entender el código existente del proyecto para generar código compatible.
 
 ### Funcionalidades
+
 - **AST Parsing**: Parsear código fuente a Abstract Syntax Tree
 - **Dependency Analysis**: Identificar dependencias entre módulos
 - **Type Inference**: Inferir tipos de variables y funciones
@@ -73,12 +78,14 @@ Entender el código existente del proyecto para generar código compatible.
 - **Code Fingerprinting**: Identificar patterns de código (CRUD, factories, etc.)
 
 ### Tecnologías
+
 - Rust: `syn` crate (parser de Rust)
 - TypeScript: `swc` o `typescript` compiler API
 - Python: `ast` module
 - Generic: `tree-sitter` (multi-language parser)
 
 ### Archivo
+
 `rust-sidecar/src/modules/code_generator_offline/static_analysis.rs`
 
 ---
@@ -86,15 +93,18 @@ Entender el código existente del proyecto para generar código compatible.
 ## 🧬 **COMPONENTE 2: Pattern Matcher Engine**
 
 ### Propósito
+
 Transformar código existente en nuevas implementaciones usando patterns.
 
 ### Funcionalidades
+
 - **Pattern Detection**: Detectar patterns (CRUD, repository, service, controller)
 - **Pattern Transformation**: Transformar un pattern en otro (ej: SQL → MongoDB)
 - **Code Rewriting**: Reescribir código manteniendo lógica
 - **Cross-Language Translation**: Traducir código entre lenguajes (TypeScript → Rust)
 
 ### Ejemplo de transformación
+
 ```typescript
 // INPUT (TypeScript)
 async function getUser(id: string): Promise<User> {
@@ -110,6 +120,7 @@ async fn get_user(id: String) -> Result<User, Error> {
 ```
 
 ### Archivo
+
 `rust-sidecar/src/modules/code_generator_offline/pattern_matcher.rs`
 
 ---
@@ -117,15 +128,18 @@ async fn get_user(id: String) -> Result<User, Error> {
 ## 🎨 **COMPONENTE 3: Template Engine Procedimental**
 
 ### Propósito
+
 Generar código adaptativo usando templates procedimentales (no estáticos).
 
 ### Funcionalidades
+
 - **Dynamic Templates**: Templates con variables y lógica condicional
 - **Template Composition**: Combinar múltiples templates
 - **Parameter Substitution**: Reemplazar variables con valores reales
 - **Validation**: Validar código generado sintácticamente
 
 ### Ejemplo de template procedimental
+
 ```rust
 // Template para blockchain core
 template!("blockchain_core", {
@@ -138,6 +152,7 @@ template!("blockchain_core", {
 ```
 
 ### Archivo
+
 `rust-sidecar/src/modules/code_generator_offline/template_engine.rs`
 
 ---
@@ -145,15 +160,18 @@ template!("blockchain_core", {
 ## 🧠 **COMPONENTE 4: Code Synthesis Engine**
 
 ### Propósito
+
 Combinar análisis, patterns y templates para sintetizar código.
 
 ### Funcionalidades
+
 - **Context Injection**: Inyectar contexto del proyecto en generación
 - **Rule-Based Generation**: Usar reglas para decidir qué generar
 - **Multi-Template Fusion**: Fusionar múltiples templates
 - **Quality Scoring**: Calificar código generado (syntax, style, best practices)
 
 ### Flujo de síntesis
+
 1. Analizar código existente (Static Analysis)
 2. Detectar patterns relevantes (Pattern Matcher)
 3. Seleccionar templates (Template Engine)
@@ -161,6 +179,7 @@ Combinar análisis, patterns y templates para sintetizar código.
 5. Validar y calificar (Quality Scoring)
 
 ### Archivo
+
 `rust-sidecar/src/modules/code_generator_offline/code_synthesis.rs`
 
 ---
@@ -168,15 +187,18 @@ Combinar análisis, patterns y templates para sintetizar código.
 ## 💾 **COMPONENTE 5: Code Context DB**
 
 ### Propósito
+
 Almacenar patrones aprendidos del proyecto para reutilización.
 
 ### Funcionalidades
+
 - **Pattern Storage**: Almacenar patterns de código aprendidos
 - **Pattern Retrieval**: Recuperar patterns similares
 - **Learning Loop**: Aprender de código nuevo
 - **Caching**: Caché de código generado
 
 ### Estructura
+
 ```rust
 struct CodePattern {
     id: String,
@@ -196,6 +218,7 @@ struct GeneratedCodeCache {
 ```
 
 ### Archivo
+
 `rust-sidecar/src/modules/code_generator_offline/code_context_db.rs`
 
 ---
@@ -203,14 +226,17 @@ struct GeneratedCodeCache {
 ## 🔗 **COMPONENTE 6: Scrapping Integration**
 
 ### Propósito
+
 Usar el Scrapping Engine existente para aprender patrones.
 
 ### Funcionalidades
+
 - **Pattern Loading**: Cargar patterns desde Scrapping Engine
 - **Pattern Enhancement**: Mejorar patterns con nuevo código
 - **Cross-Project Learning**: Aprender de múltiples proyectos
 
 ### Archivo
+
 `rust-sidecar/src/modules/code_generator_offline/scrapping_integration.rs`
 
 ---
@@ -218,6 +244,7 @@ Usar el Scrapping Engine existente para aprender patrones.
 ## 🚀 **MODO DE USO**
 
 ### Configuración
+
 ```rust
 let offline_generator = OfflineCodeGenerator::new(OfflineConfig {
     enable_static_analysis: true,
@@ -230,6 +257,7 @@ let offline_generator = OfflineCodeGenerator::new(OfflineConfig {
 ```
 
 ### Generación offline
+
 ```rust
 let result = offline_generator.generate(GenerateRequest {
     prompt: "Implementar ByeBut Chain Core (Consensus PoI, P2P, RPC, Genesis)",
@@ -244,21 +272,25 @@ let result = offline_generator.generate(GenerateRequest {
 ## 📊 **ROADMAP DE IMPLEMENTACIÓN**
 
 ### Fase 1: Foundation (2-3 semanas)
+
 - [ ] Static Analysis Engine (AST parsing para Rust/TypeScript)
 - [ ] Pattern Matcher Engine (detección básica de patterns)
 - [ ] Template Engine (templates estáticos)
 
 ### Fase 2: Advanced (3-4 semanas)
+
 - [ ] Template Engine Procedimental (templates dinámicos)
 - [ ] Code Synthesis Engine (fusión de componentes)
 - [ ] Code Context DB (SQLite para caché)
 
 ### Fase 3: Integration (2-3 semanas)
+
 - [ ] Scrapping Integration (cargar patterns existentes)
 - [ ] Quality Scoring (validación de código generado)
 - [ ] Learning Loop (aprender de código nuevo)
 
 ### Fase 4: Testing (1-2 semanas)
+
 - [ ] Test con roadmap ByeBut Chain
 - [ ] Test con roadmap CO2
 - [ ] Test con roadmap Ecosystem
@@ -270,6 +302,7 @@ let result = offline_generator.generate(GenerateRequest {
 ## 💡 **EJEMPLO: GENERACIÓN OFFLINE DE BYEBUT CHAIN CORE**
 
 ### Input
+
 ```
 Prompt: "Implementar ByeBut Chain Core (Consensus PoI, P2P, RPC, Genesis)"
 Language: Rust
@@ -277,6 +310,7 @@ Context: "ByeBut blockchain L1 with Proof-of-Impact"
 ```
 
 ### Proceso ACS
+
 1. **Static Analysis**: Analiza código existente en `rust-sidecar/src/modules/`
 2. **Pattern Detection**: Detecta pattern "blockchain consensus" en código similar
 3. **Template Selection**: Selecciona template "blockchain_core_rust"
@@ -284,6 +318,7 @@ Context: "ByeBut blockchain L1 with Proof-of-Impact"
 5. **Quality Scoring**: Valida sintaxis y estilo Rust
 
 ### Output (ejemplo)
+
 ```rust
 // Código generado automáticamente sin LLM
 pub struct ProofOfImpactConsensus {
@@ -296,7 +331,7 @@ impl ProofOfImpactConsensus {
     pub fn new(genesis_validators: usize) -> Self {
         // ... implementación generada procedimentalmente
     }
-    
+
     pub fn validate_block(&self, block: &Block) -> bool {
         // ... validación basada en impacto
     }
@@ -307,15 +342,15 @@ impl ProofOfImpactConsensus {
 
 ## 🎯 **VENTAJAS VS LLM**
 
-| Aspecto | LLM (OpenAI/DeepSeek) | ACS (Offline) |
-|---------|----------------------|---------------|
-| **Costo** | $0.01-$0.10 por generación | $0 (procesamiento local) |
-| **Velocidad** | 2-10 segundos | 0.1-1 segundo |
-| **Dependencia** | API externa | 100% local |
-| **Calidad** | Alta (cuando funciona) | Progresiva (mejora con uso) |
-| **Privacidad** | Código enviado a API | Código nunca sale |
-| **Learning** | Sin learning local | Aprende del proyecto |
-| **Scalability** | Limitada por API | Ilimitada |
+| Aspecto         | LLM (OpenAI/DeepSeek)      | ACS (Offline)               |
+| --------------- | -------------------------- | --------------------------- |
+| **Costo**       | $0.01-$0.10 por generación | $0 (procesamiento local)    |
+| **Velocidad**   | 2-10 segundos              | 0.1-1 segundo               |
+| **Dependencia** | API externa                | 100% local                  |
+| **Calidad**     | Alta (cuando funciona)     | Progresiva (mejora con uso) |
+| **Privacidad**  | Código enviado a API       | Código nunca sale           |
+| **Learning**    | Sin learning local         | Aprende del proyecto        |
+| **Scalability** | Limitada por API           | Ilimitada                   |
 
 ---
 

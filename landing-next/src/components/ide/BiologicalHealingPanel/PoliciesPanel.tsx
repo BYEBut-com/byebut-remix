@@ -76,11 +76,7 @@ interface FormState {
 }
 
 function FormValidationError({ message }: { message: string }) {
-  return (
-    <div className="text-xs text-red-400 mt-1">
-      {message}
-    </div>
-  );
+  return <div className="text-xs text-red-400 mt-1">{message}</div>;
 }
 
 function ComingSoonCard() {
@@ -105,13 +101,7 @@ function LoadingSpinner() {
   );
 }
 
-function ErrorAlert({
-  message,
-  onRetry,
-}: {
-  message: string;
-  onRetry: () => void;
-}) {
+function ErrorAlert({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="bg-red-950/30 border border-red-800/60 rounded-lg p-4 flex items-start gap-3">
       <AlertTriangle className="text-red-400 shrink-0 mt-0.5" size={20} />
@@ -153,13 +143,12 @@ const Toast = ({
   }[type];
 
   return (
-    <div className={`${bgColor} border rounded-lg p-3 text-sm ${textColor} animate-in fade-in slide-in-from-bottom-4`}>
+    <div
+      className={`${bgColor} border rounded-lg p-3 text-sm ${textColor} animate-in fade-in slide-in-from-bottom-4`}
+    >
       <div className="flex items-center justify-between gap-2">
         <span>{message}</span>
-        <button
-          onClick={onClose}
-          className="text-white/70 hover:text-white transition"
-        >
+        <button onClick={onClose} className="text-white/70 hover:text-white transition">
           ×
         </button>
       </div>
@@ -229,9 +218,7 @@ function PolicyListSection({
                 </div>
               </td>
               <td className="px-4 py-3 text-xs text-slate-300">
-                <div className="max-w-xs truncate">
-                  {policy.actions.join(', ')}
-                </div>
+                <div className="max-w-xs truncate">{policy.actions.join(', ')}</div>
               </td>
               <td className="px-4 py-3 text-xs">
                 <span
@@ -276,11 +263,7 @@ function PolicyListSection({
 }
 
 // === SECTION 2: Policy Builder ===
-function PolicyBuilderSection({
-  onPolicySaved,
-}: {
-  onPolicySaved: () => void;
-}) {
+function PolicyBuilderSection({ onPolicySaved }: { onPolicySaved: () => void }) {
   const [form, setForm] = useState<FormState>({
     name: '',
     triggerRules: [{ metric: 'atp_production', operator: '>', threshold: 80 }],
@@ -334,11 +317,7 @@ function PolicyBuilderSection({
     }));
   };
 
-  const handleTriggerChange = (
-    idx: number,
-    field: string,
-    value: any
-  ) => {
+  const handleTriggerChange = (idx: number, field: string, value: any) => {
     setForm((prev) => {
       const newRules = [...prev.triggerRules];
       newRules[idx] = { ...newRules[idx], [field]: value };
@@ -407,7 +386,10 @@ function PolicyBuilderSection({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-slate-800 border border-slate-700 rounded-lg p-6 space-y-6">
+    <form
+      onSubmit={handleSubmit}
+      className="bg-slate-800 border border-slate-700 rounded-lg p-6 space-y-6"
+    >
       {/* Policy Name */}
       <div>
         <label htmlFor="policy-name" className="block text-sm font-medium text-white mb-2">
@@ -426,16 +408,12 @@ function PolicyBuilderSection({
           className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
           placeholder="e.g., Reduce energy when ATP drops"
         />
-        {validationErrors.name && (
-          <FormValidationError message={validationErrors.name} />
-        )}
+        {validationErrors.name && <FormValidationError message={validationErrors.name} />}
       </div>
 
       {/* Trigger Conditions */}
       <div>
-        <label className="block text-sm font-medium text-white mb-3">
-          Trigger Conditions
-        </label>
+        <label className="block text-sm font-medium text-white mb-3">Trigger Conditions</label>
 
         <div className="space-y-3 mb-3">
           {form.triggerRules.map((rule, idx) => (
@@ -444,9 +422,7 @@ function PolicyBuilderSection({
               <div className="flex-1">
                 <select
                   value={rule.metric}
-                  onChange={(e) =>
-                    handleTriggerChange(idx, 'metric', e.target.value)
-                  }
+                  onChange={(e) => handleTriggerChange(idx, 'metric', e.target.value)}
                   className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm"
                   aria-label={`Metric for rule ${idx + 1}`}
                 >
@@ -462,9 +438,7 @@ function PolicyBuilderSection({
               <div className="w-24">
                 <select
                   value={rule.operator}
-                  onChange={(e) =>
-                    handleTriggerChange(idx, 'operator', e.target.value)
-                  }
+                  onChange={(e) => handleTriggerChange(idx, 'operator', e.target.value)}
                   className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm"
                   aria-label={`Operator for rule ${idx + 1}`}
                 >
@@ -510,9 +484,7 @@ function PolicyBuilderSection({
           ))}
         </div>
 
-        {validationErrors.triggers && (
-          <FormValidationError message={validationErrors.triggers} />
-        )}
+        {validationErrors.triggers && <FormValidationError message={validationErrors.triggers} />}
 
         <button
           type="button"
@@ -548,9 +520,7 @@ function PolicyBuilderSection({
 
       {/* Actions Checkboxes */}
       <div>
-        <label className="block text-sm font-medium text-white mb-3">
-          Recovery Actions
-        </label>
+        <label className="block text-sm font-medium text-white mb-3">Recovery Actions</label>
         <div className="space-y-2">
           {AVAILABLE_ACTIONS.map((action) => (
             <label
@@ -567,9 +537,7 @@ function PolicyBuilderSection({
             </label>
           ))}
         </div>
-        {validationErrors.actions && (
-          <FormValidationError message={validationErrors.actions} />
-        )}
+        {validationErrors.actions && <FormValidationError message={validationErrors.actions} />}
       </div>
 
       {/* Dry Run Toggle */}
@@ -594,9 +562,7 @@ function PolicyBuilderSection({
       </div>
 
       {/* Submit Error */}
-      {validationErrors.submit && (
-        <FormValidationError message={validationErrors.submit} />
-      )}
+      {validationErrors.submit && <FormValidationError message={validationErrors.submit} />}
 
       {/* Submit Button */}
       <button
@@ -667,17 +633,13 @@ function SimulationLogsSection({
             className="bg-slate-800 border border-slate-700 rounded-lg overflow-hidden"
           >
             <button
-              onClick={() =>
-                setExpandedIdx(expandedIdx === idx ? null : idx)
-              }
+              onClick={() => setExpandedIdx(expandedIdx === idx ? null : idx)}
               className="w-full px-4 py-3 flex items-center justify-between hover:bg-slate-700/50 transition"
             >
               <div className="flex items-center gap-3 flex-1 text-left">
                 <CheckCircle size={16} className={resultIcon} />
                 <div>
-                  <div className="text-sm font-medium text-white">
-                    {log.policy_name}
-                  </div>
+                  <div className="text-sm font-medium text-white">{log.policy_name}</div>
                   <div className="text-xs text-slate-500">
                     {new Date(log.timestamp).toLocaleString()}
                   </div>
@@ -714,10 +676,7 @@ function SimulationLogsSection({
 }
 
 // === MAIN COMPONENT ===
-export function PoliciesPanel({
-  deviceId,
-  enabled,
-}: PoliciesPanelProps) {
+export function PoliciesPanel({ deviceId, enabled }: PoliciesPanelProps) {
   const [policies, setPolicies] = useState<RecoveryPolicy[]>([]);
   const [simulationLogs, setSimulationLogs] = useState<PolicySimulationLog[]>([]);
 
@@ -756,9 +715,7 @@ export function PoliciesPanel({
       const data = await response.json();
       setPolicies(data.policies || []);
     } catch (error) {
-      setListError(
-        error instanceof Error ? error.message : 'Failed to load policies'
-      );
+      setListError(error instanceof Error ? error.message : 'Failed to load policies');
     } finally {
       setListLoading(false);
     }
@@ -784,9 +741,7 @@ export function PoliciesPanel({
       // For now, we'll show empty state
       setSimulationLogs([]);
     } catch (error) {
-      setLogsError(
-        error instanceof Error ? error.message : 'Failed to load logs'
-      );
+      setLogsError(error instanceof Error ? error.message : 'Failed to load logs');
     } finally {
       setLogsLoading(false);
     }
@@ -820,14 +775,11 @@ export function PoliciesPanel({
 
   const handleSimulate = async (policyId: string) => {
     try {
-      const response = await fetch(
-        `/api/v1/biological/policies/${policyId}/simulate`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ device_id: deviceId }),
-        }
-      );
+      const response = await fetch(`/api/v1/biological/policies/${policyId}/simulate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device_id: deviceId }),
+      });
 
       if (!response.ok) {
         setToast({
@@ -853,12 +805,9 @@ export function PoliciesPanel({
 
   const handleDelete = async (policyId: string) => {
     try {
-      const response = await fetch(
-        `/api/v1/biological/policies/${policyId}`,
-        {
-          method: 'DELETE',
-        }
-      );
+      const response = await fetch(`/api/v1/biological/policies/${policyId}`, {
+        method: 'DELETE',
+      });
 
       if (!response.ok) {
         setToast({
@@ -893,9 +842,7 @@ export function PoliciesPanel({
         <div className="bg-yellow-900/30 border border-yellow-700 rounded-lg p-4 flex items-start gap-3">
           <AlertTriangle className="text-yellow-500 shrink-0 mt-0.5" size={20} />
           <div>
-            <p className="text-yellow-200 text-sm font-medium">
-              Rate limit reached
-            </p>
+            <p className="text-yellow-200 text-sm font-medium">Rate limit reached</p>
             <p className="text-yellow-300 text-xs mt-1">
               Wait {rateLimitCountdown}s before executing another policy
             </p>
@@ -904,13 +851,7 @@ export function PoliciesPanel({
       )}
 
       {/* Toast Notifications */}
-      {toast && (
-        <Toast
-          message={toast.message}
-          type={toast.type}
-          onClose={() => setToast(null)}
-        />
-      )}
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
       {/* SECTION 1: Policy List */}
       <div>

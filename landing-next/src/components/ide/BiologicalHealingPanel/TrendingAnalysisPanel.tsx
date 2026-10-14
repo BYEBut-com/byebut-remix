@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts';
 import { AlertTriangle, TrendingDown, TrendingUp, CheckCircle, Loader2 } from 'lucide-react';
 
 interface TrendingData {
@@ -97,7 +105,9 @@ function SeverityBadge({ severity }: { severity: 'low' | 'medium' | 'critical' }
   };
 
   return (
-    <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${config[severity]}`}>
+    <span
+      className={`inline-block px-2 py-1 rounded text-xs font-medium border ${config[severity]}`}
+    >
       {severity.charAt(0).toUpperCase() + severity.slice(1)}
     </span>
   );
@@ -188,7 +198,12 @@ export function TrendingAnalysisPanel({ deviceId, windowDays = 30 }: TrendingAna
         <div className="flex items-center justify-between">
           <TrendBadge trend={data.trend} />
           <div className="text-sm font-medium text-slate-300">
-            Velocidad: <span className="font-mono text-emerald-400">{data.velocity_percent_per_day > 0 ? '+' : ''}{data.velocity_percent_per_day.toFixed(2)}%</span>/día
+            Velocidad:{' '}
+            <span className="font-mono text-emerald-400">
+              {data.velocity_percent_per_day > 0 ? '+' : ''}
+              {data.velocity_percent_per_day.toFixed(2)}%
+            </span>
+            /día
           </div>
         </div>
       </div>
@@ -198,7 +213,10 @@ export function TrendingAnalysisPanel({ deviceId, windowDays = 30 }: TrendingAna
         <div className="bg-slate-800 border border-slate-700 rounded-lg p-4">
           <h4 className="font-medium text-white mb-3 text-sm">Velocidad en el Tiempo</h4>
           <ResponsiveContainer width="100%" height={200}>
-            <AreaChart data={data.velocity_history} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
+            <AreaChart
+              data={data.velocity_history}
+              margin={{ top: 5, right: 30, left: 0, bottom: 5 }}
+            >
               <defs>
                 <linearGradient id="colorVelocity" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#10b981" stopOpacity={0.8} />
@@ -273,7 +291,10 @@ export function TrendingAnalysisPanel({ deviceId, windowDays = 30 }: TrendingAna
               </thead>
               <tbody>
                 {data.anomalies.map((anomaly, idx) => (
-                  <tr key={idx} className="border-b border-slate-700/50 hover:bg-slate-700/30 transition">
+                  <tr
+                    key={idx}
+                    className="border-b border-slate-700/50 hover:bg-slate-700/30 transition"
+                  >
                     <td className="px-4 py-2 text-slate-300">
                       <time dateTime={anomaly.timestamp}>
                         {new Date(anomaly.timestamp).toLocaleString()}

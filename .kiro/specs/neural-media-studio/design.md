@@ -75,7 +75,7 @@ User Request (Next.js)
 use std::sync::Arc;
 use crate::modules::media_generation::{
     ImageGenerator, LocalImageGenerator, VideoGenerator, MediaCache,
-    QualityChecker, GenerationRequest, MediaGenerationResult, 
+    QualityChecker, GenerationRequest, MediaGenerationResult,
     VideoRequest, VideoResult, MediaCacheEntry,
 };
 
@@ -104,15 +104,15 @@ impl NeuralMediaState {
 
 ### 2.2 API Endpoints (7 endpoints REST)
 
-| Method | Path | Description | Request Body | Response |
-|--------|------|-------------|--------------|----------|
-| POST | `/api/media/generate-image` | Generate image with DALL-E 3 or local | `ImageGenerationRequest` | `ImageGenerationResponse` |
-| POST | `/api/media/generate-video` | Generate video with ffmpeg + frames | `VideoGenerationRequest` | `VideoGenerationResponse` |
-| POST | `/api/media/batch-generate` | Batch generation (parallel) | `BatchGenerationRequest` | `BatchGenerationResponse` |
-| POST | `/api/media/quality-check` | Quality check from base64 | `QualityCheckRequest` | `QualityCheckResponse` |
-| GET | `/api/media/cache-status` | Cache stats and entries | - | `CacheStatusResponse` |
-| POST | `/api/media/clear-cache` | Clear cache by pattern | `ClearCacheRequest` | `ClearCacheResponse` |
-| GET | `/api/media/templates` | Get brand templates | - | `TemplatesResponse` |
+| Method | Path                        | Description                           | Request Body             | Response                  |
+| ------ | --------------------------- | ------------------------------------- | ------------------------ | ------------------------- |
+| POST   | `/api/media/generate-image` | Generate image with DALL-E 3 or local | `ImageGenerationRequest` | `ImageGenerationResponse` |
+| POST   | `/api/media/generate-video` | Generate video with ffmpeg + frames   | `VideoGenerationRequest` | `VideoGenerationResponse` |
+| POST   | `/api/media/batch-generate` | Batch generation (parallel)           | `BatchGenerationRequest` | `BatchGenerationResponse` |
+| POST   | `/api/media/quality-check`  | Quality check from base64             | `QualityCheckRequest`    | `QualityCheckResponse`    |
+| GET    | `/api/media/cache-status`   | Cache stats and entries               | -                        | `CacheStatusResponse`     |
+| POST   | `/api/media/clear-cache`    | Clear cache by pattern                | `ClearCacheRequest`      | `ClearCacheResponse`      |
+| GET    | `/api/media/templates`      | Get brand templates                   | -                        | `TemplatesResponse`       |
 
 ### 2.3 Request/Response Types (Rust)
 
@@ -191,13 +191,13 @@ pub struct BrandTemplate {
 
 ### 2.4 Circuit Breakers Configuration
 
-| Parameter | Value | Justificación |
-|-----------|-------|---------------|
-| Failure threshold | 5 |after 5 consecutive failures, open circuit |
-| Timeout | 30s |DALL-E 3 generation max time |
-| Retry attempts | 3 |with exponential backoff (100ms, 200ms, 400ms) |
-| Half-open requests | 1 |after timeout, allow 1 request to test recovery |
-| State persistence | In-memory |No Redis needed (stateless restart) |
+| Parameter          | Value     | Justificación                                   |
+| ------------------ | --------- | ----------------------------------------------- |
+| Failure threshold  | 5         | after 5 consecutive failures, open circuit      |
+| Timeout            | 30s       | DALL-E 3 generation max time                    |
+| Retry attempts     | 3         | with exponential backoff (100ms, 200ms, 400ms)  |
+| Half-open requests | 1         | after timeout, allow 1 request to test recovery |
+| State persistence  | In-memory | No Redis needed (stateless restart)             |
 
 **NOTA CRÍTICA 2 (DALL-E 3 secrets)**: API key management via `OPENAI_API_KEY` env var. Validar disponibilidad antes de request. Si falta, error claro: `Error: OPENAI_API_KEY env var not set`.
 
@@ -246,12 +246,12 @@ const ClearCacheSchema = z.object({
 
 ### 3.2 Rate Limiting Configuration
 
-| Parameter | Value | Implementation |
-|-----------|-------|----------------|
-| Limit | 10 requests/minute | per user (via JWT sub claim) |
-| Storage | Redis (production) / In-memory (dev) | Configurable via `RATE_LIMIT_STORE` env |
-| Window | Rolling | sliding window counter |
-| Response | 429 Too Many Requests | with `Retry-After` header |
+| Parameter | Value                                | Implementation                          |
+| --------- | ------------------------------------ | --------------------------------------- |
+| Limit     | 10 requests/minute                   | per user (via JWT sub claim)            |
+| Storage   | Redis (production) / In-memory (dev) | Configurable via `RATE_LIMIT_STORE` env |
+| Window    | Rolling                              | sliding window counter                  |
+| Response  | 429 Too Many Requests                | with `Retry-After` header               |
 
 ### 3.3 Circuit Breaker Integration
 
@@ -340,12 +340,12 @@ export interface BrandTemplate {
 
 ### 4.3 Quality Thresholds
 
-| Score Range | Label | Action |
-|-------------|-------|--------|
-| ≥ 0.9 | Excellent | No action needed |
-| ≥ 0.7 | Good | Minor improvements suggested |
-| ≥ 0.5 | Acceptable | Review before distribution |
-| < 0.5 | Poor | Regenerate or manual edit |
+| Score Range | Label      | Action                       |
+| ----------- | ---------- | ---------------------------- |
+| ≥ 0.9       | Excellent  | No action needed             |
+| ≥ 0.7       | Good       | Minor improvements suggested |
+| ≥ 0.5       | Acceptable | Review before distribution   |
+| < 0.5       | Poor       | Regenerate or manual edit    |
 
 ---
 
@@ -473,13 +473,13 @@ let _ = predictions_engine.send_prediction(media_metadata).await;
 
 ## 6. Performance Budget
 
-| Metric | Target | p95 Method |
-|--------|--------|------------|
-| DALL-E 3 generation | < 3s | Measure from request to response |
-| Video generation (5s) | < 5s | Measure from request to file ready |
-| Quality check | < 200ms | Measure from image data to metrics |
-| Cache hit | < 50ms | Measure from GET cache to response |
-| UI render | 60fps | Measure with React DevTools Profiler |
+| Metric                | Target  | p95 Method                           |
+| --------------------- | ------- | ------------------------------------ |
+| DALL-E 3 generation   | < 3s    | Measure from request to response     |
+| Video generation (5s) | < 5s    | Measure from request to file ready   |
+| Quality check         | < 200ms | Measure from image data to metrics   |
+| Cache hit             | < 50ms  | Measure from GET cache to response   |
+| UI render             | 60fps   | Measure with React DevTools Profiler |
 
 **Monitoring**:
 
@@ -523,7 +523,7 @@ describe('POST /api/v1/media/generate-image', () => {
   it('should return 429 when rate limit exceeded', async () => {
     // Mock rate limiter
     jest.spyOn(rateLimiter, 'isRateLimited').mockReturnValue(true);
-    
+
     const response = await request(app).post('/api/v1/media/generate-image').send(validPayload);
     expect(response.status).toBe(429);
     expect(response.body).toHaveProperty('retry_after');
@@ -534,7 +534,7 @@ describe('POST /api/v1/media/generate-image', () => {
     jest.spyOn(ffmpegChecker, 'check').mockImplementation(() => {
       throw new Error('ffmpeg not found');
     });
-    
+
     const response = await request(app).post('/api/v1/media/generate-video').send(validPayload);
     expect(response.status).toBe(500);
     expect(response.body.message).toMatch(/ffmpeg not found/);
@@ -550,7 +550,7 @@ test('should display quality metrics when image generated', async ({ page }) => 
   await page.click('button:has-text("Neural Media Studio")');
   await page.fill('textarea[placeholder="Describe the image"]', 'A beautiful sunset');
   await page.click('button:has-text("Generate Image")');
-  
+
   await expect(page.locator('[data-testid="quality-score"]')).toBeVisible();
   await expect(page.locator('[data-testid="quality-score"]')).toHaveText(/^[0-9]+\%$/);
 });
@@ -596,13 +596,13 @@ const NeuralMediaStudioPanel = dynamic(
 
 ## 9. Accessibility Requirements
 
-| Requirement | Implementation |
-|-------------|----------------|
-| ARIA labels | `aria-label="Generate Image"` on all buttons |
-| Keyboard navigation | `Tab` order: inputs → buttons → gallery |
-| Screen reader | `role="alert"` for error messages |
-| High contrast | Detect system preference, toggle if needed |
-| Focus management | `autoFocus` on first input after tab switch |
+| Requirement         | Implementation                               |
+| ------------------- | -------------------------------------------- |
+| ARIA labels         | `aria-label="Generate Image"` on all buttons |
+| Keyboard navigation | `Tab` order: inputs → buttons → gallery      |
+| Screen reader       | `role="alert"` for error messages            |
+| High contrast       | Detect system preference, toggle if needed   |
+| Focus management    | `autoFocus` on first input after tab switch  |
 
 ---
 
@@ -628,13 +628,13 @@ export const translations = {
 
 ## 11. Security Considerations
 
-| Concern | Mitigation |
-|---------|------------|
-| API keys | Never log or expose `OPENAI_API_KEY` in errors |
-| Input validation | Zod schemas on all Express endpoints |
-| XSS prevention | React escapes all string content by default |
-| Rate limiting | 10 req/min per user (JWT sub) |
-| Circuit breakers | Prevent cascade failures |
+| Concern          | Mitigation                                     |
+| ---------------- | ---------------------------------------------- |
+| API keys         | Never log or expose `OPENAI_API_KEY` in errors |
+| Input validation | Zod schemas on all Express endpoints           |
+| XSS prevention   | React escapes all string content by default    |
+| Rate limiting    | 10 req/min per user (JWT sub)                  |
+| Circuit breakers | Prevent cascade failures                       |
 
 ---
 
@@ -654,4 +654,4 @@ export const translations = {
 **Estado**: Diseño técnico completo (actualizado post-review)  
 **Siguiente paso**: Tasks.md (ya creado)  
 **Dueño**: Kiro  
-**Última actualización**: 2026-10-13  
+**Última actualización**: 2026-10-13

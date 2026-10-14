@@ -13,7 +13,8 @@ import {
 } from 'recharts';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 
-export type MetricType = 'atp_production' | 'membrane_integrity' | 'oxidative_stress' | 'apoptosis_risk';
+export type MetricType =
+  'atp_production' | 'membrane_integrity' | 'oxidative_stress' | 'apoptosis_risk';
 type WindowDays = 7 | 30 | 90;
 
 interface HistoricalDataPoint {
@@ -193,7 +194,9 @@ export function HistoricalMetricsChart({
   if (data.length === 0) {
     return (
       <div className="bg-slate-800 border border-slate-700 rounded-lg p-4 text-center">
-        <p className="text-slate-400 text-sm">No hay datos históricos disponibles para este período</p>
+        <p className="text-slate-400 text-sm">
+          No hay datos históricos disponibles para este período
+        </p>
       </div>
     );
   }

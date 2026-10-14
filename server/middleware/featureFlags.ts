@@ -4,10 +4,10 @@ import { logger } from '../services/logger.js';
 /**
  * Feature flag middleware
  * Checks if a feature flag is enabled via environment variables
- * 
+ *
  * @param flag - Environment variable name (e.g., 'ENABLE_PREDICTIONS')
  * @returns Middleware function
- * 
+ *
  * @example
  * router.get('/predict', checkFeatureFlag('ENABLE_PREDICTIONS'), handler)
  */

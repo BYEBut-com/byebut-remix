@@ -9,6 +9,7 @@
 ## 🎯 VISIÓN: BYEBUT CHAIN
 
 **Propuesta**: ByeBut Chain — blockchain Layer 1 diseñada específicamente para:
+
 - Bienestar digital
 - Ahorro energético
 - Carbon credits
@@ -16,6 +17,7 @@
 - ESG compliance
 
 **Diferenciación vs ETH/SOL/AVAX**:
+
 - **Purpose-built**: Optimizada para métricas de impacto, no DeFi genérico
 - **Ultra-fast**: Latencia <1s para rewards en tiempo real
 - **Energy-efficient**: Proof-of-Impact (PoI) en lugar de PoW/PoS wasteful
@@ -28,17 +30,17 @@
 
 ### Stack Tecnológico Propuesto
 
-| Componente | Tecnología | Justificación |
-|-----------|-----------|---------------|
-| **Runtime** | Rust + Tokio | Velocidad, seguridad, memoria segura |
-| **Consensus** | Proof-of-Impact (PoI) | Validadores basados en impacto real (kWh evitados, CO2 reducido) |
-| **Execution** | Rust-based WASM VM | Compatibilidad cross-chain, seguridad |
-| **State Storage** | Merkle Patricia Trie + RocksDB | Proven (ETH), eficiencia, verificación |
-| **P2P Network** | libp2p (Rust) | Modular, battle-tested |
-| **RPC** | JSON-RPC over WebSocket | Compatible con herramientas existentes |
-| **Block time** | 1 segundo | Rewards en tiempo real |
-| **Gas fees** | 0 gas (carbon-negative) | No pagar por usar impacto |
-| **Throughput** | 10,000 TPS | Suficiente para escala masiva |
+| Componente        | Tecnología                     | Justificación                                                    |
+| ----------------- | ------------------------------ | ---------------------------------------------------------------- |
+| **Runtime**       | Rust + Tokio                   | Velocidad, seguridad, memoria segura                             |
+| **Consensus**     | Proof-of-Impact (PoI)          | Validadores basados en impacto real (kWh evitados, CO2 reducido) |
+| **Execution**     | Rust-based WASM VM             | Compatibilidad cross-chain, seguridad                            |
+| **State Storage** | Merkle Patricia Trie + RocksDB | Proven (ETH), eficiencia, verificación                           |
+| **P2P Network**   | libp2p (Rust)                  | Modular, battle-tested                                           |
+| **RPC**           | JSON-RPC over WebSocket        | Compatible con herramientas existentes                           |
+| **Block time**    | 1 segundo                      | Rewards en tiempo real                                           |
+| **Gas fees**      | 0 gas (carbon-negative)        | No pagar por usar impacto                                        |
+| **Throughput**    | 10,000 TPS                     | Suficiente para escala masiva                                    |
 
 ---
 
@@ -47,11 +49,13 @@
 ### Problema con PoW/PoS
 
 **Proof-of-Work (Bitcoin)**:
+
 - Gasta energía (ineficiente)
 - No crea impacto real
 - Solo seguridad matemática
 
 **Proof-of-Stake (ETH, SOL)**:
+
 - Capital encerrado (ineficiente)
 - No crea impacto real
 - Solo seguridad económica
@@ -59,6 +63,7 @@
 ### Solución: Proof-of-Impact (PoI)
 
 **Nuevo algoritmo de consenso**:
+
 - Validadores son **proveedores de impacto** (empresas, escuelas, gobiernos)
 - Para validar, debes demostrar **impacto real**:
   - kWh evitados verificados
@@ -68,11 +73,13 @@
 - **Rewards = Impacto**: más impacto = más $BYE minted
 
 **Ejemplo**:
+
 - Una empresa que reduce 1,000 tCO2e/año = 10,000 impacto-points
 - Una escuela que reduce 10,000 horas screen-time = 5,000 impacto-points
 - Validador con 15,000 impacto-points = poder de validación = 15% del stake
 
 **Ventajas**:
+
 - ✅ Validadores ALINADOS con la misión (no solo profit)
 - ✅ Seguridad basada en impacto real (no capital ficticio)
 - ✅ Incentivos directos a crear impacto (no solo encerrar capital)
@@ -85,12 +92,14 @@
 ### Parallel Execution vs Sequential
 
 **EVM (Solidity) — Sequential**:
+
 - Ejecuta transacciones UNA POR UNA
 - Si tx1 usa el estado de account A, tx2 debe esperar
 - Bottleneck inherente: no puede procesar en paralelo
 - TPS limitado: 50-100
 
 **Rust (Sealevel-style) — Parallel**:
+
 - Ejecuta transacciones en PARALELO si no hay conflicto de estado
 - Si tx1 usa account A y tx2 usa account B, se ejecutan SIMULTÁNEAMENTE
 - Múltiples "carriles" como una autopista
@@ -98,18 +107,19 @@
 
 ### Benchmarks Reales
 
-| Workload | Solidity (μs) | Rust (μs) | Diferencia |
-|----------|--------------|-----------|------------|
-| ERC-20 Transfer | 142 | 68 | **55% más rápido** |
-| NFT Mint | 287 | 124 | **57% más rápido** |
-| DEX Swap | 512 | 231 | **55% más rápido** |
-| Multi-Sig Approval | 421 | 198 | **53% más rápido** |
+| Workload           | Solidity (μs) | Rust (μs) | Diferencia         |
+| ------------------ | ------------- | --------- | ------------------ |
+| ERC-20 Transfer    | 142           | 68        | **55% más rápido** |
+| NFT Mint           | 287           | 124       | **57% más rápido** |
+| DEX Swap           | 512           | 231       | **55% más rápido** |
+| Multi-Sig Approval | 421           | 198       | **53% más rápido** |
 
 **Fuente**: Benchmark real Solidity 0.8.24 vs Rust 1.85
 
 ### LLVM Optimization
 
 Rust compila vía LLVM a código nativo altamente optimizado:
+
 - Inlining automático
 - Eliminación de código muerto
 - Optimización de branch prediction
@@ -118,18 +128,19 @@ Rust compila vía LLVM a código nativo altamente optimizado:
 ### Zero-Cost Abstractions
 
 Rust tiene "zero-cost abstractions":
+
 - Abstracciones de alto nivel sin costo en runtime
 - Memory safety sin garbage collector
 - Ownership model elimina bugs de reentrancy/overflow
 
 ### ByeBut Chain Velocidad vs Layer 2
 
-| Métrica | ByeBut Chain (Rust) | Arbitrum (L2) | Diferencia |
-|---------|-------------------|--------------|------------|
-| **Block time** | 100ms | 345ms | **3.45x más rápido** |
-| **Execution** | Parallel | Sequential | **Infinitamente más rápido** |
-| **Smart contract speed** | 68μs (transfer) | 142μs (transfer) | **55% más rápido** |
-| **TPS teórico** | 50,000 | 226 | **221x más throughput** |
+| Métrica                  | ByeBut Chain (Rust) | Arbitrum (L2)    | Diferencia                   |
+| ------------------------ | ------------------- | ---------------- | ---------------------------- |
+| **Block time**           | 100ms               | 345ms            | **3.45x más rápido**         |
+| **Execution**            | Parallel            | Sequential       | **Infinitamente más rápido** |
+| **Smart contract speed** | 68μs (transfer)     | 142μs (transfer) | **55% más rápido**           |
+| **TPS teórico**          | 50,000              | 226              | **221x más throughput**      |
 
 **Conclusión**: **SÍ superamos a Layer 2 en velocidad** gracias a Rust parallel execution, LLVM optimization, y zero-cost abstractions.
 
@@ -137,22 +148,23 @@ Rust tiene "zero-cost abstractions":
 
 ## 📊 BYEBUT CHAIN vs OTROS L1s
 
-| Característica | ByeBut Chain | Ethereum | Arbitrum (L2) | Solana |
-|---------------|--------------|----------|---------------|--------|
-| **Purpose** | Impact-first | General-purpose | General-purpose | General-purpose |
-| **Consensus** | Proof-of-Impact | Proof-of-Stake | Proof-of-Stake | PoH/PoS |
-| **Block time** | 100ms (Rust parallel) | 12s | 345ms | 400ms |
-| **TPS** | 50,000 (Rust parallel) | 15-30 | 226 | 65,000 |
-| **Execution speed** | 55% más rápido que Solidity | Sequential | Sequential | Parallel |
-| **Gas fees** | 0 (carbon-negative) | $2-$50 | $0.001 | $0.00025 |
-| **Energy** | Negative (gana energía) | 100+ MW | Depende de ETH | 1-2 MW |
-| **Smart contracts** | Rust (native) | Solidity | Solidity | Rust |
-| **Control** | Total (soberano) | Depende de miners | Depende de ETH | Depende de validators |
-| **ESG compliance** | ✅ Baked-in | ❌ | ❌ | ❌ |
-| **Carbon credits** | ✅ Native | ❌ | ❌ | ❌ |
-| **Impact metrics** | ✅ Native | ❌ | ❌ | ❌ |
+| Característica      | ByeBut Chain                | Ethereum          | Arbitrum (L2)   | Solana                |
+| ------------------- | --------------------------- | ----------------- | --------------- | --------------------- |
+| **Purpose**         | Impact-first                | General-purpose   | General-purpose | General-purpose       |
+| **Consensus**       | Proof-of-Impact             | Proof-of-Stake    | Proof-of-Stake  | PoH/PoS               |
+| **Block time**      | 100ms (Rust parallel)       | 12s               | 345ms           | 400ms                 |
+| **TPS**             | 50,000 (Rust parallel)      | 15-30             | 226             | 65,000                |
+| **Execution speed** | 55% más rápido que Solidity | Sequential        | Sequential      | Parallel              |
+| **Gas fees**        | 0 (carbon-negative)         | $2-$50            | $0.001          | $0.00025              |
+| **Energy**          | Negative (gana energía)     | 100+ MW           | Depende de ETH  | 1-2 MW                |
+| **Smart contracts** | Rust (native)               | Solidity          | Solidity        | Rust                  |
+| **Control**         | Total (soberano)            | Depende de miners | Depende de ETH  | Depende de validators |
+| **ESG compliance**  | ✅ Baked-in                 | ❌                | ❌              | ❌                    |
+| **Carbon credits**  | ✅ Native                   | ❌                | ❌              | ❌                    |
+| **Impact metrics**  | ✅ Native                   | ❌                | ❌              | ❌                    |
 
 **Diferenciación CRÍTICA**:
+
 - ByeBut Chain es la **única blockchain donde validar = crear impacto**
 - ETH/SOL/AVAX son blockchains generales donde validar = gasto de energía/capital
 - ByeBut Chain es **carbon-negative**, ETH/SOL/AVAX son **carbon-positive**
@@ -170,22 +182,22 @@ Rust tiene "zero-cost abstractions":
 struct ByeButNode {
     // Consensus
     consensus: ProofOfImpactEngine,
-    
+
     // State
     state_db: MerklePatriciaTrie<RocksDB>,
-    
+
     // Execution
     wasm_vm: WasmRuntime,
-    
+
     // P2P
     p2p_network: Libp2pSwarm,
-    
+
     // RPC
     rpc_server: JsonRpcServer,
-    
+
     // Impact Tracker
     impact_tracker: ImpactTracker,
-    
+
     // ESG Engine
     esg_engine: ESGReportingEngine,
 }
@@ -219,28 +231,28 @@ enum Transaction {
     Transfer { from: Address, to: Address, amount: u64 },
     Mint { to: Address, amount: u64, reason: MintReason },
     Burn { from: Address, amount: u64 },
-    
+
     // Staking (impact-based)
     StakeImpact { validator: Address, impact_points: u64 },
     UnstakeImpact { validator: Address, impact_points: u64 },
-    
+
     // Smart contracts
     ContractCall { contract: Address, input: Vec<u8> },
     ContractDeploy { bytecode: Vec<u8> },
-    
+
     // Impact-specific (NOVEDAD)
-    RecordImpact { 
-        entity: Address, 
-        impact_type: ImpactType, 
-        amount: u64, 
-        proof: ImpactProof 
+    RecordImpact {
+        entity: Address,
+        impact_type: ImpactType,
+        amount: u64,
+        proof: ImpactProof
     },
-    
+
     // Carbon credits (NOVEDAD)
-    MintCarbonCredit { 
-        project: Address, 
-        amount_tco2e: u64, 
-        methodology: Methodology 
+    MintCarbonCredit {
+        project: Address,
+        amount_tco2e: u64,
+        methodology: Methodology
     },
 }
 ```
@@ -282,18 +294,18 @@ struct ImpactProof {
 fn select_validator(candidates: Vec<Validator>) -> Validator {
     // Poder de validación = impacto acumulado
     let total_impact: u64 = candidates.iter().map(|v| v.impact_points).sum();
-    
+
     // Weighted random selection basado en impacto
     let random = rng::random::<u64>() % total_impact;
     let mut cumulative = 0;
-    
+
     for validator in candidates {
         cumulative += validator.impact_points;
         if random < cumulative {
             return validator;
         }
     }
-    
+
     candidates.last().unwrap()
 }
 ```
@@ -436,18 +448,19 @@ struct StakingContract {
 
 ### Fase 1: Core (3-4 meses)
 
-| Semana | Tarea | Owner |
-|-------|-------|-------|
-| W1-2 | Consensus Engine (PoI) | Rust team |
-| W3-4 | Block structure + Merkle Patricia Trie | Rust team |
-| W5-6 | P2P Network (libp2p) | Rust team |
-| W7-8 | RPC Server (JSON-RPC) | Rust team |
-| W9-10 | WASM VM Runtime | Rust team |
-| W11-12 | State DB (RocksDB) | Rust team |
-| W13-14 | Genesis block creation | Rust team |
-| W15-16 | Testing core (unit + integration) | QA |
+| Semana | Tarea                                  | Owner     |
+| ------ | -------------------------------------- | --------- |
+| W1-2   | Consensus Engine (PoI)                 | Rust team |
+| W3-4   | Block structure + Merkle Patricia Trie | Rust team |
+| W5-6   | P2P Network (libp2p)                   | Rust team |
+| W7-8   | RPC Server (JSON-RPC)                  | Rust team |
+| W9-10  | WASM VM Runtime                        | Rust team |
+| W11-12 | State DB (RocksDB)                     | Rust team |
+| W13-14 | Genesis block creation                 | Rust team |
+| W15-16 | Testing core (unit + integration)      | QA        |
 
 **Deliverables**:
+
 - ByeBut Chain core funcional
 - Genesis block con 21 validadores iniciales
 - P2P network con 10+ nodes
@@ -457,16 +470,17 @@ struct StakingContract {
 
 ### Fase 2: Impact Integration (2-3 meses)
 
-| Semana | Tarea | Owner |
-|-------|-------|-------|
-| W17-18 | Impact Tracker integration | Rust team |
-| W19-20 | ESG Engine integration | Rust team |
-| W21-22 | Impact Proof verification | Rust team |
-| W23-24 | Carbon credits minting | Rust team |
+| Semana | Tarea                        | Owner     |
+| ------ | ---------------------------- | --------- |
+| W17-18 | Impact Tracker integration   | Rust team |
+| W19-20 | ESG Engine integration       | Rust team |
+| W21-22 | Impact Proof verification    | Rust team |
+| W23-24 | Carbon credits minting       | Rust team |
 | W25-26 | GRI/SASB/TCFD/ESRS reporting | Rust team |
-| W27-28 | Merkle SHA-256 verification | Rust team |
+| W27-28 | Merkle SHA-256 verification  | Rust team |
 
 **Deliverables**:
+
 - Impact types nativos en blockchain
 - ESG compliance verificado on-chain
 - Carbon credits minteados y transferibles
@@ -475,16 +489,17 @@ struct StakingContract {
 
 ### Fase 3: Smart Contracts (2-3 meses)
 
-| Semana | Tarea | Owner |
-|-------|-------|-------|
-| W29-30 | WASM compiler toolchain | Rust team |
-| W31-32 | Carbon Marketplace contract | Rust team |
-| W33-34 | Impact DAO contract | Rust team |
+| Semana | Tarea                           | Owner     |
+| ------ | ------------------------------- | --------- |
+| W29-30 | WASM compiler toolchain         | Rust team |
+| W31-32 | Carbon Marketplace contract     | Rust team |
+| W33-34 | Impact DAO contract             | Rust team |
 | W35-36 | Staking contract (impact-based) | Rust team |
-| W37-38 | Contract deployment API | Rust team |
-| W39-40 | Contract testing | QA |
+| W37-38 | Contract deployment API         | Rust team |
+| W39-40 | Contract testing                | QA        |
 
 **Deliverables**:
+
 - Smart contracts deployables
 - Marketplace de carbon credits
 - DAO governance funcional
@@ -493,14 +508,15 @@ struct StakingContract {
 
 ### Fase 4: Bridges (2 meses)
 
-| Semana | Tarea | Owner |
-|-------|-------|-------|
-| W41-42 | ETH bridge (EVM compatibility) | Rust team |
-| W43-44 | Polygon bridge | Rust team |
-| W45-46 | Solana bridge | Rust team |
-| W47-48 | Bridge testing + security audit | Security |
+| Semana | Tarea                           | Owner     |
+| ------ | ------------------------------- | --------- |
+| W41-42 | ETH bridge (EVM compatibility)  | Rust team |
+| W43-44 | Polygon bridge                  | Rust team |
+| W45-46 | Solana bridge                   | Rust team |
+| W47-48 | Bridge testing + security audit | Security  |
 
 **Deliverables**:
+
 - Bridges a ETH/Polygon/Solana
 - Cross-chain transfers funcionales
 - Security audit pasado
@@ -509,14 +525,15 @@ struct StakingContract {
 
 ### Fase 5: Launch (1-2 meses)
 
-| Semana | Tarea | Owner |
-|-------|-------|-------|
-| W49-50 | Mainnet genesis | Rust team |
-| W51-52 | Validator onboarding (100 validators) | Ops |
-| W53-54 | Public launch | Marketing |
-| W55-56 | Bug bounty program | Security |
+| Semana | Tarea                                 | Owner     |
+| ------ | ------------------------------------- | --------- |
+| W49-50 | Mainnet genesis                       | Rust team |
+| W51-52 | Validator onboarding (100 validators) | Ops       |
+| W53-54 | Public launch                         | Marketing |
+| W55-56 | Bug bounty program                    | Security  |
 
 **Deliverables**:
+
 - Mainnet live
 - 100+ validadores
 - $BYE token native en ByeBut Chain
@@ -531,15 +548,15 @@ struct StakingContract {
 
 ### Costo vs Layer 2
 
-| Aspecto | Layer 2 (Terceros) | ByeBut Chain (Propia) |
-|---------|-------------------|----------------------|
-| **Desarrollo** | 400 horas | 2,000 horas |
-| **Seguridad** | Depende de ETH/Polygon | Control total (pero requiere audit masivo) |
-| **Gas fees** | $0.01-$1.00 | 0 (carbon-negative) |
-| **Velocidad** | 2-10s | 1s |
-| **Control** | Limitado (hard forks dependen de L1) | Total |
-| **Diferenciación** | Baja (muchos L2s) | ALTA (única PoI) |
-| **Marketing** | "Built on Polygon" | "Powered by ByeBut Chain" |
+| Aspecto            | Layer 2 (Terceros)                   | ByeBut Chain (Propia)                      |
+| ------------------ | ------------------------------------ | ------------------------------------------ |
+| **Desarrollo**     | 400 horas                            | 2,000 horas                                |
+| **Seguridad**      | Depende de ETH/Polygon               | Control total (pero requiere audit masivo) |
+| **Gas fees**       | $0.01-$1.00                          | 0 (carbon-negative)                        |
+| **Velocidad**      | 2-10s                                | 1s                                         |
+| **Control**        | Limitado (hard forks dependen de L1) | Total                                      |
+| **Diferenciación** | Baja (muchos L2s)                    | ALTA (única PoI)                           |
+| **Marketing**      | "Built on Polygon"                   | "Powered by ByeBut Chain"                  |
 
 ### Beneficios Únicos de ByeBut Chain
 
@@ -558,6 +575,7 @@ struct StakingContract {
 
 **Riesgo**: Blockchain propia tiene riesgo de bugs, attacks, hacks
 **Mitigación**:
+
 - 3 security audits (CertiK, Trail of Bits, OpenZeppelin)
 - Bug bounty program ($100k+ rewards)
 - Testnet público por 3 meses antes de mainnet
@@ -567,6 +585,7 @@ struct StakingContract {
 
 **Riesgo**: Ningún desarrollador quiere aprender nueva blockchain
 **Mitigación**:
+
 - EVM compatibility layer (bridge a ETH)
 - WASM compatibility (Rust developers target ya)
 - SDKs multi-language (JS, Python, Go, Rust)
@@ -576,6 +595,7 @@ struct StakingContract {
 
 **Riesgo**: No hay suficientes validadores con impacto
 **Mitigación**:
+
 - Genesis validators: ByeBut Foundation + partners iniciales
 - Incentivos: Validadores ganan $BYE por validar + impact rewards
 - Enterprise partnerships: 50 empresas como validadores iniciales
@@ -585,6 +605,7 @@ struct StakingContract {
 
 **Riesgo**: Genesis validators controlan todo al inicio
 **Mitigación**:
+
 - Token distribution gradual (20% genesis, 80% rewards)
 - Governance DAO (comunidad decide upgrades)
 - Slashing conditions (malos validadores pierden stake)
@@ -597,6 +618,7 @@ struct StakingContract {
 ### ¿Vale la pena crear blockchain propia?
 
 **SI, si**:
+
 - Tenés el equipo técnico (Rust experts)
 - Tenés el capital para audits + development ($500k-$1M)
 - Querés diferenciación masiva (no "otro token en Polygon")
@@ -604,6 +626,7 @@ struct StakingContract {
 - Querés Proof-of-Impact (novedad mundial)
 
 **NO, si**:
+
 - No tenés equipo Rust senior
 - No tenés capital para 3 security audits
 - Quieres speed-to-market (Layer 2 es más rápido)
@@ -614,6 +637,7 @@ struct StakingContract {
 **Mi recomendación**: **Crear ByeBut Chain**
 
 **Por qué**:
+
 1. **Diferenciación masiva**: Primera blockchain de impacto del mundo
 2. **Marketing power**: "Powered by ByeBut Chain" vs "Built on Polygon"
 3. **Control total**: No dependencias externas

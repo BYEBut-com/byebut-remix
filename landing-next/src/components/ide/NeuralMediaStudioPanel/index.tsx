@@ -79,7 +79,7 @@ const DEFAULT_TEMPLATES_STATE = {
 };
 
 export function NeuralMediaStudioPanel({ className = '' }: NeuralMediaStudioPanelProps) {
-  const [activeTab, setActiveTab] = useState<typeof TABS[number]['id']>('image');
+  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]['id']>('image');
 
   const [imageState, setImageState] = useState<ImageGenerationState>(DEFAULT_IMAGE_STATE);
   const [videoState, setVideoState] = useState<VideoGenerationState>(DEFAULT_VIDEO_STATE);
@@ -122,7 +122,7 @@ export function NeuralMediaStudioPanel({ className = '' }: NeuralMediaStudioPane
       });
 
       const data = await response.json();
-      
+
       if (!response.ok) {
         throw new Error(data.error || 'Generation failed');
       }
@@ -271,9 +271,11 @@ export function NeuralMediaStudioPanel({ className = '' }: NeuralMediaStudioPane
             onClick={() => setActiveTab(tab.id)}
             className={`
               px-4 py-3 text-sm font-medium transition-colors
-              ${activeTab === tab.id
-                ? 'border-b-2 border-blue-500 text-blue-400'
-                : 'text-slate-400 hover:text-slate-200 hover:border-slate-600'}
+              ${
+                activeTab === tab.id
+                  ? 'border-b-2 border-blue-500 text-blue-400'
+                  : 'text-slate-400 hover:text-slate-200 hover:border-slate-600'
+              }
             `}
           >
             {tab.label}
@@ -294,17 +296,33 @@ export function NeuralMediaStudioPanel({ className = '' }: NeuralMediaStudioPane
           }
         >
           {activeTab === 'image' && (
-            <ImageGenerator state={imageState} onChange={handleImageChange} onGenerate={handleGenerateImage} />
+            <ImageGenerator
+              state={imageState}
+              onChange={handleImageChange}
+              onGenerate={handleGenerateImage}
+            />
           )}
           {activeTab === 'video' && (
-            <VideoGenerator state={videoState} onChange={handleVideoChange} onGenerate={handleGenerateVideo} />
+            <VideoGenerator
+              state={videoState}
+              onChange={handleVideoChange}
+              onGenerate={handleGenerateVideo}
+            />
           )}
           {activeTab === 'batch' && (
-            <BatchTab state={batchState} onChange={handleBatchChange} onGenerate={handleBatchGenerate} />
+            <BatchTab
+              state={batchState}
+              onChange={handleBatchChange}
+              onGenerate={handleBatchGenerate}
+            />
           )}
           {activeTab === 'gallery' && <MediaGallery images={[]} />}
           {activeTab === 'templates' && (
-            <TemplatesTab state={templatesState} onSelectTemplate={() => {}} onRefresh={handleRefreshTemplates} />
+            <TemplatesTab
+              state={templatesState}
+              onSelectTemplate={() => {}}
+              onRefresh={handleRefreshTemplates}
+            />
           )}
         </Suspense>
       </div>

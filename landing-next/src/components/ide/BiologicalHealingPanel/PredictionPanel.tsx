@@ -346,7 +346,9 @@ export function PredictionPanel({ deviceId, enabled }: PredictionPanelProps) {
           </ResponsiveContainer>
 
           <p className="text-xs text-slate-500 mt-2">
-            {/* TODO(i18n): externalize */ '— Línea sólida: datos históricos | — — Línea punteada: predicción'}
+            {
+              /* TODO(i18n): externalize */ '— Línea sólida: datos históricos | — — Línea punteada: predicción'
+            }
           </p>
         </div>
       )}
