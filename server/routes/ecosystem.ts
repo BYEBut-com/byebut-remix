@@ -31,22 +31,18 @@ router.post('/inactive-reward', async (req: Request, res: Response) => {
 
     // Validate input
     if (!device_id || !action_type || !inactive_seconds || !reward_bye) {
-      res
-        .status(400)
-        .json({
-          error: 'MISSING_FIELDS',
-          message: 'device_id, action_type, inactive_seconds, and reward_bye are required',
-        });
+      res.status(400).json({
+        error: 'MISSING_FIELDS',
+        message: 'device_id, action_type, inactive_seconds, and reward_bye are required',
+      });
       return;
     }
 
     if (action_type !== 'inactive_period') {
-      res
-        .status(400)
-        .json({
-          error: 'INVALID_ACTION_TYPE',
-          message: 'Only inactive_period action type is supported',
-        });
+      res.status(400).json({
+        error: 'INVALID_ACTION_TYPE',
+        message: 'Only inactive_period action type is supported',
+      });
       return;
     }
 

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
+import { OrgProvider } from '@/lib/OrgContext';
 
 export default async function DashboardRouteLayout({ children }: { children: ReactNode }) {
   // DISABLE AUTH FOR DEVELOPMENT
@@ -12,7 +13,11 @@ export default async function DashboardRouteLayout({ children }: { children: Rea
 
   if (isDevelopment) {
     // Skip authentication in development mode
-    return <DashboardShell>{children}</DashboardShell>;
+    return (
+      <OrgProvider>
+        <DashboardShell>{children}</DashboardShell>
+      </OrgProvider>
+    );
   }
 
   const cookieStore = await cookies();
@@ -68,5 +73,9 @@ export default async function DashboardRouteLayout({ children }: { children: Rea
     redirect('/auth?mode=login');
   }
 
-  return <DashboardShell>{children}</DashboardShell>;
+  return (
+    <OrgProvider>
+      <DashboardShell>{children}</DashboardShell>
+    </OrgProvider>
+  );
 }

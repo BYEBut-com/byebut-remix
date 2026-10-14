@@ -33,6 +33,7 @@ import {
 } from '@/lib/navigation-config';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSubscription } from '@/hooks/useSubscription';
+import { OrgSelector } from '@/components/OrgSelector';
 
 // Map icon name strings → Lucide components (avoids JSX in the config file)
 const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> = {
@@ -149,6 +150,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           {/* Account switcher */}
           <div className="flex-1 flex items-center space-x-4">
+            <OrgSelector />
             <div className="relative">
               <button
                 className="flex items-center space-x-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"
@@ -258,6 +260,18 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   </NavItem>
                 );
               })}
+
+              {/* Organization link (multi-tenant only) */}
+              {process.env.NEXT_PUBLIC_ENABLE_MULTI_TENANT === 'true' && (
+                <NavItem
+                  href="/dashboard/org-admin"
+                  icon={<Building2 className="h-5 w-5" />}
+                  isActive={pathname === '/dashboard/org-admin' || pathname.startsWith('/dashboard/org-admin/')}
+                  onClick={() => setIsMobileOpen(false)}
+                >
+                  Organization
+                </NavItem>
+              )}
             </nav>
           </div>
         </>
@@ -281,6 +295,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 </NavItem>
               );
             })}
+
+            {/* Organization link (multi-tenant only) */}
+            {process.env.NEXT_PUBLIC_ENABLE_MULTI_TENANT === 'true' && (
+              <NavItem
+                href="/dashboard/org-admin"
+                icon={<Building2 className="h-5 w-5" />}
+                isActive={pathname === '/dashboard/org-admin' || pathname.startsWith('/dashboard/org-admin/')}
+              >
+                Organization
+              </NavItem>
+            )}
           </nav>
         </aside>
 
