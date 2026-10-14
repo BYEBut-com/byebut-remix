@@ -59,12 +59,9 @@ export default function OrgAdminPage() {
     const fetchMembers = async () => {
       try {
         setLoading(true);
-        const response = await fetch(
-          `/api/v1/organizations/${currentOrg.id}/members`,
-          {
-            credentials: 'include',
-          }
-        );
+        const response = await fetch(`/api/v1/organizations/${currentOrg.id}/members`, {
+          credentials: 'include',
+        });
 
         if (!response.ok) {
           throw new Error('Failed to fetch members');
@@ -91,18 +88,15 @@ export default function OrgAdminPage() {
 
     try {
       setInviting(true);
-      const response = await fetch(
-        `/api/v1/organizations/${currentOrg.id}/invite`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: inviteEmail,
-            role: inviteRole,
-          }),
-        }
-      );
+      const response = await fetch(`/api/v1/organizations/${currentOrg.id}/invite`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: inviteEmail,
+          role: inviteRole,
+        }),
+      });
 
       if (!response.ok) {
         throw new Error('Failed to send invite');
@@ -110,12 +104,9 @@ export default function OrgAdminPage() {
 
       setInviteEmail('');
       // Refetch pending invites
-      const membersRes = await fetch(
-        `/api/v1/organizations/${currentOrg.id}/members`,
-        {
-          credentials: 'include',
-        }
-      );
+      const membersRes = await fetch(`/api/v1/organizations/${currentOrg.id}/members`, {
+        credentials: 'include',
+      });
       const data = await membersRes.json();
       setPendingInvites(data.pending_invites || []);
     } catch (err) {
@@ -130,13 +121,10 @@ export default function OrgAdminPage() {
     if (!confirm('Are you sure you want to remove this member?')) return;
 
     try {
-      const response = await fetch(
-        `/api/v1/organizations/${currentOrg.id}/members/${memberId}`,
-        {
-          method: 'DELETE',
-          credentials: 'include',
-        }
-      );
+      const response = await fetch(`/api/v1/organizations/${currentOrg.id}/members/${memberId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
 
       if (!response.ok) {
         throw new Error('Failed to remove member');
@@ -152,24 +140,19 @@ export default function OrgAdminPage() {
     if (!currentOrg) return;
 
     try {
-      const response = await fetch(
-        `/api/v1/organizations/${currentOrg.id}/members/${memberId}`,
-        {
-          method: 'PATCH',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ role: newRole }),
-        }
-      );
+      const response = await fetch(`/api/v1/organizations/${currentOrg.id}/members/${memberId}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: newRole }),
+      });
 
       if (!response.ok) {
         throw new Error('Failed to update role');
       }
 
       const updatedMember = await response.json();
-      setMembers((prev) =>
-        prev.map((m) => (m.id === memberId ? updatedMember.member : m))
-      );
+      setMembers((prev) => prev.map((m) => (m.id === memberId ? updatedMember.member : m)));
       setExpandedRoleUserId(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
@@ -181,13 +164,10 @@ export default function OrgAdminPage() {
     if (!confirm('Revoke this invitation?')) return;
 
     try {
-      const response = await fetch(
-        `/api/v1/organizations/${currentOrg.id}/invites/${inviteId}`,
-        {
-          method: 'DELETE',
-          credentials: 'include',
-        }
-      );
+      const response = await fetch(`/api/v1/organizations/${currentOrg.id}/invites/${inviteId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
 
       if (!response.ok) {
         throw new Error('Failed to revoke invite');
@@ -241,7 +221,9 @@ export default function OrgAdminPage() {
       <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
-            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Organization Name</p>
+            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+              Organization Name
+            </p>
             <p className="text-lg font-semibold text-gray-900 dark:text-white mt-1">
               {currentOrg.name}
             </p>
@@ -420,19 +402,21 @@ export default function OrgAdminPage() {
                               )}
                             </button>
 
-                            {expandedRoleUserId === member.id && isAdmin && member.role !== 'owner' && (
-                              <div className="absolute top-full mt-1 left-0 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-10">
-                                {(['admin', 'member', 'viewer'] as const).map((role) => (
-                                  <button
-                                    key={role}
-                                    onClick={() => handleChangeRole(member.id, role)}
-                                    className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 first:rounded-t-lg last:rounded-b-lg transition-colors"
-                                  >
-                                    {getRoleLabel(role)}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
+                            {expandedRoleUserId === member.id &&
+                              isAdmin &&
+                              member.role !== 'owner' && (
+                                <div className="absolute top-full mt-1 left-0 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-10">
+                                  {(['admin', 'member', 'viewer'] as const).map((role) => (
+                                    <button
+                                      key={role}
+                                      onClick={() => handleChangeRole(member.id, role)}
+                                      className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 first:rounded-t-lg last:rounded-b-lg transition-colors"
+                                    >
+                                      {getRoleLabel(role)}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
                           </div>
                         </td>
                         <td className="px-4 py-3 text-sm">
@@ -480,7 +464,10 @@ export default function OrgAdminPage() {
             <form onSubmit={handleInvite} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="md:col-span-2">
-                  <label htmlFor="invite-email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label
+                    htmlFor="invite-email"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                  >
                     Email Address
                   </label>
                   <input
@@ -494,7 +481,10 @@ export default function OrgAdminPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="invite-role" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label
+                    htmlFor="invite-role"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                  >
                     Role
                   </label>
                   <select

@@ -300,12 +300,14 @@ Recommended error codes:
 ## Testing Checklist
 
 **Unit tests** (backend):
+
 - [ ] RLS policies enforce org isolation
 - [ ] Invalid orgs return 404
 - [ ] Unauthorized users blocked (403)
 - [ ] Validation errors return 422 with message
 
 **E2E tests** (frontend):
+
 - [ ] Create org flow (form → success → redirect)
 - [ ] OrgSelector populated from API
 - [ ] Switch orgs → localStorage updated
@@ -315,6 +317,7 @@ Recommended error codes:
 - [ ] Error handling & toast display
 
 **Manual testing**:
+
 - [ ] Multi-tenant OFF → UI hidden
 - [ ] Multi-tenant ON → UI visible
 - [ ] Mobile view (responsive selector)

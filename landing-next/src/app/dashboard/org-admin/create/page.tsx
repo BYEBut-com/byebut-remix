@@ -109,9 +109,7 @@ export default function CreateOrgPage() {
     <div className="space-y-8 p-6 max-w-4xl mx-auto">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-          Create Organization
-        </h1>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Create Organization</h1>
         <p className="text-gray-600 dark:text-gray-400 mt-2">
           Set up a new organization to manage your team and resources
         </p>
@@ -191,12 +189,8 @@ export default function CreateOrgPage() {
                   </div>
                 )}
 
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  {plan.name}
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                  {plan.description}
-                </p>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{plan.name}</h3>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{plan.description}</p>
 
                 <div className="mt-6 space-y-3">
                   {plan.features.map((feature, idx) => (

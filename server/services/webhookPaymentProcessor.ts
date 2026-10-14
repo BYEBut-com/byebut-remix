@@ -238,6 +238,7 @@ async function getWebhookAttemptCount(paymentId: string): Promise<number> {
  */
 function calculatePeriodEndDate(subscription: any): string {
   const now = new Date();
+  // eslint-disable-next-line prefer-const
   let endDate = new Date(now);
 
   // Assume 30 days for monthly, 365 for annual

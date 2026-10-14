@@ -29,6 +29,7 @@ const router = Router();
 
 // Extend Express Request to include custom properties
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       apiKey?: string;

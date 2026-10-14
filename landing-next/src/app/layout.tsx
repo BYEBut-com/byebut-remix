@@ -14,6 +14,7 @@ import { InitAuthProvider } from '@/contexts/InitAuthProvider';
 import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistration';
 import { I18nProvider } from '@/components/I18nProvider';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
+import { ScrollToTop } from '@/components/ScrollToTop';
 
 // SEO: Enhanced metadata with structured data
 const enhancedMetadata: Metadata = {

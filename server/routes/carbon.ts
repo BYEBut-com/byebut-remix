@@ -562,6 +562,7 @@ router.get('/organization/:id', async (req: Request, res: Response) => {
 
     // Calculate date range based on period
     const now = new Date();
+    // eslint-disable-next-line prefer-const
     let startDate = new Date();
     switch (period) {
       case 'week':

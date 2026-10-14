@@ -266,7 +266,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <NavItem
                   href="/dashboard/org-admin"
                   icon={<Building2 className="h-5 w-5" />}
-                  isActive={pathname === '/dashboard/org-admin' || pathname.startsWith('/dashboard/org-admin/')}
+                  isActive={
+                    pathname === '/dashboard/org-admin' ||
+                    pathname.startsWith('/dashboard/org-admin/')
+                  }
                   onClick={() => setIsMobileOpen(false)}
                 >
                   Organization
@@ -301,7 +304,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <NavItem
                 href="/dashboard/org-admin"
                 icon={<Building2 className="h-5 w-5" />}
-                isActive={pathname === '/dashboard/org-admin' || pathname.startsWith('/dashboard/org-admin/')}
+                isActive={
+                  pathname === '/dashboard/org-admin' ||
+                  pathname.startsWith('/dashboard/org-admin/')
+                }
               >
                 Organization
               </NavItem>
