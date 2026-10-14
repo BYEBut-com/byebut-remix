@@ -1,5 +1,9 @@
 use crate::modules::biological::historical_metrics::{HistoricalDataPoint, HistoricalMetricsAnalyzer};
 use crate::modules::biological::prediction_engine::{PredictionEngine, RiskLevel};
+use crate::modules::biological::recovery_orchestrator::{
+    ActionExecutor, PolicyEvaluator, RecoveryOrchestrator, RecoveryPolicy, RecoveryExecution,
+    SystemMetrics, PolicySimulation, ExecutionResult,
+};
 
 // === Feature Flags ===
 
@@ -21,6 +25,11 @@ fn audit_logging_enabled() -> bool {
 /// Check if predictions are enabled
 fn predictions_enabled() -> bool {
     env::var("ENABLE_PREDICTIONS").unwrap_or_default() == "true"
+}
+
+/// Check if auto-recovery is enabled
+fn auto_recovery_enabled() -> bool {
+    env::var("ENABLE_AUTO_RECOVERY").unwrap_or_default() == "true"
 }
 
 // === Global System Instances (Singletons with RwLock) ===
@@ -778,6 +787,53 @@ pub struct SimulationResult {
     pub risk_during_scenario: String,
 }
 
+// === Phase 6: Recovery Policy Types ===
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ListPoliciesQuery {
+    pub enabled: Option<bool>,
+    pub tenant_id: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ListPoliciesResponse {
+    pub policies: Vec<RecoveryPolicy>,
+    pub total: usize,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct CreatePolicyRequest {
+    pub name: String,
+    pub description: Option<String>,
+    pub trigger_condition: serde_json::Value,
+    pub action_sequence: serde_json::Value,
+    pub enabled: Option<bool>,
+    pub priority: Option<i32>,
+    pub efficiency_threshold: Option<f64>,
+    pub error_rate_threshold: Option<f64>,
+    pub homeostasis_min: Option<f64>,
+    pub safe_mode: Option<bool>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct UpdatePolicyRequest {
+    pub name: Option<String>,
+    pub description: Option<String>,
+    pub enabled: Option<bool>,
+    pub priority: Option<i32>,
+    pub safe_mode: Option<bool>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ExecutePolicyRequest {
+    pub dry_run: Option<bool>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ApproveExecutionRequest {
+    pub execution_id: String,
+}
+
 pub async fn get_audit_logs(query: web::Query<AuditLogsQuery>) -> impl Responder {
     if !audit_logging_enabled() {
         return HttpResponse::BadRequest().json(
@@ -1078,6 +1134,247 @@ pub async fn simulate_degradation(req: web::Json<SimulationScenario>) -> impl Re
     })
 }
 
+// === Phase 6: Recovery Orchestrator Handlers ===
+
+/// GET /api/biological/policies
+pub async fn list_policies(query: web::Query<ListPoliciesQuery>) -> impl Responder {
+    if !auto_recovery_enabled() {
+        return HttpResponse::Forbidden().json(serde_json::json!({
+            "error": "Auto-recovery disabled",
+            "enable_via": "ENABLE_AUTO_RECOVERY=true"
+        }));
+    }
+    
+    // Mock: Return empty list (in production, query from Supabase)
+    HttpResponse::Ok().json(ListPoliciesResponse {
+        policies: vec![],
+        total: 0,
+    })
+}
+
+/// POST /api/biological/policies
+pub async fn create_policy(req: web::Json<CreatePolicyRequest>) -> impl Responder {
+    if !auto_recovery_enabled() {
+        return HttpResponse::Forbidden().json(serde_json::json!({
+            "error": "Auto-recovery disabled",
+            "enable_via": "ENABLE_AUTO_RECOVERY=true"
+        }));
+    }
+    
+    // Validate trigger_condition structure
+    if !req.trigger_condition.is_object() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "trigger_condition must be an object with 'rules' and 'logic' fields"
+        }));
+    }
+    
+    // Validate action_sequence structure
+    if !req.action_sequence.is_array() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "action_sequence must be an array"
+        }));
+    }
+    
+    // Mock: Create policy (in production, insert into Supabase)
+    let policy = RecoveryPolicy {
+        id: uuid::Uuid::new_v4(),
+        user_id: uuid::Uuid::new_v4(), // From JWT
+        tenant_id: None,
+        name: req.name.clone(),
+        description: req.description.clone(),
+        trigger_condition: serde_json::from_value(req.trigger_condition.clone())
+            .unwrap_or_default(),
+        action_sequence: vec![],
+        enabled: req.enabled.unwrap_or(false),
+        priority: req.priority.unwrap_or(50),
+        efficiency_threshold: req.efficiency_threshold,
+        error_rate_threshold: req.error_rate_threshold,
+        homeostasis_min: req.homeostasis_min,
+        safe_mode: req.safe_mode.unwrap_or(true),
+        rollback_threshold: 0.10,
+        max_executions_per_day: 5,
+        max_rollbacks_per_day: 3,
+        last_evaluation_at: None,
+        last_execution_at: None,
+        execution_count_today: 0,
+        rollback_count_today: 0,
+        created_at: chrono::Utc::now(),
+        updated_at: chrono::Utc::now(),
+    };
+    
+    log_biological_action_async(
+        "policy_created",
+        "recovery_orchestrator",
+        serde_json::json!({"policy_id": policy.id, "name": &req.name}),
+    );
+    
+    HttpResponse::Created().json(policy)
+}
+
+/// GET /api/biological/policies/:id
+pub async fn get_policy(path: web::Path<String>) -> impl Responder {
+    if !auto_recovery_enabled() {
+        return HttpResponse::Forbidden().json(serde_json::json!({
+            "error": "Auto-recovery disabled",
+            "enable_via": "ENABLE_AUTO_RECOVERY=true"
+        }));
+    }
+    
+    let policy_id = path.into_inner();
+    
+    // Mock: Return not found (in production, query from Supabase)
+    HttpResponse::NotFound().json(serde_json::json!({
+        "error": "Policy not found",
+        "policy_id": policy_id
+    }))
+}
+
+/// PUT /api/biological/policies/:id
+pub async fn update_policy(
+    path: web::Path<String>,
+    req: web::Json<UpdatePolicyRequest>,
+) -> impl Responder {
+    if !auto_recovery_enabled() {
+        return HttpResponse::Forbidden().json(serde_json::json!({
+            "error": "Auto-recovery disabled",
+            "enable_via": "ENABLE_AUTO_RECOVERY=true"
+        }));
+    }
+    
+    let policy_id = path.into_inner();
+    
+    log_biological_action_async(
+        "policy_updated",
+        "recovery_orchestrator",
+        serde_json::json!({"policy_id": policy_id}),
+    );
+    
+    HttpResponse::NotFound().json(serde_json::json!({
+        "error": "Policy not found",
+        "policy_id": policy_id
+    }))
+}
+
+/// DELETE /api/biological/policies/:id
+pub async fn delete_policy(path: web::Path<String>) -> impl Responder {
+    if !auto_recovery_enabled() {
+        return HttpResponse::Forbidden().json(serde_json::json!({
+            "error": "Auto-recovery disabled",
+            "enable_via": "ENABLE_AUTO_RECOVERY=true"
+        }));
+    }
+    
+    let policy_id = path.into_inner();
+    
+    log_biological_action_async(
+        "policy_deleted",
+        "recovery_orchestrator",
+        serde_json::json!({"policy_id": policy_id}),
+    );
+    
+    HttpResponse::NoContent().finish()
+}
+
+/// GET /api/biological/policies/:id/simulate
+pub async fn simulate_policy(path: web::Path<String>) -> impl Responder {
+    if !auto_recovery_enabled() {
+        return HttpResponse::Forbidden().json(serde_json::json!({
+            "error": "Auto-recovery disabled",
+            "enable_via": "ENABLE_AUTO_RECOVERY=true"
+        }));
+    }
+    
+    let _policy_id = path.into_inner();
+    
+    // Mock: Simulate a policy (in production, load from DB and evaluate)
+    let simulation = PolicySimulation {
+        would_trigger: true,
+        conditions_met: vec![
+            "efficiency < 0.80 ✓".to_string(),
+            "error_rate > 0.10 ✗".to_string(),
+        ],
+        actions_would_execute: vec![
+            "checkpoint".to_string(),
+            "apoptosis".to_string(),
+        ],
+        explanation: "Efficiency threshold met, policy would execute".to_string(),
+    };
+    
+    HttpResponse::Ok().json(simulation)
+}
+
+/// POST /api/biological/policies/:id/execute
+pub async fn execute_policy(
+    path: web::Path<String>,
+    req: web::Json<ExecutePolicyRequest>,
+) -> impl Responder {
+    if !auto_recovery_enabled() {
+        return HttpResponse::Forbidden().json(serde_json::json!({
+            "error": "Auto-recovery disabled",
+            "enable_via": "ENABLE_AUTO_RECOVERY=true"
+        }));
+    }
+    
+    let _policy_id = path.into_inner();
+    let dry_run = req.dry_run.unwrap_or(true);
+    
+    // Mock: Execute policy (in production, load from DB and execute)
+    let execution = ExecutionResult {
+        execution_id: uuid::Uuid::new_v4(),
+        policy_id: uuid::Uuid::new_v4(),
+        status: if dry_run { "simulated" } else { "completed" }.to_string(),
+        actions_executed: vec![],
+        metrics_before: Some(SystemMetrics {
+            efficiency: 0.85,
+            error_rate: 0.08,
+            homeostasis: 0.90,
+            alert_count: 3,
+            timestamp: chrono::Utc::now(),
+        }),
+        metrics_after: Some(SystemMetrics {
+            efficiency: 0.90,
+            error_rate: 0.05,
+            homeostasis: 0.92,
+            alert_count: 1,
+            timestamp: chrono::Utc::now(),
+        }),
+        efficiency_delta: Some(0.05),
+        rollback_triggered: false,
+        rollback_reason: None,
+        duration_ms: 1500,
+    };
+    
+    log_biological_action_async(
+        if dry_run { "policy_simulated" } else { "policy_executed" },
+        "recovery_orchestrator",
+        serde_json::json!({"execution_id": execution.execution_id}),
+    );
+    
+    if dry_run {
+        HttpResponse::Ok().json(execution)
+    } else {
+        HttpResponse::Accepted().json(execution)
+    }
+}
+
+/// GET /api/biological/policies/:id/executions
+pub async fn get_policy_executions(path: web::Path<String>) -> impl Responder {
+    if !auto_recovery_enabled() {
+        return HttpResponse::Forbidden().json(serde_json::json!({
+            "error": "Auto-recovery disabled",
+            "enable_via": "ENABLE_AUTO_RECOVERY=true"
+        }));
+    }
+    
+    let _policy_id = path.into_inner();
+    
+    // Mock: Return execution history (in production, query from Supabase)
+    HttpResponse::Ok().json(serde_json::json!({
+        "executions": [],
+        "total": 0
+    }))
+}
+
 
 // === Route Configuration ===
 
@@ -1117,5 +1414,15 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/predict/degradation", web::get().to(predict_degradation))
             .route("/predict/recovery", web::get().to(predict_recovery))
             .route("/predict/simulate", web::post().to(simulate_degradation))
+            
+            // === Phase 6: Recovery Orchestrator ===
+            .route("/policies", web::get().to(list_policies))
+            .route("/policies", web::post().to(create_policy))
+            .route("/policies/{id}", web::get().to(get_policy))
+            .route("/policies/{id}", web::put().to(update_policy))
+            .route("/policies/{id}", web::delete().to(delete_policy))
+            .route("/policies/{id}/simulate", web::get().to(simulate_policy))
+            .route("/policies/{id}/execute", web::post().to(execute_policy))
+            .route("/policies/{id}/executions", web::get().to(get_policy_executions))
     );
 }

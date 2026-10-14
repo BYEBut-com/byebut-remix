@@ -58,6 +58,11 @@ pub mod historical_metrics;
 /// Prediction Engine — ARIMA(1,1,1) + linear regression, MTBF, risk analysis
 pub mod prediction_engine;
 
+// ── NEW: Phase 6 Auto-Recovery Orchestrator ────────────────────────────────
+
+/// Recovery Orchestrator — autonomous policy evaluation, action execution, rollback
+pub mod recovery_orchestrator;
+
 // ── Re-exports: Existing ───────────────────────────────────────────────────
 
 pub use immune_system::{
@@ -112,4 +117,12 @@ pub use historical_metrics::{
 
 pub use prediction_engine::{
     DegradationAnalysis, PredictionEngine, PredictionResult, RecoveryTrajectory, RiskLevel,
+};
+
+// ── Re-exports: Phase 6 Recovery Orchestrator ─────────────────────────────
+
+pub use recovery_orchestrator::{
+    ActionExecutor, ActionResult, ConditionRule, ExecutionResult, PolicyEvaluation,
+    PolicySimulation, RecoveryAction, RecoveryExecution, RecoveryOrchestrator, RecoveryPolicy,
+    RollbackManager, SystemMetrics, TriggerCondition, PolicyEvaluator,
 };

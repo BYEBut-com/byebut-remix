@@ -342,7 +342,7 @@ router.get('/audit-logs', async (req: Request, res: Response) => {
 
     // ✅ FIX 6: Only admins can view audit logs
     if (user.role !== 'admin' && user.role !== 'system') {
-      return res.status(403).json({ 
+      return res.status(403).json({
         error: 'Forbidden - admin access required',
         required_role: 'admin',
         user_role: user.role,
@@ -540,6 +540,263 @@ router.post('/predict/simulate', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Simulation error:', error);
     res.status(500).json({ error: 'Failed to run simulation' });
+  }
+});
+
+// === Phase 6: Recovery Orchestrator ===
+
+// Zod Schemas for Recovery Policies
+const CreatePolicySchema = z.object({
+  name: z.string(),
+  description: z.string().optional(),
+  trigger_condition: z.object({
+    rules: z.array(z.object({
+      metric: z.string(),
+      operator: z.string(),
+      threshold: z.number(),
+      duration_minutes: z.number().optional(),
+    })),
+    logic: z.enum(['AND', 'OR']),
+  }),
+  action_sequence: z.array(z.object({
+    action_type: z.string(),
+    params: z.any().optional(),
+    wait_seconds: z.number().optional(),
+    tolerant: z.boolean().optional(),
+  })),
+  enabled: z.boolean().optional(),
+  priority: z.number().min(1).max(100).optional(),
+  efficiency_threshold: z.number().optional(),
+  error_rate_threshold: z.number().optional(),
+  homeostasis_min: z.number().optional(),
+  safe_mode: z.boolean().optional(),
+});
+
+const UpdatePolicySchema = z.object({
+  name: z.string().optional(),
+  description: z.string().optional(),
+  enabled: z.boolean().optional(),
+  priority: z.number().min(1).max(100).optional(),
+  safe_mode: z.boolean().optional(),
+});
+
+const ExecutePolicySchema = z.object({
+  dry_run: z.boolean().optional(),
+});
+
+// GET /api/v1/biological/policies
+router.get('/policies', async (req: Request, res: Response) => {
+  try {
+    const response = await fetch('http://localhost:8080/api/biological/policies', {
+      method: 'GET',
+    });
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Failed to list policies' });
+    }
+    const data = await response.json();
+    res.json(data);
+  } catch (error) {
+    console.error('List policies error:', error);
+    res.status(500).json({ error: 'Failed to fetch policies' });
+  }
+});
+
+// POST /api/v1/biological/policies
+router.post('/policies', async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id || 'anonymous';
+  const ipAddress = req.ip || 'unknown';
+
+  try {
+    const body = CreatePolicySchema.parse(req.body);
+    
+    const response = await fetch('http://localhost:8080/api/biological/policies', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Failed to create policy' });
+    }
+
+    const data = await response.json();
+    
+    logBiologicalAction({
+      userId,
+      action: 'policy_created',
+      component: 'recovery_orchestrator',
+      details: { policy_id: data.id, name: body.name },
+      status: 'success',
+      ipAddress,
+    });
+
+    res.status(201).json(data);
+  } catch (error) {
+    console.error('Create policy error:', error);
+    res.status(500).json({ error: 'Failed to create policy' });
+  }
+});
+
+// GET /api/v1/biological/policies/:id
+router.get('/policies/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const response = await fetch(`http://localhost:8080/api/biological/policies/${id}`, {
+      method: 'GET',
+    });
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Policy not found' });
+    }
+    const data = await response.json();
+    res.json(data);
+  } catch (error) {
+    console.error('Get policy error:', error);
+    res.status(500).json({ error: 'Failed to fetch policy' });
+  }
+});
+
+// PUT /api/v1/biological/policies/:id
+router.put('/policies/:id', async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id || 'anonymous';
+  const ipAddress = req.ip || 'unknown';
+
+  try {
+    const { id } = req.params;
+    const body = UpdatePolicySchema.parse(req.body);
+
+    const response = await fetch(`http://localhost:8080/api/biological/policies/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Failed to update policy' });
+    }
+
+    const data = await response.json();
+    
+    logBiologicalAction({
+      userId,
+      action: 'policy_updated',
+      component: 'recovery_orchestrator',
+      details: { policy_id: id },
+      status: 'success',
+      ipAddress,
+    });
+
+    res.json(data);
+  } catch (error) {
+    console.error('Update policy error:', error);
+    res.status(500).json({ error: 'Failed to update policy' });
+  }
+});
+
+// DELETE /api/v1/biological/policies/:id
+router.delete('/policies/:id', async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id || 'anonymous';
+  const ipAddress = req.ip || 'unknown';
+
+  try {
+    const { id } = req.params;
+    const response = await fetch(`http://localhost:8080/api/biological/policies/${id}`, {
+      method: 'DELETE',
+    });
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Failed to delete policy' });
+    }
+
+    logBiologicalAction({
+      userId,
+      action: 'policy_deleted',
+      component: 'recovery_orchestrator',
+      details: { policy_id: id },
+      status: 'success',
+      ipAddress,
+    });
+
+    res.status(204).send();
+  } catch (error) {
+    console.error('Delete policy error:', error);
+    res.status(500).json({ error: 'Failed to delete policy' });
+  }
+});
+
+// GET /api/v1/biological/policies/:id/simulate
+router.get('/policies/:id/simulate', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const response = await fetch(`http://localhost:8080/api/biological/policies/${id}/simulate`, {
+      method: 'GET',
+    });
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Simulation failed' });
+    }
+
+    const data = await response.json();
+    res.json(data);
+  } catch (error) {
+    console.error('Policy simulation error:', error);
+    res.status(500).json({ error: 'Failed to simulate policy' });
+  }
+});
+
+// POST /api/v1/biological/policies/:id/execute
+router.post('/policies/:id/execute', async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id || 'anonymous';
+  const ipAddress = req.ip || 'unknown';
+
+  try {
+    const { id } = req.params;
+    const body = ExecutePolicySchema.parse(req.body);
+
+    const response = await fetch(`http://localhost:8080/api/biological/policies/${id}/execute`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Policy execution failed' });
+    }
+
+    const data = await response.json();
+
+    logBiologicalAction({
+      userId,
+      action: body.dry_run ? 'policy_simulated' : 'policy_executed',
+      component: 'recovery_orchestrator',
+      details: { policy_id: id, execution_id: data.execution_id },
+      status: 'success',
+      ipAddress,
+    });
+
+    res.status(body.dry_run ? 200 : 202).json(data);
+  } catch (error) {
+    console.error('Policy execution error:', error);
+    res.status(500).json({ error: 'Failed to execute policy' });
+  }
+});
+
+// GET /api/v1/biological/policies/:id/executions
+router.get('/policies/:id/executions', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const response = await fetch(`http://localhost:8080/api/biological/policies/${id}/executions`, {
+      method: 'GET',
+    });
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Failed to fetch execution history' });
+    }
+
+    const data = await response.json();
+    res.json(data);
+  } catch (error) {
+    console.error('Execution history error:', error);
+    res.status(500).json({ error: 'Failed to fetch execution history' });
   }
 });
 
