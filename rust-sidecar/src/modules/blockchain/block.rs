@@ -546,13 +546,16 @@ mod tests {
         impact_data.insert(ImpactType::Carbon, 50.0 + idx as f64);
         impact_data.insert(ImpactType::Esg, 75.0);
 
+        // Create a timestamp at Unix epoch + 1000 seconds
+        let ts = chrono::DateTime::<chrono::Utc>::from_timestamp(1000, 0).unwrap();
+
         ImpactProof {
             proof_id: Uuid::new_v4().to_string(),
             validator_id: format!("validator-{}", idx),
             owner_id: format!("owner-{}", idx % 3), // 3 different owners
             device_ids: vec![format!("device-{}", idx)],
             impact_data,
-            timestamp: chrono::Utc::now(),
+            timestamp: ts,
             signature: "test_sig".to_string(),
             proof_hash: "test_hash".to_string(),
             status: ProofStatus::Pending,
