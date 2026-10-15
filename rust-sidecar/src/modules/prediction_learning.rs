@@ -4,6 +4,7 @@
 //! - Cierre de loop verificable sin ruido (datos reales, no mocks)
 //! - Auto-tuning basado en datos históricos
 //! - Alertas cuando accuracy decae bajo umbral
+//! - Métricas por dominio (2026-10-14)
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -12,6 +13,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use tracing::{info, warn};
 use uuid::Uuid;
+
+use super::interactive_training_bot::self_questioning_engine::DomainType;
 
 /// Métricas de accuracy de predicciones
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -43,6 +46,7 @@ impl Default for PredictionAccuracyMetrics {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PredictionExecutionRecord {
     pub prediction_id: Uuid,
+    pub domain: DomainType, // NUEVO 2026-10-14: Dominio de la predicción
     pub predicted_impact: f64,
     pub actual_impact: f64,
     pub predicted_cost: f64,
@@ -57,7 +61,7 @@ pub struct PredictionExecutionRecord {
 /// Learning Engine
 pub struct PredictionLearningEngine {
     execution_history: Arc<RwLock<HashMap<Uuid, PredictionExecutionRecord>>>,
-    accuracy_metrics: Arc<RwLock<PredictionAccuracyMetrics>>,
+    accuracy_metrics: Arc<RwLock<HashMap<DomainType, PredictionAccuracyMetrics>>>, // NUEVO 2026-10-14: Por dominio
     pool: Option<Arc<PgPool>>,
 }
 
@@ -65,7 +69,7 @@ impl PredictionLearningEngine {
     pub fn new() -> Self {
         Self {
             execution_history: Arc::new(RwLock::new(HashMap::new())),
-            accuracy_metrics: Arc::new(RwLock::new(PredictionAccuracyMetrics::default())),
+            accuracy_metrics: Arc::new(RwLock::new(HashMap::new())), // NUEVO 2026-10-14: HashMap por dominio
             pool: None,
         }
     }
@@ -73,7 +77,7 @@ impl PredictionLearningEngine {
     pub fn with_database(pool: Arc<PgPool>) -> Self {
         Self {
             execution_history: Arc::new(RwLock::new(HashMap::new())),
-            accuracy_metrics: Arc::new(RwLock::new(PredictionAccuracyMetrics::default())),
+            accuracy_metrics: Arc::new(RwLock::new(HashMap::new())), // NUEVO 2026-10-14: HashMap por dominio
             pool: Some(pool),
         }
     }
@@ -83,8 +87,12 @@ impl PredictionLearningEngine {
         let mut history = self.execution_history.write().unwrap();
         history.insert(record.prediction_id, record.clone());
 
-        // Actualizar métricas
-        let mut metrics = self.accuracy_metrics.write().unwrap();
+        // NUEVO 2026-10-14: Actualizar métricas por dominio
+        let domain = record.domain;
+        let mut metrics_map = self.accuracy_metrics.write().unwrap();
+        
+        // Obtener o crear métricas para el dominio
+        let metrics = metrics_map.entry(domain).or_insert_with(PredictionAccuracyMetrics::default);
         metrics.total_predictions_executed += 1;
 
         // Calcular accuracy
@@ -147,9 +155,31 @@ impl PredictionLearningEngine {
         Ok(())
     }
 
-    /// Calibrar confianza de nuevas predicciones basado en aprendizaje
-    pub fn calibrate_confidence(&self, base_confidence: f64) -> f64 {
-        let metrics = self.accuracy_metrics.read().unwrap();
+    /// Calibrar confianza de nuevas predicciones basado en aprendizaje (por dominio)
+    pub fn calibrate_confidence(&self, base_confidence: f64, domain: Option<DomainType>) -> f64 {
+        let metrics_map = self.accuracy_metrics.read().unwrap();
+        
+        // NUEVO 2026-10-14: Obtener métricas del dominio específico o default global
+        let metrics = if let Some(d) = domain {
+            metrics_map.get(&d).cloned().unwrap_or_default()
+        } else {
+            // Si no se especifica dominio, usar promedio de todos los dominios
+            let all_metrics: Vec<_> = metrics_map.values().collect();
+            if all_metrics.is_empty() {
+                PredictionAccuracyMetrics::default()
+            } else {
+                let n = all_metrics.len() as f64;
+                PredictionAccuracyMetrics {
+                    prediction_accuracy_pct: all_metrics.iter().map(|m| m.prediction_accuracy_pct).sum::<f64>() / n,
+                    cost_estimate_accuracy_pct: all_metrics.iter().map(|m| m.cost_estimate_accuracy_pct).sum::<f64>() / n,
+                    time_estimate_accuracy_pct: all_metrics.iter().map(|m| m.time_estimate_accuracy_pct).sum::<f64>() / n,
+                    impact_estimate_accuracy_pct: all_metrics.iter().map(|m| m.impact_estimate_accuracy_pct).sum::<f64>() / n,
+                    confidence_calibration: all_metrics.iter().map(|m| m.confidence_calibration).sum::<f64>() / n,
+                    total_predictions_made: all_metrics.iter().map(|m| m.total_predictions_made).sum::<i64>(),
+                    total_predictions_executed: all_metrics.iter().map(|m| m.total_predictions_executed).sum::<i64>(),
+                }
+            }
+        };
 
         // Si el motor tiende a ser overconfident, reducir
         if metrics.confidence_calibration > 0.1 {
@@ -162,9 +192,15 @@ impl PredictionLearningEngine {
         }
     }
 
-    /// Obtener métricas actuales
-    pub fn get_metrics(&self) -> PredictionAccuracyMetrics {
+    /// Obtener métricas actuales (todas las dominios)
+    pub fn get_metrics(&self) -> HashMap<DomainType, PredictionAccuracyMetrics> {
         self.accuracy_metrics.read().unwrap().clone()
+    }
+
+    /// Obtener métricas de un dominio específico
+    pub fn get_domain_metrics(&self, domain: DomainType) -> PredictionAccuracyMetrics {
+        let metrics_map = self.accuracy_metrics.read().unwrap();
+        metrics_map.get(&domain).cloned().unwrap_or_default()
     }
 
     /// Obtener historial de ejecuciones
@@ -177,40 +213,56 @@ impl PredictionLearningEngine {
             .collect()
     }
 
-    /// Guardar métricas de accuracy en base de datos
+    /// Guardar métricas de accuracy en base de datos (por dominio)
     pub async fn save_metrics_to_db(&self) -> Result<(), String> {
         let pool = match &self.pool {
             Some(p) => p.clone(),
             None => return Err("Database pool not configured".to_string()),
         };
 
-        let metrics = self.get_metrics();
+        let metrics_map = self.get_metrics();
 
-        let query = r#"
-            SELECT upsert_accuracy_metrics(
-                $1::decimal, $2::decimal, $3::decimal, $4::decimal,
-                $5::decimal, $6::bigint, $7::bigint
-            )
-        "#;
+        // NUEVO 2026-10-14: Guardar métricas por dominio
+        for (domain, metrics) in metrics_map.iter() {
+            let domain_str = format!("{:?}", domain);
+            
+            let query = r#"
+                INSERT INTO prediction_accuracy_metrics_by_domain
+                (domain, prediction_accuracy_pct, cost_estimate_accuracy_pct, 
+                 time_estimate_accuracy_pct, impact_estimate_accuracy_pct, 
+                 confidence_calibration, total_predictions_made, total_predictions_executed, updated_at)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+                ON CONFLICT (domain) DO UPDATE SET
+                    prediction_accuracy_pct = EXCLUDED.prediction_accuracy_pct,
+                    cost_estimate_accuracy_pct = EXCLUDED.cost_estimate_accuracy_pct,
+                    time_estimate_accuracy_pct = EXCLUDED.time_estimate_accuracy_pct,
+                    impact_estimate_accuracy_pct = EXCLUDED.impact_estimate_accuracy_pct,
+                    confidence_calibration = EXCLUDED.confidence_calibration,
+                    total_predictions_made = EXCLUDED.total_predictions_made,
+                    total_predictions_executed = EXCLUDED.total_predictions_executed,
+                    updated_at = NOW()
+            "#;
 
-        sqlx::query(query)
-            .bind(metrics.prediction_accuracy_pct)
-            .bind(metrics.cost_estimate_accuracy_pct)
-            .bind(metrics.time_estimate_accuracy_pct)
-            .bind(metrics.impact_estimate_accuracy_pct)
-            .bind(metrics.confidence_calibration)
-            .bind(metrics.total_predictions_made)
-            .bind(metrics.total_predictions_executed)
-            .execute(pool.as_ref())
-            .await
-            .map_err(|e| format!("Failed to save metrics: {}", e))?;
+            sqlx::query(query)
+                .bind(&domain_str)
+                .bind(metrics.prediction_accuracy_pct)
+                .bind(metrics.cost_estimate_accuracy_pct)
+                .bind(metrics.time_estimate_accuracy_pct)
+                .bind(metrics.impact_estimate_accuracy_pct)
+                .bind(metrics.confidence_calibration)
+                .bind(metrics.total_predictions_made)
+                .bind(metrics.total_predictions_executed)
+                .execute(pool.as_ref())
+                .await
+                .map_err(|e| format!("Failed to save metrics for domain {:?}: {}", domain, e))?;
+        }
 
-        info!("[PredictionLearningEngine] Metrics saved to database");
+        info!("[PredictionLearningEngine] Metrics saved to database for {} domains", metrics_map.len());
         Ok(())
     }
 
-    /// Cargar métricas de accuracy desde base de datos
-    pub async fn load_metrics_from_db(&self) -> Result<PredictionAccuracyMetrics, String> {
+    /// Cargar métricas de accuracy desde base de datos (por dominio)
+    pub async fn load_metrics_from_db(&self) -> Result<HashMap<DomainType, PredictionAccuracyMetrics>, String> {
         let pool = match &self.pool {
             Some(p) => p.clone(),
             None => return Err("Database pool not configured".to_string()),
@@ -218,6 +270,7 @@ impl PredictionLearningEngine {
 
         let query = r#"
             SELECT
+                domain,
                 prediction_accuracy_pct,
                 cost_estimate_accuracy_pct,
                 time_estimate_accuracy_pct,
@@ -225,33 +278,42 @@ impl PredictionLearningEngine {
                 confidence_calibration,
                 total_predictions_made,
                 total_predictions_executed
-            FROM get_latest_accuracy_metrics()
+            FROM prediction_accuracy_metrics_by_domain
         "#;
 
-        let row = sqlx::query(query)
-            .fetch_one(pool.as_ref())
+        let rows = sqlx::query(query)
+            .fetch_all(pool.as_ref())
             .await
             .map_err(|e| format!("Failed to load metrics: {}", e))?;
 
-        let metrics = PredictionAccuracyMetrics {
-            prediction_accuracy_pct: row.try_get("prediction_accuracy_pct").unwrap_or(0.0),
-            cost_estimate_accuracy_pct: row.try_get("cost_estimate_accuracy_pct").unwrap_or(0.0),
-            time_estimate_accuracy_pct: row.try_get("time_estimate_accuracy_pct").unwrap_or(0.0),
-            impact_estimate_accuracy_pct: row
-                .try_get("impact_estimate_accuracy_pct")
-                .unwrap_or(0.0),
-            confidence_calibration: row.try_get("confidence_calibration").unwrap_or(0.0),
-            total_predictions_made: row.try_get("total_predictions_made").unwrap_or(0),
-            total_predictions_executed: row.try_get("total_predictions_executed").unwrap_or(0),
-        };
+        let mut metrics_map = HashMap::new();
+
+        for row in rows {
+            let domain_str: String = row.try_get("domain").unwrap_or_else(|_| "Technology".to_string());
+            let domain = DomainType::from_str(&domain_str).unwrap_or(DomainType::Technology);
+
+            let metrics = PredictionAccuracyMetrics {
+                prediction_accuracy_pct: row.try_get("prediction_accuracy_pct").unwrap_or(0.0),
+                cost_estimate_accuracy_pct: row.try_get("cost_estimate_accuracy_pct").unwrap_or(0.0),
+                time_estimate_accuracy_pct: row.try_get("time_estimate_accuracy_pct").unwrap_or(0.0),
+                impact_estimate_accuracy_pct: row
+                    .try_get("impact_estimate_accuracy_pct")
+                    .unwrap_or(0.0),
+                confidence_calibration: row.try_get("confidence_calibration").unwrap_or(0.0),
+                total_predictions_made: row.try_get("total_predictions_made").unwrap_or(0),
+                total_predictions_executed: row.try_get("total_predictions_executed").unwrap_or(0),
+            };
+
+            metrics_map.insert(domain, metrics);
+        }
 
         // Actualizar en memoria
         let mut current_metrics = self.accuracy_metrics.write().unwrap();
-        *current_metrics = metrics.clone();
+        *current_metrics = metrics_map.clone();
         drop(current_metrics);
 
-        info!("[PredictionLearningEngine] Metrics loaded from database");
-        Ok(metrics)
+        info!("[PredictionLearningEngine] Metrics loaded from database for {} domains", metrics_map.len());
+        Ok(metrics_map)
     }
 
     /// Guardar registro de ejecución en base de datos
@@ -264,24 +326,27 @@ impl PredictionLearningEngine {
             None => return Err("Database pool not configured".to_string()),
         };
 
+        let domain_str = format!("{:?}", record.domain);
+
         let query = r#"
             INSERT INTO prediction_execution_records (
                 prediction_id, predicted_impact, actual_impact,
                 predicted_cost, actual_cost, predicted_time_hours,
                 actual_time_hours, confidence_pct, was_successful,
-                executed_at
+                executed_at, domain
             )
             VALUES (
                 $1::uuid, $2::decimal, $3::decimal,
                 $4::decimal, $5::decimal, $6::decimal,
                 $7::decimal, $8::decimal, $9::boolean,
-                $10::timestamptz
+                $10::timestamptz, $11::text
             )
             ON CONFLICT (prediction_id) DO UPDATE SET
                 actual_impact = EXCLUDED.actual_impact,
                 actual_cost = EXCLUDED.actual_cost,
                 actual_time_hours = EXCLUDED.actual_time_hours,
-                was_successful = EXCLUDED.was_successful
+                was_successful = EXCLUDED.was_successful,
+                domain = EXCLUDED.domain
         "#;
 
         sqlx::query(query)
@@ -295,6 +360,7 @@ impl PredictionLearningEngine {
             .bind(record.confidence_pct)
             .bind(record.was_successful)
             .bind(record.executed_at)
+            .bind(&domain_str)
             .execute(pool.as_ref())
             .await
             .map_err(|e| format!("Failed to save execution record: {}", e))?;
@@ -317,7 +383,7 @@ impl PredictionLearningEngine {
                 prediction_id, predicted_impact, actual_impact,
                 predicted_cost, actual_cost, predicted_time_hours,
                 actual_time_hours, confidence_pct, was_successful,
-                executed_at
+                executed_at, domain
             FROM get_all_execution_records($1::integer)
         "#;
 
@@ -335,8 +401,13 @@ impl PredictionLearningEngine {
                     .unwrap_or_else(|_| String::new());
                 let prediction_id =
                     Uuid::parse_str(&prediction_id_str).unwrap_or_else(|_| Uuid::new_v4());
+
+                let domain_str: String = row.try_get("domain").unwrap_or_else(|_| "Technology".to_string());
+                let domain = DomainType::from_str(&domain_str).unwrap_or(DomainType::Technology);
+
                 PredictionExecutionRecord {
                     prediction_id,
+                    domain,
                     predicted_impact: row.try_get("predicted_impact").unwrap_or(0.0),
                     actual_impact: row.try_get("actual_impact").unwrap_or(0.0),
                     predicted_cost: row.try_get("predicted_cost").unwrap_or(0.0),
@@ -412,43 +483,81 @@ impl PredictionFeedbackLoop {
     pub fn process_feedback(&self, record: PredictionExecutionRecord) {
         self.learning_engine.record_execution(record.clone());
 
-        let metrics = self.learning_engine.get_metrics();
+        let metrics_map = self.learning_engine.get_metrics();
+
+        // Calcular promedio global de todos los dominios para alertas
+        let all_metrics: Vec<_> = metrics_map.values().collect();
+        let global_metrics = if all_metrics.is_empty() {
+            PredictionAccuracyMetrics::default()
+        } else {
+            let n = all_metrics.len() as f64;
+            PredictionAccuracyMetrics {
+                prediction_accuracy_pct: all_metrics.iter().map(|m| m.prediction_accuracy_pct).sum::<f64>() / n,
+                cost_estimate_accuracy_pct: all_metrics.iter().map(|m| m.cost_estimate_accuracy_pct).sum::<f64>() / n,
+                time_estimate_accuracy_pct: all_metrics.iter().map(|m| m.time_estimate_accuracy_pct).sum::<f64>() / n,
+                impact_estimate_accuracy_pct: all_metrics.iter().map(|m| m.impact_estimate_accuracy_pct).sum::<f64>() / n,
+                confidence_calibration: all_metrics.iter().map(|m| m.confidence_calibration).sum::<f64>() / n,
+                total_predictions_made: all_metrics.iter().map(|m| m.total_predictions_made).sum::<i64>(),
+                total_predictions_executed: all_metrics.iter().map(|m| m.total_predictions_executed).sum::<i64>(),
+            }
+        };
 
         // Alertas si el accuracy decae bajo el umbral aceptable
-        if metrics.total_predictions_executed >= self.min_samples_for_tuning {
-            if metrics.prediction_accuracy_pct < self.accuracy_threshold {
+        if global_metrics.total_predictions_executed >= self.min_samples_for_tuning {
+            if global_metrics.prediction_accuracy_pct < self.accuracy_threshold {
                 warn!(
                     "[PredictionFeedbackLoop] COHESIÓN ALERTA: Accuracy general {:.1}% < umbral {:.1}%",
-                    metrics.prediction_accuracy_pct, self.accuracy_threshold
+                    global_metrics.prediction_accuracy_pct, self.accuracy_threshold
                 );
             }
 
-            if metrics.cost_estimate_accuracy_pct < self.cost_accuracy_threshold {
+            if global_metrics.cost_estimate_accuracy_pct < self.cost_accuracy_threshold {
                 warn!(
                     "[PredictionFeedbackLoop] COHESIÓN ALERTA: Accuracy de costos {:.1}% < umbral {:.1}%",
-                    metrics.cost_estimate_accuracy_pct, self.cost_accuracy_threshold
+                    global_metrics.cost_estimate_accuracy_pct, self.cost_accuracy_threshold
                 );
             }
 
             info!(
                 "[PredictionFeedbackLoop] Learning: predictions={}, accuracy={:.1}%, cost_acc={:.1}%, calibración={:.3}",
-                metrics.total_predictions_executed,
-                metrics.prediction_accuracy_pct,
-                metrics.cost_estimate_accuracy_pct,
-                metrics.confidence_calibration
+                global_metrics.total_predictions_executed,
+                global_metrics.prediction_accuracy_pct,
+                global_metrics.cost_estimate_accuracy_pct,
+                global_metrics.confidence_calibration
             );
         }
     }
 
-    /// Obtener métricas actuales para dashboard
+    /// Obtener métricas actuales para dashboard (promedio global de todos los dominios)
     pub fn get_metrics(&self) -> PredictionAccuracyMetrics {
-        self.learning_engine.get_metrics()
+        let metrics_map = self.learning_engine.get_metrics();
+        let all_metrics: Vec<_> = metrics_map.values().collect();
+
+        if all_metrics.is_empty() {
+            PredictionAccuracyMetrics::default()
+        } else {
+            let n = all_metrics.len() as f64;
+            PredictionAccuracyMetrics {
+                prediction_accuracy_pct: all_metrics.iter().map(|m| m.prediction_accuracy_pct).sum::<f64>() / n,
+                cost_estimate_accuracy_pct: all_metrics.iter().map(|m| m.cost_estimate_accuracy_pct).sum::<f64>() / n,
+                time_estimate_accuracy_pct: all_metrics.iter().map(|m| m.time_estimate_accuracy_pct).sum::<f64>() / n,
+                impact_estimate_accuracy_pct: all_metrics.iter().map(|m| m.impact_estimate_accuracy_pct).sum::<f64>() / n,
+                confidence_calibration: all_metrics.iter().map(|m| m.confidence_calibration).sum::<f64>() / n,
+                total_predictions_made: all_metrics.iter().map(|m| m.total_predictions_made).sum::<i64>(),
+                total_predictions_executed: all_metrics.iter().map(|m| m.total_predictions_executed).sum::<i64>(),
+            }
+        }
     }
 
-    /// Verificar si hay suficientes datos para auto-tuning
+    /// Verificar si hay suficientes datos para auto-tuning (usando promedio global)
     pub fn has_sufficient_data_for_tuning(&self) -> bool {
-        let metrics = self.learning_engine.get_metrics();
+        let metrics = self.get_metrics();
         metrics.total_predictions_executed >= self.min_samples_for_tuning
+    }
+
+    /// Obtener referencia al learning engine (para acceso a métricas por dominio)
+    pub fn get_learning_engine(&self) -> Arc<PredictionLearningEngine> {
+        Arc::clone(&self.learning_engine)
     }
 }
 
@@ -518,7 +627,7 @@ impl PredictionTuner {
             return Err("Insufficient data for auto-tuning".to_string());
         }
 
-        let metrics = self.feedback_loop.get_metrics();
+        let metrics = self.feedback_loop.get_metrics(); // Ya devuelve promedio global
         let mut thresholds = self.learned_thresholds.write().unwrap();
 
         // Ajustar factor de confianza basado en calibración
@@ -683,8 +792,8 @@ mod tests {
     #[test]
     fn test_learning_engine_creation() {
         let engine = PredictionLearningEngine::new();
-        let metrics = engine.get_metrics();
-        assert_eq!(metrics.total_predictions_executed, 0);
+        let metrics_map = engine.get_metrics();
+        assert_eq!(metrics_map.len(), 0); // HashMap vacío al inicio
     }
 
     #[test]
@@ -693,6 +802,7 @@ mod tests {
 
         let record = PredictionExecutionRecord {
             prediction_id: Uuid::new_v4(),
+            domain: DomainType::Technology,
             predicted_impact: 80.0,
             actual_impact: 75.0,
             predicted_cost: 1000.0,
@@ -706,8 +816,9 @@ mod tests {
 
         engine.record_execution(record);
 
-        let metrics = engine.get_metrics();
-        assert_eq!(metrics.total_predictions_executed, 1);
+        let metrics_map = engine.get_metrics();
+        let tech_metrics = metrics_map.get(&DomainType::Technology).unwrap();
+        assert_eq!(tech_metrics.total_predictions_executed, 1);
     }
 
     #[test]
@@ -715,7 +826,7 @@ mod tests {
         let engine = PredictionLearningEngine::new();
 
         // Sin datos históricos, debería devolver el mismo valor
-        let calibrated = engine.calibrate_confidence(80.0);
+        let calibrated = engine.calibrate_confidence(80.0, None);
         assert_eq!(calibrated, 80.0);
     }
 
@@ -723,12 +834,23 @@ mod tests {
     fn test_calibrate_confidence_overconfident() {
         let engine = PredictionLearningEngine::new();
 
-        // Simular overconfidence
-        let mut metrics = engine.accuracy_metrics.write().unwrap();
-        metrics.confidence_calibration = 0.2;
-        drop(metrics);
+        // Simular overconfidence en el dominio Technology
+        let record = PredictionExecutionRecord {
+            prediction_id: Uuid::new_v4(),
+            domain: DomainType::Technology,
+            predicted_impact: 80.0,
+            actual_impact: 40.0, // Mucho menos que predicho
+            predicted_cost: 1000.0,
+            actual_cost: 1000.0,
+            predicted_time_hours: 10.0,
+            actual_time_hours: 10.0,
+            confidence_pct: 90.0,
+            was_successful: false, // Falló pero tenía alta confianza
+            executed_at: Utc::now(),
+        };
+        engine.record_execution(record);
 
-        let calibrated = engine.calibrate_confidence(90.0);
+        let calibrated = engine.calibrate_confidence(90.0, Some(DomainType::Technology));
         assert!(calibrated < 90.0);
     }
 
@@ -736,12 +858,23 @@ mod tests {
     fn test_calibrate_confidence_underconfident() {
         let engine = PredictionLearningEngine::new();
 
-        // Simular underconfidence
-        let mut metrics = engine.accuracy_metrics.write().unwrap();
-        metrics.confidence_calibration = -0.2;
-        drop(metrics);
+        // Simular underconfidence en el dominio Technology
+        let record = PredictionExecutionRecord {
+            prediction_id: Uuid::new_v4(),
+            domain: DomainType::Technology,
+            predicted_impact: 80.0,
+            actual_impact: 80.0,
+            predicted_cost: 1000.0,
+            actual_cost: 1000.0,
+            predicted_time_hours: 10.0,
+            actual_time_hours: 10.0,
+            confidence_pct: 50.0,
+            was_successful: true, // Éxito pero con baja confianza
+            executed_at: Utc::now(),
+        };
+        engine.record_execution(record);
 
-        let calibrated = engine.calibrate_confidence(70.0);
+        let calibrated = engine.calibrate_confidence(70.0, Some(DomainType::Technology));
         assert!(calibrated > 70.0);
     }
 

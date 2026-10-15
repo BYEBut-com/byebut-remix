@@ -16,6 +16,16 @@ use tokio::sync::RwLock;
 
 use super::provider_adapter::{MediaGenerationRequest, MediaGenerationResult};
 
+/// Estado del caché (local type para evitar dependencia circular)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CacheStatus {
+    pub total_entries: usize,
+    pub total_size_bytes: u64,
+    pub oldest_entry: Option<DateTime<Utc>>,
+    pub newest_entry: Option<DateTime<Utc>>,
+    pub hit_rate: f64,
+}
+
 /// Entrada de caché
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct CacheEntry {
@@ -187,9 +197,12 @@ impl MediaCache {
             // Verificar TTL
             let elapsed = Utc::now().signed_duration_since(entry.created_at);
             if elapsed > chrono::Duration::seconds(self.config.ttl.as_secs() as i64) {
+                // Extraer datos antes de eliminar para evitar borrow conflict
+                let data_len = entry.result.media_data.len();
+                drop(entry);
                 cache.remove(key);
                 let mut current_size = self.current_size.write().await;
-                *current_size = current_size.saturating_sub(entry.result.media_data.len());
+                *current_size = current_size.saturating_sub(data_len);
                 return None;
             }
 
@@ -237,7 +250,7 @@ impl MediaCache {
     }
 
     /// Obtener estadísticas del caché para API (2026-10-14)
-    pub async fn get_status(&self) -> crate::api::neural_media::CacheStatusResponse {
+    pub async fn get_status(&self) -> CacheStatus {
         let cache = self.cache.read().await;
         let current_size = self.current_size.read().await;
 
@@ -253,7 +266,7 @@ impl MediaCache {
         let oldest_entry = cache.values().map(|e| e.created_at).min();
         let newest_entry = cache.values().map(|e| e.created_at).max();
 
-        crate::api::neural_media::CacheStatusResponse {
+        CacheStatus {
             total_entries: cache.len(),
             total_size_bytes: *current_size as u64,
             oldest_entry,

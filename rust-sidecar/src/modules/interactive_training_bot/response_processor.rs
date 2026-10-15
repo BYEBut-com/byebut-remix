@@ -75,7 +75,7 @@ impl ResponseProcessor {
         
         // Si no hay conceptos cubiertos, extraer del answer
         if concepts.is_empty() {
-            concepts = self.extract_keywords(&response.answer);
+            concepts = Self::extract_keywords(&response.answer);
         }
 
         concepts

@@ -106,6 +106,7 @@ import landingRoutes from './landing.js';
 import webauthnRoutes from './webauthn.js';
 import verifiableCredentialsRoutes from './verifiable_credentials.js';
 import predictionRoutes from './predictions.js';
+import predictionLearningRoutes from './prediction-learning.js';
 import auditRoutes from './audit.js';
 import learningRoutes from './learning.js';
 import generatorRoutes from './generator.js';
@@ -129,6 +130,7 @@ import esgCertificationRoutes from './esgCertification.js';
 import dataAnalyticsRoutes from './dataAnalytics.js';
 import dashboardRoutes from './dashboard.js';
 import consultingRoutes from './consulting.js';
+import metricsRoutes from './metrics.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -198,6 +200,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/ab-testing', abTestingRoutes);
   apiV1Router.use('/admin/ab-testing', adminAbTestingRoutes);
   apiV1Router.use('/analysis', analysisSedRoutes);
+  // Metrics API (race conditions, request metrics)
+  apiV1Router.use('/metrics', metricsRoutes);
   // Landing Intelligence (Universo 1: Conversión en Tiempo Real)
   apiV1Router.use('/landing/intelligence', landingIntelligenceRoutes);
 
@@ -287,6 +291,8 @@ export function loadRoutes(app: Express) {
 
   // Prediction Markets & Blockchain Audit & Auto-Learning (tasks 7-9)
   apiV1Router.use('/predictions', predictionRoutes);
+  // Prediction Learning with Domain Support (2026-10-15)
+  apiV1Router.use('/predictions', predictionLearningRoutes);
   apiV1Router.use('/audit', auditRoutes);
   apiV1Router.use('/learning', learningRoutes);
 

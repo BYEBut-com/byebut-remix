@@ -69,6 +69,56 @@ export class CircuitBreakerOpenError extends Error {
 }
 
 // ============================================================================
+// EXPONENTIAL BACKOFF WITH JITTER
+// ============================================================================
+
+/**
+ * Retry with exponential backoff and jitter to avoid thundering herd
+ *
+ * @param fn - Async function to retry
+ * @param maxRetries - Maximum number of retry attempts (default: 3)
+ * @param baseDelay - Base delay in milliseconds (default: 1000ms)
+ * @param maxDelay - Maximum delay in milliseconds (default: 30000ms)
+ *
+ * Formula: delay = min(baseDelay * 2^attempt + random_jitter, maxDelay)
+ */
+async function retryWithBackoff<T>(
+  fn: () => Promise<T>,
+  maxRetries = 3,
+  baseDelay = 1000,
+  maxDelay = 30000
+): Promise<T> {
+  let lastError: Error | undefined;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+
+      // Don't retry on the last attempt
+      if (attempt === maxRetries) {
+        break;
+      }
+
+      // Calculate exponential backoff with jitter
+      const exponentialDelay = baseDelay * Math.pow(2, attempt);
+      const jitter = Math.random() * 100; // 0-100ms jitter
+      const delay = Math.min(exponentialDelay + jitter, maxDelay);
+
+      console.warn(
+        `[RustBridge] Retry attempt ${attempt + 1}/${maxRetries} after ${delay}ms delay`,
+        { error: lastError.message }
+      );
+
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+
+  throw lastError || new Error('Max retries exceeded');
+}
+
+// ============================================================================
 // CIRCUIT BREAKER IMPLEMENTATION
 // ============================================================================
 
@@ -552,9 +602,17 @@ export class RustSidecarBridge {
     try {
       this.trackRequest();
 
-      const response = await this.client.post<RelaySessionResponse>('/api/relay/create-session', {
-        device_ids: deviceIds,
-      });
+      // Use exponential backoff retry
+      const response = await retryWithBackoff(
+        async () => {
+          return await this.client.post<RelaySessionResponse>('/api/relay/create-session', {
+            device_ids: deviceIds,
+          });
+        },
+        3, // max retries
+        1000, // base delay 1s
+        30000 // max delay 30s
+      );
 
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();
@@ -592,7 +650,15 @@ export class RustSidecarBridge {
     try {
       this.trackRequest();
 
-      const response = await this.client.post<Co2Savings>('/api/co2/calculate-savings', params);
+      // Use exponential backoff retry
+      const response = await retryWithBackoff(
+        async () => {
+          return await this.client.post<Co2Savings>('/api/co2/calculate-savings', params);
+        },
+        3, // max retries
+        1000, // base delay 1s
+        30000 // max delay 30s
+      );
 
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();

@@ -48,6 +48,10 @@ pub mod websocket; // Health check trait for autonomous modules
 
 // Re-export key modules for easier access
 pub use modules::blind_relay;
+pub use modules::blockchain::consensus_engine::{
+    BlockProposal, ConsensusConfig, ConsensusError, ConsensusObserver, ImpactProof, ImpactScore,
+    ImpactType, ProofOfImpactConsensus, SybilCluster, ValidatorInfo,
+};
 pub use modules::energy_discovery_v2;
 pub use modules::intelligence_engine; // Consolidated local_ai + rule_engine
 pub use modules::wellness_engine; // Consolidated curfew_engine + habit_tracker // Revolutionary energy discovery system - CLEANED
@@ -74,6 +78,8 @@ pub use modules::prediction_learning::{
     LearnedThresholds, PredictionAccuracyMetrics, PredictionExecutionRecord,
     PredictionFeedbackLoop, PredictionLearningEngine, PredictionTuner,
 };
+pub use modules::business_context::{BusinessContext, BusinessSegment};
+pub use modules::domain_prediction_engines::{ParentalControlPredictor, ESGReportingPredictor};
 pub use modules::prediction_orchestrator::{
     ComprehensivePredictionBatch, PredictionOrchestrator, PredictionScope,
 };

@@ -19,6 +19,7 @@ pub mod ab_testing_engine;
 pub mod auth;
 pub mod biological;
 pub mod blind_relay;
+pub mod blockchain; // ByeBut Chain L1 - Proof-of-Impact consensus engine
 pub mod business_context;
 pub mod co2_tracker;
 pub mod common;
@@ -36,10 +37,11 @@ pub mod fatigue_predictor;
 pub mod general_knowledge;
 pub mod hybrid_rag;
 pub mod hybrid_rag_metrics;
-pub mod hybrid_rag_promlines;
+pub mod hybrid_rag_prompts;
 pub mod imperial_intelligence_engine;
 pub mod interactive_training_bot;
 pub mod intelligence_engine; // Consolidated local_ai + rule_engine
+pub mod multi_domain_prediction_engine; // Multi-domain predictions (Psychology, Sociology, Philosophy, etc.)
 pub mod intelligent_cache;
 pub mod knowledge_ingester;
 pub mod knowledge_synthesizer;
@@ -48,7 +50,7 @@ pub mod legal_compliance_engine;
 pub mod local_knowledge;
 pub mod market_research_engine;
 // pub mod marketing_agent; // Marketing Agent (copywriting, campaigns, social media) // TEMPORARILY DISABLED: depends on media_generation
-// pub mod media_generation; // VideoCreator - Image & Video generation for marketing // TEMPORARILY DISABLED: compilation errors in neural_media.rs
+pub mod media_generation; // VideoCreator - Image & Video generation for marketing // ✅ RE-ENABLED (2026-10-14) - Compilation errors fixed
 pub mod multi_product_pricing_engine;
 pub mod multiverse_router;
 pub mod orchestrator;

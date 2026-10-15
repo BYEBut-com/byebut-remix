@@ -17,7 +17,7 @@ use uuid::Uuid;
 
 // Importar módulos de media_generation
 use crate::modules::media_generation::{
-    ImageGenerator, LocalImageGenerator, MediaCache,
+    ImageGenerator, LocalImageGenerator, MediaCache, CacheStatus,
     QualityChecker, MediaGenerationRequest, MediaGenerationResult,
     VideoRequest, VideoResult,
 };

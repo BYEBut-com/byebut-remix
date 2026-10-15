@@ -9,16 +9,16 @@ pub mod knowledge_graph;
 pub mod question_generator;
 pub mod response_processor;
 pub mod learning_loop;
+pub mod self_questioning_engine;
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
 pub use training_session::TrainingSession;
-pub use knowledge_graph::KnowledgeGraph;
+pub use knowledge_graph::{KnowledgeGraph, KnowledgeNode};
 pub use question_generator::QuestionGenerator;
-pub use response_processor::ResponseProcessor;
+pub use response_processor::{ResponseProcessor, ValidationResult};
 pub use learning_loop::LearningLoop;
 
 /// Configuración del Interactive Training Bot
@@ -127,7 +127,7 @@ impl InteractiveTrainingBot {
         }
 
         let topic = session.current_topic().ok_or("No topics remaining")?;
-        let question = self.question_generator.generate_question(topic).await?;
+        let question = self.question_generator.generate_question(&topic).await?;
 
         Ok(question)
     }

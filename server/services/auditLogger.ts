@@ -107,7 +107,11 @@ export type AuditEventType =
   | 'rls_compliance_audit'
   | 'dpa_compliance'
   | 'device_token_generated'
-  | 'device_token_unauthorized';
+  | 'device_token_unauthorized'
+  | 'storage_mode_changed'
+  | 'device_heartbeat_received'
+  | 'device_registration_success'
+  | 'device_registration_failure';
 
 export interface AuditLogEntry {
   userId?: string | null;
@@ -210,6 +214,75 @@ export async function logParentalConsent(
       ...entry.additionalMetadata,
       consentType: entry.consentType,
       parentId: entry.parentId,
+    },
+  });
+}
+
+/**
+ * Log específico para cambio de storage mode
+ */
+export async function logStorageModeChange(
+  supabase: SupabaseClient,
+  entry: Omit<AuditLogEntry, 'eventType'> & {
+    deviceId: string;
+    oldMode?: string;
+    newMode: string;
+  }
+): Promise<void> {
+  await auditLog(supabase, {
+    ...entry,
+    eventType: 'storage_mode_changed',
+    additionalMetadata: {
+      ...entry.additionalMetadata,
+      deviceId: entry.deviceId,
+      oldMode: entry.oldMode,
+      newMode: entry.newMode,
+    },
+  });
+}
+
+/**
+ * Log específico para heartbeat de device
+ */
+export async function logDeviceHeartbeat(
+  supabase: SupabaseClient,
+  entry: Omit<AuditLogEntry, 'eventType'> & {
+    deviceId: string;
+    status: string;
+    batteryLevel?: number;
+  }
+): Promise<void> {
+  await auditLog(supabase, {
+    ...entry,
+    eventType: 'device_heartbeat_received',
+    additionalMetadata: {
+      ...entry.additionalMetadata,
+      deviceId: entry.deviceId,
+      status: entry.status,
+      batteryLevel: entry.batteryLevel,
+    },
+  });
+}
+
+/**
+ * Log específico para registro de device
+ */
+export async function logDeviceRegistration(
+  supabase: SupabaseClient,
+  entry: Omit<AuditLogEntry, 'eventType'> & {
+    deviceId: string;
+    deviceType: string;
+    storageMode: string;
+  }
+): Promise<void> {
+  await auditLog(supabase, {
+    ...entry,
+    eventType: entry.success ? 'device_registration_success' : 'device_registration_failure',
+    additionalMetadata: {
+      ...entry.additionalMetadata,
+      deviceId: entry.deviceId,
+      deviceType: entry.deviceType,
+      storageMode: entry.storageMode,
     },
   });
 }

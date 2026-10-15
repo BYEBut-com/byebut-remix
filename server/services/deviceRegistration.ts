@@ -3,11 +3,14 @@
  *
  * Handles device registration, ownership validation, and upsert logic.
  * Uses supabaseAdmin (service_role) to bypass RLS for insert/update operations.
+ *
+ * Quick Win P1-2: Added atomic transaction support via RPC functions
  */
 
 import { supabaseAdmin } from './supabaseClient.js';
 import type { DeviceRegistrationInput, DeviceRecord } from '../schemas/device.js';
 import { hasRemoteStorageConsent } from './storageConsent.js';
+import { executeRPC } from './transactionHelper.js';
 
 /**
  * Custom error for device registration failures
@@ -159,6 +162,132 @@ export async function registerDevice(
     created_at: data.created_at,
     updated_at: data.updated_at,
   };
+}
+
+/**
+ * Register or update a device using atomic transaction (RPC function)
+ *
+ * Esta versión usa una función RPC de PostgreSQL que garantiza atomicidad:
+ * - Validación de consentimiento
+ * - Upsert de device
+ * - Todo en una sola transacción atómica
+ *
+ * @param input - Device registration data (validated by Zod)
+ * @param authenticatedUserId - User ID from JWT token (req.user.id)
+ * @returns DeviceRecord with complete device data
+ * @throws DeviceRegistrationError for validation failures
+ *
+ * Quick Win P1-2: Atomic transaction support
+ */
+export async function registerDeviceAtomic(
+  input: DeviceRegistrationInput,
+  authenticatedUserId: string
+): Promise<DeviceRecord> {
+  const ownerId = input.owner_user_id || authenticatedUserId;
+
+  // Validate ownership: owner_user_id (if provided) must match authenticated user
+  if (input.owner_user_id && input.owner_user_id !== authenticatedUserId) {
+    throw new DeviceRegistrationError('FORBIDDEN', 'Cannot register device for another user', 403);
+  }
+
+  try {
+    // Execute atomic RPC function
+    const result = await executeRPC<{
+      success: boolean;
+      device_id: string;
+      device_uuid: string;
+      storage_mode: string;
+      consent_required: boolean;
+      consent_check_passed: boolean;
+      message: string;
+      error?: string;
+      error_code?: string;
+    }>('register_device_with_consent', {
+      p_device_id: input.device_id,
+      p_user_id: ownerId,
+      p_storage_mode: input.storage_mode || 'cloud',
+      p_device_type: input.device_type,
+      p_device_name: input.device_name || null,
+      p_child_profile_id: input.child_profile_id || null,
+      p_organization_id: input.organization_id || null,
+      p_metadata: input.metadata || {},
+      p_agent_version: input.agent_version || null,
+      p_os_info: input.os_info || null,
+      p_hardware_info: input.hardware_info || {},
+    });
+
+    if (!result.success) {
+      // Map RPC errors to DeviceRegistrationError
+      if (result.error?.includes('CONSENT_REQUIRED')) {
+        throw new DeviceRegistrationError(
+          'CONSENT_REQUIRED',
+          'Active consent is required for cloud or hybrid storage',
+          409
+        );
+      }
+
+      if (result.error?.includes('FORBIDDEN')) {
+        throw new DeviceRegistrationError('FORBIDDEN', result.error, 403);
+      }
+
+      if (result.error?.includes('DEVICE_NOT_FOUND')) {
+        throw new DeviceRegistrationError('DEVICE_NOT_FOUND', result.error, 404);
+      }
+
+      throw new DeviceRegistrationError(
+        'DATABASE_ERROR',
+        result.error || 'Atomic registration failed',
+        500
+      );
+    }
+
+    // Fetch the complete device record (RPC returns minimal data)
+    const { data: device, error: fetchError } = await supabaseAdmin
+      .from('devices_unified')
+      .select('*')
+      .eq('device_id', result.device_id)
+      .single();
+
+    if (fetchError || !device) {
+      throw new DeviceRegistrationError(
+        'DATABASE_ERROR',
+        'Failed to fetch device after atomic registration',
+        500
+      );
+    }
+
+    // Return device record
+    return {
+      id: device.id,
+      device_id: device.device_id,
+      device_type: device.device_type,
+      device_name: device.device_name,
+      owner_id: device.owner_id,
+      child_profile_id: device.child_profile_id,
+      organization_id: device.organization_id,
+      storage_mode: device.storage_mode,
+      status: device.status,
+      last_heartbeat: device.last_heartbeat,
+      last_ip_address: device.last_ip_address,
+      metadata: device.metadata || {},
+      agent_version: device.agent_version,
+      os_info: device.os_info,
+      hardware_info: device.hardware_info,
+      created_at: device.created_at,
+      updated_at: device.updated_at,
+    };
+  } catch (err) {
+    if (err instanceof DeviceRegistrationError) {
+      throw err;
+    }
+
+    console.error('[Device Registration Atomic] Unexpected error:', err);
+    throw new DeviceRegistrationError(
+      'INTERNAL_ERROR',
+      'An unexpected error occurred during atomic registration',
+      500
+    );
+  }
 }
 
 /**

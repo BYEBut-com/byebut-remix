@@ -260,6 +260,11 @@ path = "src/bin/load_test.rs"
 name = "headless-generator"
 path = "src/bin/headless-generator.rs"
 
+# Test de Integración del Motor de Predicciones
+[[bin]]
+name = "test_predictions_integration"
+path = "src/bin/test_predictions_integration.rs"
+
 [features]
 default = []
 # Autonomous development modules - enable gradually when stable

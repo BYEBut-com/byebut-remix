@@ -118,11 +118,11 @@ impl PredictionOrchestrator {
             all_predictions.extend(metrics_preds);
         }
 
-        // 5. Calibrar con learning engine
+        // 5. Calibrar con learning engine (usando promedio global por ahora)
         for prediction in &mut all_predictions {
             prediction.confidence_pct = self
                 .learning_engine
-                .calibrate_confidence(prediction.confidence_pct);
+                .calibrate_confidence(prediction.confidence_pct, None);
         }
 
         // 6. Ordenar por prioridad

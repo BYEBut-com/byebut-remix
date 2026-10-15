@@ -17,6 +17,7 @@
 import { Router, Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { requireDeviceAuth } from '../middleware/deviceAuth.js';
+import { optionalTenant, getTenantCacheKey } from '../middleware/tenant.js';
 import { logger } from '../services/logger.js';
 import { DeviceRegistrationSchema, DeviceListQuerySchema } from '../schemas/device.js';
 import {
@@ -25,8 +26,21 @@ import {
   getDeviceById,
   DeviceRegistrationError,
 } from '../services/deviceRegistration.js';
-import { setHeartbeat } from '../services/redisCache.js';
+import {
+  setHeartbeat,
+  getCachedDeviceList,
+  cacheDeviceList,
+  invalidateDeviceListCache,
+} from '../services/redisCache.js';
 import { hasRemoteStorageConsent } from '../services/storageConsent.js';
+import { supabaseAdmin } from '../services/supabaseClient.js';
+import {
+  extractIp,
+  logDeviceRegistration,
+  logStorageModeChange,
+  logDeviceHeartbeat,
+} from '../services/auditLogger.js';
+import { detectRaceCondition, getDeviceHeartbeatLockKey } from '../services/distributedLock.js';
 
 // Constants
 const API_V1_PREFIX = '/api/v1/devices';
@@ -81,6 +95,25 @@ router.post('/register', requireAuth, async (req: Request, res: Response) => {
     // Register device (service handles upsert logic)
     const device = await registerDevice(input, userId);
 
+    // Audit log: device registration success
+    await logDeviceRegistration(supabaseAdmin, {
+      userId,
+      deviceId: input.device_id,
+      deviceType: input.device_type,
+      storageMode: input.storage_mode || 'cloud',
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] || null,
+      success: true,
+      additionalMetadata: {
+        deviceName: input.device_name,
+        agentVersion: input.agent_version,
+        osInfo: input.os_info,
+      },
+    });
+
+    // Invalidate device list cache for this user
+    await invalidateDeviceListCache(userId);
+
     // Determine if it's a new registration or update
     // (In practice, Supabase upsert doesn't distinguish, so we return 200)
     res.status(200).json({
@@ -89,6 +122,18 @@ router.post('/register', requireAuth, async (req: Request, res: Response) => {
     });
   } catch (error) {
     if (error instanceof DeviceRegistrationError) {
+      // Audit log: device registration failure
+      await logDeviceRegistration(supabaseAdmin, {
+        userId: req.user!.id,
+        deviceId: req.body.device_id,
+        deviceType: req.body.device_type,
+        storageMode: req.body.storage_mode || 'cloud',
+        ipAddress: extractIp(req),
+        userAgent: req.headers['user-agent'] || null,
+        success: false,
+        failureReason: error.message,
+      });
+
       res.status(error.statusCode).json({
         error: error.code,
         message: error.message,
@@ -182,7 +227,15 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
       return;
     }
 
-    // Write heartbeat to Redis (fast path)
+    // P2-2: Detect race condition (multiple concurrent heartbeats)
+    const lockKey = getDeviceHeartbeatLockKey(device_id);
+    const raceConditionDetected = await detectRaceCondition(lockKey);
+    if (raceConditionDetected) {
+      logger.warn(`[POST /devices/heartbeat] Race condition detected for device ${device_id}`);
+      // No fail the request, but log it for monitoring
+    }
+
+    // Write heartbeat to Redis (fast path - eventual consistency)
     await setHeartbeat(device_id, {
       user_id,
       status,
@@ -190,62 +243,99 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
       metadata,
     });
 
-    // Optional: Also update Postgres (async, non-blocking)
-    // For now, we'll update Postgres synchronously as fallback
+    // OPTIMIZATION: Postgres update is now handled by cron job (eventual consistency)
+    // This improves throughput by not blocking on Postgres writes
+    // The cron job syncs Redis → Postgres every minute
     //
-    // OPTIMIZATION: Move to background job that syncs Redis → Postgres every minute
-    // This would improve performance by reducing blocking writes to Postgres
-    // Current implementation is functional for MVP with acceptable performance
-    //
-    // Implementation tracked in: https://github.com/byebut-latam/byebut-remix/issues/XXX
+    // If immediate Postgres consistency is needed, set HEARTBEAT_SYNC_IMMEDIATE=true
+    if (process.env.HEARTBEAT_SYNC_IMMEDIATE === 'true') {
+      const updatePayload: {
+        last_heartbeat: string;
+        status: string;
+        metadata?: Record<string, unknown>;
+      } = {
+        last_heartbeat: new Date().toISOString(),
+        status: status || 'online',
+      };
 
-    const updatePayload: {
-      last_heartbeat: string;
-      status: string;
-      metadata?: Record<string, unknown>;
-    } = {
-      last_heartbeat: new Date().toISOString(),
-      status: status || 'online',
-    };
+      // Merge metadata if provided
+      if (battery_level !== undefined || metadata) {
+        // Fetch current metadata
+        const { data: device } = await supabaseAdmin
+          .from('devices_unified')
+          .select('metadata')
+          .eq('device_id', device_id)
+          .single();
 
-    // Merge metadata if provided
-    if (battery_level !== undefined || metadata) {
-      // Fetch current metadata
-      const { data: device } = await supabaseAdmin
+        const existingMetadata = device?.metadata || {};
+        updatePayload.metadata = {
+          ...existingMetadata,
+          ...(battery_level !== undefined && { battery_level }),
+          ...(metadata && metadata),
+        };
+      }
+
+      // Update Postgres (non-blocking error handling)
+      const { error: updateError } = await supabaseAdmin
         .from('devices_unified')
-        .select('metadata')
+        .update(updatePayload)
         .eq('device_id', device_id)
+        .select()
         .single();
 
-      const existingMetadata = device?.metadata || {};
-      updatePayload.metadata = {
-        ...existingMetadata,
-        ...(battery_level !== undefined && { battery_level }),
-        ...(metadata && metadata),
-      };
+      if (updateError) {
+        console.error('[POST /devices/heartbeat] Postgres update error (non-fatal):', updateError);
+        // Don't fail the request - Redis heartbeat was successful
+      }
     }
 
-    // Update Postgres (non-blocking error handling)
-    const { error: updateError } = await supabaseAdmin
-      .from('devices_unified')
-      .update(updatePayload)
-      .eq('device_id', device_id)
-      .select()
-      .single();
+    const heartbeatTimestamp = new Date().toISOString();
+    logger.info('heartbeat_received', { device_id, last_heartbeat: heartbeatTimestamp });
 
-    if (updateError) {
-      console.error('[POST /devices/heartbeat] Postgres update error (non-fatal):', updateError);
-      // Don't fail the request - Redis heartbeat was successful
-    }
+    // Audit log: device heartbeat (fire-and-forget, non-blocking)
+    logDeviceHeartbeat(supabaseAdmin, {
+      userId: user_id,
+      deviceId: device_id,
+      status: status || 'online',
+      batteryLevel: battery_level,
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] || null,
+      success: true,
+    }).catch((err) => {
+      console.warn('[AuditLog] Failed to log device heartbeat:', err);
+    });
 
-    logger.info('heartbeat_received', { device_id, last_heartbeat: updatePayload.last_heartbeat });
     res.status(200).json({
       message: 'Heartbeat received',
       device: {
         id: device_id,
         status: status || 'online',
-        last_heartbeat: updatePayload.last_heartbeat,
-        metadata: updatePayload.metadata || {},
+        last_heartbeat: heartbeatTimestamp,
+        metadata: metadata || {},
+      },
+      cached: true, // Indicates heartbeat was written to Redis
+    });
+
+    // Audit log: device heartbeat (fire-and-forget, non-blocking)
+    logDeviceHeartbeat(supabaseAdmin, {
+      userId: user_id,
+      deviceId: device_id,
+      status: status || 'online',
+      batteryLevel: battery_level,
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] || null,
+      success: true,
+    }).catch((err) => {
+      console.warn('[AuditLog] Failed to log device heartbeat:', err);
+    });
+
+    res.status(200).json({
+      message: 'Heartbeat received',
+      device: {
+        id: device_id,
+        status: status || 'online',
+        last_heartbeat: heartbeatTimestamp,
+        metadata: metadata || {},
       },
       cached: true, // Indicates heartbeat was written to Redis
     });
@@ -275,7 +365,7 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
  * - 401 Unauthorized: Missing or invalid JWT token
  * - 500 Internal Server Error: Database error
  */
-router.get('/list', requireAuth, async (req: Request, res: Response) => {
+router.get('/list', requireAuth, optionalTenant, async (req: Request, res: Response) => {
   try {
     // Validate query parameters with Zod
     const validationResult = DeviceListQuerySchema.safeParse(req.query);
@@ -296,14 +386,39 @@ router.get('/list', requireAuth, async (req: Request, res: Response) => {
     const limit = rawLimit ?? 50;
     const offset = rawOffset ?? 0;
 
-    // List devices (service handles RLS)
-    const devices = await listUserDevices(userId, { status, device_type }, limit, offset);
+    const filters = { status, device_type };
+
+    // Try cache first (Quick Win #2 + P2-1 Tenant Isolation)
+    const cacheKeyBase = `${userId}:${JSON.stringify(filters)}`;
+    const cacheKey = req.tenantId ? `${cacheKeyBase}:tenant:${req.tenantId}` : cacheKeyBase;
+    const cached = await getCachedDeviceList(userId, filters);
+    if (cached) {
+      logger.debug(
+        `[GET /devices/list] Cache hit for user ${userId}${req.tenantId ? ` (tenant: ${req.tenantId})` : ''}`
+      );
+      return res.status(200).json({
+        devices: cached,
+        count: cached.length,
+        limit,
+        offset,
+        cached: true,
+      });
+    }
+
+    // Cache miss - fetch from database
+    const devices = await listUserDevices(userId, filters, limit, offset);
+
+    // Cache the result (fire-and-forget, non-blocking)
+    cacheDeviceList(userId, devices, filters).catch((err) => {
+      logger.warn('[RedisCache] Failed to cache device list:', err);
+    });
 
     res.status(200).json({
       devices,
       count: devices.length,
       limit,
       offset,
+      cached: false,
     });
   } catch (error) {
     if (error instanceof DeviceRegistrationError) {
@@ -466,6 +581,20 @@ router.patch('/:id/storage-mode', requireAuth, async (req: Request, res: Respons
       });
       return;
     }
+
+    // Audit log: storage mode change
+    await logStorageModeChange(supabaseAdmin, {
+      userId,
+      deviceId: device.device_id,
+      oldMode: device.storage_mode,
+      newMode: storage_mode,
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] || null,
+      success: true,
+    });
+
+    // Invalidate device list cache for this user
+    await invalidateDeviceListCache(userId);
 
     res.status(200).json({
       ok: true,

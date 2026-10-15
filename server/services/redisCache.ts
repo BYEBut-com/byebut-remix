@@ -351,3 +351,132 @@ export async function getAllActiveHeartbeats(): Promise<
     return [];
   }
 }
+
+// ============================================================================
+// DEVICE LIST CACHE (Quick Win #2 - Performance)
+// ============================================================================
+
+/**
+ * Cache key pattern for device list: `devices:{userId}:{hash(filters)}`
+ * Filters hash ensures different filter combinations get different cache entries
+ */
+function getDeviceListCacheKey(
+  userId: string,
+  filters: { status?: string; device_type?: string }
+): string {
+  const filterString = JSON.stringify(filters);
+  // Simple hash of filter string
+  let hash = 0;
+  for (let i = 0; i < filterString.length; i++) {
+    const char = filterString.charCodeAt(i);
+    hash = (hash << 5) - hash + char;
+    hash = hash & hash; // Convert to 32bit integer
+  }
+  return `devices:${userId}:${Math.abs(hash)}`;
+}
+
+/**
+ * Cache device list for a user with given filters
+ * TTL: 60 seconds (1 minute) - balances freshness with performance
+ */
+export async function cacheDeviceList(
+  userId: string,
+  devices: any[],
+  filters: { status?: string; device_type?: string }
+): Promise<void> {
+  const cacheKey = getDeviceListCacheKey(userId, filters);
+  const TTL_SECONDS = 60; // 1 minute
+  await redisCache.set(cacheKey, devices, TTL_SECONDS);
+}
+
+/**
+ * Get cached device list for a user with given filters
+ * Returns null if not cached or Redis unavailable
+ */
+export async function getCachedDeviceList(
+  userId: string,
+  filters: { status?: string; device_type?: string }
+): Promise<any[] | null> {
+  const cacheKey = getDeviceListCacheKey(userId, filters);
+  return await redisCache.get<any[]>(cacheKey);
+}
+
+/**
+ * Invalidate all device list caches for a user
+ * Call this when a device is registered, updated, or deleted
+ */
+export async function invalidateDeviceListCache(userId: string): Promise<void> {
+  await redisCache.invalidate(`devices:${userId}:*`);
+}
+
+// ============================================================================
+// DASHBOARD METRICS CACHE (Quick Win P1-3 - Performance)
+// ============================================================================
+
+/**
+ * Cache key pattern for dashboard metrics: `dashboard:metrics:{userId}:{metricType}`
+ * TTL: 5 minutes for dashboard metrics (balance freshness vs performance)
+ */
+export async function cacheDashboardMetrics(
+  userId: string,
+  metricType: string,
+  metrics: Record<string, unknown>
+): Promise<void> {
+  const cacheKey = `dashboard:metrics:${userId}:${metricType}`;
+  const TTL_SECONDS = 300; // 5 minutes
+  await redisCache.set(cacheKey, metrics, TTL_SECONDS);
+}
+
+/**
+ * Get cached dashboard metrics
+ */
+export async function getCachedDashboardMetrics(
+  userId: string,
+  metricType: string
+): Promise<Record<string, unknown> | null> {
+  const cacheKey = `dashboard:metrics:${userId}:${metricType}`;
+  return await redisCache.get<Record<string, unknown>>(cacheKey);
+}
+
+/**
+ * Invalidate dashboard metrics for a user
+ */
+export async function invalidateDashboardMetrics(userId: string): Promise<void> {
+  await redisCache.invalidate(`dashboard:metrics:${userId}:*`);
+}
+
+// ============================================================================
+// ESG REPORT CACHE (Quick Win P1-3 - Performance)
+// ============================================================================
+
+/**
+ * Cache key pattern for ESG reports: `esg:report:{orgId}:{reportType}`
+ * TTL: 10 minutes for ESG reports (they don't change frequently)
+ */
+export async function cacheEsgReport(
+  orgId: string,
+  reportType: string,
+  report: Record<string, unknown>
+): Promise<void> {
+  const cacheKey = `esg:report:${orgId}:${reportType}`;
+  const TTL_SECONDS = 600; // 10 minutes
+  await redisCache.set(cacheKey, report, TTL_SECONDS);
+}
+
+/**
+ * Get cached ESG report
+ */
+export async function getCachedEsgReport(
+  orgId: string,
+  reportType: string
+): Promise<Record<string, unknown> | null> {
+  const cacheKey = `esg:report:${orgId}:${reportType}`;
+  return await redisCache.get<Record<string, unknown>>(cacheKey);
+}
+
+/**
+ * Invalidate ESG reports for an organization
+ */
+export async function invalidateEsgReports(orgId: string): Promise<void> {
+  await redisCache.invalidate(`esg:report:${orgId}:*`);
+}

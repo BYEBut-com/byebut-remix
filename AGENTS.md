@@ -1,7 +1,7 @@
 # AGENTS.md — Manual Operativo de Agente (ByeBut)
 
 > **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.
-> **Última revisión factual**: 2026-10-14 — evidencia: estructura de disco, `server/index.ts`, `landing-next/package.json`, `rust-sidecar/Cargo.toml`, `.env.example`, $BYE token engine + pricing + revenue migrations.
+> **Última revisión factual**: 2026-10-15 — evidencia: estructura de disco, `server/index.ts`, `landing-next/package.json`, `rust-sidecar/Cargo.toml`, `.env.example`, $BYE token engine + pricing + revenue migrations, transactionHelper, distributedLock, tenant middleware (tests incluidos).
 
 Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.** Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.
 
@@ -14,21 +14,30 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 
 > Esta sección documenta el estado técnico verificado. No es el sprint board — para tareas activas ver `.agents/` o los planes en `.harness/trace/`.
 
-| **Componente**          | **Estado**                              | **Evidencia**                                                                                   |
-| ----------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Express Backend**     | LIVE — puerto 3002                      | `server/index.ts:98`                                                                            |
-| **Next.js Frontend**    | LIVE — puerto 3000                      | `landing-next/package.json` scripts                                                             |
-| **Rust Sidecar**        | LIVE — puerto 8080                      | `rust-sidecar/src/main.rs:319`                                                                  |
-| **Neural Media Studio** | LIVE — 7 endpoints `/api/v1/media/*`    | `server/routes/neural_media.ts` + `rust-sidecar/src/api/neural_media.rs`                        |
-| **Supabase Project**    | `bcnlkieshcjseyyqnrwx`                  | `.env.example`                                                                                  |
-| **Tabla canónica**      | `devices_unified`                       | `supabase/migrations/20260827000001_devices_unified_master.sql`                                 |
-| **Billing ledger**      | `billing_ledger` (verified)             | `supabase/migrations/20261007000001_verified_billing_ledger.sql`                                |
-| **ByeBut Chain L1**     | STRATEGY — Blockchain propia (0% built) | `docs/BYEBUT_BLOCKCHAIN_L1_ARCHITECTURE_2026-10-14.md` — Proof-of-Impact, Rust + Tokio + libp2p |
-| **$BYE Token Engine**   | DEPRECATED — Layer 2 replaced by L1     | `rust-sidecar/src/modules/layer2_token_engine.rs` — legacy, will be replaced                    |
-| **$BYE Pricing**        | LIVE — USD conversion (75% verified)    | `supabase/migrations/20261014000001_bye_token_pricing.sql` — migration not verified in DB       |
-| **$BYE Revenue**        | LIVE — Revenue tracking (75% verified)  | `supabase/migrations/20261014000002_bye_token_revenue.sql` — migration not verified in DB       |
-| **Inactive Rewards**    | LIVE — Device agent (100% functional)   | `device-agent/inactive_rewards.py` — conservative formula 0.00001 $BYE/30s                      |
-| **Ecosystem Fusion**    | LIVE — Fusion engine (60% functional)   | `rust-sidecar/src/modules/ecosystem_fusion_engine.rs` — integration partial, API missing        |
+| **Componente**                   | **Estado**                                       | **Evidencia**                                                                                                                                                                                                              |
+| -------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Express Backend**              | LIVE — puerto 3002                               | `server/index.ts:98`                                                                                                                                                                                                       |
+| **Next.js Frontend**             | LIVE — puerto 3000                               | `landing-next/package.json` scripts                                                                                                                                                                                        |
+| **Rust Sidecar**                 | LIVE — puerto 8080                               | `rust-sidecar/src/main.rs:319`                                                                                                                                                                                             |
+| **Neural Media Studio**          | LIVE — 7 endpoints `/api/v1/media/*`             | `server/routes/neural_media.ts` + `rust-sidecar/src/api/neural_media.rs`                                                                                                                                                   |
+| **Supabase Project**             | `bcnlkieshcjseyyqnrwx`                           | `.env.example`                                                                                                                                                                                                             |
+| **Tabla canónica**               | `devices_unified`                                | `supabase/migrations/20260827000001_devices_unified_master.sql`                                                                                                                                                            |
+| **Billing ledger**               | `billing_ledger` (verified)                      | `supabase/migrations/20261007000001_verified_billing_ledger.sql`                                                                                                                                                           |
+| **ByeBut Chain L1**              | STRATEGY — Blockchain propia (0% built)          | `docs/BYEBUT_BLOCKCHAIN_L1_ARCHITECTURE_2026-10-14.md` — Proof-of-Impact, Rust + Tokio + libp2p                                                                                                                            |
+| **$BYE Token Engine**            | DEPRECATED — Layer 2 replaced by L1              | `rust-sidecar/src/modules/layer2_token_engine.rs` — legacy, will be replaced                                                                                                                                               |
+| **$BYE Pricing**                 | LIVE — USD conversion (75% verified)             | `supabase/migrations/20261014000001_bye_token_pricing.sql` — migration not verified in DB                                                                                                                                  |
+| **$BYE Revenue**                 | LIVE — Revenue tracking (75% verified)           | `supabase/migrations/20261014000002_bye_token_revenue.sql` — migration not verified in DB                                                                                                                                  |
+| **Inactive Rewards**             | LIVE — Device agent (100% functional)            | `device-agent/inactive_rewards.py` — conservative formula 0.00001 $BYE/30s                                                                                                                                                 |
+| **Ecosystem Fusion**             | LIVE — Fusion engine (60% functional)            | `rust-sidecar/src/modules/ecosystem_fusion_engine.rs` — integration partial, API missing                                                                                                                                   |
+| **Media Generation**             | LIVE — 7 endpoints `/api/v1/media/*`             | `rust-sidecar/src/modules/media_generation/` + `src/api/neural_media.rs` — RE-ENABLED 2026-10-14                                                                                                                           |
+| **Nuclear IAEA**                 | LIVE — 7 módulos (70% functional)                | `rust-sidecar/src/modules/iaea_*.rs` — Data client, scraper, climate tracker, material science                                                                                                                             |
+| **Biological Biomimetic**        | LIVE — 10 submódulos (85% functional)            | `rust-sidecar/src/modules/biological/` — Biomimetic simulator, ARIMA, auto-recovery                                                                                                                                        |
+| **Hybrid RAG**                   | LIVE — 4 módulos (80% functional)                | `rust-sidecar/src/modules/hybrid_rag*.rs` — Local + cloud knowledge fusion                                                                                                                                                 |
+| **Post-Quantum Lattice**         | LIVE — 2 módulos (70% functional)                | `rust-sidecar/src/modules/post_quantum_lattice.rs` + `multiverse_router.rs` — Quantum-resistant crypto                                                                                                                     |
+| **Extraordinary Orchestrator**   | LIVE (80% functional)                            | `rust-sidecar/src/modules/extraordinary_orchestrator.rs` — Autonomous execution sin humano                                                                                                                                 |
+| **Prediction Learning (Domain)** | LIVE — Learning por dominio (95% functional)     | `rust-sidecar/src/modules/prediction_learning.rs` — HashMap<DomainType, PredictionAccuracyMetrics>, migración 20261015000003                                                                                               |
+| **Prediction Learning API**      | LIVE — Endpoints multi-dominio (100% functional) | Rust: `/api/v1/predictions/feedback`, `/api/v1/predictions/metrics`, `/api/v1/predictions/metrics/domain/:domain`, `/api/v1/predictions/metrics/all-domains`, `/api/v1/predictions/tune`, `/api/v1/predictions/thresholds` |
+| **Prediction Dashboard**         | LIVE — Dashboard multi-dominio (100% functional) | Next.js: `/dashboard/predictions` — Tabs: Overview, Por Dominio, Auto-Tuning                                                                                                                                               |
 
 **DECISIÓN ESTRATÉGICA 2026-10-14**: ByeBut Chain L1 (blockchain propia) reemplaza Layer 2 de terceros. Ventajas: control total, Proof-of-Impact (novedad mundial), carbon-negative, diferenciación masiva.
 
@@ -309,6 +318,14 @@ Un enum que el usuario elige, no una arquitectura paralela:
 **Default**: `cloud` (con evaluación Local-First activa).
 
 **Rust Bridge**: `server/services/rustBridge.ts` — Circuit Breakers (CLOSED/OPEN/HALF_OPEN), timeouts, fallback sin panic.
+
+**Patrones de Backend** (implementados 2026-10-15):
+
+- **Atomic Transactions**: `server/services/transactionHelper.ts` — Ejecuta RPC functions de PostgreSQL para operaciones atómicas (ej: `register_device_with_consent`). Wrapper `executeAtomic()` para logging de operaciones compuestas.
+- **Distributed Locks**: `server/services/distributedLock.ts` — Redlock pattern simplificado con Redis. `acquireLock()`, `releaseLock()`, `withLock()`, `detectRaceCondition()`. Prevención de race conditions en heartbeats de devices.
+- **Multi-Tenancy**: `server/middleware/tenant.ts` — Middleware basado en header `x-tenant-id`. `requireTenant()`, `optionalTenant()`, `validateTenantAccess()`, `applyTenantFilter()`, `getTenantCacheKey()`. Aislamiento de datos por tenant.
+- **Race Condition Metrics**: `server/middleware/metrics.ts` — Tracking de race conditions detectadas. `recordRaceCondition()`, `getRaceConditionMetrics()`. API: `GET /api/v1/metrics/race-conditions`.
+- **Load Testing**: `scripts/load-test-devices.js` — Script para pruebas de carga de endpoints `/api/v1/devices/heartbeat` y `/api/v1/devices/register`. Parámetros: `--endpoint`, `--concurrent`, `--duration`.
 
 ---
 

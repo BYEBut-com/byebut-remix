@@ -7,10 +7,13 @@
 //!
 //! Endpoints:
 //! - POST /api/v1/predictions/feedback - Registrar resultado de ejecución real
-//! - GET /api/v1/predictions/metrics - Obtener métricas de accuracy
+//! - GET /api/v1/predictions/metrics - Obtener métricas de accuracy (promedio global)
+//! - GET /api/v1/predictions/metrics/domain/:domain - Obtener métricas de un dominio específico
+//! - GET /api/v1/predictions/metrics/all-domains - Obtener métricas de todos los dominios
 //! - POST /api/v1/predictions/tune - Auto-tune thresholds
 //! - GET /api/v1/predictions/thresholds - Obtener thresholds aprendidos
 
+use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
 use crate::modules::prediction_learning::{
     LearnedThresholds, PredictionAccuracyMetrics, PredictionExecutionRecord,
     PredictionFeedbackLoop, PredictionLearningEngine, PredictionTuner,
@@ -27,6 +30,7 @@ use uuid::Uuid;
 #[derive(Debug, Deserialize)]
 pub struct PredictionFeedbackRequest {
     pub prediction_id: String,
+    pub domain: Option<String>, // NUEVO 2026-10-15: Dominio de la predicción
     pub predicted_impact: f64,
     pub actual_impact: f64,
     pub predicted_cost: f64,
@@ -150,8 +154,16 @@ async fn register_feedback(
         }
     };
 
+    // NUEVO 2026-10-15: Parsear dominio del request
+    let domain = if let Some(domain_str) = &req.domain {
+        DomainType::from_str(domain_str).unwrap_or(DomainType::Technology)
+    } else {
+        DomainType::Technology // Default
+    };
+
     let record = PredictionExecutionRecord {
         prediction_id,
+        domain,
         predicted_impact: req.predicted_impact,
         actual_impact: req.actual_impact,
         predicted_cost: req.predicted_cost,
@@ -240,7 +252,7 @@ fn detect_anomaly(req: &PredictionFeedbackRequest) -> Option<String> {
     None
 }
 
-/// GET /api/v1/predictions/metrics - Obtener métricas de accuracy
+/// GET /api/v1/predictions/metrics - Obtener métricas de accuracy (promedio global)
 async fn get_metrics(state: web::Data<Arc<PredictionFeedbackState>>) -> impl Responder {
     let metrics = state.feedback_loop.get_metrics();
     let has_sufficient_data = state.feedback_loop.has_sufficient_data_for_tuning();
@@ -250,6 +262,39 @@ async fn get_metrics(state: web::Data<Arc<PredictionFeedbackState>>) -> impl Res
         has_sufficient_data,
         last_updated: Utc::now().to_rfc3339(),
     })
+}
+
+/// GET /api/v1/predictions/metrics/domain/:domain - Obtener métricas de un dominio específico
+async fn get_domain_metrics(
+    path: web::Path<String>,
+    state: web::Data<Arc<PredictionFeedbackState>>,
+) -> impl Responder {
+    let domain_str = path.into_inner();
+    let domain = DomainType::from_str(&domain_str).unwrap_or(DomainType::Technology);
+
+    let learning_engine = state.feedback_loop.get_learning_engine();
+    let metrics = learning_engine.get_domain_metrics(domain);
+    let has_sufficient_data = metrics.total_predictions_executed >= 10;
+
+    HttpResponse::Ok().json(PredictionMetricsResponse {
+        accuracy_metrics: metrics,
+        has_sufficient_data,
+        last_updated: Utc::now().to_rfc3339(),
+    })
+}
+
+/// GET /api/v1/predictions/metrics/all-domains - Obtener métricas de todos los dominios
+async fn get_all_domain_metrics(
+    state: web::Data<Arc<PredictionFeedbackState>>,
+) -> impl Responder {
+    let learning_engine = state.feedback_loop.get_learning_engine();
+    let metrics_map = learning_engine.get_metrics();
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "domains": metrics_map,
+        "total_domains": metrics_map.len(),
+        "last_updated": Utc::now().to_rfc3339(),
+    }))
 }
 
 /// POST /api/v1/predictions/tune - Auto-tune thresholds
@@ -303,6 +348,8 @@ pub fn configure_predictions(cfg: &mut web::ServiceConfig) {
     cfg.app_data(web::Data::new(state))
         .service(web::resource("/feedback").route(web::post().to(register_feedback)))
         .service(web::resource("/metrics").route(web::get().to(get_metrics)))
+        .service(web::resource("/metrics/domain/{domain}").route(web::get().to(get_domain_metrics)))
+        .service(web::resource("/metrics/all-domains").route(web::get().to(get_all_domain_metrics)))
         .service(web::resource("/tune").route(web::post().to(auto_tune)))
         .service(web::resource("/thresholds").route(web::get().to(get_thresholds)));
 
@@ -318,6 +365,8 @@ pub fn configure_predictions_with_db(cfg: &mut web::ServiceConfig, pool: Arc<PgP
     cfg.app_data(web::Data::new(state))
         .service(web::resource("/feedback").route(web::post().to(register_feedback)))
         .service(web::resource("/metrics").route(web::get().to(get_metrics)))
+        .service(web::resource("/metrics/domain/{domain}").route(web::get().to(get_domain_metrics)))
+        .service(web::resource("/metrics/all-domains").route(web::get().to(get_all_domain_metrics)))
         .service(web::resource("/tune").route(web::post().to(auto_tune)))
         .service(web::resource("/thresholds").route(web::get().to(get_thresholds)));
 

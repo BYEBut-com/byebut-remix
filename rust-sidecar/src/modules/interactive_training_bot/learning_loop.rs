@@ -1,6 +1,7 @@
 //! Learning Loop - Loop de aprendizaje continuo
 
-use super::{KnowledgeGraph, TrainingResponse, ValidationResult};
+use super::{KnowledgeGraph, TrainingResponse};
+use super::response_processor::ValidationResult;
 use std::sync::Arc;
 
 /// Loop de aprendizaje
@@ -51,18 +52,16 @@ impl LearningLoop {
     async fn increment_confidence(&self, node_id: &str, current_confidence: f64) -> Result<(), String> {
         let mut graph = self.knowledge_graph.write().await;
         
-        if let Some(node) = graph.nodes.get_mut(node_id) {
-            // Incrementar confianza con learning rate
-            node.confidence = (current_confidence + self.learning_rate).min(1.0);
-            node.usage_count += 1;
-            node.last_used = chrono::Utc::now();
-            
-            tracing::info!(
-                "[LearningLoop] Incremented confidence for node {} to {}",
-                node_id,
-                node.confidence
-            );
-        }
+        // Incrementar confianza con learning rate
+        let new_confidence = (current_confidence + self.learning_rate).min(1.0);
+        graph.update_node_confidence(node_id, new_confidence);
+        graph.increment_node_usage(node_id);
+        
+        tracing::info!(
+            "[LearningLoop] Incremented confidence for node {} to {}",
+            node_id,
+            new_confidence
+        );
 
         Ok(())
     }
@@ -71,16 +70,16 @@ impl LearningLoop {
     async fn adjust_for_issues(&self, node_id: &str, issues: &[String]) -> Result<(), String> {
         let mut graph = self.knowledge_graph.write().await;
         
-        if let Some(node) = graph.nodes.get_mut(node_id) {
-            // Reducir confianza si hay issues
-            node.confidence = (node.confidence - (issues.len() as f64 * 0.05)).max(0.0);
-            
-            tracing::warn!(
-                "[LearningLoop] Adjusted confidence for node {} due to issues: {:?}",
-                node_id,
-                issues
-            );
-        }
+        // Reducir confianza si hay issues
+        let current_confidence = graph.nodes.get(node_id).map(|n| n.confidence).unwrap_or(1.0);
+        let new_confidence = (current_confidence - (issues.len() as f64 * 0.05)).max(0.0);
+        graph.update_node_confidence(node_id, new_confidence);
+        
+        tracing::warn!(
+            "[LearningLoop] Adjusted confidence for node {} due to issues: {:?}",
+            node_id,
+            issues
+        );
 
         Ok(())
     }
@@ -103,7 +102,7 @@ impl LearningLoop {
 
     /// Consolidar conocimiento periódicamente
     pub async fn consolidate_knowledge(&self) -> Result<(), String> {
-        let graph = self.knowledge_graph.read().await;
+        let _graph = self.knowledge_graph.read().await;
         
         // En una implementación completa:
         // - Combinar nodos similares

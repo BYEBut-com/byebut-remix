@@ -41,6 +41,7 @@ use byebut_sidecar::autonomous::AutonomousAgent;
 use byebut_sidecar::autonomous::FrontendExecutor;
 use byebut_sidecar::code_evolution::CodeEvolutionEngine;
 use byebut_sidecar::modules::code_generator_offline::OfflineCodeGenerator;
+use byebut_sidecar::modules::interactive_training_bot::{InteractiveTrainingBot, TrainingBotConfig};
 use byebut_sidecar::data_aggregation::LicenseManager;
 use byebut_sidecar::extraordinary::IntelligenceCore;
 use byebut_sidecar::init_logging;
@@ -503,6 +504,14 @@ async fn main() -> std::io::Result<()> {
         byebut_sidecar::modules::code_generator_offline::OfflineConfig::default()
     ));
     tracing::info!("OfflineCodeGenerator initialized for LLM fallback");
+
+    // Initialize Interactive Training Bot (Devin trains the bot)
+    let interactive_training_bot = Arc::new(
+        byebut_sidecar::modules::interactive_training_bot::InteractiveTrainingBot::new(
+            byebut_sidecar::modules::interactive_training_bot::TrainingBotConfig::default()
+        )
+    );
+    tracing::info!("Interactive Training Bot initialized for Devin-to-bot training");
 
     // Initialize Layer 2 Token Engine for $BYE token with custom blockchain
     let layer2_master_seed = env::var("LAYER2_MASTER_SEED")
@@ -1412,6 +1421,11 @@ async fn main() -> std::io::Result<()> {
                             );
                         }
                     })
+                    .service(
+                        web::scope("/api/v1/training")
+                            .app_data(web::Data::new(interactive_training_bot.clone()))
+                            .configure(api::interactive_training::configure_training_routes),
+                    )
                     .service(api::heartbeat::heartbeat_routes())
                     .service(api::context::context_routes())
                     .service(api::data_products::data_products_routes())

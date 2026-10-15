@@ -5,6 +5,8 @@
  *
  * Performance optimization applied: Optimize maintainability
  * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
+ * Race Condition Metrics Added: 2026-10-15
  */
 
 import { Request, Response, NextFunction } from 'express';
@@ -28,7 +30,20 @@ interface MetricsResult {
   avg: number;
 }
 
+interface RaceConditionMetrics {
+  totalDetected: number;
+  byLockKey: Map<string, number>;
+  lastDetected: Map<string, number>;
+}
+
 const requestMetrics = new Map<string, MetricsData>();
+
+// Race condition tracking
+const raceConditionMetrics: RaceConditionMetrics = {
+  totalDetected: 0,
+  byLockKey: new Map<string, number>(),
+  lastDetected: new Map<string, number>(),
+};
 
 export function metricsCollector(req: Request, res: Response, next: NextFunction) {
   const startTime = Date.now();
@@ -77,4 +92,49 @@ export function getMetrics(): Record<string, MetricsResult> {
 
 export function resetMetrics() {
   requestMetrics.clear();
+  raceConditionMetrics.totalDetected = 0;
+  raceConditionMetrics.byLockKey.clear();
+  raceConditionMetrics.lastDetected.clear();
+}
+
+/**
+ * Record a race condition detection
+ *
+ * @param lockKey - The lock key where race condition was detected
+ */
+export function recordRaceCondition(lockKey: string): void {
+  raceConditionMetrics.totalDetected += 1;
+
+  const currentCount = raceConditionMetrics.byLockKey.get(lockKey) || 0;
+  raceConditionMetrics.byLockKey.set(lockKey, currentCount + 1);
+
+  raceConditionMetrics.lastDetected.set(lockKey, Date.now());
+}
+
+/**
+ * Get race condition metrics
+ *
+ * @returns Race condition metrics
+ */
+export function getRaceConditionMetrics(): {
+  totalDetected: number;
+  byLockKey: Record<string, number>;
+  lastDetected: Record<string, number>;
+} {
+  const byLockKey: Record<string, number> = {};
+  const lastDetected: Record<string, number> = {};
+
+  for (const [key, count] of raceConditionMetrics.byLockKey.entries()) {
+    byLockKey[key] = count;
+  }
+
+  for (const [key, timestamp] of raceConditionMetrics.lastDetected.entries()) {
+    lastDetected[key] = timestamp;
+  }
+
+  return {
+    totalDetected: raceConditionMetrics.totalDetected,
+    byLockKey,
+    lastDetected,
+  };
 }

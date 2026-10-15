@@ -1,7 +1,7 @@
 //! Knowledge Graph - Grafo de conocimiento entrenado
 
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
@@ -20,7 +20,7 @@ pub struct KnowledgeNode {
 
 /// Grafo de conocimiento
 pub struct KnowledgeGraph {
-    nodes: HashMap<String, KnowledgeNode>,
+    pub nodes: HashMap<String, KnowledgeNode>,
     edges: HashMap<String, Vec<String>>, // concept -> related concepts
     base_path: PathBuf,
 }
@@ -168,6 +168,22 @@ impl KnowledgeGraph {
             0.0
         } else {
             (domain_nodes as f64) / (self.nodes.len() as f64)
+        }
+    }
+
+    /// Actualizar confianza de un nodo
+    pub fn update_node_confidence(&mut self, node_id: &str, new_confidence: f64) {
+        if let Some(node) = self.nodes.get_mut(node_id) {
+            node.confidence = new_confidence;
+            node.last_used = chrono::Utc::now();
+        }
+    }
+
+    /// Incrementar usage count de un nodo
+    pub fn increment_node_usage(&mut self, node_id: &str) {
+        if let Some(node) = self.nodes.get_mut(node_id) {
+            node.usage_count += 1;
+            node.last_used = chrono::Utc::now();
         }
     }
 

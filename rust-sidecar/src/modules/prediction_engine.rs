@@ -414,7 +414,8 @@ impl PredictionEngine {
     pub fn process_feedback(&self, record: super::prediction_learning::PredictionExecutionRecord) {
         self.feedback_loop.process_feedback(record);
 
-        let metrics = self.learning_engine.get_metrics();
+        // Usar feedback_loop.get_metrics() que ya devuelve el promedio global
+        let metrics = self.feedback_loop.get_metrics();
         if let Ok(mut tuner) = self.tuner.write() {
             tuner.tune_hyperparameters(&metrics);
         }
@@ -1164,7 +1165,7 @@ impl PredictionEngine {
         let id = Uuid::new_v4();
         let timestamp = Utc::now();
 
-        let confidence = self.learning_engine.calibrate_confidence(chunk.confidence);
+        let confidence = self.learning_engine.calibrate_confidence(chunk.confidence, None);
 
         Ok(OptimizationPrediction {
             id,
@@ -1235,11 +1236,11 @@ impl PredictionEngine {
             predictions.extend(general_knowledge_preds);
         }
 
-        // 3. Calibrar confianzas con learning engine
+        // 3. Calibrar confianzas con learning engine (usando promedio global por ahora)
         for prediction in &mut predictions {
             prediction.confidence_pct = self
                 .learning_engine
-                .calibrate_confidence(prediction.confidence_pct);
+                .calibrate_confidence(prediction.confidence_pct, None);
         }
 
         // 4. Ordenar por prioridad

@@ -413,6 +413,7 @@ app.get('/', (_req: Request, res: Response) => {
   res.json({
     name: 'ByeBut API Server',
     version: '1.0.0',
+    api_version: 'v1.0.0',
     status: 'running',
     endpoints: {
       docs: '/api/docs',
@@ -420,8 +421,22 @@ app.get('/', (_req: Request, res: Response) => {
       api: '/api',
       graphql: '/graphql',
       openapi: '/api/openapi.json',
+      version: '/api/version',
     },
     environment: process.env.NODE_ENV || 'development',
+  });
+});
+
+// ─── API Version Endpoint ──────────────────────────────────────────────────
+app.get('/api/version', (_req: Request, res: Response) => {
+  res.json({
+    version: '1.0.0',
+    api_version: 'v1.0.0',
+    status: 'stable',
+    released: '2026-10-15',
+    documentation: '/API_VERSIONING.md',
+    breaking_changes: [],
+    deprecations: [],
   });
 });
 
@@ -464,6 +479,23 @@ app.use(
 
 // ─── Mount all business routes ─────────────────────────────────────────────
 loadRoutes(app);
+
+// ─── Tenant Isolation Middleware (P2-1) ───────────────────────────────────────
+// Apply optional tenant isolation to all API routes
+// Enterprise customers can use x-tenant-id header for multi-tenancy
+import { optionalTenant } from './middleware/tenant.js';
+app.use('/api', optionalTenant);
+
+// ─── API Version Headers ─────────────────────────────────────────────────────
+// Add API version headers to all responses
+app.use((req, res, next) => {
+  res.setHeader('X-API-Version', '1.0.0');
+  res.setHeader('X-API-Status', 'stable');
+  if (req.tenantId) {
+    res.setHeader('X-Tenant-ID', req.tenantId);
+  }
+  next();
+});
 
 // 404 handler
 app.use(notFoundHandler);
@@ -602,6 +634,16 @@ async function startServer() {
       } catch (stakingError) {
         logger.warn(
           '⚠️  Staking APY cron job initialization failed - continuing without automated staking rewards'
+        );
+      }
+
+      try {
+        const { startHeartbeatSyncCron } = await import('./cron/heartbeatSync.js');
+        startHeartbeatSyncCron();
+        logger.info('💓 Heartbeat sync cron job initialized (Redis → Postgres)');
+      } catch (heartbeatSyncError) {
+        logger.warn(
+          '⚠️  Heartbeat sync cron job initialization failed - heartbeats will sync synchronously'
         );
       }
 
