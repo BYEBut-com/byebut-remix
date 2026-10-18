@@ -100,13 +100,17 @@ impl RoadmapAutoLearner {
         let response = self.neural_bridge.learn(request).await?;
 
         // Extraer guidance específico para roadmap
-        let guidance = self.extract_roadmap_guidance(&response, roadmap_id, current_step).await?;
+        let guidance = self
+            .extract_roadmap_guidance(&response, roadmap_id, current_step)
+            .await?;
 
         // Guardar en knowledge graph
-        self.knowledge_graph
-            .write()
-            .await
-            .add_insight(roadmap_id, current_step, &guidance, response.confidence);
+        self.knowledge_graph.write().await.add_insight(
+            roadmap_id,
+            current_step,
+            &guidance,
+            response.confidence,
+        );
 
         info!(
             "[RoadmapAutoLearner] Guidance received for roadmap '{}', step '{}' with confidence {:.2}",
@@ -141,10 +145,12 @@ impl RoadmapAutoLearner {
         // Guardar insights en knowledge graph
         let insights_count = insights.insights.len();
         for insight in &insights.insights {
-            self.knowledge_graph
-                .write()
-                .await
-                .add_insight(&execution.roadmap_id, &execution.step, &insight.guidance, insight.confidence);
+            self.knowledge_graph.write().await.add_insight(
+                &execution.roadmap_id,
+                &execution.step,
+                &insight.guidance,
+                insight.confidence,
+            );
         }
 
         info!(
@@ -188,7 +194,7 @@ impl RoadmapAutoLearner {
             roadmap_id: roadmap_id.to_string(),
             current_step: current_step.to_string(),
             next_steps,
-            code_examples: Vec::new(), // Fase 1: placeholder
+            code_examples: Vec::new(),    // Fase 1: placeholder
             potential_issues: Vec::new(), // Fase 1: placeholder
             recommendations,
             estimated_effort: None, // Fase 1: placeholder
@@ -197,7 +203,10 @@ impl RoadmapAutoLearner {
     }
 
     /// Analizar ejecución de roadmap
-    async fn analyze_execution(&self, execution: &RoadmapExecution) -> Result<ExecutionInsights, LearningError> {
+    async fn analyze_execution(
+        &self,
+        execution: &RoadmapExecution,
+    ) -> Result<ExecutionInsights, LearningError> {
         let mut insights = ExecutionInsights::default();
 
         // Si la ejecución fue exitosa, extraer insights positivos
@@ -221,18 +230,22 @@ impl RoadmapAutoLearner {
             });
         } else {
             // Si falló, marcar incertidumbre
-            let error_msg = execution.error_message.as_ref().map(|s| s.as_str()).unwrap_or("Unknown error");
-            insights.mark_uncertainty(format!(
-                "Step '{}' failed: {}",
-                execution.step, error_msg
-            ));
+            let error_msg = execution
+                .error_message
+                .as_ref()
+                .map(|s| s.as_str())
+                .unwrap_or("Unknown error");
+            insights.mark_uncertainty(format!("Step '{}' failed: {}", execution.step, error_msg));
         }
 
         Ok(insights)
     }
 
     /// Pedir clarificación al agente
-    async fn ask_clarification(&self, insights: &ExecutionInsights) -> Result<String, LearningError> {
+    async fn ask_clarification(
+        &self,
+        insights: &ExecutionInsights,
+    ) -> Result<String, LearningError> {
         let question = format!(
             "Tengo incertidumbres en la ejecución del roadmap: {}. ¿Cómo procedo?",
             insights.uncertainties.join(", ")
@@ -305,7 +318,13 @@ impl RoadmapAutoLearner {
 }
 
 impl RoadmapKnowledgeGraph {
-    fn add_insight(&mut self, roadmap_id: &str, step: &str, guidance: &RoadmapGuidance, confidence: f64) {
+    fn add_insight(
+        &mut self,
+        roadmap_id: &str,
+        step: &str,
+        guidance: &RoadmapGuidance,
+        confidence: f64,
+    ) {
         let insight = RoadmapInsight {
             id: uuid::Uuid::new_v4().to_string(),
             roadmap_id: roadmap_id.to_string(),

@@ -148,7 +148,8 @@ impl ExtraordinaryOrchestrator {
         for (dir_name, file_type) in scan_dirs {
             let dir_path = Path::new(&self.project_root).join(dir_name);
             if dir_path.exists() {
-                let _ = self.scan_directory(&dir_path, file_type, &mut blocked_files, 2)
+                let _ = self
+                    .scan_directory(&dir_path, file_type, &mut blocked_files, 2)
                     .await;
             }
         }
@@ -159,7 +160,8 @@ impl ExtraordinaryOrchestrator {
             let log_path = Path::new(&self.project_root).join(log_file);
             if log_path.exists() {
                 if let Ok(metadata) = fs::metadata(&log_path) {
-                    if metadata.len() > 10 * 1024 * 1024 { // Mayor a 10MB
+                    if metadata.len() > 10 * 1024 * 1024 {
+                        // Mayor a 10MB
                         blocked_files.push(BlockedFile {
                             path: log_path.to_string_lossy().to_string(),
                             file_type: BlockedFileType::Logs,
@@ -209,7 +211,10 @@ impl ExtraordinaryOrchestrator {
                     let file_name = path.file_name().unwrap_or_default().to_string_lossy();
 
                     // Ignorar directorios protegidos
-                    if file_name.starts_with('.') || file_name == "node_modules" || file_name == "target" {
+                    if file_name.starts_with('.')
+                        || file_name == "node_modules"
+                        || file_name == "target"
+                    {
                         continue;
                     }
 
@@ -250,7 +255,10 @@ impl ExtraordinaryOrchestrator {
 
                 // NUNCA eliminar directorios críticos
                 let path_str = blocked_file.path.to_lowercase();
-                if path_str.contains("node_modules") || path_str.contains("target") || path_str.contains(".git") {
+                if path_str.contains("node_modules")
+                    || path_str.contains("target")
+                    || path_str.contains(".git")
+                {
                     continue;
                 }
 

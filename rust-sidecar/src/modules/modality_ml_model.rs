@@ -54,7 +54,10 @@ impl ModalityMLModel {
 
     /// Entrenar el modelo con datos históricos
     pub fn train(&mut self, training_data: Vec<TrainingSample>) {
-        debug!("[ModalityMLModel] Training with {} samples", training_data.len());
+        debug!(
+            "[ModalityMLModel] Training with {} samples",
+            training_data.len()
+        );
 
         // Fase 5: Implementar entrenamiento real con Candle
         // Por ahora, ajustar pesos basado en accuracy
@@ -85,7 +88,10 @@ impl ModalityMLModel {
     }
 
     /// Predecir modalidad basado en características
-    pub fn predict(&self, request: &crate::modules::neural_learning_types::LearningRequest) -> ModalityPrediction {
+    pub fn predict(
+        &self,
+        request: &crate::modules::neural_learning_types::LearningRequest,
+    ) -> ModalityPrediction {
         let features = self.extract_features(request);
         self.predict_features(&features)
     }
@@ -98,7 +104,8 @@ impl ModalityMLModel {
 
         // Calcular score para cada modalidad
         let websocket_score = features.urgency * urgency_weight * 2.0;
-        let http_score = (features.urgency * urgency_weight + features.complexity * complexity_weight) * 1.5;
+        let http_score =
+            (features.urgency * urgency_weight + features.complexity * complexity_weight) * 1.5;
         let queue_score = features.cost_sensitivity * cost_weight * 2.0;
         let local_score = features.cost_sensitivity * cost_weight * 1.8;
 
@@ -134,14 +141,29 @@ impl ModalityMLModel {
     }
 
     /// Extraer características de una request
-    fn extract_features(&self, request: &crate::modules::neural_learning_types::LearningRequest) -> ModalityFeatures {
+    fn extract_features(
+        &self,
+        request: &crate::modules::neural_learning_types::LearningRequest,
+    ) -> ModalityFeatures {
         let urgency = request.urgency.score();
         let complexity = self.calculate_complexity(&request.context);
         let cost_sensitivity = self.calculate_cost_sensitivity(request.domain);
         let domain_encoded = self.encode_domain(request.domain);
-        let has_error = if request.context.error_message.is_some() { 1.0 } else { 0.0 };
-        let has_code_snippet = if request.context.code_snippet.is_some() { 1.0 } else { 0.0 };
-        let is_roadmap = if request.context.roadmap_id.is_some() { 1.0 } else { 0.0 };
+        let has_error = if request.context.error_message.is_some() {
+            1.0
+        } else {
+            0.0
+        };
+        let has_code_snippet = if request.context.code_snippet.is_some() {
+            1.0
+        } else {
+            0.0
+        };
+        let is_roadmap = if request.context.roadmap_id.is_some() {
+            1.0
+        } else {
+            0.0
+        };
 
         ModalityFeatures {
             urgency,
@@ -255,10 +277,7 @@ mod tests {
     fn test_prediction() {
         let model = ModalityMLModel::new();
 
-        let request = LearningRequest::new(
-            LearningDomain::RoadmapBlockchain,
-            "Test".to_string(),
-        );
+        let request = LearningRequest::new(LearningDomain::RoadmapBlockchain, "Test".to_string());
 
         let prediction = model.predict(&request);
         assert!(prediction.confidence > 0.0);

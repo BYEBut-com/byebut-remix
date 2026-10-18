@@ -43,9 +43,13 @@ impl CodeContextDB {
             generated_cache: HashMap::new(),
         }
     }
-    
+
     /// Almacenar pattern aprendido
-    pub async fn store_pattern(&mut self, language: &str, fingerprint: &super::static_analysis::CodeFingerprint) -> Result<(), String> {
+    pub async fn store_pattern(
+        &mut self,
+        language: &str,
+        fingerprint: &super::static_analysis::CodeFingerprint,
+    ) -> Result<(), String> {
         let pattern = StoredPattern {
             id: uuid::Uuid::new_v4().to_string(),
             language: language.to_string(),
@@ -53,24 +57,30 @@ impl CodeContextDB {
             code_snippet: String::new(), // En producción, extraer snippet real
             metadata: {
                 let mut m = HashMap::new();
-                m.insert("complexity".to_string(), fingerprint.complexity_score.to_string());
+                m.insert(
+                    "complexity".to_string(),
+                    fingerprint.complexity_score.to_string(),
+                );
                 m
             },
             created_at: Utc::now(),
         };
-        
+
         self.patterns
             .entry(language.to_string())
             .or_insert_with(Vec::new)
             .push(pattern);
-        
+
         Ok(())
     }
-    
+
     /// Encontrar patterns por lenguaje
-    pub async fn find_patterns_by_language(&self, language: &str) -> Result<Vec<super::pattern_matcher::CodePattern>, String> {
+    pub async fn find_patterns_by_language(
+        &self,
+        language: &str,
+    ) -> Result<Vec<super::pattern_matcher::CodePattern>, String> {
         let mut patterns = vec![];
-        
+
         if let Some(stored) = self.patterns.get(language) {
             for stored in stored {
                 patterns.push(super::pattern_matcher::CodePattern {
@@ -82,14 +92,19 @@ impl CodeContextDB {
                 });
             }
         }
-        
+
         Ok(patterns)
     }
-    
+
     /// Cachear código generado
-    pub async fn cache_generated_code(&mut self, prompt: &str, code: &str, quality_score: f64) -> Result<(), String> {
+    pub async fn cache_generated_code(
+        &mut self,
+        prompt: &str,
+        code: &str,
+        quality_score: f64,
+    ) -> Result<(), String> {
         let prompt_hash = self.hash_prompt(prompt);
-        
+
         let cache_entry = GeneratedCodeCache {
             id: uuid::Uuid::new_v4().to_string(),
             prompt_hash,
@@ -97,24 +112,28 @@ impl CodeContextDB {
             quality_score,
             timestamp: Utc::now(),
         };
-        
-        self.generated_cache.insert(cache_entry.id.clone(), cache_entry);
-        
+
+        self.generated_cache
+            .insert(cache_entry.id.clone(), cache_entry);
+
         Ok(())
     }
-    
+
     /// Buscar código en caché
     pub async fn find_in_cache(&self, prompt: &str) -> Option<GeneratedCodeCache> {
         let prompt_hash = self.hash_prompt(prompt);
-        
-        self.generated_cache.values().find(|c| c.prompt_hash == prompt_hash).cloned()
+
+        self.generated_cache
+            .values()
+            .find(|c| c.prompt_hash == prompt_hash)
+            .cloned()
     }
-    
+
     /// Hash simple de prompt
     fn hash_prompt(&self, prompt: &str) -> String {
         use std::collections::hash_map::DefaultHasher;
         use std::hash::{Hash, Hasher};
-        
+
         let mut hasher = DefaultHasher::new();
         prompt.hash(&mut hasher);
         format!("{:x}", hasher.finish())

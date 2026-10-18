@@ -34,9 +34,9 @@ pub mod habits;
 pub mod health;
 pub mod health_summary; // NEW: Unified health summary endpoint (2026-10-10)
 pub mod heartbeat;
-pub mod interactive_training; // NEW: Interactive Training Bot API (2026-10-14)
 pub mod imperial_intelligence;
 pub mod integrity_audit;
+pub mod interactive_training; // NEW: Interactive Training Bot API (2026-10-14)
 pub mod knowledge_synthesizer;
 pub mod landing;
 pub mod layer2_token;

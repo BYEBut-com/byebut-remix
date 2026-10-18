@@ -19,10 +19,10 @@
 //! - `wasm_vm.rs`: Persists contract storage
 //! - `consensus_engine.rs`: Persists validator state
 
-use rusqlite::{Connection, params};
+use rusqlite::{params, Connection};
 use std::path::Path;
 use std::sync::Arc;
-use tracing::{error, info};
+use tracing::info;
 
 // ============================================================================
 // STATE DB ERROR
@@ -187,7 +187,10 @@ impl StateDb {
     }
 
     /// Get a block by number
-    pub fn get_block_by_number(&self, block_number: u64) -> Result<Option<BlockRecord>, StateDbError> {
+    pub fn get_block_by_number(
+        &self,
+        block_number: u64,
+    ) -> Result<Option<BlockRecord>, StateDbError> {
         let conn = &self.conn;
 
         let mut stmt = conn.prepare(
@@ -302,11 +305,7 @@ impl StateDb {
         conn.execute(
             "INSERT OR REPLACE INTO contract_storage (contract_address, key, value)
              VALUES (?1, ?2, ?3)",
-            params![
-                storage.contract_address,
-                storage.key,
-                storage.value,
-            ],
+            params![storage.contract_address, storage.key, storage.value,],
         )?;
 
         Ok(())

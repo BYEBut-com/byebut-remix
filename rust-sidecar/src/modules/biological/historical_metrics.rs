@@ -160,7 +160,11 @@ impl HistoricalMetricsAnalyzer {
             }
         }
 
-        anomalies.sort_by(|a, b| b.z_score.partial_cmp(&a.z_score).unwrap_or(std::cmp::Ordering::Equal));
+        anomalies.sort_by(|a, b| {
+            b.z_score
+                .partial_cmp(&a.z_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         anomalies
     }
 
@@ -170,8 +174,7 @@ impl HistoricalMetricsAnalyzer {
             return vec![];
         }
 
-        let (slope, intercept, _) =
-            Self::linear_regression(data, |d| d.efficiency);
+        let (slope, intercept, _) = Self::linear_regression(data, |d| d.efficiency);
 
         let start_idx = data.len() as f64;
         (0..7)
@@ -184,8 +187,7 @@ impl HistoricalMetricsAnalyzer {
 
     /// Analyze trending metrics
     pub fn analyze_trending(data: &[HistoricalDataPoint]) -> TrendingMetrics {
-        let (slope, _, r_squared) =
-            Self::linear_regression(data, |d| d.efficiency);
+        let (slope, _, r_squared) = Self::linear_regression(data, |d| d.efficiency);
         let forecast_7days = Self::forecast_7_days(data);
         let anomalies = Self::detect_anomalies(data);
 
@@ -245,8 +247,12 @@ impl HistoricalMetricsAnalyzer {
         // Group by interval
         for point in data {
             let _interval = Duration::hours(interval_hours);
-            let bucket_time = point.timestamp - Duration::seconds(point.timestamp.timestamp() % (interval_hours * 3600));
-            buckets.entry(bucket_time).or_insert_with(Vec::new).push(point.clone());
+            let bucket_time = point.timestamp
+                - Duration::seconds(point.timestamp.timestamp() % (interval_hours * 3600));
+            buckets
+                .entry(bucket_time)
+                .or_insert_with(Vec::new)
+                .push(point.clone());
         }
 
         // Average each bucket
@@ -323,7 +329,10 @@ mod tests {
         let forecast = HistoricalMetricsAnalyzer::forecast_7_days(&data);
         assert_eq!(forecast.len(), 7, "Should forecast 7 days");
         for value in &forecast {
-            assert!(*value >= 0.0 && *value <= 1.0, "Forecast values should be clamped [0, 1]");
+            assert!(
+                *value >= 0.0 && *value <= 1.0,
+                "Forecast values should be clamped [0, 1]"
+            );
         }
     }
 

@@ -45,13 +45,13 @@
 //! on a different day, helping anti-Sybil detection distinguish old vs. new registrations.
 
 use chrono::{DateTime, Duration, Utc};
+use rand::SeedableRng;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, RwLock};
 use thiserror::Error;
 use tracing::{debug, info, warn};
-use rand::SeedableRng;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TYPES
@@ -299,11 +299,8 @@ impl ProofOfImpactConsensus {
         proof.status = ProofStatus::Valid;
 
         // Calculate device fingerprint with created_at date component
-        let fingerprint = self.compute_device_fingerprint(
-            &proof.validator_id,
-            &proof.owner_id,
-            Utc::now(),
-        );
+        let fingerprint =
+            self.compute_device_fingerprint(&proof.validator_id, &proof.owner_id, Utc::now());
 
         // Calculate impact score
         let impact_score = self.calculate_impact_score(&proof);
@@ -390,7 +387,11 @@ impl ProofOfImpactConsensus {
         let seed = u64::from_le_bytes(seed_bytes[0..8].try_into().unwrap());
 
         // Weighted random sampling: select validators proportional to impact score
-        let selected = self.weighted_sample(&eligible, count.min(self.config.max_validators_per_block), seed);
+        let selected = self.weighted_sample(
+            &eligible,
+            count.min(self.config.max_validators_per_block),
+            seed,
+        );
 
         info!(
             block_height = block_height,
@@ -416,7 +417,10 @@ impl ProofOfImpactConsensus {
         use rand::Rng;
 
         // Compute weights (impact scores normalized)
-        let sum_weights: f64 = validators.iter().map(|v| v.impact_score.total_weighted).sum();
+        let sum_weights: f64 = validators
+            .iter()
+            .map(|v| v.impact_score.total_weighted)
+            .sum();
         if sum_weights == 0.0 {
             return vec![];
         }
@@ -506,7 +510,8 @@ impl ProofOfImpactConsensus {
             if group.len() > self.config.max_validators_per_owner {
                 let validator_ids: Vec<String> =
                     group.iter().map(|v| v.validator_id.clone()).collect();
-                let suspicion_score = ((group.len() as f64) / (self.config.max_validators_per_owner as f64)) * 100.0;
+                let suspicion_score =
+                    ((group.len() as f64) / (self.config.max_validators_per_owner as f64)) * 100.0;
 
                 warn!(
                     owner_id = %owner_id,
@@ -562,11 +567,31 @@ impl ProofOfImpactConsensus {
     /// Calculate impact score from proof
     pub fn calculate_impact_score(&self, proof: &ImpactProof) -> ImpactScore {
         // Extract impact values with defaults
-        let carbon = proof.impact_data.get(&ImpactType::Carbon).copied().unwrap_or(0.0);
-        let esg = proof.impact_data.get(&ImpactType::Esg).copied().unwrap_or(50.0);
-        let energy = proof.impact_data.get(&ImpactType::Energy).copied().unwrap_or(0.0);
-        let wellness = proof.impact_data.get(&ImpactType::Wellness).copied().unwrap_or(0.0);
-        let screen_time = proof.impact_data.get(&ImpactType::ScreenTime).copied().unwrap_or(0.0);
+        let carbon = proof
+            .impact_data
+            .get(&ImpactType::Carbon)
+            .copied()
+            .unwrap_or(0.0);
+        let esg = proof
+            .impact_data
+            .get(&ImpactType::Esg)
+            .copied()
+            .unwrap_or(50.0);
+        let energy = proof
+            .impact_data
+            .get(&ImpactType::Energy)
+            .copied()
+            .unwrap_or(0.0);
+        let wellness = proof
+            .impact_data
+            .get(&ImpactType::Wellness)
+            .copied()
+            .unwrap_or(0.0);
+        let screen_time = proof
+            .impact_data
+            .get(&ImpactType::ScreenTime)
+            .copied()
+            .unwrap_or(0.0);
 
         // Normalize to [0, 100]
         let carbon_norm = (carbon / 100.0).min(1.0) * 100.0;
@@ -628,8 +653,10 @@ impl ProofOfImpactConsensus {
             .await?;
 
         // Compute validator set hash
-        let validator_ids: Vec<String> =
-            selected_validators.iter().map(|v| v.validator_id.clone()).collect();
+        let validator_ids: Vec<String> = selected_validators
+            .iter()
+            .map(|v| v.validator_id.clone())
+            .collect();
         let validator_set_str = validator_ids.join("|");
         let mut hasher = Sha256::new();
         hasher.update(validator_set_str.as_bytes());
@@ -717,7 +744,10 @@ impl ProofOfImpactConsensus {
     pub async fn learn_and_tune_from_roadmap(
         &self,
         roadmap_learner: &crate::modules::roadmap_auto_learner::RoadmapAutoLearner,
-    ) -> std::result::Result<crate::modules::neural_learning_types::RoadmapGuidance, crate::modules::neural_learning_types::LearningError> {
+    ) -> std::result::Result<
+        crate::modules::neural_learning_types::RoadmapGuidance,
+        crate::modules::neural_learning_types::LearningError,
+    > {
         let context = crate::modules::neural_learning_types::RoadmapContext {
             roadmap_id: "blockchain-roadmap".to_string(),
             current_step: "consensus-engine".to_string(),
@@ -786,7 +816,7 @@ mod tests {
         let engine = ProofOfImpactConsensus::new(ConsensusConfig::default());
         let mut proof = create_test_proof("validator1", "owner1");
         proof.impact_data.insert(ImpactType::Carbon, 200.0); // Out of range
-        proof.impact_data.insert(ImpactType::Esg, 150.0);   // Out of range
+        proof.impact_data.insert(ImpactType::Esg, 150.0); // Out of range
 
         let score = engine.calculate_impact_score(&proof);
         assert!(score.total_weighted <= 100.0);
@@ -836,11 +866,17 @@ mod tests {
         let now = Utc::now();
         for i in 0..10 {
             let mut proof = create_test_proof(&format!("validator{}", i), "owner1");
-            proof.impact_data.insert(ImpactType::Carbon, (i as f64) * 10.0);
+            proof
+                .impact_data
+                .insert(ImpactType::Carbon, (i as f64) * 10.0);
             let validator = ValidatorInfo {
                 validator_id: format!("validator{}", i),
                 owner_id: "owner1".to_string(),
-                device_fingerprint: engine.compute_device_fingerprint(&format!("validator{}", i), "owner1", now),
+                device_fingerprint: engine.compute_device_fingerprint(
+                    &format!("validator{}", i),
+                    "owner1",
+                    now,
+                ),
                 impact_score: engine.calculate_impact_score(&proof),
                 proof,
                 is_active: true,

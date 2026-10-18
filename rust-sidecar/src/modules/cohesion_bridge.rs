@@ -124,7 +124,9 @@ impl CohesionBridge {
     ) {
         debug!(
             "[CohesionBridge] Swarm→Autonomous: {:?} → insight='{}' (conf={:.2})",
-            swarm_agent, &insight[..insight.len().min(60)], confidence
+            swarm_agent,
+            &insight[..insight.len().min(60)],
+            confidence
         );
 
         // 1. Capturar como evento cross-agent
@@ -243,7 +245,10 @@ impl CohesionBridge {
             node_id: format!("bio-heal-{}", uuid::Uuid::new_v4()),
             category: KnowledgeCategory::ErrorResolution,
             title: format!("Biological Healing: {}", failure_type),
-            content: format!("Fix applied: {}. Confidence: {:.2}", fix_applied, confidence),
+            content: format!(
+                "Fix applied: {}. Confidence: {:.2}",
+                fix_applied, confidence
+            ),
             source_agent: AgentType::BiologicalImmune,
             confidence,
             tags: vec![
@@ -316,7 +321,9 @@ impl CohesionBridge {
     ) {
         info!(
             "[CohesionBridge] Blockchain→Swarm: block={} participants={} agreement={:.1}%",
-            block_height, participants, agreement_ratio * 100.0
+            block_height,
+            participants,
+            agreement_ratio * 100.0
         );
 
         let event = CapturedEvent {
@@ -392,7 +399,10 @@ impl CohesionBridge {
             title: pattern_name.to_string(),
             content: format!(
                 "Language: {}\nQuality: {:.2}\n\n```{}\n{}\n```",
-                language, quality_score, language, &code_snippet[..code_snippet.len().min(2048)]
+                language,
+                quality_score,
+                language,
+                &code_snippet[..code_snippet.len().min(2048)]
             ),
             source_agent: agent,
             confidence: quality_score,
@@ -440,11 +450,11 @@ impl CohesionBridge {
         query: &str,
         limit: usize,
     ) -> Vec<KnowledgeNode> {
-        debug!("[CohesionBridge] KG→CodeGen: query='{}'", &query[..query.len().min(60)]);
-        let results = self
-            .knowledge_graph
-            .search_by_text(query, limit)
-            .await;
+        debug!(
+            "[CohesionBridge] KG→CodeGen: query='{}'",
+            &query[..query.len().min(60)]
+        );
+        let results = self.knowledge_graph.search_by_text(query, limit).await;
         info!(
             "[CohesionBridge] KG→CodeGen: found {} patterns for query",
             results.len()
@@ -458,11 +468,7 @@ impl CohesionBridge {
     ///
     /// Llamar desde HybridRAG antes de hacer retrieval para incluir
     /// el conocimiento acumulado de todos los agentes del sistema.
-    pub async fn enrich_rag_context(
-        &self,
-        query: &str,
-        limit: usize,
-    ) -> Vec<KnowledgeNode> {
+    pub async fn enrich_rag_context(&self, query: &str, limit: usize) -> Vec<KnowledgeNode> {
         debug!(
             "[CohesionBridge] HybridRAG←KG: enriching query='{}'",
             &query[..query.len().min(60)]
@@ -563,12 +569,18 @@ impl CohesionBridge {
         let node = KnowledgeNode {
             node_id: format!("orch-{}", uuid::Uuid::new_v4()),
             category: KnowledgeCategory::ArchitectureDiscovery,
-            title: format!("Orchestrator Decision: {}", &decision[..decision.len().min(60)]),
+            title: format!(
+                "Orchestrator Decision: {}",
+                &decision[..decision.len().min(60)]
+            ),
             content: format!(
                 "Decision: {}\nConfidence: {:.2}\nAffected: {:?}",
                 decision,
                 confidence,
-                affected_domains.iter().map(|d| d.as_str()).collect::<Vec<_>>()
+                affected_domains
+                    .iter()
+                    .map(|d| d.as_str())
+                    .collect::<Vec<_>>()
             ),
             source_agent: AgentType::ExtraordinaryOrchestrator,
             confidence,
@@ -651,8 +663,16 @@ impl CohesionBridge {
             let node = KnowledgeNode {
                 node_id: format!("learn-{}", event.event_id),
                 category: KnowledgeCategory::LessonLearned,
-                title: format!("[{:?}] {}", event.learning_domain, &event.description[..event.description.len().min(80)]),
-                content: event.insight.as_deref().unwrap_or(&event.description).to_string(),
+                title: format!(
+                    "[{:?}] {}",
+                    event.learning_domain,
+                    &event.description[..event.description.len().min(80)]
+                ),
+                content: event
+                    .insight
+                    .as_deref()
+                    .unwrap_or(&event.description)
+                    .to_string(),
                 source_agent: agent_type,
                 confidence: event.confidence,
                 tags: event.tags.clone(),
@@ -676,7 +696,10 @@ impl CohesionBridge {
         for event in events {
             self.submit_learning_event(event).await;
         }
-        info!("[CohesionBridge] Processed learning batch of {} events", len);
+        info!(
+            "[CohesionBridge] Processed learning batch of {} events",
+            len
+        );
     }
 
     /// Obtener eventos de aprendizaje recientes
@@ -710,7 +733,8 @@ impl CohesionBridge {
             CohesionConnectionStatus {
                 connection_name: "Swarm↔Autonomous".to_string(),
                 is_active: true,
-                events_routed: cross_metrics.transfers_by_type
+                events_routed: cross_metrics
+                    .transfers_by_type
                     .get("SwarmToAutonomous")
                     .copied()
                     .unwrap_or(0),
@@ -720,7 +744,8 @@ impl CohesionBridge {
             CohesionConnectionStatus {
                 connection_name: "Biological↔Autonomous".to_string(),
                 is_active: true,
-                events_routed: cross_metrics.transfers_by_type
+                events_routed: cross_metrics
+                    .transfers_by_type
                     .get("BiologicalToCodeQuality")
                     .copied()
                     .unwrap_or(0),
@@ -730,7 +755,8 @@ impl CohesionBridge {
             CohesionConnectionStatus {
                 connection_name: "Blockchain↔Swarm".to_string(),
                 is_active: true,
-                events_routed: cross_metrics.transfers_by_type
+                events_routed: cross_metrics
+                    .transfers_by_type
                     .get("BlockchainToDecision")
                     .copied()
                     .unwrap_or(0),
@@ -867,7 +893,9 @@ impl CohesionBridge {
             .iter()
             .enumerate()
             .min_by(|(_, a), (_, b)| {
-                a.total_energy().partial_cmp(&b.total_energy()).unwrap_or(std::cmp::Ordering::Equal)
+                a.total_energy()
+                    .partial_cmp(&b.total_energy())
+                    .unwrap_or(std::cmp::Ordering::Equal)
             })
             .map(|(i, _)| i)
             .unwrap_or(0);
@@ -888,8 +916,9 @@ impl CohesionBridge {
 
             // Explorar vecino aleatorio con perturbación determinística (seed = iteration + state)
             // Usamos LCG determinístico para evitar dependencia de rand::thread_rng
-            let lcg_seed = (iteration as u64).wrapping_mul(6364136223846793005).
-                wrapping_add(1442695040888963407);
+            let lcg_seed = (iteration as u64)
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             let next_idx = (lcg_seed as usize) % candidates.len();
             let next_energy = candidates[next_idx].total_energy();
 
@@ -930,7 +959,10 @@ impl CohesionBridge {
 
             // Convergencia anticipada: T muy baja y Γ casi cero = colapsado cuántico
             if temperature < 0.001 && gamma < 0.001 {
-                debug!("[CohesionBridge::SQA] Convergencia cuántica en iter={}", iteration);
+                debug!(
+                    "[CohesionBridge::SQA] Convergencia cuántica en iter={}",
+                    iteration
+                );
                 break;
             }
         }
@@ -1006,7 +1038,11 @@ pub fn init_global_bridge_with_components(
     knowledge_graph: Arc<UniversalKnowledgeGraph>,
     cross_learning: Arc<CrossAgentLearning>,
 ) -> Arc<CohesionBridge> {
-    let bridge = Arc::new(CohesionBridge::new(capture, knowledge_graph, cross_learning));
+    let bridge = Arc::new(CohesionBridge::new(
+        capture,
+        knowledge_graph,
+        cross_learning,
+    ));
     GLOBAL_BRIDGE
         .set(Arc::clone(&bridge))
         .unwrap_or_else(|_| warn!("[CohesionBridge] Already initialized"));
@@ -1132,10 +1168,7 @@ mod tests {
             .broadcast_orchestrator_decision(
                 "Scale down swarm agents during off-peak hours",
                 0.91,
-                &[
-                    AgentLearningDomain::Swarm,
-                    AgentLearningDomain::MetaSystem,
-                ],
+                &[AgentLearningDomain::Swarm, AgentLearningDomain::MetaSystem],
             )
             .await;
 
@@ -1182,15 +1215,20 @@ mod tests {
         // El candidato de menor energía debe ser "reduce_curfew_threshold"
         // energy_factors=[0.2,0.1,0.15] * (1-0.95) = muy bajo
         assert_eq!(
-            annealing.winner.decision_id,
-            "reduce_curfew_threshold",
+            annealing.winner.decision_id, "reduce_curfew_threshold",
             "SQA debe seleccionar el candidato de menor energía"
         );
-        assert!(annealing.final_energy < 0.5, "La energía final debe ser baja");
+        assert!(
+            annealing.final_energy < 0.5,
+            "La energía final debe ser baja"
+        );
         assert!(annealing.iterations > 0);
 
         // Verificar que el resultado fue almacenado en el Knowledge Graph
         let status = bridge.get_status().await;
-        assert!(status.total_insights_generated > 0, "SQA debe registrar insights");
+        assert!(
+            status.total_insights_generated > 0,
+            "SQA debe registrar insights"
+        );
     }
 }

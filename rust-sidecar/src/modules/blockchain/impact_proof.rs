@@ -139,9 +139,7 @@ impl BlockImpactProof {
 
     /// Size in bytes when serialized
     pub fn size_bytes(&self) -> usize {
-        serde_json::to_vec(self)
-            .map(|v| v.len())
-            .unwrap_or(400)
+        serde_json::to_vec(self).map(|v| v.len()).unwrap_or(400)
     }
 }
 
@@ -220,7 +218,10 @@ mod tests {
     fn test_derive_device_secret_deterministic() {
         let secret1 = derive_device_secret("device-abc-123");
         let secret2 = derive_device_secret("device-abc-123");
-        assert_eq!(secret1, secret2, "Same device_id should produce same secret");
+        assert_eq!(
+            secret1, secret2,
+            "Same device_id should produce same secret"
+        );
     }
 
     #[test]
@@ -381,7 +382,10 @@ mod tests {
         let root1 = merkle_root_impact_proofs(&proofs);
         let root2 = merkle_root_impact_proofs(&proofs);
 
-        assert_eq!(root1, root2, "Same proofs in same order should produce same root");
+        assert_eq!(
+            root1, root2,
+            "Same proofs in same order should produce same root"
+        );
     }
 
     #[test]

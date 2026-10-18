@@ -21,14 +21,14 @@
 
 use crate::modules::blockchain::{
     block::{Block, BlockBuilder},
-    consensus_engine::{ProofOfImpactConsensus, ImpactProof, ImpactType, ProofStatus},
-    state_db::{StateDb, AccountState, BlockRecord, ContractStorage},
+    consensus_engine::{ImpactProof, ImpactType, ProofOfImpactConsensus, ProofStatus},
+    state_db::{AccountState, BlockRecord, ContractStorage, StateDb},
 };
+use chrono::Utc;
 use hex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use tracing::info;
-use chrono::Utc;
 
 // ============================================================================
 // GENESIS CONFIG
@@ -89,21 +89,18 @@ impl GenesisBlock {
         let config = GenesisConfig {
             chain_id: 1, // ByeBut Chain L1
             timestamp: 0,
-            validators: vec![
-                GenesisValidator {
-                    validator_id: "validator_byebut_1".to_string(),
-                    public_key: "0x0000000000000000000000000000000000000000000000000000000000000001".to_string(),
-                    impact_score: 100.0,
-                    stake: 1_000_000,
-                },
-            ],
-            accounts: vec![
-                GenesisAccount {
-                    address: "0x0000000000000000000000000000000000000001".to_string(),
-                    balance: "1000000000000000000000000".to_string(), // 1M tokens
-                    nonce: 0,
-                },
-            ],
+            validators: vec![GenesisValidator {
+                validator_id: "validator_byebut_1".to_string(),
+                public_key: "0x0000000000000000000000000000000000000000000000000000000000000001"
+                    .to_string(),
+                impact_score: 100.0,
+                stake: 1_000_000,
+            }],
+            accounts: vec![GenesisAccount {
+                address: "0x0000000000000000000000000000000000000001".to_string(),
+                balance: "1000000000000000000000000".to_string(), // 1M tokens
+                nonce: 0,
+            }],
             contracts: vec![],
         };
 
@@ -118,8 +115,7 @@ impl GenesisBlock {
     /// Generate the genesis block
     pub fn generate(&self) -> Result<Block, GenesisError> {
         // Create block with builder
-        let block = BlockBuilder::new(0, [0u8; 32], 0)
-            .build()?;
+        let block = BlockBuilder::new(0, [0u8; 32], 0).build()?;
 
         info!(
             chain_id = self.config.chain_id,
@@ -130,16 +126,11 @@ impl GenesisBlock {
         Ok(block)
     }
 
-
-
     /// Deploy genesis state to database
-    pub fn deploy_to_db(
-        &self,
-        db: &StateDb,
-        block: &Block,
-    ) -> Result<(), GenesisError> {
+    pub fn deploy_to_db(&self, db: &StateDb, block: &Block) -> Result<(), GenesisError> {
         // Begin transaction
-        db.begin_transaction().map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
+        db.begin_transaction()
+            .map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
 
         // Store genesis block
         let block_record = BlockRecord {
@@ -149,10 +140,12 @@ impl GenesisBlock {
             timestamp: block.header.timestamp,
             validator: self.config.validators[0].validator_id.clone(),
             impact_score: self.config.validators[0].impact_score,
-            data: serde_json::to_vec(block).map_err(|e| GenesisError::SerializationError(e.to_string()))?,
+            data: serde_json::to_vec(block)
+                .map_err(|e| GenesisError::SerializationError(e.to_string()))?,
         };
 
-        db.store_block(block_record).map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
+        db.store_block(block_record)
+            .map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
 
         // Store pre-funded accounts
         for account in &self.config.accounts {
@@ -163,7 +156,8 @@ impl GenesisBlock {
                 contract_code: None,
             };
 
-            db.store_account(account_state).map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
+            db.store_account(account_state)
+                .map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
         }
 
         // Store system contracts
@@ -175,7 +169,8 @@ impl GenesisBlock {
                 contract_code: Some(contract.wasm_code.clone()),
             };
 
-            db.store_account(account_state).map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
+            db.store_account(account_state)
+                .map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
 
             // Store contract storage
             for (key, value) in &contract.storage {
@@ -189,7 +184,8 @@ impl GenesisBlock {
         }
 
         // Commit transaction
-        db.commit_transaction().map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
+        db.commit_transaction()
+            .map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
 
         info!("Genesis state deployed to database");
 
@@ -222,7 +218,9 @@ impl GenesisBlock {
                 status: ProofStatus::Valid,
             };
 
-            consensus.register_validator(proof).await
+            consensus
+                .register_validator(proof)
+                .await
                 .map_err(|e| GenesisError::ConsensusError(e.to_string()))?;
         }
 

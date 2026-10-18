@@ -19,10 +19,10 @@
 //! - `consensus_engine.rs`: Exposes validator state to contracts
 //! - `state_db.rs`: Persists contract storage (to be implemented in PROMPT 6)
 
-use wasmi::{Config, Engine, Error as WasmiError, Module, Store};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tracing::{error, info};
+use tracing::info;
+use wasmi::{Config, Engine, Error as WasmiError, Module, Store};
 
 // ============================================================================
 // CONFIGURATION

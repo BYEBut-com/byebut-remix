@@ -160,7 +160,8 @@ pub async fn validate_content_export(
     let detected_patterns = intelligence_engine.scan_packet_content(&req.content);
     let pattern_names: Vec<String> = detected_patterns.iter().map(|p| p.name.clone()).collect();
 
-    let allowed = intelligence_engine.should_block_content(&req.content, req.destination.as_deref());
+    let allowed =
+        intelligence_engine.should_block_content(&req.content, req.destination.as_deref());
 
     HttpResponse::Ok().json(ValidateContentResponse {
         allowed: !allowed, // Invert: should_block returns true if should block

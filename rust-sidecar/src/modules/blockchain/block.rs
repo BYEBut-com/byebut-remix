@@ -106,9 +106,7 @@ impl BlockHeader {
 
     /// Size in bytes when serialized
     pub fn size_bytes(&self) -> usize {
-        serde_json::to_vec(self)
-            .map(|v| v.len())
-            .unwrap_or(160)
+        serde_json::to_vec(self).map(|v| v.len()).unwrap_or(160)
     }
 }
 
@@ -245,9 +243,7 @@ impl Block {
         let mut seen_ids = std::collections::HashSet::new();
         for proof in &self.impact_proofs {
             if !seen_ids.insert(&proof.proof_id) {
-                return Err(anyhow!(BlockError::DuplicateProof(
-                    proof.proof_id.clone()
-                )));
+                return Err(anyhow!(BlockError::DuplicateProof(proof.proof_id.clone())));
             }
 
             // Timestamp should be <= block timestamp
@@ -281,8 +277,7 @@ impl Block {
 
     /// Serialize to bincode (for P2P)
     pub fn to_bincode(&self) -> Result<Vec<u8>> {
-        serde_json::to_vec(self)
-            .map_err(|e| anyhow!(BlockError::SerializationError(e.to_string())))
+        serde_json::to_vec(self).map_err(|e| anyhow!(BlockError::SerializationError(e.to_string())))
     }
 
     /// Deserialize from bincode
@@ -299,7 +294,11 @@ impl Block {
                 .iter()
                 .map(|p| serde_json::to_vec(p).unwrap_or_default().len())
                 .sum::<usize>()
-            + self.transactions.iter().map(|t| t.size_bytes()).sum::<usize>()
+            + self
+                .transactions
+                .iter()
+                .map(|t| t.size_bytes())
+                .sum::<usize>()
             + self.validator_signatures.len() * 100 // Rough estimate
     }
 
@@ -309,7 +308,11 @@ impl Block {
     }
 
     /// Create a block using builder pattern
-    pub fn builder(block_number: u64, parent_hash: [u8; 32], validator_index: usize) -> BlockBuilder {
+    pub fn builder(
+        block_number: u64,
+        parent_hash: [u8; 32],
+        validator_index: usize,
+    ) -> BlockBuilder {
         BlockBuilder::new(block_number, parent_hash, validator_index)
     }
 }
@@ -537,9 +540,9 @@ fn merkle_tree_root(hashes: &[[u8; 32]]) -> [u8; 32] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::blockchain::consensus_engine::ImpactType;
     use std::collections::HashMap;
     use uuid::Uuid;
-    use crate::modules::blockchain::consensus_engine::ImpactType;
 
     fn create_test_impact_proof(idx: usize) -> ImpactProof {
         let mut impact_data = HashMap::new();
@@ -599,7 +602,11 @@ mod tests {
         let mut header2 = header1.clone();
         header2.block_number = 2;
 
-        assert_ne!(header1.hash(), header2.hash(), "Different headers → different hashes");
+        assert_ne!(
+            header1.hash(),
+            header2.hash(),
+            "Different headers → different hashes"
+        );
     }
 
     #[test]
@@ -686,12 +693,16 @@ mod tests {
 
         println!(
             "Full block: {} bytes, Compact: {} bytes, Ratio: {:.2}%",
-            full_size, compact_size,
+            full_size,
+            compact_size,
             compact.compression_ratio(full_size)
         );
 
         assert!(compact_size < full_size, "Compact should be smaller");
-        assert!(compact.compression_ratio(full_size) < 20.0, "Compression should be >80%");
+        assert!(
+            compact.compression_ratio(full_size) < 20.0,
+            "Compression should be >80%"
+        );
     }
 
     #[test]
@@ -734,7 +745,10 @@ mod tests {
         block.header.transactions_root = block.compute_impact_proofs_root();
         block.header.receipts_root = block.compute_receipts_root();
 
-        assert!(block.validate().is_ok(), "Valid block should pass validation");
+        assert!(
+            block.validate().is_ok(),
+            "Valid block should pass validation"
+        );
     }
 
     #[test]
@@ -783,7 +797,10 @@ mod tests {
         };
 
         let root = block.compute_impact_proofs_root();
-        assert_ne!(root, [0u8; 32], "Non-empty proof set should have non-zero root");
+        assert_ne!(
+            root, [0u8; 32],
+            "Non-empty proof set should have non-zero root"
+        );
     }
 
     #[test]

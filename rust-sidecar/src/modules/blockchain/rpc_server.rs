@@ -246,7 +246,10 @@ impl ByeButChainRpcServer {
     }
 
     /// Get impact score for a validator
-    pub async fn get_impact_score(&self, validator_id: String) -> Result<ImpactScore, RpcServerError> {
+    pub async fn get_impact_score(
+        &self,
+        validator_id: String,
+    ) -> Result<ImpactScore, RpcServerError> {
         let validators = self.consensus.get_validators().await;
 
         validators
@@ -390,8 +393,8 @@ pub async fn health(state: web::Data<RpcServerState>) -> impl Responder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::blockchain::consensus_engine::ConsensusConfig;
     use crate::modules::blockchain::block::BlockHeader;
+    use crate::modules::blockchain::consensus_engine::ConsensusConfig;
 
     #[tokio::test]
     async fn test_rate_limiter() {

@@ -40,12 +40,8 @@
 use crate::modules::co2_tracker::{
     BatchScreenTimeEvent, Co2Tracker, DeviceType, RegionalGridIntensity,
 };
-use crate::modules::esg_reporting_engine::{
-    EsgReportingEngine, ReportPeriod,
-};
-use crate::modules::layer2_token_engine::{
-    Layer2TokenEngine, SignedTransition, TransitionType,
-};
+use crate::modules::esg_reporting_engine::{EsgReportingEngine, ReportPeriod};
+use crate::modules::layer2_token_engine::{Layer2TokenEngine, SignedTransition, TransitionType};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -208,9 +204,7 @@ impl EcosystemFusionEngine {
             SustainableAction::CarbonOffset { co2_offset_kg, .. } => {
                 (0.0, *co2_offset_kg, "carbon_offset".to_string())
             }
-            SustainableAction::WellnessAchievement { .. } => {
-                (0.0, 0.0, "wellness".to_string())
-            }
+            SustainableAction::WellnessAchievement { .. } => (0.0, 0.0, "wellness".to_string()),
         };
 
         let co2_saved_tonnes = co2_saved_kg / 1000.0;
@@ -256,7 +250,10 @@ impl EcosystemFusionEngine {
 
         // Phase 4: Mint $BYE tokens to user wallet
         let bye_token_transaction_id = if bye_tokens_earned > 0 {
-            match self.mint_bye_tokens(user_id, bye_tokens_earned, &action).await {
+            match self
+                .mint_bye_tokens(user_id, bye_tokens_earned, &action)
+                .await
+            {
                 Ok(tx_id) => Some(tx_id),
                 Err(e) => {
                     tracing::warn!("Failed to mint $BYE tokens: {}", e);
@@ -272,7 +269,9 @@ impl EcosystemFusionEngine {
 
         // Phase 6: Calculate wellness score impact
         let wellness_score_impact = match &action {
-            SustainableAction::ScreenTimeReduction { minutes_reduced, .. } => {
+            SustainableAction::ScreenTimeReduction {
+                minutes_reduced, ..
+            } => {
                 // 1 hour = 10 points, max 50 points per action
                 (minutes_reduced / 6.0).min(50.0)
             }
@@ -284,7 +283,9 @@ impl EcosystemFusionEngine {
             action_id,
             user_id,
             screen_time_minutes_reduced: match &action {
-                SustainableAction::ScreenTimeReduction { minutes_reduced, .. } => *minutes_reduced,
+                SustainableAction::ScreenTimeReduction {
+                    minutes_reduced, ..
+                } => *minutes_reduced,
                 _ => 0.0,
             },
             wellness_score_impact,
@@ -407,8 +408,8 @@ impl EcosystemFusionEngine {
             total_bye: balance + staked,
             total_usd: balance_usd + staked_usd,
             carbon_credits_generated: 0.0, // Would query from ESG DB
-            total_co2_saved_kg: 0.0,      // Would query from CO2 tracker
-            wellness_score: 0.0,          // Would query from wellness engine
+            total_co2_saved_kg: 0.0,       // Would query from CO2 tracker
+            wellness_score: 0.0,           // Would query from wellness engine
         })
     }
 }
@@ -443,19 +444,9 @@ mod tests {
     fn test_fusion_calculation() {
         let co2_tracker = Arc::new(Co2Tracker::new());
         let esg_engine = Arc::new(EsgReportingEngine::new());
-        let token_engine = Arc::new(Layer2TokenEngine::new(
-            Default::default(),
-            vec![1u8; 32],
-        ));
+        let token_engine = Arc::new(Layer2TokenEngine::new(Default::default(), vec![1u8; 32]));
 
         let fusion = EcosystemFusionEngine::new(co2_tracker, esg_engine, token_engine, 1.0);
-
-        let action = SustainableAction::ScreenTimeReduction {
-            user_id: Uuid::new_v4(),
-            device_type: DeviceType::Laptop,
-            minutes_reduced: 60.0,
-            timestamp: Utc::now(),
-        };
 
         // Test calculation logic (would be async in production)
         let kwh = fusion.calculate_kwh_for_device(&DeviceType::Laptop, 1.0);

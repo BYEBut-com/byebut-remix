@@ -24,6 +24,7 @@ pub mod business_context;
 pub mod co2_tracker;
 pub mod common;
 pub mod content_generation_engine;
+pub mod context_analyzer; // Motor de análisis de contexto para decisiones adaptativas
 pub mod context_detection;
 pub mod crypto_envelope;
 pub mod data_loss_prevention;
@@ -39,22 +40,26 @@ pub mod hybrid_rag;
 pub mod hybrid_rag_metrics;
 pub mod hybrid_rag_prompts;
 pub mod imperial_intelligence_engine;
-pub mod interactive_training_bot;
 pub mod intelligence_engine; // Consolidated local_ai + rule_engine
-pub mod multi_domain_prediction_engine; // Multi-domain predictions (Psychology, Sociology, Philosophy, etc.)
-pub mod neural_learning_bridge; // Orquestador inteligente de aprendizaje multi-modal
-pub mod neural_learning_types; // Tipos base para sistema de aprendizaje neural
-pub mod prediction_optimizer; // Integración con Prediction Engine para optimización
-pub mod context_analyzer; // Motor de análisis de contexto para decisiones adaptativas
 pub mod intelligent_cache;
+pub mod interactive_training_bot;
 pub mod knowledge_ingester;
 pub mod knowledge_synthesizer;
 pub mod layer2_token_engine;
 pub mod legal_compliance_engine;
 pub mod local_knowledge;
 pub mod market_research_engine;
-// pub mod marketing_agent; // Marketing Agent (copywriting, campaigns, social media) // TEMPORARILY DISABLED: depends on media_generation
+pub mod multi_domain_prediction_engine; // Multi-domain predictions (Psychology, Sociology, Philosophy, etc.)
+pub mod neural_learning_bridge; // Orquestador inteligente de aprendizaje multi-modal
+pub mod neural_learning_types; // Tipos base para sistema de aprendizaje neural
+pub mod prediction_optimizer; // Integración con Prediction Engine para optimización
+                              // pub mod marketing_agent; // Marketing Agent (copywriting, campaigns, social media) // TEMPORARILY DISABLED: depends on media_generation
+pub mod hybrid_knowledge_storage; // Persistencia híbrida SQLite + Supabase sync
+pub mod learning_queue; // Sistema de cola para procesamiento batch eficiente
+pub mod learning_sqlite_storage; // Almacenamiento SQLite para learning insights
+pub mod local_scraper; // Scraping local-first de docs y código
 pub mod media_generation; // VideoCreator - Image & Video generation for marketing // ✅ RE-ENABLED (2026-10-14) - Compilation errors fixed
+pub mod modality_ml_model; // Modelo ML para decisiones óptimas de modalidad
 pub mod multi_product_pricing_engine;
 pub mod multiverse_router;
 pub mod orchestrator;
@@ -66,11 +71,6 @@ pub mod prediction_metrics;
 pub mod prediction_orchestrator;
 pub mod prompt_loader;
 pub mod roadmap_auto_learner; // Motor de aprendizaje especializado en roadmaps
-pub mod learning_sqlite_storage; // Almacenamiento SQLite para learning insights
-pub mod learning_queue; // Sistema de cola para procesamiento batch eficiente
-pub mod local_scraper; // Scraping local-first de docs y código
-pub mod hybrid_knowledge_storage; // Persistencia híbrida SQLite + Supabase sync
-pub mod modality_ml_model; // Modelo ML para decisiones óptimas de modalidad
 pub mod scientific_calculator;
 pub mod security_middleware;
 pub mod security_sentry; // Sovereign Guardian with Kill-Switch & Path Auditing
@@ -88,8 +88,8 @@ pub mod xp_calculator; // Quantum Speculative Reality Engine (Multiverse & Wormh
 
 // ========== OPERACIONES Y SOSTENIBILIDAD (2026-10-01) ==========
 pub mod drp_orchestrator; // Disaster Recovery & Test Recovery Orchestrator
-pub mod esg_reporting_engine; // ESG Reporting: GRI 305, SASB TC-SI, TCFD, ESRS E1
-pub mod ecosystem_fusion_engine; // Ecosystem Fusion: Wellbeing + Energy + Carbon + $BYE
+pub mod ecosystem_fusion_engine;
+pub mod esg_reporting_engine; // ESG Reporting: GRI 305, SASB TC-SI, TCFD, ESRS E1 // Ecosystem Fusion: Wellbeing + Energy + Carbon + $BYE
 
 // 5 New Apps (2026-09-26)
 pub mod cache_manager; // Intelligent cache with eviction policies
@@ -183,10 +183,10 @@ pub mod deepseek_loader;
 // Interconnection modules that connect Swarm + Autonomous + Biological +
 // Blockchain + Neural Learning + Code Generator + Hybrid RAG + Prediction +
 // Extraordinary Orchestrator into a fully cohesive system.
-pub mod multi_agent_capture;       // Captures events from ALL agents (Swarm, Autonomous, Biological, Blockchain)
-pub mod universal_knowledge_graph; // In-memory knowledge graph fed by all agents
-pub mod cross_agent_learning;      // Cross-domain learning transfer between all agent layers
-pub mod cohesion_bridge;           // Bidirectional connections: Swarm↔Autonomous, Biological↔Autonomous, Blockchain↔Swarm, CodeGen↔KG, RAG↔KG, Orchestrator↔All, Learning↔All
+pub mod cohesion_bridge;
+pub mod cross_agent_learning; // Cross-domain learning transfer between all agent layers
+pub mod multi_agent_capture; // Captures events from ALL agents (Swarm, Autonomous, Biological, Blockchain)
+pub mod universal_knowledge_graph; // In-memory knowledge graph fed by all agents // Bidirectional connections: Swarm↔Autonomous, Biological↔Autonomous, Blockchain↔Swarm, CodeGen↔KG, RAG↔KG, Orchestrator↔All, Learning↔All
 
 // Legacy modules (deprecated, use consolidated versions above)
 // These are kept for backward compatibility during migration

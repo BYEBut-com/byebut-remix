@@ -40,9 +40,6 @@ use byebut_sidecar::autonomous::subagents::{
 use byebut_sidecar::autonomous::AutonomousAgent;
 use byebut_sidecar::autonomous::FrontendExecutor;
 use byebut_sidecar::code_evolution::CodeEvolutionEngine;
-use byebut_sidecar::modules::code_generator_offline::OfflineCodeGenerator;
-#[allow(unused_imports)]
-use byebut_sidecar::modules::interactive_training_bot::{InteractiveTrainingBot, TrainingBotConfig};
 use byebut_sidecar::data_aggregation::LicenseManager;
 use byebut_sidecar::extraordinary::IntelligenceCore;
 use byebut_sidecar::init_logging;
@@ -52,16 +49,21 @@ use byebut_sidecar::modules::biological::BiologicalImmuneSystem;
 use byebut_sidecar::modules::blind_relay;
 use byebut_sidecar::modules::co2_tracker::Co2Tracker;
 use byebut_sidecar::modules::code_generator::CodeGenerator;
+use byebut_sidecar::modules::code_generator_offline::OfflineCodeGenerator;
 #[allow(unused_imports)]
-use byebut_sidecar::modules::cohesion_bridge::{init_global_bridge, global_bridge};
-use byebut_sidecar::modules::neural_learning_bridge::NeuralLearningBridge;
+use byebut_sidecar::modules::cohesion_bridge::{global_bridge, init_global_bridge};
 use byebut_sidecar::modules::console_alert_system::ConsoleAlertSystem;
 use byebut_sidecar::modules::content_generation_engine::ContentGenerationEngine;
 use byebut_sidecar::modules::extraordinary_orchestrator::ExtraordinaryOrchestrator;
 use byebut_sidecar::modules::imperial_intelligence_engine::ImperialIntelligenceEngine;
+#[allow(unused_imports)]
+use byebut_sidecar::modules::interactive_training_bot::{
+    InteractiveTrainingBot, TrainingBotConfig,
+};
 use byebut_sidecar::modules::layer2_token_engine::{Layer2Config, Layer2TokenEngine};
 use byebut_sidecar::modules::legal_compliance_engine::LegalComplianceEngine;
 use byebut_sidecar::modules::market_research_engine::MarketResearchEngine;
+use byebut_sidecar::modules::neural_learning_bridge::NeuralLearningBridge;
 // use byebut_sidecar::modules::media_generation::{ImageGenerator, LocalImageGenerator, VideoGenerator, MediaCache, QualityChecker}; // TEMPORARILY DISABLED: compilation errors, not related to roadmaps
 use byebut_sidecar::modules::multi_product_pricing_engine::MultiProductPricingEngine;
 use byebut_sidecar::modules::orchestrator::UserFlowOrchestrator;
@@ -400,9 +402,10 @@ async fn main() -> std::io::Result<()> {
     tracing::info!("[CohesionBridge] Inicializado - Conexiones activas entre Swarm, Autonomous, Biological, Blockchain, CodeGenerator, HybridRAG, ExtraordinaryOrchestrator, LearningEngine");
 
     // ─── Neural Learning Bridge con Cohesion Layer ────────────────────────
-    let _neural_bridge = NeuralLearningBridge::new(
-        Arc::new(byebut_sidecar::agent_interface::agent_http_client::AgentHttpClient::default_client())
-    ).with_cohesion_bridge(_cohesion_bridge.clone());
+    let _neural_bridge = NeuralLearningBridge::new(Arc::new(
+        byebut_sidecar::agent_interface::agent_http_client::AgentHttpClient::default_client(),
+    ))
+    .with_cohesion_bridge(_cohesion_bridge.clone());
     tracing::info!("[NeuralLearningBridge] Inicializado - Conectado con Cohesion Layer para aprendizaje multi-agente");
 
     // Use first available client (Groq preferred, then OpenAI)
@@ -520,15 +523,15 @@ async fn main() -> std::io::Result<()> {
 
     // Initialize OfflineCodeGenerator for fallback when LLM fails
     let offline_generator = Arc::new(OfflineCodeGenerator::new(
-        byebut_sidecar::modules::code_generator_offline::OfflineConfig::default()
+        byebut_sidecar::modules::code_generator_offline::OfflineConfig::default(),
     ));
     tracing::info!("OfflineCodeGenerator initialized for LLM fallback");
 
     // Initialize Interactive Training Bot (Devin trains the bot)
     let interactive_training_bot = Arc::new(
         byebut_sidecar::modules::interactive_training_bot::InteractiveTrainingBot::new(
-            byebut_sidecar::modules::interactive_training_bot::TrainingBotConfig::default()
-        )
+            byebut_sidecar::modules::interactive_training_bot::TrainingBotConfig::default(),
+        ),
     );
     tracing::info!("Interactive Training Bot initialized for Devin-to-bot training");
 
@@ -881,7 +884,9 @@ async fn main() -> std::io::Result<()> {
     // Start extraordinary orchestrator background tasks safely
     let orchestrator_clone = extraordinary_orchestrator.clone();
     tokio::spawn(async move {
-        tracing::info!("[Extraordinary Orchestrator] Iniciando orquestador autónomo extraordinario...");
+        tracing::info!(
+            "[Extraordinary Orchestrator] Iniciando orquestador autónomo extraordinario..."
+        );
 
         // Initialize superpowers
         match orchestrator_clone.initialize_superpowers().await {
@@ -893,33 +898,50 @@ async fn main() -> std::io::Result<()> {
                 );
             }
             Err(e) => {
-                tracing::error!("[Extraordinary Orchestrator] Error inicializando superpoderes: {}", e);
+                tracing::error!(
+                    "[Extraordinary Orchestrator] Error inicializando superpoderes: {}",
+                    e
+                );
             }
         }
 
         // Start change detection
         if let Err(e) = orchestrator_clone.start_change_detection().await {
-            tracing::error!("[Extraordinary Orchestrator] Error iniciando detección de cambios: {}", e);
+            tracing::error!(
+                "[Extraordinary Orchestrator] Error iniciando detección de cambios: {}",
+                e
+            );
         }
 
         // Initial scan for temporary files
         match orchestrator_clone.scan_blocked_files().await {
             Ok(blocked_files) => {
-                tracing::info!("[Extraordinary Orchestrator] {} archivos temporales detectados", blocked_files.len());
+                tracing::info!(
+                    "[Extraordinary Orchestrator] {} archivos temporales detectados",
+                    blocked_files.len()
+                );
                 if !blocked_files.is_empty() {
                     let auto_unblock_types = vec![
                         byebut_sidecar::modules::extraordinary_orchestrator::BlockedFileType::TempFiles,
                         byebut_sidecar::modules::extraordinary_orchestrator::BlockedFileType::Logs,
                     ];
-                    if let Ok(unblocked) = orchestrator_clone.unblock_files(auto_unblock_types).await {
+                    if let Ok(unblocked) =
+                        orchestrator_clone.unblock_files(auto_unblock_types).await
+                    {
                         if !unblocked.is_empty() {
-                            tracing::info!("[Extraordinary Orchestrator] {} archivos temporales limpiados", unblocked.len());
+                            tracing::info!(
+                                "[Extraordinary Orchestrator] {} archivos temporales limpiados",
+                                unblocked.len()
+                            );
                         }
                     }
                 }
             }
             Err(e) => {
-                tracing::warn!("[Extraordinary Orchestrator] Escaneo temporal omitido: {}", e);
+                tracing::warn!(
+                    "[Extraordinary Orchestrator] Escaneo temporal omitido: {}",
+                    e
+                );
             }
         }
 
@@ -928,7 +950,10 @@ async fn main() -> std::io::Result<()> {
             tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await;
             if let Ok(expanded) = orchestrator_clone.expand_superpowers().await {
                 if !expanded.is_empty() {
-                    tracing::info!("[Extraordinary Orchestrator] Superpoderes ampliados: {:?}", expanded);
+                    tracing::info!(
+                        "[Extraordinary Orchestrator] Superpoderes ampliados: {:?}",
+                        expanded
+                    );
                 }
             }
         }
@@ -1073,7 +1098,9 @@ async fn main() -> std::io::Result<()> {
     // Initialize SevenStepExecutor con TODAS las capacidades extraordinarias
     let executor = if let Some(code_gen) = code_generator.clone() {
         // Use hybrid mode: LLM + offline fallback + todas las capacidades extraordinarias
-        tracing::info!("Using hybrid Executor (LLM + offline fallback + extraordinary capabilities)");
+        tracing::info!(
+            "Using hybrid Executor (LLM + offline fallback + extraordinary capabilities)"
+        );
         Arc::new(
             byebut_sidecar::modules::executor::SevenStepExecutor::with_hybrid_generator(
                 anticipation_engine.clone(),
@@ -1085,7 +1112,9 @@ async fn main() -> std::io::Result<()> {
         )
     } else {
         // Use offline generator con todas las capacidades extraordinarias como fallback cuando no LLM
-        tracing::info!("Using OfflineCodeGenerator (no LLM available) + ALL extraordinary capabilities");
+        tracing::info!(
+            "Using OfflineCodeGenerator (no LLM available) + ALL extraordinary capabilities"
+        );
         Arc::new(byebut_sidecar::modules::executor::SevenStepExecutor::with_offline_generator_and_learning(
             anticipation_engine.clone(),
             investigation_engine.clone(),
@@ -1380,10 +1409,7 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/llm/generate",
                 web::post().to(api::agent::llm_generate),
             )
-            .route(
-                "/v1/llm/generate",
-                web::post().to(api::agent::llm_generate),
-            )
+            .route("/v1/llm/generate", web::post().to(api::agent::llm_generate))
             .route(
                 "/api/v1/cohesion/test",
                 web::post().to(api::cohesion_test::test_connection),
@@ -1645,7 +1671,10 @@ async fn main() -> std::io::Result<()> {
                         web::scope("")
                             .app_data(quantum_swarm_state.clone())
                             .configure(|cfg| {
-                                api::quantum_swarm::configure_quantum_swarm_routes(cfg, quantum_swarm_state.clone())
+                                api::quantum_swarm::configure_quantum_swarm_routes(
+                                    cfg,
+                                    quantum_swarm_state.clone(),
+                                )
                             }),
                     )
                     // Knowledge Synthesizer (Hybrid RAG & IAEA Nuclear Knowledge)

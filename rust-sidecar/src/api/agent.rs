@@ -686,12 +686,15 @@ pub async fn get_agent_status(
     intel_core: Option<web::Data<Arc<Mutex<IntelligenceCore>>>>,
 ) -> impl Responder {
     let _processor = agent_processor.lock().await;
-    
+
     // Use intelligence status if available, otherwise return basic status
     let (engines_active, total_insights) = if let Some(core) = intel_core {
         let core = core.lock().await;
         let status = core.get_intelligence_status().await;
-        (status.active_engines, status.learning_insights.total_learned_interactions as usize)
+        (
+            status.active_engines,
+            status.learning_insights.total_learned_interactions as usize,
+        )
     } else {
         // Fallback to basic status when intelligence_core is not configured
         (vec!["AgentProcessor".to_string()], 0)
@@ -702,7 +705,7 @@ pub async fn get_agent_status(
         engines_active,
         recent_commands: 0, // Would need to add this to AgentCommandProcessor
         total_insights,
-        uptime_seconds: 3600,                                                         // Placeholder
+        uptime_seconds: 3600, // Placeholder
         version: crate::VERSION.to_string(),
     })
 }
@@ -1845,8 +1848,9 @@ pub struct LlmGenerateResponse {
     pub action_items: Vec<LlmActionItem>,
 }
 
-static LOCAL_DEEPSEEK: once_cell::sync::Lazy<tokio::sync::Mutex<Option<Arc<crate::llm_integration::AdvancedLLMClient>>>> =
-    once_cell::sync::Lazy::new(|| tokio::sync::Mutex::new(None));
+static LOCAL_DEEPSEEK: once_cell::sync::Lazy<
+    tokio::sync::Mutex<Option<Arc<crate::llm_integration::AdvancedLLMClient>>>,
+> = once_cell::sync::Lazy::new(|| tokio::sync::Mutex::new(None));
 
 /// POST /api/v1/llm/generate - DeepSeek Local inference for Neural Learning Bridge
 pub async fn llm_generate(
@@ -1977,7 +1981,8 @@ pub async fn llm_generate(
                     "Zero-cloud egress garantizado".to_string(),
                 ],
                 action_items: vec![LlmActionItem {
-                    description: "Implementar las recomendaciones generadas por DeepSeek Local".to_string(),
+                    description: "Implementar las recomendaciones generadas por DeepSeek Local"
+                        .to_string(),
                     priority: "high".to_string(),
                     estimated_effort: Some("1-2h".to_string()),
                 }],
@@ -2014,9 +2019,18 @@ pub fn agent_routes() -> actix_web::Scope {
         .route("/status", web::get().to(get_agent_status))
         .route("/capabilities", web::get().to(get_agent_capabilities))
         .route("/control-plane", web::get().to(get_control_plane))
-        .route("/cohesion/test", web::post().to(crate::api::cohesion_test::test_connection))
-        .route("/cohesion/status", web::get().to(crate::api::cohesion_test::get_cohesion_status))
-        .route("/cohesion/test-full-stack", web::post().to(crate::api::cohesion_test::test_full_stack_with_cohesion))
+        .route(
+            "/cohesion/test",
+            web::post().to(crate::api::cohesion_test::test_connection),
+        )
+        .route(
+            "/cohesion/status",
+            web::get().to(crate::api::cohesion_test::get_cohesion_status),
+        )
+        .route(
+            "/cohesion/test-full-stack",
+            web::post().to(crate::api::cohesion_test::test_full_stack_with_cohesion),
+        )
         .route(
             "/integrity-audit",
             web::post().to(crate::api::integrity_audit::integrity_audit_handler),

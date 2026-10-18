@@ -19,25 +19,25 @@ use std::sync::Arc;
 use crate::autonomous::review_orchestrator::ReviewOrchestrator;
 use crate::autonomous::review_types::Verdict;
 use crate::llm_integration::local_llama::LocalLlamaProvider;
+use crate::modules::anomaly_detector::AnomalyDetector;
 use crate::modules::anticipation::{
-    AnticipationEngine, RiskCategory, RiskSeverity, RiskSignal, TaskContext
+    AnticipationEngine, RiskCategory, RiskSeverity, RiskSignal, TaskContext,
 };
 use crate::modules::batch_persistence::BatchPersistence;
 use crate::modules::code_generator::CodeGenerator;
+use crate::modules::code_generator_offline::OfflineCodeGenerator;
+use crate::modules::extraordinary_orchestrator::ExtraordinaryOrchestrator;
 use crate::modules::goal_validator::GoalValidator;
 use crate::modules::investigation::InvestigationEngine;
 use crate::modules::learning_engine::LearningEngine;
 use crate::modules::performance_metrics::{
     now_ms, CacheMetric, ExecutionMetrics, PerformanceMetrics, StepMetric,
 };
+use crate::modules::prediction_engine::PredictionEngine;
+use crate::modules::prediction_learning::PredictionLearningEngine;
+use crate::modules::timing_predictor::TimingPredictor;
 use crate::modules::web_search_bridge::WebSearchBridge;
 use crate::nervio_bridge::NervioBridge;
-use crate::modules::code_generator_offline::OfflineCodeGenerator;
-use crate::modules::prediction_engine::PredictionEngine;
-use crate::modules::timing_predictor::TimingPredictor;
-use crate::modules::anomaly_detector::AnomalyDetector;
-use crate::modules::extraordinary_orchestrator::ExtraordinaryOrchestrator;
-use crate::modules::prediction_learning::PredictionLearningEngine;
 use std::fs;
 use std::process::Command;
 
@@ -53,7 +53,7 @@ pub struct ExecutionRequest {
     pub acceptance_criteria: Vec<String>,
     pub context: HashMap<String, serde_json::Value>,
     pub interactive_mode: bool, // Si true, el agente puede preguntar antes de implementar
-    pub answers: Vec<String>, // Respuestas del usuario a las preguntas del agente
+    pub answers: Vec<String>,   // Respuestas del usuario a las preguntas del agente
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -66,7 +66,7 @@ pub struct ExecutionPlan {
     pub risk_assessment: Vec<RiskSignal>,
     pub language: Option<String>, // Lenguaje inferido del goal
     pub context: HashMap<String, serde_json::Value>, // Context completo
-    pub questions: Vec<String>, // Preguntas que el agente necesita responder
+    pub questions: Vec<String>,   // Preguntas que el agente necesita responder
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -240,9 +240,11 @@ impl SevenStepExecutor {
         let timing_predictor = Arc::new(TimingPredictor::new());
         let anomaly_detector = Arc::new(AnomalyDetector::new(1000)); // max_history = 1000
         let prediction_engine = Arc::new(PredictionEngine::new());
-        let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new("C:\\Users\\byebu\\Desktop\\ByeBut Remix".to_string()));
+        let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new(
+            "C:\\Users\\byebu\\Desktop\\ByeBut Remix".to_string(),
+        ));
         let prediction_learning = Arc::new(PredictionLearningEngine::new());
-        
+
         SevenStepExecutor {
             anticipation,
             investigation,
@@ -275,9 +277,11 @@ impl SevenStepExecutor {
         let timing_predictor = Arc::new(TimingPredictor::new());
         let anomaly_detector = Arc::new(AnomalyDetector::new(1000));
         let prediction_engine = Arc::new(PredictionEngine::new());
-        let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new("C:\\Users\\byebu\\Desktop\\ByeBut Remix".to_string()));
+        let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new(
+            "C:\\Users\\byebu\\Desktop\\ByeBut Remix".to_string(),
+        ));
         let prediction_learning = Arc::new(PredictionLearningEngine::new());
-        
+
         SevenStepExecutor {
             anticipation,
             investigation,
@@ -311,9 +315,11 @@ impl SevenStepExecutor {
         let timing_predictor = Arc::new(TimingPredictor::new());
         let anomaly_detector = Arc::new(AnomalyDetector::new(1000));
         let prediction_engine = Arc::new(PredictionEngine::new());
-        let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new("C:\\Users\\byebu\\Desktop\\ByeBut Remix".to_string()));
+        let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new(
+            "C:\\Users\\byebu\\Desktop\\ByeBut Remix".to_string(),
+        ));
         let prediction_learning = Arc::new(PredictionLearningEngine::new());
-        
+
         SevenStepExecutor {
             anticipation,
             investigation,
@@ -348,9 +354,11 @@ impl SevenStepExecutor {
         let timing_predictor = Arc::new(TimingPredictor::new());
         let anomaly_detector = Arc::new(AnomalyDetector::new(1000));
         let prediction_engine = Arc::new(PredictionEngine::new());
-        let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new("C:\\Users\\byebu\\Desktop\\ByeBut Remix".to_string()));
+        let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new(
+            "C:\\Users\\byebu\\Desktop\\ByeBut Remix".to_string(),
+        ));
         let prediction_learning = Arc::new(PredictionLearningEngine::new());
-        
+
         SevenStepExecutor {
             anticipation,
             investigation,
@@ -386,9 +394,11 @@ impl SevenStepExecutor {
         let timing_predictor = Arc::new(TimingPredictor::new());
         let anomaly_detector = Arc::new(AnomalyDetector::new(1000));
         let prediction_engine = Arc::new(PredictionEngine::new());
-        let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new("C:\\Users\\byebu\\Desktop\\ByeBut Remix".to_string()));
+        let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new(
+            "C:\\Users\\byebu\\Desktop\\ByeBut Remix".to_string(),
+        ));
         let prediction_learning = Arc::new(PredictionLearningEngine::new());
-        
+
         SevenStepExecutor {
             anticipation,
             investigation,
@@ -632,7 +642,7 @@ impl SevenStepExecutor {
             if verification.all_criteria_met {
                 tracing::info!("[Executor] Verification passed on attempt {}", attempt + 1);
                 report.steps_completed += 1;
-                
+
                 // NUEVO: Alimentar LearningEngine con feedback de ejecución exitosa
                 if let Some(learning_engine) = &self.learning_engine {
                     let execution_metrics = ExecutionMetrics {
@@ -651,23 +661,27 @@ impl SevenStepExecutor {
                         started_at: metrics_start_ms,
                         completed_at: now_ms(),
                     };
-                    
+
                     let learning_clone = learning_engine.clone();
                     tokio::spawn(async move {
                         learning_clone.process_feedback(execution_metrics).await;
                     });
-                    
-                    tracing::info!("[Executor] LearningEngine: Feedback processed for successful execution");
+
+                    tracing::info!(
+                        "[Executor] LearningEngine: Feedback processed for successful execution"
+                    );
                 }
-                
+
                 // NUEVO: Alimentar TimingPredictor con step timings
                 if let Some(timing_pred) = &self.timing_predictor {
                     for step in &step_metrics {
-                        timing_pred.record_step_timing(step.step_name.clone(), step.duration_ms).await;
+                        timing_pred
+                            .record_step_timing(step.step_name.clone(), step.duration_ms)
+                            .await;
                     }
                     tracing::info!("[Executor] TimingPredictor: Step timings recorded");
                 }
-                
+
                 break;
             }
 
@@ -835,7 +849,8 @@ impl SevenStepExecutor {
         };
 
         // Usar language explícito del context si está presente, si no inferir del goal
-        let language = request.context
+        let language = request
+            .context
             .get("language")
             .and_then(|v| v.as_str())
             .map(|s| s.to_string())
@@ -847,27 +862,44 @@ impl SevenStepExecutor {
             let goal_lower = request.goal.to_lowercase();
 
             // Detectar si necesita información específica de libp2p
-            if goal_lower.contains("libp2p") || goal_lower.contains("kademlia") || goal_lower.contains("gossipsub") {
-                questions.push("¿Qué versión específica de libp2p debo usar? (ej: 0.54, 0.53)".to_string());
+            if goal_lower.contains("libp2p")
+                || goal_lower.contains("kademlia")
+                || goal_lower.contains("gossipsub")
+            {
+                questions.push(
+                    "¿Qué versión específica de libp2p debo usar? (ej: 0.54, 0.53)".to_string(),
+                );
                 questions.push("¿Qué protocolos libp2p debo implementar? (ej: Kademlia DHT, Gossipsub, Identify, Ping)".to_string());
-                questions.push("¿Qué dirección/multiaddr usan los bootstrap nodes? (ej: /ip4/127.0.0.1/tcp/0)".to_string());
+                questions.push(
+                    "¿Qué dirección/multiaddr usan los bootstrap nodes? (ej: /ip4/127.0.0.1/tcp/0)"
+                        .to_string(),
+                );
             }
 
             // Detectar si necesita información específica de TLS/seguridad
             if goal_lower.contains("tls") || goal_lower.contains("encrypted") {
                 questions.push("¿Qué versión de TLS debo usar? (ej: TLS 1.3)".to_string());
-                questions.push("¿Qué certificados o keys debo usar? (ej: certificado autofirmado, keystore)".to_string());
+                questions.push(
+                    "¿Qué certificados o keys debo usar? (ej: certificado autofirmado, keystore)"
+                        .to_string(),
+                );
             }
 
             // Detectar si necesita información específica de WASM
             if goal_lower.contains("wasm") || goal_lower.contains("smart contract") {
                 questions.push("¿Qué runtime WASM debo usar? (ej: wasmi, wasmtime)".to_string());
-                questions.push("¿Qué límites de gas debo configurar? (ej: 1_000_000 gas por operación)".to_string());
+                questions.push(
+                    "¿Qué límites de gas debo configurar? (ej: 1_000_000 gas por operación)"
+                        .to_string(),
+                );
             }
 
             // Si hay preguntas y no hay respuestas, devolver ExecutionPlan con las preguntas
             if !questions.is_empty() && request.answers.is_empty() {
-                tracing::warn!("[Executor] Interactive mode: {} questions need answers", questions.len());
+                tracing::warn!(
+                    "[Executor] Interactive mode: {} questions need answers",
+                    questions.len()
+                );
                 for (i, q) in questions.iter().enumerate() {
                     tracing::warn!("[Executor] Question {}: {}", i + 1, q);
                 }
@@ -887,10 +919,16 @@ impl SevenStepExecutor {
 
             // Si hay respuestas, usarlas para enriquecer el context
             if !questions.is_empty() && !request.answers.is_empty() {
-                tracing::info!("[Executor] Interactive mode: Using {} user answers", request.answers.len());
+                tracing::info!(
+                    "[Executor] Interactive mode: Using {} user answers",
+                    request.answers.len()
+                );
                 // Agregar respuestas al context para que el generador de código las use
                 let mut enriched_context = request.context.clone();
-                enriched_context.insert("user_answers".to_string(), serde_json::json!(request.answers));
+                enriched_context.insert(
+                    "user_answers".to_string(),
+                    serde_json::json!(request.answers),
+                );
                 enriched_context.insert("user_questions".to_string(), serde_json::json!(questions));
             }
         }
@@ -902,10 +940,14 @@ impl SevenStepExecutor {
         let (prediction_impact, prediction_risk, _prediction_effort, _prediction_roi) =
             if let Some(pred_engine) = &self.prediction_engine {
                 let predictions = pred_engine.get_all_predictions().unwrap_or_default();
-                let impact = predictions.iter().map(|p| p.impact_score).sum::<f64>() / predictions.len().max(1) as f64;
-                let risk = predictions.iter().map(|p| p.risk_score).sum::<f64>() / predictions.len().max(1) as f64;
-                let effort = predictions.iter().map(|p| p.effort_score).sum::<f64>() / predictions.len().max(1) as f64;
-                let roi = predictions.iter().map(|p| p.roi_months).sum::<f64>() / predictions.len().max(1) as f64;
+                let impact = predictions.iter().map(|p| p.impact_score).sum::<f64>()
+                    / predictions.len().max(1) as f64;
+                let risk = predictions.iter().map(|p| p.risk_score).sum::<f64>()
+                    / predictions.len().max(1) as f64;
+                let effort = predictions.iter().map(|p| p.effort_score).sum::<f64>()
+                    / predictions.len().max(1) as f64;
+                let roi = predictions.iter().map(|p| p.roi_months).sum::<f64>()
+                    / predictions.len().max(1) as f64;
                 tracing::info!(
                     "[Executor] PredictionEngine: impact={:.1}, risk={:.1}, effort={:.1}, roi={:.1} months",
                     impact, risk, effort, roi
@@ -923,11 +965,14 @@ impl SevenStepExecutor {
                 let duration = pred.predicted_duration_ms / 1000;
                 tracing::info!(
                     "[Executor] TimingPredictor: predicted duration={}s (confidence={:.1}%)",
-                    duration, pred.confidence_percent
+                    duration,
+                    pred.confidence_percent
                 );
                 duration as u64
             } else {
-                tracing::warn!("[Executor] TimingPredictor no prediction available, using default 30s");
+                tracing::warn!(
+                    "[Executor] TimingPredictor no prediction available, using default 30s"
+                );
                 30
             }
         } else {
@@ -953,10 +998,16 @@ impl SevenStepExecutor {
             ];
             match orchestrator.unblock_files(file_types).await {
                 Ok(unblocked) => {
-                    tracing::info!("[Executor] ExtraordinaryOrchestrator: Unblocked {} files", unblocked.len());
+                    tracing::info!(
+                        "[Executor] ExtraordinaryOrchestrator: Unblocked {} files",
+                        unblocked.len()
+                    );
                 }
                 Err(e) => {
-                    tracing::warn!("[Executor] ExtraordinaryOrchestrator: Failed to unblock files: {}", e);
+                    tracing::warn!(
+                        "[Executor] ExtraordinaryOrchestrator: Failed to unblock files: {}",
+                        e
+                    );
                 }
             }
         }
@@ -965,12 +1016,19 @@ impl SevenStepExecutor {
         if let Some(_pred_learning) = &self.prediction_learning {
             let domain = self.detect_domain_from_goal(&request.goal);
             // Simular record (la API real requiere PredictionExecutionRecord)
-            tracing::info!("[Executor] PredictionLearningEngine: Learning for domain={:?}", domain);
+            tracing::info!(
+                "[Executor] PredictionLearningEngine: Learning for domain={:?}",
+                domain
+            );
         }
 
         tracing::info!(
             "[Executor] Plan: language={}, files={:?}, duration={}s, impact={:.1}, risk={:.1}",
-            language, target_files, estimated_duration_seconds, prediction_impact, prediction_risk
+            language,
+            target_files,
+            estimated_duration_seconds,
+            prediction_impact,
+            prediction_risk
         );
 
         Ok(ExecutionPlan {
@@ -988,17 +1046,29 @@ impl SevenStepExecutor {
 
     async fn step3_execute(&self, plan: &ExecutionPlan) -> Result<ExecutionResult, String> {
         // Detectar modo patch desde el context
-        let patch_mode = plan.context.get("patch_mode")
+        let patch_mode = plan
+            .context
+            .get("patch_mode")
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
-        
+
         // Detectar respuestas del usuario desde el context
-        let user_answers: Vec<String> = plan.context.get("user_answers")
+        let user_answers: Vec<String> = plan
+            .context
+            .get("user_answers")
             .and_then(|v| v.as_array())
-            .map(|arr| arr.iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                    .collect()
+            })
             .unwrap_or_default();
-        
-        tracing::info!("[Executor] Step 3 (Execute) - Patch mode: {}, User answers: {}", patch_mode, user_answers.len());
+
+        tracing::info!(
+            "[Executor] Step 3 (Execute) - Patch mode: {}, User answers: {}",
+            patch_mode,
+            user_answers.len()
+        );
 
         // Build enriched prompt con goal completo y respuestas del usuario
         let prompt = if patch_mode {
@@ -1027,15 +1097,20 @@ impl SevenStepExecutor {
 
         // STEP 1: Usar OfflineCodeGenerator (primary - sin LLM)
         if let Some(offline_gen) = &self.offline_generator {
-            tracing::info!("[Executor] Step 3 (Execute) - Using OfflineCodeGenerator (primary - no LLM)");
+            tracing::info!(
+                "[Executor] Step 3 (Execute) - Using OfflineCodeGenerator (primary - no LLM)"
+            );
 
-            let offline_request = crate::modules::code_generator_offline::OfflineGenerationRequest {
-                prompt: prompt.clone(),
-                language: Some(plan.language.clone().unwrap_or_else(|| "rust".to_string())),
-                project_path: Some("C:\\Users\\byebu\\Desktop\\ByeBut Remix\\rust-sidecar".to_string()),
-                context: Some(serde_json::to_string(&plan.context).unwrap_or_default()),
-                offline_mode: true,
-            };
+            let offline_request =
+                crate::modules::code_generator_offline::OfflineGenerationRequest {
+                    prompt: prompt.clone(),
+                    language: Some(plan.language.clone().unwrap_or_else(|| "rust".to_string())),
+                    project_path: Some(
+                        "C:\\Users\\byebu\\Desktop\\ByeBut Remix\\rust-sidecar".to_string(),
+                    ),
+                    context: Some(serde_json::to_string(&plan.context).unwrap_or_default()),
+                    offline_mode: true,
+                };
 
             match offline_gen.generate(&offline_request).await {
                 Ok(result) => {
@@ -1045,19 +1120,23 @@ impl SevenStepExecutor {
                     );
 
                     // Escribir código generado a archivos (inteligente: separar por componente)
-                    let rust_sidecar_path = std::path::PathBuf::from("C:\\Users\\byebu\\Desktop\\ByeBut Remix\\rust-sidecar");
+                    let rust_sidecar_path = std::path::PathBuf::from(
+                        "C:\\Users\\byebu\\Desktop\\ByeBut Remix\\rust-sidecar",
+                    );
                     let blockchain_path = rust_sidecar_path.join("src/modules/blockchain");
 
                     // Parse código generado para detectar componentes separados
                     let component_sections = self.parse_component_sections(&result.code);
-                    
+
                     let mut written_files = vec![];
                     let mut skipped_files = vec![];
-                    
+
                     if component_sections.is_empty() {
                         // Si no hay secciones separadas, usar mapeo simple
                         let goal_lower = plan.request_goal.to_lowercase();
-                        let target_file = if goal_lower.contains("p2p") || goal_lower.contains("network") {
+                        let target_file = if goal_lower.contains("p2p")
+                            || goal_lower.contains("network")
+                        {
                             blockchain_path.join("p2p_network_new.rs")
                         } else if goal_lower.contains("rpc") {
                             blockchain_path.join("rpc_server_new.rs")
@@ -1072,25 +1151,42 @@ impl SevenStepExecutor {
                         } else {
                             blockchain_path.join("generated_code.rs")
                         };
-                        
+
                         if patch_mode && target_file.exists() {
                             // MODO PATCH: Append al archivo existente
-                            let existing_content = std::fs::read_to_string(&target_file).map_err(|e| format!("Failed to read file {:?}: {}", target_file, e))?;
-                            let new_content = format!("{}\n\n// GENERATED PATCH\n{}", existing_content, result.code);
-                            std::fs::write(&target_file, &new_content).map_err(|e| format!("Failed to patch file {:?}: {}", target_file, e))?;
+                            let existing_content =
+                                std::fs::read_to_string(&target_file).map_err(|e| {
+                                    format!("Failed to read file {:?}: {}", target_file, e)
+                                })?;
+                            let new_content = format!(
+                                "{}\n\n// GENERATED PATCH\n{}",
+                                existing_content, result.code
+                            );
+                            std::fs::write(&target_file, &new_content).map_err(|e| {
+                                format!("Failed to patch file {:?}: {}", target_file, e)
+                            })?;
                             written_files.push(format!("{:?} (PATCHED)", target_file));
                             tracing::info!("[Executor] Patched existing file: {:?}", target_file);
                         } else if !target_file.exists() {
                             // MODO CREATE: Crear archivo nuevo
                             if let Some(parent) = target_file.parent() {
-                                std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
+                                std::fs::create_dir_all(parent)
+                                    .map_err(|e| format!("Failed to create directory: {}", e))?;
                             }
-                            std::fs::write(&target_file, &result.code).map_err(|e| format!("Failed to write file {:?}: {}", target_file, e))?;
+                            std::fs::write(&target_file, &result.code).map_err(|e| {
+                                format!("Failed to write file {:?}: {}", target_file, e)
+                            })?;
                             written_files.push(format!("{:?}", target_file));
-                            tracing::info!("[Executor] Written code to NEW file: {:?}", target_file);
+                            tracing::info!(
+                                "[Executor] Written code to NEW file: {:?}",
+                                target_file
+                            );
                         } else {
                             // Archivo existe y no es patch mode - skip
-                            tracing::warn!("[Executor] File exists and patch_mode=false, skipping: {:?}", target_file);
+                            tracing::warn!(
+                                "[Executor] File exists and patch_mode=false, skipping: {:?}",
+                                target_file
+                            );
                             skipped_files.push(format!("{:?}", target_file));
                         }
                     } else {
@@ -1102,30 +1198,60 @@ impl SevenStepExecutor {
                                 "State DB" => blockchain_path.join("state_db_new.rs"),
                                 "WASM VM" => blockchain_path.join("wasm_vm_new.rs"),
                                 "Genesis Block" => blockchain_path.join("genesis_new.rs"),
-                                "Consensus Engine" => blockchain_path.join("consensus_engine_new.rs"),
+                                "Consensus Engine" => {
+                                    blockchain_path.join("consensus_engine_new.rs")
+                                }
                                 "Block Structure" => blockchain_path.join("block_new.rs"),
-                                "Merkle Patricia Trie" => blockchain_path.join("merkle_patricia_trie.rs"), // Patch mode
-                                _ => blockchain_path.join(format!("{}_new.rs", component_name.to_lowercase().replace(" ", "_"))),
+                                "Merkle Patricia Trie" => {
+                                    blockchain_path.join("merkle_patricia_trie.rs")
+                                } // Patch mode
+                                _ => blockchain_path.join(format!(
+                                    "{}_new.rs",
+                                    component_name.to_lowercase().replace(" ", "_")
+                                )),
                             };
-                            
+
                             if patch_mode && target_file.exists() {
                                 // MODO PATCH: Append al archivo existente
-                                let existing_content = std::fs::read_to_string(&target_file).map_err(|e| format!("Failed to read file {:?}: {}", target_file, e))?;
-                                let new_content = format!("{}\n\n// GENERATED PATCH FOR {}\n{}", existing_content, component_name, component_code);
-                                std::fs::write(&target_file, &new_content).map_err(|e| format!("Failed to patch file {:?}: {}", target_file, e))?;
+                                let existing_content = std::fs::read_to_string(&target_file)
+                                    .map_err(|e| {
+                                        format!("Failed to read file {:?}: {}", target_file, e)
+                                    })?;
+                                let new_content = format!(
+                                    "{}\n\n// GENERATED PATCH FOR {}\n{}",
+                                    existing_content, component_name, component_code
+                                );
+                                std::fs::write(&target_file, &new_content).map_err(|e| {
+                                    format!("Failed to patch file {:?}: {}", target_file, e)
+                                })?;
                                 written_files.push(format!("{:?} (PATCHED)", target_file));
-                                tracing::info!("[Executor] Patched component '{}' in existing file: {:?}", component_name, target_file);
+                                tracing::info!(
+                                    "[Executor] Patched component '{}' in existing file: {:?}",
+                                    component_name,
+                                    target_file
+                                );
                             } else if !target_file.exists() {
                                 // MODO CREATE: Crear archivo nuevo
                                 if let Some(parent) = target_file.parent() {
-                                    std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
+                                    std::fs::create_dir_all(parent).map_err(|e| {
+                                        format!("Failed to create directory: {}", e)
+                                    })?;
                                 }
-                                std::fs::write(&target_file, &component_code).map_err(|e| format!("Failed to write file {:?}: {}", target_file, e))?;
+                                std::fs::write(&target_file, &component_code).map_err(|e| {
+                                    format!("Failed to write file {:?}: {}", target_file, e)
+                                })?;
                                 written_files.push(format!("{:?}", target_file));
-                                tracing::info!("[Executor] Written component '{}' to NEW file: {:?}", component_name, target_file);
+                                tracing::info!(
+                                    "[Executor] Written component '{}' to NEW file: {:?}",
+                                    component_name,
+                                    target_file
+                                );
                             } else {
                                 // Archivo existe y no es patch mode - skip
-                                tracing::warn!("[Executor] File exists and patch_mode=false, skipping: {:?}", target_file);
+                                tracing::warn!(
+                                    "[Executor] File exists and patch_mode=false, skipping: {:?}",
+                                    target_file
+                                );
                                 skipped_files.push(format!("{:?}", target_file));
                             }
                         }
@@ -1133,7 +1259,11 @@ impl SevenStepExecutor {
 
                     return Ok(ExecutionResult {
                         success: true,
-                        output: format!("Generated code written to {} files: {}", written_files.len(), written_files.join(", ")),
+                        output: format!(
+                            "Generated code written to {} files: {}",
+                            written_files.len(),
+                            written_files.join(", ")
+                        ),
                         errors: vec![],
                         questions: vec![],
                     });
@@ -1174,7 +1304,9 @@ impl SevenStepExecutor {
             .to_path_buf();
 
         // Obtener lenguaje del context
-        let language = request.context.get("language")
+        let language = request
+            .context
+            .get("language")
             .and_then(|v| v.as_str())
             .unwrap_or("rust");
 
@@ -1184,10 +1316,7 @@ impl SevenStepExecutor {
         if language == "rust" {
             // Verificación Rust: cargo test blockchain
             let rust_sidecar_dir = workspace_root.join("rust-sidecar");
-            tracing::info!(
-                "[Executor] Rust directory: {}",
-                rust_sidecar_dir.display()
-            );
+            tracing::info!("[Executor] Rust directory: {}", rust_sidecar_dir.display());
 
             if !rust_sidecar_dir.exists() {
                 tracing::warn!(
@@ -1216,7 +1345,7 @@ impl SevenStepExecutor {
                 "[Executor] Running cargo test blockchain in {}",
                 rust_sidecar_dir.display()
             );
-            
+
             // NUEVO: Detectar test específico según el goal para evitar tests lentos
             let goal_lower = request.goal.to_lowercase();
             let test_target = if goal_lower.contains("mpt") || goal_lower.contains("merkle") {
@@ -1228,8 +1357,11 @@ impl SevenStepExecutor {
             } else {
                 "blockchain"
             };
-            
-            tracing::info!("[Executor] Running cargo test {} (specific target)", test_target);
+
+            tracing::info!(
+                "[Executor] Running cargo test {} (specific target)",
+                test_target
+            );
 
             let test_result = Command::new("cargo")
                 .args(["test", test_target, "--", "--test-threads=1", "--nocapture"])
@@ -1514,7 +1646,9 @@ impl SevenStepExecutor {
             let offline_request = crate::modules::code_generator_offline::GenerateRequest {
                 prompt: fix_prompt.clone(),
                 language: Some(plan.language.clone().unwrap_or_else(|| "rust".to_string())),
-                project_path: Some("C:\\Users\\byebu\\Desktop\\ByeBut Remix\\rust-sidecar".to_string()),
+                project_path: Some(
+                    "C:\\Users\\byebu\\Desktop\\ByeBut Remix\\rust-sidecar".to_string(),
+                ),
                 context: Some(serde_json::to_string(&plan.context).unwrap_or_default()),
                 offline_mode: true,
             };
@@ -1527,7 +1661,11 @@ impl SevenStepExecutor {
                     if !plan.target_files.is_empty() {
                         let target_file = &plan.target_files[0];
                         if let Err(e) = fs::write(target_file, &result.code) {
-                            tracing::warn!("[Executor] Failed to write fix to {}: {}", target_file, e);
+                            tracing::warn!(
+                                "[Executor] Failed to write fix to {}: {}",
+                                target_file,
+                                e
+                            );
                         } else {
                             tracing::info!("[Executor] Wrote fixes to {}", target_file);
                         }
@@ -1548,7 +1686,10 @@ impl SevenStepExecutor {
                 Err(e) => {
                     tracing::warn!("[Executor] Step 6: Offline fix generation failed: {}", e);
                     tracing::warn!("[Executor] Cannot use LLM fallback - LLM is disabled");
-                    return Err(format!("OfflineCodeGenerator failed: {}. LLM fallback is disabled.", e));
+                    return Err(format!(
+                        "OfflineCodeGenerator failed: {}. LLM fallback is disabled.",
+                        e
+                    ));
                 }
             }
         }
@@ -1650,16 +1791,16 @@ impl SevenStepExecutor {
     // ========================================================================
     // HELPER FUNCTIONS - Inferencia de metadatos desde goal
     // ========================================================================
-    
+
     /// Parse código generado para detectar componentes separados
     fn parse_component_sections(&self, code: &str) -> Vec<(String, String)> {
         let mut components = vec![];
-        
+
         // Buscar marcadores de componente en el código
         let component_marker = "// ====== COMPONENT:";
         let mut current_component = None;
         let mut current_code = String::new();
-        
+
         for line in code.lines() {
             if line.starts_with(component_marker) {
                 // Guardar componente anterior si existe
@@ -1668,7 +1809,7 @@ impl SevenStepExecutor {
                         components.push((component_name, current_code.clone()));
                     }
                 }
-                
+
                 // Extraer nombre del nuevo componente (limpiar correctamente)
                 let component_name = line
                     .trim_start_matches(component_marker)
@@ -1678,7 +1819,7 @@ impl SevenStepExecutor {
                     .unwrap_or("Unknown")
                     .trim()
                     .to_string();
-                
+
                 current_component = Some(component_name);
                 current_code = String::new();
             } else {
@@ -1686,30 +1827,42 @@ impl SevenStepExecutor {
                 current_code.push('\n');
             }
         }
-        
+
         // Guardar último componente
         if let Some(component_name) = current_component {
             if !current_code.trim().is_empty() {
                 components.push((component_name, current_code));
             }
         }
-        
+
         components
     }
-    
+
     /// Detectar dominio desde el goal para PredictionLearningEngine
     fn detect_domain_from_goal(&self, goal: &str) -> String {
         let goal_lower = goal.to_lowercase();
-        
-        if goal_lower.contains("blockchain") || goal_lower.contains("consensus") || goal_lower.contains("p2p") {
+
+        if goal_lower.contains("blockchain")
+            || goal_lower.contains("consensus")
+            || goal_lower.contains("p2p")
+        {
             "blockchain".to_string()
         } else if goal_lower.contains("rust") || goal_lower.contains("sidecar") {
             "rust_development".to_string()
-        } else if goal_lower.contains("database") || goal_lower.contains("postgres") || goal_lower.contains("rocksdb") {
+        } else if goal_lower.contains("database")
+            || goal_lower.contains("postgres")
+            || goal_lower.contains("rocksdb")
+        {
             "database".to_string()
-        } else if goal_lower.contains("api") || goal_lower.contains("rest") || goal_lower.contains("rpc") {
+        } else if goal_lower.contains("api")
+            || goal_lower.contains("rest")
+            || goal_lower.contains("rpc")
+        {
             "api_development".to_string()
-        } else if goal_lower.contains("web") || goal_lower.contains("frontend") || goal_lower.contains("ui") {
+        } else if goal_lower.contains("web")
+            || goal_lower.contains("frontend")
+            || goal_lower.contains("ui")
+        {
             "web_development".to_string()
         } else if goal_lower.contains("test") || goal_lower.contains("testing") {
             "testing".to_string()

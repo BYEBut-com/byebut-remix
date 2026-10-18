@@ -17,13 +17,19 @@ impl ScrappingIntegration {
     pub fn new(context_db: Arc<RwLock<CodeContextDB>>) -> Self {
         Self { context_db }
     }
-    
+
     /// Cargar patterns desde Scrapping Engine
-    pub async fn load_patterns_from_scrapping(&self, patterns: HashMap<String, Vec<String>>) -> Result<(), String> {
-        tracing::info!("[ScrappingIntegration] Loading {} language patterns from scrapping engine", patterns.len());
-        
+    pub async fn load_patterns_from_scrapping(
+        &self,
+        patterns: HashMap<String, Vec<String>>,
+    ) -> Result<(), String> {
+        tracing::info!(
+            "[ScrappingIntegration] Loading {} language patterns from scrapping engine",
+            patterns.len()
+        );
+
         let mut db = self.context_db.write().await;
-        
+
         for (language, pattern_list) in patterns {
             for pattern_code in pattern_list {
                 // En producción, analizar pattern_code y extraer metadata
@@ -39,11 +45,11 @@ impl ScrappingIntegration {
                     patterns: vec![],
                     complexity_score: 0.5,
                 };
-                
+
                 db.store_pattern(language.as_str(), &fingerprint).await?;
             }
         }
-        
+
         Ok(())
     }
 }

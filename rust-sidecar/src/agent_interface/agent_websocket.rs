@@ -7,7 +7,7 @@ use crate::modules::neural_learning_types::{LearningError, LearningRequest, Lear
 use futures::{SinkExt, StreamExt};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::{Mutex, RwLock, oneshot};
+use tokio::sync::{oneshot, Mutex, RwLock};
 use tokio_tungstenite::tungstenite::Message;
 use tracing::{debug, error, info, warn};
 
@@ -71,9 +71,9 @@ impl AgentWebSocket {
         let url = url::Url::parse(&self.config.ws_url)
             .map_err(|e| LearningError::NetworkError(format!("Invalid WebSocket URL: {}", e)))?;
 
-        let (ws_stream, _) = tokio_tungstenite::connect_async(url)
-            .await
-            .map_err(|e| LearningError::NetworkError(format!("WebSocket connection failed: {}", e)))?;
+        let (ws_stream, _) = tokio_tungstenite::connect_async(url).await.map_err(|e| {
+            LearningError::NetworkError(format!("WebSocket connection failed: {}", e))
+        })?;
 
         let (sender, receiver) = ws_stream.split();
 
@@ -94,7 +94,10 @@ impl AgentWebSocket {
     }
 
     /// Enviar request y esperar respuesta (stream)
-    pub async fn learn_stream(&self, request: LearningRequest) -> Result<LearningResponse, LearningError> {
+    pub async fn learn_stream(
+        &self,
+        request: LearningRequest,
+    ) -> Result<LearningResponse, LearningError> {
         let start = std::time::Instant::now();
 
         info!(
@@ -119,8 +122,9 @@ impl AgentWebSocket {
             .insert(request.request_id.clone(), tx);
 
         // Enviar request
-        let json_request = serde_json::to_string(&request)
-            .map_err(|e| LearningError::InvalidRequest(format!("Failed to serialize request: {}", e)))?;
+        let json_request = serde_json::to_string(&request).map_err(|e| {
+            LearningError::InvalidRequest(format!("Failed to serialize request: {}", e))
+        })?;
 
         {
             let mut conn = self.connection.lock().await;
@@ -129,7 +133,9 @@ impl AgentWebSocket {
                     .sender
                     .send(Message::Text(json_request))
                     .await
-                    .map_err(|e| LearningError::NetworkError(format!("Failed to send message: {}", e)))?;
+                    .map_err(|e| {
+                        LearningError::NetworkError(format!("Failed to send message: {}", e))
+                    })?;
             } else {
                 return Err(LearningError::ModalityUnavailable(
                     "WebSocket connection not available".to_string(),

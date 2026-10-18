@@ -3,7 +3,7 @@
 //! Este módulo implementa scraping local de documentación y código para
 //! obtener contexto sin egress externo (Fase 3).
 
-use crate::modules::neural_learning_types::{LearningError, LearningInsight, LearningDomain};
+use crate::modules::neural_learning_types::{LearningDomain, LearningError, LearningInsight};
 use std::path::PathBuf;
 use tracing::{debug, info};
 
@@ -32,7 +32,10 @@ impl LocalScraper {
     }
 
     /// Scrapear contexto local basado en query
-    pub async fn scrape_local_context(&self, query: &str) -> Result<Vec<ContextChunk>, LearningError> {
+    pub async fn scrape_local_context(
+        &self,
+        query: &str,
+    ) -> Result<Vec<ContextChunk>, LearningError> {
         info!("[LocalScraper] Scraping local context for query: {}", query);
 
         let mut chunks = Vec::new();
@@ -95,9 +98,9 @@ impl LocalScraper {
     async fn scrape_file(&self, relative_path: &str) -> Result<String, LearningError> {
         let full_path = self.base_path.join(relative_path);
 
-        tokio::fs::read_to_string(&full_path)
-            .await
-            .map_err(|e| LearningError::StorageError(format!("Failed to read file {}: {}", relative_path, e)))
+        tokio::fs::read_to_string(&full_path).await.map_err(|e| {
+            LearningError::StorageError(format!("Failed to read file {}: {}", relative_path, e))
+        })
     }
 
     /// Calcular relevancia del contenido respecto al query
@@ -134,18 +137,20 @@ impl LocalScraper {
             .await
             .map_err(|e| LearningError::StorageError(format!("Failed to read docs: {}", e)))?;
 
-        while let Some(entry) = entries.next_entry().await.map_err(|e| {
-            LearningError::StorageError(format!("Failed to read entry: {}", e))
-        })? {
+        while let Some(entry) = entries
+            .next_entry()
+            .await
+            .map_err(|e| LearningError::StorageError(format!("Failed to read entry: {}", e)))?
+        {
             let path = entry.path();
 
             if path.extension().map(|e| e == "md").unwrap_or(false) {
-                let file_name = path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("");
+                let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
-                if keywords.iter().any(|kw| file_name.to_lowercase().contains(kw)) {
+                if keywords
+                    .iter()
+                    .any(|kw| file_name.to_lowercase().contains(kw))
+                {
                     let relative_path = path
                         .strip_prefix(&self.base_path)
                         .ok()
@@ -180,12 +185,12 @@ impl LocalScraper {
         for entry in walk_result {
             let path = entry.path();
 
-            let file_name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("");
+            let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
-            if keywords.iter().any(|kw| file_name.to_lowercase().contains(kw)) {
+            if keywords
+                .iter()
+                .any(|kw| file_name.to_lowercase().contains(kw))
+            {
                 let relative_path = path
                     .strip_prefix(&self.base_path)
                     .ok()
@@ -202,10 +207,7 @@ impl LocalScraper {
 
     /// Extraer keywords del query
     fn extract_keywords(&self, query: &str) -> Vec<String> {
-        query
-            .split_whitespace()
-            .map(|s| s.to_lowercase())
-            .collect()
+        query.split_whitespace().map(|s| s.to_lowercase()).collect()
     }
 
     /// Convertir chunks a LearningInsight

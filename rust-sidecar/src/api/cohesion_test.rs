@@ -10,7 +10,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::modules::cohesion_bridge::global_bridge;
 use crate::modules::multi_agent_capture::AgentType;
-use crate::modules::neural_learning_types::{LearningDomain, LearningRequest, LearningContext, UrgencyLevel, Modality};
+use crate::modules::neural_learning_types::{
+    LearningContext, LearningDomain, LearningRequest, Modality, UrgencyLevel,
+};
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct TestConnectionRequest {
@@ -186,7 +188,9 @@ pub struct LearningTestRequest {
     pub domain: String,
 }
 
-pub async fn test_neural_learning_with_cohesion(req: web::Json<LearningTestRequest>) -> HttpResponse {
+pub async fn test_neural_learning_with_cohesion(
+    req: web::Json<LearningTestRequest>,
+) -> HttpResponse {
     let bridge = global_bridge();
 
     // Crear request de aprendizaje

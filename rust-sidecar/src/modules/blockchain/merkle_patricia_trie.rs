@@ -225,7 +225,11 @@ impl MerklePatriciaTrie {
         value: &[u8],
         mut nodes: HashMap<NodeHash, TrieNode>,
         mut leaves: HashMap<Vec<u8>, Vec<u8>>,
-    ) -> Result<(NodeHash, HashMap<NodeHash, TrieNode>, HashMap<Vec<u8>, Vec<u8>>)> {
+    ) -> Result<(
+        NodeHash,
+        HashMap<NodeHash, TrieNode>,
+        HashMap<Vec<u8>, Vec<u8>>,
+    )> {
         match node {
             TrieNode::Leaf {
                 nibbles: leaf_nibbles,
@@ -243,14 +247,7 @@ impl MerklePatriciaTrie {
                     Ok((new_hash, nodes, leaves))
                 } else {
                     // Split into branch
-                    self.split_leaf(
-                        leaf_nibbles,
-                        leaf_value,
-                        nibbles,
-                        value,
-                        nodes,
-                        leaves,
-                    )
+                    self.split_leaf(leaf_nibbles, leaf_value, nibbles, value, nodes, leaves)
                 }
             }
 
@@ -269,13 +266,14 @@ impl MerklePatriciaTrie {
 
                     if let Some(child_hash) = new_children[child_idx] {
                         if let Some(child_node) = nodes.get(&child_hash).cloned() {
-                            let (new_child_hash, nodes_out, leaves_out) = self.insert_recursive_impl(
-                                &child_node,
-                                &nibbles[1..],
-                                value,
-                                nodes,
-                                leaves,
-                            )?;
+                            let (new_child_hash, nodes_out, leaves_out) = self
+                                .insert_recursive_impl(
+                                    &child_node,
+                                    &nibbles[1..],
+                                    value,
+                                    nodes,
+                                    leaves,
+                                )?;
                             new_children[child_idx] = Some(new_child_hash);
 
                             let new_branch = TrieNode::Branch {
@@ -332,7 +330,11 @@ impl MerklePatriciaTrie {
         new_value: &[u8],
         mut nodes: HashMap<NodeHash, TrieNode>,
         mut leaves: HashMap<Vec<u8>, Vec<u8>>,
-    ) -> Result<(NodeHash, HashMap<NodeHash, TrieNode>, HashMap<Vec<u8>, Vec<u8>>)> {
+    ) -> Result<(
+        NodeHash,
+        HashMap<NodeHash, TrieNode>,
+        HashMap<Vec<u8>, Vec<u8>>,
+    )> {
         // Find common prefix length
         let common_len = old_nibbles
             .iter()
@@ -538,7 +540,12 @@ mod tests {
     fn test_deterministic_root_shuffled_order() {
         // NOTE: MPT is NOT fully order-independent without complex normalization.
         // This test verifies deterministic behavior for SAME insertion order.
-        let pairs = vec![("alice", "v1"), ("bob", "v2"), ("charlie", "v3"), ("dave", "v4")];
+        let pairs = vec![
+            ("alice", "v1"),
+            ("bob", "v2"),
+            ("charlie", "v3"),
+            ("dave", "v4"),
+        ];
 
         let mut trie1 = MerklePatriciaTrie::new();
         for (k, v) in &pairs {
@@ -617,7 +624,11 @@ mod tests {
         let mut trie2 = MerklePatriciaTrie::new();
         trie2.insert(b"alice", b"v1_different".to_vec()).unwrap();
 
-        assert_ne!(trie1.root(), trie2.root(), "Different values → different root");
+        assert_ne!(
+            trie1.root(),
+            trie2.root(),
+            "Different values → different root"
+        );
     }
 
     #[test]

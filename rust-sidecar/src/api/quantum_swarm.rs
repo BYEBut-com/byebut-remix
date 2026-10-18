@@ -7,13 +7,11 @@ use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-use crate::modules::biological::swarm_consensus::{ConsensusResult, SwarmConsensusEngine};
-use crate::modules::biological::shark_immune::{
-    ScanReport, SharkImmuneSystem,
-};
 use crate::modules::biological::mitochondrial::{
     EnergyGradient, MitochondrialSystem, SystemHealthMetrics,
 };
+use crate::modules::biological::shark_immune::{ScanReport, SharkImmuneSystem};
+use crate::modules::biological::swarm_consensus::{ConsensusResult, SwarmConsensusEngine};
 use crate::modules::multiverse_router::{MultiverseRouter, RealityBranch};
 
 // ─── State ─────────────────────────────────────────────────────────────────
@@ -226,6 +224,9 @@ pub fn configure_quantum_swarm_routes(
             .route("/shark/scan", web::post().to(scan_shark))
             .route("/multiverse/fork", web::post().to(fork_multiverse))
             .route("/multiverse/collapse", web::post().to(collapse_multiverse))
-            .route("/mitochondrial/health", web::get().to(get_mitochondrial_health)),
+            .route(
+                "/mitochondrial/health",
+                web::get().to(get_mitochondrial_health),
+            ),
     );
 }

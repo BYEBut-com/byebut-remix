@@ -15,7 +15,7 @@
 fn test_autonomous_health_check_structure() {
     // This test verifies the health check structure without requiring running server
     // In production, would make HTTP request to GET /api/v1/autonomous/health
-    
+
     let health_response = serde_json::json!({
         "anticipation": true,
         "investigation": true,
@@ -293,7 +293,7 @@ fn test_create_app_response_structure() {
 #[test]
 fn test_risk_severity_enum_values() {
     let valid_severities = vec!["Critical", "High", "Medium", "Low"];
-    
+
     for severity in valid_severities {
         let json = serde_json::json!(severity);
         assert!(json.is_string());

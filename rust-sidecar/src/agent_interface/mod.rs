@@ -8,8 +8,8 @@
 
 pub mod agent_commands;
 pub mod agent_http_client;
-pub mod agent_websocket;
 pub mod agent_plan;
+pub mod agent_websocket;
 pub mod chat_interface;
 pub mod cli;
 pub mod code_inspector;
@@ -18,8 +18,8 @@ pub mod security_sentry;
 
 pub use agent_commands::AgentCommandProcessor;
 pub use agent_http_client::{AgentHttpClient, AgentHttpClientConfig, SharedAgentHttpClient};
-pub use agent_websocket::{AgentWebSocket, AgentWebSocketConfig, SharedAgentWebSocket};
 pub use agent_plan::{AgentAction, AgentPlan, ApprovalRequirement, PlanStatus, RiskLevel};
+pub use agent_websocket::{AgentWebSocket, AgentWebSocketConfig, SharedAgentWebSocket};
 pub use chat_interface::ChatInterface;
 pub use cli::AgentCLI;
 pub use code_inspector::{CodeInspector, InspectionFile, InspectionReport, InspectionRequest};

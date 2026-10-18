@@ -5,9 +5,7 @@ use std::sync::Arc;
 
 #[allow(deprecated)]
 use crate::modules::hybrid_rag::{HybridRAG, HybridRAGConfig, RAGProcessingResult};
-use crate::modules::iaea_knowledge_scraper::{
-    IaeaKnowledgeScraper, IksConfig, NuclearDataSource,
-};
+use crate::modules::iaea_knowledge_scraper::{IaeaKnowledgeScraper, IksConfig, NuclearDataSource};
 #[allow(deprecated)]
 use crate::modules::intelligence_engine::{LocalAiClassifier, LocalAiConfig};
 use crate::modules::local_knowledge::{KnowledgeBaseConfig, LocalKnowledgeBase};
@@ -450,14 +448,8 @@ pub async fn get_knowledge_metrics(
                 .path_distribution
                 .get("LocalWithContext")
                 .unwrap_or(&0),
-            local_with_llm: *metrics
-                .path_distribution
-                .get("LocalWithLLM")
-                .unwrap_or(&0),
-            hybrid_cascade: *metrics
-                .path_distribution
-                .get("HybridCascade")
-                .unwrap_or(&0),
+            local_with_llm: *metrics.path_distribution.get("LocalWithLLM").unwrap_or(&0),
+            hybrid_cascade: *metrics.path_distribution.get("HybridCascade").unwrap_or(&0),
         },
         cost_efficiency: CostEfficiency {
             avg_cost_per_request: metrics.cost_efficiency.avg_cost_per_request,

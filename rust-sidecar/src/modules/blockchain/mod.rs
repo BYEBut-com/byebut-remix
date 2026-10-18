@@ -30,24 +30,32 @@ pub mod genesis;
 pub mod impact_proof;
 pub mod memtable;
 pub mod merkle_patricia_trie;
-pub mod parallel_executor;
 pub mod p2p_network;
+pub mod parallel_executor;
 pub mod rpc_server;
 pub mod state_db;
 pub mod wasm_vm;
 
-pub use block::{Block, BlockHeader, CompactBlock, BlockError, BlockBuilder};
+pub use block::{Block, BlockBuilder, BlockError, BlockHeader, CompactBlock};
 pub use consensus_engine::{
     BlockProposal, ConsensusConfig, ConsensusError, ConsensusObserver, ImpactProof, ImpactScore,
-    ImpactType, ProofOfImpactConsensus, SybilCluster, ValidatorInfo, Result,
+    ImpactType, ProofOfImpactConsensus, Result, SybilCluster, ValidatorInfo,
 };
-pub use crypto_batch::{BatchVerifier, BatchVerificationResult, ImpactProofData};
-pub use genesis::{GenesisBlock, GenesisConfig, GenesisError, GenesisValidator, GenesisAccount, GenesisContract};
-pub use impact_proof::{BlockImpactProof, derive_device_secret, merkle_root_impact_proofs};
-pub use memtable::{MemTable, MemTableConfig, MemTableStats, MemTableError};
+pub use crypto_batch::{BatchVerificationResult, BatchVerifier, ImpactProofData};
+pub use genesis::{
+    GenesisAccount, GenesisBlock, GenesisConfig, GenesisContract, GenesisError, GenesisValidator,
+};
+pub use impact_proof::{derive_device_secret, merkle_root_impact_proofs, BlockImpactProof};
+pub use memtable::{MemTable, MemTableConfig, MemTableError, MemTableStats};
 pub use merkle_patricia_trie::{MerklePatriciaTrie, TrieNode};
-pub use parallel_executor::{ParallelExecutor, ParallelTransaction, DependencySet, ExecutionResult as ParallelExecutionResult, ExecutorError};
-pub use p2p_network::{P2PNetwork, P2PConfig, PeerInfo, P2PError, NetworkStats};
-pub use rpc_server::{ByeButChainRpcServer, RpcServerState, RpcServerError};
-pub use state_db::{StateDb, StateDbError, BlockRecord, AccountState, ContractStorage};
-pub use wasm_vm::{WasmVmRuntime, WasmVmConfig, ExecutionContext, ContractState, ExecutionResult as WasmExecutionResult, WasmVmError};
+pub use p2p_network::{NetworkStats, P2PConfig, P2PError, P2PNetwork, PeerInfo};
+pub use parallel_executor::{
+    DependencySet, ExecutionResult as ParallelExecutionResult, ExecutorError, ParallelExecutor,
+    ParallelTransaction,
+};
+pub use rpc_server::{ByeButChainRpcServer, RpcServerError, RpcServerState};
+pub use state_db::{AccountState, BlockRecord, ContractStorage, StateDb, StateDbError};
+pub use wasm_vm::{
+    ContractState, ExecutionContext, ExecutionResult as WasmExecutionResult, WasmVmConfig,
+    WasmVmError, WasmVmRuntime,
+};

@@ -145,9 +145,7 @@ impl PredictionOptimizer {
                     recommended: Modality::Http,
                     fallback: vec![Modality::Queue],
                     confidence: 0.6,
-                    reasoning: vec![
-                        "Dominio genérico, usar HTTP por defecto".to_string(),
-                    ],
+                    reasoning: vec!["Dominio genérico, usar HTTP por defecto".to_string()],
                     estimated_cost: 0.002,
                     estimated_latency_ms: 1000,
                 }
@@ -207,7 +205,7 @@ pub struct ModalityDecision {
     pub fallback: Vec<Modality>,
     pub confidence: f64,
     pub reasoning: Vec<String>,
-    pub estimated_cost: f64,       // USD
+    pub estimated_cost: f64, // USD
     pub estimated_latency_ms: u64,
 }
 

@@ -133,7 +133,13 @@ impl Polynomial {
         let q = ((product * K) >> 24) * (LATTICE_Q as i64);
         let rem = (product - q) as i32;
         // Ajustar a [0, Q-1]
-        if rem < 0 { rem + LATTICE_Q } else if rem >= LATTICE_Q { rem - LATTICE_Q } else { rem }
+        if rem < 0 {
+            rem + LATTICE_Q
+        } else if rem >= LATTICE_Q {
+            rem - LATTICE_Q
+        } else {
+            rem
+        }
     }
 
     /// Multiplicación modular en anillo: a * b mod Q
@@ -244,7 +250,10 @@ impl Polynomial {
 
     /// Multiplicación puntual (hadamard) en dominio NTT
     #[inline]
-    fn ntt_pointwise_mul(a: &[i32; RING_DIMENSION], b: &[i32; RING_DIMENSION]) -> [i32; RING_DIMENSION] {
+    fn ntt_pointwise_mul(
+        a: &[i32; RING_DIMENSION],
+        b: &[i32; RING_DIMENSION],
+    ) -> [i32; RING_DIMENSION] {
         let mut out = [0i32; RING_DIMENSION];
         for i in 0..RING_DIMENSION {
             out[i] = Self::mulmod(a[i], b[i]);
@@ -259,9 +268,15 @@ impl Polynomial {
     /// ζ^{2i+1} (i=0..N-1) convierte la convolución negacíclica en
     /// multiplicación puntual en el dominio transformado.
     pub fn mul_negacyclic_ntt(a: &Self, b: &Self) -> Self {
-        let a_arr: [i32; RING_DIMENSION] = a.coeffs.clone().try_into()
+        let a_arr: [i32; RING_DIMENSION] = a
+            .coeffs
+            .clone()
+            .try_into()
             .expect("RING_DIMENSION debe ser 256");
-        let b_arr: [i32; RING_DIMENSION] = b.coeffs.clone().try_into()
+        let b_arr: [i32; RING_DIMENSION] = b
+            .coeffs
+            .clone()
+            .try_into()
             .expect("RING_DIMENSION debe ser 256");
 
         let a_ntt = Self::ntt_forward(&a_arr);
@@ -269,7 +284,9 @@ impl Polynomial {
         let c_ntt = Self::ntt_pointwise_mul(&a_ntt, &b_ntt);
         let c_arr = Self::ntt_inverse(&c_ntt);
 
-        Self { coeffs: c_arr.to_vec() }
+        Self {
+            coeffs: c_arr.to_vec(),
+        }
     }
 
     /// Inverse NTT modular (17^{-1} mod 3329)
@@ -582,7 +599,10 @@ mod tests {
         let ab = a.mul_negacyclic(&b);
         let ba = b.mul_negacyclic(&a);
 
-        assert_eq!(ab.coeffs, ba.coeffs, "La multiplicación polinomial debe ser conmutativa en R_q");
+        assert_eq!(
+            ab.coeffs, ba.coeffs,
+            "La multiplicación polinomial debe ser conmutativa en R_q"
+        );
     }
 
     #[test]
@@ -665,6 +685,9 @@ mod tests {
         // El test no fuerza un mínimo rígido (depende del hardware), pero registra el resultado.
         // En debug build la NTT puede ser más lenta por la overhead de abstracción;
         // en release con --opt-level=3 es 15-80x más rápido.
-        assert!(classical_us < 1_000_000, "La multiplicación clásica tardó más de 1s (anómalo)");
+        assert!(
+            classical_us < 1_000_000,
+            "La multiplicación clásica tardó más de 1s (anómalo)"
+        );
     }
 }

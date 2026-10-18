@@ -13,10 +13,10 @@ use sqlx::PgPool;
 use std::sync::Arc;
 use uuid::Uuid;
 
+use byebut_sidecar::modules::interactive_training_bot::self_questioning_engine::DomainType;
 use byebut_sidecar::modules::prediction_learning::{
     PredictionExecutionRecord, PredictionLearningEngine,
 };
-use byebut_sidecar::modules::interactive_training_bot::self_questioning_engine::DomainType;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -42,7 +42,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // ============================================
     println!("🔨 FASE 1: Generador de Código");
     println!("─────────────────────────────────────────────────────────────");
-    
+
     let task_description = "Crear una función Rust que calcule el promedio de una lista de números";
     println!("📝 Tarea: {}", task_description);
     println!();
@@ -95,13 +95,13 @@ mod tests {
     let mut predictions = Vec::new();
     for (engine, description, base_confidence) in engines {
         let prediction_id = Uuid::new_v4();
-        
+
         // Simular predicción del motor
         let predicted_impact = base_confidence;
         let predicted_cost = 500.0; // costo estimado en minutos
         let predicted_time = 10.0; // tiempo estimado en minutos
         let confidence_pct = base_confidence;
-        
+
         let record = PredictionExecutionRecord {
             prediction_id,
             domain: DomainType::Technology,
@@ -159,8 +159,10 @@ mod tests {
         record.actual_time_hours = actual_time / 60.0;
         record.was_successful = was_successful;
 
-        learning_engine.record_execution_with_persistence(record).await?;
-        
+        learning_engine
+            .record_execution_with_persistence(record)
+            .await?;
+
         println!("✅ Feedback registrado para predicción: {}", prediction_id);
     }
     println!();
@@ -172,15 +174,33 @@ mod tests {
     println!("─────────────────────────────────────────────────────────────");
 
     let metrics = learning_engine.get_metrics();
-    
+
     if let Some(tech_metrics) = metrics.get(&DomainType::Technology) {
         println!("📊 Métricas del dominio Technology:");
-        println!("   - Total predicciones ejecutadas: {}", tech_metrics.total_predictions_executed);
-        println!("   - Accuracy predicción: {:.2}%", tech_metrics.prediction_accuracy_pct);
-        println!("   - Accuracy costo: {:.2}%", tech_metrics.cost_estimate_accuracy_pct);
-        println!("   - Accuracy tiempo: {:.2}%", tech_metrics.time_estimate_accuracy_pct);
-        println!("   - Accuracy impacto: {:.2}%", tech_metrics.impact_estimate_accuracy_pct);
-        println!("   - Calibración confianza: {:.3}", tech_metrics.confidence_calibration);
+        println!(
+            "   - Total predicciones ejecutadas: {}",
+            tech_metrics.total_predictions_executed
+        );
+        println!(
+            "   - Accuracy predicción: {:.2}%",
+            tech_metrics.prediction_accuracy_pct
+        );
+        println!(
+            "   - Accuracy costo: {:.2}%",
+            tech_metrics.cost_estimate_accuracy_pct
+        );
+        println!(
+            "   - Accuracy tiempo: {:.2}%",
+            tech_metrics.time_estimate_accuracy_pct
+        );
+        println!(
+            "   - Accuracy impacto: {:.2}%",
+            tech_metrics.impact_estimate_accuracy_pct
+        );
+        println!(
+            "   - Calibración confianza: {:.3}",
+            tech_metrics.confidence_calibration
+        );
     }
     println!();
 
@@ -195,9 +215,18 @@ mod tests {
     let time_variance = (actual_time - 10.0).abs();
 
     println!("📊 Varianza:");
-    println!("   - Impacto: {:.1}% (predicho 85.0%, real {:.1}%)", impact_variance, actual_impact);
-    println!("   - Costo: {:.1} min (predicho 500.0, real {:.1})", cost_variance, actual_cost);
-    println!("   - Tiempo: {:.1} min (predicho 10.0, real {:.1})", time_variance, actual_time);
+    println!(
+        "   - Impacto: {:.1}% (predicho 85.0%, real {:.1}%)",
+        impact_variance, actual_impact
+    );
+    println!(
+        "   - Costo: {:.1} min (predicho 500.0, real {:.1})",
+        cost_variance, actual_cost
+    );
+    println!(
+        "   - Tiempo: {:.1} min (predicho 10.0, real {:.1})",
+        time_variance, actual_time
+    );
     println!();
 
     if impact_variance < 5.0 && cost_variance < 100.0 && time_variance < 5.0 {
@@ -222,7 +251,10 @@ mod tests {
     println!("✅ Persistencia: Datos guardados en Supabase");
     println!();
     println!("📊 Total predicciones registradas: 7");
-    println!("📊 Varianza promedio: {:.1}%", (impact_variance + cost_variance/10.0 + time_variance)/3.0);
+    println!(
+        "📊 Varianza promedio: {:.1}%",
+        (impact_variance + cost_variance / 10.0 + time_variance) / 3.0
+    );
     println!();
 
     Ok(())

@@ -301,7 +301,11 @@ pub async fn export_esg(req: web::Json<ExportEsgRequest>) -> Result<HttpResponse
             let certificate = EsgCertificate {
                 certificate_id: format!(
                     "ESG-{}",
-                    uuid::Uuid::new_v4().to_string().split('-').next().unwrap_or("XX")
+                    uuid::Uuid::new_v4()
+                        .to_string()
+                        .split('-')
+                        .next()
+                        .unwrap_or("XX")
                 ),
                 discoveries: discoveries.clone(),
                 total_carbon_offset_kg,

@@ -11,9 +11,9 @@ use tracing::{debug, info};
 /// Política de sync
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SyncPolicy {
-    OnlineOnly,      // Solo sync cuando hay conexión
-    Background,      // Sync en background si hay conexión
-    Manual,          // Sync manual
+    OnlineOnly, // Solo sync cuando hay conexión
+    Background, // Sync en background si hay conexión
+    Manual,     // Sync manual
 }
 
 /// Storage híbrido
@@ -150,7 +150,9 @@ impl HybridKnowledgeStorage {
         info!("[HybridStorage] Forcing manual sync");
 
         if !self.is_online().await {
-            return Err(LearningError::SyncError("No connection available".to_string()));
+            return Err(LearningError::SyncError(
+                "No connection available".to_string(),
+            ));
         }
 
         // Sync todos los insights locales a Supabase

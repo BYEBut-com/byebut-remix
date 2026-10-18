@@ -28,7 +28,7 @@ pub struct KnowledgeGraph {
 impl KnowledgeGraph {
     pub fn new(base_path: &str) -> Self {
         let base_path = PathBuf::from(base_path);
-        
+
         // Crear directorio si no existe
         fs::create_dir_all(&base_path).ok();
 
@@ -47,7 +47,7 @@ impl KnowledgeGraph {
     /// Agregar un nodo de conocimiento
     pub fn add_node(&mut self, node: KnowledgeNode) {
         let id = node.id.clone();
-        
+
         // Agregar relaciones
         for related in &node.related_concepts {
             self.edges
@@ -67,7 +67,7 @@ impl KnowledgeGraph {
     /// Buscar conceptos relacionados
     pub fn find_related(&self, concept: &str) -> Vec<&KnowledgeNode> {
         let related_ids = self.edges.get(concept).cloned().unwrap_or_default();
-        
+
         related_ids
             .iter()
             .filter_map(|id| self.nodes.get(id))
@@ -78,16 +78,14 @@ impl KnowledgeGraph {
     pub async fn generate_code(&self, prompt: &str) -> Result<String, String> {
         // Extraer conceptos del prompt
         let concepts = self.extract_concepts(prompt);
-        
+
         if concepts.is_empty() {
             return Err("No matching concepts found in knowledge graph".to_string());
         }
 
         // Buscar nodos relevantes
-        let mut relevant_nodes: Vec<&KnowledgeNode> = concepts
-            .iter()
-            .filter_map(|c| self.get_node(c))
-            .collect();
+        let mut relevant_nodes: Vec<&KnowledgeNode> =
+            concepts.iter().filter_map(|c| self.get_node(c)).collect();
 
         // Agregar conceptos relacionados
         for concept in &concepts {
@@ -97,7 +95,9 @@ impl KnowledgeGraph {
 
         // Ordenar por confidence y usage
         relevant_nodes.sort_by(|a, b| {
-            b.confidence.partial_cmp(&a.confidence).unwrap_or(std::cmp::Ordering::Equal)
+            b.confidence
+                .partial_cmp(&a.confidence)
+                .unwrap_or(std::cmp::Ordering::Equal)
                 .then(b.usage_count.cmp(&a.usage_count))
         });
 
@@ -117,7 +117,7 @@ impl KnowledgeGraph {
     /// Extraer conceptos del prompt
     fn extract_concepts(&self, prompt: &str) -> Vec<String> {
         let prompt_lower = prompt.to_lowercase();
-        
+
         self.nodes
             .values()
             .filter(|node| {
@@ -131,7 +131,7 @@ impl KnowledgeGraph {
     /// Fusionar patrones de código
     fn fuse_code_patterns(&self, nodes: &[&KnowledgeNode], prompt: &str) -> String {
         let mut code = String::new();
-        
+
         // Header generado
         code.push_str("// Generated from trained knowledge\n");
         code.push_str(&format!("// Prompt: {}\n\n", prompt));
@@ -153,7 +153,10 @@ impl KnowledgeGraph {
 
     /// Contar patrones de código
     pub fn pattern_count(&self) -> usize {
-        self.nodes.values().filter(|n| !n.code_pattern.is_empty()).count()
+        self.nodes
+            .values()
+            .filter(|n| !n.code_pattern.is_empty())
+            .count()
     }
 
     /// Calcular cobertura de dominio
@@ -161,7 +164,11 @@ impl KnowledgeGraph {
         let domain_nodes = self
             .nodes
             .values()
-            .filter(|n| n.explanation.to_lowercase().contains(&domain.to_lowercase()))
+            .filter(|n| {
+                n.explanation
+                    .to_lowercase()
+                    .contains(&domain.to_lowercase())
+            })
             .count();
 
         if self.nodes.is_empty() {
@@ -193,9 +200,8 @@ impl KnowledgeGraph {
         let file_path = self.base_path.join("knowledge_graph.json");
         let data = serde_json::to_string_pretty(&self.nodes)
             .map_err(|e| format!("Failed to serialize: {}", e))?;
-        
-        fs::write(file_path, data)
-            .map_err(|e| format!("Failed to write: {}", e))?;
+
+        fs::write(file_path, data).map_err(|e| format!("Failed to write: {}", e))?;
 
         Ok(())
     }
@@ -203,16 +209,15 @@ impl KnowledgeGraph {
     /// Cargar desde disco
     fn load_from_disk(&mut self) -> Result<(), String> {
         let file_path = self.base_path.join("knowledge_graph.json");
-        
+
         if !file_path.exists() {
             return Ok(());
         }
 
-        let data = fs::read_to_string(file_path)
-            .map_err(|e| format!("Failed to read: {}", e))?;
-        
-        let nodes: HashMap<String, KnowledgeNode> = serde_json::from_str(&data)
-            .map_err(|e| format!("Failed to deserialize: {}", e))?;
+        let data = fs::read_to_string(file_path).map_err(|e| format!("Failed to read: {}", e))?;
+
+        let nodes: HashMap<String, KnowledgeNode> =
+            serde_json::from_str(&data).map_err(|e| format!("Failed to deserialize: {}", e))?;
 
         self.nodes = nodes;
 

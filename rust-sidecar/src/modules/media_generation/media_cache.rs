@@ -338,7 +338,9 @@ impl MediaCache {
 
         // Verificar si hay espacio
         if *current_size + entry_size > self.config.max_size_bytes {
-            self.evict_lru(&mut cache, &mut current_size, entry_size).await.ok();
+            self.evict_lru(&mut cache, &mut current_size, entry_size)
+                .await
+                .ok();
         }
 
         // Verificar número de entradas

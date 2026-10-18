@@ -19,8 +19,8 @@
 //! 3. Aggregate results
 //! 4. Compute Merkle root using divide & conquer
 
-use rayon::prelude::*;
 use rayon::iter::IntoParallelRefIterator;
+use rayon::prelude::*;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::time::Instant;

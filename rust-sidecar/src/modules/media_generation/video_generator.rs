@@ -18,7 +18,7 @@
 //! Requisito externo: ffmpeg en PATH (winget install Gyan.FFmpeg)
 
 use image::{ImageBuffer, Rgba, RgbaImage};
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 use std::time::Instant;
 use tracing::{info, warn};
 

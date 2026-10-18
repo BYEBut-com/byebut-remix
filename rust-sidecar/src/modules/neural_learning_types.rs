@@ -15,24 +15,28 @@ use uuid::Uuid;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LearningDomain {
-    RoadmapBlockchain,      // ByeBut Chain L1 - Proof-of-Impact
-    RoadmapCO2,             // Carbon Credits y ESG
-    RoadmapEcosystem,       // Bienestar Digital + Ecosistema
-    CodebasePatterns,       // Patrones de código y arquitectura
-    TechnicalKnowledge,     // Conocimiento técnico (Rust, React, Supabase, etc.)
-    SystemOptimization,     // Optimización de sistemas
-    Security,               // Seguridad y compliance
-    Performance,            // Performance y scalabilidad
-    BusinessLogic,          // Lógica de negocio de ByeBut
-    UserBehavior,           // Comportamiento de usuario
+    RoadmapBlockchain,  // ByeBut Chain L1 - Proof-of-Impact
+    RoadmapCO2,         // Carbon Credits y ESG
+    RoadmapEcosystem,   // Bienestar Digital + Ecosistema
+    CodebasePatterns,   // Patrones de código y arquitectura
+    TechnicalKnowledge, // Conocimiento técnico (Rust, React, Supabase, etc.)
+    SystemOptimization, // Optimización de sistemas
+    Security,           // Seguridad y compliance
+    Performance,        // Performance y scalabilidad
+    BusinessLogic,      // Lógica de negocio de ByeBut
+    UserBehavior,       // Comportamiento de usuario
 }
 
 impl LearningDomain {
     pub fn from_str(s: &str) -> Option<Self> {
         match s.to_lowercase().as_str() {
-            "roadmap_blockchain" | "blockchain" | "byebut_chain" => Some(LearningDomain::RoadmapBlockchain),
+            "roadmap_blockchain" | "blockchain" | "byebut_chain" => {
+                Some(LearningDomain::RoadmapBlockchain)
+            }
             "roadmap_co2" | "co2" | "carbon" | "esg" => Some(LearningDomain::RoadmapCO2),
-            "roadmap_ecosystem" | "ecosystem" | "wellbeing" => Some(LearningDomain::RoadmapEcosystem),
+            "roadmap_ecosystem" | "ecosystem" | "wellbeing" => {
+                Some(LearningDomain::RoadmapEcosystem)
+            }
             "codebase" | "patterns" | "architecture" => Some(LearningDomain::CodebasePatterns),
             "technical" | "rust" | "react" | "supabase" => Some(LearningDomain::TechnicalKnowledge),
             "optimization" | "system" => Some(LearningDomain::SystemOptimization),
@@ -67,10 +71,10 @@ impl LearningDomain {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum UrgencyLevel {
-    Critical,   // 0.8-1.0 - Requiere respuesta inmediata (WebSocket)
-    High,       // 0.6-0.8 - Alta prioridad (HTTP)
-    Medium,     // 0.4-0.6 - Prioridad media (Queue o HTTP)
-    Low,        // 0.0-0.4 - Prioridad baja (Queue o Local)
+    Critical, // 0.8-1.0 - Requiere respuesta inmediata (WebSocket)
+    High,     // 0.6-0.8 - Alta prioridad (HTTP)
+    Medium,   // 0.4-0.6 - Prioridad media (Queue o HTTP)
+    Low,      // 0.0-0.4 - Prioridad baja (Queue o Local)
 }
 
 impl UrgencyLevel {
@@ -103,10 +107,10 @@ impl UrgencyLevel {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Modality {
-    WebSocket,      // Real-time bidireccional
-    Http,           // REST API
-    Queue,          // Batch processing
-    LocalScraper,   // Scraping local-first
+    WebSocket,    // Real-time bidireccional
+    Http,         // REST API
+    Queue,        // Batch processing
+    LocalScraper, // Scraping local-first
 }
 
 impl Modality {
@@ -127,12 +131,12 @@ impl Modality {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ResponseType {
-    Guidance,        // Guía general
-    CodeSnippet,     // Snippet de código
-    StepByStep,      // Pasos secuenciales
-    Explanation,     // Explicación conceptual
-    Validation,      // Validación de decisiones
-    Recommendation,  // Recomendación de acción
+    Guidance,       // Guía general
+    CodeSnippet,    // Snippet de código
+    StepByStep,     // Pasos secuenciales
+    Explanation,    // Explicación conceptual
+    Validation,     // Validación de decisiones
+    Recommendation, // Recomendación de acción
 }
 
 // ============================================================================
@@ -322,11 +326,11 @@ impl LearningResponse {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ContextScore {
-    pub urgency: f64,           // 0-1
-    pub complexity: f64,        // 0-1
-    pub cost_sensitivity: f64,  // 0-1
+    pub urgency: f64,          // 0-1
+    pub complexity: f64,       // 0-1
+    pub cost_sensitivity: f64, // 0-1
     pub recommended_modality: Modality,
-    pub confidence: f64,       // 0-1
+    pub confidence: f64, // 0-1
 }
 
 // ============================================================================
@@ -432,11 +436,11 @@ impl LearningInsight {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AgentLearningDomain {
-    Swarm,        // Agentes Swarm (Curfew, CO2, Security, etc.)
-    Autonomous,   // Agentes Autónomos (Discovery, Frontend, Backend, etc.)
-    Biological,   // Agentes Biológicos (Immune, Shark, Octopus, etc.)
-    Blockchain,   // Consenso blockchain (Proof-of-Impact)
-    MetaSystem,   // Orchestrators y Meta-learning
+    Swarm,      // Agentes Swarm (Curfew, CO2, Security, etc.)
+    Autonomous, // Agentes Autónomos (Discovery, Frontend, Backend, etc.)
+    Biological, // Agentes Biológicos (Immune, Shark, Octopus, etc.)
+    Blockchain, // Consenso blockchain (Proof-of-Impact)
+    MetaSystem, // Orchestrators y Meta-learning
 }
 
 impl AgentLearningDomain {
@@ -682,7 +686,9 @@ impl std::fmt::Display for LearningError {
             LearningError::StorageError(msg) => write!(f, "Storage error: {}", msg),
             LearningError::SyncError(msg) => write!(f, "Sync error: {}", msg),
             LearningError::NetworkError(msg) => write!(f, "Network error: {}", msg),
-            LearningError::ContextAnalysisError(msg) => write!(f, "Context analysis error: {}", msg),
+            LearningError::ContextAnalysisError(msg) => {
+                write!(f, "Context analysis error: {}", msg)
+            }
         }
     }
 }

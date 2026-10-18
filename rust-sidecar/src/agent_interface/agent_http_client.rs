@@ -3,9 +3,7 @@
 //! Este módulo implementa el cliente HTTP para comunicarse con el agente
 //! (Devin, Kiro, etc.) vía REST API.
 
-use crate::modules::neural_learning_types::{
-    LearningError, LearningRequest, LearningResponse,
-};
+use crate::modules::neural_learning_types::{LearningError, LearningRequest, LearningResponse};
 use reqwest::Client;
 use std::sync::Arc;
 use std::time::Duration;
@@ -96,13 +94,14 @@ impl AgentHttpClient {
             request.request_id, self.config.max_retries
         );
 
-        Err(last_error.unwrap_or(LearningError::NetworkError(
-            "Unknown error".to_string(),
-        )))
+        Err(last_error.unwrap_or(LearningError::NetworkError("Unknown error".to_string())))
     }
 
     /// Enviar la request HTTP
-    async fn send_request(&self, request: &LearningRequest) -> Result<LearningResponse, LearningError> {
+    async fn send_request(
+        &self,
+        request: &LearningRequest,
+    ) -> Result<LearningResponse, LearningError> {
         let url = &self.config.endpoint;
 
         let mut req_builder = self.client.post(url).json(request);
@@ -179,7 +178,10 @@ mod tests {
     async fn test_client_creation() {
         let config = AgentHttpClientConfig::default();
         let client = AgentHttpClient::new(config);
-        assert_eq!(client.config().endpoint, "http://localhost:3002/api/v1/agent/learn");
+        assert_eq!(
+            client.config().endpoint,
+            "http://localhost:3002/api/v1/agent/learn"
+        );
     }
 
     #[tokio::test]

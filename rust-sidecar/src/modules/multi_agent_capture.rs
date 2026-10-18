@@ -14,9 +14,7 @@ use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing::debug;
 
-use crate::swarm::types::{
-    AgentDecision, AgentRole as SwarmAgentRole, SwarmMessage,
-};
+use crate::swarm::types::{AgentDecision, AgentRole as SwarmAgentRole, SwarmMessage};
 
 // ============================================================================
 // TIPOS DE CAPTURA
@@ -139,8 +137,7 @@ impl AgentType {
             | AgentType::BiologicalSwarmConsensus
             | AgentType::BiologicalRecovery => "biological",
 
-            AgentType::BlockchainConsensus
-            | AgentType::BlockchainImpactProof => "blockchain",
+            AgentType::BlockchainConsensus | AgentType::BlockchainImpactProof => "blockchain",
 
             AgentType::ExtraordinaryOrchestrator
             | AgentType::PredictionLearning
@@ -398,11 +395,7 @@ impl MultiAgentCapture {
     }
 
     /// Obtener eventos por categoría de agente
-    pub async fn get_events_by_category(
-        &self,
-        category: &str,
-        limit: usize,
-    ) -> Vec<CapturedEvent> {
+    pub async fn get_events_by_category(&self, category: &str, limit: usize) -> Vec<CapturedEvent> {
         let events = self.events.read().await;
         events
             .iter()
@@ -464,16 +457,18 @@ impl MultiAgentCapture {
 
     async fn update_metrics(&self, agent_type: AgentType, event_kind: &CapturedEventKind) {
         let mut metrics = self.metrics_by_agent.write().await;
-        let entry = metrics.entry(agent_type).or_insert_with(|| AgentCaptureMetrics {
-            agent_type,
-            total_events: 0,
-            total_decisions: 0,
-            total_code_blocks: 0,
-            avg_quality_score: 0.0,
-            avg_latency_ms: 0.0,
-            error_rate: 0.0,
-            last_activity: Utc::now(),
-        });
+        let entry = metrics
+            .entry(agent_type)
+            .or_insert_with(|| AgentCaptureMetrics {
+                agent_type,
+                total_events: 0,
+                total_decisions: 0,
+                total_code_blocks: 0,
+                avg_quality_score: 0.0,
+                avg_latency_ms: 0.0,
+                error_rate: 0.0,
+                last_activity: Utc::now(),
+            });
 
         entry.total_events += 1;
         entry.last_activity = Utc::now();
@@ -539,7 +534,10 @@ mod tests {
         assert_eq!(AgentType::AutonomousDiscovery.category(), "autonomous");
         assert_eq!(AgentType::BiologicalImmune.category(), "biological");
         assert_eq!(AgentType::BlockchainConsensus.category(), "blockchain");
-        assert_eq!(AgentType::ExtraordinaryOrchestrator.category(), "meta_system");
+        assert_eq!(
+            AgentType::ExtraordinaryOrchestrator.category(),
+            "meta_system"
+        );
     }
 
     #[tokio::test]

@@ -9,22 +9,22 @@
 //! - Code Context DB (caché de código)
 //! - Scrapping Integration (aprendizaje de código)
 
-pub mod static_analysis;
-pub mod pattern_matcher;
-pub mod template_engine;
-pub mod code_synthesis;
 pub mod code_context_db;
+pub mod code_synthesis;
+pub mod pattern_matcher;
 pub mod scrapping_integration;
+pub mod static_analysis;
+pub mod template_engine;
 
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
-pub use static_analysis::{StaticAnalysisEngine, CodeFingerprint, DependencyAnalysis};
-pub use pattern_matcher::{PatternMatcher, CodePattern, PatternTransformation};
-pub use template_engine::{TemplateEngine, Template, TemplateVariable};
+pub use code_context_db::{CodeContextDB, GeneratedCodeCache, StoredPattern};
 pub use code_synthesis::{CodeSynthesisEngine, SynthesisConfig, SynthesisResult};
-pub use code_context_db::{CodeContextDB, StoredPattern, GeneratedCodeCache};
+pub use pattern_matcher::{CodePattern, PatternMatcher, PatternTransformation};
+pub use static_analysis::{CodeFingerprint, DependencyAnalysis, StaticAnalysisEngine};
+pub use template_engine::{Template, TemplateEngine, TemplateVariable};
 
 /// Alias público para compatibilidad con Executor
 pub type OfflineGenerationRequest = GenerateRequest;
@@ -68,47 +68,55 @@ pub struct OfflineCodeGenerator {
 impl OfflineCodeGenerator {
     pub fn new(config: OfflineConfig) -> Self {
         let context_db = Arc::new(RwLock::new(CodeContextDB::new(config.cache_size_mb)));
-        
+
         Self {
             config: config.clone(),
             static_analysis: Arc::new(StaticAnalysisEngine::new()),
             pattern_matcher: Arc::new(PatternMatcher::new(context_db.clone())),
             template_engine: Arc::new(TemplateEngine::new()),
-            code_synthesis: Arc::new(CodeSynthesisEngine::new(
-                config.clone(),
-                context_db.clone(),
-            )),
+            code_synthesis: Arc::new(CodeSynthesisEngine::new(config.clone(), context_db.clone())),
             context_db,
         }
     }
-    
+
     /// Generar código en modo offline
     pub async fn generate(&self, request: &GenerateRequest) -> Result<GenerateResult, String> {
-        tracing::info!("[ACS] Generating code in offline mode for: {}", request.prompt);
-        
+        tracing::info!(
+            "[ACS] Generating code in offline mode for: {}",
+            request.prompt
+        );
+
         // STEP 1: Static Analysis (si está habilitado)
         let code_fingerprint = if self.config.enable_static_analysis {
-            Some(self.static_analysis.analyze_project(&request.project_path).await?)
+            Some(
+                self.static_analysis
+                    .analyze_project(&request.project_path)
+                    .await?,
+            )
         } else {
             None
         };
-        
+
         // STEP 2: Pattern Matching (si está habilitado)
         let matched_patterns = if self.config.enable_pattern_matching {
             let lang = request.language.as_deref().unwrap_or("rust");
-            self.pattern_matcher.find_patterns(&request.prompt, lang).await?
+            self.pattern_matcher
+                .find_patterns(&request.prompt, lang)
+                .await?
         } else {
             vec![]
         };
-        
+
         // STEP 3: Template Selection (si está habilitado)
         let templates = if self.config.enable_template_engine {
             let lang = request.language.as_deref().unwrap_or("rust");
-            self.template_engine.select_templates(&request.prompt, lang).await?
+            self.template_engine
+                .select_templates(&request.prompt, lang)
+                .await?
         } else {
             vec![]
         };
-        
+
         // STEP 4: Code Synthesis (si está habilitado)
         let synthesis_config = SynthesisConfig {
             prompt: request.prompt.clone(),
@@ -119,13 +127,13 @@ impl OfflineCodeGenerator {
             templates,
             offline_mode: true,
         };
-        
+
         let synthesis_result = if self.config.enable_code_synthesis {
             self.code_synthesis.synthesize(synthesis_config).await?
         } else {
             return Err("Code synthesis is disabled".to_string());
         };
-        
+
         // Convertir SynthesisResult a GenerateResult
         let result = GenerateResult {
             code: synthesis_result.code,
@@ -136,31 +144,32 @@ impl OfflineCodeGenerator {
             templates_used: synthesis_result.templates_used,
             confidence: synthesis_result.confidence,
         };
-        
+
         // STEP 5: Caching (si está habilitado)
         if self.config.enable_caching {
             let mut db = self.context_db.write().await;
-            db.cache_generated_code(&request.prompt, &result.code, result.quality_score).await?;
+            db.cache_generated_code(&request.prompt, &result.code, result.quality_score)
+                .await?;
         }
-        
+
         Ok(result)
     }
-    
+
     /// Aprender de código nuevo (Learning Loop)
     pub async fn learn_from_code(&self, code: &str, language: &str) -> Result<(), String> {
         if !self.config.learning_enabled {
             return Ok(());
         }
-        
+
         tracing::info!("[ACS] Learning from {} code", language);
-        
+
         // Analizar código y extraer patterns
         let fingerprint = self.static_analysis.analyze_code(code, language).await?;
-        
+
         // Almacenar patterns en DB
         let mut db = self.context_db.write().await;
         db.store_pattern(language, &fingerprint).await?;
-        
+
         Ok(())
     }
 }

@@ -90,9 +90,11 @@ impl PredictionLearningEngine {
         // NUEVO 2026-10-14: Actualizar métricas por dominio
         let domain = record.domain;
         let mut metrics_map = self.accuracy_metrics.write().unwrap();
-        
+
         // Obtener o crear métricas para el dominio
-        let metrics = metrics_map.entry(domain).or_insert_with(PredictionAccuracyMetrics::default);
+        let metrics = metrics_map
+            .entry(domain)
+            .or_insert_with(PredictionAccuracyMetrics::default);
         metrics.total_predictions_executed += 1;
 
         // Calcular accuracy
@@ -158,7 +160,7 @@ impl PredictionLearningEngine {
     /// Calibrar confianza de nuevas predicciones basado en aprendizaje (por dominio)
     pub fn calibrate_confidence(&self, base_confidence: f64, domain: Option<DomainType>) -> f64 {
         let metrics_map = self.accuracy_metrics.read().unwrap();
-        
+
         // NUEVO 2026-10-14: Obtener métricas del dominio específico o default global
         let metrics = if let Some(d) = domain {
             metrics_map.get(&d).cloned().unwrap_or_default()
@@ -170,13 +172,39 @@ impl PredictionLearningEngine {
             } else {
                 let n = all_metrics.len() as f64;
                 PredictionAccuracyMetrics {
-                    prediction_accuracy_pct: all_metrics.iter().map(|m| m.prediction_accuracy_pct).sum::<f64>() / n,
-                    cost_estimate_accuracy_pct: all_metrics.iter().map(|m| m.cost_estimate_accuracy_pct).sum::<f64>() / n,
-                    time_estimate_accuracy_pct: all_metrics.iter().map(|m| m.time_estimate_accuracy_pct).sum::<f64>() / n,
-                    impact_estimate_accuracy_pct: all_metrics.iter().map(|m| m.impact_estimate_accuracy_pct).sum::<f64>() / n,
-                    confidence_calibration: all_metrics.iter().map(|m| m.confidence_calibration).sum::<f64>() / n,
-                    total_predictions_made: all_metrics.iter().map(|m| m.total_predictions_made).sum::<i64>(),
-                    total_predictions_executed: all_metrics.iter().map(|m| m.total_predictions_executed).sum::<i64>(),
+                    prediction_accuracy_pct: all_metrics
+                        .iter()
+                        .map(|m| m.prediction_accuracy_pct)
+                        .sum::<f64>()
+                        / n,
+                    cost_estimate_accuracy_pct: all_metrics
+                        .iter()
+                        .map(|m| m.cost_estimate_accuracy_pct)
+                        .sum::<f64>()
+                        / n,
+                    time_estimate_accuracy_pct: all_metrics
+                        .iter()
+                        .map(|m| m.time_estimate_accuracy_pct)
+                        .sum::<f64>()
+                        / n,
+                    impact_estimate_accuracy_pct: all_metrics
+                        .iter()
+                        .map(|m| m.impact_estimate_accuracy_pct)
+                        .sum::<f64>()
+                        / n,
+                    confidence_calibration: all_metrics
+                        .iter()
+                        .map(|m| m.confidence_calibration)
+                        .sum::<f64>()
+                        / n,
+                    total_predictions_made: all_metrics
+                        .iter()
+                        .map(|m| m.total_predictions_made)
+                        .sum::<i64>(),
+                    total_predictions_executed: all_metrics
+                        .iter()
+                        .map(|m| m.total_predictions_executed)
+                        .sum::<i64>(),
                 }
             }
         };
@@ -225,7 +253,7 @@ impl PredictionLearningEngine {
         // NUEVO 2026-10-14: Guardar métricas por dominio
         for (domain, metrics) in metrics_map.iter() {
             let domain_str = format!("{:?}", domain);
-            
+
             let query = r#"
                 INSERT INTO prediction_accuracy_metrics_by_domain
                 (domain, prediction_accuracy_pct, cost_estimate_accuracy_pct, 
@@ -257,12 +285,17 @@ impl PredictionLearningEngine {
                 .map_err(|e| format!("Failed to save metrics for domain {:?}: {}", domain, e))?;
         }
 
-        info!("[PredictionLearningEngine] Metrics saved to database for {} domains", metrics_map.len());
+        info!(
+            "[PredictionLearningEngine] Metrics saved to database for {} domains",
+            metrics_map.len()
+        );
         Ok(())
     }
 
     /// Cargar métricas de accuracy desde base de datos (por dominio)
-    pub async fn load_metrics_from_db(&self) -> Result<HashMap<DomainType, PredictionAccuracyMetrics>, String> {
+    pub async fn load_metrics_from_db(
+        &self,
+    ) -> Result<HashMap<DomainType, PredictionAccuracyMetrics>, String> {
         let pool = match &self.pool {
             Some(p) => p.clone(),
             None => return Err("Database pool not configured".to_string()),
@@ -289,13 +322,19 @@ impl PredictionLearningEngine {
         let mut metrics_map = HashMap::new();
 
         for row in rows {
-            let domain_str: String = row.try_get("domain").unwrap_or_else(|_| "Technology".to_string());
+            let domain_str: String = row
+                .try_get("domain")
+                .unwrap_or_else(|_| "Technology".to_string());
             let domain = DomainType::from_str(&domain_str).unwrap_or(DomainType::Technology);
 
             let metrics = PredictionAccuracyMetrics {
                 prediction_accuracy_pct: row.try_get("prediction_accuracy_pct").unwrap_or(0.0),
-                cost_estimate_accuracy_pct: row.try_get("cost_estimate_accuracy_pct").unwrap_or(0.0),
-                time_estimate_accuracy_pct: row.try_get("time_estimate_accuracy_pct").unwrap_or(0.0),
+                cost_estimate_accuracy_pct: row
+                    .try_get("cost_estimate_accuracy_pct")
+                    .unwrap_or(0.0),
+                time_estimate_accuracy_pct: row
+                    .try_get("time_estimate_accuracy_pct")
+                    .unwrap_or(0.0),
                 impact_estimate_accuracy_pct: row
                     .try_get("impact_estimate_accuracy_pct")
                     .unwrap_or(0.0),
@@ -312,7 +351,10 @@ impl PredictionLearningEngine {
         *current_metrics = metrics_map.clone();
         drop(current_metrics);
 
-        info!("[PredictionLearningEngine] Metrics loaded from database for {} domains", metrics_map.len());
+        info!(
+            "[PredictionLearningEngine] Metrics loaded from database for {} domains",
+            metrics_map.len()
+        );
         Ok(metrics_map)
     }
 
@@ -402,7 +444,9 @@ impl PredictionLearningEngine {
                 let prediction_id =
                     Uuid::parse_str(&prediction_id_str).unwrap_or_else(|_| Uuid::new_v4());
 
-                let domain_str: String = row.try_get("domain").unwrap_or_else(|_| "Technology".to_string());
+                let domain_str: String = row
+                    .try_get("domain")
+                    .unwrap_or_else(|_| "Technology".to_string());
                 let domain = DomainType::from_str(&domain_str).unwrap_or(DomainType::Technology);
 
                 PredictionExecutionRecord {
@@ -492,13 +536,39 @@ impl PredictionFeedbackLoop {
         } else {
             let n = all_metrics.len() as f64;
             PredictionAccuracyMetrics {
-                prediction_accuracy_pct: all_metrics.iter().map(|m| m.prediction_accuracy_pct).sum::<f64>() / n,
-                cost_estimate_accuracy_pct: all_metrics.iter().map(|m| m.cost_estimate_accuracy_pct).sum::<f64>() / n,
-                time_estimate_accuracy_pct: all_metrics.iter().map(|m| m.time_estimate_accuracy_pct).sum::<f64>() / n,
-                impact_estimate_accuracy_pct: all_metrics.iter().map(|m| m.impact_estimate_accuracy_pct).sum::<f64>() / n,
-                confidence_calibration: all_metrics.iter().map(|m| m.confidence_calibration).sum::<f64>() / n,
-                total_predictions_made: all_metrics.iter().map(|m| m.total_predictions_made).sum::<i64>(),
-                total_predictions_executed: all_metrics.iter().map(|m| m.total_predictions_executed).sum::<i64>(),
+                prediction_accuracy_pct: all_metrics
+                    .iter()
+                    .map(|m| m.prediction_accuracy_pct)
+                    .sum::<f64>()
+                    / n,
+                cost_estimate_accuracy_pct: all_metrics
+                    .iter()
+                    .map(|m| m.cost_estimate_accuracy_pct)
+                    .sum::<f64>()
+                    / n,
+                time_estimate_accuracy_pct: all_metrics
+                    .iter()
+                    .map(|m| m.time_estimate_accuracy_pct)
+                    .sum::<f64>()
+                    / n,
+                impact_estimate_accuracy_pct: all_metrics
+                    .iter()
+                    .map(|m| m.impact_estimate_accuracy_pct)
+                    .sum::<f64>()
+                    / n,
+                confidence_calibration: all_metrics
+                    .iter()
+                    .map(|m| m.confidence_calibration)
+                    .sum::<f64>()
+                    / n,
+                total_predictions_made: all_metrics
+                    .iter()
+                    .map(|m| m.total_predictions_made)
+                    .sum::<i64>(),
+                total_predictions_executed: all_metrics
+                    .iter()
+                    .map(|m| m.total_predictions_executed)
+                    .sum::<i64>(),
             }
         };
 
@@ -538,13 +608,39 @@ impl PredictionFeedbackLoop {
         } else {
             let n = all_metrics.len() as f64;
             PredictionAccuracyMetrics {
-                prediction_accuracy_pct: all_metrics.iter().map(|m| m.prediction_accuracy_pct).sum::<f64>() / n,
-                cost_estimate_accuracy_pct: all_metrics.iter().map(|m| m.cost_estimate_accuracy_pct).sum::<f64>() / n,
-                time_estimate_accuracy_pct: all_metrics.iter().map(|m| m.time_estimate_accuracy_pct).sum::<f64>() / n,
-                impact_estimate_accuracy_pct: all_metrics.iter().map(|m| m.impact_estimate_accuracy_pct).sum::<f64>() / n,
-                confidence_calibration: all_metrics.iter().map(|m| m.confidence_calibration).sum::<f64>() / n,
-                total_predictions_made: all_metrics.iter().map(|m| m.total_predictions_made).sum::<i64>(),
-                total_predictions_executed: all_metrics.iter().map(|m| m.total_predictions_executed).sum::<i64>(),
+                prediction_accuracy_pct: all_metrics
+                    .iter()
+                    .map(|m| m.prediction_accuracy_pct)
+                    .sum::<f64>()
+                    / n,
+                cost_estimate_accuracy_pct: all_metrics
+                    .iter()
+                    .map(|m| m.cost_estimate_accuracy_pct)
+                    .sum::<f64>()
+                    / n,
+                time_estimate_accuracy_pct: all_metrics
+                    .iter()
+                    .map(|m| m.time_estimate_accuracy_pct)
+                    .sum::<f64>()
+                    / n,
+                impact_estimate_accuracy_pct: all_metrics
+                    .iter()
+                    .map(|m| m.impact_estimate_accuracy_pct)
+                    .sum::<f64>()
+                    / n,
+                confidence_calibration: all_metrics
+                    .iter()
+                    .map(|m| m.confidence_calibration)
+                    .sum::<f64>()
+                    / n,
+                total_predictions_made: all_metrics
+                    .iter()
+                    .map(|m| m.total_predictions_made)
+                    .sum::<i64>(),
+                total_predictions_executed: all_metrics
+                    .iter()
+                    .map(|m| m.total_predictions_executed)
+                    .sum::<i64>(),
             }
         }
     }

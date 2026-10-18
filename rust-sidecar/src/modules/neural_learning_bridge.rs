@@ -177,7 +177,10 @@ impl NeuralLearningBridge {
         );
 
         // Si la modalidad recomendada está permitida, usarla
-        if request.modalities_allowed.contains(&optimized_decision.recommended) {
+        if request
+            .modalities_allowed
+            .contains(&optimized_decision.recommended)
+        {
             return optimized_decision.recommended;
         }
 
@@ -198,11 +201,18 @@ impl NeuralLearningBridge {
         }
 
         // Último fallback: usar la primera modalidad permitida
-        request.modalities_allowed.first().copied().unwrap_or(Modality::Http)
+        request
+            .modalities_allowed
+            .first()
+            .copied()
+            .unwrap_or(Modality::Http)
     }
 
     /// Ejecutar vía HTTP
-    async fn execute_http(&self, request: &LearningRequest) -> Result<LearningResponse, LearningError> {
+    async fn execute_http(
+        &self,
+        request: &LearningRequest,
+    ) -> Result<LearningResponse, LearningError> {
         self.http_client.learn(request.clone()).await
     }
 
@@ -213,7 +223,8 @@ impl NeuralLearningBridge {
         if let Some(perf) = perf.get_mut(&modality) {
             // Update average latency (exponential moving average)
             let alpha = 0.1;
-            perf.avg_latency_ms = alpha * response.latency_ms as f64 + (1.0 - alpha) * perf.avg_latency_ms;
+            perf.avg_latency_ms =
+                alpha * response.latency_ms as f64 + (1.0 - alpha) * perf.avg_latency_ms;
 
             // Update confidence average
             perf.confidence_avg = alpha * response.confidence + (1.0 - alpha) * perf.confidence_avg;
@@ -238,7 +249,9 @@ impl NeuralLearningBridge {
     /// Esta función será expandida en fases posteriores para usar las predicciones
     /// del Prediction Engine para optimizar decisiones de modalidad.
     pub async fn integrate_prediction(&self, prediction: &OptimizationPrediction) {
-        self.prediction_optimizer.integrate_prediction(prediction.clone()).await;
+        self.prediction_optimizer
+            .integrate_prediction(prediction.clone())
+            .await;
         debug!("[NeuralLearningBridge] Prediction integrated via PredictionOptimizer");
     }
 
@@ -274,9 +287,7 @@ impl NeuralLearningBridge {
 mod tests {
     use super::*;
     use crate::agent_interface::AgentHttpClient;
-    use crate::modules::neural_learning_types::{
-        LearningContext, LearningDomain, LearningRequest, UrgencyLevel,
-    };
+    use crate::modules::neural_learning_types::{LearningContext, LearningDomain, LearningRequest};
 
     #[tokio::test]
     async fn test_bridge_creation() {

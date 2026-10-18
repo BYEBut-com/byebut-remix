@@ -14,7 +14,10 @@ impl ResponseProcessor {
     }
 
     /// Validar respuesta de Devin
-    pub async fn validate_response(&self, response: &TrainingResponse) -> Result<ValidationResult, String> {
+    pub async fn validate_response(
+        &self,
+        response: &TrainingResponse,
+    ) -> Result<ValidationResult, String> {
         let mut validation = ValidationResult {
             is_valid: true,
             confidence_score: response.confidence,
@@ -37,7 +40,9 @@ impl ResponseProcessor {
         // Validar confianza mínima
         if response.confidence < 0.5 {
             validation.issues.push("Low confidence".to_string());
-            validation.suggestions.push("Consider adding more context or examples".to_string());
+            validation
+                .suggestions
+                .push("Consider adding more context or examples".to_string());
         }
 
         Ok(validation)
@@ -46,7 +51,7 @@ impl ResponseProcessor {
     /// Guardar respuesta en knowledge graph
     pub async fn store_response(&self, response: &TrainingResponse) -> Result<(), String> {
         let code = response.code.clone().unwrap_or_default();
-        
+
         // Extraer conceptos de la respuesta
         let concepts = self.extract_concepts_from_response(response);
 
@@ -72,7 +77,7 @@ impl ResponseProcessor {
     /// Extraer conceptos de la respuesta
     fn extract_concepts_from_response(&self, response: &TrainingResponse) -> Vec<String> {
         let mut concepts = response.concepts_covered.clone();
-        
+
         // Si no hay conceptos cubiertos, extraer del answer
         if concepts.is_empty() {
             concepts = Self::extract_keywords(&response.answer);
@@ -84,14 +89,33 @@ impl ResponseProcessor {
     /// Extraer keywords del texto
     fn extract_keywords(text: &str) -> Vec<String> {
         let keywords = vec![
-            "struct", "enum", "trait", "impl", "fn", "async", "await",
-            "ownership", "borrow", "lifetime", "unsafe", "mutex", "arc",
-            "merkle", "hash", "consensus", "block", "transaction",
-            "p2p", "network", "peer", "swarm", "protocol",
+            "struct",
+            "enum",
+            "trait",
+            "impl",
+            "fn",
+            "async",
+            "await",
+            "ownership",
+            "borrow",
+            "lifetime",
+            "unsafe",
+            "mutex",
+            "arc",
+            "merkle",
+            "hash",
+            "consensus",
+            "block",
+            "transaction",
+            "p2p",
+            "network",
+            "peer",
+            "swarm",
+            "protocol",
         ];
 
         let text_lower = text.to_lowercase();
-        
+
         keywords
             .into_iter()
             .filter(|k| text_lower.contains(k))

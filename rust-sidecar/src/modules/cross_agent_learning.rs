@@ -80,17 +80,34 @@ pub struct CrossAgentInsight {
 #[serde(rename_all = "snake_case")]
 pub enum InsightType {
     /// Threshold ajustado exitosamente
-    ThresholdAdjustment { parameter: String, old_value: f64, new_value: f64 },
+    ThresholdAdjustment {
+        parameter: String,
+        old_value: f64,
+        new_value: f64,
+    },
     /// Patrón de éxito descubierto
     SuccessPattern { domain: String, pattern: String },
     /// Error resuelto
-    ErrorResolution { error_type: String, resolution: String },
+    ErrorResolution {
+        error_type: String,
+        resolution: String,
+    },
     /// Anomalía detectada
-    AnomalyPattern { anomaly_type: String, frequency: f64 },
+    AnomalyPattern {
+        anomaly_type: String,
+        frequency: f64,
+    },
     /// Predicción verificada
-    PredictionVerified { predicted: f64, actual: f64, accuracy: f64 },
+    PredictionVerified {
+        predicted: f64,
+        actual: f64,
+        accuracy: f64,
+    },
     /// Consenso alcanzado
-    ConsensusOutcome { participants: u32, agreement_ratio: f64 },
+    ConsensusOutcome {
+        participants: u32,
+        agreement_ratio: f64,
+    },
 }
 
 /// Métricas de aprendizaje cruzado
@@ -210,7 +227,11 @@ impl CrossAgentLearning {
                 content: format!(
                     "High-confidence decision from {:?}: {}",
                     event.agent_type,
-                    event.payload.get("action_proposed").and_then(|v| v.as_str()).unwrap_or("N/A")
+                    event
+                        .payload
+                        .get("action_proposed")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("N/A")
                 ),
                 confidence,
                 applicable_to: self.find_applicable_agents(event.agent_type),
@@ -321,7 +342,10 @@ impl CrossAgentLearning {
             content: serde_json::to_string(&event.payload).unwrap_or_default(),
             source_agent: event.agent_type,
             confidence: 0.8,
-            tags: vec!["pattern".to_string(), event.agent_type.category().to_string()],
+            tags: vec![
+                "pattern".to_string(),
+                event.agent_type.category().to_string(),
+            ],
             related_files: Vec::new(),
             created_at: Utc::now(),
             last_accessed: Utc::now(),
@@ -362,8 +386,16 @@ impl CrossAgentLearning {
     }
 
     async fn extract_prediction_insight(&self, event: &CapturedEvent) {
-        let predicted = event.payload.get("predicted").and_then(|v| v.as_f64()).unwrap_or(0.0);
-        let actual = event.payload.get("actual").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let predicted = event
+            .payload
+            .get("predicted")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+        let actual = event
+            .payload
+            .get("actual")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
         let accuracy = if predicted > 0.0 {
             1.0 - ((predicted - actual).abs() / predicted).min(1.0)
         } else {
@@ -417,10 +449,7 @@ impl CrossAgentLearning {
     // ── Aplicación de insights ─────────────────────────────────────────────
 
     /// Obtener insights pendientes para un agente específico
-    pub async fn get_pending_insights_for(
-        &self,
-        agent_type: AgentType,
-    ) -> Vec<CrossAgentInsight> {
+    pub async fn get_pending_insights_for(&self, agent_type: AgentType) -> Vec<CrossAgentInsight> {
         let insights = self.pending_insights.read().await;
         insights
             .iter()
@@ -468,8 +497,7 @@ impl CrossAgentLearning {
 
         if let Some(delta) = improvement_delta {
             let n = metrics.successful_transfers as f64;
-            metrics.avg_improvement_delta =
-                (metrics.avg_improvement_delta * (n - 1.0) + delta) / n;
+            metrics.avg_improvement_delta = (metrics.avg_improvement_delta * (n - 1.0) + delta) / n;
         }
 
         info!(

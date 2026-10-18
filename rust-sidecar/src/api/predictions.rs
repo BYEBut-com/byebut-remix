@@ -284,9 +284,7 @@ async fn get_domain_metrics(
 }
 
 /// GET /api/v1/predictions/metrics/all-domains - Obtener métricas de todos los dominios
-async fn get_all_domain_metrics(
-    state: web::Data<Arc<PredictionFeedbackState>>,
-) -> impl Responder {
+async fn get_all_domain_metrics(state: web::Data<Arc<PredictionFeedbackState>>) -> impl Responder {
     let learning_engine = state.feedback_loop.get_learning_engine();
     let metrics_map = learning_engine.get_metrics();
 

@@ -130,20 +130,44 @@ impl DomainType {
             "geometry" | "geometría" => Some(DomainType::Geometry),
             "cognitive science" | "ciencia cognitiva" => Some(DomainType::CognitiveScience),
             "civil engineering" | "ingeniería civil" => Some(DomainType::CivilEngineering),
-            "mechanical engineering" | "ingeniería mecánica" => Some(DomainType::MechanicalEngineering),
-            "electrical engineering" | "ingeniería eléctrica" => Some(DomainType::ElectricalEngineering),
-            "electronic engineering" | "ingeniería electrónica" => Some(DomainType::ElectronicEngineering),
-            "chemical engineering" | "ingeniería química" => Some(DomainType::ChemicalEngineering),
-            "materials engineering" | "ingeniería de materiales" => Some(DomainType::MaterialsEngineering),
-            "aerospace engineering" | "ingeniería aeroespacial" => Some(DomainType::AerospaceEngineering),
+            "mechanical engineering" | "ingeniería mecánica" => {
+                Some(DomainType::MechanicalEngineering)
+            }
+            "electrical engineering" | "ingeniería eléctrica" => {
+                Some(DomainType::ElectricalEngineering)
+            }
+            "electronic engineering" | "ingeniería electrónica" => {
+                Some(DomainType::ElectronicEngineering)
+            }
+            "chemical engineering" | "ingeniería química" => {
+                Some(DomainType::ChemicalEngineering)
+            }
+            "materials engineering" | "ingeniería de materiales" => {
+                Some(DomainType::MaterialsEngineering)
+            }
+            "aerospace engineering" | "ingeniería aeroespacial" => {
+                Some(DomainType::AerospaceEngineering)
+            }
             "naval engineering" | "ingeniería naval" => Some(DomainType::NavalEngineering),
-            "biomedical engineering" | "ingeniería biomédica" => Some(DomainType::BiomedicalEngineering),
+            "biomedical engineering" | "ingeniería biomédica" => {
+                Some(DomainType::BiomedicalEngineering)
+            }
             "nuclear engineering" | "ingeniería nuclear" => Some(DomainType::NuclearEngineering),
-            "software engineering" | "ingeniería de software" => Some(DomainType::SoftwareEngineering),
-            "systems engineering" | "ingeniería de sistemas" => Some(DomainType::SystemsEngineering),
-            "industrial engineering" | "ingeniería industrial" => Some(DomainType::IndustrialEngineering),
-            "environmental engineering" | "ingeniería ambiental" => Some(DomainType::EnvironmentalEngineering),
-            "petroleum gas engineering" | "ingeniería de petróleo y gas" => Some(DomainType::PetroleumGasEngineering),
+            "software engineering" | "ingeniería de software" => {
+                Some(DomainType::SoftwareEngineering)
+            }
+            "systems engineering" | "ingeniería de sistemas" => {
+                Some(DomainType::SystemsEngineering)
+            }
+            "industrial engineering" | "ingeniería industrial" => {
+                Some(DomainType::IndustrialEngineering)
+            }
+            "environmental engineering" | "ingeniería ambiental" => {
+                Some(DomainType::EnvironmentalEngineering)
+            }
+            "petroleum gas engineering" | "ingeniería de petróleo y gas" => {
+                Some(DomainType::PetroleumGasEngineering)
+            }
             "mathematics" | "matemáticas" => Some(DomainType::Mathematics),
             "physics" | "física" => Some(DomainType::Physics),
             "chemistry" | "química" => Some(DomainType::Chemistry),
@@ -154,9 +178,13 @@ impl DomainType {
             "current technology" | "tecnología actual" => Some(DomainType::CurrentTechnology),
             "energy systems" | "sistemas de energía" => Some(DomainType::EnergySystems),
             "reverse engineering" | "ingeniería inversa" => Some(DomainType::ReverseEngineering),
-            "virtual augmented reality" | "realidad virtual aumentada" => Some(DomainType::VirtualAugmentedReality),
+            "virtual augmented reality" | "realidad virtual aumentada" => {
+                Some(DomainType::VirtualAugmentedReality)
+            }
             "robotics" | "robótica" => Some(DomainType::Robotics),
-            "cross disciplinary innovation" | "innovación cross-disciplinary" => Some(DomainType::CrossDisciplinaryInnovation),
+            "cross disciplinary innovation" | "innovación cross-disciplinary" => {
+                Some(DomainType::CrossDisciplinaryInnovation)
+            }
             _ => None,
         }
     }
@@ -225,17 +253,17 @@ pub struct MathematicalValidation {
     pub method: AggregationMethod,
     pub standard_deviation: f64,
     pub confidence_interval: (f64, f64), // (lower, upper) at 95% CI
-    pub confidence_score: f64, // 0-1
-    pub outliers: Vec<usize>, // indices of outliers
+    pub confidence_score: f64,           // 0-1
+    pub outliers: Vec<usize>,            // indices of outliers
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DomainImpactAnalysis {
     pub domain: DomainType,
-    pub impact_score: f64, // -10 to +10
+    pub impact_score: f64,          // -10 to +10
     pub carbon_impact: Option<f64>, // kg CO2
-    pub esg_impact: Option<f64>, // ESG score 0-100
-    pub risk_level: f64, // 0-1
+    pub esg_impact: Option<f64>,    // ESG score 0-100
+    pub risk_level: f64,            // 0-1
     pub recommended_actions: Vec<String>,
 }
 
@@ -350,26 +378,52 @@ impl SelfQuestioningEngine {
         let question_lower = question.to_lowercase();
 
         // Palabras clave por dominio - Salud y Bienestar
-        if question_lower.contains("salud") || question_lower.contains("health") || question_lower.contains("médico") {
+        if question_lower.contains("salud")
+            || question_lower.contains("health")
+            || question_lower.contains("médico")
+        {
             return Ok(DomainType::Health);
         }
 
         // Psicología y Mente
-        if question_lower.contains("psicología") || question_lower.contains("psicología") || question_lower.contains("psicoanálisis") || question_lower.contains("subconsciente") || question_lower.contains("inconsciente") || question_lower.contains("mental") || question_lower.contains("emoción") || question_lower.contains("comportamiento") {
+        if question_lower.contains("psicología")
+            || question_lower.contains("psicología")
+            || question_lower.contains("psicoanálisis")
+            || question_lower.contains("subconsciente")
+            || question_lower.contains("inconsciente")
+            || question_lower.contains("mental")
+            || question_lower.contains("emoción")
+            || question_lower.contains("comportamiento")
+        {
             return Ok(DomainType::Psychology);
         }
-        if question_lower.contains("psicoanálisis") || question_lower.contains("freud") || question_lower.contains("inconsciente") {
+        if question_lower.contains("psicoanálisis")
+            || question_lower.contains("freud")
+            || question_lower.contains("inconsciente")
+        {
             return Ok(DomainType::Psychoanalysis);
         }
-        if question_lower.contains("cerebro") || question_lower.contains("neuro") || question_lower.contains("neurona") || question_lower.contains("cognitivo") {
+        if question_lower.contains("cerebro")
+            || question_lower.contains("neuro")
+            || question_lower.contains("neurona")
+            || question_lower.contains("cognitivo")
+        {
             return Ok(DomainType::Neuroscience);
         }
 
         // Filosofía y Ética
-        if question_lower.contains("filosofía") || question_lower.contains("pensamiento") || question_lower.contains("existencia") || question_lower.contains("realidad") {
+        if question_lower.contains("filosofía")
+            || question_lower.contains("pensamiento")
+            || question_lower.contains("existencia")
+            || question_lower.contains("realidad")
+        {
             return Ok(DomainType::Philosophy);
         }
-        if question_lower.contains("ética") || question_lower.contains("moral") || question_lower.contains("bien") || question_lower.contains("mal") {
+        if question_lower.contains("ética")
+            || question_lower.contains("moral")
+            || question_lower.contains("bien")
+            || question_lower.contains("mal")
+        {
             return Ok(DomainType::Ethics);
         }
         if question_lower.contains("moral") {
@@ -377,60 +431,104 @@ impl SelfQuestioningEngine {
         }
 
         // Finanzas y Economía
-        if question_lower.contains("finanza") || question_lower.contains("dinero") || question_lower.contains("inversión") {
+        if question_lower.contains("finanza")
+            || question_lower.contains("dinero")
+            || question_lower.contains("inversión")
+        {
             return Ok(DomainType::Finance);
         }
-        if question_lower.contains("economía") || question_lower.contains("mercado") || question_lower.contains("oferta") || question_lower.contains("demanda") {
+        if question_lower.contains("economía")
+            || question_lower.contains("mercado")
+            || question_lower.contains("oferta")
+            || question_lower.contains("demanda")
+        {
             return Ok(DomainType::Economics);
         }
 
         // Sociología y Sociedad
-        if question_lower.contains("sociedad") || question_lower.contains("social") || question_lower.contains("grupo") || question_lower.contains("comunidad") {
+        if question_lower.contains("sociedad")
+            || question_lower.contains("social")
+            || question_lower.contains("grupo")
+            || question_lower.contains("comunidad")
+        {
             return Ok(DomainType::Sociology);
         }
 
         // Educación
-        if question_lower.contains("educación") || question_lower.contains("aprender") || question_lower.contains("escuela") {
+        if question_lower.contains("educación")
+            || question_lower.contains("aprender")
+            || question_lower.contains("escuela")
+        {
             return Ok(DomainType::Education);
         }
 
         // Ambiente
-        if question_lower.contains("clima") || question_lower.contains("temperatura") || question_lower.contains("tiempo") {
+        if question_lower.contains("clima")
+            || question_lower.contains("temperatura")
+            || question_lower.contains("tiempo")
+        {
             return Ok(DomainType::Environment);
         }
 
         // Tecnología
-        if question_lower.contains("tecnología") || question_lower.contains("software") || question_lower.contains("código") {
+        if question_lower.contains("tecnología")
+            || question_lower.contains("software")
+            || question_lower.contains("código")
+        {
             return Ok(DomainType::Technology);
         }
 
         // Ciencias Naturales
-        if question_lower.contains("física") || question_lower.contains("fuerza") || question_lower.contains("energía") {
+        if question_lower.contains("física")
+            || question_lower.contains("fuerza")
+            || question_lower.contains("energía")
+        {
             return Ok(DomainType::Physics);
         }
-        if question_lower.contains("química") || question_lower.contains("reacción") || question_lower.contains("molécula") {
+        if question_lower.contains("química")
+            || question_lower.contains("reacción")
+            || question_lower.contains("molécula")
+        {
             return Ok(DomainType::Chemistry);
         }
-        if question_lower.contains("biología") || question_lower.contains("célula") || question_lower.contains("adn") {
+        if question_lower.contains("biología")
+            || question_lower.contains("célula")
+            || question_lower.contains("adn")
+        {
             return Ok(DomainType::Biology);
         }
 
         // Matemáticas y Lógica
-        if question_lower.contains("matemática") || question_lower.contains("cálculo") || question_lower.contains("número") {
+        if question_lower.contains("matemática")
+            || question_lower.contains("cálculo")
+            || question_lower.contains("número")
+        {
             return Ok(DomainType::Mathematics);
         }
-        if question_lower.contains("lógica") || question_lower.contains("razonamiento") || question_lower.contains("razón") {
+        if question_lower.contains("lógica")
+            || question_lower.contains("razonamiento")
+            || question_lower.contains("razón")
+        {
             return Ok(DomainType::Logic);
         }
-        if question_lower.contains("geometría") || question_lower.contains("forma") || question_lower.contains("ángulo") {
+        if question_lower.contains("geometría")
+            || question_lower.contains("forma")
+            || question_lower.contains("ángulo")
+        {
             return Ok(DomainType::Geometry);
         }
 
         // Semántica y Lenguaje
-        if question_lower.contains("semántica") || question_lower.contains("significado") || question_lower.contains("palabra") {
+        if question_lower.contains("semántica")
+            || question_lower.contains("significado")
+            || question_lower.contains("palabra")
+        {
             return Ok(DomainType::Semantics);
         }
-        if question_lower.contains("lingüística") || question_lower.contains("idioma") || question_lower.contains("lenguaje") {
+        if question_lower.contains("lingüística")
+            || question_lower.contains("idioma")
+            || question_lower.contains("lenguaje")
+        {
             return Ok(DomainType::Linguistics);
         }
 
@@ -468,7 +566,7 @@ impl SelfQuestioningEngine {
             // Ciencias Sociales y Humanidades - Median para datos subjetivos
             DomainType::Sociology => AggregationMethod::Median,
             DomainType::Philosophy => AggregationMethod::Consensus, // Requiere consenso de interpretaciones
-            DomainType::Ethics => AggregationMethod::Consensus, // Ética requiere consenso moral
+            DomainType::Ethics => AggregationMethod::Consensus,     // Ética requiere consenso moral
             DomainType::Moral => AggregationMethod::Consensus,
             DomainType::Anthropology => AggregationMethod::Median,
             DomainType::PoliticalScience => AggregationMethod::Median,
@@ -489,7 +587,11 @@ impl SelfQuestioningEngine {
     }
 
     /// Fetch source values (mock por ahora, en producción usar WebSearchBridge)
-    async fn fetch_source_values(&self, _question: &str, domain: DomainType) -> Result<Vec<f64>, String> {
+    async fn fetch_source_values(
+        &self,
+        _question: &str,
+        domain: DomainType,
+    ) -> Result<Vec<f64>, String> {
         // Mock: generar valores basados en dominio
         match domain {
             DomainType::Environment => {
@@ -560,7 +662,11 @@ impl SelfQuestioningEngine {
     }
 
     /// Validar matemáticamente
-    fn validate_mathematically(&self, values: &[f64], method: AggregationMethod) -> Result<MathematicalValidation, String> {
+    fn validate_mathematically(
+        &self,
+        values: &[f64],
+        method: AggregationMethod,
+    ) -> Result<MathematicalValidation, String> {
         if values.is_empty() {
             return Err("No values to validate".to_string());
         }
@@ -569,7 +675,9 @@ impl SelfQuestioningEngine {
         let result = match method {
             AggregationMethod::Average => self.calculate_average(values),
             AggregationMethod::Median => self.calculate_median(values),
-            AggregationMethod::WeightedAverage => self.calculate_weighted_average(values, &vec![1.0; values.len()]),
+            AggregationMethod::WeightedAverage => {
+                self.calculate_weighted_average(values, &vec![1.0; values.len()])
+            }
             AggregationMethod::Consensus => self.calculate_consensus(values),
             AggregationMethod::Majority => self.calculate_majority(values),
             AggregationMethod::Mode => self.calculate_mode(values),
@@ -710,7 +818,10 @@ impl SelfQuestioningEngine {
         if values.is_empty() {
             return 0.0;
         }
-        let reciprocal_sum: f64 = values.iter().map(|v| if *v != 0.0 { 1.0 / v } else { 0.0 }).sum();
+        let reciprocal_sum: f64 = values
+            .iter()
+            .map(|v| if *v != 0.0 { 1.0 / v } else { 0.0 })
+            .sum();
         if reciprocal_sum == 0.0 {
             return 0.0;
         }
@@ -740,7 +851,8 @@ impl SelfQuestioningEngine {
         if values.is_empty() {
             return 0.0;
         }
-        let variance: f64 = values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / values.len() as f64;
+        let variance: f64 =
+            values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / values.len() as f64;
         variance.sqrt()
     }
 
@@ -800,22 +912,23 @@ impl SelfQuestioningEngine {
                     esg_impact: Some(if *result > 50.0 { 50.0 } else { 90.0 }),
                     risk_level: if *result > 50.0 { 0.9 } else { 0.3 },
                     recommended_actions: if *result > 50.0 {
-                        vec!["Activar filtro de aire".to_string(), "Reducir exposición".to_string()]
+                        vec![
+                            "Activar filtro de aire".to_string(),
+                            "Reducir exposición".to_string(),
+                        ]
                     } else {
                         vec!["Normal operation".to_string()]
                     },
                 }
             }
-            _ => {
-                DomainImpactAnalysis {
-                    domain,
-                    impact_score: 0.0,
-                    carbon_impact: None,
-                    esg_impact: None,
-                    risk_level: 0.0,
-                    recommended_actions: vec!["Normal operation".to_string()],
-                }
-            }
+            _ => DomainImpactAnalysis {
+                domain,
+                impact_score: 0.0,
+                carbon_impact: None,
+                esg_impact: None,
+                risk_level: 0.0,
+                recommended_actions: vec!["Normal operation".to_string()],
+            },
         }
     }
 
@@ -830,9 +943,18 @@ impl SelfQuestioningEngine {
         let mut answer = format!("Pregunta: {}\n\n", question);
         answer.push_str(&format!("Respuesta: {:.2}\n\n", validation.result));
         answer.push_str(&format!("Método de agregación: {:?}\n", validation.method));
-        answer.push_str(&format!("Standard deviation: {:.2}\n", validation.standard_deviation));
-        answer.push_str(&format!("Confidence interval: [{:.2}, {:.2}] (95% CI)\n", validation.confidence_interval.0, validation.confidence_interval.1));
-        answer.push_str(&format!("Confidence score: {:.2}\n\n", validation.confidence_score));
+        answer.push_str(&format!(
+            "Standard deviation: {:.2}\n",
+            validation.standard_deviation
+        ));
+        answer.push_str(&format!(
+            "Confidence interval: [{:.2}, {:.2}] (95% CI)\n",
+            validation.confidence_interval.0, validation.confidence_interval.1
+        ));
+        answer.push_str(&format!(
+            "Confidence score: {:.2}\n\n",
+            validation.confidence_score
+        ));
 
         if !impact.recommended_actions.is_empty() {
             answer.push_str("Acciones recomendadas:\n");
@@ -863,7 +985,10 @@ mod tests {
         let answer = engine.ask_self("¿Cómo está el clima hoy?").await.unwrap();
 
         assert_eq!(answer.mathematical_validation.source_values.len(), 5);
-        assert_eq!(answer.mathematical_validation.method, AggregationMethod::Average);
+        assert_eq!(
+            answer.mathematical_validation.method,
+            AggregationMethod::Average
+        );
         assert_eq!(answer.impact_analysis.domain, DomainType::Environment);
         assert!(answer.confidence_score > 0.0);
         assert!(answer.answer.contains("22.00")); // Mock values: 21, 22, 23, 21, 23 → average = 22
@@ -873,10 +998,16 @@ mod tests {
     #[tokio::test]
     async fn test_ask_self_health() {
         let engine = SelfQuestioningEngine::new();
-        let answer = engine.ask_self("¿Cuál es el nivel de contaminación?").await.unwrap();
+        let answer = engine
+            .ask_self("¿Cuál es el nivel de contaminación?")
+            .await
+            .unwrap();
 
         assert_eq!(answer.impact_analysis.domain, DomainType::Health);
-        assert_eq!(answer.mathematical_validation.method, AggregationMethod::Median);
+        assert_eq!(
+            answer.mathematical_validation.method,
+            AggregationMethod::Median
+        );
         assert!(answer.requires_human_validation); // Health requires human validation
         assert!(answer.disclaimer.contains("médico"));
     }
@@ -884,10 +1015,16 @@ mod tests {
     #[tokio::test]
     async fn test_ask_self_finance() {
         let engine = SelfQuestioningEngine::new();
-        let answer = engine.ask_self("¿Cuál es el precio de Bitcoin?").await.unwrap();
+        let answer = engine
+            .ask_self("¿Cuál es el precio de Bitcoin?")
+            .await
+            .unwrap();
 
         assert_eq!(answer.impact_analysis.domain, DomainType::Finance);
-        assert_eq!(answer.mathematical_validation.method, AggregationMethod::WeightedAverage);
+        assert_eq!(
+            answer.mathematical_validation.method,
+            AggregationMethod::WeightedAverage
+        );
         assert!(answer.requires_human_validation); // Finance requires human validation
         assert!(answer.disclaimer.contains("financiera"));
     }
@@ -987,18 +1124,39 @@ mod tests {
     #[test]
     fn test_detect_domain() {
         let engine = SelfQuestioningEngine::new();
-        assert_eq!(engine.detect_domain("¿Cómo está el clima hoy?").unwrap(), DomainType::Environment);
-        assert_eq!(engine.detect_domain("¿Cuál es mi nivel de salud?").unwrap(), DomainType::Health);
-        assert_eq!(engine.detect_domain("¿Cuánto dinero tengo?").unwrap(), DomainType::Finance);
-        assert_eq!(engine.detect_domain("¿Qué aprender hoy?").unwrap(), DomainType::Education);
+        assert_eq!(
+            engine.detect_domain("¿Cómo está el clima hoy?").unwrap(),
+            DomainType::Environment
+        );
+        assert_eq!(
+            engine.detect_domain("¿Cuál es mi nivel de salud?").unwrap(),
+            DomainType::Health
+        );
+        assert_eq!(
+            engine.detect_domain("¿Cuánto dinero tengo?").unwrap(),
+            DomainType::Finance
+        );
+        assert_eq!(
+            engine.detect_domain("¿Qué aprender hoy?").unwrap(),
+            DomainType::Education
+        );
     }
 
     #[test]
     fn test_aggregation_method_for_domain() {
         let engine = SelfQuestioningEngine::new();
-        assert_eq!(engine.aggregation_method_for_domain(DomainType::Health), AggregationMethod::Median);
-        assert_eq!(engine.aggregation_method_for_domain(DomainType::Finance), AggregationMethod::WeightedAverage);
-        assert_eq!(engine.aggregation_method_for_domain(DomainType::Environment), AggregationMethod::Average);
+        assert_eq!(
+            engine.aggregation_method_for_domain(DomainType::Health),
+            AggregationMethod::Median
+        );
+        assert_eq!(
+            engine.aggregation_method_for_domain(DomainType::Finance),
+            AggregationMethod::WeightedAverage
+        );
+        assert_eq!(
+            engine.aggregation_method_for_domain(DomainType::Environment),
+            AggregationMethod::Average
+        );
     }
 
     #[test]

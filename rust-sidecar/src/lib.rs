@@ -58,28 +58,28 @@ pub use modules::wellness_engine; // Consolidated curfew_engine + habit_tracker 
                                   // pub use modules::energy_discovery; // TEMPORALMENTE DESHABILITADO
                                   // pub use modules::physics_simulation; // TEMPORALMENTE DESHABILITADO
 pub use modules::biological;
+pub use modules::business_context::{BusinessContext, BusinessSegment};
 pub use modules::co2_tracker;
 pub use modules::decision_fabric::{
     DecisionFabric, DecisionFabricAssessment, DecisionFabricInput, InterventionType, RiskLevel,
     SelfNeedSignal,
 };
+pub use modules::domain_prediction_engines::{ESGReportingPredictor, ParentalControlPredictor};
 pub use modules::drp_orchestrator::{
     DrpOrchestrator, DrpTestResult, RecoveryStatus, SystemHealth, TestPhase,
+};
+pub use modules::ecosystem_fusion_engine::{
+    EcosystemFusionEngine, FusionError, FusionResult, SustainableAction, UserEcosystemImpact,
 };
 pub use modules::esg_reporting_engine::{
     ConsolidatedEsgReport, EsgReportingEngine, Gri305Report, ReportPeriod, ReportStandard,
     SasbReport, TcfdReport,
-};
-pub use modules::ecosystem_fusion_engine::{
-    EcosystemFusionEngine, FusionError, FusionResult, SustainableAction, UserEcosystemImpact,
 };
 pub use modules::policy_validator;
 pub use modules::prediction_learning::{
     LearnedThresholds, PredictionAccuracyMetrics, PredictionExecutionRecord,
     PredictionFeedbackLoop, PredictionLearningEngine, PredictionTuner,
 };
-pub use modules::business_context::{BusinessContext, BusinessSegment};
-pub use modules::domain_prediction_engines::{ParentalControlPredictor, ESGReportingPredictor};
 pub use modules::prediction_orchestrator::{
     ComprehensivePredictionBatch, PredictionOrchestrator, PredictionScope,
 };
@@ -130,24 +130,22 @@ pub use modules::system_prompts;
 // ========== COHESION LAYER (2026-10-16) ==========
 // Re-exports para acceso directo a los tipos de cohesión desde el crate raíz.
 pub use modules::cohesion_bridge::{
-    CohesionBridge, CohesionBridgeStatus, CohesionConnectionStatus,
-    init_global_bridge, global_bridge,
-};
-pub use modules::multi_agent_capture::{
-    AgentType, CapturedEvent, CapturedEventKind, MultiAgentCapture,
-    SystemCaptureSummary,
-};
-pub use modules::universal_knowledge_graph::{
-    EdgeRelation, KnowledgeCategory, KnowledgeEdge, KnowledgeGraphStats,
-    KnowledgeNode, KnowledgeSearchResult, UniversalKnowledgeGraph,
+    global_bridge, init_global_bridge, CohesionBridge, CohesionBridgeStatus,
+    CohesionConnectionStatus,
 };
 pub use modules::cross_agent_learning::{
-    CrossAgentLearning, CrossAgentInsight, CrossLearningMetrics,
-    InsightType, TransferRecord, TransferType,
+    CrossAgentInsight, CrossAgentLearning, CrossLearningMetrics, InsightType, TransferRecord,
+    TransferType,
+};
+pub use modules::multi_agent_capture::{
+    AgentType, CapturedEvent, CapturedEventKind, MultiAgentCapture, SystemCaptureSummary,
 };
 pub use modules::neural_learning_types::{
-    AgentLearningDomain, AgentLearningEvent, AgentPatternRepository,
-    CodeLearningContext,
+    AgentLearningDomain, AgentLearningEvent, AgentPatternRepository, CodeLearningContext,
+};
+pub use modules::universal_knowledge_graph::{
+    EdgeRelation, KnowledgeCategory, KnowledgeEdge, KnowledgeGraphStats, KnowledgeNode,
+    KnowledgeSearchResult, UniversalKnowledgeGraph,
 };
 
 /// Library version

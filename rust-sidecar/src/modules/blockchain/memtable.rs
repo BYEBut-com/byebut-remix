@@ -23,7 +23,7 @@
 //! ```
 
 use dashmap::DashMap;
-use rusqlite::{Connection, params};
+use rusqlite::{params, Connection};
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::sync::RwLock;
@@ -48,7 +48,7 @@ impl Default for MemTableConfig {
     fn default() -> Self {
         Self {
             max_size_bytes: 100 * 1024 * 1024, // 100MB
-            flush_interval_ms: 100,           // 100ms
+            flush_interval_ms: 100,            // 100ms
             write_workers: 4,
         }
     }
@@ -136,7 +136,10 @@ impl MemTable {
         // Check if flush needed
         let size = *self.size_bytes.read().await;
         if size >= self.config.max_size_bytes {
-            warn!("MemTable size {} exceeds max {}, triggering flush", size, self.config.max_size_bytes);
+            warn!(
+                "MemTable size {} exceeds max {}, triggering flush",
+                size, self.config.max_size_bytes
+            );
             *self.pending_flush.write().await = true;
         }
 
@@ -189,10 +192,7 @@ impl MemTable {
         for entry in entries_to_flush {
             if entry.value.is_empty() {
                 // Delete
-                db.execute(
-                    "DELETE FROM state WHERE key = ?1",
-                    params![entry.key],
-                )?;
+                db.execute("DELETE FROM state WHERE key = ?1", params![entry.key])?;
             } else {
                 // Insert or replace
                 db.execute(
@@ -283,7 +283,8 @@ mod tests {
     async fn test_memtable_set_get() {
         let memtable = MemTable::new(MemTableConfig::default());
 
-        memtable.set(b"key1".to_vec(), b"value1".to_vec())
+        memtable
+            .set(b"key1".to_vec(), b"value1".to_vec())
             .await
             .unwrap();
 
@@ -301,7 +302,10 @@ mod tests {
             let memtable_clone = memtable.clone();
             let handle = tokio::spawn(async move {
                 memtable_clone
-                    .set(format!("key_{}", i).into_bytes(), format!("value_{}", i).into_bytes())
+                    .set(
+                        format!("key_{}", i).into_bytes(),
+                        format!("value_{}", i).into_bytes(),
+                    )
                     .await
                     .unwrap();
             });
@@ -333,10 +337,12 @@ mod tests {
         .unwrap();
 
         // Write some data
-        memtable.set(b"key1".to_vec(), b"value1".to_vec())
+        memtable
+            .set(b"key1".to_vec(), b"value1".to_vec())
             .await
             .unwrap();
-        memtable.set(b"key2".to_vec(), b"value2".to_vec())
+        memtable
+            .set(b"key2".to_vec(), b"value2".to_vec())
             .await
             .unwrap();
 
@@ -345,7 +351,9 @@ mod tests {
         assert_eq!(count, 2);
 
         // Verify data in DB
-        let mut stmt = db.prepare("SELECT value FROM state WHERE key = ?1").unwrap();
+        let mut stmt = db
+            .prepare("SELECT value FROM state WHERE key = ?1")
+            .unwrap();
         let value: Vec<u8> = stmt.query_row(params![b"key1"], |row| row.get(0)).unwrap();
         assert_eq!(value, b"value1");
     }

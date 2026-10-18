@@ -8,9 +8,9 @@
 //!
 //! Enfoque marketing: asegura que las imágenes cumplan estándares de calidad
 
-use serde::{Deserialize, Serialize};
-use base64::Engine;
 use super::provider_adapter::{BrandConstraints, MediaGenerationResult};
+use base64::Engine;
+use serde::{Deserialize, Serialize};
 
 /// Métricas de calidad detalladas (para Neural Media Studio)
 #[derive(Debug, Clone, Serialize, Deserialize)]

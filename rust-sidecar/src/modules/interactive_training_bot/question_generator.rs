@@ -44,7 +44,10 @@ impl QuestionGenerator {
             id: uuid::Uuid::new_v4().to_string(),
             topic: topic.to_string(),
             question: template.template.clone(),
-            context: Some(format!("Domain: {}, Depth: {}", self.domain, self.depth_level)),
+            context: Some(format!(
+                "Domain: {}, Depth: {}",
+                self.domain, self.depth_level
+            )),
             expected_concepts: Self::extract_concepts(&template.template),
             difficulty: template.difficulty,
             code_template: template.code_template.clone(),
@@ -88,7 +91,9 @@ impl QuestionGenerator {
                 });
                 templates.push(QuestionTemplate {
                     topic: "lifetimes".to_string(),
-                    template: "¿Cómo usaría lifetimes para asegurar que una referencia es válida en Rust?".to_string(),
+                    template:
+                        "¿Cómo usaría lifetimes para asegurar que una referencia es válida en Rust?"
+                            .to_string(),
                     difficulty: 2,
                     code_template: Some("fn process<'a>(data: &'a Data) -> &'a Result".to_string()),
                 });
@@ -103,7 +108,9 @@ impl QuestionGenerator {
                 });
                 templates.push(QuestionTemplate {
                     topic: "unsafe".to_string(),
-                    template: "¿Cuándo y cómo usaría unsafe en Rust, y cómo garantizaría seguridad?".to_string(),
+                    template:
+                        "¿Cuándo y cómo usaría unsafe en Rust, y cómo garantizaría seguridad?"
+                            .to_string(),
                     difficulty: 4,
                     code_template: Some("unsafe { ... }".to_string()),
                 });
@@ -122,7 +129,9 @@ impl QuestionGenerator {
             1..=2 => {
                 templates.push(QuestionTemplate {
                     topic: "merkle".to_string(),
-                    template: "¿Cómo implementaría un Merkle Tree para verificar integridad de datos?".to_string(),
+                    template:
+                        "¿Cómo implementaría un Merkle Tree para verificar integridad de datos?"
+                            .to_string(),
                     difficulty: 2,
                     code_template: Some("struct MerkleTree { ... }".to_string()),
                 });
@@ -136,7 +145,9 @@ impl QuestionGenerator {
                 });
                 templates.push(QuestionTemplate {
                     topic: "p2p".to_string(),
-                    template: "¿Cómo implementaría una red P2P con libp2p para comunicación entre nodos?".to_string(),
+                    template:
+                        "¿Cómo implementaría una red P2P con libp2p para comunicación entre nodos?"
+                            .to_string(),
                     difficulty: 3,
                     code_template: Some("use libp2p::Swarm;".to_string()),
                 });
@@ -152,7 +163,8 @@ impl QuestionGenerator {
         vec![
             QuestionTemplate {
                 topic: "architecture".to_string(),
-                template: "¿Cuál es el mejor patrón de arquitectura para este problema y por qué?".to_string(),
+                template: "¿Cuál es el mejor patrón de arquitectura para este problema y por qué?"
+                    .to_string(),
                 difficulty: depth_level,
                 code_template: None,
             },
@@ -164,7 +176,8 @@ impl QuestionGenerator {
             },
             QuestionTemplate {
                 topic: "security".to_string(),
-                template: "¿Qué vulnerabilidades de seguridad considerarías y cómo mitigarías?".to_string(),
+                template: "¿Qué vulnerabilidades de seguridad considerarías y cómo mitigarías?"
+                    .to_string(),
                 difficulty: depth_level,
                 code_template: None,
             },
@@ -174,13 +187,24 @@ impl QuestionGenerator {
     /// Extraer conceptos de la pregunta
     fn extract_concepts(template: &str) -> Vec<String> {
         let keywords = vec![
-            "ownership", "lifetimes", "async", "unsafe", "trait", "struct",
-            "merkle", "consensus", "p2p", "blockchain", "architecture",
-            "performance", "security", "optimization",
+            "ownership",
+            "lifetimes",
+            "async",
+            "unsafe",
+            "trait",
+            "struct",
+            "merkle",
+            "consensus",
+            "p2p",
+            "blockchain",
+            "architecture",
+            "performance",
+            "security",
+            "optimization",
         ];
 
         let template_lower = template.to_lowercase();
-        
+
         keywords
             .into_iter()
             .filter(|k| template_lower.contains(k))

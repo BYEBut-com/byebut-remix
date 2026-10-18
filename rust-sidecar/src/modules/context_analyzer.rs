@@ -34,12 +34,16 @@ impl ContextAnalyzer {
     }
 
     /// Analizar el contexto de una request
-    pub fn analyze(&self, request: &crate::modules::neural_learning_types::LearningRequest) -> ContextScore {
+    pub fn analyze(
+        &self,
+        request: &crate::modules::neural_learning_types::LearningRequest,
+    ) -> ContextScore {
         let urgency = self.calculate_urgency(request);
         let complexity = self.calculate_complexity(&request.context);
         let cost_sensitivity = self.calculate_cost_sensitivity(request);
 
-        let recommended_modality = self.recommend_modality(urgency, complexity, cost_sensitivity, request.domain);
+        let recommended_modality =
+            self.recommend_modality(urgency, complexity, cost_sensitivity, request.domain);
 
         let confidence = self.calculate_confidence(urgency, complexity, cost_sensitivity);
 
@@ -53,7 +57,10 @@ impl ContextAnalyzer {
     }
 
     /// Calcular urgencia basado en múltiples factores
-    fn calculate_urgency(&self, request: &crate::modules::neural_learning_types::LearningRequest) -> f64 {
+    fn calculate_urgency(
+        &self,
+        request: &crate::modules::neural_learning_types::LearningRequest,
+    ) -> f64 {
         let mut urgency = request.urgency.score();
 
         // Ajustar por dominio
@@ -120,7 +127,10 @@ impl ContextAnalyzer {
     }
 
     /// Calcular sensibilidad al costo
-    fn calculate_cost_sensitivity(&self, request: &crate::modules::neural_learning_types::LearningRequest) -> f64 {
+    fn calculate_cost_sensitivity(
+        &self,
+        request: &crate::modules::neural_learning_types::LearningRequest,
+    ) -> f64 {
         let mut cost_sensitivity = 0.5; // Default
 
         // Ajustar por dominio
@@ -191,7 +201,9 @@ impl ContextAnalyzer {
     /// Calcular confianza en la decisión
     fn calculate_confidence(&self, urgency: f64, complexity: f64, cost_sensitivity: f64) -> f64 {
         // Confidence basado en la consistencia de los scores
-        let variance = ((urgency - 0.5).abs() + (complexity - 0.5).abs() + (cost_sensitivity - 0.5).abs()) / 3.0;
+        let variance =
+            ((urgency - 0.5).abs() + (complexity - 0.5).abs() + (cost_sensitivity - 0.5).abs())
+                / 3.0;
 
         // Menor varianza = mayor confianza
         let confidence = 1.0 - variance;
@@ -233,11 +245,8 @@ mod tests {
     fn test_urgency_calculation() {
         let analyzer = ContextAnalyzer::new();
 
-        let request = LearningRequest::new(
-            LearningDomain::RoadmapBlockchain,
-            "Test".to_string(),
-        )
-        .with_urgency(UrgencyLevel::High);
+        let request = LearningRequest::new(LearningDomain::RoadmapBlockchain, "Test".to_string())
+            .with_urgency(UrgencyLevel::High);
 
         let urgency = analyzer.calculate_urgency(&request);
         assert!(urgency > 0.7); // High urgency + blockchain domain = higher
@@ -260,11 +269,13 @@ mod tests {
         let analyzer = ContextAnalyzer::new();
 
         // Urgencia muy alta = WebSocket
-        let modality = analyzer.recommend_modality(0.95, 0.5, 0.5, LearningDomain::TechnicalKnowledge);
+        let modality =
+            analyzer.recommend_modality(0.95, 0.5, 0.5, LearningDomain::TechnicalKnowledge);
         assert_eq!(modality, Modality::WebSocket);
 
         // Cost sensitivity alta = Queue
-        let modality = analyzer.recommend_modality(0.5, 0.5, 0.8, LearningDomain::TechnicalKnowledge);
+        let modality =
+            analyzer.recommend_modality(0.5, 0.5, 0.8, LearningDomain::TechnicalKnowledge);
         assert_eq!(modality, Modality::Queue);
     }
 }

@@ -3,7 +3,7 @@
 //! Este módulo implementa el almacenamiento en SQLite para los insights de aprendizaje,
 //! permitiendo persistencia local rápida y eficiente.
 
-use crate::modules::neural_learning_types::{LearningDomain, LearningInsight, LearningError};
+use crate::modules::neural_learning_types::{LearningDomain, LearningError, LearningInsight};
 use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection, OptionalExtension, Result as SqliteResult};
 use std::path::PathBuf;
@@ -61,9 +61,8 @@ impl LearningSqliteStorage {
 
     /// Inicializar schema de la base de datos
     fn initialize_schema(&self) -> Result<(), LearningError> {
-        let conn = Connection::open(&self.db_path).map_err(|e| {
-            LearningError::StorageError(format!("Failed to open database: {}", e))
-        })?;
+        let conn = Connection::open(&self.db_path)
+            .map_err(|e| LearningError::StorageError(format!("Failed to open database: {}", e)))?;
 
         conn.execute(
             "CREATE TABLE IF NOT EXISTS learning_insights (
@@ -110,14 +109,19 @@ impl LearningSqliteStorage {
 
     /// Guardar un insight
     pub fn store_insight(&self, insight: &LearningInsight) -> Result<(), LearningError> {
-        let conn = Connection::open(&self.db_path).map_err(|e| {
-            LearningError::StorageError(format!("Failed to open database: {}", e))
-        })?;
+        let conn = Connection::open(&self.db_path)
+            .map_err(|e| LearningError::StorageError(format!("Failed to open database: {}", e)))?;
 
         let sources_json = serde_json::to_string(&insight.sources).unwrap_or_default();
         let tags_json = serde_json::to_string(&insight.tags).unwrap_or_default();
-        let roadmap_id = insight.roadmap_context.as_ref().map(|c| c.roadmap_id.as_str());
-        let roadmap_step = insight.roadmap_context.as_ref().map(|c| c.current_step.as_str());
+        let roadmap_id = insight
+            .roadmap_context
+            .as_ref()
+            .map(|c| c.roadmap_id.as_str());
+        let roadmap_step = insight
+            .roadmap_context
+            .as_ref()
+            .map(|c| c.current_step.as_str());
 
         conn.execute(
             "INSERT OR REPLACE INTO learning_insights
@@ -147,9 +151,8 @@ impl LearningSqliteStorage {
 
     /// Obtener un insight por ID
     pub fn get_insight(&self, id: &str) -> Result<Option<LearningInsight>, LearningError> {
-        let conn = Connection::open(&self.db_path).map_err(|e| {
-            LearningError::StorageError(format!("Failed to open database: {}", e))
-        })?;
+        let conn = Connection::open(&self.db_path)
+            .map_err(|e| LearningError::StorageError(format!("Failed to open database: {}", e)))?;
 
         let mut stmt = conn
             .prepare("SELECT * FROM learning_insights WHERE id = ?1")
@@ -164,17 +167,22 @@ impl LearningSqliteStorage {
     }
 
     /// Query insights por dominio
-    pub fn query_by_domain(&self, domain: LearningDomain, limit: usize) -> Result<Vec<LearningInsight>, LearningError> {
-        let conn = Connection::open(&self.db_path).map_err(|e| {
-            LearningError::StorageError(format!("Failed to open database: {}", e))
-        })?;
+    pub fn query_by_domain(
+        &self,
+        domain: LearningDomain,
+        limit: usize,
+    ) -> Result<Vec<LearningInsight>, LearningError> {
+        let conn = Connection::open(&self.db_path)
+            .map_err(|e| LearningError::StorageError(format!("Failed to open database: {}", e)))?;
 
         let mut stmt = conn
             .prepare("SELECT * FROM learning_insights WHERE domain = ?1 ORDER BY access_count DESC LIMIT ?2")
             .map_err(|e| LearningError::StorageError(format!("Failed to prepare query: {}", e)))?;
 
         let insights = stmt
-            .query_map(params![domain.as_str(), limit as i64], |row| self.row_to_insight(row))
+            .query_map(params![domain.as_str(), limit as i64], |row| {
+                self.row_to_insight(row)
+            })
             .map_err(|e| LearningError::StorageError(format!("Failed to query insights: {}", e)))?
             .filter_map(|r| r.ok())
             .collect();
@@ -183,17 +191,22 @@ impl LearningSqliteStorage {
     }
 
     /// Query insights por roadmap
-    pub fn query_by_roadmap(&self, roadmap_id: &str, limit: usize) -> Result<Vec<LearningInsight>, LearningError> {
-        let conn = Connection::open(&self.db_path).map_err(|e| {
-            LearningError::StorageError(format!("Failed to open database: {}", e))
-        })?;
+    pub fn query_by_roadmap(
+        &self,
+        roadmap_id: &str,
+        limit: usize,
+    ) -> Result<Vec<LearningInsight>, LearningError> {
+        let conn = Connection::open(&self.db_path)
+            .map_err(|e| LearningError::StorageError(format!("Failed to open database: {}", e)))?;
 
         let mut stmt = conn
             .prepare("SELECT * FROM learning_insights WHERE roadmap_id = ?1 ORDER BY access_count DESC LIMIT ?2")
             .map_err(|e| LearningError::StorageError(format!("Failed to prepare query: {}", e)))?;
 
         let insights = stmt
-            .query_map(params![roadmap_id, limit as i64], |row| self.row_to_insight(row))
+            .query_map(params![roadmap_id, limit as i64], |row| {
+                self.row_to_insight(row)
+            })
             .map_err(|e| LearningError::StorageError(format!("Failed to query insights: {}", e)))?
             .filter_map(|r| r.ok())
             .collect();
@@ -203,9 +216,8 @@ impl LearningSqliteStorage {
 
     /// Buscar insights por query de texto
     pub fn search(&self, query: &str, limit: usize) -> Result<Vec<LearningInsight>, LearningError> {
-        let conn = Connection::open(&self.db_path).map_err(|e| {
-            LearningError::StorageError(format!("Failed to open database: {}", e))
-        })?;
+        let conn = Connection::open(&self.db_path)
+            .map_err(|e| LearningError::StorageError(format!("Failed to open database: {}", e)))?;
 
         let search_pattern = format!("%{}%", query);
 
@@ -214,7 +226,9 @@ impl LearningSqliteStorage {
             .map_err(|e| LearningError::StorageError(format!("Failed to prepare query: {}", e)))?;
 
         let insights = stmt
-            .query_map(params![search_pattern, limit as i64], |row| self.row_to_insight(row))
+            .query_map(params![search_pattern, limit as i64], |row| {
+                self.row_to_insight(row)
+            })
             .map_err(|e| LearningError::StorageError(format!("Failed to search insights: {}", e)))?
             .filter_map(|r| r.ok())
             .collect();
@@ -224,9 +238,8 @@ impl LearningSqliteStorage {
 
     /// Actualizar access count de un insight
     pub fn record_access(&self, id: &str) -> Result<(), LearningError> {
-        let conn = Connection::open(&self.db_path).map_err(|e| {
-            LearningError::StorageError(format!("Failed to open database: {}", e))
-        })?;
+        let conn = Connection::open(&self.db_path)
+            .map_err(|e| LearningError::StorageError(format!("Failed to open database: {}", e)))?;
 
         conn.execute(
             "UPDATE learning_insights SET access_count = access_count + 1, last_accessed = ?1 WHERE id = ?2",
@@ -239,20 +252,27 @@ impl LearningSqliteStorage {
 
     /// Obtener estadísticas del storage
     pub fn get_stats(&self) -> Result<LearningStorageStats, LearningError> {
-        let conn = Connection::open(&self.db_path).map_err(|e| {
-            LearningError::StorageError(format!("Failed to open database: {}", e))
-        })?;
+        let conn = Connection::open(&self.db_path)
+            .map_err(|e| LearningError::StorageError(format!("Failed to open database: {}", e)))?;
 
         let total_insights: i64 = conn
-            .query_row("SELECT COUNT(*) FROM learning_insights", [], |row| row.get(0))
+            .query_row("SELECT COUNT(*) FROM learning_insights", [], |row| {
+                row.get(0)
+            })
             .map_err(|e| LearningError::StorageError(format!("Failed to get stats: {}", e)))?;
 
         let avg_confidence: f64 = conn
-            .query_row("SELECT AVG(confidence) FROM learning_insights", [], |row| row.get(0))
+            .query_row("SELECT AVG(confidence) FROM learning_insights", [], |row| {
+                row.get(0)
+            })
             .unwrap_or(0.0);
 
         let total_accesses: i64 = conn
-            .query_row("SELECT SUM(access_count) FROM learning_insights", [], |row| row.get(0))
+            .query_row(
+                "SELECT SUM(access_count) FROM learning_insights",
+                [],
+                |row| row.get(0),
+            )
             .unwrap_or(0);
 
         Ok(LearningStorageStats {
@@ -272,22 +292,24 @@ impl LearningSqliteStorage {
         let sources: Vec<String> = serde_json::from_str(&sources_json).unwrap_or_default();
         let tags: Vec<String> = serde_json::from_str(&tags_json).unwrap_or_default();
 
-        let roadmap_context = if let (Some(roadmap_id), Some(roadmap_step)) = (roadmap_id, roadmap_step) {
-            Some(crate::modules::neural_learning_types::RoadmapContext {
-                roadmap_id,
-                current_step: roadmap_step,
-                completed_steps: vec![],
-                pending_steps: vec![],
-                execution_metrics: std::collections::HashMap::new(),
-                last_execution_result: None,
-            })
-        } else {
-            None
-        };
+        let roadmap_context =
+            if let (Some(roadmap_id), Some(roadmap_step)) = (roadmap_id, roadmap_step) {
+                Some(crate::modules::neural_learning_types::RoadmapContext {
+                    roadmap_id,
+                    current_step: roadmap_step,
+                    completed_steps: vec![],
+                    pending_steps: vec![],
+                    execution_metrics: std::collections::HashMap::new(),
+                    last_execution_result: None,
+                })
+            } else {
+                None
+            };
 
         Ok(LearningInsight {
             id: row.get(0)?,
-            domain: LearningDomain::from_str(&row.get::<_, String>(1)?).unwrap_or(LearningDomain::TechnicalKnowledge),
+            domain: LearningDomain::from_str(&row.get::<_, String>(1)?)
+                .unwrap_or(LearningDomain::TechnicalKnowledge),
             question: row.get(2)?,
             answer: row.get(3)?,
             confidence: row.get(4)?,
@@ -374,7 +396,9 @@ mod tests {
 
         storage.store_insight(&insight).unwrap();
 
-        let results = storage.query_by_domain(LearningDomain::RoadmapBlockchain, 10).unwrap();
+        let results = storage
+            .query_by_domain(LearningDomain::RoadmapBlockchain, 10)
+            .unwrap();
         assert_eq!(results.len(), 1);
     }
 }

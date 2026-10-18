@@ -216,7 +216,10 @@ impl ParallelExecutor {
 
         for i in 0..n {
             for j in (i + 1)..n {
-                if transactions[i].dependencies.conflicts_with(&transactions[j].dependencies) {
+                if transactions[i]
+                    .dependencies
+                    .conflicts_with(&transactions[j].dependencies)
+                {
                     graph[i][j] = true;
                     graph[j][i] = true;
                 }
@@ -260,8 +263,7 @@ impl ParallelExecutor {
         }
 
         // Group transactions by color (batch)
-        let mut batches: Vec<Vec<ParallelTransaction>> =
-            vec![Vec::new(); max_color + 1];
+        let mut batches: Vec<Vec<ParallelTransaction>> = vec![Vec::new(); max_color + 1];
 
         for (i, tx) in transactions.into_iter().enumerate() {
             if let Some(color) = colors[i] {

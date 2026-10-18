@@ -7,7 +7,7 @@
 //! Reference: src/autonomous/tech_radar.rs, src/api/generator_predictions.rs
 
 use byebut_sidecar::autonomous::tech_radar::{
-    TechRadarWorker, TechSignal, TechCategory, SignalSentiment, SignalUrgency, PredictionEngineId,
+    PredictionEngineId, SignalSentiment, SignalUrgency, TechCategory, TechRadarWorker, TechSignal,
 };
 use chrono::Utc;
 
@@ -29,18 +29,9 @@ fn test_tech_radar_initial_state() {
         state.convergence_index > 0.0,
         "Convergence index must be positive"
     );
-    assert!(
-        state.pulse.tech_index <= 100,
-        "Tech index must be <= 100"
-    );
-    assert!(
-        state.pulse.ai_adoption <= 100,
-        "AI adoption must be <= 100"
-    );
-    assert!(
-        state.total_ingested > 0,
-        "Total ingested must be positive"
-    );
+    assert!(state.pulse.tech_index <= 100, "Tech index must be <= 100");
+    assert!(state.pulse.ai_adoption <= 100, "AI adoption must be <= 100");
+    assert!(state.total_ingested > 0, "Total ingested must be positive");
 }
 
 /// Verifies baseline signals have valid structure.
@@ -53,12 +44,15 @@ fn test_tech_radar_baseline_signals_structure() {
         assert!(!signal.id.is_empty(), "Signal ID must not be empty");
         assert!(!signal.title.is_empty(), "Signal title must not be empty");
         assert!(!signal.source.is_empty(), "Signal source must not be empty");
+        assert!(signal.relevance <= 100, "Relevance must be <= 100");
         assert!(
-            signal.relevance <= 100,
-            "Relevance must be <= 100"
+            !signal.summary.is_empty(),
+            "Signal summary must not be empty"
         );
-        assert!(!signal.summary.is_empty(), "Signal summary must not be empty");
-        assert!(!signal.engines.is_empty(), "Signal must have at least one engine");
+        assert!(
+            !signal.engines.is_empty(),
+            "Signal must have at least one engine"
+        );
     }
 }
 
@@ -95,8 +89,7 @@ fn test_tech_radar_add_signal() {
         "Signal count must increase by 1"
     );
     assert_eq!(
-        state.signals[0].id,
-        "test-signal-001",
+        state.signals[0].id, "test-signal-001",
         "New signal must be at index 0"
     );
     assert!(
@@ -158,7 +151,10 @@ fn test_tech_radar_critical_security_signal() {
     worker.add_signal(critical_signal);
 
     let state = worker.get_state();
-    assert_eq!(state.signals[0].id, "crit-001", "Critical signal must be first");
+    assert_eq!(
+        state.signals[0].id, "crit-001",
+        "Critical signal must be first"
+    );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

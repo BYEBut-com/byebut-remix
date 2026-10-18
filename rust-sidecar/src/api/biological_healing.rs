@@ -1,13 +1,14 @@
-use std::env;
-use serde::{Serialize, Deserialize};
 use actix_web::{web, HttpResponse, Responder};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::env;
 
-use crate::modules::biological::historical_metrics::{HistoricalDataPoint, HistoricalMetricsAnalyzer};
+use crate::modules::biological::historical_metrics::{
+    HistoricalDataPoint, HistoricalMetricsAnalyzer,
+};
 use crate::modules::biological::prediction_engine::{PredictionEngine, RiskLevel};
 use crate::modules::biological::recovery_orchestrator::{
-    RecoveryPolicy,
-    SystemMetrics, PolicySimulation, ExecutionResult,
+    ExecutionResult, PolicySimulation, RecoveryPolicy, SystemMetrics,
 };
 
 // === Feature Flags ===
@@ -45,10 +46,10 @@ pub fn log_biological_action_async(action: &str, component: &str, details: serde
     if !audit_logging_enabled() {
         return;
     }
-    
+
     let action = action.to_string();
     let component = component.to_string();
-    
+
     tokio::spawn(async move {
         // Log to structured logging (stdout/stderr via tracing)
         // The Express layer or a log aggregator can pick this up for DB persistence
@@ -327,9 +328,9 @@ pub async fn trigger_checkpoint(_req: web::Json<CheckpointRequest>) -> impl Resp
         status: "Healthy".to_string(),
         measured_at: Utc::now().to_rfc3339(),
     };
-    
+
     let alerts = evaluate_thresholds(&metrics);
-    
+
     // Log this checkpoint action
     log_biological_action_async(
         "checkpoint_triggered",
@@ -339,28 +340,29 @@ pub async fn trigger_checkpoint(_req: web::Json<CheckpointRequest>) -> impl Resp
             "alerts_count": alerts.len(),
         }),
     );
-    
+
     // Broadcast alerts via WebSocket (if enabled)
     for alert in &alerts {
         broadcast_alert_async(alert).await;
     }
-    
+
     // Clone for async task (non-blocking, fire-and-forget)
     let metrics_clone = metrics.clone();
     let alerts_clone = alerts.clone();
-    
+
     tokio::spawn(async move {
         let _ = insert_historical_metric(
             "mitochondrial",
             serde_json::json!(metrics_clone),
             metrics_clone.energy_efficiency,
-        ).await;
-        
+        )
+        .await;
+
         for alert in &alerts_clone {
             let _ = insert_alert(alert).await;
         }
     });
-    
+
     let response = CheckpointResponse {
         health_metrics: metrics,
         new_apoptosis_decisions: vec![],
@@ -373,36 +375,44 @@ pub async fn trigger_checkpoint(_req: web::Json<CheckpointRequest>) -> impl Resp
 /// Evaluate thresholds and return alerts
 fn evaluate_thresholds(metrics: &HealthMetrics) -> Vec<BiologicalAlert> {
     let mut alerts = vec![];
-    
+
     if metrics.energy_efficiency < 0.70 {
         alerts.push(BiologicalAlert {
             alert_type: "CRITICAL".to_string(),
-            message: format!("Energy efficiency {}% is below critical threshold",
-                (metrics.energy_efficiency * 100.0) as i32),
+            message: format!(
+                "Energy efficiency {}% is below critical threshold",
+                (metrics.energy_efficiency * 100.0) as i32
+            ),
             component: "mitochondrial".to_string(),
             timestamp: Utc::now(),
         });
     }
-    
+
     let error_rate = 1.0 - metrics.error_neutralization_rate;
     if error_rate > 0.05 {
         alerts.push(BiologicalAlert {
             alert_type: "CRITICAL".to_string(),
-            message: format!("Error rate {}% exceeds threshold", (error_rate * 100.0) as i32),
+            message: format!(
+                "Error rate {}% exceeds threshold",
+                (error_rate * 100.0) as i32
+            ),
             component: "mitochondrial".to_string(),
             timestamp: Utc::now(),
         });
     }
-    
+
     if metrics.homeostasis_score < 0.80 {
         alerts.push(BiologicalAlert {
             alert_type: "WARNING".to_string(),
-            message: format!("Homeostasis score {}% below target", (metrics.homeostasis_score * 100.0) as i32),
+            message: format!(
+                "Homeostasis score {}% below target",
+                (metrics.homeostasis_score * 100.0) as i32
+            ),
             component: "mitochondrial".to_string(),
             timestamp: Utc::now(),
         });
     }
-    
+
     alerts
 }
 
@@ -440,13 +450,13 @@ async fn broadcast_alert_async(alert: &BiologicalAlert) {
     if !websocket_enabled() {
         return;
     }
-    
+
     tracing::debug!(
         alert_type = %alert.alert_type,
         message = %alert.message,
         "broadcasting_alert"
     );
-    
+
     // In production, this broadcasts to all connected WebSocket clients
     // Implementation depends on actix-web-actors setup
 }
@@ -559,7 +569,8 @@ pub async fn get_shark_status() -> impl Responder {
             DebtAntibody {
                 name: "Missing Validation".to_string(),
                 description: "Input validation missing".to_string(),
-                pattern: "function.*\\(.*\\)\\s*\\{\\s*[^z]*?.*(database|query|execute)".to_string(),
+                pattern: "function.*\\(.*\\)\\s*\\{\\s*[^z]*?.*(database|query|execute)"
+                    .to_string(),
                 severity: "Critical".to_string(),
                 energy_cost: 12.0,
                 file_extensions: vec!["ts".to_string(), "js".to_string()],
@@ -572,7 +583,7 @@ pub async fn get_shark_status() -> impl Responder {
 
 pub async fn trigger_shark_scan(_req: web::Json<SharkScanRequest>) -> impl Responder {
     let start = std::time::Instant::now();
-    
+
     let response = SharkScanResponse {
         scan_report: serde_json::json!({
             "files_scanned": 42,
@@ -596,8 +607,12 @@ pub async fn trigger_shark_scan(_req: web::Json<SharkScanRequest>) -> impl Respo
 
 pub async fn get_immune_status() -> impl Responder {
     // Log immune system status check
-    log_biological_action_async("immune_status_check", "immune_system", serde_json::json!({}));
-    
+    log_biological_action_async(
+        "immune_status_check",
+        "immune_system",
+        serde_json::json!({}),
+    );
+
     let response = ImmuneStatusResponse {
         defense_layers: vec![
             DefenseLayer {
@@ -631,7 +646,7 @@ pub async fn get_immune_status() -> impl Responder {
 
 pub async fn trigger_shark_scan_enhanced(req: web::Json<SharkScanRequest>) -> impl Responder {
     let start = std::time::Instant::now();
-    
+
     log_biological_action_async(
         "shark_scan_triggered",
         "shark_immune",
@@ -640,7 +655,7 @@ pub async fn trigger_shark_scan_enhanced(req: web::Json<SharkScanRequest>) -> im
             "file_extensions": &req.file_extensions,
         }),
     );
-    
+
     let response = SharkScanResponse {
         scan_report: serde_json::json!({
             "files_scanned": 42,
@@ -668,28 +683,23 @@ pub async fn trigger_shark_scan_enhanced(req: web::Json<SharkScanRequest>) -> im
 /// Disabled by default; enable with ENABLE_WEBSOCKET=true
 pub async fn biological_ws_handler() -> impl Responder {
     if !websocket_enabled() {
-        return HttpResponse::ServiceUnavailable().json(
-            serde_json::json!({
-                "error": "WebSocket disabled",
-                "fallback": "polling",
-                "enable_via": "ENABLE_WEBSOCKET=true"
-            })
-        );
+        return HttpResponse::ServiceUnavailable().json(serde_json::json!({
+            "error": "WebSocket disabled",
+            "fallback": "polling",
+            "enable_via": "ENABLE_WEBSOCKET=true"
+        }));
     }
-    
+
     // ✅ FIX 2: Return proper HTTP error instead of 501
     // This tells the client that WebSocket upgrade is not available
     // The client can detect this and fall back to polling
-    HttpResponse::build(actix_web::http::StatusCode::UPGRADE_REQUIRED)
-        .json(
-            serde_json::json!({
-                "error": "WebSocket handler not implemented",
-                "status": "Not Implemented",
-                "code": 426,
-                "fallback": "polling available",
-                "message": "WebSocket streaming requires actix-web-actors integration"
-            })
-        )
+    HttpResponse::build(actix_web::http::StatusCode::UPGRADE_REQUIRED).json(serde_json::json!({
+        "error": "WebSocket handler not implemented",
+        "status": "Not Implemented",
+        "code": 426,
+        "fallback": "polling available",
+        "message": "WebSocket streaming requires actix-web-actors integration"
+    }))
 }
 
 // === Audit Logs Handler (Feature Flag: ENABLE_AUDIT) ===
@@ -825,37 +835,31 @@ pub struct ApproveExecutionRequest {
 
 pub async fn get_audit_logs(query: web::Query<AuditLogsQuery>) -> impl Responder {
     if !audit_logging_enabled() {
-        return HttpResponse::BadRequest().json(
-            serde_json::json!({
-                "error": "Audit logging disabled",
-                "enable_via": "ENABLE_AUDIT=true"
-            })
-        );
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "Audit logging disabled",
+            "enable_via": "ENABLE_AUDIT=true"
+        }));
     }
-    
+
     // In production, query from Supabase biological_audit_log table
     // For now, return mock empty response
-    HttpResponse::Ok().json(
-        serde_json::json!({
-            "logs": [],
-            "total": 0,
-            "limit": query.limit,
-            "offset": query.offset,
-            "note": "Requires database connection to biological_audit_log"
-        })
-    )
+    HttpResponse::Ok().json(serde_json::json!({
+        "logs": [],
+        "total": 0,
+        "limit": query.limit,
+        "offset": query.offset,
+        "note": "Requires database connection to biological_audit_log"
+    }))
 }
 
 // === Rate Limiting Info Handler ===
 
 pub async fn get_rate_limit_status() -> impl Responder {
-    HttpResponse::Ok().json(
-        serde_json::json!({
-            "apoptosis_rate_limit": "5 per minute",
-            "circuit_breaker": "10 failures → 5 min block",
-            "status": "active"
-        })
-    )
+    HttpResponse::Ok().json(serde_json::json!({
+        "apoptosis_rate_limit": "5 per minute",
+        "circuit_breaker": "10 failures → 5 min block",
+        "status": "active"
+    }))
 }
 
 // === Phase 4 Handlers: Historical & Trending ===
@@ -947,9 +951,7 @@ pub async fn export_metrics(req: web::Json<MetricsExportRequest>) -> impl Respon
     let export_data = match req.format.as_str() {
         "csv" => {
             let csv = HistoricalMetricsAnalyzer::export_to_csv(&data);
-            return HttpResponse::Ok()
-                .content_type("text/csv")
-                .body(csv);
+            return HttpResponse::Ok().content_type("text/csv").body(csv);
         }
         _ => {
             // JSON export
@@ -1035,12 +1037,10 @@ pub async fn predict_degradation(query: web::Query<PredictionQuery>) -> impl Res
                 recommended_actions,
             })
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "error": e,
-                "min_required_days": 30
-            }))
-        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": e,
+            "min_required_days": 30
+        })),
     }
 }
 
@@ -1066,16 +1066,14 @@ pub async fn predict_recovery(_query: web::Query<PredictionQuery>) -> impl Respo
     }
 
     match PredictionEngine::estimate_recovery_trajectory(&data) {
-        Ok(traj) => {
-            HttpResponse::Ok().json(RecoveryEstimate {
-                current_efficiency: traj.current_efficiency,
-                degradation_rate: traj.degradation_rate,
-                estimated_hours: traj.estimated_recovery_hours,
-                recovery_trajectory: traj.recovery_trajectory,
-                confidence: 0.85,
-                based_on_samples: data.len(),
-            })
-        }
+        Ok(traj) => HttpResponse::Ok().json(RecoveryEstimate {
+            current_efficiency: traj.current_efficiency,
+            degradation_rate: traj.degradation_rate,
+            estimated_hours: traj.estimated_recovery_hours,
+            recovery_trajectory: traj.recovery_trajectory,
+            confidence: 0.85,
+            based_on_samples: data.len(),
+        }),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "error": e
         })),
@@ -1133,7 +1131,7 @@ pub async fn list_policies(_query: web::Query<ListPoliciesQuery>) -> impl Respon
             "enable_via": "ENABLE_AUTO_RECOVERY=true"
         }));
     }
-    
+
     // Mock: Return empty list (in production, query from Supabase)
     HttpResponse::Ok().json(ListPoliciesResponse {
         policies: vec![],
@@ -1149,21 +1147,21 @@ pub async fn create_policy(req: web::Json<CreatePolicyRequest>) -> impl Responde
             "enable_via": "ENABLE_AUTO_RECOVERY=true"
         }));
     }
-    
+
     // Validate trigger_condition structure
     if !req.trigger_condition.is_object() {
         return HttpResponse::BadRequest().json(serde_json::json!({
             "error": "trigger_condition must be an object with 'rules' and 'logic' fields"
         }));
     }
-    
+
     // Validate action_sequence structure
     if !req.action_sequence.is_array() {
         return HttpResponse::BadRequest().json(serde_json::json!({
             "error": "action_sequence must be an array"
         }));
     }
-    
+
     // Mock: Create policy (in production, insert into Supabase)
     let policy = RecoveryPolicy {
         id: uuid::Uuid::new_v4(),
@@ -1171,8 +1169,9 @@ pub async fn create_policy(req: web::Json<CreatePolicyRequest>) -> impl Responde
         tenant_id: None,
         name: req.name.clone(),
         description: req.description.clone(),
-        trigger_condition: serde_json::from_value(req.trigger_condition.clone())
-            .unwrap_or_else(|_| crate::modules::biological::recovery_orchestrator::TriggerCondition::default()),
+        trigger_condition: serde_json::from_value(req.trigger_condition.clone()).unwrap_or_else(
+            |_| crate::modules::biological::recovery_orchestrator::TriggerCondition::default(),
+        ),
         action_sequence: vec![],
         enabled: req.enabled.unwrap_or(false),
         priority: req.priority.unwrap_or(50),
@@ -1190,13 +1189,13 @@ pub async fn create_policy(req: web::Json<CreatePolicyRequest>) -> impl Responde
         created_at: chrono::Utc::now(),
         updated_at: chrono::Utc::now(),
     };
-    
+
     log_biological_action_async(
         "policy_created",
         "recovery_orchestrator",
         serde_json::json!({"policy_id": policy.id, "name": &req.name}),
     );
-    
+
     HttpResponse::Created().json(policy)
 }
 
@@ -1208,9 +1207,9 @@ pub async fn get_policy(path: web::Path<String>) -> impl Responder {
             "enable_via": "ENABLE_AUTO_RECOVERY=true"
         }));
     }
-    
+
     let policy_id = path.into_inner();
-    
+
     // Mock: Return not found (in production, query from Supabase)
     HttpResponse::NotFound().json(serde_json::json!({
         "error": "Policy not found",
@@ -1229,15 +1228,15 @@ pub async fn update_policy(
             "enable_via": "ENABLE_AUTO_RECOVERY=true"
         }));
     }
-    
+
     let policy_id = path.into_inner();
-    
+
     log_biological_action_async(
         "policy_updated",
         "recovery_orchestrator",
         serde_json::json!({"policy_id": policy_id}),
     );
-    
+
     HttpResponse::NotFound().json(serde_json::json!({
         "error": "Policy not found",
         "policy_id": policy_id
@@ -1252,15 +1251,15 @@ pub async fn delete_policy(path: web::Path<String>) -> impl Responder {
             "enable_via": "ENABLE_AUTO_RECOVERY=true"
         }));
     }
-    
+
     let policy_id = path.into_inner();
-    
+
     log_biological_action_async(
         "policy_deleted",
         "recovery_orchestrator",
         serde_json::json!({"policy_id": policy_id}),
     );
-    
+
     HttpResponse::NoContent().finish()
 }
 
@@ -1272,9 +1271,9 @@ pub async fn simulate_policy(path: web::Path<String>) -> impl Responder {
             "enable_via": "ENABLE_AUTO_RECOVERY=true"
         }));
     }
-    
+
     let _policy_id = path.into_inner();
-    
+
     // Mock: Simulate a policy (in production, load from DB and evaluate)
     let simulation = PolicySimulation {
         would_trigger: true,
@@ -1282,13 +1281,10 @@ pub async fn simulate_policy(path: web::Path<String>) -> impl Responder {
             "efficiency < 0.80 ✓".to_string(),
             "error_rate > 0.10 ✗".to_string(),
         ],
-        actions_would_execute: vec![
-            "checkpoint".to_string(),
-            "apoptosis".to_string(),
-        ],
+        actions_would_execute: vec!["checkpoint".to_string(), "apoptosis".to_string()],
         explanation: "Efficiency threshold met, policy would execute".to_string(),
     };
-    
+
     HttpResponse::Ok().json(simulation)
 }
 
@@ -1303,10 +1299,10 @@ pub async fn execute_policy(
             "enable_via": "ENABLE_AUTO_RECOVERY=true"
         }));
     }
-    
+
     let _policy_id = path.into_inner();
     let dry_run = req.dry_run.unwrap_or(true);
-    
+
     // Mock: Execute policy (in production, load from DB and execute)
     let execution = ExecutionResult {
         execution_id: uuid::Uuid::new_v4(),
@@ -1332,13 +1328,17 @@ pub async fn execute_policy(
         rollback_reason: None,
         duration_ms: 1500,
     };
-    
+
     log_biological_action_async(
-        if dry_run { "policy_simulated" } else { "policy_executed" },
+        if dry_run {
+            "policy_simulated"
+        } else {
+            "policy_executed"
+        },
         "recovery_orchestrator",
         serde_json::json!({"execution_id": execution.execution_id}),
     );
-    
+
     if dry_run {
         HttpResponse::Ok().json(execution)
     } else {
@@ -1354,9 +1354,9 @@ pub async fn get_policy_executions(path: web::Path<String>) -> impl Responder {
             "enable_via": "ENABLE_AUTO_RECOVERY=true"
         }));
     }
-    
+
     let _policy_id = path.into_inner();
-    
+
     // Mock: Return execution history (in production, query from Supabase)
     HttpResponse::Ok().json(serde_json::json!({
         "executions": [],
@@ -1364,46 +1364,52 @@ pub async fn get_policy_executions(path: web::Path<String>) -> impl Responder {
     }))
 }
 
-
 // === Route Configuration ===
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/api/biological")
             // Mitochondrial endpoints
-            .route("/mitochondrial/health", web::get().to(get_mitochondrial_health))
-            .route("/mitochondrial/checkpoint", web::post().to(trigger_checkpoint))
-            .route("/mitochondrial/apoptosis", web::post().to(execute_manual_apoptosis))
-            
+            .route(
+                "/mitochondrial/health",
+                web::get().to(get_mitochondrial_health),
+            )
+            .route(
+                "/mitochondrial/checkpoint",
+                web::post().to(trigger_checkpoint),
+            )
+            .route(
+                "/mitochondrial/apoptosis",
+                web::post().to(execute_manual_apoptosis),
+            )
             // Octopus endpoints
             .route("/octopus/status", web::get().to(get_octopus_status))
-            .route("/octopus/distribute", web::post().to(distribute_octopus_task))
-            
+            .route(
+                "/octopus/distribute",
+                web::post().to(distribute_octopus_task),
+            )
             // Shark endpoints
             .route("/shark/status", web::get().to(get_shark_status))
             .route("/shark/scan", web::post().to(trigger_shark_scan))
-            .route("/shark/scan-enhanced", web::post().to(trigger_shark_scan_enhanced))
-            
+            .route(
+                "/shark/scan-enhanced",
+                web::post().to(trigger_shark_scan_enhanced),
+            )
             // Immune endpoints
             .route("/immune/status", web::get().to(get_immune_status))
-            
             // WebSocket endpoint (feature-gated)
             .route("/ws", web::get().to(biological_ws_handler))
-            
             // Audit and monitoring endpoints
             .route("/audit-logs", web::get().to(get_audit_logs))
             .route("/rate-limit-status", web::get().to(get_rate_limit_status))
-            
             // === Phase 4: Historical & Trending ===
             .route("/metrics/history", web::get().to(get_metrics_history))
             .route("/metrics/trending", web::get().to(get_metrics_trending))
             .route("/metrics/export", web::post().to(export_metrics))
-            
             // === Phase 5: Prediction ===
             .route("/predict/degradation", web::get().to(predict_degradation))
             .route("/predict/recovery", web::get().to(predict_recovery))
             .route("/predict/simulate", web::post().to(simulate_degradation))
-            
             // === Phase 6: Recovery Orchestrator ===
             .route("/policies", web::get().to(list_policies))
             .route("/policies", web::post().to(create_policy))
@@ -1412,6 +1418,9 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/policies/{id}", web::delete().to(delete_policy))
             .route("/policies/{id}/simulate", web::get().to(simulate_policy))
             .route("/policies/{id}/execute", web::post().to(execute_policy))
-            .route("/policies/{id}/executions", web::get().to(get_policy_executions))
+            .route(
+                "/policies/{id}/executions",
+                web::get().to(get_policy_executions),
+            ),
     );
 }

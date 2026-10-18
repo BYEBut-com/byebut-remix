@@ -215,13 +215,7 @@ impl UniversalKnowledgeGraph {
     }
 
     /// Agregar una arista entre dos nodos
-    pub async fn add_edge(
-        &self,
-        from_id: &str,
-        to_id: &str,
-        relation: EdgeRelation,
-        weight: f64,
-    ) {
+    pub async fn add_edge(&self, from_id: &str, to_id: &str, relation: EdgeRelation, weight: f64) {
         let mut nodes = self.nodes.write().await;
         if let Some(from_node) = nodes.get_mut(from_id) {
             from_node.edges.push(KnowledgeEdge {
@@ -235,11 +229,7 @@ impl UniversalKnowledgeGraph {
     // ── Búsqueda ───────────────────────────────────────────────────────────
 
     /// Buscar por similaridad de texto (cosine distance con embedding simple)
-    pub async fn search_similar(
-        &self,
-        query: &str,
-        limit: usize,
-    ) -> Vec<KnowledgeSearchResult> {
+    pub async fn search_similar(&self, query: &str, limit: usize) -> Vec<KnowledgeSearchResult> {
         let query_embedding = self.compute_simple_embedding(query, query);
         let nodes = self.nodes.read().await;
 
@@ -301,11 +291,7 @@ impl UniversalKnowledgeGraph {
     }
 
     /// Buscar por agente fuente
-    pub async fn search_by_agent(
-        &self,
-        agent_type: AgentType,
-        limit: usize,
-    ) -> Vec<KnowledgeNode> {
+    pub async fn search_by_agent(&self, agent_type: AgentType, limit: usize) -> Vec<KnowledgeNode> {
         let agent_idx = self.agent_index.read().await;
         let nodes = self.nodes.read().await;
 
@@ -321,11 +307,7 @@ impl UniversalKnowledgeGraph {
     }
 
     /// Buscar código similar (filtra por CodePattern)
-    pub async fn find_similar_code(
-        &self,
-        query: &str,
-        limit: usize,
-    ) -> Vec<KnowledgeSearchResult> {
+    pub async fn find_similar_code(&self, query: &str, limit: usize) -> Vec<KnowledgeSearchResult> {
         let query_embedding = self.compute_simple_embedding(query, query);
         let nodes = self.nodes.read().await;
 

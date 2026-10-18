@@ -4,22 +4,22 @@
 //! Devin configura las preguntas, Devin responde, el bot aprende.
 //! El usuario solo observa el proceso de entrenamiento.
 
-pub mod training_session;
 pub mod knowledge_graph;
+pub mod learning_loop;
 pub mod question_generator;
 pub mod response_processor;
-pub mod learning_loop;
 pub mod self_questioning_engine;
+pub mod training_session;
 
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
-pub use training_session::TrainingSession;
 pub use knowledge_graph::{KnowledgeGraph, KnowledgeNode};
+pub use learning_loop::LearningLoop;
 pub use question_generator::QuestionGenerator;
 pub use response_processor::{ResponseProcessor, ValidationResult};
-pub use learning_loop::LearningLoop;
+pub use training_session::TrainingSession;
 
 /// Configuración del Interactive Training Bot
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -87,8 +87,13 @@ pub struct InteractiveTrainingBot {
 
 impl InteractiveTrainingBot {
     pub fn new(config: TrainingBotConfig) -> Self {
-        let knowledge_graph = Arc::new(RwLock::new(KnowledgeGraph::new(&config.knowledge_base_path)));
-        let question_generator = Arc::new(QuestionGenerator::new(config.domain.clone(), config.depth_level));
+        let knowledge_graph = Arc::new(RwLock::new(KnowledgeGraph::new(
+            &config.knowledge_base_path,
+        )));
+        let question_generator = Arc::new(QuestionGenerator::new(
+            config.domain.clone(),
+            config.depth_level,
+        ));
         let response_processor = Arc::new(ResponseProcessor::new(knowledge_graph.clone()));
         let learning_loop = Arc::new(LearningLoop::new(knowledge_graph.clone()));
 
@@ -104,7 +109,10 @@ impl InteractiveTrainingBot {
 
     /// Iniciar una nueva sesión de entrenamiento (configurada por Devin)
     pub async fn start_session(&self, topics: Vec<String>) -> Result<String, String> {
-        tracing::info!("[TrainingBot] Starting training session for topics: {:?}", topics);
+        tracing::info!(
+            "[TrainingBot] Starting training session for topics: {:?}",
+            topics
+        );
 
         let session = TrainingSession::new(
             uuid::Uuid::new_v4().to_string(),
@@ -134,7 +142,10 @@ impl InteractiveTrainingBot {
 
     /// Procesar respuesta de Devin (el bot aprende)
     pub async fn process_response(&self, response: TrainingResponse) -> Result<(), String> {
-        tracing::info!("[TrainingBot] Processing response from Devin for question: {}", response.question_id);
+        tracing::info!(
+            "[TrainingBot] Processing response from Devin for question: {}",
+            response.question_id
+        );
 
         // Validar respuesta
         let validation = self.response_processor.validate_response(&response).await?;
@@ -143,7 +154,9 @@ impl InteractiveTrainingBot {
         self.response_processor.store_response(&response).await?;
 
         // Ejecutar learning loop
-        self.learning_loop.learn_from_response(&response, &validation).await?;
+        self.learning_loop
+            .learn_from_response(&response, &validation)
+            .await?;
 
         // Actualizar sesión
         let mut session = self.current_session.write().await;
@@ -156,7 +169,10 @@ impl InteractiveTrainingBot {
 
     /// Generar código basado en conocimiento entrenado
     pub async fn generate_code(&self, prompt: &str) -> Result<String, String> {
-        tracing::info!("[TrainingBot] Generating code from trained knowledge for: {}", prompt);
+        tracing::info!(
+            "[TrainingBot] Generating code from trained knowledge for: {}",
+            prompt
+        );
 
         let knowledge = self.knowledge_graph.read().await;
         knowledge.generate_code(prompt).await

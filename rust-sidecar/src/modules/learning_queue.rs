@@ -109,11 +109,7 @@ impl LearningQueue {
                 }
 
                 // Recolectar batch
-                let batch = Self::collect_batch(
-                    &queue_clone,
-                    config_clone.batch_size,
-                )
-                .await;
+                let batch = Self::collect_batch(&queue_clone, config_clone.batch_size).await;
 
                 if !batch.is_empty() {
                     info!(
@@ -150,9 +146,7 @@ impl LearningQueue {
     ) -> Vec<LearningRequest> {
         let mut queue_guard = queue.write().await;
         let len = queue_guard.len();
-        let batch: Vec<_> = queue_guard
-            .drain(..batch_size.min(len))
-            .collect();
+        let batch: Vec<_> = queue_guard.drain(..batch_size.min(len)).collect();
 
         batch
     }
@@ -165,7 +159,10 @@ impl LearningQueue {
             return Ok(Vec::new());
         }
 
-        info!("[LearningQueue] Processing manual batch of {} requests", batch.len());
+        info!(
+            "[LearningQueue] Processing manual batch of {} requests",
+            batch.len()
+        );
 
         self.batch_processor.process_batch(batch).await
     }
@@ -203,7 +200,10 @@ impl BatchProcessor {
             return Ok(Vec::new());
         }
 
-        info!("[BatchProcessor] Processing batch of {} requests", batch.len());
+        info!(
+            "[BatchProcessor] Processing batch of {} requests",
+            batch.len()
+        );
 
         // Fase 3: Procesar secuencialmente
         // Fase 5: Procesar en paralelo con rate limiting

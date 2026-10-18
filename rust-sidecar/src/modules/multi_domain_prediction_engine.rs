@@ -19,9 +19,7 @@ use std::sync::{Arc, RwLock};
 use tracing::info;
 use uuid::Uuid;
 
-use super::interactive_training_bot::self_questioning_engine::{
-    DomainType, SelfQuestioningEngine,
-};
+use super::interactive_training_bot::self_questioning_engine::{DomainType, SelfQuestioningEngine};
 use super::prediction_engine::OptimizationPrediction;
 
 /// Tipo de predicción multi-dominio
@@ -213,8 +211,14 @@ impl MultiDomainPredictionEngine {
         domain_predictors.insert(DomainType::Sociology, Box::new(SociologyPredictor::new()));
         domain_predictors.insert(DomainType::Philosophy, Box::new(PhilosophyPredictor::new()));
         domain_predictors.insert(DomainType::Economics, Box::new(EconomicsPredictor::new()));
-        domain_predictors.insert(DomainType::CognitiveScience, Box::new(CognitivePredictor::new()));
-        domain_predictors.insert(DomainType::Neuroscience, Box::new(NeurosciencePredictor::new()));
+        domain_predictors.insert(
+            DomainType::CognitiveScience,
+            Box::new(CognitivePredictor::new()),
+        );
+        domain_predictors.insert(
+            DomainType::Neuroscience,
+            Box::new(NeurosciencePredictor::new()),
+        );
 
         Self {
             self_questioning_engine,
@@ -228,7 +232,10 @@ impl MultiDomainPredictionEngine {
         domain: DomainType,
         context: &str,
     ) -> Result<MultiDomainPrediction, String> {
-        info!("[MultiDomainPredictionEngine] Predicting in domain: {:?}", domain);
+        info!(
+            "[MultiDomainPredictionEngine] Predicting in domain: {:?}",
+            domain
+        );
 
         // 1. Usar Self-Questioning Engine para obtener contexto y datos
         let _self_answer = self
@@ -325,27 +332,31 @@ impl SociologyPredictor {
 
 impl DomainPredictor for SociologyPredictor {
     fn generate_prediction(&self, context: &str) -> Result<MultiDomainPrediction, String> {
-        Ok(MultiDomainPrediction::Sociological(SociologicalPrediction {
-            id: Uuid::new_v4(),
-            timestamp: Utc::now(),
-            title: "Predicción de cohesión social".to_string(),
-            description: format!("Análisis sociológico para: {}", context),
-            prediction_type: SociologicalPredictionType::SocialCohesion,
-            confidence_pct: 68.0,
-            population_size_estimate: 1000000,
-            social_impact_score: 72.0,
-            time_horizon_months: 6.0,
-            factors: vec![
-                "Economic stability".to_string(),
-                "Community engagement".to_string(),
-                "Social trust".to_string(),
-            ],
-            mitigation_strategies: vec![
-                "Community building programs".to_string(),
-                "Economic support initiatives".to_string(),
-            ],
-            disclaimer: "DISCLAIMER: Información para fines educativos. Verifica con fuentes oficiales.".to_string(),
-        }))
+        Ok(MultiDomainPrediction::Sociological(
+            SociologicalPrediction {
+                id: Uuid::new_v4(),
+                timestamp: Utc::now(),
+                title: "Predicción de cohesión social".to_string(),
+                description: format!("Análisis sociológico para: {}", context),
+                prediction_type: SociologicalPredictionType::SocialCohesion,
+                confidence_pct: 68.0,
+                population_size_estimate: 1000000,
+                social_impact_score: 72.0,
+                time_horizon_months: 6.0,
+                factors: vec![
+                    "Economic stability".to_string(),
+                    "Community engagement".to_string(),
+                    "Social trust".to_string(),
+                ],
+                mitigation_strategies: vec![
+                    "Community building programs".to_string(),
+                    "Economic support initiatives".to_string(),
+                ],
+                disclaimer:
+                    "DISCLAIMER: Información para fines educativos. Verifica con fuentes oficiales."
+                        .to_string(),
+            },
+        ))
     }
 
     fn domain_type(&self) -> DomainType {
@@ -449,7 +460,9 @@ impl DomainPredictor for CognitivePredictor {
                 "Sleep quality".to_string(),
                 "Cognitive load".to_string(),
             ],
-            disclaimer: "DISCLAIMER: Información para fines educativos. Verifica con fuentes oficiales.".to_string(),
+            disclaimer:
+                "DISCLAIMER: Información para fines educativos. Verifica con fuentes oficiales."
+                    .to_string(),
         }))
     }
 

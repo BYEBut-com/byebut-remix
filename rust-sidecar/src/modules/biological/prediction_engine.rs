@@ -9,9 +9,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum RiskLevel {
     #[serde(rename = "Stable")]
-    Stable,   // < 1% degradation/week
+    Stable, // < 1% degradation/week
     #[serde(rename = "Risky")]
-    Risky,    // 1-5% degradation/week
+    Risky, // 1-5% degradation/week
     #[serde(rename = "Critical")]
     Critical, // > 5% degradation/week
 }
@@ -29,12 +29,12 @@ impl RiskLevel {
 /// Prediction result with forecast, confidence intervals, and model metrics
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PredictionResult {
-    pub forecast: Vec<f64>,                        // 7 days
-    pub timestamps: Vec<DateTime<Utc>>,            // 7 timestamps
-    pub confidence_68: Vec<(f64, f64)>,             // (lower, upper) 68% CI
-    pub confidence_95: Vec<(f64, f64)>,             // (lower, upper) 95% CI
-    pub mae: f64,                                   // Mean Absolute Error
-    pub rmse: f64,                                  // Root Mean Square Error
+    pub forecast: Vec<f64>,             // 7 days
+    pub timestamps: Vec<DateTime<Utc>>, // 7 timestamps
+    pub confidence_68: Vec<(f64, f64)>, // (lower, upper) 68% CI
+    pub confidence_95: Vec<(f64, f64)>, // (lower, upper) 95% CI
+    pub mae: f64,                       // Mean Absolute Error
+    pub rmse: f64,                      // Root Mean Square Error
     pub risk_level: RiskLevel,
     pub model_used: String, // "arima" | "linear_regression"
 }
@@ -175,7 +175,9 @@ impl PredictionEngine {
             // AR(1): next ≈ current + rho * (current - previous)
             // MA(1): add theta * innovation
             let innovation = (theta * mean_diff).min(0.05).max(-0.05);
-            let next = (current + rho * (current - last_efficiency) + innovation).max(0.0).min(1.0);
+            let next = (current + rho * (current - last_efficiency) + innovation)
+                .max(0.0)
+                .min(1.0);
             forecast.push(next);
             current = next;
         }
@@ -223,7 +225,11 @@ impl PredictionEngine {
         let sum_x: f64 = indices.iter().sum();
         let sum_y: f64 = efficiencies.iter().sum();
         let sum_xx: f64 = indices.iter().map(|x| x * x).sum();
-        let sum_xy: f64 = indices.iter().zip(efficiencies.iter()).map(|(x, y)| x * y).sum();
+        let sum_xy: f64 = indices
+            .iter()
+            .zip(efficiencies.iter())
+            .map(|(x, y)| x * y)
+            .sum();
 
         let slope = if n * sum_xx - sum_x * sum_x != 0.0 {
             (n * sum_xy - sum_x * sum_y) / (n * sum_xx - sum_x * sum_x)
@@ -341,7 +347,9 @@ impl PredictionEngine {
     }
 
     /// Analyze degradation and return MTBF
-    pub fn analyze_degradation(data: &[HistoricalDataPoint]) -> Result<DegradationAnalysis, String> {
+    pub fn analyze_degradation(
+        data: &[HistoricalDataPoint],
+    ) -> Result<DegradationAnalysis, String> {
         if data.len() < Self::MIN_DATA_POINTS {
             return Err(format!(
                 "Insufficient data: {} days provided, {} required",
@@ -394,7 +402,9 @@ impl PredictionEngine {
     }
 
     /// Predict recovery trajectory based on current degradation
-    pub fn estimate_recovery_trajectory(data: &[HistoricalDataPoint]) -> Result<RecoveryTrajectory, String> {
+    pub fn estimate_recovery_trajectory(
+        data: &[HistoricalDataPoint],
+    ) -> Result<RecoveryTrajectory, String> {
         if data.len() < 2 {
             return Err("Insufficient data".to_string());
         }

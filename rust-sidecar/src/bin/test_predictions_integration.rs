@@ -14,10 +14,10 @@ use sqlx::{PgPool, Row};
 use std::sync::Arc;
 use uuid::Uuid;
 
+use byebut_sidecar::modules::interactive_training_bot::self_questioning_engine::DomainType;
 use byebut_sidecar::modules::prediction_learning::{
     PredictionExecutionRecord, PredictionLearningEngine,
 };
-use byebut_sidecar::modules::interactive_training_bot::self_questioning_engine::DomainType;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -52,8 +52,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .fetch_all(&*pool_arc)
     .await?;
 
-    println!("✅ Tablas encontradas: {:?}", table_check.iter().map(|r| r.get::<String, _>("table_name")).collect::<Vec<_>>());
-    
+    println!(
+        "✅ Tablas encontradas: {:?}",
+        table_check
+            .iter()
+            .map(|r| r.get::<String, _>("table_name"))
+            .collect::<Vec<_>>()
+    );
+
     // Verificar si la columna domain existe en prediction_execution_records
     let column_check = r#"
         SELECT column_name 
@@ -61,36 +67,40 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         WHERE table_name = 'prediction_execution_records' 
         AND column_name = 'domain'
     "#;
-    
+
     let domain_column: Option<String> = sqlx::query_scalar(column_check)
         .fetch_optional(&*pool_arc)
         .await?;
-    
+
     if domain_column.is_none() {
         println!("⚠️  Columna 'domain' no existe en prediction_execution_records");
         println!("🔧 Aplicando migración para agregar soporte de dominios...");
-        
+
         // Ejecutar ALTER TABLE para agregar la columna domain
-        sqlx::query(r#"
+        sqlx::query(
+            r#"
             ALTER TABLE prediction_execution_records 
             ADD COLUMN IF NOT EXISTS domain TEXT NOT NULL DEFAULT 'Technology'
-        "#)
+        "#,
+        )
         .execute(&*pool_arc)
         .await?;
-        
+
         // Crear índice en domain
-        sqlx::query(r#"
+        sqlx::query(
+            r#"
             CREATE INDEX IF NOT EXISTS idx_prediction_execution_records_domain 
             ON prediction_execution_records(domain)
-        "#)
+        "#,
+        )
         .execute(&*pool_arc)
         .await?;
-        
+
         println!("✅ Columna 'domain' agregada exitosamente");
     } else {
         println!("✅ Columna 'domain' ya existe en prediction_execution_records");
     }
-    
+
     // Verificar si la tabla prediction_accuracy_metrics_by_domain existe
     let table_check = r#"
         SELECT table_name 
@@ -98,17 +108,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         WHERE table_schema = 'public' 
         AND table_name = 'prediction_accuracy_metrics_by_domain'
     "#;
-    
+
     let domain_table: Option<String> = sqlx::query_scalar(table_check)
         .fetch_optional(&*pool_arc)
         .await?;
-    
+
     if domain_table.is_none() {
         println!("⚠️  Tabla 'prediction_accuracy_metrics_by_domain' no existe");
         println!("🔧 Creando tabla de métricas por dominio...");
-        
+
         // Crear la tabla de métricas por dominio
-        sqlx::query(r#"
+        sqlx::query(
+            r#"
             CREATE TABLE IF NOT EXISTS prediction_accuracy_metrics_by_domain (
               id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
               domain TEXT NOT NULL UNIQUE,
@@ -122,18 +133,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
               updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
               created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
             )
-        "#)
+        "#,
+        )
         .execute(&*pool_arc)
         .await?;
-        
+
         // Crear índice en domain
-        sqlx::query(r#"
+        sqlx::query(
+            r#"
             CREATE INDEX IF NOT EXISTS idx_prediction_accuracy_metrics_by_domain_domain 
             ON prediction_accuracy_metrics_by_domain(domain)
-        "#)
+        "#,
+        )
         .execute(&*pool_arc)
         .await?;
-        
+
         println!("✅ Tabla 'prediction_accuracy_metrics_by_domain' creada exitosamente");
     } else {
         println!("✅ Tabla 'prediction_accuracy_metrics_by_domain' ya existe");
@@ -176,7 +190,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             executed_at: Utc::now(),
         };
 
-        learning_engine.record_execution_with_persistence(record).await?;
+        learning_engine
+            .record_execution_with_persistence(record)
+            .await?;
     }
     println!("✅ 10 feedback records registrados para Education (Families)");
 
@@ -199,7 +215,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             executed_at: Utc::now(),
         };
 
-        learning_engine.record_execution_with_persistence(record).await?;
+        learning_engine
+            .record_execution_with_persistence(record)
+            .await?;
     }
     println!("✅ 10 feedback records registrados para ESGCompliance (ESG)");
     println!();
@@ -215,12 +233,30 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     for (domain, metrics) in metrics.iter() {
         println!("\n   Dominio: {:?}", domain);
-        println!("   - Total ejecutadas: {}", metrics.total_predictions_executed);
-        println!("   - Accuracy predicción: {:.2}%", metrics.prediction_accuracy_pct);
-        println!("   - Accuracy costo: {:.2}%", metrics.cost_estimate_accuracy_pct);
-        println!("   - Accuracy tiempo: {:.2}%", metrics.time_estimate_accuracy_pct);
-        println!("   - Accuracy impacto: {:.2}%", metrics.impact_estimate_accuracy_pct);
-        println!("   - Calibración confianza: {:.3}", metrics.confidence_calibration);
+        println!(
+            "   - Total ejecutadas: {}",
+            metrics.total_predictions_executed
+        );
+        println!(
+            "   - Accuracy predicción: {:.2}%",
+            metrics.prediction_accuracy_pct
+        );
+        println!(
+            "   - Accuracy costo: {:.2}%",
+            metrics.cost_estimate_accuracy_pct
+        );
+        println!(
+            "   - Accuracy tiempo: {:.2}%",
+            metrics.time_estimate_accuracy_pct
+        );
+        println!(
+            "   - Accuracy impacto: {:.2}%",
+            metrics.impact_estimate_accuracy_pct
+        );
+        println!(
+            "   - Calibración confianza: {:.3}",
+            metrics.confidence_calibration
+        );
     }
     println!();
 
@@ -230,17 +266,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("💾 FASE 5: Verificando persistencia en Supabase");
     println!("─────────────────────────────────────────────────────────────");
 
-    let db_records = sqlx::query(
-        "SELECT COUNT(*) as count FROM prediction_execution_records"
-    )
-    .fetch_one(&*pool_arc)
-    .await?;
+    let db_records = sqlx::query("SELECT COUNT(*) as count FROM prediction_execution_records")
+        .fetch_one(&*pool_arc)
+        .await?;
 
     let count: i64 = db_records.get("count");
     println!("✅ Total registros en Supabase: {}", count);
 
     let domain_records = sqlx::query(
-        "SELECT domain, COUNT(*) as count FROM prediction_execution_records GROUP BY domain"
+        "SELECT domain, COUNT(*) as count FROM prediction_execution_records GROUP BY domain",
     )
     .fetch_all(&*pool_arc)
     .await?;
@@ -270,7 +304,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let domain: String = row.get("domain");
         let total_executed: i64 = row.get("total_predictions_executed");
         let accuracy: f64 = row.get("prediction_accuracy_pct");
-        println!("   - {}: {} ejecutadas, accuracy {:.2}%", domain, total_executed, accuracy);
+        println!(
+            "   - {}: {} ejecutadas, accuracy {:.2}%",
+            domain, total_executed, accuracy
+        );
     }
     println!();
 
@@ -281,12 +318,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("─────────────────────────────────────────────────────────────");
 
     let base_confidence = 85.0;
-    let calibrated_education = learning_engine.calibrate_confidence(base_confidence, Some(DomainType::Education));
-    let calibrated_esg = learning_engine.calibrate_confidence(base_confidence, Some(DomainType::ESGCompliance));
+    let calibrated_education =
+        learning_engine.calibrate_confidence(base_confidence, Some(DomainType::Education));
+    let calibrated_esg =
+        learning_engine.calibrate_confidence(base_confidence, Some(DomainType::ESGCompliance));
 
     println!("✅ Confianza base: {:.1}%", base_confidence);
-    println!("✅ Confianza calibrada (Education/Families): {:.1}%", calibrated_education);
-    println!("✅ Confianza calibrada (ESGCompliance/ESG): {:.1}%", calibrated_esg);
+    println!(
+        "✅ Confianza calibrada (Education/Families): {:.1}%",
+        calibrated_education
+    );
+    println!(
+        "✅ Confianza calibrada (ESGCompliance/ESG): {:.1}%",
+        calibrated_esg
+    );
     println!();
 
     // ============================================
@@ -315,18 +360,30 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let memory_accuracy = memory_metric.prediction_accuracy_pct;
 
             if db_executed != memory_executed {
-                println!("⚠️  Inconsistencia en {:?}: DB={}, Memoria={}", domain, db_executed, memory_executed);
+                println!(
+                    "⚠️  Inconsistencia en {:?}: DB={}, Memoria={}",
+                    domain, db_executed, memory_executed
+                );
                 consistent = false;
             } else {
-                println!("✅ {:?}: DB={}, Memoria={} (consistente)", domain, db_executed, memory_executed);
+                println!(
+                    "✅ {:?}: DB={}, Memoria={} (consistente)",
+                    domain, db_executed, memory_executed
+                );
             }
 
             let accuracy_diff = (db_accuracy - memory_accuracy).abs();
             if accuracy_diff > 1.0 {
-                println!("⚠️  Inconsistencia accuracy {:?}: DB={:.2}%, Memoria={:.2}%", domain, db_accuracy, memory_accuracy);
+                println!(
+                    "⚠️  Inconsistencia accuracy {:?}: DB={:.2}%, Memoria={:.2}%",
+                    domain, db_accuracy, memory_accuracy
+                );
                 consistent = false;
             } else {
-                println!("✅ {:?}: Accuracy DB={:.2}%, Memoria={:.2}% (consistente)", domain, db_accuracy, memory_accuracy);
+                println!(
+                    "✅ {:?}: Accuracy DB={:.2}%, Memoria={:.2}% (consistente)",
+                    domain, db_accuracy, memory_accuracy
+                );
             }
         }
     }
@@ -351,9 +408,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("✅ Feedback loop: Funcional");
     println!("✅ Métricas por dominio: Funcional");
     println!("✅ Calibración de confianza: Funcional");
-    println!("✅ Consistencia memoria/DB: {}", if consistent { "Verificada" } else { "Con advertencias" });
+    println!(
+        "✅ Consistencia memoria/DB: {}",
+        if consistent {
+            "Verificada"
+        } else {
+            "Con advertencias"
+        }
+    );
     println!();
-    println!("📊 Total predicciones registradas: {}", prediction_ids.len());
+    println!(
+        "📊 Total predicciones registradas: {}",
+        prediction_ids.len()
+    );
     println!("📊 Total dominios probados: {}", metrics.len());
     println!();
 

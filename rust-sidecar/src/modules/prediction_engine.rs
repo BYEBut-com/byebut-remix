@@ -1166,7 +1166,9 @@ impl PredictionEngine {
         let id = Uuid::new_v4();
         let timestamp = Utc::now();
 
-        let confidence = self.learning_engine.calibrate_confidence(chunk.confidence, None);
+        let confidence = self
+            .learning_engine
+            .calibrate_confidence(chunk.confidence, None);
 
         Ok(OptimizationPrediction {
             id,

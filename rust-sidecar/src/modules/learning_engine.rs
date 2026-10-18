@@ -245,11 +245,7 @@ impl LearningEngine {
             let metrics = ExecutionMetrics {
                 execution_id: event.event_id.clone(),
                 user_id: event.agent_id.clone(),
-                total_duration_ms: event
-                    .metrics
-                    .get("latency_ms")
-                    .copied()
-                    .unwrap_or(0.0) as u64,
+                total_duration_ms: event.metrics.get("latency_ms").copied().unwrap_or(0.0) as u64,
                 steps: vec![],
                 cache: crate::modules::performance_metrics::CacheMetric {
                     total_queries: 0,

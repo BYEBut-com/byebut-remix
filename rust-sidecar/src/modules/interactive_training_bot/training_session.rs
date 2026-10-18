@@ -32,7 +32,7 @@ impl TrainingSession {
 
     pub fn mark_question_answered(&mut self) {
         self.questions_asked += 1;
-        
+
         // Rotar topic después de ciertas preguntas
         if self.questions_asked % 3 == 0 {
             if let Some(topic) = self.topics.pop_front() {
