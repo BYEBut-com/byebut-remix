@@ -14,6 +14,7 @@ import co2Routes from './co2.js';
 import carbonRoutes from './carbon.js';
 import carbonLogRoutes from './carbon-log.js';
 import agentRoutes from './agent.js';
+import agentLearningRoutes from './agent_learning.js';
 import organizationRoutes from './organizations.js';
 // import deviceRoutes from './devices.js'; // UNUSED - use devicesUnifiedRoutes instead
 import devicesUnifiedRoutes from './devices-unified.js';
@@ -167,6 +168,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/curfew', curfewRoutes);
   apiV1Router.use('/agent', agentRoutes);
   apiV1Router.use('/agent', tamperingRoutes);
+  apiV1Router.use('/agent', agentLearningRoutes);
 
   // 3. Sidecar & Swarm
   apiV1Router.use('/relay', relayRoutes);
