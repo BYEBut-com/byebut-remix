@@ -105,7 +105,7 @@ export function optionalTenant(req: Request, res: Response, next: NextFunction):
  * @param query - Query Supabase
  * @returns Query con filtro de tenant_id agregado si aplica
  */
-export function applyTenantFilter<T extends any>(req: Request, query: T): T {
+export function applyTenantFilter<T>(req: Request, query: T): T {
   if (req.tenantId && req.isTenantContext && req.tenantId !== DEFAULT_TENANT) {
     // Assumir que query tiene método eq() (como Supabase queries)
     // En TypeScript, usamos any para evitar problemas de tipo

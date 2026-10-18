@@ -30,7 +30,6 @@ import { getAllActiveHeartbeats, deleteHeartbeat } from '../services/redisCache.
 async function syncHeartbeatsToPostgres(): Promise<void> {
   const startTime = Date.now();
   let syncedCount = 0;
-  let offlineCount = 0;
   let errorCount = 0;
 
   try {
@@ -83,17 +82,11 @@ async function syncHeartbeatsToPostgres(): Promise<void> {
       }
     }
 
-    // Marcar devices como offline si no tienen heartbeat reciente (>5 min)
-    // Esto se hace consultando Redis, no Postgres
-    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-
-    // NOTA: Esta lógica es opcional y puede ser costosa si hay muchos devices
-    // Para MVP, la mantenemos simple: solo sync heartbeats activos
+    // Este sync sólo persiste heartbeats activos; no cambia el estado offline de devices.
 
     const duration = Date.now() - startTime;
     logger.info('[HeartbeatSync] Heartbeat sync completed', {
       syncedCount,
-      offlineCount,
       errorCount,
       durationMs: duration,
     });
