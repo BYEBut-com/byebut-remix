@@ -260,6 +260,11 @@ impl ChatInterface {
         self
     }
 
+    /// Obtener el cliente LLM configurado
+    pub fn get_llm_client(&self) -> Option<Arc<crate::llm_integration::AdvancedLLMClient>> {
+        self.llm_client.clone()
+    }
+
     /// Set dialogue mode explicitly (from chips)
     pub fn set_dialogue_mode(&mut self, mode: ConversationMode) {
         self.dialogue_gate.set_mode(mode);
