@@ -78,34 +78,29 @@ export default function CarbonNFTDashboardPage() {
     async function loadData() {
       try {
         setIsLoading(true);
-        // Stats
-        const statsRes = await fetch('/api/v1/nft/stats').catch(() => null);
+        const minersPath =
+          selectedNetwork === 'solana'
+            ? '/api/v1/solana/wallet-miners'
+            : '/api/v1/nft/my-miners';
+        const [statsRes, marketRes, minersRes] = await Promise.all([
+          fetch('/api/v1/nft/stats').catch(() => null),
+          fetch('/api/v1/nft/marketplace').catch(() => null),
+          fetch(minersPath).catch(() => null),
+        ]);
+
         if (statsRes && statsRes.ok) {
           const data = await statsRes.json();
           setStats(data.stats);
         }
 
-        // Market
-        const marketRes = await fetch('/api/v1/nft/marketplace').catch(() => null);
         if (marketRes && marketRes.ok) {
           const data = await marketRes.json();
           setMarketListings(data.listings || []);
         }
 
-        // My Miners based on selected network
-        if (selectedNetwork === 'solana') {
-          const solMinersRes = await fetch('/api/v1/solana/wallet-miners').catch(() => null);
-          if (solMinersRes && solMinersRes.ok) {
-            const data = await solMinersRes.json();
-            setMiners(data.miners || []);
-          }
-        } else {
-          const query = address ? `?walletAddress=${address}` : '';
-          const myMinersRes = await fetch(`/api/v1/nft/my-miners${query}`).catch(() => null);
-          if (myMinersRes && myMinersRes.ok) {
-            const data = await myMinersRes.json();
-            setMiners(data.miners || []);
-          }
+        if (minersRes && minersRes.ok) {
+          const data = await minersRes.json();
+          setMiners(data.miners || []);
         }
       } catch (err) {
         console.error('Error loading NFT data:', err);
@@ -115,7 +110,7 @@ export default function CarbonNFTDashboardPage() {
     }
 
     loadData();
-  }, [address, selectedNetwork]);
+  }, [selectedNetwork]);
 
   const showToast = (message: string, type: 'success' | 'info' = 'success') => {
     setNotification({ message, type });
@@ -676,25 +671,25 @@ export default function CarbonNFTDashboardPage() {
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Total CO₂ Evitado</span>
                   <span className="font-bold text-slate-100">
-                    {stats?.totalCO2AvoidedKg || '1,458.50'} kg
+                    {stats ? `${stats.totalCO2AvoidedKg} kg` : 'No disponible'}
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Equivalente en Árboles</span>
                   <span className="font-bold text-emerald-400">
-                    {stats?.equivalentTreesPlanted || 69} Árboles Plantados
+                    {stats ? `${stats.equivalentTreesPlanted} Árboles Plantados` : 'No disponible'}
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Horas de Desconexión</span>
                   <span className="font-bold text-slate-100">
-                    {stats?.hoursDisconnectedTotal || 12480} Horas
+                    {stats ? `${stats.hoursDisconnectedTotal} Horas` : 'No disponible'}
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Miners en Circulación</span>
                   <span className="font-bold text-slate-100">
-                    {stats?.totalMinersMinted || 142} NFTs
+                    {stats ? `${stats.totalMinersMinted} NFTs` : 'No disponible'}
                   </span>
                 </div>
               </div>
@@ -709,13 +704,13 @@ export default function CarbonNFTDashboardPage() {
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Volumen Total del Mercado</span>
                   <span className="font-bold text-slate-100">
-                    ${stats?.totalVolumeUSD || '18,450.00'} USD
+                    {stats ? `$${stats.totalVolumeUSD} USD` : 'No disponible'}
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-800">
                   <span className="text-slate-400">Rendimiento Promedio Diario</span>
                   <span className="font-bold text-cyan-400">
-                    ${stats?.dailyAvgYieldUSD || '45.20'} USD
+                    {stats ? `$${stats.dailyAvgYieldUSD} USD` : 'No disponible'}
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-800">
