@@ -52,9 +52,8 @@ incremental = false
 
 # Windows-specific linker optimization with LLD
 [target.'cfg(windows)']
-# LLD linker is faster than MSVC linker on Windows
-# Requires: Rust already includes LLD, no extra installation needed
-rustflags = ["-C", "link-arg=-fuse-ld=lld"]
+# LLD linker can cause STATUS_STACK_BUFFER_OVERRUN on large monolithic test binaries
+# rustflags = ["-C", "link-arg=-fuse-ld=lld"]
 
 # Linux-specific linker optimization (for Linux builds)
 [target.'cfg(target_os = "linux")']

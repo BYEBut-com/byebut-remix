@@ -56,6 +56,7 @@ actix-governor = "0.6"
 
 # Database (Postgres + SQLite for local knowledge base)
 sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "sqlite", "chrono"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
 
 # Logging & Tracing
 tracing = "0.1"
@@ -116,6 +117,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 scraper = "0.13"
 git2 = "0.18"
 urlencoding = "2.1"
+url = "2.5"
 
 # Hugging Face Hub for model downloads
 hf-hub = { version = "0.3", features = ["tokio"] }
@@ -140,6 +142,9 @@ diffy = "0.3"
 
 # Scientific calculator dependencies (minimal for MVP)
 # Will add wgpu, packed_simd, rayon, plotters when GPU/SIMD/plotting is implemented
+
+# Rayon for parallel processing (ByeBut Chain L1 parallel execution)
+rayon = "1.12"
 
 # Additional dependencies for Device Agent
 # CLI
@@ -203,6 +208,42 @@ dirs = "5.0"
 # Force compatible hashbrown version for Rust 1.75
 hashbrown = "0.15"
 
+# P2P Networking (ByeBut Chain L1)
+libp2p = { version = "0.54", features = [
+    "tokio",
+    "tcp",
+    "tls",
+    "identify",
+    "kad",
+    "gossipsub",
+    "ping",
+    "noise",
+    "yamux",
+    "floodsub",
+    "macros",
+] }
+libp2p-core = "0.40"
+libp2p-mplex = "0.44"
+libp2p-yamux = "0.44"
+
+# WASM Runtime (ByeBut Chain L1 - PROMPT 5)
+wasmi = "0.33"
+
+# SQLite for State DB (ByeBut Chain L1 - PROMPT 6) - Using SQLite instead of RocksDB to avoid LLVM dependency on Windows
+# SQLite is already in dependencies (sqlx + rusqlite)
+
+# Serialization for P2P (ensure bincode is available)
+bincode = "1.3"
+
+# Event-driven concurrency (peer scoring, rate limiting)
+parking_lot = "0.12"
+
+# Performance tracing for P2P metrics
+metrics = "0.22"
+
+# Time handling for rate limiting
+instant = "0.1"
+
 # Unix process signaling
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.29", features = ["process", "signal"] }
@@ -264,6 +305,16 @@ path = "src/bin/headless-generator.rs"
 [[bin]]
 name = "test_predictions_integration"
 path = "src/bin/test_predictions_integration.rs"
+
+# Test de Integración: Generador de Código + Motor de Predicciones
+[[bin]]
+name = "test_generator_with_predictions"
+path = "src/bin/test_generator_with_predictions.rs"
+
+# Test de Integración: ByeBut Chain L1 Blockchain
+[[bin]]
+name = "blockchain_integration_test"
+path = "src/bin/blockchain_integration_test.rs"
 
 [features]
 default = []

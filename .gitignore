@@ -106,8 +106,12 @@ Thumbs.db
 
 # Database
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
+*.sqlite-shm
+*.sqlite-wal
 /server/data/authStore.json
 
 # Certificates and keys (security)
