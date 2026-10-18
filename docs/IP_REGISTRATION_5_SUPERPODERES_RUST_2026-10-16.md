@@ -138,13 +138,13 @@
 
 ### Architecture Components
 
-|| Component              | Technology                     | Innovation                                      |
+|| Component | Technology | Innovation |
 || ---------------------- | ------------------------------ | ----------------------------------------------- |
-|| **Intelligence Engine** | `intelligence_engine.rs`    | Child safety NLP with zero-egress              |
-|| **Crypto Envelope**     | `crypto_envelope.rs`         | ZK + AES-256-GCM + anti-replay                  |
-|| **CO2 Tracker**         | `co2_tracker.rs`              | Carbon tracking with Merkle certificates         |
-|| **Security Sentry**     | `security_sentry.rs`          | Atomic kill-switch + SHA-256 audit              |
-|| **Energy Discovery v2** | `energy_discovery_v2.rs`      | Molecular analysis + quantum simulation          |
+|| **Intelligence Engine** | `intelligence_engine.rs` | Child safety NLP with zero-egress |
+|| **Crypto Envelope** | `crypto_envelope.rs` | ZK + AES-256-GCM + anti-replay |
+|| **CO2 Tracker** | `co2_tracker.rs` | Carbon tracking with Merkle certificates |
+|| **Security Sentry** | `security_sentry.rs` | Atomic kill-switch + SHA-256 audit |
+|| **Energy Discovery v2** | `energy_discovery_v2.rs` | Molecular analysis + quantum simulation |
 
 ### File References
 
@@ -194,19 +194,19 @@ pub struct EnergyDiscoveryV2 {
 
 ### vs Standalone Security Systems
 
-|| Aspect         | Standalone Security | 5 Superpoderes Rust |
+|| Aspect | Standalone Security | 5 Superpoderes Rust |
 || -------------- | ------------------- | -------------------- |
-|| **Scope**       | Security only | Security + Privacy + Impact + Energy + Intelligence |
+|| **Scope** | Security only | Security + Privacy + Impact + Energy + Intelligence |
 || **Integration** | Siloed | Tightly integrated modules |
 || **Child Safety** | Not considered | Built-in with NLP engine |
-|| **Carbon**      | Not considered | Built-in with CO2 tracker |
+|| **Carbon** | Not considered | Built-in with CO2 tracker |
 
 ### vs Cloud-Native Security
 
-|| Aspect         | Cloud-Native Security | 5 Superpoderes Rust |
+|| Aspect | Cloud-Native Security | 5 Superpoderes Rust |
 || -------------- | --------------------- | -------------------- |
 || **Deployment** | Cloud-only | Local-first with cloud optional |
-|| **Privacy**     | Data in cloud | Zero-egress for sensitive data |
+|| **Privacy** | Data in cloud | Zero-egress for sensitive data |
 || **Kill-Switch** | Manual | Atomic automatic kill-switch |
 
 ---
@@ -309,13 +309,13 @@ This document contains proprietary and confidential information of ByeBut Founda
 
 ### Appendix C: Innovation Claims Summary
 
-|| Claim # | Title                                      | Novelty                                             |
+|| Claim # | Title | Novelty |
 || ------- | ------------------------------------------ | --------------------------------------------------- |
-|| 1       | Intelligence Engine for Child Safety      | First child safety NLP with zero-egress            |
-|| 2       | Crypto Envelope with ZK and Anti-Replay    | First ZK + anti-replay envelope for wellness      |
-|| 3       | CO2 Tracker with Merkle ESG Certificates   | First CO2 tracker with Merkle certificates       |
-|| 4       | Security Sentry with Kill-Switch           | First atomic kill-switch with SHA-256 audit        |
-|| 5       | Energy Discovery v2 with Quantum Simulation | First energy discovery with quantum simulation     |
+|| 1 | Intelligence Engine for Child Safety | First child safety NLP with zero-egress |
+|| 2 | Crypto Envelope with ZK and Anti-Replay | First ZK + anti-replay envelope for wellness |
+|| 3 | CO2 Tracker with Merkle ESG Certificates | First CO2 tracker with Merkle certificates |
+|| 4 | Security Sentry with Kill-Switch | First atomic kill-switch with SHA-256 audit |
+|| 5 | Energy Discovery v2 with Quantum Simulation | First energy discovery with quantum simulation |
 
 ---
 

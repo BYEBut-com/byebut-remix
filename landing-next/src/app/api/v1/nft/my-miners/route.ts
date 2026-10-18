@@ -48,9 +48,7 @@ function getAccessToken(request: Request): string | null {
   const bearerToken = authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
   if (bearerToken) return bearerToken;
 
-  const cookieToken = request.headers
-    .get('cookie')
-    ?.match(/(?:^|;\s*)byebut_session=([^;]+)/)?.[1];
+  const cookieToken = request.headers.get('cookie')?.match(/(?:^|;\s*)byebut_session=([^;]+)/)?.[1];
   if (!cookieToken) return null;
 
   try {

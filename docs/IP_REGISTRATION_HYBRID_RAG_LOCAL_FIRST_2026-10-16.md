@@ -117,14 +117,14 @@
 
 ### Architecture Components
 
-|| Component                   | Technology                     | Innovation                                      |
+|| Component | Technology | Innovation |
 || --------------------------- | ------------------------------ | ----------------------------------------------- |
-|| **Privacy Classifier**       | `hybrid_rag.rs`               | Automatic sensitivity classification              |
-|| **Local Knowledge Base**     | SQLite + Candle               | Encrypted local storage with local embeddings    |
-|| **Cloud Knowledge Base**     | Remote API + Cache            | Cloud-enhanced knowledge for non-sensitive queries |
-|| **Knowledge Fusion Engine**  | `hybrid_rag_prompts.rs`      | Privacy-preserving knowledge fusion               |
-|| **RAG Metrics**              | `hybrid_rag_metrics.rs`       | Real-time metrics tracking                       |
-|| **Embedding Generator**      | Candle (Rust)                 | Local embedding generation with differential privacy |
+|| **Privacy Classifier** | `hybrid_rag.rs` | Automatic sensitivity classification |
+|| **Local Knowledge Base** | SQLite + Candle | Encrypted local storage with local embeddings |
+|| **Cloud Knowledge Base** | Remote API + Cache | Cloud-enhanced knowledge for non-sensitive queries |
+|| **Knowledge Fusion Engine** | `hybrid_rag_prompts.rs` | Privacy-preserving knowledge fusion |
+|| **RAG Metrics** | `hybrid_rag_metrics.rs` | Real-time metrics tracking |
+|| **Embedding Generator** | Candle (Rust) | Local embedding generation with differential privacy |
 
 ### File References
 
@@ -163,21 +163,21 @@ pub struct LocalKnowledgeBase {
 
 ### vs Traditional RAG Systems
 
-|| Aspect         | Traditional RAG | Hybrid RAG with Local-First |
+|| Aspect | Traditional RAG | Hybrid RAG with Local-First |
 || -------------- | --------------- | --------------------------- |
-|| **Privacy**    | All data to cloud | Zero-egress for sensitive data |
+|| **Privacy** | All data to cloud | Zero-egress for sensitive data |
 || **Knowledge Base** | Cloud only | Dual (local + cloud) |
 || **Child Safety** | Not considered | Built-in zero-egress |
-|| **Embeddings**  | Cloud-generated | Local with differential privacy |
-|| **Latency**     | High (cloud round-trip) | Low for sensitive (local) |
+|| **Embeddings** | Cloud-generated | Local with differential privacy |
+|| **Latency** | High (cloud round-trip) | Low for sensitive (local) |
 
 ### vs Pinecone / Weaviate
 
-|| Aspect         | Pinecone / Weaviate | Hybrid RAG with Local-First |
+|| Aspect | Pinecone / Weaviate | Hybrid RAG with Local-First |
 || -------------- | ------------------- | --------------------------- |
 || **Deployment** | Cloud-only | Local-first with cloud enhancement |
-|| **Privacy**    | Data stored in cloud | Sensitive data never leaves device |
-|| **Cost**        | High (cloud storage + compute) | Low (local storage, minimal cloud usage) |
+|| **Privacy** | Data stored in cloud | Sensitive data never leaves device |
+|| **Cost** | High (cloud storage + compute) | Low (local storage, minimal cloud usage) |
 || **Compliance** | GDPR challenges | GDPR-compliant by design (local-only) |
 
 ---
@@ -280,12 +280,12 @@ This document contains proprietary and confidential information of ByeBut Founda
 
 ### Appendix C: Innovation Claims Summary
 
-|| Claim # | Title                                      | Novelty                                             |
+|| Claim # | Title | Novelty |
 || ------- | ------------------------------------------ | --------------------------------------------------- |
-|| 1       | Zero-Egress Privacy-Preserving RAG         | First RAG with automatic privacy classification    |
-|| 2       | Dual Knowledge Base Architecture           | First dual KB with privacy-preserving fusion         |
-|| 3       | Privacy-Preserving Embeddings              | First local embeddings with differential privacy     |
-|| 4       | Child Safety Zero-Egress RAG System         | First child safety RAG with guaranteed zero-egress   |
+|| 1 | Zero-Egress Privacy-Preserving RAG | First RAG with automatic privacy classification |
+|| 2 | Dual Knowledge Base Architecture | First dual KB with privacy-preserving fusion |
+|| 3 | Privacy-Preserving Embeddings | First local embeddings with differential privacy |
+|| 4 | Child Safety Zero-Egress RAG System | First child safety RAG with guaranteed zero-egress |
 
 ---
 

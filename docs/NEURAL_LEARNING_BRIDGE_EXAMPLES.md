@@ -52,6 +52,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ## 2. Invocación REST (HTTP)
 
 ### Request:
+
 ```bash
 curl -X POST http://localhost:3002/api/v1/agent/learn \
   -H "Content-Type: application/json" \
@@ -70,6 +71,7 @@ curl -X POST http://localhost:3002/api/v1/agent/learn \
 ```
 
 ### Response (Primera Invocación):
+
 ```json
 {
   "request_id": "req-101",
@@ -105,6 +107,7 @@ curl -X POST http://localhost:3002/api/v1/agent/learn \
 Cuando se realiza una segunda pregunta semánticamente similar, el sistema detecta una similitud $\ge 0.70$ y responde instantáneamente desde la memoria/SQLite:
 
 ### Request (Segunda Invocación):
+
 ```bash
 curl -X POST http://localhost:3002/api/v1/agent/learn \
   -H "Content-Type: application/json" \
@@ -117,14 +120,13 @@ curl -X POST http://localhost:3002/api/v1/agent/learn \
 ```
 
 ### Response (Desde Caché Inteligente):
+
 ```json
 {
   "request_id": "req-102",
   "answer": "Para implementar el Consensus Engine Proof-of-Impact: 1) En rust-sidecar/src/modules/blockchain/consensus_engine.rs...",
   "confidence": 0.85,
-  "sources": [
-    { "name": "AGENTS.md", "relevance": 0.9 }
-  ],
+  "sources": [{ "name": "AGENTS.md", "relevance": 0.9 }],
   "reasoning": [
     "Respuesta reusada de aprendizaje previo (caché inteligente)",
     "Analizado el contexto del roadmap actual"
@@ -145,6 +147,7 @@ curl -X POST http://localhost:3002/api/v1/agent/learn \
 ## 4. Retroalimentación y Re-Entrenamiento (Feedback Loop)
 
 ### Enviar calificación positiva (5 estrellas):
+
 ```bash
 curl -X POST http://localhost:3002/api/v1/agent/feedback \
   -H "Content-Type: application/json" \
@@ -156,6 +159,7 @@ curl -X POST http://localhost:3002/api/v1/agent/feedback \
 ```
 
 ### Enviar calificación negativa (< 3 estrellas) para forzar re-entrenamiento:
+
 ```bash
 curl -X POST http://localhost:3002/api/v1/agent/feedback \
   -H "Content-Type: application/json" \
@@ -180,14 +184,16 @@ import WebSocket from 'ws';
 const ws = new WebSocket('ws://localhost:3002/agent-learn');
 
 ws.on('open', () => {
-  ws.send(JSON.stringify({
-    request_id: 'ws-req-001',
-    domain: 'roadmap_blockchain',
-    question: '¿Cómo configuro la red P2P con libp2p?',
-    context: {
-      roadmap_step: 'p2p-network'
-    }
-  }));
+  ws.send(
+    JSON.stringify({
+      request_id: 'ws-req-001',
+      domain: 'roadmap_blockchain',
+      question: '¿Cómo configuro la red P2P con libp2p?',
+      context: {
+        roadmap_step: 'p2p-network',
+      },
+    })
+  );
 });
 
 ws.on('message', (data) => {
@@ -205,6 +211,7 @@ curl http://localhost:3002/api/v1/agent/stats
 ```
 
 ### Salida:
+
 ```json
 {
   "total_insights_learned": 15,

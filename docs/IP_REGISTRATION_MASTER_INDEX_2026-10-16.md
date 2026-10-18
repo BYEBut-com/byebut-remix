@@ -26,6 +26,7 @@
 **Innovation**: Blockchain Layer 1 with Proof-of-Impact consensus mechanism where validator power is derived from real-world impact metrics (kWh avoided, CO2 reduced, screen-time reduction) rather than computational work or financial stake.
 
 **Claims**:
+
 - Proof-of-Impact Consensus Mechanism
 - Rust Parallel Execution for Impact Blockchain
 - Native ESG Compliance Layer
@@ -46,6 +47,7 @@
 **Innovation**: Multi-agent learning system where agents from different domains share knowledge through a unified Knowledge Graph with automatic pattern detection and agent recommendation.
 
 **Claims**:
+
 - Cross-Domain Learning Architecture
 - Pattern-Based Code Reuse
 - Confidence-Based Learning Filtering
@@ -63,6 +65,7 @@
 **Innovation**: Self-healing system inspired by biological mechanisms (immune system, shark immunity, octopus brain, swarm consensus, mitochondrial recovery) with 10 biological sub-modules.
 
 **Claims**:
+
 - Biological Immune System for Software
 - Shark Immunity for Enhanced Defense
 - Octopus Brain Distributed Intelligence
@@ -82,6 +85,7 @@
 **Innovation**: Hybrid RAG system combining local knowledge storage (SQLite) with cloud-based LLM APIs while ensuring zero-egress of sensitive data (child safety, healthcare, financial).
 
 **Claims**:
+
 - Zero-Egress Privacy-Preserving RAG
 - Dual Knowledge Base Architecture
 - Privacy-Preserving Embeddings
@@ -100,6 +104,7 @@
 **Innovation**: Quantum-resistant cryptographic system using lattice-based cryptography for data sovereignty in digital wellness applications.
 
 **Claims**:
+
 - Lattice-Based Quantum-Resistant Signatures
 - Post-Quantum Key Exchange
 - Data Sovereignty with Quantum Protection
@@ -118,6 +123,7 @@
 **Innovation**: Autonomous development agent that executes software development tasks end-to-end without human intervention using a 7-step workflow (UNDERSTAND → PLAN → EXECUTE → VERIFY → DIAGNOSE → ITERATE → REPORT).
 
 **Claims**:
+
 - 7-Step Autonomous Development Workflow
 - Prediction Engine Integration
 - Observer and Learning Loop
@@ -135,6 +141,7 @@
 **Innovation**: Rewards system that incentivizes device inactivity by issuing $BYE tokens with robust anti-cheat mechanisms (hourly caps, daily caps, device-specific factors).
 
 **Claims**:
+
 - Inactivity-Based Token Rewards
 - Anti-Cheat with Time-Based Caps
 - Device-Specific Reward Factors
@@ -153,6 +160,7 @@
 **Innovation**: Neural learning bridge that connects AI learning systems with cohesion layer to enable real-time multi-agent learning with automatic modality selection.
 
 **Claims**:
+
 - Neural Learning Bridge with Cohesion Integration
 - Real-Time Multi-Agent Learning via Cohesion Layer
 - Learning Engine Feedback Loop
@@ -170,6 +178,7 @@
 **Innovation**: Ecosystem fusion engine that unifies digital wellbeing, energy savings, carbon credits, and token rewards into a single coherent system.
 
 **Claims**:
+
 - Multi-Ecosystem Impact Calculation
 - Token Rewards Linked to Carbon Impact
 - Merkle ESG Certificates
@@ -187,6 +196,7 @@
 **Innovation**: Comprehensive suite of 5 core Rust modules: Intelligence Engine (child safety NLP), Crypto Envelope (ZK + anti-replay), CO2 Tracker (Merkle certificates), Security Sentry (kill-switch), Energy Discovery v2 (quantum simulation).
 
 **Claims**:
+
 - Intelligence Engine for Child Safety NLP
 - Crypto Envelope with ZK and Anti-Replay
 - CO2 Tracker with Merkle ESG Certificates
@@ -203,36 +213,36 @@
 
 ### Total Count
 
-| Category | Count |
-|----------|-------|
-| **Previously Registered** | 1 |
-| **Newly Registered (2026-10-16)** | 9 |
-| **Total Innovations** | 10 |
-| **Total Patent Claims** | 24 |
+| Category                          | Count |
+| --------------------------------- | ----- |
+| **Previously Registered**         | 1     |
+| **Newly Registered (2026-10-16)** | 9     |
+| **Total Innovations**             | 10    |
+| **Total Patent Claims**           | 24    |
 
 ### Total Valuation
 
-| IP Category | Value Range (USD) |
-|-------------|-------------------|
-| **Previously Registered** | $50M-$100M |
-| **Newly Registered** | $130M-$265M |
-| **TOTAL** | **$180M-$365M USD** |
+| IP Category               | Value Range (USD)   |
+| ------------------------- | ------------------- |
+| **Previously Registered** | $50M-$100M          |
+| **Newly Registered**      | $130M-$265M         |
+| **TOTAL**                 | **$180M-$365M USD** |
 
 ### Patent Applications Planned
 
-| Patent | Claims | Status |
-|--------|--------|--------|
-| ByeBut Chain (Proof-of-Impact) | 4 | Pending (filed 2026-10-14) |
-| Multi-Agent Cohesion System | 3 | Planned (2026-11-01) |
-| Biological Biomimetic Recovery | 5 | Planned (2026-11-01) |
-| Hybrid RAG with Local-First Privacy | 4 | Planned (2026-11-01) |
-| Post-Quantum Lattice Cryptography | 4 | Planned (2026-11-01) |
-| Autonomous Development Agent | 3 | Planned (2026-11-01) |
-| Inactive Rewards with Anti-Cheat | 4 | Planned (2026-11-01) |
-| Neural Learning Bridge + Cohesion | 3 | Planned (2026-11-01) |
-| Ecosystem Fusion Engine | 3 | Planned (2026-11-01) |
-| 5 Superpoderes Rust Core | 5 | Planned (2026-11-01) |
-| **TOTAL** | **38** | — |
+| Patent                              | Claims | Status                     |
+| ----------------------------------- | ------ | -------------------------- |
+| ByeBut Chain (Proof-of-Impact)      | 4      | Pending (filed 2026-10-14) |
+| Multi-Agent Cohesion System         | 3      | Planned (2026-11-01)       |
+| Biological Biomimetic Recovery      | 5      | Planned (2026-11-01)       |
+| Hybrid RAG with Local-First Privacy | 4      | Planned (2026-11-01)       |
+| Post-Quantum Lattice Cryptography   | 4      | Planned (2026-11-01)       |
+| Autonomous Development Agent        | 3      | Planned (2026-11-01)       |
+| Inactive Rewards with Anti-Cheat    | 4      | Planned (2026-11-01)       |
+| Neural Learning Bridge + Cohesion   | 3      | Planned (2026-11-01)       |
+| Ecosystem Fusion Engine             | 3      | Planned (2026-11-01)       |
+| 5 Superpoderes Rust Core            | 5      | Planned (2026-11-01)       |
+| **TOTAL**                           | **38** | —                          |
 
 ---
 
@@ -278,19 +288,19 @@
 
 ### Conservative Estimate
 
-| Component | Value (USD) |
-|-----------|-------------|
-| Previously Registered (ByeBut Chain) | $50M |
-| Newly Registered (9 innovations) | $130M |
-| **TOTAL** | **$180M USD** |
+| Component                            | Value (USD)   |
+| ------------------------------------ | ------------- |
+| Previously Registered (ByeBut Chain) | $50M          |
+| Newly Registered (9 innovations)     | $130M         |
+| **TOTAL**                            | **$180M USD** |
 
 ### Optimistic Estimate
 
-| Component | Value (USD) |
-|-----------|-------------|
-| Previously Registered (ByeBut Chain) | $100M |
-| Newly Registered (9 innovations) | $265M |
-| **TOTAL** | **$365M USD** |
+| Component                            | Value (USD)   |
+| ------------------------------------ | ------------- |
+| Previously Registered (ByeBut Chain) | $100M         |
+| Newly Registered (9 innovations)     | $265M         |
+| **TOTAL**                            | **$365M USD** |
 
 ### Valuation Range
 

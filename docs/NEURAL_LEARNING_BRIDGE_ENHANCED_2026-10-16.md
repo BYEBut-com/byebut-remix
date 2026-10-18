@@ -15,6 +15,7 @@ El Neural Learning Bridge ahora está conectado con el Cohesion Layer para apren
 **Mecanismo**: El método `learn()` de NeuralLearningBridge ahora emite `AgentLearningEvent` al CohesionBridge después de procesar cada request.
 
 **Archivos modificados**:
+
 - `rust-sidecar/src/modules/neural_learning_bridge.rs`
   - Agregado campo `cohesion_bridge: Option<Arc<CohesionBridge>>`
   - Agregado método `with_cohesion_bridge()` para inyección de dependencia
@@ -22,6 +23,7 @@ El Neural Learning Bridge ahora está conectado con el Cohesion Layer para apren
   - Agregado método `emit_learning_event()` para crear y enviar eventos
 
 **Flujo**:
+
 1. Usuario/Agente invoca `NeuralLearningBridge.learn()`
 2. NeuralLearningBridge procesa request (análisis de contexto, decisión de modalidad, ejecución)
 3. NeuralLearningBridge genera `AgentLearningEvent` con:
@@ -39,11 +41,13 @@ El Neural Learning Bridge ahora está conectado con el Cohesion Layer para apren
 **Mecanismo**: El método `submit_learning_event()` de CohesionBridge procesa eventos de aprendizaje y los almacena en el UniversalKnowledgeGraph.
 
 **Archivos modificados**:
+
 - `rust-sidecar/src/modules/cohesion_bridge.rs`
   - Método `submit_learning_event()` ya existía (FASE 9)
   - Agregado método `get_recent_learning_events()` para recuperación de eventos recientes
 
 **Flujo**:
+
 1. CohesionBridge recibe `AgentLearningEvent`
 2. Mapea `AgentLearningDomain` → `AgentType`
 3. Crea `CapturedEvent` con payload JSON del evento
@@ -59,6 +63,7 @@ El Neural Learning Bridge ahora está conectado con el Cohesion Layer para apren
 **Archivos**: `rust-sidecar/src/modules/cross_agent_learning.rs` (sin modificaciones, usa implementación existente)
 
 **Flujo**:
+
 1. `CrossAgentLearning.process_captured_event()` analiza el evento
 2. Actualiza métricas del agente que generó el evento
 3. Detecta patrones de transferencia entre dominios
@@ -69,12 +74,14 @@ El Neural Learning Bridge ahora está conectado con el Cohesion Layer para apren
 **Mecanismo**: LearningEngine procesa feedback desde eventos del Cohesion Layer para actualizar sus modelos de predicción.
 
 **Archivos modificados**:
+
 - `rust-sidecar/src/modules/learning_engine.rs`
   - Agregado método `process_cohesion_feedback()` para procesar eventos del Cohesion Layer
   - Convierte `AgentLearningEvent` → `ExecutionMetrics`
   - Llama a `process_feedback()` para actualizar TimingPredictor y AnomalyDetector
 
 **Flujo**:
+
 1. LearningEngine llama a `process_cohesion_feedback(bridge)`
 2. CohesionBridge devuelve eventos recientes (limit configurable)
 3. LearningEngine convierte cada evento en `ExecutionMetrics`
@@ -111,25 +118,30 @@ UniversalKnowledgeGraph.add_node()
 ## Beneficios
 
 ### 1. Aprendizaje multi-agente real
+
 - Antes: Cada agente aprendía independientemente
 - Ahora: El conocimiento se comparte entre todos los agentes del sistema
 
 ### 2. Conocimiento compartido
+
 - Knowledge Graph acumula patrones de todos los agentes
 - CodeGenerator puede reutilizar patrones aprendidos por otros agentes
 - HybridRAG enriquece contexto con conocimiento del sistema completo
 
 ### 3. Recomendaciones inteligentes
+
 - Cross-Agent Learning recomienda mejores agentes para tareas específicas
 - Basado en fortalezas aprendidas históricamente
 - Mejora la eficiencia del sistema autónomo
 
 ### 4. Feedback loop continuo
+
 - LearningEngine actualiza sus modelos con datos reales
 - TimingPredictor mejora predicciones de latencia
 - AnomalyDetector detecta anomalías en ejecuciones
 
 ### 5. Zero overhead
+
 - Usa `Arc` compartidos entre módulos
 - No hay copias de datos
 - Captura es async, no bloquea ejecución
@@ -137,9 +149,11 @@ UniversalKnowledgeGraph.add_node()
 ## Endpoints
 
 ### POST /api/v1/cohesion/test-neural-learning
+
 **Propósito**: Probar Neural Learning Bridge con Cohesion Layer
 
 **Request**:
+
 ```json
 {
   "prompt": "Cómo implementar Proof-of-Impact en Rust",
@@ -148,6 +162,7 @@ UniversalKnowledgeGraph.add_node()
 ```
 
 **Response**:
+
 ```json
 {
   "request_id": "uuid",
@@ -164,9 +179,11 @@ UniversalKnowledgeGraph.add_node()
 ```
 
 ### GET /api/v1/cohesion/status
+
 **Propósito**: Ver estado de conexiones del Cohesion Bridge
 
 **Response**: `CohesionBridgeStatus` con:
+
 - Total de eventos procesados
 - Total de insights generados
 - Estado de cada conexión (Swarm↔Autonomous, Biological↔Autonomous, etc.)
@@ -177,22 +194,27 @@ UniversalKnowledgeGraph.add_node()
 ### Tipos agregados
 
 **LearningResponse**:
+
 - Agregado campo `modality_score: f64` para métricas de calidad de modalidad
 
 **AgentLearningEvent**:
+
 - Ya existía en `neural_learning_types.rs`
 - Usado para comunicación multi-agente
 
 ### Métodos agregados
 
 **NeuralLearningBridge**:
+
 - `with_cohesion_bridge(bridge: Arc<CohesionBridge>)` → Self
 - `emit_learning_event(request, response, bridge)` → async
 
 **CohesionBridge**:
+
 - `get_recent_learning_events(limit: usize)` → Vec<AgentLearningEvent>
 
 **LearningEngine**:
+
 - `process_cohesion_feedback(bridge: &CohesionBridge)` → async
 
 ### Inicialización en main.rs
@@ -210,15 +232,18 @@ let _neural_bridge = NeuralLearningBridge::new(
 ## Testing
 
 ### Unit tests
+
 - `rust-sidecar/src/modules/neural_learning_bridge.rs`: tests existentes
 - `rust-sidecar/src/modules/cohesion_bridge.rs`: tests existentes
 - `rust-sidecar/src/modules/learning_engine.rs`: tests existentes
 
 ### Integration tests
+
 - POST /api/v1/cohesion/test-neural-learning
 - GET /api/v1/cohesion/status
 
 ### Verificación
+
 ```bash
 cargo check --bin byebut-sidecar
 cargo test neural_learning_bridge
@@ -229,16 +254,19 @@ cargo test learning_engine
 ## Roadmap Futuro
 
 ### Fase 2: Modalidades adicionales
+
 - WebSocket: Para comunicación real-time con agentes
 - Queue: Para procesamiento batch de requests
 - LocalScraper: Para scraping local-first
 
 ### Fase 3: Auto-tuning
+
 - NeuralLearningBridge auto-ajusta umbrales de confianza
 - Cross-Agent Learning optimiza asignación de tareas
 - LearningEngine reentrena modelos automáticamente
 
 ### Fase 4: Persistencia
+
 - Knowledge Graph persiste en DB (Supabase)
 - LearningHistory con timestamp y versiones
 - Rollback a versiones anteriores

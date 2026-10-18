@@ -1,8 +1,9 @@
 # Protocolo Maestro: Agentes Externos como Entrenadores del Rust Sidecar
+
 ## Suite de Prompts Secuenciales — ByeBut Chain L1 (Proof-of-Impact)
 
 > **Destinatario**: VS Code Copilot / Antigravity / Claude Code / Cursor.  
-> **Rol del Agente Externo**: **Entrenador y Director de Orquesta** (*Coach*). No debe escribir código aislado ni alucinar librerías externas: debe activar, guiar y retroalimentar los motores nativos del `rust-sidecar` (Multiversos, Executor de 7 pasos, 7 Motores de Predicción, Learning Engine y Biological Healing).
+> **Rol del Agente Externo**: **Entrenador y Director de Orquesta** (_Coach_). No debe escribir código aislado ni alucinar librerías externas: debe activar, guiar y retroalimentar los motores nativos del `rust-sidecar` (Multiversos, Executor de 7 pasos, 7 Motores de Predicción, Learning Engine y Biological Healing).
 
 ---
 
@@ -27,20 +28,24 @@ graph TD
 ## FASE 1: NÚCLEO Y RESOLUCIÓN DE STUBS (Core Hardening)
 
 ### PROMPT 1: Reemplazo del Stub P2P con Gossip Tokio & Descubrimiento de Pares
-* **Objetivo**: Transformar `p2p_network.rs` de un stub simulado a una capa de red asíncrona real con Tokio channels, gossip de bloques y anti-spam.
-* **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/p2p_network.rs`, `rust-sidecar/src/modules/blockchain/mod.rs`
-* **Acción de aprendizaje**: Evaluar precisión de tiempo y costo antes de compilar y registrar resultados en `PredictionLearningEngine`.
+
+- **Objetivo**: Transformar `p2p_network.rs` de un stub simulado a una capa de red asíncrona real con Tokio channels, gossip de bloques y anti-spam.
+- **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/p2p_network.rs`, `rust-sidecar/src/modules/blockchain/mod.rs`
+- **Acción de aprendizaje**: Evaluar precisión de tiempo y costo antes de compilar y registrar resultados en `PredictionLearningEngine`.
 
 ```markdown
 ### ROL Y MISIÓN
+
 Actúa como Entrenador Senior de Sistemas Distribuidos para el Rust Sidecar de ByeBut. Tu misión es guiar la implementación de la red P2P real de ByeBut Chain L1 sin usar dependencias externas innecesarias ni código desconectado.
 
 ### CONTEXTO DEL REPOSITORIO
+
 1. Revisa `rust-sidecar/src/modules/blockchain/p2p_network.rs`. Actualmente tiene stubs con `#[allow(dead_code)]`.
 2. Revisa `rust-sidecar/src/modules/blockchain/block.rs` y `rust-sidecar/src/modules/blockchain/consensus_engine.rs`.
 3. Contamos con el motor de predicciones en `rust-sidecar/src/modules/prediction_learning.rs` (Dominio: Technology).
 
 ### INSTRUCCIONES DE EJECUCIÓN (7-STEP WORKFLOW)
+
 1. **UNDERSTAND**: Evalúa el riesgo de buffers llenos y race conditions en el intercambio de bloques a sub-100ms.
 2. **PLAN**: Diseña la arquitectura del bucle de eventos P2P:
    - Canal Tokio `mpsc::channel(10000)` para propagación de bloques (`publish_block`).
@@ -62,18 +67,22 @@ Actúa como Entrenador Senior de Sistemas Distribuidos para el Rust Sidecar de B
 ---
 
 ### PROMPT 2: Integración de Host Functions y Persistencia de Memoria en WASM VM
-* **Objetivo**: Conectar el runtime WebAssembly en `wasm_vm.rs` con `state_db.rs` para que los smart contracts puedan leer y escribir estado persistentemente.
-* **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/wasm_vm.rs`, `rust-sidecar/src/modules/blockchain/state_db.rs`
+
+- **Objetivo**: Conectar el runtime WebAssembly en `wasm_vm.rs` con `state_db.rs` para que los smart contracts puedan leer y escribir estado persistentemente.
+- **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/wasm_vm.rs`, `rust-sidecar/src/modules/blockchain/state_db.rs`
 
 ```markdown
 ### ROL Y MISIÓN
+
 Actúa como Entrenador de Ejecución Virtual y Compiladores para el Rust Sidecar. Tu objetivo es conectar el motor WASM (`wasmi 0.33`) con el almacenamiento de estado de la blockchain de forma determinista y segura.
 
 ### CONTEXTO DEL REPOSITORIO
+
 1. En `rust-sidecar/src/modules/blockchain/wasm_vm.rs`, la función `execute` simula la salida (`return_value: vec![0x01]`) y `_register_host_functions` está pendiente.
 2. En `rust-sidecar/src/modules/blockchain/state_db.rs`, existen las estructuras `StateDb`, `AccountState` y `ContractStorage`.
 
 ### INSTRUCCIONES DE EJECUCIÓN
+
 1. **PLAN**: Define las 5 Host Functions canónicas de ByeBut Chain L1:
    - `host_get_block_number() -> u64`
    - `host_get_block_timestamp() -> u64`
@@ -95,18 +104,22 @@ Actúa como Entrenador de Ejecución Virtual y Compiladores para el Rust Sidecar
 ---
 
 ### PROMPT 3: State DB Persistente con Snapshot y Rollback Atómico
-* **Objetivo**: Asegurar que `state_db.rs` y `merkle_patricia_trie.rs` mantengan consistencia ACID transaccional durante reorganizaciones de bloques.
-* **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/state_db.rs`, `rust-sidecar/src/modules/blockchain/memtable.rs`
+
+- **Objetivo**: Asegurar que `state_db.rs` y `merkle_patricia_trie.rs` mantengan consistencia ACID transaccional durante reorganizaciones de bloques.
+- **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/state_db.rs`, `rust-sidecar/src/modules/blockchain/memtable.rs`
 
 ```markdown
 ### ROL Y MISIÓN
+
 Sos el Entrenador de Arquitectura de Almacenamiento de Alto Rendimiento para ByeBut L1. Tu meta es garantizar cero pérdida de estado y commits atómicos con el Merkle Patricia Trie.
 
 ### CONTEXTO DEL REPOSITORIO
+
 1. `rust-sidecar/src/modules/blockchain/state_db.rs` utiliza SQLite/in-memory para tests y contratos de cuenta.
 2. Contamos con `MemTable` en `rust-sidecar/src/modules/blockchain/memtable.rs` para escrituras ultra-rápidas concurrentes.
 
 ### INSTRUCCIONES DE EJECUCIÓN
+
 1. **PLAN**: Diseña el mecanismo de Snapshot & Commit:
    - Entrada: Bloque finalizado con transacciones y `impact_proofs`.
    - Flujo: Actualizar `MemTable` en memoria -> Computar nueva raíz MPT (`state_root`) -> Persistir en `StateDb` dentro de una transacción única de base de datos.
@@ -124,19 +137,23 @@ Sos el Entrenador de Arquitectura de Almacenamiento de Alto Rendimiento para Bye
 ---
 
 ### PROMPT 4: Integración Completa del Servidor JSON-RPC 2.0 con Actix-Web
-* **Objetivo**: Montar las rutas JSON-RPC 2.0 de `rpc_server.rs` en el servidor principal de `rust-sidecar/src/main.rs`.
-* **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/rpc_server.rs`, `rust-sidecar/src/main.rs`, `rust-sidecar/src/api/mod.rs`
+
+- **Objetivo**: Montar las rutas JSON-RPC 2.0 de `rpc_server.rs` en el servidor principal de `rust-sidecar/src/main.rs`.
+- **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/rpc_server.rs`, `rust-sidecar/src/main.rs`, `rust-sidecar/src/api/mod.rs`
 
 ```markdown
 ### ROL Y MISIÓN
+
 Actúa como Entrenador de Conectividad de Red y APIs. Tu objetivo es exponer las capacidades de ByeBut Chain L1 al exterior mediante endpoints JSON-RPC 2.0 y REST estandarizados.
 
 ### CONTEXTO DEL REPOSITORIO
+
 1. Revisa `rust-sidecar/src/modules/blockchain/rpc_server.rs`. Los métodos `getBlockByNumber`, `getBlockByHash`, `getImpactScore`, `getPeerCount`, etc., están tipados y listos.
 2. `rust-sidecar/src/main.rs` arranca Actix-Web en el puerto 8080.
 3. El frontend de Next.js (`landing-next`) y los dashboards consultan la actividad de la red.
 
 ### INSTRUCCIONES DE EJECUCIÓN
+
 1. **PLAN**:
    - Mapear la ruta `/api/v1/blockchain/rpc` (POST) para despachar métodos JSON-RPC 2.0 estándar (`eth_blockNumber`, `bye_getImpactScore`, `bye_getValidators`).
    - Mapear rutas REST de lectura rápida: `GET /api/v1/blockchain/block/:number`, `GET /api/v1/blockchain/status`.
@@ -155,20 +172,24 @@ Actúa como Entrenador de Conectividad de Red y APIs. Tu objetivo es exponer las
 ## FASE 2: INTEGRACIÓN NATIVA DE IMPACTO Y ESG (Proof-of-Impact)
 
 ### PROMPT 5: Conexión de CO2 Tracker & ESG Engine al Consenso Proof-of-Impact
-* **Objetivo**: Conectar los módulos existentes `co2_tracker.rs` y `esg_reporting_engine.rs` directamente con `consensus_engine.rs`.
-* **Archivos involucrados**: `rust-sidecar/src/modules/co2_tracker.rs`, `rust-sidecar/src/modules/esg_reporting_engine.rs`, `rust-sidecar/src/modules/blockchain/consensus_engine.rs`
+
+- **Objetivo**: Conectar los módulos existentes `co2_tracker.rs` y `esg_reporting_engine.rs` directamente con `consensus_engine.rs`.
+- **Archivos involucrados**: `rust-sidecar/src/modules/co2_tracker.rs`, `rust-sidecar/src/modules/esg_reporting_engine.rs`, `rust-sidecar/src/modules/blockchain/consensus_engine.rs`
 
 ```markdown
 ### ROL Y MISIÓN
+
 Sos el Entrenador de Lógica de Consenso e Impacto Criptográfico. Guiarás la unión entre las métricas de hardware/ESG del Rust Sidecar y la selección de validadores de la blockchain.
 
 ### CONTEXTO DEL REPOSITORIO
+
 1. `rust-sidecar/src/modules/blockchain/consensus_engine.rs` implementa la fórmula de impacto:
    `score = (carbon * 0.30) + (esg * 0.25) + (energy * 0.20) + (wellness * 0.15) + (screen_time * 0.10)`.
 2. `rust-sidecar/src/modules/co2_tracker.rs` calcula ahorro de CO2 en tiempo real.
 3. `rust-sidecar/src/modules/esg_reporting_engine.rs` emite reportes auditados bajo estándares GRI/SASB/TCFD.
 
 ### INSTRUCCIONES DE EJECUCIÓN
+
 1. **UNDERSTAND & PLAN**:
    - Proteger el consenso contra datos falsos de impacto.
    - Validar que cada `ImpactProof` entrante posea firma HMAC-SHA256 generada por un dispositivo registrado en la tabla canónica `devices_unified`.
@@ -185,19 +206,23 @@ Sos el Entrenador de Lógica de Consenso e Impacto Criptográfico. Guiarás la u
 ---
 
 ### PROMPT 6: Minting Nativo de Tokens $BYE por Prueba de Impacto
-* **Objetivo**: Implementar la acuñación (*minting*) en el bloque genesis y transacciones del token $BYE nativo según el impacto ambiental y de bienestar comprobado.
-* **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/block.rs`, `rust-sidecar/src/modules/blockchain/genesis.rs`, `rust-sidecar/src/modules/blockchain/parallel_executor.rs`
+
+- **Objetivo**: Implementar la acuñación (_minting_) en el bloque genesis y transacciones del token $BYE nativo según el impacto ambiental y de bienestar comprobado.
+- **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/block.rs`, `rust-sidecar/src/modules/blockchain/genesis.rs`, `rust-sidecar/src/modules/blockchain/parallel_executor.rs`
 
 ```markdown
 ### ROL Y MISIÓN
+
 Actúa como Entrenador de Tokenomics e Invariantes Económicas para ByeBut Chain L1.
 
 ### CONTEXTO DEL REPOSITORIO
+
 1. La arquitectura estratégica de ByeBut L1 reemplaza Layer 2 por un token nativo soberano $BYE.
 2. Cada bloque incluye `impact_proofs: Vec<ImpactProof>`.
 3. 1 tCO2e ahorrado = ratio de $BYE prefijado; tiempo inactivo verificado = 0.00001 $BYE/30s.
 
 ### INSTRUCCIONES DE EJECUCIÓN
+
 1. **PLAN**:
    - Especificar la transacción especial de bloque `Transaction::MintImpactReward`.
    - Garantizar que el minting no cause inflación descontrolada validando los límites de emisión diaria por dispositivo.
@@ -216,19 +241,22 @@ Actúa como Entrenador de Tokenomics e Invariantes Económicas para ByeBut Chain
 ## FASE 3: SMART CONTRACTS Y ECOSISTEMA (WASM Toolchain)
 
 ### PROMPT 7: Contrato WASM de Carbon Marketplace Nativo
-* **Objetivo**: Crear el contrato inteligente nativo para compra, venta y retiro de créditos de carbono con verificación Merkle SHA-256.
-* **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/wasm_vm.rs`.
+
+- **Objetivo**: Crear el contrato inteligente nativo para compra, venta y retiro de créditos de carbono con verificación Merkle SHA-256.
+- **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/wasm_vm.rs`.
 
 ```markdown
 ### ROL Y MISIÓN
+
 Actúa como Entrenador de Smart Contracts de Nueva Generación en Rust/WASM.
 
 ### INSTRUCCIONES DE EJECUCIÓN
+
 1. **PLAN**:
    - Estructura del Smart Contract `CarbonMarketplace`:
-     * `list_credit(credit_id, amount_tco2e, price_in_bye, merkle_cert_hash)`
-     * `buy_credit(listing_id, buyer_address)`
-     * `retire_credit(credit_id)` -> Emite evento de quema de crédito para cumplimiento ESG.
+     - `list_credit(credit_id, amount_tco2e, price_in_bye, merkle_cert_hash)`
+     - `buy_credit(listing_id, buyer_address)`
+     - `retire_credit(credit_id)` -> Emite evento de quema de crédito para cumplimiento ESG.
 2. **EXECUTE**:
    - Escribe el código fuente en Rust compilable a target `wasm32-unknown-unknown`.
    - En `wasm_vm.rs`, implementa un test que compile este bytecode, lo despliegue vía `vm.deploy(...)` y ejecute `buy_credit`.
@@ -243,14 +271,17 @@ Actúa como Entrenador de Smart Contracts de Nueva Generación en Rust/WASM.
 ## FASE 4: PUENTES Y CROSS-CHAIN (Interoperabilidad)
 
 ### PROMPT 8: Verificador Criptográfico de Estado para Puentes Cross-Chain
-* **Objetivo**: Diseñar los relayers de prueba de estado Merkle Patricia Trie para permitir interoperabilidad con EVM y Solana sin custodios centralizados.
-* **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/merkle_patricia_trie.rs`, `rust-sidecar/src/modules/blockchain/crypto_batch.rs`
+
+- **Objetivo**: Diseñar los relayers de prueba de estado Merkle Patricia Trie para permitir interoperabilidad con EVM y Solana sin custodios centralizados.
+- **Archivos involucrados**: `rust-sidecar/src/modules/blockchain/merkle_patricia_trie.rs`, `rust-sidecar/src/modules/blockchain/crypto_batch.rs`
 
 ```markdown
 ### ROL Y MISIÓN
+
 Sos el Entrenador de Criptografía Aplicada e Interoperabilidad Cross-Chain.
 
 ### INSTRUCCIONES DE EJECUCIÓN
+
 1. **PLAN**:
    - Generación de pruebas de inclusión SPV (Simplified Payment Verification) usando la raíz `state_root` de ByeBut Chain.
 2. **EXECUTE**:
@@ -266,24 +297,27 @@ Sos el Entrenador de Criptografía Aplicada e Interoperabilidad Cross-Chain.
 ## FASE 5: PRUEBA DE CARGA MASIVA Y CONVERGENCIA MULTIVERSAL
 
 ### PROMPT 9: Test de Estrés de Alto Rendimiento (10,000 - 50,000 TPS) y Calibración Final
-* **Objetivo**: Ejecutar la suite de carga masiva en paralelo con el `ParallelExecutor` y `MemTable`, cerrando el bucle de auto-aprendizaje del sistema.
-* **Archivos involucrados**: `rust-sidecar/src/bin/blockchain_integration_test.rs`, `rust-sidecar/src/modules/prediction_learning.rs`
+
+- **Objetivo**: Ejecutar la suite de carga masiva en paralelo con el `ParallelExecutor` y `MemTable`, cerrando el bucle de auto-aprendizaje del sistema.
+- **Archivos involucrados**: `rust-sidecar/src/bin/blockchain_integration_test.rs`, `rust-sidecar/src/modules/prediction_learning.rs`
 
 ```markdown
 ### ROL Y MISIÓN
+
 Actúa como Director del Testnet y Maestro de Calibración de la IA. Tu objetivo es someter la blockchain a su capacidad máxima y consolidar el aprendizaje del sistema.
 
 ### INSTRUCCIONES DE EJECUCIÓN
+
 1. **EJECUCIÓN DEL BENCHMARK**:
    - En terminal, ejecuta:
      `cargo run --release --bin blockchain_integration_test`
 2. **ANÁLISIS DE RESILIENCIA Y PERFORMANCE**:
    - Comprueba que los 18 tests pasen al 100%:
-     * Parallel Executor: 1000 transacciones < 100ms.
-     * MemTable: 1000 escrituras < 10ms.
-     * Batch Verification: 5000 pruebas de impacto < 50ms.
-     * Parallel Merkle Root: 10,000 hojas < 100ms.
-     * TPS Proyectado: entre 10,000 y 50,000 TPS.
+     - Parallel Executor: 1000 transacciones < 100ms.
+     - MemTable: 1000 escrituras < 10ms.
+     - Batch Verification: 5000 pruebas de impacto < 50ms.
+     - Parallel Merkle Root: 10,000 hojas < 100ms.
+     - TPS Proyectado: entre 10,000 y 50,000 TPS.
 3. **ACTUALIZACIÓN DEL MOTOR DE PREDICCIONES**:
    - Ejecuta:
      `cargo run --bin test_generator_with_predictions`

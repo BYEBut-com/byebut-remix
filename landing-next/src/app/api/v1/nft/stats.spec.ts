@@ -6,7 +6,11 @@ vi.mock('@supabase/supabase-js', () => ({ createClient: createClientMock }));
 
 import { GET } from './stats/route';
 
-function makeQuery(result: { data: unknown; count: number | null; error: { code: string } | null }) {
+function makeQuery(result: {
+  data: unknown;
+  count: number | null;
+  error: { code: string } | null;
+}) {
   const query: Record<string, unknown> = {};
   query.select = vi.fn(() => query);
   query.not = vi.fn(() => query);
@@ -16,7 +20,10 @@ function makeQuery(result: { data: unknown; count: number | null; error: { code:
 }
 
 function configureSupabase({ missingSessions = false } = {}) {
-  const results: Record<string, { data: unknown; count: number | null; error: { code: string } | null }> = {
+  const results: Record<
+    string,
+    { data: unknown; count: number | null; error: { code: string } | null }
+  > = {
     screen_time_sessions: {
       data: [],
       count: 0,

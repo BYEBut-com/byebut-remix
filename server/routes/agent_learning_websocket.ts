@@ -31,9 +31,11 @@ export function setupAgentLearningWebSocket(server: any) {
 
         // Validar que sea un LearningRequest
         if (!request.request_id || !request.question || !request.domain) {
-          ws.send(JSON.stringify({
-            error: 'Invalid request: missing required fields (request_id, question, domain)',
-          }));
+          ws.send(
+            JSON.stringify({
+              error: 'Invalid request: missing required fields (request_id, question, domain)',
+            })
+          );
           return;
         }
 

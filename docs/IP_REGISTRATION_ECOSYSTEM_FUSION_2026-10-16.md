@@ -93,13 +93,13 @@
 
 ### Architecture Components
 
-|| Component              | Technology                     | Innovation                                      |
+|| Component | Technology | Innovation |
 || ---------------------- | ------------------------------ | ----------------------------------------------- |
-|| **Ecosystem Fusion**   | `ecosystem_fusion_engine.rs` | Multi-ecosystem impact calculation            |
-|| **CO2 Tracker**         | `co2_tracker.rs`              | kWh to CO2 conversion with grid factors         |
-|| **ESG Reporting**       | `esg_reporting_engine.rs`    | GRI/SASB/TCFD/ESRS report generation           |
-|| **Token Engine**        | `layer2_token_engine.rs`      | $BYE token minting and wallet management        |
-|| **Database**            | Supabase (PostgreSQL)         | bye_token_pricing, bye_token_revenue tables     |
+|| **Ecosystem Fusion** | `ecosystem_fusion_engine.rs` | Multi-ecosystem impact calculation |
+|| **CO2 Tracker** | `co2_tracker.rs` | kWh to CO2 conversion with grid factors |
+|| **ESG Reporting** | `esg_reporting_engine.rs` | GRI/SASB/TCFD/ESRS report generation |
+|| **Token Engine** | `layer2_token_engine.rs` | $BYE token minting and wallet management |
+|| **Database** | Supabase (PostgreSQL) | bye_token_pricing, bye_token_revenue tables |
 
 ### File References
 
@@ -138,20 +138,20 @@ pub struct FusionResult {
 
 ### vs Standalone Carbon Tracking
 
-|| Aspect         | Standalone Carbon Tracking | Ecosystem Fusion Engine |
+|| Aspect | Standalone Carbon Tracking | Ecosystem Fusion Engine |
 || -------------- | ------------------------ | ------------------------ |
-|| **Scope**       | Carbon only | Wellbeing + Energy + Carbon + Tokens |
+|| **Scope** | Carbon only | Wellbeing + Energy + Carbon + Tokens |
 || **Integration** | Siloed | Unified system |
-|| **Rewards**     | None | $BYE token rewards |
-|| **ESG**         | Basic reporting | GRI/SASB/TCFD/ESRS with Merkle certificates |
+|| **Rewards** | None | $BYE token rewards |
+|| **ESG** | Basic reporting | GRI/SASB/TCFD/ESRS with Merkle certificates |
 
 ### vs Gamification Platforms
 
-|| Aspect         | Gamification Platforms | Ecosystem Fusion Engine |
+|| Aspect | Gamification Platforms | Ecosystem Fusion Engine |
 || -------------- | --------------------- | ------------------------ |
-|| **Currency**   | Points, badges | Real cryptocurrency ($BYE) |
-|| **Value**       | No monetary value | Market-tradable token |
-|| **Impact**      | None | Verifiable carbon impact |
+|| **Currency** | Points, badges | Real cryptocurrency ($BYE) |
+|| **Value** | No monetary value | Market-tradable token |
+|| **Impact** | None | Verifiable carbon impact |
 
 ---
 
@@ -251,11 +251,11 @@ This document contains proprietary and confidential information of ByeBut Founda
 
 ### Appendix C: Innovation Claims Summary
 
-|| Claim # | Title                                      | Novelty                                             |
+|| Claim # | Title | Novelty |
 || ------- | ------------------------------------------ | --------------------------------------------------- |
-|| 1       | Multi-Ecosystem Impact Calculation        | First unified wellbeing+energy+carbon+token system |
-|| 2       | Token Rewards Linked to Carbon Impact     | First token rewards with verifiable carbon linkage  |
-|| 3       | Merkle ESG Certificates                  | First ESG certificates with Merkle verification    |
+|| 1 | Multi-Ecosystem Impact Calculation | First unified wellbeing+energy+carbon+token system |
+|| 2 | Token Rewards Linked to Carbon Impact | First token rewards with verifiable carbon linkage |
+|| 3 | Merkle ESG Certificates | First ESG certificates with Merkle verification |
 
 ---
 

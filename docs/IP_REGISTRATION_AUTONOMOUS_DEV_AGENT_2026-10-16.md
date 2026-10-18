@@ -116,14 +116,14 @@
 
 ### Architecture Components
 
-|| Component              | Technology                     | Innovation                                      |
+|| Component | Technology | Innovation |
 || ---------------------- | ------------------------------ | ----------------------------------------------- |
-|| **Executor**           | `executor.rs`                 | 7-step workflow orchestration                   |
-|| **Prediction Engine**  | `prediction_engine.rs`        | Risk/cost/effort/confidence prediction           |
-|| **Observer**           | `prediction_metrics.rs`       | Prediction vs result comparison                 |
-|| **Learning Engine**    | `learning_engine.rs`          | Continuous model improvement                    |
-|| **Code Generator**     | `code_generator.rs`           | AI-powered code generation                      |
-|| **Goal Validator**     | `goal_validator.rs`          | Acceptance criteria validation                  |
+|| **Executor** | `executor.rs` | 7-step workflow orchestration |
+|| **Prediction Engine** | `prediction_engine.rs` | Risk/cost/effort/confidence prediction |
+|| **Observer** | `prediction_metrics.rs` | Prediction vs result comparison |
+|| **Learning Engine** | `learning_engine.rs` | Continuous model improvement |
+|| **Code Generator** | `code_generator.rs` | AI-powered code generation |
+|| **Goal Validator** | `goal_validator.rs` | Acceptance criteria validation |
 
 ### File References
 
@@ -167,21 +167,21 @@ pub struct ExecutionReport {
 
 ### vs GitHub Copilot / Cursor
 
-|| Aspect         | GitHub Copilot / Cursor | Autonomous Development Agent |
+|| Aspect | GitHub Copilot / Cursor | Autonomous Development Agent |
 || -------------- | ---------------------- | --------------------------- |
-|| **Autonomy**    | Suggests code, human executes | Executes end-to-end autonomously |
-|| **Workflow**    | None (just suggestions) | 7-step complete workflow     |
-|| **Prediction**  | None | Predicts risk/cost/effort/confidence |
-|| **Learning**    | User provides feedback | Automatic learning loop |
-|| **Iteration**   | Manual retry | Automatic retry with fixes |
+|| **Autonomy** | Suggests code, human executes | Executes end-to-end autonomously |
+|| **Workflow** | None (just suggestions) | 7-step complete workflow |
+|| **Prediction** | None | Predicts risk/cost/effort/confidence |
+|| **Learning** | User provides feedback | Automatic learning loop |
+|| **Iteration** | Manual retry | Automatic retry with fixes |
 
 ### vs Replit / Vercel
 
-|| Aspect         | Replit / Vercel | Autonomous Development Agent |
+|| Aspect | Replit / Vercel | Autonomous Development Agent |
 || -------------- | --------------- | --------------------------- |
-|| **Scope**       | Cloud IDE deployment | Full-stack development (IDE + code gen) |
-|| **AI**          | AI assistant (human-in-loop) | Fully autonomous (no human) |
-|| **Prediction**  | None | Prediction engine with rejection criteria |
+|| **Scope** | Cloud IDE deployment | Full-stack development (IDE + code gen) |
+|| **AI** | AI assistant (human-in-loop) | Fully autonomous (no human) |
+|| **Prediction** | None | Prediction engine with rejection criteria |
 || **Self-Improvement** | None | Observer + learning loop |
 
 ---
@@ -284,11 +284,11 @@ This document contains proprietary and confidential information of ByeBut Founda
 
 ### Appendix C: Innovation Claims Summary
 
-|| Claim # | Title                                      | Novelty                                             |
+|| Claim # | Title | Novelty |
 || ------- | ------------------------------------------ | --------------------------------------------------- |
-|| 1       | 7-Step Autonomous Development Workflow    | First complete autonomous workflow with iteration   |
-|| 2       | Prediction Engine Integration             | First prediction engine with rejection criteria     |
-|| 3       | Observer and Learning Loop                | First autonomous agent with continuous self-improvement |
+|| 1 | 7-Step Autonomous Development Workflow | First complete autonomous workflow with iteration |
+|| 2 | Prediction Engine Integration | First prediction engine with rejection criteria |
+|| 3 | Observer and Learning Loop | First autonomous agent with continuous self-improvement |
 
 ---
 

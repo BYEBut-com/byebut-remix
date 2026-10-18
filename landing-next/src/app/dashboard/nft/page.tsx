@@ -79,9 +79,7 @@ export default function CarbonNFTDashboardPage() {
       try {
         setIsLoading(true);
         const minersPath =
-          selectedNetwork === 'solana'
-            ? '/api/v1/solana/wallet-miners'
-            : '/api/v1/nft/my-miners';
+          selectedNetwork === 'solana' ? '/api/v1/solana/wallet-miners' : '/api/v1/nft/my-miners';
         const [statsRes, marketRes, minersRes] = await Promise.all([
           fetch('/api/v1/nft/stats').catch(() => null),
           fetch('/api/v1/nft/marketplace').catch(() => null),

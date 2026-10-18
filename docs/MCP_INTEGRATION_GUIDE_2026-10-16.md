@@ -11,6 +11,7 @@
 Esta integración reemplaza los placeholders mock en `server/routes/agent_learning.ts` con una conexión completa a **MCP (Model Context Protocol / Microsoft Foundry)**, al tiempo que dota al sistema de un **Loop de Aprendizaje Continuo y Auto-Sustentable**.
 
 El sistema no solo responde a las solicitudes del código Rust (`byebut-sidecar`), sino que:
+
 1. **Recuerda** cada respuesta generada en una base de datos local SQLite (`server/data/agent_learning.sqlite`).
 2. **Reusa** respuestas previas mediante búsqueda semántica/léxica de similitud (Jaccard + subcadena > 0.70) cuando la confianza es superior al 85%.
 3. **Aprende de feedback**: permite a los usuarios y al sistema calificar respuestas (1-5 estrellas) y marca automáticamente para re-entrenamiento aquellas con calificación < 3.
@@ -33,6 +34,7 @@ MCP_AGENT_ID=byebut-learning-agent
 ```
 
 ### Comportamiento Offline-First:
+
 - Si `MCP_API_KEY` no está configurada, está vacía o es `tu_api_key_aqui`, el cliente activa de inmediato el **Fallback Contextual Offline**, garantizando que el sistema jamás falle o se detenga.
 - Si la llamada a MCP falla por timeout o error de red, el sistema registra la advertencia y recurre al fallback de forma transparente.
 
@@ -60,6 +62,7 @@ graph TD
 ## 4. 🧠 Loop de Aprendizaje Continuo
 
 ### 4.1 Registro de Aprendizaje (`recordLearning`)
+
 Cada respuesta se normaliza y se guarda con su clave canónica:
 
 ```typescript
@@ -83,6 +86,7 @@ export interface LearningRecord {
 ```
 
 ### 4.2 Algoritmo de Similitud (`calculateSimilarity`)
+
 Combina coincidencias exactas de subcadena con similitud de Jaccard basada en palabras clave:
 
 $$\text{Jaccard}(A, B) = \frac{|A \cap B|}{|A \cup B|}$$
@@ -91,6 +95,7 @@ $$\text{Jaccard}(A, B) = \frac{|A \cap B|}{|A \cup B|}$$
 - Umbral de confianza: $\ge 0.85$
 
 ### 4.3 Persistencia SQLite
+
 - Archivo: `server/data/agent_learning.sqlite`
 - Modo: Write-Ahead Logging (`WAL`)
 - Al arrancar el servidor Express, el almacenamiento en memoria se hidrata automáticamente con el historial previo.
@@ -100,6 +105,7 @@ $$\text{Jaccard}(A, B) = \frac{|A \cap B|}{|A \cup B|}$$
 ## 5. 🔌 Endpoints de la API
 
 ### 5.1 POST `/api/v1/agent/learn`
+
 Realiza una consulta individual de aprendizaje.
 
 ```json
@@ -118,6 +124,7 @@ Realiza una consulta individual de aprendizaje.
 ```
 
 ### 5.2 POST `/api/v1/agent/feedback`
+
 Registra retroalimentación sobre una respuesta generada.
 
 ```json
@@ -128,16 +135,17 @@ Registra retroalimentación sobre una respuesta generada.
 }
 ```
 
-*Nota*: Si `rating < 3`, el registro se marca con `needsRetraining = true`, reduciendo su confianza para evitar que el caché inteligente vuelva a servir una respuesta errónea.
+_Nota_: Si `rating < 3`, el registro se marca con `needsRetraining = true`, reduciendo su confianza para evitar que el caché inteligente vuelva a servir una respuesta errónea.
 
 ### 5.3 GET `/api/v1/agent/stats`
+
 Devuelve métricas en tiempo real del sistema de aprendizaje:
 
 ```json
 {
   "total_insights_learned": 42,
   "total_cache_reuses": 18,
-  "reuse_rate": 0.30,
+  "reuse_rate": 0.3,
   "avg_confidence": 0.87,
   "domain_distribution": {
     "roadmap_blockchain": 20,
@@ -148,6 +156,7 @@ Devuelve métricas en tiempo real del sistema de aprendizaje:
 ```
 
 ### 5.4 POST `/api/v1/learning/metrics` (Rust Sidecar :8080)
+
 Recibe la telemetría de latencia, confianza y modalidad desde Express para ajustar los pesos del modelo ML `ModalityMLModel`.
 
 ---
@@ -157,6 +166,7 @@ Recibe la telemetría de latencia, confianza y modalidad desde Express para ajus
 Tanto el motor de consenso como la red P2P cuentan con métodos nativos para consultar al Neural Learning Bridge:
 
 ### 6.1 Consensus Engine Proof-of-Impact
+
 En `rust-sidecar/src/modules/blockchain/consensus_engine.rs`:
 
 ```rust
@@ -167,6 +177,7 @@ pub async fn learn_and_tune_from_roadmap(
 ```
 
 Ajusta automáticamente las 5 dimensiones de impacto:
+
 - Carbono (30%)
 - ESG (25%)
 - Energía (20%)
@@ -174,6 +185,7 @@ Ajusta automáticamente las 5 dimensiones de impacto:
 - Screen-Time (10%)
 
 ### 6.2 P2P Network con libp2p
+
 En `rust-sidecar/src/modules/blockchain/p2p_network.rs`:
 
 ```rust
@@ -196,6 +208,7 @@ npx vitest run server/routes/agent_learning.test.ts
 ```
 
 Resultado verificado:
+
 ```
 ✓ server/routes/agent_learning.test.ts (8 tests)
 Test Files  1 passed (1)

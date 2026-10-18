@@ -17,6 +17,7 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 ### Capa 1: Tipos Base (`neural_learning_types.rs`)
 
 **Componentes**:
+
 - `LearningDomain`: 10 dominios (RoadmapBlockchain, RoadmapCO2, RoadmapEcosystem, CodebasePatterns, TechnicalKnowledge, SystemOptimization, Security, Performance, BusinessLogic, UserBehavior)
 - `UrgencyLevel`: Critical, High, Medium, Low
 - `Modality`: WebSocket, Http, Queue, LocalScraper
@@ -34,11 +35,13 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 ### Capa 2: Agent HTTP Client (`agent_http_client.rs`)
 
 **Componentes**:
+
 - `AgentHttpClient`: Cliente HTTP con retries, timeout, rate limiting
 - `AgentHttpClientConfig`: Configuración (endpoint, timeout, api_key, max_retries)
 - `SharedAgentHttpClient`: Wrapper Arc para compartir entre threads
 
 **Features**:
+
 - Reintentos automáticos (configurable)
 - Timeout por defecto 30s
 - Health check endpoint
@@ -51,11 +54,13 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 ### Capa 3: Agent WebSocket Client (`agent_websocket.rs`)
 
 **Componentes**:
+
 - `AgentWebSocket`: Cliente WebSocket bidireccional
 - `AgentWebSocketConfig`: Configuración (ws_url, timeout, max_retries)
 - `SharedAgentWebSocket`: Wrapper Arc
 
 **Features**:
+
 - Conexión real-time
 - Loop de recepción en background
 - Channel oneshot para respuestas
@@ -69,11 +74,13 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 ### Capa 4: Neural Learning Bridge (`neural_learning_bridge.rs`)
 
 **Componentes**:
+
 - `NeuralLearningBridge`: Orquestador inteligente
 - `ModalityPerformance`: Métricas de performance por modalidad
 - `ContextAnalyzer`: Análisis de contexto adaptativo
 
 **Features**:
+
 - Decide modalidad óptima según contexto
 - Integración con Prediction Engine (PredictionOptimizer)
 - Métricas de performance (latency, confidence, success rate)
@@ -81,6 +88,7 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 - Fallback automático entre modalidades
 
 **Lógica de decisión**:
+
 1. Analizar contexto (urgency, complexity, cost_sensitivity)
 2. Usar PredictionOptimizer para decisión optimizada
 3. Seleccionar modalidad recomendada o fallback
@@ -93,17 +101,20 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 ### Capa 5: Prediction Optimizer (`prediction_optimizer.rs`)
 
 **Componentes**:
+
 - `PredictionOptimizer`: Optimizador basado en predicciones
 - `ModalityDecision`: Decisión de modalidad optimizada
 - `CachedPrediction`: Predicción cacheada con TTL
 
 **Features**:
+
 - Optimiza decisiones de modalidad por dominio
 - Cache de predicciones (1h TTL)
 - Integración con Prediction Engine existente
 - Estimación de costo y latency
 
 **Lógica por dominio**:
+
 - **RoadmapBlockchain**: WebSocket (urgencia alta) → HTTP (urgencia media)
 - **RoadmapCO2/CO2**: Queue (batch optimizado) → HTTP
 - **RoadmapEcosystem**: Queue (batch optimizado) → HTTP
@@ -117,10 +128,12 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 ### Capa 6: Context Analyzer (`context_analyzer.rs`)
 
 **Componentes**:
+
 - `ContextAnalyzer`: Analizador de contexto
 - `CachedDecision`: Decisión cacheada
 
 **Features**:
+
 - Análisis de urgencia (ajustado por dominio, error, execution state)
 - Análisis de complejidad (code snippet, error, roadmap, metrics)
 - Análisis de sensibilidad al costo (por dominio)
@@ -128,6 +141,7 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 - Cálculo de confianza en la decisión
 
 **Lógica de recomendación**:
+
 - Urgencia > 0.9 → WebSocket
 - Cost sensitivity > 0.8 + complejidad < 0.5 → LocalScraper
 - Cost sensitivity > 0.7 → Queue
@@ -141,12 +155,14 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 ### Capa 7: Roadmap Auto-Learner (`roadmap_auto_learner.rs`)
 
 **Componentes**:
+
 - `RoadmapAutoLearner`: Motor de aprendizaje especializado en roadmaps
 - `RoadmapKnowledgeGraph`: Knowledge graph para roadmaps
 - `RoadmapInsight`: Insight específico de roadmap
 - `RoadmapState`: Estado de roadmap
 
 **Features**:
+
 - `ask_roadmap_guidance()`: Pregunta cómo continuar roadmap
 - `learn_from_execution()`: Aprende de ejecuciones pasadas
 - Cache de guidance por roadmap + step
@@ -154,6 +170,7 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 - Export de insights para persistencia
 
 **Lógica**:
+
 1. Buscar guidance cacheado en knowledge graph
 2. Si no hay cache, preguntar al agente via NeuralBridge
 3. Extraer roadmap guidance de respuesta
@@ -167,11 +184,13 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 ### Capa 8: Learning Queue (`learning_queue.rs`)
 
 **Componentes**:
+
 - `LearningQueue`: Cola de aprendizaje
 - `BatchProcessor`: Procesador de batch
 - `LearningQueueConfig`: Configuración (batch_size, batch_interval, max_queue_size)
 
 **Features**:
+
 - Enqueue de requests
 - Procesamiento batch automático (background)
 - Procesamiento manual forzado
@@ -180,6 +199,7 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 - Batch size configurable (50 por defecto)
 
 **Configuración por defecto**:
+
 - batch_size: 50
 - batch_interval: 600s (10 min)
 - max_queue_size: 1000
@@ -191,10 +211,12 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 ### Capa 9: Local Scraper (`local_scraper.rs`)
 
 **Componentes**:
+
 - `LocalScraper`: Scraper local de docs y código
 - `ContextChunk`: Chunk de contexto local
 
 **Features**:
+
 - Scraping de AGENTS.md
 - Scraping de docs relevantes
 - Scraping de código Rust relevante
@@ -202,6 +224,7 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 - Conversión de chunks a LearningInsight
 
 **Lógica**:
+
 1. Extraer keywords del query
 2. Buscar archivos relevantes (docs, Rust)
 3. Scrapear contenido de archivos
@@ -216,11 +239,13 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 ### Capa 10: SQLite Storage (`learning_sqlite_storage.rs`)
 
 **Componentes**:
+
 - `LearningSqliteStorage`: Storage SQLite
 - `LearningStorageConfig`: Configuración (db_path)
 - `LearningStorageStats`: Estadísticas del storage
 
 **Features**:
+
 - Schema con índices eficientes
 - Store/retrieve insights
 - Query por dominio
@@ -230,6 +255,7 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 - Estadísticas (total_insights, avg_confidence, total_accesses)
 
 **Schema**:
+
 ```sql
 CREATE TABLE learning_insights (
     id TEXT PRIMARY KEY,
@@ -259,10 +285,12 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 ### Capa 11: Hybrid Knowledge Storage (`hybrid_knowledge_storage.rs`)
 
 **Componentes**:
+
 - `HybridKnowledgeStorage`: Storage híbrido
 - `SyncPolicy`: Política de sync (OnlineOnly, Background, Manual)
 
 **Features**:
+
 - Storage local siempre (SQLite)
 - Sync con Supabase según política
 - Query local + remote si hay conexión
@@ -271,6 +299,7 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 - Offline-first mode
 
 **Políticas de sync**:
+
 - **OnlineOnly**: Solo sync cuando hay conexión
 - **Background**: Sync en background si hay conexión (default)
 - **Manual**: Sync manual solo
@@ -282,12 +311,14 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 ### Capa 12: ML Model (`modality_ml_model.rs`)
 
 **Componentes**:
+
 - `ModalityMLModel`: Modelo ML para decisiones óptimas
 - `ModalityFeatures`: Características del modelo
 - `ModalityPrediction`: Predicción del modelo
 - `TrainingSample`: Sample de entrenamiento
 
 **Features**:
+
 - Entrenamiento con datos históricos
 - Predicción de modalidad óptima
 - Estimación de latency y costo
@@ -295,6 +326,7 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 - Extracción de características
 
 **Características**:
+
 - urgency (0-1)
 - complexity (0-1)
 - cost_sensitivity (0-1)
@@ -304,6 +336,7 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 - is_roadmap (0/1)
 
 **Lógica de predicción**:
+
 1. Calcular score para cada modalidad usando pesos
 2. Seleccionar modalidad con mayor score
 3. Calcular confidence basado en score
@@ -318,6 +351,7 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 ### `/api/v1/agent/learn` (POST)
 
 **Request**:
+
 ```json
 {
   "request_id": "uuid",
@@ -334,14 +368,15 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 ```
 
 **Response**:
+
 ```json
 {
   "request_id": "uuid",
   "answer": "Para implementar el Consensus Engine Proof-of-Impact: ...",
   "confidence": 0.85,
-  "sources": [{"name": "AGENTS.md", "relevance": 0.9}],
+  "sources": [{ "name": "AGENTS.md", "relevance": 0.9 }],
   "reasoning": ["Analizado el contexto del roadmap actual"],
-  "action_items": [{"description": "Implementar el siguiente paso", "priority": "high"}],
+  "action_items": [{ "description": "Implementar el siguiente paso", "priority": "high" }],
   "learned_at": "2026-10-16T...",
   "modality_used": "http",
   "latency_ms": 1000
@@ -349,6 +384,7 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 ```
 
 **Features**:
+
 - Invocación al agente (placeholder Fase 1, integración real Fase 5)
 - Generación de guía contextual por dominio
 - Tracking de latency
@@ -365,6 +401,7 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 **Response**: Array de LearningResponse
 
 **Features**:
+
 - Procesamiento en paralelo
 - Tracking de latency total
 - Optimización para batch masivo
@@ -376,6 +413,7 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 ### `/api/v1/agent/health` (GET)
 
 **Response**:
+
 ```json
 {
   "status": "ok",
@@ -388,6 +426,7 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 ### `/api/v1/agent/stats` (GET)
 
 **Response**:
+
 ```json
 {
   "total_requests": 0,
@@ -411,6 +450,7 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 **Connection**: Bidireccional real-time
 
 **Message**:
+
 ```json
 {
   "request_id": "uuid",
@@ -421,6 +461,7 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 ```
 
 **Response**:
+
 ```json
 {
   "request_id": "uuid",
@@ -432,6 +473,7 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 ```
 
 **Features**:
+
 - Comunicación bidireccional
 - Timeout 60s
 - Auto-reconexión
@@ -563,6 +605,7 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 ## 🚀 ESTADO DE IMPLEMENTACIÓN
 
 ### ✅ Fase 1: Core
+
 - [x] NeuralLearningBridge básico
 - [x] AgentHttpClient en Rust
 - [x] Express endpoint `/api/v1/agent/learn`
@@ -571,27 +614,32 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 - [x] Integración Prediction Engine
 
 ### ✅ Fase 2: Real-time
+
 - [x] AgentWebSocket en Rust
 - [x] Express WebSocket handler
 - [x] ContextAnalyzer para decisiones adaptativas
 - [x] Métricas de latency/accuracy por modalidad
 
 ### ✅ Fase 3: Eficiencia
+
 - [x] LearningQueue + BatchProcessor
 - [x] Express endpoint `/api/v1/agent/learn-batch`
 - [x] LocalScraper básico
 
 ### ✅ Fase 4: Híbrido
+
 - [x] HybridKnowledgeStorage con sync
 - [x] Integración Supabase (placeholder, ready para implementación)
 - [x] Offline-first mode
 
 ### ✅ Fase 5: Extraordinario
+
 - [x] ML model para decisiones óptimas (heuristic, ready para Candle)
 - [x] Adaptive learning de modalidades
 - [x] Predictive insights con Prediction Engine
 
 ### ✅ Fase 6: Integración MCP Real y Aprendizaje Auto-Sustentable (Completado)
+
 - [x] Cliente MCP (Microsoft Foundry / Model Context Protocol) en `server/routes/agent_learning.ts`
 - [x] Prompt builder contextual con metadata de roadmaps, archivos, funciones y errores
 - [x] Fallback offline-first contextual sin interrupciones si MCP falla o no hay conexión
@@ -609,7 +657,6 @@ CREATE INDEX idx_access_count ON learning_insights(access_count DESC)
 1. **Candle Local Tensor Training**: Reemplazar heuristic en `modality_ml_model.rs` con tensores de Candle reales
 2. **Supabase Realtime Sync**: Habilitar replicación de insights SQLite hacia Postgres `learning_insights`
 3. **Dashboard Visual**: Componente en Next.js para monitorear el ratio de reuso de caché y feedback
-
 
 ## 🎯 EJEMPLO DE USO
 

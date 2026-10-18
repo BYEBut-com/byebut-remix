@@ -170,7 +170,10 @@ try {
   `);
   console.log('[AgentLearning] SQLite database initialized at', dbPath);
 } catch (error) {
-  console.warn('[AgentLearning] SQLite initialization note: using in-memory store:', error instanceof Error ? error.message : error);
+  console.warn(
+    '[AgentLearning] SQLite initialization note: using in-memory store:',
+    error instanceof Error ? error.message : error
+  );
 }
 
 // ============================================================================
@@ -338,7 +341,13 @@ export async function persistLearningRecord(record: LearningRecord): Promise<voi
  */
 export async function recordLearning(
   request: { prompt: string; domain?: LearningDomain; context?: LearningContext },
-  response: { text: string; confidence: number; sources: Source[]; reasoning: string[]; action_items: ActionItem[] }
+  response: {
+    text: string;
+    confidence: number;
+    sources: Source[];
+    reasoning: string[];
+    action_items: ActionItem[];
+  }
 ): Promise<LearningRecord> {
   const key = generateLearningKey(request);
   const existing = learningStorage.get(key);
@@ -406,7 +415,9 @@ export async function markForRetraining(identifier: string): Promise<void> {
       if (sqliteDb) {
         try {
           sqliteDb
-            .prepare('UPDATE learning_records SET needs_retraining = 1, confidence = ? WHERE id = ?')
+            .prepare(
+              'UPDATE learning_records SET needs_retraining = 1, confidence = ? WHERE id = ?'
+            )
             .run(record.confidence, record.id);
         } catch (err) {
           console.warn('[AgentLearning] Update retraining in SQLite failed:', err);
@@ -443,7 +454,11 @@ export function getDeepSeekLocalConfig(): DeepSeekLocalConfig {
 /**
  * Construir prompt completo y contextual para DeepSeek Local
  */
-export function buildFullPrompt(prompt: string, context?: LearningContext, domain?: LearningDomain): string {
+export function buildFullPrompt(
+  prompt: string,
+  context?: LearningContext,
+  domain?: LearningDomain
+): string {
   let fullPrompt = prompt;
 
   if (context) {
@@ -591,7 +606,7 @@ function generateBlockchainGuidance(prompt: string, context?: LearningContext): 
       'Para implementar la red P2P: 1) Usa libp2p ya configurado en Cargo.toml, 2) En rust-sidecar/src/modules/blockchain/p2p_network.rs estructura el Swarm con Gossipsub y Kademlia DHT, 3) Implementa discovery y handshake seguro con noise protocol, 4) Conecta con el canal mpsc de propagación de bloques.',
     'block-structure':
       'Para definir la estructura de bloques: 1) En rust-sidecar/src/modules/blockchain/block.rs utiliza Block struct con BlockHeader, ImpactProof y MerklePatriciaTrie, 2) Incluye hash, parent_hash, impact_score, timestamp, 3) Implementa BlockBuilder pattern, 4) Agrega validación criptográfica de state root.',
-    'default': `Para el paso "${step}" del roadmap Blockchain: revisa docs/BYEBUT_BLOCKCHAIN_L1_ARCHITECTURE_2026-10-14.md para arquitectura detallada, sigue el diseño de Proof-of-Impact, y usa las dependencias libp2p ya configuradas.`,
+    default: `Para el paso "${step}" del roadmap Blockchain: revisa docs/BYEBUT_BLOCKCHAIN_L1_ARCHITECTURE_2026-10-14.md para arquitectura detallada, sigue el diseño de Proof-of-Impact, y usa las dependencias libp2p ya configuradas.`,
   };
 
   return guidance[step] || guidance['default'];
@@ -605,7 +620,7 @@ function generateCO2Guidance(prompt: string, context?: LearningContext): string 
       'Para tracking de emisiones: 1) Usa rust-sidecar/src/modules/co2_tracker.rs ya existente, 2) Integra con ESG Reporting Engine en esg_reporting_engine.rs, 3) Agrega endpoints en server/routes/carbon.ts, 4) Persiste en Supabase tabla billing_ledger.',
     'carbon-credits':
       'Para créditos de carbono: 1) Implementa cálculo de créditos basado en impacto real, 2) Integra con $BYE token engine, 3) Carga certificados merkle en Supabase, 4) Agrega dashboard en Next.js /dashboard/carbon.',
-    'default': `Para el paso "${step}" del roadmap CO2: usa el CO2 Tracker existente, integra con ESG Reporting Engine, y sigue las migraciones en supabase/migrations/ para schema.`,
+    default: `Para el paso "${step}" del roadmap CO2: usa el CO2 Tracker existente, integra con ESG Reporting Engine, y sigue las migraciones en supabase/migrations/ para schema.`,
   };
 
   return guidance[step] || guidance['default'];
@@ -619,7 +634,7 @@ function generateEcosystemGuidance(prompt: string, context?: LearningContext): s
       'Para features de bienestar: 1) Usa wellness_engine.rs consolidado, 2) Agrega nuevos hábitos en la configuración, 3) Integra con gamificación en xp_calculator.rs, 4) Agrega dashboard en Next.js /dashboard/family.',
     'energy-integration':
       'Para integración de energía: 1) Usa energy_discovery_v2.rs, 2) Conecta con CO2 tracker para impacto ambiental, 3) Agrega visualización en dashboard, 4) Integra con ESG reporting.',
-    'default': `Para el paso "${step}" del roadmap Ecosystem: usa los módulos consolidados (wellness_engine, energy_discovery_v2), integra con gamificación, y sigue los patrones establecidos en AGENTS.md.`,
+    default: `Para el paso "${step}" del roadmap Ecosystem: usa los módulos consolidados (wellness_engine, energy_discovery_v2), integra con gamificación, y sigue los patrones establecidos en AGENTS.md.`,
   };
 
   return guidance[step] || guidance['default'];
@@ -884,7 +899,9 @@ router.post('/learn-batch', async (req, res) => {
     );
 
     const totalLatency = Date.now() - startTime;
-    console.log(`[AgentLearning] Batch of ${requests.length} requests completed in ${totalLatency}ms`);
+    console.log(
+      `[AgentLearning] Batch of ${requests.length} requests completed in ${totalLatency}ms`
+    );
 
     res.json(responses);
   } catch (error) {
@@ -934,7 +951,12 @@ router.post('/feedback', async (req, res) => {
     }
 
     console.log(`[AgentLearning] Feedback recorded for ${requestId}: ${rating} stars`);
-    res.json({ success: true, message: 'Feedback recorded successfully', rating, retrain: rating < 3 });
+    res.json({
+      success: true,
+      message: 'Feedback recorded successfully',
+      rating,
+      retrain: rating < 3,
+    });
   } else {
     res.status(404).json({ error: 'Learning record not found' });
   }

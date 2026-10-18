@@ -116,13 +116,13 @@
 
 ### Architecture Components
 
-|| Component              | Technology                     | Innovation                                      |
+|| Component | Technology | Innovation |
 || ---------------------- | ------------------------------ | ----------------------------------------------- |
-|| **Inactive Rewards**   | `inactive_rewards.py` (Python) | Inactivity detection and token issuance          |
-|| **Anti-Cheat**         | `inactive_rewards.py`          | Time-based caps and fraud detection             |
-|| **Device Agent**       | `main.py` (Python)             | Device monitoring and enforcement               |
-|| **Token Engine**       | `layer2_token_engine.rs`       | $BYE token minting and wallet management        |
-|| **Ecosystem Fusion**   | `ecosystem_fusion_engine.rs`   | Integration with CO2/ESG/$BYE                   |
+|| **Inactive Rewards** | `inactive_rewards.py` (Python) | Inactivity detection and token issuance |
+|| **Anti-Cheat** | `inactive_rewards.py` | Time-based caps and fraud detection |
+|| **Device Agent** | `main.py` (Python) | Device monitoring and enforcement |
+|| **Token Engine** | `layer2_token_engine.rs` | $BYE token minting and wallet management        |
+|| **Ecosystem Fusion**   | `ecosystem_fusion_engine.rs`   | Integration with CO2/ESG/$BYE |
 
 ### File References
 
@@ -158,20 +158,20 @@ class AntiCheat:
 
 ### vs Fitness Apps (Step Rewards)
 
-|| Aspect         | Fitness Apps (Steps) | Inactive Rewards (Screen Time) |
+|| Aspect | Fitness Apps (Steps) | Inactive Rewards (Screen Time) |
 || -------------- | -------------------- | ----------------------------- |
-|| **Metric**     | Physical activity (steps) | Digital inactivity (screen time) |
+|| **Metric** | Physical activity (steps) | Digital inactivity (screen time) |
 || **Anti-Cheat** | Simple caps | Hourly + daily caps + fraud detection |
-|| **Device**     | Mobile app | Multi-device (laptop, TV, phone, tablet) |
+|| **Device** | Mobile app | Multi-device (laptop, TV, phone, tablet) |
 || **Integration** | None | Integrated with $BYE token + ESG |
 
 ### vs Gamification Platforms
 
-|| Aspect         | Gamification Platforms | Inactive Rewards |
+|| Aspect | Gamification Platforms | Inactive Rewards |
 || -------------- | --------------------- | ----------------- |
-|| **Currency**   | Points, badges | Real cryptocurrency ($BYE) |
-|| **Value**       | No monetary value | Tradable token with market value |
-|| **Privacy**     | Data collection | Zero-egress privacy (local-first) |
+|| **Currency** | Points, badges | Real cryptocurrency ($BYE) |
+|| **Value** | No monetary value | Tradable token with market value |
+|| **Privacy** | Data collection | Zero-egress privacy (local-first) |
 
 ---
 
@@ -273,12 +273,12 @@ This document contains proprietary and confidential information of ByeBut Founda
 
 ### Appendix C: Innovation Claims Summary
 
-|| Claim # | Title                                      | Novelty                                             |
+|| Claim # | Title | Novelty |
 || ------- | ------------------------------------------ | --------------------------------------------------- |
-|| 1       | Inactivity-Based Token Rewards             | First token rewards for device inactivity           |
-|| 2       | Anti-Cheat with Time-Based Caps           | First dual time-based caps for token rewards       |
-|| 3       | Device-Specific Reward Factors            | First device-specific multipliers for rewards       |
-|| 4       | Fraud Detection for Inactivity Rewards    | First fraud detection for inactivity-based rewards  |
+|| 1 | Inactivity-Based Token Rewards | First token rewards for device inactivity |
+|| 2 | Anti-Cheat with Time-Based Caps | First dual time-based caps for token rewards |
+|| 3 | Device-Specific Reward Factors | First device-specific multipliers for rewards |
+|| 4 | Fraud Detection for Inactivity Rewards | First fraud detection for inactivity-based rewards |
 
 ---
 

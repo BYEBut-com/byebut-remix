@@ -34,36 +34,44 @@ El **Cohesion Layer** (Capa de Cohesión Total) interconecta los más de 100 mó
 ## 2. Subsistemas Conectados
 
 ### 2.1 Swarm (18 módulos)
+
 - **Agentes**: `co2_agent`, `curfew_agent`, `learning_agent`, `security_agent`, `relay_agent`, `code_improvement_agent`, `sentiment_agent`, `web_filter_agent`.
 - **Infraestructura**: `message_bus.rs`, `multi_agent_system.rs`, `orchestrator.rs`, `circuit_breaker.rs`.
 - **Rol en Cohesión**: Emite telemetría de comportamiento, toques de queda y consumo de energía en tiempo real.
 
 ### 2.2 Autonomous (50+ módulos)
+
 - **Orquestación**: `full_stack_orchestrator.rs`, `self_healing_orchestrator.rs`.
 - **Subagentes**: `AutoDiscoveryAgent`, `FrontendGeneratorAgent`, `BackendGeneratorAgent`, `TestGeneratorAgent`, `DebtTrackerAgent`, `CICDPredictionAgent`, etc.
 - **Aprendizaje**: `meta_learning.rs`, `pattern_repository.rs`.
 - **Rol en Cohesión**: Recibe insights de comportamiento para generar y reparar código de producción.
 
 ### 2.3 Biological (10 módulos)
+
 - **Simulador e Inmunidad**: `biomimesis_simulator.rs`, `immune_system.rs`, `shark_immune.rs`, `octopus_brain.rs`.
 - **Consenso y Recuperación**: `swarm_consensus.rs`, `recovery_orchestrator.rs`, `prediction_engine.rs`.
 - **Rol en Cohesión**: Convierte ataques y fallos en anticuerpos (reglas y patrones de mitigación) indexados en el Knowledge Graph.
 
 ### 2.4 Blockchain (6 módulos)
+
 - **Consenso y Criptografía**: `consensus_engine.rs`, `impact_proof.rs`, `p2p_network.rs`, `merkle_patricia_trie.rs`.
 - **Rol en Cohesión**: El consenso Proof-of-Impact provee validación verificable de métricas de impacto positivo.
 
 ### 2.5 Neural Learning Bridge & Predictor (12 módulos)
+
 - **Tipos y Bridges**: `neural_learning_types.rs`, `neural_learning_bridge.rs`, `roadmap_auto_learner.rs`.
 - **Optimización**: `prediction_optimizer.rs`, `context_analyzer.rs`, `modality_ml_model.rs`.
 
 ### 2.6 Code Generator & Evolution
+
 - **Generación**: `code_generator.rs`, `code_generator_offline.rs`, `code_evolution.rs`, `static_analysis.rs`.
 
 ### 2.7 Hybrid RAG
+
 - **Conocimiento**: `hybrid_rag.rs`, `hybrid_knowledge_storage.rs`, `hybrid_rag_metrics.rs`.
 
 ### 2.8 Extraordinary Orchestrator & Learning Engine
+
 - **Hub Central**: `extraordinary_orchestrator.rs`.
 - **Feedback Loops**: `learning_engine.rs`, `timing_predictor.rs`, `anomaly_detector.rs`.
 

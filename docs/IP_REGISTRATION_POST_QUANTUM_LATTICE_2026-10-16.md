@@ -115,13 +115,13 @@
 
 ### Architecture Components
 
-|| Component                   | Technology                     | Innovation                                      |
+|| Component | Technology | Innovation |
 || --------------------------- | ------------------------------ | ----------------------------------------------- |
-|| **Lattice Signatures**     | `post_quantum_lattice.rs`     | Quantum-resistant signatures                    |
-|| **Multiverse Router**       | `multiverse_router.rs`        | Quantum-resilient routing                        |
-|| **Data Sovereignty**        | `data_sovereignty.rs`         | Sovereign key management                        |
-|| **Crypto Envelope**         | `crypto_envelope.rs`          | ZK envelope with quantum resistance             |
-|| **Lattice Key Exchange**    | Custom Rust implementation     | LWE-based key exchange                          |
+|| **Lattice Signatures** | `post_quantum_lattice.rs` | Quantum-resistant signatures |
+|| **Multiverse Router** | `multiverse_router.rs` | Quantum-resilient routing |
+|| **Data Sovereignty** | `data_sovereignty.rs` | Sovereign key management |
+|| **Crypto Envelope** | `crypto_envelope.rs` | ZK envelope with quantum resistance |
+|| **Lattice Key Exchange** | Custom Rust implementation | LWE-based key exchange |
 
 ### File References
 
@@ -158,21 +158,21 @@ pub struct MultiverseRouter {
 
 ### vs Traditional Cryptography (RSA, ECC)
 
-|| Aspect         | Traditional Crypto (RSA/ECC) | Post-Quantum Lattice |
+|| Aspect | Traditional Crypto (RSA/ECC) | Post-Quantum Lattice |
 || -------------- | ----------------------------- | -------------------- |
 || **Quantum Resistance** | Vulnerable to Shor's algorithm | Resistant to all quantum algorithms |
-|| **Key Size**     | 2048-4096 bits (RSA) | 512-1024 bytes (lattice) |
-|| **Performance**  | Fast, optimized | Slower but acceptable |
+|| **Key Size** | 2048-4096 bits (RSA) | 512-1024 bytes (lattice) |
+|| **Performance** | Fast, optimized | Slower but acceptable |
 || **Long-term Security** | Breakable by quantum computers | Secure against quantum computers |
 
 ### vs NIST Post-Quantum Candidates
 
-|| Aspect         | NIST Candidates (Kyber, Dilithium) | ByeBut Implementation |
+|| Aspect | NIST Candidates (Kyber, Dilithium) | ByeBut Implementation |
 || -------------- | ----------------------------------- | --------------------- |
 || **Optimization** | General-purpose | Optimized for digital wellness |
 || **Integration** | Standalone | Integrated with data sovereignty |
 || **Child Safety** | Not considered | Built-in child safety protection |
-|| **Multiverse**   | None | Multiverse routing for resilience |
+|| **Multiverse** | None | Multiverse routing for resilience |
 
 ---
 
@@ -274,12 +274,12 @@ This document contains proprietary and confidential information of ByeBut Founda
 
 ### Appendix C: Innovation Claims Summary
 
-|| Claim # | Title                                      | Novelty                                             |
+|| Claim # | Title | Novelty |
 || ------- | ------------------------------------------ | --------------------------------------------------- |
-|| 1       | Lattice-Based Quantum-Resistant Signatures | First lattice signatures optimized for digital wellness |
-|| 2       | Post-Quantum Key Exchange                  | First hybrid classical-lattice key exchange          |
-|| 3       | Data Sovereignty with Quantum Protection   | First data sovereignty with quantum audit trails    |
-|| 4       | Multiverse Router for Quantum Resilience   | First multiverse routing with quantum attack detection |
+|| 1 | Lattice-Based Quantum-Resistant Signatures | First lattice signatures optimized for digital wellness |
+|| 2 | Post-Quantum Key Exchange | First hybrid classical-lattice key exchange |
+|| 3 | Data Sovereignty with Quantum Protection | First data sovereignty with quantum audit trails |
+|| 4 | Multiverse Router for Quantum Resilience | First multiverse routing with quantum attack detection |
 
 ---
 
