@@ -279,6 +279,7 @@ pub struct SelfQuestioningEngine {
     // ethical_prevention_engine: Arc<EthicalPreventionEngine>,
 
     // Source reliability tracking
+    #[allow(dead_code)]
     source_reliability: HashMap<String, f64>, // source → reliability score (0-1)
 
     // Domain preferences
@@ -488,7 +489,7 @@ impl SelfQuestioningEngine {
     }
 
     /// Fetch source values (mock por ahora, en producción usar WebSearchBridge)
-    async fn fetch_source_values(&self, question: &str, domain: DomainType) -> Result<Vec<f64>, String> {
+    async fn fetch_source_values(&self, _question: &str, domain: DomainType) -> Result<Vec<f64>, String> {
         // Mock: generar valores basados en dominio
         match domain {
             DomainType::Environment => {

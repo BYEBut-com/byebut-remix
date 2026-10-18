@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 use crate::modules::anomaly_detector::AnomalyDetector;
+use crate::modules::cohesion_bridge::CohesionBridge;
 use crate::modules::performance_metrics::ExecutionMetrics;
 use crate::modules::timing_predictor::TimingPredictor;
 
@@ -232,6 +233,38 @@ impl LearningEngine {
         self.anomaly_detector.clear().await;
 
         tracing::info!("[LearningEngine] Cleared all learning data");
+    }
+
+    /// Procesar feedback desde Cohesion Layer
+    pub async fn process_cohesion_feedback(&self, bridge: &CohesionBridge) {
+        // Obtener eventos recientes del Cohesion Layer
+        let recent_events = bridge.get_recent_learning_events(100).await;
+
+        for event in recent_events {
+            // Procesar cada evento como feedback
+            let metrics = ExecutionMetrics {
+                execution_id: event.event_id.clone(),
+                user_id: event.agent_id.clone(),
+                total_duration_ms: event
+                    .metrics
+                    .get("latency_ms")
+                    .copied()
+                    .unwrap_or(0.0) as u64,
+                steps: vec![],
+                cache: crate::modules::performance_metrics::CacheMetric {
+                    total_queries: 0,
+                    cache_hits: 0,
+                    cache_misses: 0,
+                    hit_rate: 0.0,
+                },
+                api_calls: vec![],
+                error_count: 0,
+                started_at: event.occurred_at.timestamp_millis() as u64,
+                completed_at: event.occurred_at.timestamp_millis() as u64,
+            };
+
+            self.process_feedback(metrics).await;
+        }
     }
 }
 

@@ -69,9 +69,11 @@ use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
-use tokio::sync::{mpsc, Mutex, RwLock, Semaphore};
+use tokio::sync::{Mutex, Notify, RwLock, Semaphore};
 use tracing::{debug, info, instrument};
 use uuid::Uuid;
+
+const RESULT_HISTORY_CAPACITY: usize = 100;
 
 /// Prioridad de tarea para el orquestador
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -332,8 +334,8 @@ pub struct SubagentOrchestrator {
     task_queue: Arc<Mutex<VecDeque<Task>>>,
     /// Registro de subagentes por nombre
     subagent_registry: Arc<RwLock<HashMap<String, Box<dyn Subagent>>>>,
-    /// Sender para resultados de ejecución
-    result_sender: mpsc::UnboundedSender<SubagentResult>,
+    /// Bounded recent outcomes available to learning and diagnostics consumers.
+    result_history: Arc<Mutex<VecDeque<SubagentResult>>>,
     /// Semaphore para control de concurrencia
     concurrency_semaphore: Arc<Semaphore>,
     /// Número máximo de tareas concurrentes
@@ -342,6 +344,8 @@ pub struct SubagentOrchestrator {
     metrics: Arc<RwLock<OrchestratorMetrics>>,
     /// Flag para indicar si el orquestador está corriendo
     is_running: Arc<Mutex<bool>>,
+    /// Wake the worker when work is queued or shutdown is requested.
+    task_notify: Arc<Notify>,
 }
 
 impl SubagentOrchestrator {
@@ -356,16 +360,15 @@ impl SubagentOrchestrator {
     /// let orchestrator = SubagentOrchestrator::new(4);
     /// ```
     pub fn new(max_concurrent_tasks: usize) -> Self {
-        let (result_sender, _) = mpsc::unbounded_channel();
-
         Self {
             task_queue: Arc::new(Mutex::new(VecDeque::new())),
             subagent_registry: Arc::new(RwLock::new(HashMap::new())),
-            result_sender,
+            result_history: Arc::new(Mutex::new(VecDeque::with_capacity(RESULT_HISTORY_CAPACITY))),
             concurrency_semaphore: Arc::new(Semaphore::new(max_concurrent_tasks)),
             max_concurrent_tasks,
             metrics: Arc::new(RwLock::new(OrchestratorMetrics::default())),
             is_running: Arc::new(Mutex::new(false)),
+            task_notify: Arc::new(Notify::new()),
         }
     }
 
@@ -411,19 +414,26 @@ impl SubagentOrchestrator {
     /// ```
     #[instrument(skip(self, task))]
     pub async fn submit_task(&self, task: Task) {
-        let mut queue = self.task_queue.lock().await;
-        queue.push_back(task);
+        let (task_id, description, queue_depth) = {
+            let mut queue = self.task_queue.lock().await;
+            queue.push_back(task);
+            let task = queue.back().expect("task was just inserted");
+            (task.task_id.clone(), task.description.clone(), queue.len())
+        };
 
         // Actualizar métricas
-        let mut metrics = self.metrics.write().await;
-        metrics.queue_depth = queue.len();
+        {
+            let mut metrics = self.metrics.write().await;
+            metrics.queue_depth = queue_depth;
+        }
 
         debug!(
-            task_id = %queue.back().as_ref().unwrap().task_id,
-            description = %queue.back().as_ref().unwrap().description,
-            queue_depth = metrics.queue_depth,
+            task_id = %task_id,
+            description = %description,
+            queue_depth,
             "Tarea enviada a la cola"
         );
+        self.task_notify.notify_one();
     }
 
     /// Inicia el orquestador para procesar tareas
@@ -451,6 +461,10 @@ impl SubagentOrchestrator {
 
         // Loop principal de procesamiento
         loop {
+            // Register the notification before checking the queue to avoid a lost wakeup.
+            let notified = self.task_notify.notified();
+            tokio::pin!(notified);
+
             // Verificar si debe seguir corriendo
             {
                 let running = self.is_running.lock().await;
@@ -466,83 +480,87 @@ impl SubagentOrchestrator {
                 queue.pop_front()
             };
 
-            if let Some(mut task) = task {
+            let Some(mut task) = task else {
+                notified.await;
+                continue;
+            };
+
+            {
                 // Actualizar métricas de cola
+                let queue_len = self.task_queue.lock().await.len();
+                let mut metrics = self.metrics.write().await;
+                metrics.queue_depth = queue_len;
+            }
+
+            // Marcar tarea como iniciada
+            task.mark_started();
+
+            // Adquirir permiso del semáforo (control de concurrencia)
+            let permit = self
+                .concurrency_semaphore
+                .clone()
+                .acquire_owned()
+                .await
+                .unwrap();
+
+            // Clonar referencias necesarias para la tarea async
+            let registry = self.subagent_registry.clone();
+            let metrics = self.metrics.clone();
+            let result_history = self.result_history.clone();
+            let task_clone = task.clone();
+
+            // Ejecutar tarea en un task separado
+            let task_id = task.task_id.clone();
+            tokio::spawn(async move {
+                let result = match Self::execute_task(&registry, task_clone).await {
+                    Some(r) => r,
+                    None => {
+                        let error = "No se encontró subagente para la tarea".to_string();
+                        SubagentResult::failure(task_id.clone(), "none".to_string(), error, 0)
+                    }
+                };
+
+                // Actualizar métricas
                 {
-                    let mut metrics = self.metrics.write().await;
-                    let queue_len = self.task_queue.lock().await.len();
-                    metrics.queue_depth = queue_len;
-                }
+                    let mut metrics_guard = metrics.write().await;
+                    metrics_guard.total_tasks_processed += 1;
 
-                // Marcar tarea como iniciada
-                task.mark_started();
-
-                // Adquirir permiso del semáforo (control de concurrencia)
-                let permit = self
-                    .concurrency_semaphore
-                    .clone()
-                    .acquire_owned()
-                    .await
-                    .unwrap();
-
-                // Clonar referencias necesarias para la tarea async
-                let registry = self.subagent_registry.clone();
-                let result_sender = self.result_sender.clone();
-                let metrics = self.metrics.clone();
-                let task_clone = task.clone();
-
-                // Ejecutar tarea en un task separado
-                let task_id = task.task_id.clone();
-                tokio::spawn(async move {
-                    let result = match Self::execute_task(&registry, task_clone).await {
-                        Some(r) => r,
-                        None => {
-                            let error = "No se encontró subagente para la tarea".to_string();
-                            SubagentResult::failure(task_id.clone(), "none".to_string(), error, 0)
-                        }
-                    };
-
-                    // Actualizar métricas
-                    {
-                        let mut metrics_guard = metrics.write().await;
-                        metrics_guard.total_tasks_processed += 1;
-
-                        if result.success {
-                            metrics_guard.successful_tasks += 1;
-                        } else {
-                            metrics_guard.failed_tasks += 1;
-                        }
-
-                        // Calcular tasa de éxito
-                        metrics_guard.success_rate = metrics_guard.successful_tasks as f64
-                            / metrics_guard.total_tasks_processed as f64;
-
-                        // Calcular latencia promedio
-                        let total_latency = metrics_guard.average_latency_ms
-                            * (metrics_guard.total_tasks_processed - 1) as f64;
-                        metrics_guard.average_latency_ms = (total_latency
-                            + result.execution_time_ms as f64)
-                            / metrics_guard.total_tasks_processed as f64;
-
-                        // Latencia por subagente
-                        let subagent_latency = metrics_guard
-                            .latency_by_subagent
-                            .entry(result.subagent_name.clone())
-                            .or_insert(0.0);
-                        *subagent_latency =
-                            (*subagent_latency * 0.9) + (result.execution_time_ms as f64 * 0.1);
+                    if result.success {
+                        metrics_guard.successful_tasks += 1;
+                    } else {
+                        metrics_guard.failed_tasks += 1;
                     }
 
-                    // Enviar resultado
-                    let _ = result_sender.send(result);
+                    // Calcular tasa de éxito
+                    metrics_guard.success_rate = metrics_guard.successful_tasks as f64
+                        / metrics_guard.total_tasks_processed as f64;
 
-                    // Liberar permiso del semáforo
-                    drop(permit);
-                });
-            } else {
-                // No hay tareas, esperar un poco
-                tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
-            }
+                    // Calcular latencia promedio
+                    let total_latency = metrics_guard.average_latency_ms
+                        * (metrics_guard.total_tasks_processed - 1) as f64;
+                    metrics_guard.average_latency_ms = (total_latency
+                        + result.execution_time_ms as f64)
+                        / metrics_guard.total_tasks_processed as f64;
+
+                    // Latencia por subagente
+                    let subagent_latency = metrics_guard
+                        .latency_by_subagent
+                        .entry(result.subagent_name.clone())
+                        .or_insert(0.0);
+                    *subagent_latency =
+                        (*subagent_latency * 0.9) + (result.execution_time_ms as f64 * 0.1);
+                }
+
+                // Keep a bounded outcome history so downstream feedback can inspect results.
+                let mut history = result_history.lock().await;
+                if history.len() == RESULT_HISTORY_CAPACITY {
+                    history.pop_front();
+                }
+                history.push_back(result);
+
+                // Liberar permiso del semáforo
+                drop(permit);
+            });
         }
     }
 
@@ -550,6 +568,8 @@ impl SubagentOrchestrator {
     pub async fn stop(&self) {
         let mut running = self.is_running.lock().await;
         *running = false;
+        drop(running);
+        self.task_notify.notify_one();
         info!("Solicitud de detención del orquestador enviada");
     }
 
@@ -631,6 +651,17 @@ impl SubagentOrchestrator {
     pub async fn queue_depth(&self) -> usize {
         let queue = self.task_queue.lock().await;
         queue.len()
+    }
+
+    /// Returns the newest queued-task outcomes, newest first.
+    pub async fn get_recent_results(&self, limit: usize) -> Vec<SubagentResult> {
+        let history = self.result_history.lock().await;
+        history
+            .iter()
+            .rev()
+            .take(limit.min(RESULT_HISTORY_CAPACITY))
+            .cloned()
+            .collect()
     }
 
     /// Retorna el número de subagentes registrados
@@ -803,6 +834,49 @@ mod tests {
         orchestrator.submit_task(task).await;
 
         assert_eq!(orchestrator.queue_depth().await, 1);
+    }
+
+    #[tokio::test]
+    async fn test_worker_processes_notified_task_and_retains_result() {
+        let orchestrator = Arc::new(SubagentOrchestrator::new(1));
+        orchestrator
+            .register_subagent(Box::new(TestSubagent::new(
+                "test_agent",
+                vec!["test_capability".to_string()],
+                1,
+            )))
+            .await;
+
+        let worker = Arc::clone(&orchestrator);
+        let worker_handle = tokio::spawn(async move {
+            worker.start().await;
+        });
+
+        let task = Task::new("Wake worker", serde_json::json!({}), 1);
+        let task_id = task.task_id.clone();
+        orchestrator.submit_task(task).await;
+
+        let result = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+            loop {
+                let recent_results = orchestrator.get_recent_results(1).await;
+                if let Some(result) = recent_results.first() {
+                    break result.clone();
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("worker should process the notified task");
+
+        assert_eq!(result.task_id, task_id);
+        assert!(result.success);
+        assert_eq!(result.subagent_name, "test_agent");
+
+        orchestrator.stop().await;
+        tokio::time::timeout(std::time::Duration::from_secs(2), worker_handle)
+            .await
+            .expect("stop should wake the idle worker")
+            .expect("worker task should join successfully");
     }
 
     #[tokio::test]

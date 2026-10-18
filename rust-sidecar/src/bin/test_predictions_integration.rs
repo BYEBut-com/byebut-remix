@@ -260,7 +260,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("─────────────────────────────────────────────────────────────");
 
     let domain_metrics = sqlx::query(
-        "SELECT * FROM prediction_accuracy_metrics_by_domain"
+        "SELECT domain, total_predictions_executed, prediction_accuracy_pct::FLOAT8 as prediction_accuracy_pct FROM prediction_accuracy_metrics_by_domain"
     )
     .fetch_all(&*pool_arc)
     .await?;
@@ -297,7 +297,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let memory_metrics = learning_engine.get_metrics();
     let db_metrics = sqlx::query(
-        "SELECT domain, total_predictions_executed, prediction_accuracy_pct 
+        "SELECT domain, total_predictions_executed, prediction_accuracy_pct::FLOAT8 as prediction_accuracy_pct 
          FROM prediction_accuracy_metrics_by_domain"
     )
     .fetch_all(&*pool_arc)

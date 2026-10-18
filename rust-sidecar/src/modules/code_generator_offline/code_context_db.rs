@@ -29,6 +29,7 @@ pub struct GeneratedCodeCache {
 
 /// Code Context DB (implementación en memoria, en producción usar SQLite)
 pub struct CodeContextDB {
+    #[allow(dead_code)]
     cache_size_mb: usize,
     patterns: HashMap<String, Vec<StoredPattern>>,
     generated_cache: HashMap<String, GeneratedCodeCache>,

@@ -42,6 +42,10 @@ pub mod imperial_intelligence_engine;
 pub mod interactive_training_bot;
 pub mod intelligence_engine; // Consolidated local_ai + rule_engine
 pub mod multi_domain_prediction_engine; // Multi-domain predictions (Psychology, Sociology, Philosophy, etc.)
+pub mod neural_learning_bridge; // Orquestador inteligente de aprendizaje multi-modal
+pub mod neural_learning_types; // Tipos base para sistema de aprendizaje neural
+pub mod prediction_optimizer; // Integración con Prediction Engine para optimización
+pub mod context_analyzer; // Motor de análisis de contexto para decisiones adaptativas
 pub mod intelligent_cache;
 pub mod knowledge_ingester;
 pub mod knowledge_synthesizer;
@@ -61,6 +65,12 @@ pub mod prediction_learning;
 pub mod prediction_metrics;
 pub mod prediction_orchestrator;
 pub mod prompt_loader;
+pub mod roadmap_auto_learner; // Motor de aprendizaje especializado en roadmaps
+pub mod learning_sqlite_storage; // Almacenamiento SQLite para learning insights
+pub mod learning_queue; // Sistema de cola para procesamiento batch eficiente
+pub mod local_scraper; // Scraping local-first de docs y código
+pub mod hybrid_knowledge_storage; // Persistencia híbrida SQLite + Supabase sync
+pub mod modality_ml_model; // Modelo ML para decisiones óptimas de modalidad
 pub mod scientific_calculator;
 pub mod security_middleware;
 pub mod security_sentry; // Sovereign Guardian with Kill-Switch & Path Auditing
@@ -168,6 +178,15 @@ pub mod nuclear_water_intelligence; // NWI - Nuclear Water Intelligence // NO - 
 
 // DeepSeek-V2 local inference through Candle.
 pub mod deepseek_loader;
+
+// ========== COHESION LAYER (2026-10-16) ==========
+// Interconnection modules that connect Swarm + Autonomous + Biological +
+// Blockchain + Neural Learning + Code Generator + Hybrid RAG + Prediction +
+// Extraordinary Orchestrator into a fully cohesive system.
+pub mod multi_agent_capture;       // Captures events from ALL agents (Swarm, Autonomous, Biological, Blockchain)
+pub mod universal_knowledge_graph; // In-memory knowledge graph fed by all agents
+pub mod cross_agent_learning;      // Cross-domain learning transfer between all agent layers
+pub mod cohesion_bridge;           // Bidirectional connections: Swarm↔Autonomous, Biological↔Autonomous, Blockchain↔Swarm, CodeGen↔KG, RAG↔KG, Orchestrator↔All, Learning↔All
 
 // Legacy modules (deprecated, use consolidated versions above)
 // These are kept for backward compatibility during migration

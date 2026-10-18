@@ -139,47 +139,45 @@ impl ExtraordinaryOrchestrator {
     pub async fn scan_blocked_files(&self) -> Result<Vec<BlockedFile>, String> {
         let mut blocked_files = Vec::new();
 
-        // Escanear directorios comunes de archivos bloqueados
+        // Escanear únicamente directorios temporales seguros (NUNCA recursar en node_modules ni target)
         let scan_dirs = vec![
-            ("node_modules", BlockedFileType::NodeModules),
             (".temp", BlockedFileType::TempFiles),
-            ("target", BlockedFileType::BuildArtifacts),
-            (".next", BlockedFileType::Cache),
-            (".cache", BlockedFileType::Cache),
+            ("scratch", BlockedFileType::TempFiles),
         ];
 
         for (dir_name, file_type) in scan_dirs {
             let dir_path = Path::new(&self.project_root).join(dir_name);
             if dir_path.exists() {
-                self.scan_directory(&dir_path, file_type, &mut blocked_files)
-                    .await?;
+                let _ = self.scan_directory(&dir_path, file_type, &mut blocked_files, 2)
+                    .await;
             }
         }
 
-        // Escanear archivos de log
-        let log_files = vec!["server_output.log", "sidecar.log", "test_results_*.log"];
-        for log_pattern in log_files {
-            let log_path = Path::new(&self.project_root).join(log_pattern);
+        // Escanear archivos de log temporales en raíz
+        let log_files = vec!["server_output.log", "sidecar.log", "test_results.log"];
+        for log_file in log_files {
+            let log_path = Path::new(&self.project_root).join(log_file);
             if log_path.exists() {
                 if let Ok(metadata) = fs::metadata(&log_path) {
-                    blocked_files.push(BlockedFile {
-                        path: log_path.to_string_lossy().to_string(),
-                        file_type: BlockedFileType::Logs,
-                        size_bytes: metadata.len(),
-                        blocked_reason: "Archivo de log que puede crecer indefinidamente"
-                            .to_string(),
-                        can_be_removed: true,
-                        last_modified: DateTime::from(
-                            metadata
-                                .modified()
-                                .unwrap_or_else(|_| std::time::SystemTime::now()),
-                        ),
-                    });
+                    if metadata.len() > 10 * 1024 * 1024 { // Mayor a 10MB
+                        blocked_files.push(BlockedFile {
+                            path: log_path.to_string_lossy().to_string(),
+                            file_type: BlockedFileType::Logs,
+                            size_bytes: metadata.len(),
+                            blocked_reason: "Archivo de log que supera 10MB".to_string(),
+                            can_be_removed: true,
+                            last_modified: DateTime::from(
+                                metadata
+                                    .modified()
+                                    .unwrap_or_else(|_| std::time::SystemTime::now()),
+                            ),
+                        });
+                    }
                 }
             }
         }
 
-        // Actualizar estado
+        // Actualizar estado de forma segura
         let mut state = self.state.write().await;
         state.blocked_files = blocked_files.clone();
         state.last_scan = Utc::now();
@@ -192,32 +190,45 @@ impl ExtraordinaryOrchestrator {
         dir: &Path,
         file_type: BlockedFileType,
         results: &mut Vec<BlockedFile>,
+        max_depth: usize,
     ) -> Result<(), String> {
-        let mut dirs_to_scan = vec![dir.to_path_buf()];
+        if max_depth == 0 {
+            return Ok(());
+        }
 
-        while let Some(current_dir) = dirs_to_scan.pop() {
-            let entries = fs::read_dir(&current_dir)
-                .map_err(|e| format!("Error leyendo directorio {:?}: {}", current_dir, e))?;
+        let mut dirs_to_scan = vec![(dir.to_path_buf(), 0usize)];
 
-            for entry in entries {
-                let entry = entry.map_err(|e| format!("Error leyendo entrada: {}", e))?;
-                let path = entry.path();
+        while let Some((current_dir, depth)) = dirs_to_scan.pop() {
+            if depth >= max_depth {
+                continue;
+            }
 
-                if path.is_dir() {
-                    dirs_to_scan.push(path);
-                } else if let Ok(metadata) = fs::metadata(&path) {
-                    results.push(BlockedFile {
-                        path: path.to_string_lossy().to_string(),
-                        file_type: file_type.clone(),
-                        size_bytes: metadata.len(),
-                        blocked_reason: format!("Archivo bloqueado de tipo {:?}", file_type),
-                        can_be_removed: true,
-                        last_modified: DateTime::from(
-                            metadata
-                                .modified()
-                                .unwrap_or_else(|_| std::time::SystemTime::now()),
-                        ),
-                    });
+            if let Ok(entries) = fs::read_dir(&current_dir) {
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    let file_name = path.file_name().unwrap_or_default().to_string_lossy();
+
+                    // Ignorar directorios protegidos
+                    if file_name.starts_with('.') || file_name == "node_modules" || file_name == "target" {
+                        continue;
+                    }
+
+                    if path.is_dir() {
+                        dirs_to_scan.push((path, depth + 1));
+                    } else if let Ok(metadata) = fs::metadata(&path) {
+                        results.push(BlockedFile {
+                            path: path.to_string_lossy().to_string(),
+                            file_type: file_type.clone(),
+                            size_bytes: metadata.len(),
+                            blocked_reason: format!("Archivo temporal de tipo {:?}", file_type),
+                            can_be_removed: true,
+                            last_modified: DateTime::from(
+                                metadata
+                                    .modified()
+                                    .unwrap_or_else(|_| std::time::SystemTime::now()),
+                            ),
+                        });
+                    }
                 }
             }
         }
@@ -225,7 +236,7 @@ impl ExtraordinaryOrchestrator {
         Ok(())
     }
 
-    /// Desbloquear archivos automáticamente
+    /// Desbloquear archivos automáticamente (protegiendo directorios del sistema)
     pub async fn unblock_files(
         &self,
         file_types: Vec<BlockedFileType>,
@@ -237,40 +248,22 @@ impl ExtraordinaryOrchestrator {
             if file_types.contains(&blocked_file.file_type) && blocked_file.can_be_removed {
                 let path = Path::new(&blocked_file.path);
 
+                // NUNCA eliminar directorios críticos
+                let path_str = blocked_file.path.to_lowercase();
+                if path_str.contains("node_modules") || path_str.contains("target") || path_str.contains(".git") {
+                    continue;
+                }
+
                 match blocked_file.file_type {
                     BlockedFileType::TempFiles | BlockedFileType::Logs => {
-                        if path.exists() {
-                            fs::remove_file(path)
-                                .map_err(|e| format!("Error eliminando {:?}: {}", path, e))?;
-                            unblocked.push(blocked_file.path.clone());
-                        }
-                    }
-                    BlockedFileType::NodeModules => {
-                        // node_modules se elimina con el directorio completo
-                        if let Some(parent) = path.parent() {
-                            if parent.ends_with("node_modules") {
-                                fs::remove_dir_all(parent)
-                                    .map_err(|e| format!("Error eliminando node_modules: {}", e))?;
-                                unblocked.push(parent.to_string_lossy().to_string());
-                            }
-                        }
-                    }
-                    BlockedFileType::BuildArtifacts => {
-                        if let Some(parent) = path.parent() {
-                            if parent.ends_with("target") {
-                                fs::remove_dir_all(parent)
-                                    .map_err(|e| format!("Error eliminando target: {}", e))?;
-                                unblocked.push(parent.to_string_lossy().to_string());
+                        if path.exists() && path.is_file() {
+                            if let Ok(()) = fs::remove_file(path) {
+                                unblocked.push(blocked_file.path.clone());
                             }
                         }
                     }
                     _ => {
-                        // Otros tipos de archivos se pueden eliminar individualmente
-                        if path.exists() {
-                            fs::remove_file(path)
-                                .map_err(|e| format!("Error eliminando {:?}: {}", path, e))?;
-                            unblocked.push(blocked_file.path.clone());
-                        }
+                        // Otros tipos protegidos contra eliminación automática accidental
                     }
                 }
             }

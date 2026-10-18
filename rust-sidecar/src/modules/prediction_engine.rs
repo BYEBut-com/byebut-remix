@@ -271,6 +271,7 @@ pub enum PredictionCategory {
     DatabasePerformance,
     CDNOptimization,
     EdgeComputing,
+    RoadmapExecution,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1098,7 +1099,7 @@ impl PredictionEngine {
             Utc::now().format("%Y-%m-%d %H:%M:%S UTC")
         );
 
-        format!("{}\n{}", performance_comment, content)
+        return format!("{}\n{}", performance_comment, content);
     }
 
     /// Aplicar mejora de mantenibilidad simple
@@ -1109,7 +1110,7 @@ impl PredictionEngine {
             Utc::now().format("%Y-%m-%d %H:%M:%S UTC")
         );
 
-        format!("{}\n{}", maintainability_comment, content)
+        return format!("{}\n{}", maintainability_comment, content);
     }
 
     /// Obtener todas las predicciones

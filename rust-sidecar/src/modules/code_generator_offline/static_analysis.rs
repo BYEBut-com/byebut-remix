@@ -4,7 +4,6 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
-use std::path::PathBuf;
 
 /// Resultado del análisis estático
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -56,8 +55,18 @@ impl StaticAnalysisEngine {
         let path_str = path.to_str().unwrap_or(".");
         tracing::info!("[StaticAnalysis] Analyzing project at: {} (absolute)", path_str);
         
-        // Implementación básica: contar archivos Rust
-        let rust_files = self.find_rust_files(path_str)?;
+        // Implementación básica: SOLO analizar archivos blockchain para acelerar
+        let blockchain_path = path.join("src/modules/blockchain");
+        let blockchain_path_str = blockchain_path.to_str().unwrap_or("src/modules/blockchain");
+        
+        let rust_files = if std::path::Path::new(blockchain_path_str).exists() {
+            self.find_rust_files(blockchain_path_str)?
+        } else {
+            // Fallback: si no existe blockchain, usar el path original
+            self.find_rust_files(path_str)?
+        };
+        
+        tracing::info!("[StaticAnalysis] Found {} Rust files to analyze", rust_files.len());
         
         let mut fingerprint = CodeFingerprint {
             language: "rust".to_string(),

@@ -1,9 +1,7 @@
 /// Historical Metrics Module
 /// Provides 90-day historical tracking, trending analysis, anomaly detection, and CSV export
-
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
-use std::collections::VecDeque;
 
 /// A single data point from historical metrics
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -100,7 +98,7 @@ impl HistoricalMetricsAnalyzer {
             / efficiencies.len() as f64;
         let std_eff = var_eff.sqrt();
 
-        for (i, point) in data.iter().enumerate() {
+        for (_i, point) in data.iter().enumerate() {
             let z_score = if std_eff > 0.0 {
                 (point.efficiency - mean_eff) / std_eff
             } else {
@@ -136,7 +134,7 @@ impl HistoricalMetricsAnalyzer {
             / error_rates.len() as f64;
         let std_err = var_err.sqrt();
 
-        for (i, point) in data.iter().enumerate() {
+        for (_i, point) in data.iter().enumerate() {
             let z_score = if std_err > 0.0 {
                 (point.error_rate - mean_err) / std_err
             } else {
@@ -246,7 +244,7 @@ impl HistoricalMetricsAnalyzer {
 
         // Group by interval
         for point in data {
-            let interval = Duration::hours(interval_hours);
+            let _interval = Duration::hours(interval_hours);
             let bucket_time = point.timestamp - Duration::seconds(point.timestamp.timestamp() % (interval_hours * 3600));
             buckets.entry(bucket_time).or_insert_with(Vec::new).push(point.clone());
         }

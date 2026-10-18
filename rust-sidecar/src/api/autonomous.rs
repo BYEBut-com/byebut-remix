@@ -200,6 +200,8 @@ pub async fn execute_7_step_handler(
             .unwrap_or_default()
             .into_iter()
             .collect(),
+        interactive_mode: false,
+        answers: vec![],
     };
 
     let execution_id = execution_request.id.clone();
@@ -326,6 +328,8 @@ pub async fn full_pipeline_handler(
         .unwrap_or_default()
         .into_iter()
         .collect(),
+        interactive_mode: false,
+        answers: vec![],
     };
 
     // 2. Spawn the orchestration task
@@ -569,6 +573,8 @@ pub async fn refactor_landing_handler(
         .unwrap_or_default()
         .into_iter()
         .collect(),
+        interactive_mode: false,
+        answers: vec![],
     };
 
     let execution_id = execution_request.id.clone();

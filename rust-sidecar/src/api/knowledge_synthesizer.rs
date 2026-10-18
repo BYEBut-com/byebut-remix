@@ -213,6 +213,7 @@ impl KnowledgeSynthesizerState {
             }
         };
 
+        #[allow(deprecated)]
         let local_ai = Arc::new(LocalAiClassifier::new(LocalAiConfig::default()));
         let mut config = HybridRAGConfig::default();
         config.enable_metrics = true;

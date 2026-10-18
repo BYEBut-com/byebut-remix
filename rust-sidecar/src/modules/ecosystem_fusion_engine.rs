@@ -155,6 +155,7 @@ pub struct FusionResult {
 // ============================================================================
 
 pub struct EcosystemFusionEngine {
+    #[allow(dead_code)]
     co2_tracker: Arc<Co2Tracker>,
     esg_engine: Arc<EsgReportingEngine>,
     token_engine: Arc<Layer2TokenEngine>,

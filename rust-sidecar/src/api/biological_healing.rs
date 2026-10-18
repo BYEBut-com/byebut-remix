@@ -1,24 +1,16 @@
 use std::env;
 use serde::{Serialize, Deserialize};
 use actix_web::{web, HttpResponse, Responder};
-use once_cell::sync::Lazy;
-use std::sync::Arc;
-use tokio::sync::RwLock;
 use chrono::{DateTime, Utc};
 
 use crate::modules::biological::historical_metrics::{HistoricalDataPoint, HistoricalMetricsAnalyzer};
 use crate::modules::biological::prediction_engine::{PredictionEngine, RiskLevel};
 use crate::modules::biological::recovery_orchestrator::{
-    ActionExecutor, PolicyEvaluator, RecoveryOrchestrator, RecoveryPolicy, RecoveryExecution,
+    RecoveryPolicy,
     SystemMetrics, PolicySimulation, ExecutionResult,
 };
 
 // === Feature Flags ===
-
-/// Check if real modules are enabled (from ENV or feature flags)
-fn use_real_modules() -> bool {
-    env::var("ENABLE_REAL_MODULES").unwrap_or_default() == "true"
-}
 
 /// Check if WebSocket is enabled
 fn websocket_enabled() -> bool {
@@ -45,17 +37,6 @@ fn auto_recovery_enabled() -> bool {
 
 // TODO: Initialize these singletons in main.rs
 // For now, they're placeholder stubs
-static BIOLOGICAL_MITOCHONDRIAL: Lazy<Arc<RwLock<Option<String>>>> = 
-    Lazy::new(|| Arc::new(RwLock::new(None)));
-
-static BIOLOGICAL_OCTOPUS: Lazy<Arc<RwLock<Option<String>>>> = 
-    Lazy::new(|| Arc::new(RwLock::new(None)));
-
-static BIOLOGICAL_SHARK: Lazy<Arc<RwLock<Option<String>>>> = 
-    Lazy::new(|| Arc::new(RwLock::new(None)));
-
-static BIOLOGICAL_IMMUNE: Lazy<Arc<RwLock<Option<String>>>> = 
-    Lazy::new(|| Arc::new(RwLock::new(None)));
 
 // === Audit Logging (Async, Non-Blocking) ===
 
@@ -1145,7 +1126,7 @@ pub async fn simulate_degradation(req: web::Json<SimulationScenario>) -> impl Re
 // === Phase 6: Recovery Orchestrator Handlers ===
 
 /// GET /api/biological/policies
-pub async fn list_policies(query: web::Query<ListPoliciesQuery>) -> impl Responder {
+pub async fn list_policies(_query: web::Query<ListPoliciesQuery>) -> impl Responder {
     if !auto_recovery_enabled() {
         return HttpResponse::Forbidden().json(serde_json::json!({
             "error": "Auto-recovery disabled",
@@ -1240,7 +1221,7 @@ pub async fn get_policy(path: web::Path<String>) -> impl Responder {
 /// PUT /api/biological/policies/:id
 pub async fn update_policy(
     path: web::Path<String>,
-    req: web::Json<UpdatePolicyRequest>,
+    _req: web::Json<UpdatePolicyRequest>,
 ) -> impl Responder {
     if !auto_recovery_enabled() {
         return HttpResponse::Forbidden().json(serde_json::json!({

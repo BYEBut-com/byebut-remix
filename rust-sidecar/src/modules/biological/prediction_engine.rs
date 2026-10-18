@@ -1,7 +1,6 @@
 /// Prediction Engine Module — Phase 5
 /// Implements ARIMA(1,1,1) with linear regression fallback for degradation prediction
 /// Requires >30 days of historical data
-
 use crate::modules::biological::historical_metrics::HistoricalDataPoint;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -67,6 +66,7 @@ pub struct PredictionEngine;
 impl PredictionEngine {
     const MIN_DATA_POINTS: usize = 30;
     const CRITICAL_THRESHOLD: f64 = 0.3;
+    #[allow(dead_code)]
     const ARIMA_MAX_ITERATIONS: usize = 100;
 
     /// Predict efficiency for next 7 days
@@ -234,7 +234,7 @@ impl PredictionEngine {
         let intercept = (sum_y - slope * sum_x) / n;
 
         // Calculate standard error
-        let mean_y = sum_y / n;
+        let _mean_y = sum_y / n;
         let ss_res: f64 = indices
             .iter()
             .zip(efficiencies.iter())

@@ -218,7 +218,7 @@ impl QualityChecker {
     }
 
     /// Verificar calidad desde cache entry
-    pub async fn check_from_cache(&self, result: &MediaGenerationResult) -> QualityMetrics {
+    pub async fn check_from_cache(&self, _result: &MediaGenerationResult) -> QualityMetrics {
         // Calcular métricas detalladas (simulado para ahora)
         QualityMetrics {
             sharpness: 0.85,
@@ -234,7 +234,7 @@ impl QualityChecker {
     pub async fn check_from_base64(&self, image_data: &str) -> QualityMetrics {
         // Decode base64 data
         match base64::engine::general_purpose::STANDARD.decode(image_data) {
-            Ok(bytes) => {
+            Ok(_bytes) => {
                 // Parse image from bytes (simulado)
                 // En producción, usaríamos image::load_from_memory
                 QualityMetrics {
@@ -261,7 +261,7 @@ impl QualityChecker {
     }
 
     /// Verificar calidad de MediaGenerationResult (wrapper de check_quality)
-    pub async fn check(&self, result: &MediaGenerationResult) -> QualityMetrics {
+    pub async fn check(&self, _result: &MediaGenerationResult) -> QualityMetrics {
         // Calcular métricas detalladas (simulado para ahora)
         QualityMetrics {
             sharpness: 0.85,

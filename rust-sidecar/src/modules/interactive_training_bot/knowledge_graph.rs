@@ -188,6 +188,7 @@ impl KnowledgeGraph {
     }
 
     /// Guardar a disco
+    #[allow(dead_code)]
     fn save_to_disk(&self) -> Result<(), String> {
         let file_path = self.base_path.join("knowledge_graph.json");
         let data = serde_json::to_string_pretty(&self.nodes)

@@ -18,6 +18,7 @@ pub mod biological_healing; // NEW: Biological Self-Healing System API (2026-10-
 pub mod biomimesis; // NEW: Biomimesis Simulator API (2026-09-27)
 pub mod bybotbot; // NEW: ByBotBot Autonomous Agent API (2026-09-30)
 pub mod co2;
+pub mod cohesion_test; // NEW: CohesionBridge Test & Validation API (2026-10-16)
 pub mod content_generation;
 pub mod context;
 pub mod crypto;

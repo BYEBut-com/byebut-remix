@@ -13,10 +13,9 @@
 //! ## Feature Flag
 //! - `ENABLE_AUTO_RECOVERY` (default: false, requires explicit opt-in)
 
-use chrono::{DateTime, Utc, Duration};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::sync::Arc;
 use uuid::Uuid;
 
 // ────────────────────────────────────────────────────────────────────────────────
@@ -206,8 +205,8 @@ pub struct ActionExecutor;
 impl ActionExecutor {
     /// Execute a single recovery action
     pub async fn execute_action(action: &RecoveryAction, dry_run: bool) -> Result<ActionResult, String> {
-        let start = Utc::now();
-        
+        let _start = Utc::now();
+
         // Log action execution
         tracing::info!(
             action_type = %action.action_type,

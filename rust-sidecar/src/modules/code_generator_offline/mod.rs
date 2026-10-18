@@ -17,7 +17,6 @@ pub mod code_context_db;
 pub mod scrapping_integration;
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 

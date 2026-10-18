@@ -41,6 +41,7 @@ use byebut_sidecar::autonomous::AutonomousAgent;
 use byebut_sidecar::autonomous::FrontendExecutor;
 use byebut_sidecar::code_evolution::CodeEvolutionEngine;
 use byebut_sidecar::modules::code_generator_offline::OfflineCodeGenerator;
+#[allow(unused_imports)]
 use byebut_sidecar::modules::interactive_training_bot::{InteractiveTrainingBot, TrainingBotConfig};
 use byebut_sidecar::data_aggregation::LicenseManager;
 use byebut_sidecar::extraordinary::IntelligenceCore;
@@ -51,8 +52,12 @@ use byebut_sidecar::modules::biological::BiologicalImmuneSystem;
 use byebut_sidecar::modules::blind_relay;
 use byebut_sidecar::modules::co2_tracker::Co2Tracker;
 use byebut_sidecar::modules::code_generator::CodeGenerator;
+#[allow(unused_imports)]
+use byebut_sidecar::modules::cohesion_bridge::{init_global_bridge, global_bridge};
+use byebut_sidecar::modules::neural_learning_bridge::NeuralLearningBridge;
 use byebut_sidecar::modules::console_alert_system::ConsoleAlertSystem;
 use byebut_sidecar::modules::content_generation_engine::ContentGenerationEngine;
+use byebut_sidecar::modules::extraordinary_orchestrator::ExtraordinaryOrchestrator;
 use byebut_sidecar::modules::imperial_intelligence_engine::ImperialIntelligenceEngine;
 use byebut_sidecar::modules::layer2_token_engine::{Layer2Config, Layer2TokenEngine};
 use byebut_sidecar::modules::legal_compliance_engine::LegalComplianceEngine;
@@ -162,14 +167,14 @@ async fn init_llm_clients(
             local_config.model_repo = repo;
         }
         local_config.allow_download = env::var("DEEPSEEK_LOCAL_DOWNLOAD")
-            .is_ok_and(|value| value.eq_ignore_ascii_case("true"));
+            .is_ok_and(|value| value.eq_ignore_ascii_case("true"))
+            || env::var("DEEPSEEK_LOCAL_ENABLED")
+                .is_ok_and(|value| value.eq_ignore_ascii_case("true"));
 
         let mut engine = DeepSeekEngine::with_config(local_config.clone());
-        engine.load_model().await.map_err(|error| {
-            std::io::Error::other(format!(
-                "Failed to initialize local DeepSeek Candle: {error}"
-            ))
-        })?;
+        if let Err(error) = engine.load_model().await {
+            tracing::warn!("Local DeepSeek model not yet loaded at startup ({error}). Loading will be retried on first request.");
+        }
         let config = LLMConfig {
             provider: LLMProvider::LocalDeepSeek,
             api_key: String::new(),
@@ -317,15 +322,19 @@ async fn main() -> std::io::Result<()> {
 
     // Keep the listener local unless deployment explicitly selects a trusted interface with HOST.
     let node_env = env::var("NODE_ENV").unwrap_or_default();
-    let host = env::var("HOST").unwrap_or_else(|_| "0.0.0.0".to_string());
+    let railway_marker_present = env::var("RAILWAY_ENVIRONMENT").is_ok();
+    let production_environment =
+        node_env.eq_ignore_ascii_case("production") || railway_marker_present;
+    let host =
+        env::var("HOST").unwrap_or_else(|_| default_host(production_environment).to_string());
     let port = env::var("RUST_SIDECAR_PORT").unwrap_or_else(|_| "8080".to_string());
     let bind_address = format!("{}:{}", host, port);
-    let is_production = false; // TEMPORARY: Force development mode to test Executor roadmap execution
+    let is_production = is_production_mode(&host, &node_env, railway_marker_present);
     tracing::info!(
         host = %host,
         node_env = %node_env,
         is_production,
-        railway_marker_present = env::var("RAILWAY_ENVIRONMENT").is_ok(),
+        railway_marker_present,
         "Runtime mode selected"
     );
     let local_frontend_origins = ["http://localhost:3000", "http://127.0.0.1:3000"];
@@ -385,6 +394,16 @@ async fn main() -> std::io::Result<()> {
 
     // Initialize LLM clients with fallback strategy
     let llm_clients = init_llm_clients().await?;
+
+    // ─── Cohesion Bridge (Conexión total entre 100+ módulos) ─────────────
+    let _cohesion_bridge = init_global_bridge().await;
+    tracing::info!("[CohesionBridge] Inicializado - Conexiones activas entre Swarm, Autonomous, Biological, Blockchain, CodeGenerator, HybridRAG, ExtraordinaryOrchestrator, LearningEngine");
+
+    // ─── Neural Learning Bridge con Cohesion Layer ────────────────────────
+    let _neural_bridge = NeuralLearningBridge::new(
+        Arc::new(byebut_sidecar::agent_interface::agent_http_client::AgentHttpClient::default_client())
+    ).with_cohesion_bridge(_cohesion_bridge.clone());
+    tracing::info!("[NeuralLearningBridge] Inicializado - Conectado con Cohesion Layer para aprendizaje multi-agente");
 
     // Use first available client (Groq preferred, then OpenAI)
     let llm_client = llm_clients.first().cloned();
@@ -824,9 +843,10 @@ async fn main() -> std::io::Result<()> {
     }
 
     // Initialize Extraordinary Orchestrator for autonomous system management
-    // TEMPORALMENTE COMENTADO - PANIC EN initialize_superpowers
-    // let project_root = env::current_dir().unwrap().to_string_lossy().to_string();
-    // let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new(project_root.clone()));
+    let project_root = env::current_dir()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_else(|_| ".".to_string());
+    let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new(project_root.clone()));
 
     // ─── Register Tick Tasks (Unreal Engine Tick Groups Pattern) ─────────────────
     // Register DRP Orchestrator (Nervio group - 1ms budget, must complete)
@@ -858,19 +878,19 @@ async fn main() -> std::io::Result<()> {
         tick_scheduler_clone.run_loop().await;
     });
 
-    // Start extraordinary orchestrator background tasks
-    // TEMPORALMENTE COMENTADO - PANIC EN initialize_superpowers
-    /*
+    // Start extraordinary orchestrator background tasks safely
     let orchestrator_clone = extraordinary_orchestrator.clone();
     tokio::spawn(async move {
-        tracing::info!("[Extraordinary Orchestrator] Iniciando sistema de orquestación extraordinaria sin humano...");
+        tracing::info!("[Extraordinary Orchestrator] Iniciando orquestador autónomo extraordinario...");
 
         // Initialize superpowers
         match orchestrator_clone.initialize_superpowers().await {
             Ok(superpowers) => {
-                tracing::info!("[Extraordinary Orchestrator] {} superpoderes inicializados: {:?}",
+                tracing::info!(
+                    "[Extraordinary Orchestrator] {} superpoderes inicializados: {:?}",
                     superpowers.len(),
-                    superpowers.keys().collect::<Vec<_>>());
+                    superpowers.keys().collect::<Vec<_>>()
+                );
             }
             Err(e) => {
                 tracing::error!("[Extraordinary Orchestrator] Error inicializando superpoderes: {}", e);
@@ -878,66 +898,41 @@ async fn main() -> std::io::Result<()> {
         }
 
         // Start change detection
-        match orchestrator_clone.start_change_detection().await {
-            Ok(_) => {
-                tracing::info!("[Extraordinary Orchestrator] Sistema de detección de cambios en tiempo real iniciado");
-            }
-            Err(e) => {
-                tracing::error!("[Extraordinary Orchestrator] Error iniciando detección de cambios: {}", e);
-            }
+        if let Err(e) = orchestrator_clone.start_change_detection().await {
+            tracing::error!("[Extraordinary Orchestrator] Error iniciando detección de cambios: {}", e);
         }
 
-        // Start git auto-sync
-        match orchestrator_clone.git_auto_sync().await {
-            Ok(_) => {
-                tracing::info!("[Extraordinary Orchestrator] Sistema de sincronización git automatizado iniciado");
-            }
-            Err(e) => {
-                tracing::error!("[Extraordinary Orchestrator] Error iniciando git auto-sync: {}", e);
-            }
-        }
-
-        // Initial scan for blocked files
+        // Initial scan for temporary files
         match orchestrator_clone.scan_blocked_files().await {
             Ok(blocked_files) => {
-                tracing::info!("[Extraordinary Orchestrator] {} archivos bloqueados detectados", blocked_files.len());
+                tracing::info!("[Extraordinary Orchestrator] {} archivos temporales detectados", blocked_files.len());
                 if !blocked_files.is_empty() {
-                    // Auto-unblock common blocked file types
                     let auto_unblock_types = vec![
                         byebut_sidecar::modules::extraordinary_orchestrator::BlockedFileType::TempFiles,
                         byebut_sidecar::modules::extraordinary_orchestrator::BlockedFileType::Logs,
                     ];
-                    match orchestrator_clone.unblock_files(auto_unblock_types).await {
-                        Ok(unblocked) => {
-                            tracing::info!("[Extraordinary Orchestrator] {} archivos desbloqueados automáticamente", unblocked.len());
-                        }
-                        Err(e) => {
-                            tracing::error!("[Extraordinary Orchestrator] Error desbloqueando archivos: {}", e);
+                    if let Ok(unblocked) = orchestrator_clone.unblock_files(auto_unblock_types).await {
+                        if !unblocked.is_empty() {
+                            tracing::info!("[Extraordinary Orchestrator] {} archivos temporales limpiados", unblocked.len());
                         }
                     }
                 }
             }
             Err(e) => {
-                tracing::error!("[Extraordinary Orchestrator] Error escaneando archivos bloqueados: {}", e);
+                tracing::warn!("[Extraordinary Orchestrator] Escaneo temporal omitido: {}", e);
             }
         }
 
         // Periodic superpower expansion (every hour)
         loop {
             tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await;
-            match orchestrator_clone.expand_superpowers().await {
-                Ok(expanded) => {
-                    if !expanded.is_empty() {
-                        tracing::info!("[Extraordinary Orchestrator] Superpoderes ampliados: {:?}", expanded);
-                    }
-                }
-                Err(e) => {
-                    tracing::error!("[Extraordinary Orchestrator] Error ampliando superpoderes: {}", e);
+            if let Ok(expanded) = orchestrator_clone.expand_superpowers().await {
+                if !expanded.is_empty() {
+                    tracing::info!("[Extraordinary Orchestrator] Superpoderes ampliados: {:?}", expanded);
                 }
             }
         }
     });
-    */
 
     // Initialize state for the 5 Rust Sidecar Superpowers
     let local_ai_state = web::Data::new(api::ai::LocalAiState::default());
@@ -1075,10 +1070,10 @@ async fn main() -> std::io::Result<()> {
     );
     tracing::info!("Learning Engine initialized for feedback loop");
 
-    // Initialize SevenStepExecutor with CodeGenerator, OfflineCodeGenerator, LearningEngine and Nervio if available
+    // Initialize SevenStepExecutor con TODAS las capacidades extraordinarias
     let executor = if let Some(code_gen) = code_generator.clone() {
-        // Use hybrid mode: LLM + offline fallback
-        tracing::info!("Using hybrid Executor (LLM + offline fallback)");
+        // Use hybrid mode: LLM + offline fallback + todas las capacidades extraordinarias
+        tracing::info!("Using hybrid Executor (LLM + offline fallback + extraordinary capabilities)");
         Arc::new(
             byebut_sidecar::modules::executor::SevenStepExecutor::with_hybrid_generator(
                 anticipation_engine.clone(),
@@ -1089,13 +1084,14 @@ async fn main() -> std::io::Result<()> {
             ),
         )
     } else {
-        // Use offline generator as fallback when no LLM
-        tracing::info!("Using OfflineCodeGenerator (no LLM available)");
-        Arc::new(byebut_sidecar::modules::executor::SevenStepExecutor::with_offline_generator(
+        // Use offline generator con todas las capacidades extraordinarias como fallback cuando no LLM
+        tracing::info!("Using OfflineCodeGenerator (no LLM available) + ALL extraordinary capabilities");
+        Arc::new(byebut_sidecar::modules::executor::SevenStepExecutor::with_offline_generator_and_learning(
             anticipation_engine.clone(),
             investigation_engine.clone(),
             web_search_bridge.clone(),
             offline_generator.clone(),
+            learning_engine.clone(),
         ))
     };
 
@@ -1349,7 +1345,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(legal_compliance.clone()))
             .app_data(web::Data::new(content_generation.clone()))
             .app_data(web::Data::new(technology_fusion.clone()))
-            .app_data(web::Data::new(intelligence_core.clone()))
+            .app_data(web::Data::new(extraordinary_orchestrator.clone()))
             .app_data(web::Data::new(frontend_executor.clone()))
             // TODO [2026-10-11][devin]: Add learning_engine when autonomous development modules are stable
             // #[cfg(feature = "learning-engine")]
@@ -1376,6 +1372,34 @@ async fn main() -> std::io::Result<()> {
             .route("/health", web::get().to(api::health::health_check))
             // FIX 7: Prometheus metrics endpoint
             .service(api::prometheus_metrics::prometheus_metrics_routes())
+            .route(
+                "/api/v1/learning/metrics",
+                web::post().to(api::agent_learning::receive_learning_metrics),
+            )
+            .route(
+                "/api/v1/llm/generate",
+                web::post().to(api::agent::llm_generate),
+            )
+            .route(
+                "/v1/llm/generate",
+                web::post().to(api::agent::llm_generate),
+            )
+            .route(
+                "/api/v1/cohesion/test",
+                web::post().to(api::cohesion_test::test_connection),
+            )
+            .route(
+                "/api/v1/cohesion/status",
+                web::get().to(api::cohesion_test::get_cohesion_status),
+            )
+            .route(
+                "/api/v1/cohesion/test-full-stack",
+                web::post().to(api::cohesion_test::test_full_stack_with_cohesion),
+            )
+            .route(
+                "/api/v1/cohesion/test-neural-learning",
+                web::post().to(api::cohesion_test::test_neural_learning_with_cohesion),
+            )
             .route(
                 "/__nervio/handoff",
                 web::get().to(
@@ -1642,12 +1666,20 @@ async fn main() -> std::io::Result<()> {
     Ok(())
 }
 
-fn is_production_mode(host: &str, node_env: &str) -> bool {
-    node_env == "production" || !matches!(host, "127.0.0.1" | "localhost" | "::1")
+#[allow(dead_code)]
+fn is_production_mode(host: &str, node_env: &str, railway_marker_present: bool) -> bool {
+    railway_marker_present
+        || node_env.eq_ignore_ascii_case("production")
+        || !matches!(host, "127.0.0.1" | "localhost" | "::1")
 }
 
-fn default_host() -> &'static str {
-    "127.0.0.1"
+#[allow(dead_code)]
+fn default_host(is_production: bool) -> &'static str {
+    if is_production {
+        "0.0.0.0"
+    } else {
+        "127.0.0.1"
+    }
 }
 
 #[cfg(test)]
@@ -1656,8 +1688,9 @@ mod environment_tests {
     use std::net::SocketAddr;
 
     #[test]
-    fn default_listener_is_loopback_regardless_of_runtime_environment() {
-        assert_eq!(default_host(), "127.0.0.1");
+    fn default_listener_matches_runtime_environment() {
+        assert_eq!(default_host(false), "127.0.0.1");
+        assert_eq!(default_host(true), "0.0.0.0");
     }
 
     #[test]
@@ -1676,17 +1709,22 @@ mod environment_tests {
 
     #[test]
     fn loopback_development_is_not_production() {
-        assert!(!is_production_mode("127.0.0.1", "development"));
+        assert!(!is_production_mode("127.0.0.1", "development", false));
     }
 
     #[test]
     fn network_bind_remains_production_in_development_mode() {
-        assert!(is_production_mode("0.0.0.0", "development"));
+        assert!(is_production_mode("0.0.0.0", "development", false));
     }
 
     #[test]
     fn production_node_env_remains_production_on_loopback() {
-        assert!(is_production_mode("127.0.0.1", "production"));
+        assert!(is_production_mode("127.0.0.1", "production", false));
+    }
+
+    #[test]
+    fn railway_environment_is_production_even_with_loopback_host() {
+        assert!(is_production_mode("127.0.0.1", "development", true));
     }
 }
 

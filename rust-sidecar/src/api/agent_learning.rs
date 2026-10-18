@@ -137,9 +137,35 @@ pub async fn log_decision(
     }))
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+pub struct LearningMetricsPayload {
+    pub latency: f64,
+    pub confidence: f64,
+    pub domain: String,
+    pub modality: String,
+    pub success: bool,
+}
+
+/// POST /api/v1/learning/metrics - Recibir métricas del Neural Learning Bridge / Express
+pub async fn receive_learning_metrics(
+    metrics: web::Json<LearningMetricsPayload>,
+) -> impl Responder {
+    tracing::info!(
+        "[AgentLearning API] Metrics received: domain={}, modality={}, latency={}ms, confidence={:.2}, success={}",
+        metrics.domain, metrics.modality, metrics.latency, metrics.confidence, metrics.success
+    );
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "recorded": true,
+        "timestamp": Utc::now().to_rfc3339()
+    }))
+}
+
 pub fn agent_learning_routes() -> actix_web::Scope {
     web::scope("/agent/learning")
         .route("/suggestions", web::post().to(submit_suggestion))
         .route("/status", web::get().to(get_learning_status))
         .route("/log-decision", web::post().to(log_decision))
+        .route("/metrics", web::post().to(receive_learning_metrics))
 }

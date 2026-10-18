@@ -127,6 +127,29 @@ pub use modules::intelligence_engine::{
 // pub use modules::marketing_agent; // TEMPORARILY DISABLED: depends on media_generation
 pub use modules::system_prompts;
 
+// ========== COHESION LAYER (2026-10-16) ==========
+// Re-exports para acceso directo a los tipos de cohesión desde el crate raíz.
+pub use modules::cohesion_bridge::{
+    CohesionBridge, CohesionBridgeStatus, CohesionConnectionStatus,
+    init_global_bridge, global_bridge,
+};
+pub use modules::multi_agent_capture::{
+    AgentType, CapturedEvent, CapturedEventKind, MultiAgentCapture,
+    SystemCaptureSummary,
+};
+pub use modules::universal_knowledge_graph::{
+    EdgeRelation, KnowledgeCategory, KnowledgeEdge, KnowledgeGraphStats,
+    KnowledgeNode, KnowledgeSearchResult, UniversalKnowledgeGraph,
+};
+pub use modules::cross_agent_learning::{
+    CrossAgentLearning, CrossAgentInsight, CrossLearningMetrics,
+    InsightType, TransferRecord, TransferType,
+};
+pub use modules::neural_learning_types::{
+    AgentLearningDomain, AgentLearningEvent, AgentPatternRepository,
+    CodeLearningContext,
+};
+
 /// Library version
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 

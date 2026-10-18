@@ -20,9 +20,9 @@ use tracing::info;
 use uuid::Uuid;
 
 use super::interactive_training_bot::self_questioning_engine::{
-    DomainType, SelfQuestioningEngine, SelfQuestionAnswer,
+    DomainType, SelfQuestioningEngine,
 };
-use super::prediction_engine::{OptimizationPrediction, PredictionCategory, PredictionSource};
+use super::prediction_engine::OptimizationPrediction;
 
 /// Tipo de predicción multi-dominio
 #[derive(Debug, Clone, Serialize, Deserialize)]

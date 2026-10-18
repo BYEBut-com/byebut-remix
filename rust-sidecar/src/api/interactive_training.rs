@@ -56,7 +56,7 @@ pub struct GenerateCodeRequest {
 
 /// Iniciar sesión de entrenamiento
 pub async fn start_session(
-    bot: web::Data<Arc<InteractiveTrainingBot>>,
+    _bot: web::Data<Arc<InteractiveTrainingBot>>,
     req: web::Json<StartSessionRequest>,
 ) -> HttpResponse {
     tracing::info!("[Training API] Starting session for domain: {}", req.domain);

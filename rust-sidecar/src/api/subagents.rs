@@ -6,7 +6,9 @@
 //! - GET /api/v1/subagents/metrics: Get orchestrator execution metrics
 //! - GET /api/v1/subagents/list: List all registered subagents and their capabilities
 //! - GET /api/v1/subagents/health: Subagent subsystem health status
+//! - GET /api/v1/subagents/results: Get recent task outcomes (loopback only)
 
+use crate::api::agent::AgentAuth;
 use crate::autonomous::subagents::{SubagentOrchestrator, Task};
 use actix_web::{web, HttpResponse};
 use serde::{Deserialize, Serialize};
@@ -109,11 +111,33 @@ pub async fn health_handler(orchestrator: web::Data<Arc<SubagentOrchestrator>>) 
     }))
 }
 
+/// GET /api/v1/subagents/results?limit=20
+/// Results are restricted to the loopback agent interface and capped by the orchestrator.
+pub async fn get_recent_results_handler(
+    _auth: AgentAuth,
+    query: web::Query<RecentResultsQuery>,
+    orchestrator: web::Data<Arc<SubagentOrchestrator>>,
+) -> HttpResponse {
+    let results = orchestrator
+        .get_recent_results(query.limit.unwrap_or(20))
+        .await;
+    HttpResponse::Ok().json(serde_json::json!({
+        "count": results.len(),
+        "results": results,
+    }))
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct RecentResultsQuery {
+    pub limit: Option<usize>,
+}
+
 /// Configura las rutas del endpoint de subagentes
 pub fn configure_subagents_routes(cfg: &mut web::ServiceConfig) {
     cfg.route("/task", web::post().to(submit_task_handler))
         .route("/execute", web::post().to(execute_direct_handler))
         .route("/metrics", web::get().to(get_metrics_handler))
         .route("/list", web::get().to(list_subagents_handler))
+        .route("/results", web::get().to(get_recent_results_handler))
         .route("/health", web::get().to(health_handler));
 }

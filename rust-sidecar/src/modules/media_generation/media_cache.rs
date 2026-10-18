@@ -199,7 +199,7 @@ impl MediaCache {
             if elapsed > chrono::Duration::seconds(self.config.ttl.as_secs() as i64) {
                 // Extraer datos antes de eliminar para evitar borrow conflict
                 let data_len = entry.result.media_data.len();
-                drop(entry);
+                let _ = entry;
                 cache.remove(key);
                 let mut current_size = self.current_size.write().await;
                 *current_size = current_size.saturating_sub(data_len);
