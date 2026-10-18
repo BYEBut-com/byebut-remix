@@ -1,7 +1,9 @@
-use std::process;
+use byebut_sidecar::agent_interface::AgentCLI;
 
-fn main() {
-    eprintln!("agent-cli is experimental-only and disabled by default.");
-    eprintln!("Enable the Cargo feature `experimental-cli` to build it.");
-    process::exit(1);
+#[tokio::main]
+async fn main() {
+    if let Err(error) = AgentCLI::new().run_interactive().await {
+        eprintln!("Agent CLI failed: {error}");
+        std::process::exit(1);
+    }
 }

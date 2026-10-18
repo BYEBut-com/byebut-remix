@@ -226,6 +226,12 @@ npm run dev:server
 El gateway debe ser la frontera del navegador. El browser no debe llamar directamente al Rust
 Sidecar.
 
+`POST /api/agent/command` exige rol `admin` o `owner`. Los comandos `improve`, `start` y
+`rollback` no se ejecutan si `approval_granted` falta o es `false`; `approval_granted: true`
+es una aprobacion explicita para esa peticion. El Sidecar limita ademas esta ruta a conexiones
+locales. Los demas comandos de consulta y generacion que no persisten cambios no requieren esa
+aprobacion.
+
 ## 6. Modulo Rust Sidecar
 
 **Carpeta:** `C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar`
@@ -256,6 +262,19 @@ URL esperada:
 ```text
 http://localhost:8080
 ```
+
+### Ejecutar la CLI interactiva del agente
+
+Compilar y ejecutar serialmente en Windows:
+
+```powershell
+Set-Location 'C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar'
+& "$env:USERPROFILE\.cargo\bin\cargo-serial.ps1" build --bin agent-cli
+.\target\debug\agent-cli.exe
+```
+
+La CLI pide confirmacion `y/N` antes de ejecutar comandos que modifican codigo, inician evolucion
+o revierten una ejecucion. Responder `N` (o dejar la respuesta vacia) no realiza la accion.
 
 ### Validar formato y analisis Rust
 

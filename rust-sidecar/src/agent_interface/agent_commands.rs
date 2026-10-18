@@ -30,7 +30,8 @@ pub struct AgentCommand {
     pub command_type: CommandType,
     pub parameters: CommandParameters,
     pub timestamp: String,
-    pub requires_approval: bool,
+    #[serde(default)]
+    pub approval_granted: bool,
 }
 
 /// Command type
@@ -186,8 +187,23 @@ impl AgentCommandProcessor {
         // Store command in history
         self.command_history.push(command.clone());
 
-        // Check if command requires approval
-        let requires_approval = self.check_approval_required(&command);
+        let approval_required = self.check_approval_required(&command);
+        if approval_required && !command.approval_granted {
+            return Ok(CommandResponse {
+                command_id: command.id,
+                success: false,
+                message: "Command blocked: explicit approval is required before execution"
+                    .to_string(),
+                data: Some(serde_json::json!({
+                    "approval_status": "required",
+                    "command_type": format!("{:?}", command.command_type),
+                })),
+                execution_time_ms: start_time.elapsed().as_millis() as u64,
+                requires_approval: true,
+                confidence: 0.0,
+                auto_executed: false,
+            });
+        }
 
         // Execute command
         let (success, message, data, confidence) = match command.command_type {
@@ -224,7 +240,8 @@ impl AgentCommandProcessor {
         };
 
         let execution_time = start_time.elapsed();
-        let auto_executed = !requires_approval && confidence >= self.auto_execute_threshold;
+        let requires_approval = approval_required && !command.approval_granted;
+        let auto_executed = !approval_required && confidence >= self.auto_execute_threshold;
 
         Ok(CommandResponse {
             command_id: command.id,
@@ -241,10 +258,7 @@ impl AgentCommandProcessor {
     /// Check if command requires approval
     fn check_approval_required(&self, command: &AgentCommand) -> bool {
         match command.command_type {
-            CommandType::ImproveCode | CommandType::FixBugs | CommandType::GenerateCode => {
-                command.requires_approval
-            }
-            CommandType::StartEvolution | CommandType::Rollback => true,
+            CommandType::ImproveCode | CommandType::StartEvolution | CommandType::Rollback => true,
             _ => false,
         }
     }
@@ -1258,7 +1272,7 @@ impl AgentCommandProcessor {
 
     /// Parse command from string
     pub fn parse_command(&self, input: &str) -> Result<AgentCommand> {
-        let parts: Vec<&str> = input.split_whitespace().collect();
+        let parts = tokenize_command(input)?;
 
         if parts.is_empty() {
             return Err(SidecarError::internal("Empty command"));
@@ -1303,17 +1317,32 @@ impl AgentCommandProcessor {
         };
 
         // Parse parameters
-        for i in 1..parts.len() {
-            if parts[i].starts_with("--") {
-                let key = parts[i].trim_start_matches("--");
-                if i + 1 < parts.len() && !parts[i + 1].starts_with("--") {
+        let mut index = 1;
+        while index < parts.len() {
+            if let Some(option) = parts[index].strip_prefix("--") {
+                let key = if option == "desc" {
+                    "description"
+                } else {
+                    option
+                };
+                if index + 1 < parts.len() && !parts[index + 1].starts_with("--") {
+                    let value_end = if key == "description" {
+                        (index + 1..parts.len())
+                            .find(|position| parts[*position].starts_with("--"))
+                            .unwrap_or(parts.len())
+                    } else {
+                        index + 2
+                    };
                     parameters
                         .options
-                        .insert(key.to_string(), parts[i + 1].to_string());
+                        .insert(key.to_string(), parts[index + 1..value_end].join(" "));
+                    index = value_end;
+                    continue;
                 }
             } else if parameters.target.is_none() {
-                parameters.target = Some(parts[i].to_string());
+                parameters.target = Some(parts[index].clone());
             }
+            index += 1;
         }
 
         Ok(AgentCommand {
@@ -1321,9 +1350,64 @@ impl AgentCommandProcessor {
             command_type,
             parameters,
             timestamp: chrono::Utc::now().to_rfc3339(),
-            requires_approval: false,
+            approval_granted: false,
         })
     }
+}
+
+fn tokenize_command(input: &str) -> Result<Vec<String>> {
+    let mut parts = Vec::new();
+    let mut current = String::new();
+    let mut quote = None;
+    let mut token_started = false;
+    let mut characters = input.chars().peekable();
+
+    while let Some(character) = characters.next() {
+        if let Some(quote_character) = quote {
+            if character == quote_character {
+                quote = None;
+            } else if character == '\\'
+                && matches!(
+                    characters.peek(),
+                    Some(next) if *next == quote_character || *next == '\\'
+                )
+            {
+                if let Some(escaped) = characters.next() {
+                    current.push(escaped);
+                }
+            } else {
+                current.push(character);
+            }
+            continue;
+        }
+
+        match character {
+            '"' | '\'' => {
+                quote = Some(character);
+                token_started = true;
+            }
+            whitespace if whitespace.is_whitespace() => {
+                if token_started {
+                    parts.push(std::mem::take(&mut current));
+                    token_started = false;
+                }
+            }
+            _ => {
+                current.push(character);
+                token_started = true;
+            }
+        }
+    }
+
+    if quote.is_some() {
+        return Err(SidecarError::validation(
+            "Command contains an unclosed quoted value",
+        ));
+    }
+    if token_started {
+        parts.push(current);
+    }
+    Ok(parts)
 }
 
 impl Default for AgentCommandProcessor {
@@ -1350,7 +1434,7 @@ mod tests {
                 context: Some("Create a school wellbeing application".to_string()),
             },
             timestamp: chrono::Utc::now().to_rfc3339(),
-            requires_approval: false,
+            approval_granted: false,
         }
     }
 
@@ -1383,7 +1467,7 @@ mod tests {
                         context: None,
                     },
                     timestamp: chrono::Utc::now().to_rfc3339(),
-                    requires_approval: false,
+                    approval_granted: false,
                 })
                 .await
                 .expect("lifecycle transition");
@@ -1400,7 +1484,7 @@ mod tests {
                     context: None,
                 },
                 timestamp: chrono::Utc::now().to_rfc3339(),
-                requires_approval: false,
+                approval_granted: false,
             })
             .await
             .expect("requirement analyzed");
@@ -1416,7 +1500,7 @@ mod tests {
                     context: None,
                 },
                 timestamp: chrono::Utc::now().to_rfc3339(),
-                requires_approval: false,
+                approval_granted: false,
             })
             .await
             .expect("artifact generated");
@@ -1433,7 +1517,7 @@ mod tests {
                     context: None,
                 },
                 timestamp: chrono::Utc::now().to_rfc3339(),
-                requires_approval: false,
+                approval_granted: false,
             })
             .await
             .expect("run retrieved");
@@ -1496,7 +1580,7 @@ mod tests {
                     context: None,
                 },
                 timestamp: chrono::Utc::now().to_rfc3339(),
-                requires_approval: false,
+                approval_granted: false,
             })
             .await;
         assert!(result.is_err());
@@ -1524,7 +1608,7 @@ mod tests {
                         context: None,
                     },
                     timestamp: chrono::Utc::now().to_rfc3339(),
-                    requires_approval: false,
+                    approval_granted: false,
                 })
                 .await
                 .expect("lifecycle transition");
@@ -1539,7 +1623,7 @@ mod tests {
                     context: None,
                 },
                 timestamp: chrono::Utc::now().to_rfc3339(),
-                requires_approval: false,
+                approval_granted: false,
             })
             .await
             .expect("requirement analysis");
@@ -1553,7 +1637,7 @@ mod tests {
                     context: None,
                 },
                 timestamp: chrono::Utc::now().to_rfc3339(),
-                requires_approval: false,
+                approval_granted: false,
             })
             .await
             .expect("artifact generated");
@@ -1567,7 +1651,7 @@ mod tests {
                     context: None,
                 },
                 timestamp: chrono::Utc::now().to_rfc3339(),
-                requires_approval: false,
+                approval_granted: false,
             })
             .await
             .expect("artifact compiled");
@@ -1583,7 +1667,7 @@ mod tests {
                     context: None,
                 },
                 timestamp: chrono::Utc::now().to_rfc3339(),
-                requires_approval: false,
+                approval_granted: false,
             })
             .await
             .expect("run retrieved");
@@ -1616,5 +1700,105 @@ mod tests {
             .expect("first run created");
         let second = processor.process_command(start_run_command()).await;
         assert!(second.is_err());
+    }
+
+    #[tokio::test]
+    async fn blocks_code_modification_before_reading_target_without_approval() {
+        let mut processor = AgentCommandProcessor::new();
+        let command = AgentCommand {
+            id: "unapproved-improvement".to_string(),
+            command_type: CommandType::ImproveCode,
+            parameters: CommandParameters {
+                target: Some(missing_test_target()),
+                options: HashMap::new(),
+                context: None,
+            },
+            timestamp: chrono::Utc::now().to_rfc3339(),
+            approval_granted: false,
+        };
+
+        let response = processor
+            .process_command(command)
+            .await
+            .expect("blocked command should return an approval response");
+
+        assert!(!response.success);
+        assert!(response.requires_approval);
+        assert!(!response.auto_executed);
+        assert_eq!(
+            response
+                .data
+                .as_ref()
+                .and_then(|data| data.get("approval_status"))
+                .and_then(serde_json::Value::as_str),
+            Some("required")
+        );
+        assert!(response.message.contains("blocked"));
+    }
+
+    #[test]
+    fn parses_quoted_multiword_generation_descriptions() {
+        let processor = AgentCommandProcessor::new();
+        let command = processor
+            .parse_command(r#"generate --desc "Create a reusable Rust library" --language rust"#)
+            .expect("command parsed");
+
+        assert_eq!(
+            command.parameters.options.get("description"),
+            Some(&"Create a reusable Rust library".to_string())
+        );
+        assert_eq!(
+            command.parameters.options.get("language"),
+            Some(&"rust".to_string())
+        );
+    }
+
+    #[test]
+    fn preserves_quoted_windows_paths_with_spaces() {
+        let processor = AgentCommandProcessor::new();
+        let command = processor
+            .parse_command(r#"improve "C:\Users\Example User\source.rs""#)
+            .expect("command parsed");
+
+        assert_eq!(
+            command.parameters.target.as_deref(),
+            Some(r"C:\Users\Example User\source.rs")
+        );
+    }
+
+    #[test]
+    fn rejects_unclosed_command_quotes() {
+        let processor = AgentCommandProcessor::new();
+
+        assert!(processor
+            .parse_command(r#"generate --desc "unfinished"#)
+            .is_err());
+    }
+
+    fn missing_test_target() -> String {
+        std::env::temp_dir()
+            .join(format!("byebut-agent-missing-{}.rs", uuid::Uuid::new_v4()))
+            .to_string_lossy()
+            .into_owned()
+    }
+
+    #[tokio::test]
+    async fn approved_code_modification_passes_approval_gate() {
+        let mut processor = AgentCommandProcessor::new();
+        let command = AgentCommand {
+            id: "approved-improvement".to_string(),
+            command_type: CommandType::ImproveCode,
+            parameters: CommandParameters {
+                target: Some(missing_test_target()),
+                options: HashMap::new(),
+                context: None,
+            },
+            timestamp: chrono::Utc::now().to_rfc3339(),
+            approval_granted: true,
+        };
+
+        let result = processor.process_command(command).await;
+
+        assert!(result.is_err(), "approved command should reach file access");
     }
 }

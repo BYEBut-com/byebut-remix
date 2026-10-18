@@ -1,0 +1,103 @@
+import express from 'express';
+import request from 'supertest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  runAgentCommand: vi.fn(),
+  proxyAgentRequest: vi.fn(),
+}));
+
+vi.mock('../index.js', () => ({
+  rustBridge: {
+    runAgentCommand: mocks.runAgentCommand,
+    proxyAgentRequest: mocks.proxyAgentRequest,
+  },
+}));
+
+vi.mock('../middleware/auth.js', () => ({
+  optionalAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
+
+import agentRouter from './agent.js';
+
+const app = express();
+app.use(express.json());
+app.use((req, _res, next) => {
+  const role = req.header('x-test-role');
+  if (role) {
+    Object.assign(req, { user: { id: 'test-user', role } });
+  }
+  next();
+});
+app.use('/api/agent', agentRouter);
+
+describe('Agent command authorization', () => {
+  beforeEach(() => {
+    mocks.runAgentCommand.mockReset().mockResolvedValue({
+      success: true,
+      auto_executed: false,
+    });
+  });
+
+  it('rejects unauthenticated and non-admin requests before invoking the bridge', async () => {
+    const payload = { command_type: 'improve', parameters: { target: 'src/example.rs' } };
+
+    const unauthenticated = await request(app).post('/api/agent/command').send(payload);
+    const nonAdmin = await request(app)
+      .post('/api/agent/command')
+      .set('x-test-role', 'user')
+      .send(payload);
+
+    expect(unauthenticated.status).toBe(401);
+    expect(nonAdmin.status).toBe(403);
+    expect(mocks.runAgentCommand).not.toHaveBeenCalled();
+  });
+
+  it('requires a boolean approval flag and forwards explicit approval for admins', async () => {
+    const unapproved = await request(app)
+      .post('/api/agent/command')
+      .set('x-test-role', 'admin')
+      .send({
+        command_type: 'improve',
+        parameters: { target: 'src/example.rs' },
+      });
+
+    expect(unapproved.status).toBe(200);
+    expect(mocks.runAgentCommand).toHaveBeenCalledWith(
+      'improve',
+      { target: 'src/example.rs' },
+      {},
+      false
+    );
+    mocks.runAgentCommand.mockClear();
+
+    const invalid = await request(app)
+      .post('/api/agent/command')
+      .set('x-test-role', 'admin')
+      .send({
+        command_type: 'improve',
+        parameters: { target: 'src/example.rs' },
+        approval_granted: 'yes',
+      });
+
+    expect(invalid.status).toBe(400);
+    expect(mocks.runAgentCommand).not.toHaveBeenCalled();
+
+    const approved = await request(app)
+      .post('/api/agent/command')
+      .set('x-test-role', 'admin')
+      .send({
+        command_type: 'improve',
+        parameters: { target: 'src/example.rs' },
+        approval_granted: true,
+      });
+
+    expect(approved.status).toBe(200);
+    expect(mocks.runAgentCommand).toHaveBeenCalledWith(
+      'improve',
+      { target: 'src/example.rs' },
+      {},
+      true
+    );
+  });
+});

@@ -65,8 +65,22 @@ impl AgentCLI {
                 self.print_help();
             }
             input => {
-                let command = self.command_processor.parse_command(input)?;
-                let response = self.command_processor.process_command(command).await?;
+                let mut command = self.command_processor.parse_command(input)?;
+                let mut response = self
+                    .command_processor
+                    .process_command(command.clone())
+                    .await?;
+                if response.requires_approval {
+                    print!("Approve this command and allow its changes? [y/N]: ");
+                    io::stdout().flush()?;
+
+                    let mut answer = String::new();
+                    io::stdin().read_line(&mut answer)?;
+                    if matches!(answer.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
+                        command.approval_granted = true;
+                        response = self.command_processor.process_command(command).await?;
+                    }
+                }
                 self.print_response(&response);
             }
         }

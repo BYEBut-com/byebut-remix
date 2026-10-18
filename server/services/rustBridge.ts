@@ -267,6 +267,7 @@ interface AgentCommandRequest {
   command_type: string;
   parameters?: Record<string, unknown>;
   context?: Record<string, unknown>;
+  approval_granted: boolean;
 }
 
 interface AgentInsightRequest {
@@ -891,7 +892,8 @@ export class RustSidecarBridge {
   async runAgentCommand(
     commandType: string,
     parameters: Record<string, unknown> = {},
-    context: Record<string, unknown> = {}
+    context: Record<string, unknown> = {},
+    approvalGranted = false
   ): Promise<AgentCommandResponse> {
     const startTime = Date.now();
 
@@ -902,6 +904,7 @@ export class RustSidecarBridge {
         command_type: commandType,
         parameters,
         context,
+        approval_granted: approvalGranted,
       } satisfies AgentCommandRequest);
 
       this.trackSuccess(Date.now() - startTime);

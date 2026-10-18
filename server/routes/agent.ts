@@ -11,6 +11,7 @@ import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 import { type AuthenticatedRequest, optionalAuth } from '../middleware/auth.js';
+import { requireAdmin } from '../middleware/adminAuth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -118,9 +119,9 @@ function safePath(relativePath: string): string | null {
   return resolved;
 }
 
-router.post('/command', async (req: Request, res: Response) => {
+router.post('/command', requireAdmin, async (req: Request, res: Response) => {
   try {
-    const { command_type, parameters, context } = req.body || {};
+    const { command_type, parameters, context, approval_granted = false } = req.body || {};
 
     if (!command_type) {
       return res.status(400).json({
@@ -128,8 +129,19 @@ router.post('/command', async (req: Request, res: Response) => {
         message: 'command_type is required',
       });
     }
+    if (typeof approval_granted !== 'boolean') {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'approval_granted must be a boolean',
+      });
+    }
 
-    const result = await rustBridge.runAgentCommand(command_type, parameters || {}, context || {});
+    const result = await rustBridge.runAgentCommand(
+      command_type,
+      parameters || {},
+      context || {},
+      approval_granted
+    );
     return res.json(result);
   } catch (error) {
     console.error('Agent command failed:', error);
