@@ -37,6 +37,7 @@ describe('Agent command authorization', () => {
       success: true,
       auto_executed: false,
     });
+    mocks.proxyAgentRequest.mockReset();
   });
 
   it('rejects unauthenticated and non-admin requests before invoking the bridge', async () => {
@@ -99,5 +100,28 @@ describe('Agent command authorization', () => {
       {},
       true
     );
+  });
+
+  it('rejects unauthenticated and non-admin access to privileged agent routes', async () => {
+    const privilegedRoutes = [
+      '/api/agent/shell/execute',
+      '/api/agent/file/read',
+      '/api/agent/file/write',
+      '/api/agent/integrity-audit',
+      '/api/agent/inspect',
+      '/api/agent/apply-fix',
+      '/api/agent/sentry/kill-switch',
+    ];
+
+    for (const route of privilegedRoutes) {
+      const unauthenticated = await request(app).post(route).send({});
+      const nonAdmin = await request(app).post(route).set('x-test-role', 'user').send({});
+
+      expect(unauthenticated.status, `${route} unauthenticated`).toBe(401);
+      expect(nonAdmin.status, `${route} non-admin`).toBe(403);
+    }
+
+    expect(mocks.proxyAgentRequest).not.toHaveBeenCalled();
+    expect(mocks.runAgentCommand).not.toHaveBeenCalled();
   });
 });

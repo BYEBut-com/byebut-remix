@@ -43,7 +43,7 @@ router.get('/control-plane', async (req: Request, res: Response) => {
   }
 });
 
-router.post('/shell/execute', async (req: Request, res: Response) => {
+router.post('/shell/execute', requireAdmin, async (req: Request, res: Response) => {
   try {
     const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
     const result = await rustBridge.proxyAgentRequest(
@@ -58,7 +58,7 @@ router.post('/shell/execute', async (req: Request, res: Response) => {
   }
 });
 
-router.post('/file/read', async (req: Request, res: Response) => {
+router.post('/file/read', requireAdmin, async (req: Request, res: Response) => {
   try {
     const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
     const result = await rustBridge.proxyAgentRequest(
@@ -73,7 +73,7 @@ router.post('/file/read', async (req: Request, res: Response) => {
   }
 });
 
-router.post('/file/write', async (req: Request, res: Response) => {
+router.post('/file/write', requireAdmin, async (req: Request, res: Response) => {
   try {
     const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
     const result = await rustBridge.proxyAgentRequest(
@@ -88,7 +88,7 @@ router.post('/file/write', async (req: Request, res: Response) => {
   }
 });
 
-router.post('/integrity-audit', async (req: Request, res: Response) => {
+router.post('/integrity-audit', requireAdmin, async (req: Request, res: Response) => {
   try {
     const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
     const result = await rustBridge.proxyAgentRequest(
@@ -365,7 +365,7 @@ router.get('/monetization', async (_req: Request, res: Response) => {
  * POST /api/agent/inspect
  * Read source files from disk, send to Rust sidecar for analysis, return findings.
  */
-router.post('/inspect', async (req: Request, res: Response) => {
+router.post('/inspect', requireAdmin, async (req: Request, res: Response) => {
   try {
     const { paths, categories } = req.body || {};
 
@@ -441,7 +441,7 @@ router.post('/inspect', async (req: Request, res: Response) => {
  * 2. Safe workspace path confinement
  * 3. Automatic immutable snapshot backup (.bak) created before write
  */
-router.post('/apply-fix', async (req: Request, res: Response) => {
+router.post('/apply-fix', requireAdmin, async (req: Request, res: Response) => {
   try {
     const { file_path, original, replacement } = req.body || {};
 
@@ -543,7 +543,7 @@ router.get('/sentry/status', async (_req: Request, res: Response) => {
  * POST /api/agent/sentry/kill-switch
  * Master sovereign toggle for the Kill-Switch
  */
-router.post('/sentry/kill-switch', async (req: Request, res: Response) => {
+router.post('/sentry/kill-switch', requireAdmin, async (req: Request, res: Response) => {
   try {
     const { arm, reason } = req.body || {};
     if (typeof arm !== 'boolean') {
