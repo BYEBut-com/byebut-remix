@@ -51,7 +51,6 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, RwLock};
 use thiserror::Error;
 use tracing::{debug, info, warn};
-use uuid::Uuid;
 use rand::SeedableRng;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -260,6 +259,7 @@ pub struct ProofOfImpactConsensus {
     /// All registered validators keyed by validator_id
     validators: Arc<RwLock<HashMap<String, ValidatorInfo>>>,
     /// Sybil clusters keyed by owner_id
+    #[allow(dead_code)]
     sybil_cache: Arc<RwLock<HashMap<String, SybilCluster>>>,
     /// Observer callbacks for network integration
     observers: Vec<Box<dyn ConsensusObserver>>,
@@ -426,7 +426,7 @@ impl ProofOfImpactConsensus {
             .iter()
             .map(|v| {
                 let weight = v.impact_score.total_weighted / sum_weights;
-                let u = rng.gen::<f64>();
+                let u = rng.random::<f64>();
                 let key = -u.ln() / weight;
                 (key, v.clone())
             })
@@ -595,6 +595,12 @@ impl ProofOfImpactConsensus {
         ImpactScore::new(weighted)
     }
 
+    /// Get all validators (read-only access for RPC server)
+    pub async fn get_validators(&self) -> Vec<ValidatorInfo> {
+        let validators_read = self.validators.read().expect("RwLock poisoned");
+        validators_read.values().cloned().collect()
+    }
+
     /// Compute device fingerprint (SHA256 hash including device_id, owner_id, and date)
     /// Formula: SHA256(device_id || owner_id || ISO_DATE(created_at))
     /// This creates temporal uniqueness: same physical device re-registered on a different day
@@ -706,6 +712,31 @@ impl ProofOfImpactConsensus {
             }
         }
     }
+
+    /// Aprender cómo continuar implementando el motor de consenso usando el Roadmap Auto-Learner
+    pub async fn learn_and_tune_from_roadmap(
+        &self,
+        roadmap_learner: &crate::modules::roadmap_auto_learner::RoadmapAutoLearner,
+    ) -> std::result::Result<crate::modules::neural_learning_types::RoadmapGuidance, crate::modules::neural_learning_types::LearningError> {
+        let context = crate::modules::neural_learning_types::RoadmapContext {
+            roadmap_id: "blockchain-roadmap".to_string(),
+            current_step: "consensus-engine".to_string(),
+            completed_steps: vec!["setup".to_string()],
+            pending_steps: vec!["p2p-network".to_string(), "block-structure".to_string()],
+            execution_metrics: HashMap::new(),
+            last_execution_result: None,
+        };
+
+        let guidance = roadmap_learner
+            .ask_roadmap_guidance("blockchain-roadmap", "consensus-engine", &context)
+            .await?;
+
+        info!(
+            "[ProofOfImpactConsensus] Roadmap guidance applied: step={}, next_steps={:?}, confidence={:.2}",
+            guidance.current_step, guidance.next_steps, guidance.confidence
+        );
+        Ok(guidance)
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -715,6 +746,7 @@ impl ProofOfImpactConsensus {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use uuid::Uuid;
 
     fn create_test_proof(validator_id: &str, owner_id: &str) -> ImpactProof {
         let mut impact_data = HashMap::new();

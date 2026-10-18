@@ -21,7 +21,7 @@
 //! - Same Merkle roots computed from content
 //! - Enables auditability and cross-validation
 
-use crate::modules::blockchain::consensus_engine::{ImpactProof, ProofStatus};
+use crate::modules::blockchain::consensus_engine::ImpactProof;
 use anyhow::{anyhow, Result};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -558,7 +558,7 @@ mod tests {
             timestamp: ts,
             signature: "test_sig".to_string(),
             proof_hash: "test_hash".to_string(),
-            status: ProofStatus::Pending,
+            status: crate::modules::blockchain::consensus_engine::ProofStatus::Pending,
         }
     }
 
