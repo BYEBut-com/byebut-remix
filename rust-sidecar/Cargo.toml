@@ -246,7 +246,7 @@ instant = "0.1"
 
 # Unix process signaling
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.29", features = ["process", "signal"] }
+nix = { version = "0.30", features = ["process", "signal"] }
 
 # Windows-specific dependencies (only used on Windows)
 [target.'cfg(windows)'.dependencies]
