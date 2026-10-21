@@ -34,6 +34,12 @@ pub mod content_generation_engine;
 pub mod context_analyzer; // Motor de análisis de contexto para decisiones adaptativas
 pub mod context_awareness_engine; // NEW: Chat-Build context tracking + AI chips (Unicorn Phase 2, 2026-10-20)
 pub mod context_detection;
+pub mod sentient_architect; // NEW: Arquitecto Consciente - Fusión divina (2026-10-20)
+pub mod code_clone_army; // NEW: Ejército de Clones de Código - Fusión divina (2026-10-20)
+pub mod omniscient_tester; // NEW: Tester Omnisciente - Fusión divina (2026-10-20)
+pub mod predictive_debugger; // NEW: Debugger Predictivo - Fusión divina (2026-10-20)
+pub mod quantum_speculative_engine; // NEW: Motor de Realidad Especulativa Cuántica - Fusión divina (2026-10-20)
+pub mod quantum_performance_optimizer; // NEW: Optimizador de Rendimiento Cuántico - Fusión divina (2026-10-20)
 pub mod landing_generator; // NEW: Landing page spec generator from AppBlueprint (Unicorn Phase 3, 2026-10-20)
 pub mod logging_engine; // NEW: Logging engine con rotación de archivos (2026-10-19)
 pub mod crypto_envelope;

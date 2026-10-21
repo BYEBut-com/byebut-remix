@@ -26,6 +26,7 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 - [ ] **Accountability**: Responsabilidad demostrable sobre compliance
 
 **Implementación ByeBut Chain**:
+
 - KYC data retención: 5 años (obligación AML)
 - Transaction data: 7 años (obligación fiscal)
 - Proof-of-Impact metrics: Retención según usuario preference
@@ -68,6 +69,7 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 - [ ] **Rights in Relation to Automated Decision Making**: Derecho a no estar sujeto a decisiones automatizadas
 
 **Implementación ByeBut Chain**:
+
 - Portal de privacidad en dashboard de usuarios
 - Workflow de DSAR (Data Subject Access Request) en 30 días
 - Proceso de erasure con excepciones (AML/CFT retention obligatoria)
@@ -80,6 +82,7 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 **Timeline**: 30 días desde recepción de solicitud
 
 **Pasos**:
+
 1. Recibir solicitud vía portal de privacidad o email
 2. Verificar identidad del solicitante
 3. Recopilar todos los datos personales del solicitante
@@ -95,12 +98,14 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 ### Data Protection Impact Assessment (DPIA)
 
 **Requerido cuando**:
+
 - [ ] Procesamiento de high risk (Art. 35 GDPR)
 - [ ] Systematic monitoring a gran escala
 - [ ] Special categories de datos (biometric, health)
 - [ ] New technologies con impacto en privacidad
 
 **Implementación ByeBut Chain**:
+
 - DPIA para KYC biometric (facial recognition)
 - DPIA para blockchain analytics (Chainalysis/TRM integration)
 - DPIA para AI-assisted compliance (TARDIS-like systems)
@@ -113,12 +118,14 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 **Timeline**: 72 horas desde detección de breach
 
 **Requisitos**:
+
 - [ ] Notificar a autoridad de protección de datos (DPA) en 72 horas
 - [ ] Notificar a titulares de datos si hay high risk
 - [ ] Documentar breach (nature, scope, consequences, mitigation)
 - [ ] Implementar medidas remediadoras
 
 **Implementación ByeBut Chain**:
+
 - Incident response plan para data breaches
 - Breach detection monitoring (alerts anómalos)
 - Template de notificación pre-preparado
@@ -136,11 +143,13 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 - [ ] **Right to Non-Discrimination**: No discriminación por ejercer derechos
 
 **Diferencias vs GDPR**:
+
 - CCPA: Opt-out de venta de datos (no aplicable a ByeBut Chain si no vende datos)
 - CCPA: Notice at collection explícito
 - CCPA: 45 días para responder a requests (vs 30 días GDPR)
 
 **Implementación ByeBut Chain**:
+
 - Privacy policy CCPA-compliant
 - "Do Not Sell My Personal Information" link (aunque ByeBut Chain no vende datos)
 - Opt-out mechanism para third-party data sharing (si aplica)
@@ -155,6 +164,7 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 - [ ] **Audit Requirements**: Auditorías de compliance anual
 
 **Implementación ByeBut Chain**:
+
 - Enhanced protection para datos KYC biometric
 - Data retention policies documentadas
 - Annual audit de privacy compliance
@@ -170,6 +180,7 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 - [ ] Fines up to £17.5M o 4% de revenue global
 
 **Implementación ByeBut Chain**:
+
 - Si ByeBut Chain opera en UK, obtener UK adequacy certification
 - Data transfer agreements para cross-border data flows
 
@@ -180,15 +191,18 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 ### Principio: Solo recolectar datos necesarios
 
 **KYC Data Categories**:
+
 - **Required**: Documento ID, selfie, proof of address, email, phone
 - **Optional (Tier 3)**: Source of funds, source of wealth
 - **Institutional (Tier 4)**: UBO documentation, legal opinion
 
 **Transaction Data**:
+
 - **Required**: Wallet address, timestamp, amount, counterpart
 - **Not stored**: IP address (solo para security logs con retención limitada)
 
 **Proof-of-Impact Metrics**:
+
 - **Required**: Impact validator performance, carbon credits generated
 - **Optional**: User ESG preferences (opt-in only)
 
@@ -200,14 +214,14 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 
 ### Timeline por Tipo de Dato
 
-| Tipo de Dato | Retención | Base Legal |
-|--------------|-----------|------------|
-| KYC documents | 5 años post-cierre de cuenta | AML/CFT regulations |
-| Transaction logs | 7 años | Tax regulations |
-| SAR/STR records | 5 años | AML/CFT regulations |
-| Security logs | 1 año | Security purposes |
-| Proof-of-Impact metrics | Según usuario preference | User consent |
-| Marketing communications | 2 años post-opt-out | GDPR right to erasure |
+| Tipo de Dato             | Retención                    | Base Legal            |
+| ------------------------ | ---------------------------- | --------------------- |
+| KYC documents            | 5 años post-cierre de cuenta | AML/CFT regulations   |
+| Transaction logs         | 7 años                       | Tax regulations       |
+| SAR/STR records          | 5 años                       | AML/CFT regulations   |
+| Security logs            | 1 año                        | Security purposes     |
+| Proof-of-Impact metrics  | Según usuario preference     | User consent          |
+| Marketing communications | 2 años post-opt-out          | GDPR right to erasure |
 
 **Implementación**: Auto-deletion scripts en Rust Sidecar para expirar datos según timeline.
 
@@ -222,6 +236,7 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 - [ ] Adequacy decisions cuando disponibles (ej. EU-US Data Privacy Framework)
 
 **Implementación ByeBut Chain**:
+
 - Data processing en EU/UK servers para usuarios EU/UK
 - SCCs con proveedores US (Chainalysis, TRM Labs)
 - TIA para blockchain analytics providers
@@ -238,6 +253,7 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 - [ ] Security by default (encriptación at rest + in transit)
 
 **Implementación ByeBut Chain**:
+
 - Privacy review checklist para nuevas features
 - End-to-end encryption para Travel Rule data
 - Zero-knowledge proofs para verificación sin revelar datos excesivos
@@ -254,6 +270,7 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 - [ ] Session-only cookies para security
 
 **Implementación ByeBut Chain**:
+
 - Cookie banner en landing-next
 - Opt-in para analytics (Google Analytics, etc.)
 - Session-only cookies para auth tokens
@@ -262,13 +279,13 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Data breach notificación tardía | Varios | Multas hasta 4% revenue | Notificar en 72 horas |
-| Exceso de data collection | Varios | Multas + reputación | Data minimization obligatoria |
-| Retención excesiva de datos | Varios | Multas GDPR | Retención limitada a propósito |
-| Falta de opt-out mechanisms | Varios | Multas CCPA | Opt-out claro y accesible |
-| Third-party data sharing sin consentimiento | Varios | Multas regulatorias | Consentimiento explícito requerido |
+| Error                                       | Plataforma | Costo                   | Lección                            |
+| ------------------------------------------- | ---------- | ----------------------- | ---------------------------------- |
+| Data breach notificación tardía             | Varios     | Multas hasta 4% revenue | Notificar en 72 horas              |
+| Exceso de data collection                   | Varios     | Multas + reputación     | Data minimization obligatoria      |
+| Retención excesiva de datos                 | Varios     | Multas GDPR             | Retención limitada a propósito     |
+| Falta de opt-out mechanisms                 | Varios     | Multas CCPA             | Opt-out claro y accesible          |
+| Third-party data sharing sin consentimiento | Varios     | Multas regulatorias     | Consentimiento explícito requerido |
 
 ---
 
@@ -325,17 +342,20 @@ GDPR (General Data Protection Regulation) y CCPA (California Consumer Privacy Ac
 ## Recursos y Referencias
 
 ### Regulación Oficial
+
 - GDPR: https://gdpr.eu/
 - UK GDPR: https://ico.org.uk/for-organisations/data-protection-uk/
 - CCPA/CPRA: https://oag.ca.gov/privacy/ccpa
 - ePrivacy Directive: https://eur-lex.europa.eu/
 
 ### Autoridades
+
 - EDOP (UE): https://edpb.europa.eu/
 - ICO (UK): https://ico.org.uk/
 - CPPA (California): https://cppa.ca.gov/
 
 ### Casos de Estudio
+
 - Kraken Privacy Hub: https://www.kraken.com/privacy-hub
 - OKX ISO 27018: https://www.okx.com/en-us/learn/okx-expands-its-iso-certifications
 

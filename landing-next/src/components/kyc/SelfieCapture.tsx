@@ -51,7 +51,7 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
   const stopCamera = () => {
     if (videoRef.current?.srcObject) {
       const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
+      stream.getTracks().forEach((track) => track.stop());
       videoRef.current.srcObject = null;
     }
   };
@@ -79,7 +79,7 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
     setProcessing(true);
     try {
       // Simulate liveness detection (in production, call actual liveness API)
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      await new Promise((resolve) => setTimeout(resolve, 2000));
 
       // For demo, we'll assume liveness is verified
       const verified = true;
@@ -132,8 +132,8 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
       <div>
         <h3 className="text-xl font-semibold mb-2">Selfie con Verificación de Liveness</h3>
         <p className="text-slate-600 mb-4">
-          Toma una selfie clara de tu rostro. Nuestro sistema verificará que seas una persona
-          real en tiempo real para prevenir fraudes.
+          Toma una selfie clara de tu rostro. Nuestro sistema verificará que seas una persona real
+          en tiempo real para prevenir fraudes.
         </p>
       </div>
 
@@ -161,11 +161,7 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
           </div>
         ) : selfieUrl ? (
           <div className="relative w-full h-full">
-            <img
-              src={selfieUrl}
-              alt="Selfie"
-              className="w-full h-full object-cover"
-            />
+            <img src={selfieUrl} alt="Selfie" className="w-full h-full object-cover" />
             {livenessVerified && (
               <div className="absolute top-4 right-4 bg-emerald-500 text-white rounded-full p-2">
                 <Check className="w-6 h-6" />
@@ -200,7 +196,11 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
               <Camera className="w-5 h-5 mr-2" />
               Iniciar Cámara
             </Button>
-            <Button variant="outline" size="lg" onClick={() => document.getElementById('selfie-upload')?.click()}>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => document.getElementById('selfie-upload')?.click()}
+            >
               <Camera className="w-5 h-5 mr-2" />
               Subir Foto
             </Button>
@@ -241,9 +241,7 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
           <Check className="w-5 h-5 text-emerald-600" />
           <div>
             <p className="font-medium text-emerald-900">Verificación Completada</p>
-            <p className="text-sm text-emerald-700">
-              Tu selfie ha sido verificada con éxito
-            </p>
+            <p className="text-sm text-emerald-700">Tu selfie ha sido verificada con éxito</p>
           </div>
         </div>
       )}
@@ -253,9 +251,7 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
           <AlertCircle className="w-5 h-5 text-amber-600" />
           <div>
             <p className="font-medium text-amber-900">Verificación en Proceso</p>
-            <p className="text-sm text-amber-700">
-              Tu selfie está siendo verificada
-            </p>
+            <p className="text-sm text-amber-700">Tu selfie está siendo verificada</p>
           </div>
         </div>
       )}
@@ -296,9 +292,9 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
         <div>
           <p className="font-medium text-blue-900">Tecnología de Liveness</p>
           <p className="text-sm text-blue-700 mt-1">
-            Utilizamos tecnología avanzada de detección de vida para verificar que eres una
-            persona real. Esto protege tu cuenta contra fraudes de identidad. Tu biometría
-            se procesa de forma segura y conforme a las regulaciones de protección de datos.
+            Utilizamos tecnología avanzada de detección de vida para verificar que eres una persona
+            real. Esto protege tu cuenta contra fraudes de identidad. Tu biometría se procesa de
+            forma segura y conforme a las regulaciones de protección de datos.
           </p>
         </div>
       </div>

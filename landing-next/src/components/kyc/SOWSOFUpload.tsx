@@ -49,7 +49,7 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
 
     try {
       // Simulate upload
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
 
       if (type === 'sof') {
         onUpdate({
@@ -79,8 +79,8 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
       <div>
         <h3 className="text-xl font-semibold mb-2">Origen de Fondos y Riqueza</h3>
         <p className="text-slate-600 mb-4">
-          Para cumplir con las regulaciones AML/CTF, necesitamos documentar el origen de tus
-          fondos y riqueza. Esto ayuda a prevenir el lavado de dinero y financiamiento del terrorismo.
+          Para cumplir con las regulaciones AML/CTF, necesitamos documentar el origen de tus fondos
+          y riqueza. Esto ayuda a prevenir el lavado de dinero y financiamiento del terrorismo.
         </p>
       </div>
 
@@ -160,11 +160,7 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
             <TrendingUp className="w-6 h-6 text-purple-600" />
             <h4 className="text-lg font-semibold text-slate-900">Origen de Riqueza (SOW)</h4>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowSOW(!showSOW)}
-          >
+          <Button variant="outline" size="sm" onClick={() => setShowSOW(!showSOW)}>
             {showSOW ? 'Ocultar' : 'Mostrar'}
           </Button>
         </div>
@@ -276,9 +272,9 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
         <div>
           <p className="font-medium text-blue-900">Protección de Datos Financieros</p>
           <p className="text-sm text-blue-700 mt-1">
-            Tu información financiera se trata con la máxima confidencialidad y seguridad.
-            Solo se utiliza para fines de cumplimiento regulatorio AML/CTF y nunca se comparte
-            con terceros sin tu consentimiento explícito.
+            Tu información financiera se trata con la máxima confidencialidad y seguridad. Solo se
+            utiliza para fines de cumplimiento regulatorio AML/CTF y nunca se comparte con terceros
+            sin tu consentimiento explícito.
           </p>
         </div>
       </div>

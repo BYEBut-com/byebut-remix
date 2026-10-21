@@ -1,4 +1,5 @@
 # Análisis Exhaustivo: Capacidades de Agentes Chat para Creación de Apps
+
 **Fecha**: 2026-10-20
 **Objetivo**: Comparar ByeBut con Grok, Google AI Studio y Claude Code para alcanzar capacidades "unicornio al cuadrado"
 
@@ -6,21 +7,21 @@
 
 ## 📊 MATRIZ COMPARATIVA
 
-| Capacidad | ByeBut (Actual) | Google AI Studio 2026 | Grok Build 2026 | Claude Code 2026 |
-|-----------|------------------|----------------------|----------------|------------------|
-| **Crear apps desde chat** | ❌ Separado (AppGeneratorPanel) | ✅ Build mode integrado | ✅ Build mode integrado | ✅ CLI + Skills |
-| **Live preview en chat** | ❌ No | ✅ Preview en tiempo real | ✅ Preview en conversación | ❌ No (deploy) |
-| **Sugerencias proactivas** | ⚠️ Action cards limitadas | ✅ AI Chips + detection auto | ✅ Auto-detecta features | ⚠️ Skills manuales |
-| **Siguiente pasos contextuales** | ❌ No | ✅ Propone iteraciones | ✅ Keep building flow | ✅ Plan-first workflow |
-| **Landing siempre visible** | ❌ Panel separado | ✅ Landing embedded | ✅ Cover art auto-gen | ❌ No |
-| **Database/Auth sugerido** | ❌ Manual | ✅ Auto-detecta + Firebase | ❌ Manual | ✅ Skills auto |
-| **Publish link one-click** | ❌ Download ZIP | ✅ Deploy + share | ✅ grok.me link | ✅ Git push |
-| **Integraciones nativas** | ✅ Rust Sidecar | ✅ Firebase, Google Maps | ✅ X, connectors | ✅ MCP |
-| **Multiplayer/Realtime** | ✅ WebSockets | ✅ Multiplayer apps | ❌ No | ✅ Skills |
-| **3D/Games** | ❌ No | ❌ No | ✅ 3D games, physics | ❌ No |
-| **Audio/Media generativo** | ✅ BSRE + audio | ❌ No | ❌ No | ❌ No |
-| **Self-Play Learning** | ✅ Nuevo (2026-10-20) | ❌ No | ❌ No | ❌ No |
-| **Blockchain ESG** | ✅ ByeBut Chain L1 | ❌ No | ❌ No | ❌ No |
+| Capacidad                        | ByeBut (Actual)                 | Google AI Studio 2026        | Grok Build 2026            | Claude Code 2026       |
+| -------------------------------- | ------------------------------- | ---------------------------- | -------------------------- | ---------------------- |
+| **Crear apps desde chat**        | ❌ Separado (AppGeneratorPanel) | ✅ Build mode integrado      | ✅ Build mode integrado    | ✅ CLI + Skills        |
+| **Live preview en chat**         | ❌ No                           | ✅ Preview en tiempo real    | ✅ Preview en conversación | ❌ No (deploy)         |
+| **Sugerencias proactivas**       | ⚠️ Action cards limitadas       | ✅ AI Chips + detection auto | ✅ Auto-detecta features   | ⚠️ Skills manuales     |
+| **Siguiente pasos contextuales** | ❌ No                           | ✅ Propone iteraciones       | ✅ Keep building flow      | ✅ Plan-first workflow |
+| **Landing siempre visible**      | ❌ Panel separado               | ✅ Landing embedded          | ✅ Cover art auto-gen      | ❌ No                  |
+| **Database/Auth sugerido**       | ❌ Manual                       | ✅ Auto-detecta + Firebase   | ❌ Manual                  | ✅ Skills auto         |
+| **Publish link one-click**       | ❌ Download ZIP                 | ✅ Deploy + share            | ✅ grok.me link            | ✅ Git push            |
+| **Integraciones nativas**        | ✅ Rust Sidecar                 | ✅ Firebase, Google Maps     | ✅ X, connectors           | ✅ MCP                 |
+| **Multiplayer/Realtime**         | ✅ WebSockets                   | ✅ Multiplayer apps          | ❌ No                      | ✅ Skills              |
+| **3D/Games**                     | ❌ No                           | ❌ No                        | ✅ 3D games, physics       | ❌ No                  |
+| **Audio/Media generativo**       | ✅ BSRE + audio                 | ❌ No                        | ❌ No                      | ❌ No                  |
+| **Self-Play Learning**           | ✅ Nuevo (2026-10-20)           | ❌ No                        | ❌ No                      | ❌ No                  |
+| **Blockchain ESG**               | ✅ ByeBut Chain L1              | ❌ No                        | ❌ No                      | ❌ No                  |
 
 ---
 
@@ -64,6 +65,7 @@
 #### 1. **FRAGMENTACIÓN DEL CHAT**
 
 **Problema actual**:
+
 - `ByeButAgentConsole` (chat) y `AppGeneratorPanel` (generación) están SEPARADOS
 - Para crear una app, el usuario debe:
   1. Ir al IDE
@@ -73,6 +75,7 @@
   5. Descargar ZIP
 
 **Lo que hacen Grok/GAI Studio**:
+
 - "Build a peaceful 3D driving game" → app generada en el chat
 - Preview live en la conversación
 - "Change the layout" → se actualiza en tiempo real
@@ -83,22 +86,26 @@
 #### 2. **SUGERENCIAS PROACTIVAS CONTEXTUALES**
 
 **Problema actual**:
+
 - `action_suggested` existe pero está limitado a gates específicos
 - Quick prompts son estáticos (chips predefinidos)
 - No hay "siguientes pasos" contextuales
 
 **Lo que hace Google AI Studio**:
+
 - AI Chips: "Add image generation", "Add Google Maps data"
 - Agent detecta: "This app needs a database, should I add Firebase?"
 - "I'm Feeling Lucky" para ideas creativas
 - Propone iteraciones basadas en lo que ya construyó
 
 **Lo que hace Grok**:
+
 - "Made with Build Mode" gallery con ejemplos
 - Cada ejemplo tiene prompt + live link
 - "Forest driver", "City builder", "Beat machine" → diversidad de ideas
 
 **Solución**: Sistema de sugerencias predictivas basado en:
+
 - Contexto del proyecto actual
 - Patrones de uso del usuario
 - Sugerencias de "next steps" que concatenan (no solo fixes)
@@ -106,16 +113,19 @@
 #### 3. **LANDING ALWAYS VISIBLE**
 
 **Problema actual**:
+
 - ByeBut tiene landing pública en `/`
 - Pero en el IDE, no hay landing preview del proyecto actual
 - Grok genera cover art auto para cada app con rich preview
 
 **Lo que hace Grok**:
+
 - Cada app publicada tiene su propio `grok.me` link
 - Cover art generado específicamente para la app
 - Rich preview en messages, docs, timeline
 
 **Solución**: Landing generator dentro del IDE que:
+
 - Se actualiza en tiempo real mientras chateas
 - Se publica con one-click a un link único
 - Rich preview integrado
@@ -123,20 +133,24 @@
 #### 4. **INTEGRACIÓN NATIVA DE SERVICIOS**
 
 **Problema actual**:
+
 - Integran Firebase manualmente
 - Supabase requiere configuración
 - Stripe, Google Maps, etc. no están integrados
 
 **Lo que hace Google AI Studio**:
+
 - Firebase (Firestore, Auth) con un click
 - Google Maps data integrado
 - Secure API key storage
 
 **Lo que hace Grok**:
+
 - Conectores para data empresarial
 - Integración con X
 
 **Solución**: Integration Hub con:
+
 - Pre-configured: Supabase, Firebase, Stripe, Google Maps, OpenAI
 - Secure secret storage (BYE token compatible)
 - One-click enable/disable
@@ -194,6 +208,7 @@
 **Cambios**:
 
 1. **Nuevo endpoint en Rust Sidecar**:
+
    ```
    POST /api/v1/agent/chat-build
    ```
@@ -217,6 +232,7 @@
 **Cambios**:
 
 1. **Context Awareness Engine** (Rust):
+
    ```rust
    pub struct ContextAwarenessEngine {
        project_state: ProjectState,
@@ -249,6 +265,7 @@
 **Cambios**:
 
 1. **Landing Generator** (Rust Sidecar):
+
    ```rust
    pub struct LandingGenerator {
        generate_from_app_blueprint(bp: &AppBlueprint) -> LandingSpec
@@ -275,6 +292,7 @@
 **Cambios**:
 
 1. **Integration Manager** (Rust Sidecar):
+
    ```rust
    pub struct IntegrationManager {
        available_integrations: Vec<Integration>,
@@ -302,6 +320,7 @@
 **Cambios**:
 
 1. **AI Chips Engine** (Rust Sidecar):
+
    ```rust
    pub struct AIChipsEngine {
        available_chips: Vec<AIChip>,
@@ -375,6 +394,7 @@
 **Usuario**: "Crea una app de fitness con dashboard de entrenamiento"
 
 **ByeBut (deseado)**:
+
 ```
 [Chat del agente]
 Usuario: Crea una app de fitness con dashboard de entrenamiento

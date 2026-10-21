@@ -20,16 +20,16 @@ export default getRequestConfig(async ({ requestLocale }) => {
   // Normalize regional variants that share a base locale messages file.
   // e.g. 'es-UY' → 'es' since messages.json only has 'en', 'es', 'pt'.
   type MessagesKey = keyof typeof messages;
-  const baseLocale = (locale.split('-')[0]) as MessagesKey;
-  const resolvedLocale: MessagesKey = locale in messages
-    ? (locale as MessagesKey)
-    : baseLocale in messages
-      ? baseLocale
-      : (defaultLocale.split('-')[0] as MessagesKey);
+  const baseLocale = locale.split('-')[0] as MessagesKey;
+  const resolvedLocale: MessagesKey =
+    locale in messages
+      ? (locale as MessagesKey)
+      : baseLocale in messages
+        ? baseLocale
+        : (defaultLocale.split('-')[0] as MessagesKey);
 
   return {
     locale,
     messages: messages[resolvedLocale] ?? messages[defaultLocale.split('-')[0] as MessagesKey],
   };
 });
-

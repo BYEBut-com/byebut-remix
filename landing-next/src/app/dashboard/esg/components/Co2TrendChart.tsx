@@ -53,10 +53,7 @@ function co2TooltipFormatter(value: number, name: string): [string, string] {
   return [formatCo2Kg(value), name];
 }
 
-export default function Co2TrendChart({
-  total_co2_saved_tonnes,
-  loading,
-}: Co2TrendChartProps) {
+export default function Co2TrendChart({ total_co2_saved_tonnes, loading }: Co2TrendChartProps) {
   if (loading) {
     return (
       <div

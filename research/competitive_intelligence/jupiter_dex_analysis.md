@@ -39,13 +39,13 @@ Para ByeBut Chain L1, los aprendizajes más valiosos son: (1) arquitectura de ro
 
 ## Errores Históricos (Para NO Repetir)
 
-| Error | Año | Costo/Multa | Causa Raíz | Mitigación en ByeBut |
-|-------|-----|-------------|------------|----------------------|
-| **No documentado en investigación** | N/A | N/A | Jupiter no tiene errores históricos públicos significativos (no es exchange custodial, es aggregator no-custodial) | ByeBut Chain debe mantener modelo non-custodial similar; nunca custodiar fondos de usuarios |
-| **MEV exposure en public mempools** | 2025 | 34x más value extraction que Jupiter Beam | Dependencia en RPC providers públicos expone transacciones a frontrunning/sandwich | Implementar private landing infrastructure (validator stake propio, gRPC directo a leaders) |
-| **Overpayment de priority fees** | Ongoing | Costo innecesario por compute unit limits incorrectos | Setear CU limit al máximo (1.4M) cuando solo se usan 200K significa pagar 7x más | Simular transacción, setear CU limit con 10% margin, usar dynamicComputeUnitLimit |
-| **Slippage hardcoded vs real-time** | Ongoing | Failed trades o worse prices | Usar slippage fijo no adapta a volatilidad/liquidez en tiempo real | Implementar RTSE-like con EMA sobre gaps quoted/executed, monitoreo de failure rates |
-| **DEX integration sin audit** | Riesgo potencial | Pérdida de fondos de usuarios | Integrar DEX sin security audit puede exponer a exploits | Requerir security audit, code health, traction, team/backers verificables para toda integración |
+| Error                               | Año              | Costo/Multa                                           | Causa Raíz                                                                                                         | Mitigación en ByeBut                                                                            |
+| ----------------------------------- | ---------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| **No documentado en investigación** | N/A              | N/A                                                   | Jupiter no tiene errores históricos públicos significativos (no es exchange custodial, es aggregator no-custodial) | ByeBut Chain debe mantener modelo non-custodial similar; nunca custodiar fondos de usuarios     |
+| **MEV exposure en public mempools** | 2025             | 34x más value extraction que Jupiter Beam             | Dependencia en RPC providers públicos expone transacciones a frontrunning/sandwich                                 | Implementar private landing infrastructure (validator stake propio, gRPC directo a leaders)     |
+| **Overpayment de priority fees**    | Ongoing          | Costo innecesario por compute unit limits incorrectos | Setear CU limit al máximo (1.4M) cuando solo se usan 200K significa pagar 7x más                                   | Simular transacción, setear CU limit con 10% margin, usar dynamicComputeUnitLimit               |
+| **Slippage hardcoded vs real-time** | Ongoing          | Failed trades o worse prices                          | Usar slippage fijo no adapta a volatilidad/liquidez en tiempo real                                                 | Implementar RTSE-like con EMA sobre gaps quoted/executed, monitoreo de failure rates            |
+| **DEX integration sin audit**       | Riesgo potencial | Pérdida de fondos de usuarios                         | Integrar DEX sin security audit puede exponer a exploits                                                           | Requerir security audit, code health, traction, team/backers verificables para toda integración |
 
 ---
 
@@ -82,26 +82,31 @@ Para ByeBut Chain L1, los aprendizajes más valiosos son: (1) arquitectura de ro
 ### Prioridad Alta
 
 **1. Implementar Multi-Engine Routing Architecture**
+
 - **Implementación sugerida**: Crear Meta-Aggregator que combine (1) routing engine on-chain propio (similar a Metis), (2) RFQ system para market makers off-chain, (3) integración con terceros si aplica.
 - **Beneficio**: Mejor precio de ejecución (5-20 bps mejor con RFQ en pares principales), resiliencia si un engine falla.
 - **Timeline**: 8-12 meses para routing engine v1, 6 meses adicionales para RFQ.
 
 **2. Private Landing Infrastructure (MEV Protection)**
+
 - **Implementación sugerida**: Operar validators propios con stake suficiente para SWQoS, implementar TPU forwarder custom con gRPC directo a leaders, usar fiber network dedicado para validator communication.
 - **Beneficio**: 34x mejor protección MEV, landing 0-1 block (50-400ms), privacidad completa hasta ejecución.
 - **Timeline**: 6-9 meses para validator deployment, 3 meses para TPU forwarder.
 
 **3. RTSE (Real-Time Slippage Estimator)**
+
 - **Implementación sugerida**: Sistema que trackea gaps quoted/executed por mercado, usa EMA para smoothing, monitorea failure rates en tiempo real, ajusta slippage dinámicamente.
 - **Beneficio**: Balance entre trade success y price protection, reduce failed trades, mejora ejecución real vs quoted.
 - **Timeline**: 4-6 meses para data collection, 3 meses para algorithm tuning.
 
 **4. DEX Integration Test Kit**
+
 - **Implementación sugerida**: Crate `byebut-amm-test-kit` que (1) snapshot pools live, (2) ejecuta `Amm::quote` del SDK, (3) ejecuta native swap en LiteSVM/simulator, (4) asserts parity exacta.
 - **Beneficio**: Verificación automática de integraciones, reduce bugs, aumenta confianza en routing.
 - **Timeline**: 3-4 meses para test kit base, 2 meses adicionales para edge cases.
 
 **5. Gasless Swaps Architecture**
+
 - **Implementación sugerida**: Tres paths: (1) automatic sponsorship para usuarios con bajo balance de token nativo, (2) RFQ market makers pagan fees, (3) integrator payer para dApps que quieren subsidiar gas.
 - **Beneficio**: Reduce fricción de onboarding, mejora UX para nuevos usuarios.
 - **Timeline**: 4-5 meses para automatic sponsorship, 3 meses para RFQ gasless, 2 meses para integrator payer.
@@ -109,26 +114,31 @@ Para ByeBut Chain L1, los aprendizajes más valiosos son: (1) arquitectura de ro
 ### Prioridad Media
 
 **6. Compute Unit Optimization**
+
 - **Implementación sugerida**: Simular transacciones antes de ejecutar, setear CU limit con 10% margin sobre usage simulado, implementar `computeUnitPricePercentile` para bid strategy.
 - **Beneficio**: Reduce priority fees (hasta 7x menos si limit incorrecto), mejora landing efficiency.
 - **Timeline**: 2-3 meses para simulation infrastructure, 1 mes para optimization logic.
 
 **7. Jupiter-like AMM Interface**
+
 - **Implementación sugerida**: Definir trait `Amm` en Rust con métodos `update` (deserializar estado, precomputar) y `quote` (calcular swap), separar math del SDK de la interface.
 - **Beneficio**: Integración estandarizada de DEXs nativos, maintenance simplificado, testability mejorada.
 - **Timeline**: 3-4 meses para trait definition, 2 meses para reference implementation.
 
 **8. Ultra Signaling (Toxic Flow Detection)**
+
 - **Implementación sugerida**: Mecanismo on-chain que permite AMMs distinguir flow non-toxic (protegido de MEV) vs toxic, ofrecer spreads más anchos para toxic flow.
 - **Beneficio**: Mejores precios para usuarios protegidos, reduces risk para AMMs.
 - **Timeline**: 4-5 meses para signaling mechanism, 2 meses para integración con AMMs.
 
 **9. Transaction Validity Window Configuration**
+
 - **Implementación sugerida**: Permitir configuración de `lastValidBlockHeight` override para ajustar tiempo de expiración de transacciones, útil para bots y trading rápido.
 - **Beneficio**: Flexibilidad para diferentes use cases, fallas más rápidas cuando necesario.
 - **Timeline**: 1-2 meses para implementación en transaction builder.
 
 **10. DEX Integration Prerequisites Checklist**
+
 - **Implementación sugerida**: Formalizar checklist con (1) code health review, (2) security audit verification, (3) traction metrics ($TVL, volume), (4) team/backers KYB, (5) Rust SDK requirement, (6) API for pool listing.
 - **Beneficio**: Proceso estandarizado de integración, reduce riesgo de integrar DEXs problemáticos.
 - **Timeline**: 1 mes para definición de checklist, 2 meses para workflow automation.
@@ -136,26 +146,31 @@ Para ByeBut Chain L1, los aprendizajes más valiosos son: (1) arquitectura de ro
 ### Prioridad Baja
 
 **11. Brent Op Splitting Algorithm**
+
 - **Implementación sugerida**: Implementar algoritmo de Brent para optimal splits con granularidad de 1 BPS, reemplazando algoritmos más simples (GGS).
 - **Beneficio**: Rutas más eficientes, splits hyper-granulares sin speed.
 - **Timeline**: 3-4 meses para algorithm implementation, 2 meses para testing.
 
 **12. JIT (Just-In-Time) Aggregation**
+
 - **Implementación sugerida**: Comparar múltiples Prop AMMs on-chain en momento de ejecución para seleccionar el mejor-quoting venue.
 - **Beneficio**: Mejor ejecución para pools con pricing dinámico.
 - **Timeline**: 5-6 meses para JIT infrastructure, 3 meses para integración con AMMs.
 
 **13. Self-Learning Router Sideline**
+
 - **Implementación sugerida**: Sistema que detecta y deshabilita fuentes de liquidez de baja calidad automáticamente basado en performance histórico.
 - **Beneficio**: Mejora calidad de routing con el tiempo, reduce failed trades.
 - **Timeline**: 4-5 meses para learning engine, 3 meses para integration con routing.
 
 **14. Address Lookup Tables (ALT) Optimization**
+
 - **Implementación sugerida**: Usar ALTs para reducir tamaño de transacción, permitir más accounts dentro del límite de 64.
 - **Beneficio**: Transacciones más compactas, posibilidad de más DEXs por swap.
 - **Timeline**: 2-3 meses para ALT support en transaction builder.
 
 **15. Cross-Chain Routing**
+
 - **Implementación sugerida**: Investigar routing que incluya bridges para cross-chain swaps (similar a como Jupiter tiene multi-DEX).
 - **Beneficio**: Acceso a liquidez cross-chain, mejor pricing para ciertos pares.
 - **Timeline**: 8-12 meses para cross-chain routing v1 (fase 2 de ByeBut Chain).
@@ -165,6 +180,7 @@ Para ByeBut Chain L1, los aprendizajes más valiosos son: (1) arquitectura de ro
 ## Referencias
 
 ### Documentación Oficial Jupiter
+
 - Jupiter Developer Docs - https://developers.jup.ag/docs/get-started
 - Order & Execute - https://developers.jup.ag/docs/swap/order-and-execute
 - Build - https://developers.jup.ag/docs/swap/build
@@ -178,12 +194,14 @@ Para ByeBut Chain L1, los aprendizajes más valiosos son: (1) arquitectura de ro
 - Ultra Swap API - https://developers.jup.ag/docs/ultra
 
 ### Repositorios GitHub
+
 - jupiter-amm-interface - https://github.com/jup-ag/jupiter-amm-interface
 - jupiter-amm-implementation - https://github.com/jup-ag/jupiter-amm-implementation/
 - Jupiter docs (routing) - https://github.com/jup-ag/docs/blob/02873a0f/docs/600-routing/README.md
 - Jupiter docs (DEX integration) - https://github.com/jup-ag/docs/blob/02873a0f/docs/600-routing/dex-integration.md
 
 ### Blog Posts Técnicos
+
 - Metis v7: Migration to Metis.builders - https://developers.jup.ag/blog/metis-v7
 - Ultra V3: The Ultimate Trading Engine - https://developers.jup.ag/blog/ultra-v3
 - 600 Lines of Code Nobody Asked For - https://developers.jup.ag/blog/why-ultra-v3
@@ -192,11 +210,13 @@ Para ByeBut Chain L1, los aprendizajes más valiosos son: (1) arquitectura de ro
 - Archived: Jupiter v3: The Metis Routing Algo - https://discuss.jup.ag/t/archived-jupiter-v3-the-metis-routing-algo/21712
 
 ### Documentación Solana
+
 - Compute Budget - https://solana.com/docs/core/fees/compute-budget
 - Confirmation & Expiration - https://solana.com/developers/cookbook/transactions/confirmation
 - Transaction Submission - https://jupiter.mintlify.app/transaction/submit
 
 ### Terceros
+
 - Solana Priority Fees for Jupiter Swap in Python (Chainstack) - https://docs.chainstack.com/docs/solana-priority-fees-for-a-jupiter-in-python
 - drfraudsworth Jupiter Adapter (TESTING.md) - https://github.com/MetalLegBob/drfraudsworth-jupiter-adapter/blob/main/TESTING.md
 

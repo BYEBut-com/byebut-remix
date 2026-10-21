@@ -11,7 +11,11 @@ interface DocumentUploadProps {
   documentType?: 'government_id' | 'proof_of_address';
 }
 
-export default function DocumentUpload({ data, onUpdate, documentType = 'government_id' }: DocumentUploadProps) {
+export default function DocumentUpload({
+  data,
+  onUpdate,
+  documentType = 'government_id',
+}: DocumentUploadProps) {
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -33,7 +37,7 @@ export default function DocumentUpload({ data, onUpdate, documentType = 'governm
       reader.readAsDataURL(file);
 
       // Simulate upload (in production, upload to backend/S3)
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
 
       // Update data
       if (isGovernmentId) {
@@ -110,9 +114,7 @@ export default function DocumentUpload({ data, onUpdate, documentType = 'governm
       {/* Document Type Selector */}
       {isGovernmentId && (
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">
-            Tipo de Documento
-          </label>
+          <label className="block text-sm font-medium text-slate-700 mb-2">Tipo de Documento</label>
           <select
             value={data.governmentId?.type || 'passport'}
             onChange={(e) =>
@@ -165,9 +167,7 @@ export default function DocumentUpload({ data, onUpdate, documentType = 'governm
               <p className="text-slate-900 font-medium mb-1">
                 {uploading ? 'Subiendo documento...' : 'Arrastra tu documento aquí'}
               </p>
-              <p className="text-sm text-slate-600">
-                o haz clic para seleccionar un archivo
-              </p>
+              <p className="text-sm text-slate-600">o haz clic para seleccionar un archivo</p>
             </div>
             <div className="flex justify-center gap-3">
               <Button
@@ -178,11 +178,7 @@ export default function DocumentUpload({ data, onUpdate, documentType = 'governm
                 <Upload className="w-4 h-4 mr-2" />
                 {uploading ? 'Subiendo...' : 'Seleccionar Archivo'}
               </Button>
-              <Button
-                variant="outline"
-                onClick={handleCameraCapture}
-                disabled={uploading}
-              >
+              <Button variant="outline" onClick={handleCameraCapture} disabled={uploading}>
                 <Camera className="w-4 h-4 mr-2" />
                 Tomar Foto
               </Button>
@@ -220,9 +216,7 @@ export default function DocumentUpload({ data, onUpdate, documentType = 'governm
           <li className="flex items-start gap-2">
             <span className="text-emerald-600 mt-0.5">✓</span>
             <span>
-              {isGovernmentId
-                ? 'Documento vigente (no vencido)'
-                : 'Antigüedad máxima de 3 meses'}
+              {isGovernmentId ? 'Documento vigente (no vencido)' : 'Antigüedad máxima de 3 meses'}
             </span>
           </li>
           <li className="flex items-start gap-2">
@@ -238,9 +232,8 @@ export default function DocumentUpload({ data, onUpdate, documentType = 'governm
         <div>
           <p className="font-medium text-blue-900">Privacidad y Seguridad</p>
           <p className="text-sm text-blue-700 mt-1">
-            Tu documento se encripta y se almacena de forma segura. Solo utilizamos esta
-            información para fines de verificación de identidad conforme a las regulaciones
-            aplicables.
+            Tu documento se encripta y se almacena de forma segura. Solo utilizamos esta información
+            para fines de verificación de identidad conforme a las regulaciones aplicables.
           </p>
         </div>
       </div>

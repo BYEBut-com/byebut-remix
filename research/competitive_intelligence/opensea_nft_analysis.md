@@ -36,18 +36,19 @@ Para ByeBut Chain, los aprendizajes clave incluyen: (1) estructurar Terms of Ser
 
 ## Errores Históricos (Para NO Repetir)
 
-| Error | Año | Costo/Multa | Causa Raíz | Mitigación en ByeBut |
-|-------|-----|-------------|------------|----------------------|
-| McKimmy v. OpenSea (NFT theft via phishing) | 2022 | Litigación (monto no especificado, >$1M claimed) | Vulnerabilidades de seguridad no informadas timely a usuarios, phishing attack en Discord permitió robo de Bored Ape #3475 sin autorización del owner | Implementar detección de theft en tiempo real, educación robusta de usuarios sobre phishing, phishing URL scanning proactivo, 24/7 support |
-| SEC Wells Notice (NFTs as securities) | 2024 | $5M pledged for legal defense (sin multa final) | SEC argumentó que NFTs eran securities bajo Howey Test por expectativas de profit en marketing | Posicionamiento claro como collectibles/art, no investment contracts; evitar marketing que enfatice expectativas de profit de secondary market; focus en consumption/use value |
-| Listing exploit (old listings active after transfer) | 2022 | Reputación/Trust impact | Listings no cancelan automáticamente cuando NFT transferido fuera de wallet, permitiendo ventas a precios desactualizados | Default listing duration corto (1 mes vs 6 meses), dashboard para ver/cancelar todos los listings, education robusta sobre risks de no cancelar listings antes de transferir |
-| Wash trading manipulation | 2023-2024 | False liquidity signals | Loop trades (17 transactions) para manipular precios y boost volume | Implementar detection de wash trading patterns, eliminar transactions sospechosos de volume calculations, education sobre manipulación de mercado |
+| Error                                                | Año       | Costo/Multa                                      | Causa Raíz                                                                                                                                            | Mitigación en ByeBut                                                                                                                                                           |
+| ---------------------------------------------------- | --------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| McKimmy v. OpenSea (NFT theft via phishing)          | 2022      | Litigación (monto no especificado, >$1M claimed) | Vulnerabilidades de seguridad no informadas timely a usuarios, phishing attack en Discord permitió robo de Bored Ape #3475 sin autorización del owner | Implementar detección de theft en tiempo real, educación robusta de usuarios sobre phishing, phishing URL scanning proactivo, 24/7 support                                     |
+| SEC Wells Notice (NFTs as securities)                | 2024      | $5M pledged for legal defense (sin multa final)  | SEC argumentó que NFTs eran securities bajo Howey Test por expectativas de profit en marketing                                                        | Posicionamiento claro como collectibles/art, no investment contracts; evitar marketing que enfatice expectativas de profit de secondary market; focus en consumption/use value |
+| Listing exploit (old listings active after transfer) | 2022      | Reputación/Trust impact                          | Listings no cancelan automáticamente cuando NFT transferido fuera de wallet, permitiendo ventas a precios desactualizados                             | Default listing duration corto (1 mes vs 6 meses), dashboard para ver/cancelar todos los listings, education robusta sobre risks de no cancelar listings antes de transferir   |
+| Wash trading manipulation                            | 2023-2024 | False liquidity signals                          | Loop trades (17 transactions) para manipular precios y boost volume                                                                                   | Implementar detection de wash trading patterns, eliminar transactions sospechosos de volume calculations, education sobre manipulación de mercado                              |
 
 ---
 
 ## Mejores Prácticas a Incorporar
 
 ### Categoría: Seguridad
+
 - **Phishing URL Scanning**: Sistema proactivo que escanea URLs compartidas en plataforma contra blocklist de known malicious sites y simula interacciones para detectar signature farming y wallet draining
 - **Real-Time Theft Detection**: Sistema para detectar NFT theft en tiempo real y prevenir resales usando servicios de la plataforma
 - **Token Warnings System**: Warnings multi-categoría (airdrop pattern, impersonator, inorganic volume, dynamic analysis, unstable price, honeypot, insufficient locked liquidity, etc.)
@@ -55,6 +56,7 @@ Para ByeBut Chain, los aprendizajes clave incluyen: (1) estructurar Terms of Ser
 - **24/7 Support**: Soporte disponible 24/7 vía Help Center, Discord, Twitter DMs, email
 
 ### Categoría: Compliance
+
 - **Tiered Moderation System**: Dos niveles de enforcement - (1) limited discovery/disable trading/remove fee para content que permite viewing, (2) delisting completo para content que causa harm
 - **DMCA Notice and Takedown Process**: Proceso conforme DMCA con forwarding de takedown request a affected users y counter-notice process
 - **Stolen Item Policy with Police Report**: Requerimiento de police report con información específica (wallet address, lista de items, statement de theft) y timeline de 90 días
@@ -63,6 +65,7 @@ Para ByeBut Chain, los aprendizajes clave incluyen: (1) estructurar Terms of Ser
 - **Governing Law Specification**: Cláusula clara de governing law y venue (OpenSea usa State of New York)
 
 ### Categoría: UX/Cliente
+
 - **Email Notifications**: Email notifications cuando items son delisted o afectados por moderation actions
 - **Listing Dashboard**: Dashboard para users ver todos sus Active e Inactive listings y cancelar los que ya no son relevantes
 - **Short Default Listing Duration**: Default listing duration corto (1 mes) para limitar listings activos largo tiempo después de ser relevantes
@@ -77,46 +80,56 @@ Para ByeBut Chain, los aprendizajes clave incluyen: (1) estructurar Terms of Ser
 ### Prioridad Alta
 
 **1. Implementar Non-Custody Model con Disclaimers Explícitos**
+
 - **Implementación sugerida**: Draft Terms of Service con cláusulas prominentes declarando que ByeBut Chain es peer-to-peer web3 platform, no custodio, no exchange, no broker, no financial institution. Incluir disclaimers que la plataforma no tiene custodia ni control sobre tokens, blockchains o terceros. Especificar que users son responsables de wallet security, seed phrase protection y transaction risks.
 - **Rationale**: Modelo probado por OpenSea que sobrevivió SEC scrutiny. Essential para limitar liability y evitar clasificación como regulated entity.
 
 **2. Establecer Sistema de Moderación Escalonado**
+
 - **Implementación sugerida**: Implementar dos niveles de moderation: (1) Limited Discovery - no feature, limitar búsqueda, disable trading, remover fee para content que viola TOS pero permite viewing; (2) Delisting - ocultar completamente para content que causa harm. Crear Prohibited Content & Disputed Items Policy con categorías claras (IP infringement, stolen items, hate/violence, sexual exploitation, scams, etc.).
 - **Rationale**: OpenSea usa este sistema para balancear safety con accessibility. Permite graduar enforcement basado en severity de violation.
 
 **3. Implementar Stolen Item Policy con Police Report Requirement**
+
 - **Implementación sugerida**: Crear policy requiriendo police report para report stolen items. Police report debe contener: wallet address del victim, lista de stolen NFTs (OpenSea URL o token ID), statement que items fueron stolen. Disable items por 90 días, luego re-enabled a menos que law enforcement request extended hold. Implementar disputed ownership tag por hasta 12 meses después de re-enable.
 - **Rationale**: OpenSea usa este sistema para validar stolen item claims y prevenir fraudulent reports. Police report requirement agrega layer de verification.
 
 **4. Desarrollar DMCA Takedown Process Robusto**
+
 - **Implementación sugerida**: Implementar notice and takedown process conforme DMCA. Permitir solo IP owners y authorized representatives submit takedown requests. Forward takedown requests a affected users con instructions para counter-notice. Process counter-notices cuando content fue removed por mistake/misidentification. Terminar accounts de repeat infringers.
 - **Rationale**: DMCA compliance es requirement legal para platforms que host user-generated content. OpenSea ha refinado este proceso extensivamente.
 
 ### Prioridad Media
 
 **5. Implementar Token Warnings System**
+
 - **Implementación sugerida**: Desarrollar sistema de warnings para tokens con riesgo de volatilidad o malicious behavior. Categorías: airdrop pattern, impersonator, inorganic volume, dynamic analysis, unstable token price, honeypot, insufficient locked liquidity, spam text, inappropriate content. Mostrar warnings antes de completar token swaps.
 - **Rationale**: OpenSea usa este sistema para informar users de riesgos antes de transactions. Ayuda prevenir fraudes y protects users de malicious tokens.
 
 **6. Establecer Phishing URL Scanning Proactivo**
+
 - **Implementación sugerida**: Implementar sistema que escanea URLs compartidas en plataforma contra blocklist de known malicious sites. Simular interacciones y transactions con new URLs para detectar malicious behaviors como signature farming y wallet draining. Ban accounts y delist collections de scammers que intentan spread detected malicious links.
 - **Rationale**: OpenSea implementó este sistema para reducir frequency de scams en plataforma. Phishing es vector de attack común en web3.
 
 **7. Crear Listing Dashboard con Cancel Functionality**
+
 - **Implementación sugerida**: Build dashboard donde users pueden ver todos sus Active e Inactive listings y cancelar los que ya no son relevantes. Implementar default listing duration corto (1 mes vs 6 meses) para limitar listings activos largo tiempo. Education robusta sobre risks de no cancelar listings antes de transferir NFTs.
 - **Rationale**: OpenSea implementó esto después de listing exploit donde old listings permanecían activas después de transfer. Mitiga risk de unwanted sales a outdated prices.
 
 **8. Implementar Educational Resources Extensivos**
+
 - **Implementación sugerida**: Crear guías sobre wallet security (never share seed phrase, use 2FA, use hardware wallet), phishing prevention (recognize phishing emails/DMs, verify official domains), safe Discord practices (block DMs, verify staff), common web3 scams (middleman scams, fake giveaways, rug pulls). Prominently display warnings y tips.
 - **Rationale**: OpenSea invierte fuertemente en user education como layer de security. Educated users son primera línea de defense contra scams.
 
 ### Prioridad Baja
 
 **9. Implementar Real-Time Theft Detection**
+
 - **Implementación sugerida**: Desarrollar sistema para detectar NFT theft en tiempo real y prevenir resales usando servicios de ByeBut Chain. Marcar items con "suspicious activity" alert cuando se detecta potential theft. Training system overtime para más effectively detect theft patterns.
 - **Rationale**: OpenSea está testing este sistema. Es feature avanzado que requiere ML/analytics sophistication. Valuable pero no critical para MVP.
 
 **10. Desarrollar Embedded Wallet SDK**
+
 - **Implementación sugerida**: Considerar developing SDK para wallet integration similar a @opensea/wallet React library. Incluir WalletProvider component, hooks para account state (useAccount, useAddress, useConnectFlow, useDisconnect), y CSS styling.
 - **Rationale**: OpenSea tiene SDK robusto para wallet integration. Mejora developer experience pero no es requirement para core marketplace functionality.
 
@@ -149,6 +162,7 @@ Para ByeBut Chain, los aprendizajes clave incluyen: (1) estructurar Terms of Ser
 ---
 
 ## Metadata
+
 - Tiempo de investigación: 4 horas
 - Fuentes consultadas: 25
 - Profundidad: Deep

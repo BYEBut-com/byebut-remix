@@ -11,20 +11,24 @@ El módulo `AudioGenerator` ha sido implementado completamente para generación 
 ## Características Implementadas
 
 ### 1. Tipos de Audio ✅
+
 - **SFX**: Sonidos de UI (clicks, notificaciones, alerts) usando osciladores
 - **Background Music**: Música generativa con ADSR, armonías y patrones rítmicos
 - **Voiceover**: Placeholder para integración TTS futuro (beep Morse-like)
 
 ### 2. Formatos de Export ✅
+
 - **WAV**: PCM sin compresión (siempre disponible)
 - **MP3**: Placeholder con fallback a WAV (requiere libmp3lame en producción)
 - **OGG**: Placeholder con fallback a WAV (requiere libogg/libvorbis en producción)
 
 ### 3. Determinismo ✅
+
 - Hash determinístico del prompt: mismo prompt → mismo audio
 - Generación reproducible usando `hash_prompt()` y `hash_2d()`
 
 ### 4. Cero Dependencias de APIs Externas ✅
+
 - Síntesis 100% local usando osciladores matemáticos
 - Envelopes ADSR para control dinámico
 - Escalas musicales determinísticas por estilo
@@ -58,6 +62,7 @@ pub struct AudioResult {
 ```
 
 ### 6. Estilos Musicales ✅
+
 - **Minimal**: BPM 60, Pentatónica menor
 - **Energetic**: BPM 140, Diatónica mayor
 - **Calm**: BPM 70, Pentatónica mayor
@@ -66,6 +71,7 @@ pub struct AudioResult {
 - **Cyberpunk**: BPM 130, Cromática parcial
 
 ### 7. Técnicas de Síntesis ✅
+
 - **Osciladores**: Sine, Square, Sawtooth, Triangle, Noise
 - **Envelope ADSR**: Attack, Decay, Sustain, Release
 - **Armonías**: Ondas seno con armónicos (2x, 3x)
@@ -74,16 +80,19 @@ pub struct AudioResult {
 ## Integración
 
 ### Export en mod.rs ✅
+
 ```rust
 pub mod audio_generator;
 pub use audio_generator::{AudioFormat, AudioRequest, AudioResult, AudioType, generate_audio};
 ```
 
 ### Endpoint API ✅
+
 **Ruta**: `POST /api/v1/media/generate-audio`
 **Archivo**: `rust-sidecar/src/api/neural_media.rs`
 
 **Request Body**:
+
 ```json
 {
   "prompt": "calm background music",
@@ -95,6 +104,7 @@ pub use audio_generator::{AudioFormat, AudioRequest, AudioResult, AudioType, gen
 ```
 
 **Response**:
+
 ```json
 {
   "success": true,
@@ -115,6 +125,7 @@ pub use audio_generator::{AudioFormat, AudioRequest, AudioResult, AudioType, gen
 ## Tests Unitarios ✅
 
 ### Tests Implementados (11 tests)
+
 1. `test_audio_type_from_str` - Parsing de AudioType
 2. `test_audio_format_from_str` - Parsing de AudioFormat
 3. `test_generate_sfx_click` - Generación SFX click
@@ -150,17 +161,20 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
 ## Dependencias
 
 ### Dependencies Requeridas (ya en Cargo.toml)
+
 - `serde` - Serialización
 - `tracing` - Logging
 - `rand` - Generación de ruido (ya en dependencies)
 
 ### Dependencies Opcionales (futuro)
+
 - `libmp3lame` - Encoding MP3 nativo
 - `libogg/libvorbis` - Encoding OGG nativo
 
 ## Ejemplos de Uso
 
 ### Generar SFX Click
+
 ```rust
 let request = AudioRequest {
     prompt: "ui click sound".to_string(),
@@ -173,6 +187,7 @@ let result = generate_audio(&request);
 ```
 
 ### Generar Background Music
+
 ```rust
 let request = AudioRequest {
     prompt: "calm background music".to_string(),
@@ -185,6 +200,7 @@ let result = generate_audio(&request);
 ```
 
 ### Generar Voiceover Placeholder
+
 ```rust
 let request = AudioRequest {
     prompt: "voiceover placeholder".to_string(),

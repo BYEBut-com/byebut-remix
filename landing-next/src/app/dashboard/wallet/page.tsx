@@ -84,7 +84,9 @@ export default function WalletPage() {
       const accountId = user.id;
       let l1Loaded = false;
       try {
-        const l1Res = await fetch(`${backendUrl}/api/v1/blockchain/token/balance/${accountId}`, { headers });
+        const l1Res = await fetch(`${backendUrl}/api/v1/blockchain/token/balance/${accountId}`, {
+          headers,
+        });
         if (l1Res.ok) {
           const l1Data = await l1Res.json();
           const oneBye = 100_000_000;
@@ -103,19 +105,34 @@ export default function WalletPage() {
 
           // Cargar historial L1
           try {
-            const histRes = await fetch(`${backendUrl}/api/v1/blockchain/token/history/${accountId}`, { headers });
+            const histRes = await fetch(
+              `${backendUrl}/api/v1/blockchain/token/history/${accountId}`,
+              { headers }
+            );
             if (histRes.ok) {
               const histData = await histRes.json();
               if (Array.isArray(histData) && histData.length > 0) {
-                setTxHistory(histData.map((tx: any) => ({
-                  id: tx.tx_id || tx.receipt_hash || `tx-${Date.now()}`,
-                  type: tx.tx_type === 2 ? 'stake' : tx.tx_type === 3 ? 'unstake' : tx.tx_type === 0 ? 'reward' : 'transfer',
-                  amount: Number(tx.amount) / oneBye,
-                  from: tx.from,
-                  to: tx.to,
-                  timestamp: tx.timestamp || new Date().toISOString(),
-                  status: tx.status === 'Confirmed' || tx.status === 'confirmed' ? 'confirmed' : 'pending',
-                })));
+                setTxHistory(
+                  histData.map((tx: any) => ({
+                    id: tx.tx_id || tx.receipt_hash || `tx-${Date.now()}`,
+                    type:
+                      tx.tx_type === 2
+                        ? 'stake'
+                        : tx.tx_type === 3
+                          ? 'unstake'
+                          : tx.tx_type === 0
+                            ? 'reward'
+                            : 'transfer',
+                    amount: Number(tx.amount) / oneBye,
+                    from: tx.from,
+                    to: tx.to,
+                    timestamp: tx.timestamp || new Date().toISOString(),
+                    status:
+                      tx.status === 'Confirmed' || tx.status === 'confirmed'
+                        ? 'confirmed'
+                        : 'pending',
+                  }))
+                );
               }
             }
           } catch {}

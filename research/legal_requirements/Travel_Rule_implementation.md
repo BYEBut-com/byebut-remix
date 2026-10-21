@@ -43,11 +43,13 @@ El Travel Rule (FATF Recommendation 16) requiere que los VASPs (Virtual Asset Se
 **Referencia**: Binance implementación
 
 **Ventajas**:
+
 - Interoperabilidad entre múltiples VASPs
 - Estándar abierto y no-proprietary
 - Cobertura global (AU, BH, FR, IN, JP, KZ, NZ, PL, ZA, AE)
 
 **Requisitos**:
+
 - [ ] Membresía en GTR Alliance
 - [ ] Integración con protocolo de messaging estándar
 - [ ] Encriptación end-to-end de datos de KYC
@@ -58,11 +60,13 @@ El Travel Rule (FATF Recommendation 16) requiere que los VASPs (Virtual Asset Se
 **Referencia**: Binance implementación
 
 **Ventajas**:
+
 - Solución específica para Travel Rule
 - Integración con múltiples blockchains
 - Dashboard de compliance
 
 **Requisitos**:
+
 - [ ] Integración con API de Veriscope
 - [ ] Configuración de blockchain-specific parameters
 - [ ] Workflow manual para casos de exception
@@ -70,11 +74,13 @@ El Travel Rule (FATF Recommendation 16) requiere que los VASPs (Virtual Asset Se
 ### Opción 3: Notabene
 
 **Ventajas**:
+
 - Solución SaaS plug-and-play
 - Integración con múltiples reguladores
 - Automated compliance workflows
 
 **Requisitos**:
+
 - [ ] Subscripción mensual
 - [ ] Integración API
 - [ ] Custom mapping de datos KYC
@@ -156,12 +162,12 @@ La estructura de transacción en ByeBut Chain debe incluir un campo opcional `tr
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Falta de implementación Travel Rule | Varios exchanges | Multas regulatorias | Implementar desde day 1 |
-| Transmisión incompleta de datos | Binance (histórico) | Parte de $4.3B | Verificar completitud de campos |
-| Falta de encriptación | Varios | Riesgo de data breach | Encriptación end-to-end obligatoria |
-| Sin consentimiento del usuario | Varios | Violación privacy laws | Consent explícito requerido |
+| Error                               | Plataforma          | Costo                  | Lección                             |
+| ----------------------------------- | ------------------- | ---------------------- | ----------------------------------- |
+| Falta de implementación Travel Rule | Varios exchanges    | Multas regulatorias    | Implementar desde day 1             |
+| Transmisión incompleta de datos     | Binance (histórico) | Parte de $4.3B         | Verificar completitud de campos     |
+| Falta de encriptación               | Varios              | Riesgo de data breach  | Encriptación end-to-end obligatoria |
+| Sin consentimiento del usuario      | Varios              | Violación privacy laws | Consent explícito requerido         |
 
 ---
 
@@ -192,15 +198,18 @@ La estructura de transacción en ByeBut Chain debe incluir un campo opcional `tr
 ## Recursos y Referencias
 
 ### FATF Guidance
+
 - FATF Recommendation 16: https://www.fatf-gafi.org/
 - FATF Virtual Assets Guidance: https://www.fatf-gafi.org/publications/virtual-assets/
 
 ### Soluciones Travel Rule
+
 - Global Travel Rule Alliance: https://gtralliance.org/
 - Veriscope (Shyft Network): https://veriscope.shyft.network/
 - Notabene: https://notabene.id/
 
 ### Casos de Estudio
+
 - Binance Travel Rule Implementation: https://www.binance.com/en/blog/compliance/binance-joins-the-global-travel-rule-alliance-7936965740530669104
 - OKX Travel Rule Compliance: https://www.okx.com/en-us/learn/okx-commitment-to-compliance
 

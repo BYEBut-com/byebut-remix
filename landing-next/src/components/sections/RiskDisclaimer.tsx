@@ -35,8 +35,8 @@ export function RiskDisclaimer({ className = '', compact = false }: RiskDisclaim
             <li className="flex items-start gap-2">
               <span className="text-amber-600 mt-1">•</span>
               <span>
-                El trading de criptoactivos conlleva un alto riesgo de pérdida. Podría perder la totalidad
-                de su inversión.
+                El trading de criptoactivos conlleva un alto riesgo de pérdida. Podría perder la
+                totalidad de su inversión.
               </span>
             </li>
             <li className="flex items-start gap-2">

@@ -10,16 +10,17 @@
 
 > **Nota**: Primer intento agotó cuota. Segundo intento lanzado con cuota recargada (2026-10-20). **FASE 1 COMPLETADA** ✅
 
-| Plataforma | Subagente ID | Estado | Output File | Progreso |
-|------------|--------------|--------|-------------|----------|
-| Binance | 18e52732 | ✅ Completo | `binance_compliance_analysis.md` | 100% |
-| OKX | cfa90cdb | ✅ Completo | `okx_security_analysis.md` | 100% |
-| Kraken | 20c7c3ac | ✅ Completo | `kraken_kyc_analysis.md` | 100% |
-| CoinMarketCap | 574e8ed1 | ✅ Completo | `coinmarketcap_verification_analysis.md` | 100% |
-| OpenSea | cb329038 | ✅ Completo | `opensea_nft_analysis.md` | 100% |
-| Jupiter | f1bfdc12 | ✅ Completo | `jupiter_dex_analysis.md` | 100% |
+| Plataforma    | Subagente ID | Estado      | Output File                              | Progreso |
+| ------------- | ------------ | ----------- | ---------------------------------------- | -------- |
+| Binance       | 18e52732     | ✅ Completo | `binance_compliance_analysis.md`         | 100%     |
+| OKX           | cfa90cdb     | ✅ Completo | `okx_security_analysis.md`               | 100%     |
+| Kraken        | 20c7c3ac     | ✅ Completo | `kraken_kyc_analysis.md`                 | 100%     |
+| CoinMarketCap | 574e8ed1     | ✅ Completo | `coinmarketcap_verification_analysis.md` | 100%     |
+| OpenSea       | cb329038     | ✅ Completo | `opensea_nft_analysis.md`                | 100%     |
+| Jupiter       | f1bfdc12     | ✅ Completo | `jupiter_dex_analysis.md`                | 100%     |
 
 **Historial de IDs**:
+
 - Primer intento (agotado): 7021b512, 5d0778cc, 7e9c7a6b, b6e277b1, 3a4bf70f, e4b193e8
 - Segundo intento (cuota recargada): 18e52732, cfa90cdb, 20c7c3ac, 574e8ed1, cb329038, f1bfdc12
 
@@ -28,6 +29,7 @@
 ## 🎯 Objetivos de la Investigación
 
 ### Objetivo 1: Requisitos Legales para ByeBut Chain
+
 - VASP Licensing
 - AML/CFT
 - KYC/KYB
@@ -40,6 +42,7 @@
 - Sanctions Compliance
 
 ### Objetivo 2: Errores Comunes de Competidores
+
 - Binance: $4.3B en multas
 - Coinbase: CFTC lawsuit
 - BitMEX: $100M fine
@@ -49,6 +52,7 @@
 - OpenSea: SEC investigations
 
 ### Objetivo 3: Mejores Prácticas
+
 - Binance: Compliance program, on-chain monitoring
 - OKX: ISO 27001, CSA STAR
 - Kraken: Proof of Reserves, cold storage
@@ -57,6 +61,7 @@
 - Jupiter: MEV protection, routing
 
 ### Objetivo 4: Estrategias de Marketing
+
 - Licensing-first messaging
 - Culture of compliance
 - Transparency campaigns
@@ -64,6 +69,7 @@
 - Developer SDKs
 
 ### Objetivo 5: Requisitos Específicos ByeBut Chain
+
 - ESG Compliance (GRI, SASB, TCFD, ESRS)
 - Carbon Credits (Verra VCS, Gold Standard, EU CRCF)
 - Impact Verification (IoT, energy meters, oracles)

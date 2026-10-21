@@ -3,7 +3,17 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Logo } from '@/components/brand';
-import { COLORS, TYPOGRAPHY, SPACING, MOTION, getButtonClasses, getGlowShadow, GLASSMORPHISM, PREMIUM_SHADOWS, getStaggerDelay } from '@/lib/design-system-v2';
+import {
+  COLORS,
+  TYPOGRAPHY,
+  SPACING,
+  MOTION,
+  getButtonClasses,
+  getGlowShadow,
+  GLASSMORPHISM,
+  PREMIUM_SHADOWS,
+  getStaggerDelay,
+} from '@/lib/design-system-v2';
 import type { LandingMetrics } from '@/hooks/useLandingMetrics';
 import { type Segment } from '@/lib/segments';
 
@@ -26,13 +36,16 @@ interface HeroPremiumProps {
 }
 
 // Segment-specific copy
-const SEGMENT_COPY: Record<LandingSegment | 'null', {
-  headline: string;
-  subtitle: string;
-  cta: string;
-  badge: string;
-  ctaHref: string;
-}> = {
+const SEGMENT_COPY: Record<
+  LandingSegment | 'null',
+  {
+    headline: string;
+    subtitle: string;
+    cta: string;
+    badge: string;
+    ctaHref: string;
+  }
+> = {
   families: {
     headline: 'Menos peleas por pantallas. Más tiempo juntos.',
     subtitle: 'Define horarios y límites de uso. Revisa cómo cambia la rutina desde un solo lugar.',
@@ -175,18 +188,20 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
     <section
       className="relative overflow-hidden py-24 sm:py-32 lg:py-44"
       style={{
-        background: segment === 'enterprise'
-          ? 'radial-gradient(120% 120% at 50% 0%, #1e293b 0%, #0f172a 45%, #050811 100%)'
-          : segment === 'schools'
-            ? 'radial-gradient(120% 120% at 50% 0%, #1e3a8a 0%, #0f172a 45%, #050811 100%)'
-            : 'radial-gradient(120% 120% at 50% 0%, #064e3b 0%, #0f172a 45%, #050811 100%)',
+        background:
+          segment === 'enterprise'
+            ? 'radial-gradient(120% 120% at 50% 0%, #1e293b 0%, #0f172a 45%, #050811 100%)'
+            : segment === 'schools'
+              ? 'radial-gradient(120% 120% at 50% 0%, #1e3a8a 0%, #0f172a 45%, #050811 100%)'
+              : 'radial-gradient(120% 120% at 50% 0%, #064e3b 0%, #0f172a 45%, #050811 100%)',
       }}
     >
       {/* Orbes de iluminación ambiental volumétrica (Neuromarketing visual) */}
       <div
         className="absolute -top-40 left-1/4 h-[550px] w-[550px] rounded-full blur-[130px] opacity-25 pointer-events-none animate-pulse"
         style={{
-          background: segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#10b981',
+          background:
+            segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#10b981',
           animationDuration: '8s',
         }}
         aria-hidden="true"
@@ -194,7 +209,8 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
       <div
         className="absolute top-1/3 -right-20 h-[450px] w-[450px] rounded-full blur-[120px] opacity-20 pointer-events-none"
         style={{
-          background: segment === 'enterprise' ? '#d97706' : segment === 'schools' ? '#6366f1' : '#0d9488',
+          background:
+            segment === 'enterprise' ? '#d97706' : segment === 'schools' ? '#6366f1' : '#0d9488',
         }}
         aria-hidden="true"
       />
@@ -225,11 +241,12 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
       <div
         className="pointer-events-none absolute left-0 top-0 h-1.5 w-32 sm:w-48 transition-all duration-500"
         style={{
-          background: segment === 'enterprise'
-            ? 'linear-gradient(90deg, #fbbf24, transparent)'
-            : segment === 'schools'
-              ? 'linear-gradient(90deg, #3b82f6, transparent)'
-              : 'linear-gradient(90deg, #10b981, transparent)',
+          background:
+            segment === 'enterprise'
+              ? 'linear-gradient(90deg, #fbbf24, transparent)'
+              : segment === 'schools'
+                ? 'linear-gradient(90deg, #3b82f6, transparent)'
+                : 'linear-gradient(90deg, #10b981, transparent)',
         }}
         aria-hidden="true"
       />
@@ -299,12 +316,20 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
               href={copy.ctaHref}
               className={`group relative w-full sm:w-auto text-white px-8 sm:px-10 py-4 sm:py-5 rounded-xl font-semibold text-base sm:text-lg transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 overflow-hidden`}
               style={{
-                background: segment === 'enterprise'
-                  ? 'linear-gradient(135deg, #fbbf24 0%, #b45309 100%)'
-                  : segment === 'schools'
-                    ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)'
-                    : 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
-                boxShadow: getGlowShadow(segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#f97316', 'medium'),
+                background:
+                  segment === 'enterprise'
+                    ? 'linear-gradient(135deg, #fbbf24 0%, #b45309 100%)'
+                    : segment === 'schools'
+                      ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)'
+                      : 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+                boxShadow: getGlowShadow(
+                  segment === 'enterprise'
+                    ? '#fbbf24'
+                    : segment === 'schools'
+                      ? '#3b82f6'
+                      : '#f97316',
+                  'medium'
+                ),
               }}
               aria-label={copy.cta}
             >
@@ -313,7 +338,8 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
               <span
                 className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-600"
                 style={{
-                  background: 'linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent)',
+                  background:
+                    'linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent)',
                 }}
               />
             </Link>
@@ -327,7 +353,10 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
           {/* Inline Segment Selector - only when no segment selected */}
           {!segment && onSegmentSelect && (
             <div className="mb-8 animate-fade-in" style={{ animationDelay: '1s' }}>
-              <p className="text-sm font-medium mb-3" style={{ color: 'rgba(255, 255, 255, 0.85)' }}>
+              <p
+                className="text-sm font-medium mb-3"
+                style={{ color: 'rgba(255, 255, 255, 0.85)' }}
+              >
                 ¿Cuál es tu espacio?
               </p>
               <div className="flex flex-wrap gap-3">
@@ -381,21 +410,42 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
             <span className="flex items-center gap-2 transition-colors cursor-default">
               <span
                 className="w-2 h-2 rounded-full inline-block animate-pulse"
-                style={{ backgroundColor: segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#059669' }}
+                style={{
+                  backgroundColor:
+                    segment === 'enterprise'
+                      ? '#fbbf24'
+                      : segment === 'schools'
+                        ? '#3b82f6'
+                        : '#059669',
+                }}
               />
               Límites por horario
             </span>
             <span className="flex items-center gap-2 transition-colors cursor-default">
               <span
                 className="w-2 h-2 rounded-full inline-block animate-pulse"
-                style={{ backgroundColor: segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#059669' }}
+                style={{
+                  backgroundColor:
+                    segment === 'enterprise'
+                      ? '#fbbf24'
+                      : segment === 'schools'
+                        ? '#3b82f6'
+                        : '#059669',
+                }}
               />
               Pausa desde tu cuenta
             </span>
             <span className="flex items-center gap-2 transition-colors cursor-default">
               <span
                 className="w-2 h-2 rounded-full inline-block animate-pulse"
-                style={{ backgroundColor: segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#059669' }}
+                style={{
+                  backgroundColor:
+                    segment === 'enterprise'
+                      ? '#fbbf24'
+                      : segment === 'schools'
+                        ? '#3b82f6'
+                        : '#059669',
+                }}
               />
               Reportes de uso
             </span>
@@ -412,11 +462,12 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
           <div
             className="absolute -inset-1 rounded-[36px] opacity-40 blur-xl transition-all duration-700"
             style={{
-              background: segment === 'enterprise'
-                ? 'linear-gradient(135deg, #fbbf24 0%, #d97706 50%, transparent 100%)'
-                : segment === 'schools'
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 50%, transparent 100%)'
-                  : 'linear-gradient(135deg, #10b981 0%, #0d9488 50%, transparent 100%)',
+              background:
+                segment === 'enterprise'
+                  ? 'linear-gradient(135deg, #fbbf24 0%, #d97706 50%, transparent 100%)'
+                  : segment === 'schools'
+                    ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 50%, transparent 100%)'
+                    : 'linear-gradient(135deg, #10b981 0%, #0d9488 50%, transparent 100%)',
             }}
           />
 
@@ -425,7 +476,8 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
             style={{
               borderColor: 'rgba(255, 255, 255, 0.18)',
               backgroundColor: 'rgba(11, 15, 25, 0.85)',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.2)',
+              boxShadow:
+                '0 25px 50px -12px rgba(0, 0, 0, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.2)',
             }}
           >
             <div
@@ -497,8 +549,18 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
                     CO₂ Evitado
                   </p>
                   {/* Mini Sparkline SVG */}
-                  <svg className="w-12 h-5 text-emerald-400 opacity-80" viewBox="0 0 50 20" fill="none">
-                    <path d="M2 16 L12 12 L22 15 L32 7 L42 9 L48 3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <svg
+                    className="w-12 h-5 text-emerald-400 opacity-80"
+                    viewBox="0 0 50 20"
+                    fill="none"
+                  >
+                    <path
+                      d="M2 16 L12 12 L22 15 L32 7 L42 9 L48 3"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
                   </svg>
                 </div>
                 <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-white tabular-nums tracking-tight">
@@ -523,10 +585,24 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
               >
                 <div className="flex items-center justify-between mb-1">
                   <p className="text-xs font-medium" style={{ color: 'rgba(255, 255, 255, 0.75)' }}>
-                    {segment === 'enterprise' ? 'Empresas' : segment === 'schools' ? 'Escuelas' : 'Familias'}
+                    {segment === 'enterprise'
+                      ? 'Empresas'
+                      : segment === 'schools'
+                        ? 'Escuelas'
+                        : 'Familias'}
                   </p>
-                  <svg className="w-12 h-5 text-amber-400 opacity-80" viewBox="0 0 50 20" fill="none">
-                    <path d="M2 17 L10 14 L20 16 L30 8 L40 6 L48 2" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <svg
+                    className="w-12 h-5 text-amber-400 opacity-80"
+                    viewBox="0 0 50 20"
+                    fill="none"
+                  >
+                    <path
+                      d="M2 17 L10 14 L20 16 L30 8 L40 6 L48 2"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
                   </svg>
                 </div>
                 <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-white tabular-nums tracking-tight">
@@ -577,7 +653,14 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
               <span className="flex items-center gap-2">
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#10b981' }}
+                  style={{
+                    backgroundColor:
+                      segment === 'enterprise'
+                        ? '#fbbf24'
+                        : segment === 'schools'
+                          ? '#3b82f6'
+                          : '#10b981',
+                  }}
                   aria-hidden="true"
                 />
                 Acuerdo mutuo, cero imposición

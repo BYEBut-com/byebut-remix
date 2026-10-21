@@ -149,6 +149,9 @@ hf-hub = { version = "0.3", features = ["tokio"] }
 # Hash functions
 md5 = "0.7"
 
+# FFT for signal processing (media generation)
+rustfft = "6.1"
+
 # Diff and patch for code mutation
 diffy = "0.3"
 

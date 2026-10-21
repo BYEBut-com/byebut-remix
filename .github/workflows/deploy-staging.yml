@@ -5,7 +5,7 @@ on:
     branches: [staging]
   pull_request:
     branches: [staging]
-  workflow_dispatch:  # Manual trigger
+  workflow_dispatch: # Manual trigger
 
 env:
   NODE_VERSION: 22
@@ -60,7 +60,7 @@ jobs:
       - name: Run tests backend
         run: npm test
         working-directory: ./server
-        continue-on-error: true  # Tests might not be fully set up
+        continue-on-error: true # Tests might not be fully set up
 
   deploy-backend-staging:
     name: Deploy Backend to Railway (Staging)

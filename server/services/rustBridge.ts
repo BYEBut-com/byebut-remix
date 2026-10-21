@@ -1737,7 +1737,9 @@ export class RustSidecarBridge {
   async getBlockchainHealth(): Promise<{ status: string }> {
     const startTime = Date.now();
     if (!this.circuitBreaker.allowRequest()) {
-      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking blockchain health request');
+      throw new CircuitBreakerOpenError(
+        'Circuit breaker is OPEN - blocking blockchain health request'
+      );
     }
     try {
       this.trackRequest();
@@ -1821,11 +1823,15 @@ export class RustSidecarBridge {
   async getValidatorImpactScore(validatorId: string): Promise<any> {
     const startTime = Date.now();
     if (!this.circuitBreaker.allowRequest()) {
-      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking validator impact score request');
+      throw new CircuitBreakerOpenError(
+        'Circuit breaker is OPEN - blocking validator impact score request'
+      );
     }
     try {
       this.trackRequest();
-      const response = await this.client.get(`/api/v1/blockchain/validator/${validatorId}/impact-score`);
+      const response = await this.client.get(
+        `/api/v1/blockchain/validator/${validatorId}/impact-score`
+      );
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();
       return response.data;
@@ -1943,7 +1949,9 @@ export class RustSidecarBridge {
   }): Promise<any> {
     const startTime = Date.now();
     if (!this.circuitBreaker.allowRequest()) {
-      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking token transfer request');
+      throw new CircuitBreakerOpenError(
+        'Circuit breaker is OPEN - blocking token transfer request'
+      );
     }
     try {
       this.trackRequest();

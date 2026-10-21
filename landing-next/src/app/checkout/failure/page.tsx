@@ -88,7 +88,11 @@ function FailureContent() {
 
 export default function FailurePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-red-50 flex items-center justify-center">Cargando...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-red-50 flex items-center justify-center">Cargando...</div>
+      }
+    >
       <FailureContent />
     </Suspense>
   );

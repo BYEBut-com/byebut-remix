@@ -60,7 +60,9 @@ const tiers: TierInfo[] = [
 export default function TierSelector({ currentTier, onSelect }: TierSelectorProps) {
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold text-slate-900 mb-4">Selecciona tu Nivel de Verificación</h2>
+      <h2 className="text-xl font-semibold text-slate-900 mb-4">
+        Selecciona tu Nivel de Verificación
+      </h2>
       <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
         {tiers.map((tier) => (
           <div
@@ -80,9 +82,7 @@ export default function TierSelector({ currentTier, onSelect }: TierSelectorProp
               </div>
             )}
 
-            <div className={`${tier.color} text-white rounded-lg p-2 w-fit mb-3`}>
-              {tier.icon}
-            </div>
+            <div className={`${tier.color} text-white rounded-lg p-2 w-fit mb-3`}>{tier.icon}</div>
 
             <h3 className="font-semibold text-slate-900 mb-1">{tier.name}</h3>
             <p className="text-sm text-slate-600 mb-3">{tier.description}</p>

@@ -83,7 +83,11 @@ function SuccessContent() {
 
 export default function SuccessPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-green-50 flex items-center justify-center">Cargando...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-green-50 flex items-center justify-center">Cargando...</div>
+      }
+    >
       <SuccessContent />
     </Suspense>
   );

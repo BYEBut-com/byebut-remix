@@ -18,6 +18,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Board Structure
 
 **Recommended Composition**:
+
 - [ ] **Chairman/Chairwoman**: Independent, governance expertise
 - [ ] **CEO**: Executive, business strategy
 - [ ] **CCO (Chief Compliance Officer)**: Executive, compliance oversight
@@ -34,6 +35,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Board Committees
 
 **1. Audit Committee**:
+
 - Oversight de financial reporting
 - Oversight de internal controls
 - Oversight de external audit
@@ -41,6 +43,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - ESG reporting oversight
 
 **2. Risk Committee**:
+
 - Enterprise-wide risk assessment oversight
 - AML/CFT risk oversight
 - Cybersecurity risk oversight
@@ -48,18 +51,21 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - Third-party risk oversight
 
 **3. Compensation Committee**:
+
 - Executive compensation
 - Key employee compensation
 - Equity grant approvals
 - Compliance con compensation regulations
 
 **4. Nominating and Governance Committee**:
+
 - Board composition y succession planning
 - Director recruitment
 - Governance policy development
 - Evaluation de Board performance
 
 **Implementation ByeBut Chain**:
+
 - Establish Board con mínimo 5 directors
 - Create Audit Committee y Risk Committee (minimum)
 - Quarterly Board meetings
@@ -74,54 +80,63 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Executive Leadership
 
 **Chief Executive Officer (CEO)**:
+
 - Overall strategy y execution
 - Board reporting
 - Public spokesperson
 - Accountability for company performance
 
 **Chief Compliance Officer (CCO)**:
+
 - Compliance program oversight
 - Reporting a Board/CEO
 - Relationship con regulators
 - Team management (compliance staff)
 
 **Chief Technology Officer (CTO)**:
+
 - Technology strategy
 - Blockchain development oversight
 - Infrastructure oversight
 - Security coordination con CISO
 
 **Chief Information Security Officer (CISO)**:
+
 - Security program oversight
 - Incident response leadership
 - Security team management
 - Board reporting on security
 
 **Chief Financial Officer (CFO)**:
+
 - Financial strategy
 - Treasury management
 - Financial reporting
 - Tax compliance oversight
 
 **Chief ESG Officer (CESGO)**:
+
 - ESG strategy
 - ESG reporting (GRI/SASB/TCFD)
 - Proof-of-Impact mechanism oversight
 - Sustainability initiatives
 
 **Chief Legal Officer (CLO)**:
+
 - Legal strategy
 - Regulatory compliance oversight
 - Contract management
 - Litigation oversight
 
 **Chief Operating Officer (COO)**:
+
 - Operations oversight
 - Customer support
 - HR y people operations
 - Process optimization
 
 **Implementation ByeBut Chain**:
+
 - CEO, CCO, CTO, CISO minimum para launch
 - CFO added cuando revenue >$1M
 - CESGO unique to ByeBut Chain (ESG differentiation)
@@ -134,12 +149,14 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Line 1: Business Units
 
 **Owners de Operational Risk**:
+
 - [ ] Product teams implement controles en daily operations
 - [ ] First responders a issues
 - [ ] Risk identification en product development
 - [ ] Compliance requirements integration en features
 
 **Teams**:
+
 - Product development
 - Engineering
 - Customer support
@@ -153,12 +170,14 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Line 2: Compliance/Risk
 
 **Oversight y Monitoring**:
+
 - [ ] Policy development
 - [ ] Second-level review de issues
 - [ ] Monitoring de Line 1 performance
 - [ ] Reporting a senior management
 
 **Teams**:
+
 - Compliance team (CCO, MLRO, AML investigators)
 - Risk team (risk analysts, risk managers)
 - Legal team (regulatory counsel)
@@ -170,12 +189,14 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Line 3: Internal Audit
 
 **Independent Assurance**:
+
 - [ ] Audit de compliance program
 - [ ] Audit de risk management
 - [ ] Audit de financial controls
 - [ ] Reporting a Board/Audit Committee
 
 **Teams**:
+
 - Internal audit team (reporta a Audit Committee)
 - External audit (Big 4 o similar)
 
@@ -190,6 +211,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Pillar 1: Governance
 
 **Components**:
+
 - [ ] Board oversight de compliance
 - [ ] CCO reporting directo a CEO/Board
 - [ ] Compliance committee con senior leadership
@@ -197,6 +219,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - [ ] Accountability framework
 
 **Implementation ByeBut Chain**:
+
 - Board oversight via Risk Committee
 - CCO reports directo a CEO y Board
 - Quarterly compliance committee meetings
@@ -208,6 +231,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Pillar 2: Risk Assessment
 
 **Components**:
+
 - [ ] Enterprise-Wide Risk Assessment (EWRA) anual
 - [ ] Product-level risk assessments
 - [ ] Jurisdiction-specific risk assessments
@@ -215,6 +239,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - [ ] Emerging risk identification
 
 **Implementation ByeBut Chain**:
+
 - EWRA anual (Módulo `risk_assessment_engine.rs`)
 - Product risk assessment antes de launch
 - Jurisdiction risk assessment para licensing
@@ -226,6 +251,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Pillar 3: Controls
 
 **Components**:
+
 - [ ] KYC/CDD/EDD procedures
 - [ ] Transaction monitoring (KYT)
 - [ ] Sanctions screening
@@ -233,6 +259,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - [ ] Segregation de customer funds
 
 **Implementation ByeBut Chain**:
+
 - KYC obligatorio universal (Tier 2 mínimo)
 - KYT con Chainalysis/TRM
 - Sanctions screening multi-lista
@@ -244,6 +271,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Pillar 4: Testing
 
 **Components**:
+
 - [ ] CMAT (Compliance Monitoring Assurance Testing)
 - [ ] Independent testing de controles
 - [ ] Scenario-based testing
@@ -251,6 +279,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - [ ] Remediation plans
 
 **Implementation ByeBut Chain**:
+
 - CMAT quarterly
 - Independent testing anual
 - Scenario testing para incidentes
@@ -262,6 +291,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Pillar 5: Training
 
 **Components**:
+
 - [ ] Mandatory compliance training para todos los empleados
 - [ ] Role-specific training (AML, KYC, sanctions)
 - [ ] Annual refresh training
@@ -269,6 +299,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - [ ] Testing de knowledge retention
 
 **Implementation ByeBut Chain**:
+
 - Compliance training onboarding (8 horas)
 - Role-specific training quarterly
 - Annual refresh training (4 horas)
@@ -282,6 +313,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Required Policies
 
 **1. AML/CFT Policy**:
+
 - Enterprise-wide AML/CFT framework
 - KYC/CDD/EDD procedures
 - Transaction monitoring procedures
@@ -289,6 +321,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - Sanctions screening procedures
 
 **2. Information Security Policy**:
+
 - ISMS (ISO 27001)
 - Access control policy
 - Encryption policy
@@ -296,30 +329,35 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - Data retention policy
 
 **3. Privacy Policy**:
+
 - GDPR/CCPA compliance
 - Data minimization policy
 - Data subject access request policy
 - Data breach notification policy
 
 **4. Code of Conduct**:
+
 - Ethical standards
 - Conflict of interest policy
 - Whistleblower policy
 - Anti-bribery/corruption policy
 
 **5. Risk Management Policy**:
+
 - Enterprise-wide risk framework
 - Risk appetite statement
 - Risk escalation procedures
 - Risk reporting procedures
 
 **6. ESG Policy**:
+
 - ESG commitment statement
 - Carbon-negative operation policy
 - ESG reporting policy (GRI/SASB/TCFD)
 - Stakeholder engagement policy
 
 **Implementation**:
+
 - Central repository en Confluence/Notion
 - Version control para policies
 - Annual review y update
@@ -332,6 +370,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Anonymous Reporting Channel
 
 **Components**:
+
 - [ ] Anonymous reporting hotline (third-party)
 - [ ] Web-based reporting form
 - [ ] Email reporting option
@@ -340,6 +379,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - [ ] Resolution tracking
 
 **Scope**:
+
 - Compliance violations
 - Fraud
 - Ethics violations
@@ -347,6 +387,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - ESG violations
 
 **Implementation**:
+
 - Third-party provider (EthicsPoint, NAVEX Global)
 - Zero tolerance para retaliation
 - Investigation por independent team
@@ -359,6 +400,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Executive Evaluation
 
 **Metrics**:
+
 - Strategic goal achievement
 - Compliance metrics (AML/CFT, sanctions)
 - Security metrics (incidents, response time)
@@ -366,6 +408,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - ESG metrics (carbon footprint, ESG reporting)
 
 **Frequency**:
+
 - Annual evaluation
 - 360-degree feedback (peers, direct reports, Board)
 - Compensation tied a performance
@@ -375,6 +418,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Board Evaluation
 
 **Metrics**:
+
 - Board meeting attendance
 - Committee participation
 - Strategic contribution
@@ -382,6 +426,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - Independence assessment
 
 **Frequency**:
+
 - Annual evaluation
 - Peer assessment
 - Self-assessment
@@ -394,21 +439,25 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Hybrid Model (OKX Standard)
 
 **Structure**:
+
 - [ ] Centralized teams: Global frameworks, strategy, technology
 - [ ] Regional teams: Local compliance, local expertise, local relationships
 
 **Regions**:
+
 - Europe (MiCA compliance)
 - Asia-Pacific (MAS, AUSTRAC compliance)
 - Middle East (VARA compliance)
 - LatAm (local regulations)
 
 **Benefits**:
+
 - Local expertise para compliance
 - Scalable governance
 - Efficient resource allocation
 
 **Implementation ByeBut Chain**:
+
 - Centralized CCO con regional MLROs
 - Centralized risk team con regional risk analysts
 - Quarterly regional governance meetings
@@ -421,6 +470,7 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ### Token-Based Governance
 
 **If Implementing DAO**:
+
 - [ ] Token voting rights documentados
 - [ ] Proposal process transparente
 - [ ] Off-chain voting para proposals significant
@@ -428,12 +478,14 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 - [ ] Liability shield para DAO participants
 
 **Governance Scope**:
+
 - ESG decisions (Proof-of-Impact parameters)
 - Carbon credit allocations
 - ESG rewards distribution
 - NO treasury control (avoid securities risk)
 
 **Legal Structure**:
+
 - DAO LLC (Wyoming, Marshall Islands)
 - Legal wrapper en Delaware LLC
 - Insurance para DAO participants
@@ -444,13 +496,13 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Falta de Board oversight | Binance (pre-2022) | Parte de $4.3B | Board oversight desde fundación |
-| Evasión de controles por senior management | Binance | Parte de $4.3B | Accountability framework robusto |
-| Insufficient internal audit | Varios | Fraud no detectado | Three Lines of Defense obligatorio |
-| Falta de whistleblower policy | Varios | Violaciones no reportadas | Anonymous reporting channel |
-| Falta de training | Varios | Compliance breaches | Mandatory training desde onboarding |
+| Error                                      | Plataforma         | Costo                     | Lección                             |
+| ------------------------------------------ | ------------------ | ------------------------- | ----------------------------------- |
+| Falta de Board oversight                   | Binance (pre-2022) | Parte de $4.3B            | Board oversight desde fundación     |
+| Evasión de controles por senior management | Binance            | Parte de $4.3B            | Accountability framework robusto    |
+| Insufficient internal audit                | Varios             | Fraud no detectado        | Three Lines of Defense obligatorio  |
+| Falta de whistleblower policy              | Varios             | Violaciones no reportadas | Anonymous reporting channel         |
+| Falta de training                          | Varios             | Compliance breaches       | Mandatory training desde onboarding |
 
 ---
 
@@ -506,10 +558,12 @@ Binance transformó su compliance post-$4.3B settlement con Five Pillars Framewo
 ## Resources and Referencias
 
 ### Governance Standards
+
 - OECD Corporate Governance: https://www.oecd.org/corporate/
 - FATF Governance Principles: https://www.fatf-gafi.org/
 
 ### Casos de Estudio
+
 - Binance Five Pillars: https://www.binance.com/en/blog/compliance/playing-by-the-rules-7787599269355947143
 - OKX WE Before Me: https://www.okx.com/en-us/learn/okx-commitment-to-compliance
 - Kraken Three Lines of Defense: https://www.kraken.com/compliance/aml-cft

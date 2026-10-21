@@ -147,7 +147,8 @@ export default function AiOrchestratorDashboard() {
                 Sovereign AI Orchestrator Core
               </h1>
               <p className="text-sm text-slate-400">
-                Coordinador Unificado en Rust: NLP &lt;50μs, Hybrid RAG, Neural Media y Prediction Learning
+                Coordinador Unificado en Rust: NLP &lt;50μs, Hybrid RAG, Neural Media y Prediction
+                Learning
               </p>
             </div>
           </div>
@@ -253,13 +254,17 @@ export default function AiOrchestratorDashboard() {
               {/* Classification Info */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3 rounded-xl bg-[#0B0F19] border border-slate-800/60">
-                  <div className="text-[10px] text-slate-400 uppercase font-semibold">Intención</div>
+                  <div className="text-[10px] text-slate-400 uppercase font-semibold">
+                    Intención
+                  </div>
                   <div className="text-sm font-bold text-slate-100 capitalize mt-0.5">
                     {response.intent.intent}
                   </div>
                 </div>
                 <div className="p-3 rounded-xl bg-[#0B0F19] border border-slate-800/60">
-                  <div className="text-[10px] text-slate-400 uppercase font-semibold">Confianza</div>
+                  <div className="text-[10px] text-slate-400 uppercase font-semibold">
+                    Confianza
+                  </div>
                   <div className="text-sm font-bold text-cyan-400 mt-0.5">
                     {(response.intent.confidence * 100).toFixed(0)}%
                   </div>
@@ -271,10 +276,10 @@ export default function AiOrchestratorDashboard() {
                   </div>
                 </div>
                 <div className="p-3 rounded-xl bg-[#0B0F19] border border-slate-800/60">
-                  <div className="text-[10px] text-slate-400 uppercase font-semibold">Soberanía</div>
-                  <div className="text-sm font-bold text-emerald-400 mt-0.5">
-                    100% Rust Local
+                  <div className="text-[10px] text-slate-400 uppercase font-semibold">
+                    Soberanía
                   </div>
+                  <div className="text-sm font-bold text-emerald-400 mt-0.5">100% Rust Local</div>
                 </div>
               </div>
 
@@ -350,7 +355,8 @@ export default function AiOrchestratorDashboard() {
             </div>
 
             <p className="text-xs text-slate-400">
-              Control semi-autónomo: el sistema propone acciones de impacto que requieren tu visto bueno.
+              Control semi-autónomo: el sistema propone acciones de impacto que requieren tu visto
+              bueno.
             </p>
 
             {pendingApprovals.length === 0 ? (

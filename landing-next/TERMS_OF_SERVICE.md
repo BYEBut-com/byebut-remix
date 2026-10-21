@@ -9,6 +9,7 @@
 Al usar ByeBut Chain, aceptas estos términos de servicio y nuestra política de privacidad. Si no estás de acuerdo con estos términos, por favor no uses la plataforma.
 
 Estos términos se aplican a:
+
 - La blockchain ByeBut Chain L1
 - El token nativo $BYE
 - Todos los servicios relacionados con el ecosistema ByeBut Chain
@@ -19,6 +20,7 @@ Estos términos se aplican a:
 ## 2. Naturaleza del Token $BYE
 
 ### 2.1 Utility Token
+
 $BYE es un **utility token** diseñado para el ecosistema ByeBut Chain. Sus funciones incluyen:
 
 - Gobernanza de la blockchain (voting on proposals)
@@ -28,6 +30,7 @@ $BYE es un **utility token** diseñado para el ecosistema ByeBut Chain. Sus func
 - Staking para seguridad de la red
 
 ### 2.2 NO es un Security
+
 $BYE **NO es** un security token. Esto significa:
 
 - **NO representa ownership** en ByeBut Remix o sus subsidiarias
@@ -36,6 +39,7 @@ $BYE **NO es** un security token. Esto significa:
 - **NO está registrado** como security ante la SEC ni otros reguladores
 
 ### 2.3 Sin Promesas de Rendimiento
+
 ByeBut **NO promete** ni garantiza:
 
 - Cualquier retorno sobre inversión (ROI)
@@ -45,6 +49,7 @@ ByeBut **NO promete** ni garantiza:
 - Beneficios financieros de ningún tipo
 
 ### 2.4 Valor Determinado por Mercado
+
 El valor de $BYE se determina **exclusivamente por el mercado**:
 
 - Oferta y demanda en exchanges
@@ -60,6 +65,7 @@ ByeBut no controla ni puede influir en el precio de mercado de $BYE.
 ## 3. Disclaimer de Riesgo
 
 ### 3.1 Alto Riesgo de Pérdida
+
 El uso de ByeBut Chain y el token $BYE conlleva **riesgos extremadamente altos**:
 
 - Posibilidad de **pérdida total** de fondos invertidos
@@ -70,6 +76,7 @@ El uso de ByeBut Chain y el token $BYE conlleva **riesgos extremadamente altos**
 - Riesgos de **custodia** (pérdida de private keys)
 
 ### 3.2 No es Consejo Financiero
+
 Nada en esta plataforma o documentación constituye:
 
 - Consejo financiero
@@ -81,6 +88,7 @@ Nada en esta plataforma o documentación constituye:
 **Debes consultar con un profesional calificado** antes de tomar decisiones financieras.
 
 ### 3.3 Responsabilidad Personal
+
 Tú eres **100% responsable** de:
 
 - Tus decisiones de inversión
@@ -90,6 +98,7 @@ Tú eres **100% responsable** de:
 - La conformidad con leyes locales de criptoactivos
 
 ### 3.4 Pérdida de Fondos
+
 ByeBut **NO es responsable** de:
 
 - Pérdida de fondos por hacks a tu wallet
@@ -105,18 +114,22 @@ ByeBut **NO es responsable** de:
 ByeBut Chain **NO está disponible** en las siguientes jurisdicciones:
 
 ### 4.1 Países con Prohibiciones Totales
+
 - **China:** Prohibición completa de criptoactivos
 - **Bolivia:** Prohibición de criptoactivos
 - **Ecuador:** Prohibición de criptoactivos
 - **Otros países** con prohibiciones explícitas (se actualizará según regulaciones)
 
 ### 4.2 Países Bajo Sanciones
+
 No permitimos el uso de ByeBut Chain desde países bajo sanciones:
+
 - **OFAC List:** Estados Unidos (Cuba, Irán, Corea del Norte, Siria, etc.)
 - **EU Sanctions List:** Unión Europea
 - **UN Sanctions List:** Naciones Unidas
 
 ### 4.3 Geo-Blocking Enforcement
+
 Implementamos geo-blocking para:
 
 - Bloquear acceso desde IP addresses en jurisdicciones restringidas
@@ -125,7 +138,9 @@ Implementamos geo-blocking para:
 - Prevenir violaciones de sanciones internacionales
 
 ### 4.4 Evasión de Restricciones
+
 Intentar evadir las restricciones geográficas (VPNs, proxies, etc.) constituye una violación de estos términos y puede resultar en:
+
 - Suspensión inmediata de la cuenta
 - Congelamiento de fondos
 - Reporte a autoridades correspondientes
@@ -135,6 +150,7 @@ Intentar evadir las restricciones geográficas (VPNs, proxies, etc.) constituye 
 ## 5. Responsabilidades del Usuario
 
 ### 5.1 Seguridad de Wallet
+
 Tú eres responsable de:
 
 - Mantener tus private keys **seguras y privadas**
@@ -146,6 +162,7 @@ Tú eres responsable de:
 **ByeBut nunca te pedirá tu private key.** Si alguien lo hace, es un scam.
 
 ### 5.2 Declaración de Impuestos
+
 Tú eres responsable de:
 
 - Declarar ganancias/losses de criptoactivos a tu autoridad fiscal
@@ -156,6 +173,7 @@ Tú eres responsable de:
 ByeBut **NO proporciona** asesoramiento fiscal ni reportes fiscales automáticos.
 
 ### 5.3 Compliance con Leyes Locales
+
 Debes cumplir con:
 
 - Regulaciones de criptoactivos en tu país
@@ -165,6 +183,7 @@ Debes cumplir con:
 - Cualquier otra ley relevante
 
 ### 5.4 Uso Ético
+
 No está permitido:
 
 - Usar ByeBut Chain para actividades ilegales
@@ -179,6 +198,7 @@ No está permitido:
 ## 6. Limitación de Responsabilidad
 
 ### 6.1 "As Is" y "As Available"
+
 ByeBut Chain se proporciona **"tal cual"** y **"según disponibilidad"**:
 
 - Sin garantías de ningún tipo, expresas o implícitas
@@ -187,6 +207,7 @@ ByeBut Chain se proporciona **"tal cual"** y **"según disponibilidad"**:
 - Sin garantía de seguridad absoluta
 
 ### 6.2 Daños Excluidos
+
 ByeBut **NO es responsable** de:
 
 - Daños directos, indirectos, incidentales, consecuentes o punitivos
@@ -197,12 +218,14 @@ ByeBut **NO es responsable** de:
 - Daños por cambios en regulaciones
 
 ### 6.3 Límite de Responsabilidad
+
 En jurisdicciones donde sea permitido, nuestra responsabilidad total se limita a:
 
 - El monto que pagaste por el servicio (si aplica)
 - $100 USD máximo para usuarios gratuitos
 
 ### 6.4 Force Majeure
+
 No somos responsables por interrupciones causadas por:
 
 - Desastres naturales
@@ -217,6 +240,7 @@ No somos responsables por interrupciones causadas por:
 ## 7. Smart Contracts y Código
 
 ### 7.1 Código Open Source
+
 El código de ByeBut Chain es open source. Esto significa:
 
 - Cualquiera puede auditar el código
@@ -224,6 +248,7 @@ El código de ByeBut Chain es open source. Esto significa:
 - No hay garantía de ausencia de vulnerabilidades
 
 ### 7.2 Riesgos de Smart Contracts
+
 Smart contracts pueden tener:
 
 - Bugs no descubiertos
@@ -234,6 +259,7 @@ Smart contracts pueden tener:
 ByeBut no garantiza que los smart contracts sean 100% seguros o libres de bugs.
 
 ### 7.3 Audits
+
 Realizamos audits de seguridad cuando sea posible, pero:
 
 - Los audits no garantizan ausencia de bugs
@@ -245,6 +271,7 @@ Realizamos audits de seguridad cuando sea posible, pero:
 ## 8. Gobernanza y Propuestas
 
 ### 8.1 Voting en la Blockchain
+
 Los holders de $BYE pueden participar en gobernanza:
 
 - Votar en propuestas de mejora
@@ -252,6 +279,7 @@ Los holders de $BYE pueden participar en gobernanza:
 - Votar en upgrades del protocolo
 
 ### 8.2 No Influye en Valor
+
 La participación en gobernanza:
 
 - **NO garantiza** influencia en el precio del token
@@ -259,6 +287,7 @@ La participación en gobernanza:
 - **NO representa ownership** en ByeBut Remix
 
 ### 8.3 Decisiones de la Comunidad
+
 Las decisiones de gobernanza son vinculantes para el protocolo, pero:
 
 - ByeBut Remix se reserva el derecho de veto en casos extremos
@@ -270,6 +299,7 @@ Las decisiones de gobernanza son vinculantes para el protocolo, pero:
 ## 9. Forks y Upgrades
 
 ### 9.1 Derecho a Fork
+
 ByeBut se reserva el derecho de:
 
 - Realizar forks de la blockchain cuando sea necesario
@@ -278,6 +308,7 @@ ByeBut se reserva el derecho de:
 - Modificar parámetros técnicos
 
 ### 9.2 Compatibilidad
+
 Upgrades pueden:
 
 - Romper compatibilidad con versiones anteriores
@@ -285,6 +316,7 @@ Upgrades pueden:
 - Afectar wallets o dApps de terceros
 
 ### 9.3 No Responsabilidad por Forks
+
 No somos responsables por:
 
 - Pérdidas durante forks
@@ -297,6 +329,7 @@ No somos responsables por:
 ## 10. AML/CFT y Sanciones
 
 ### 10.1 Cumplimiento AML/CFT
+
 ByeBut implementa medidas AML/CFT:
 
 - KYC cuando sea requerido por regulación
@@ -305,6 +338,7 @@ ByeBut implementa medidas AML/CFT:
 - Bloqueo de addresses en listas negras
 
 ### 10.2 Listas de Sanciones
+
 Bloqueamos activamente:
 
 - Addresses en listas OFAC
@@ -313,6 +347,7 @@ Bloqueamos activamente:
 - Addresses de exchanges no compliant
 
 ### 10.3 Reporte Obligatorio
+
 Reportamos a autoridades cuando:
 
 - Es requerido por ley
@@ -325,6 +360,7 @@ Reportamos a autoridades cuando:
 ## 11. Modificaciones del Servicio
 
 ### 11.1 Derecho a Modificar
+
 Nos reservamos el derecho de:
 
 - Modificar funcionalidades del servicio
@@ -334,6 +370,7 @@ Nos reservamos el derecho de:
 - Suspender o discontinuar servicios
 
 ### 11.2 Notificación
+
 Notificaremos cambios significativos:
 
 - Con al menos 30 días de anticipación
@@ -341,6 +378,7 @@ Notificaremos cambios significativos:
 - Cambios urgentes de seguridad pueden ser inmediatos
 
 ### 11.3 Aceptación de Cambios
+
 Continuar usando el servicio después de la notificación constituye aceptación de los cambios.
 
 ---
@@ -348,6 +386,7 @@ Continuar usando el servicio después de la notificación constituye aceptación
 ## 12. Terminación
 
 ### 12.1 Terminación por Usuario
+
 Puedes dejar de usar el servicio en cualquier momento:
 
 - Sin penalización
@@ -355,6 +394,7 @@ Puedes dejar de usar el servicio en cualquier momento:
 - Tus fondos en la blockchain permanecen accesibles
 
 ### 12.2 Terminación por ByeBut
+
 Podemos suspender o terminar tu acceso si:
 
 - Violas estos términos de servicio
@@ -364,6 +404,7 @@ Podemos suspender o terminar tu acceso si:
 - Violas regulaciones AML/CFT
 
 ### 12.3 Efectos de Terminación
+
 En caso de terminación:
 
 - Tu cuenta puede ser suspendida
@@ -376,6 +417,7 @@ En caso de terminación:
 ## 13. Resolución de Disputas
 
 ### 13.1 Arbitraje
+
 Las disputas se resolverán mediante:
 
 - Arbitraje vinculante
@@ -383,6 +425,7 @@ Las disputas se resolverán mediante:
 - En idioma español o inglés, según elección del árbitro
 
 ### 13.2 Renuncia a Juicio colectivo
+
 Renuncias al derecho a participar en:
 
 - Class actions
@@ -390,6 +433,7 @@ Renuncias al derecho a participar en:
 - Acciones representativas
 
 ### 13.3 Jurisdicción
+
 Estos términos se rigen por:
 
 - Leyes de la República Argentina
@@ -401,17 +445,20 @@ Estos términos se rigen por:
 ## 14. Propiedad Intelectual
 
 ### 14.1 Código y Tecnología
+
 El código de ByeBut Chain es propiedad de:
 
 - ByeBut Remix
 - Licenciado bajo licencia open source (MIT o similar)
 
 ### 14.2 Marcas y Branding
+
 - "ByeBut", "ByeBut Chain", "$BYE" son marcas registradas
 - Logos, diseños y branding son propiedad exclusiva
 - No puedes usar nuestras marcas sin permiso
 
 ### 14.3 Documentación
+
 Documentación, whitepapers y contenido son:
 
 - Propiedad de ByeBut Remix
@@ -423,6 +470,7 @@ Documentación, whitepapers y contenido son:
 ## 15. Miscellaneous
 
 ### 15.1 Acuerdo Completo
+
 Estos términos constituyen el acuerdo completo entre:
 
 - Tú (usuario)
@@ -431,6 +479,7 @@ Estos términos constituyen el acuerdo completo entre:
 Reemplazan cualquier acuerdo previo o contemporáneo.
 
 ### 15.2 Severabilidad
+
 Si alguna cláusula es declarada inválida:
 
 - Las demás cláusulas permanecen válidas
@@ -438,6 +487,7 @@ Si alguna cláusula es declarada inválida:
 - Manteniendo el espíritu original del acuerdo
 
 ### 15.3 Waiver
+
 El no hacer cumplir una cláusula:
 
 - NO constituye waiver de esa cláusula
@@ -445,6 +495,7 @@ El no hacer cumplir una cláusula:
 - NO constituye waiver de ninguna otra cláusula
 
 ### 15.4 Idioma
+
 Estos términos están disponibles en español. En caso de conflicto entre versiones en diferentes idiomas, la versión en español prevalecerá.
 
 ---
@@ -458,6 +509,7 @@ Para preguntas sobre estos términos:
 - **Tiempo de respuesta:** 30 días hábiles
 
 Para asuntos de emergencia o urgencia legal:
+
 - **Email:** emergency-legal@byebut.com
 
 ---
@@ -472,4 +524,4 @@ Si no entiendes estos riesgos, **NO uses ByeBut Chain**.
 
 ---
 
-*Estos términos de servicio son específicos para ByeBut Chain, la blockchain L1 de ByeBut. Para información sobre el ecosistema ByeBut (control parental, bienestar digital), consulta nuestros términos de servicio generales.*
+_Estos términos de servicio son específicos para ByeBut Chain, la blockchain L1 de ByeBut. Para información sobre el ecosistema ByeBut (control parental, bienestar digital), consulta nuestros términos de servicio generales._

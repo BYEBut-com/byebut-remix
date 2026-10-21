@@ -204,12 +204,7 @@ export interface CustomTooltipProps {
  * Tooltip personalizado reutilizable para Recharts
  * Soporta formateo custom y ARIA labels
  */
-export function CustomTooltip({
-  active,
-  payload,
-  label,
-  formatter,
-}: CustomTooltipProps) {
+export function CustomTooltip({ active, payload, label, formatter }: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
 
   return (
@@ -261,13 +256,17 @@ export function formatNumber(value: number, decimals: number = 2, locale?: strin
  * @param decimals - Cantidad de decimales (default: 2)
  * @param currentLocale - Locale actual del contexto i18n
  */
-export function formatNumberWithLocale(value: number, decimals: number = 2, currentLocale?: string): string {
+export function formatNumberWithLocale(
+  value: number,
+  decimals: number = 2,
+  currentLocale?: string
+): string {
   // Mapeo de next-intl a locales de toLocaleString
   const localeMap: Record<string, string> = {
-    'en': 'en-US',
-    'es': 'es-UY',
+    en: 'en-US',
+    es: 'es-UY',
     'es-UY': 'es-UY',
-    'pt': 'pt-BR',
+    pt: 'pt-BR',
   };
   const targetLocale = localeMap[currentLocale || 'es-UY'] || 'es-UY';
   return value.toLocaleString(targetLocale, {
@@ -300,7 +299,11 @@ export function formatPercentage(value: number, decimals: number = 1): string {
 /**
  * Trunca hashes y IDs largos para display
  */
-export function truncateHash(hash: string, prefixLength: number = 8, suffixLength: number = 4): string {
+export function truncateHash(
+  hash: string,
+  prefixLength: number = 8,
+  suffixLength: number = 4
+): string {
   if (hash.length <= prefixLength + suffixLength) return hash;
   return `${hash.slice(0, prefixLength)}…${hash.slice(-suffixLength)}`;
 }
@@ -352,11 +355,7 @@ export function ChartSkeleton({ count = 1, height = '320px', title = true }: Cha
 /**
  * Genera ARIA label descriptivo para charts
  */
-export function generateChartAriaLabel(
-  type: string,
-  title: string,
-  description?: string
-): string {
+export function generateChartAriaLabel(type: string, title: string, description?: string): string {
   const parts = [`Gráfico de ${type}`, title];
   if (description) parts.push(description);
   return parts.join('. ');

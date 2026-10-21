@@ -8,6 +8,7 @@
 ### 1. Archivo: `rust-sidecar/src/autonomous/subagents/dataviz.rs`
 
 #### 1.1 Nuevo Enum: `OptimizationFocus`
+
 ```rust
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -20,11 +21,14 @@ pub enum OptimizationFocus {
 ```
 
 #### 1.2 Nuevos Tipos de Tarea en `DataVizTaskType`
+
 - `OptimizeDashboardGeneric`: Optimizar cualquier dashboard vertical
 - `OptimizeLanding`: Optimizar la landing principal
 
 #### 1.3 Nuevo Método: `optimize_dashboard_generic()`
+
 Optimiza cualquier dashboard vertical con foco específico:
+
 - **Parámetros**:
   - `dashboard_path: &str` - Ruta del dashboard
   - `focus: OptimizationFocus` - Foco de optimización
@@ -36,7 +40,9 @@ Optimiza cualquier dashboard vertical con foco específico:
   5. Retorna métricas de optimización
 
 #### 1.4 Nuevo Método: `optimize_landing()`
+
 Optimiza la landing principal (hero, benefits, ecosystem, pricing, etc.):
+
 - **Parámetros**:
   - `focus: OptimizationFocus` - Foco de optimización
 - **Lógica**:
@@ -46,12 +52,16 @@ Optimiza la landing principal (hero, benefits, ecosystem, pricing, etc.):
   4. Retorna métricas de optimización
 
 #### 1.5 Actualización del método `execute()`
+
 Nuevos casos de manejo:
+
 - `OptimizeDashboardGeneric`: Parámetros `dashboard_path` y `focus`
 - `OptimizeLanding`: Parámetro `focus`
 
 #### 1.6 Actualización de `capabilities()`
+
 Nuevas capacidades agregadas:
+
 - `optimize_dashboard_generic`
 - `optimize_landing`
 - `optimize_family_dashboard`
@@ -74,17 +84,21 @@ Nuevas capacidades agregadas:
 ### 2. Archivo: `rust-sidecar/src/modules/ai_orchestrator/subagent_integration.rs`
 
 #### 2.1 Actualización de `delegate_dataviz_task()`
+
 Nueva lógica de detección:
+
 - **Landing Detection**: Detecta "landing" + "optimizar/optimize"
 - **Dashboard Vertical Detection**: Detecta keywords de todos los dashboards verticales
 - **Focus Detection**: Detecta foco (accesibilidad/accessibility, performance, diseño/design, default: all)
 
 **Dashboards Verticales Soportados**:
+
 - family, school, enterprise, healthcare, government
 - retail, casino, video-studio, esg, esg-certificates
 - wallet, carbon, nft, marketplace, billing, devices, settings
 
 **Ejemplo de uso**:
+
 ```
 "optimizar el dashboard de enterprise con foco en accesibilidad"
 → delegate_dataviz_task() detecta:
@@ -96,13 +110,17 @@ Nueva lógica de detección:
 ### 3. Archivo: `rust-sidecar/src/modules/ai_orchestrator/decision_engine.rs`
 
 #### 3.1 Expansión de Keywords de Data Visualization
+
 Nuevas keywords agregadas para detección:
+
 - Todos los dashboards verticales (family, school, enterprise, etc.)
 - Landing y sus secciones (hero, benefits, ecosystem, pricing)
 - Palabras clave de optimización (optimize, optimizar, accesibilidad, accessibility, performance, diseño, design)
 
 #### 3.2 Detección de Dominio Específico
+
 Ahora detecta automáticamente el dominio:
+
 - Si contiene "landing" → detected_domain: "landing"
 - Si contiene "family" → detected_domain: "family"
 - Si contiene "school" → detected_domain: "school"
@@ -111,6 +129,7 @@ Ahora detecta automáticamente el dominio:
 ## Ejemplos de Uso
 
 ### Ejemplo 1: Optimizar Dashboard de Familia
+
 ```rust
 let task = Task::new(
     "optimize_dashboard_generic",
@@ -123,6 +142,7 @@ let task = Task::new(
 ```
 
 ### Ejemplo 2: Optimizar Landing Principal
+
 ```rust
 let task = Task::new(
     "optimize_landing",
@@ -134,6 +154,7 @@ let task = Task::new(
 ```
 
 ### Ejemplo 3: Optimizar Dashboard de Healthcare con Foco en Performance
+
 ```rust
 let task = Task::new(
     "optimize_dashboard_generic",

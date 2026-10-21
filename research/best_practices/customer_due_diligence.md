@@ -18,6 +18,7 @@ Kraken implementa un framework de KYC extremadamente robusto con tres componente
 ### Verificación de Identidad Obligatoria
 
 **Requisitos FATF**:
+
 - [ ] Verificación de identidad obligatoria para TODOS los clientes
 - [ ] Documento gubernamental válido (pasaporte, ID nacional, licencia de conducir)
 - [ ] Selfie/photo verification con liveness detection
@@ -28,28 +29,33 @@ Kraken implementa un framework de KYC extremadamente robusto con tres componente
 **Niveles de Verificación ByeBut Chain**:
 
 **Tier 1 (Basic)**:
+
 - Email + phone verification
 - Exploración de plataforma (sin trading)
 - Duration: 30 días, luego requiere upgrade
 
 **Tier 2 (Intermediate - Mínimo para transacciones)**:
+
 - ID document (pasaporte, ID nacional)
 - Selfie con liveness detection
 - Proof of address (utility bill, bank statement)
 - Duration: Ilimitado
 
 **Tier 3 (Advanced)**:
+
 - Source of funds documentation
 - Source of wealth documentation
 - Para transacciones >$50,000 USD o equivalente
 
 **Tier 4 (Institutional)**:
+
 - Enhanced due diligence completo
 - UBO verification (todos los beneficial owners)
 - Legal opinion para entidad
 - Corporate documentation (articles of incorporation, etc.)
 
 **Implementación ByeBut Chain**:
+
 - Tier 2 mínimo para cualquier transacción
 - Tier 1 solo para exploración (sin staking, sin trading)
 - Tier 3 para transacciones >$50,000 USD
@@ -64,6 +70,7 @@ Kraken implementa un framework de KYC extremadamente robusto con tres componente
 **Customer Risk Rating (CRR) Scoring System**:
 
 **Factors**:
+
 - Jurisdicción (low-risk, medium-risk, high-risk, sanctioned)
 - Tipo de cliente (individual, corporate, PEP)
 - Volumen de transacciones
@@ -72,14 +79,15 @@ Kraken implementa un framework de KYC extremadamente robusto con tres componente
 
 **Categorías de Riesgo**:
 
-| Categoría | Factors | Due Diligence Requerido |
-|-----------|----------|-------------------------|
-| **Low Risk** | Residentes en low-risk jurisdictions, volumen bajo <€1,000/mes, individuos no-PEP | Standard CDD |
-| **Medium Risk** | Jurisdicciones medium-risk, volumen €1,000-€10,000/mes, industries no-high-risk | Enhanced CDD leve |
-| **High Risk** | Jurisdicciones high-risk, volumen >€10,000/mes, PEPs, high-risk industries | Enhanced CDD completo + SOW/SOF |
-| **Prohibited** | Jurisdicciones sancionadas, entidades en OFAC SDN list | Rechazo automático |
+| Categoría       | Factors                                                                           | Due Diligence Requerido         |
+| --------------- | --------------------------------------------------------------------------------- | ------------------------------- |
+| **Low Risk**    | Residentes en low-risk jurisdictions, volumen bajo <€1,000/mes, individuos no-PEP | Standard CDD                    |
+| **Medium Risk** | Jurisdicciones medium-risk, volumen €1,000-€10,000/mes, industries no-high-risk   | Enhanced CDD leve               |
+| **High Risk**   | Jurisdicciones high-risk, volumen >€10,000/mes, PEPs, high-risk industries        | Enhanced CDD completo + SOW/SOF |
+| **Prohibited**  | Jurisdicciones sancionadas, entidades en OFAC SDN list                            | Rechazo automático              |
 
 **Scoring Algorithm**:
+
 ```rust
 fn calculate_risk_score(customer: &Customer) -> RiskScore {
     let jurisdiction_score = match customer.jurisdiction {
@@ -88,17 +96,17 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
         Jurisdiction::HighRisk => 70,
         Jurisdiction::Sanctioned => 100,
     };
-    
+
     let volume_score = match customer.monthly_volume {
         v if v < 1000 => 10,
         v if v < 10000 => 30,
         _ => 70,
     };
-    
+
     let pep_score = if customer.is_pep { 50 } else { 0 };
-    
+
     let total_score = jurisdiction_score + volume_score + pep_score;
-    
+
     match total_score {
         s if s < 30 => RiskScore::Low,
         s if s < 60 => RiskScore::Medium,
@@ -119,6 +127,7 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
 **Definition**: Documentación que demuestra cómo el cliente acumuló su riqueza a lo largo del tiempo.
 
 **Documentos Aceptables**:
+
 - Ingresos: payslips, tax returns, employment contracts
 - Ahorros: bank statements mostrando accumulation over time
 - Inversiones: portfolio statements, dividend records
@@ -135,6 +144,7 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
 **Definition**: Documentación que demuestra el origen legítimo de fondos para transacciones específicas.
 
 **Documentos Aceptables**:
+
 - Bank statements mostrando origen de funds
 - Crypto exchange withdrawal records
 - Proof of sale de assets
@@ -147,10 +157,10 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
 
 **Umbrales SOW/SOF**:
 
-| Jurisdicción | Threshold | Referencia |
-|--------------|-----------|------------|
-| Francia | >€100,000 | Kraken |
-| Polonia | >€50,000 | Kraken |
+| Jurisdicción | Threshold                  | Referencia          |
+| ------------ | -------------------------- | ------------------- |
+| Francia      | >€100,000                  | Kraken              |
+| Polonia      | >€50,000                   | Kraken              |
 | ByeBut Chain | >$50,000 USD o equivalente | Alineado con Kraken |
 
 ---
@@ -160,6 +170,7 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
 **Definition**: Individuos con funciones públicas prominentes o familiares cercanos.
 
 **PEP Categories** (FATF alignment):
+
 - Heads of state, government ministers
 - Senior executives de state-owned enterprises
 - Diplomatic officials
@@ -169,6 +180,7 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
 - Family members y close associates
 
 **Screening Process**:
+
 - [ ] Self-declaration process en KYC
 - [ ] Screening contra PEP databases
 - [ ] Enhanced due diligence para PEPs
@@ -184,6 +196,7 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
 ### Monitoreo Contino de Transacciones
 
 **KYT (Know Your Transaction) System**:
+
 - [ ] Sistema en tiempo real de monitoreo de transacciones
 - [ ] Integración con Chainalysis KYT o TRM Labs
 - [ ] Reglas de detección de patrones sospechosos
@@ -191,6 +204,7 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
 - [ ] Alertas automáticas para high-risk patterns
 
 **Patrones Sospechosos a Detectar**:
+
 - Structuring (smurfing) - transacciones múltiples just below reporting thresholds
 - Rapid movement de funds - transferencias inmediatas sin lógica económica
 - Mixing services - integración con tumblers/mixers
@@ -206,11 +220,13 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
 ### Periodic Customer Reviews
 
 **Frequency por Risk Level**:
+
 - Low risk: revisión anual
 - Medium risk: revisión semestral
 - High risk: revisión trimestral
 
 **Trigger Events**:
+
 - Cambio de comportamiento transaccional
 - Aumento significativo de volumen
 - Cambio de jurisdicción
@@ -218,6 +234,7 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
 - Request de features adicionales
 
 **Review Process**:
+
 - [ ] Re-evaluación de risk score
 - [ ] Updated screening contra sanciones/PEP
 - [ ] Review de transaction patterns
@@ -233,6 +250,7 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
 **Para Entidades Legales**:
 
 **Requisitos**:
+
 - [ ] Verificación de entidad legal (registration number, jurisdiction)
 - [ ] Identificación de beneficial owners (≥25% ownership)
 - [ ] Screening de beneficial owners contra sanciones/PEP
@@ -241,6 +259,7 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
 - [ ] Business purpose verification
 
 **UBO (Ultimate Beneficial Owner) Identification**:
+
 - [ ] Identificar todos los individuals con ≥25% ownership
 - [ ] Screening de cada UBO contra sanciones/PEP
 - [ ] Enhanced due diligence para UBOs high-risk
@@ -303,23 +322,25 @@ fn calculate_risk_score(customer: &Customer) -> RiskScore {
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Falta de KYC para usuarios de alto riesgo | Binance | Parte de $4.3B | KYC obligatorio desde day 1 |
-| Screening de sanciones insuficiente | BitMEX | Parte de $100M | Screening multi-lista en tiempo real |
-| Falta de EDD para PEPs | Kraken (histórico) | Riesgo reputación | PEP screening obligatorio |
-| Documentación SOW/SOF insuficiente | Kraken (histórico) | Multas regulatorias | Umbrales claros para SOW/SOF |
-| Monitoreo de transacciones básico | Varios | Riesgo regulatorio | KYT con AI-assisted detection |
+| Error                                     | Plataforma         | Costo               | Lección                              |
+| ----------------------------------------- | ------------------ | ------------------- | ------------------------------------ |
+| Falta de KYC para usuarios de alto riesgo | Binance            | Parte de $4.3B      | KYC obligatorio desde day 1          |
+| Screening de sanciones insuficiente       | BitMEX             | Parte de $100M      | Screening multi-lista en tiempo real |
+| Falta de EDD para PEPs                    | Kraken (histórico) | Riesgo reputación   | PEP screening obligatorio            |
+| Documentación SOW/SOF insuficiente        | Kraken (histórico) | Multas regulatorias | Umbrales claros para SOW/SOF         |
+| Monitoreo de transacciones básico         | Varios             | Riesgo regulatorio  | KYT con AI-assisted detection        |
 
 ---
 
 ## Recursos y Referencias
 
 ### Regulación
+
 - FATF Recommendations: https://www.fatf-gafi.org/
 - FATF Virtual Assets Guidance: https://www.fatf-gafi.org/publications/virtual-assets/
 
 ### Casos de Estudio
+
 - Kraken KYC Requirements: https://support.kraken.com/articles/201352206-verification-level-requirements
 - Binance KYC Requirements: https://www.binance.info/en/support/faq/detail/360027287111
 - OKX KYC/KYB: https://www.okx.com/en-us/learn/okx-commitment-to-compliance

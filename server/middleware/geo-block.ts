@@ -46,8 +46,8 @@ const BLOCKED_UKRAINE_REGIONS = new Set([
   'Donetsk',
   'Luhansk',
   'Autonomous Republic of Crimea',
-  'Donetsk People\'s Republic',
-  'Luhansk People\'s Republic',
+  "Donetsk People's Republic",
+  "Luhansk People's Republic",
 ]);
 
 // Endpoints que NO deben ser bloqueados (health checks, etc.)
@@ -125,7 +125,9 @@ async function getGeoInfo(ip: string): Promise<GeoIPResponse | null> {
       };
     }
 
-    const response = await fetch(`http://ip-api.com/json/${ip}?fields=status,country,countryName,region,regionName,city,isp,query`);
+    const response = await fetch(
+      `http://ip-api.com/json/${ip}?fields=status,country,countryName,region,regionName,city,isp,query`
+    );
     const data = (await response.json()) as GeoIPResponse;
 
     if (data.status === 'success') {
@@ -261,7 +263,8 @@ export async function geoBlockMiddleware(
 
     res.status(403).json({
       error: 'ACCESO DENEGADO',
-      message: 'Lo sentimos, el servicio no está disponible en su jurisdicción debido a restricciones de cumplimiento normativo.',
+      message:
+        'Lo sentimos, el servicio no está disponible en su jurisdicción debido a restricciones de cumplimiento normativo.',
       reason,
       timestamp: new Date().toISOString(),
     });

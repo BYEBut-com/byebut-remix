@@ -35,7 +35,9 @@ export function useSpeechVoices() {
       const humanVoices = voiceOptions.filter(
         (v) =>
           v.lang.startsWith('es') &&
-          /natural|neural|online|google|premium|alegre|paulina|monica|helena|sabina|laura/i.test(v.name)
+          /natural|neural|online|google|premium|alegre|paulina|monica|helena|sabina|laura/i.test(
+            v.name
+          )
       );
       const spanishVoice = humanVoices[0] || voiceOptions.find((v) => v.lang.startsWith('es'));
       if (spanishVoice && !selectedVoice) {

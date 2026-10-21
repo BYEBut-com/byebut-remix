@@ -20,11 +20,13 @@ El compliance de sanciones es crítico para plataformas blockchain. Binance fue 
 **Office of Foreign Assets Control - Specially Designated Nationals List**
 
 **Cobertura**:
+
 - [ ] Individuos y entidades sancionadas por OFAC
 - [ ] Terroristas, narcotraficantes, proliferadores de WMD
 - [ ] Jurisdicciones sancionadas (Irán, Corea del Norte, Siria, Crimea, Cuba, etc.)
 
 **Requisitos**:
+
 - [ ] Screening en onboarding (KYC)
 - [ ] Screening continuo (daily/weekly updates)
 - [ ] Fuzzy matching usando Levenshtein distance
@@ -40,12 +42,14 @@ El compliance de sanciones es crítico para plataformas blockchain. Binance fue 
 **Naciones Unidas - Lista Consolidada de Sanciones**
 
 **Cobertura**:
+
 - [ ] Individuos y entidades sancionadas por UN Security Council
 - [ ] Terroristas (Al-Qaeda, ISIS)
 - [ ] Proliferadores de WMD
 - [ ] Violators de human rights
 
 **Requisitos**:
+
 - [ ] Screening en onboarding
 - [ ] Screening continuo
 - [ ] Compliance con UN Security Council resolutions
@@ -59,11 +63,13 @@ El compliance de sanciones es crítico para plataformas blockchain. Binance fue 
 **Unión Europea - Lista Consolidada de Sanciones**
 
 **Cobertura**:
+
 - [ ] Individuos y entidades sancionadas por EU
 - [ ] Jurisdicciones sancionadas (Rusia, Bielorrusia, etc.)
 - [ ] Terroristas, proliferadores de WMD
 
 **Requisitos**:
+
 - [ ] Screening en onboarding para EU users
 - [ ] Screening continuo
 - [ ] Compliance con EU sanctions regulations
@@ -77,11 +83,13 @@ El compliance de sanciones es crítico para plataformas blockchain. Binance fue 
 **Hong Kong Special Administrative Region - Gazette of Sanctions**
 
 **Cobertura**:
+
 - [ ] Individuos y entidades sancionadas por Hong Kong
 - [ ] Terroristas
 - [ ] Connected a sanctioned activities
 
 **Requisitos**:
+
 - [ ] Screening en onboarding para HK users
 - [ ] Screening continuo
 - [ ] Compliance con HKMA sanctions guidance
@@ -93,14 +101,17 @@ El compliance de sanciones es crítico para plataformas blockchain. Binance fue 
 ### 5. Listas Regionales Adicionales
 
 **UK Sanctions List**:
+
 - [ ] OFSI (Office of Financial Sanctions Implementation)
 - [ ] Screening obligatorio para UK users
 
 **Canada Sanctions List**:
+
 - [ ] Global Affairs Canada sanctions
 - [ ] Screening obligatorio para Canada users
 
 **Australia DFAT List**:
+
 - [ ] Department of Foreign Affairs and Trade
 - [ ] Screening obligatorio para Australia users
 
@@ -113,6 +124,7 @@ El compliance de sanciones es crítico para plataformas blockchain. Binance fue 
 ### Onboarding Screening
 
 **Workflow**:
+
 1. Usuario completa KYC (nombre, DOB, address, documento ID)
 2. Sistema extrae datos relevantes para screening
 3. Screening automático contra todas las listas (OFAC, UN, EU, HK SAR)
@@ -128,12 +140,14 @@ El compliance de sanciones es crítico para plataformas blockchain. Binance fue 
 ### Ongoing Screening
 
 **Frecuencia**:
+
 - [ ] Daily screening para high-risk users
 - [ ] Weekly screening para medium-risk users
 - [ ] Monthly screening para low-risk users
 - [ ] Real-time screening para new list updates
 
 **Triggers**:
+
 - [ ] Cambio en nombre/DOB/address del usuario
 - [ ] Nueva adición a sanciones list
 - [ ] Transaction pattern sospechoso
@@ -146,11 +160,13 @@ El compliance de sanciones es crítico para plataformas blockchain. Binance fue 
 ### Fuzzy Matching Algorithm
 
 **Levenshtein Distance**:
+
 - Mide número de edits (insertions, deletions, substitutions) para transformar un string en otro
 - Threshold: 2-3 edits para potential match
 - Weighted scoring para phonetic similarity
 
 **Algoritmo mejorado**:
+
 ```rust
 // Levenshtein distance con scoring
 fn fuzzy_match(input: &str, target: &str) -> i32 {
@@ -162,6 +178,7 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 ```
 
 **False Positive Rate Tracking**:
+
 - Track rate de false positives vs true positives
 - Adjust threshold basado en accuracy
 - Review manual de todos los potential matches
@@ -175,6 +192,7 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 ### IP-Based Blocking
 
 **Jurisdicciones Sancionadas (Bloqueo Total)**:
+
 - [ ] Afganistán
 - [ ] Irán
 - [ ] Corea del Norte
@@ -184,6 +202,7 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 - [ ] Regiones específicas según listas OFAC
 
 **Implementación**:
+
 - GeoIP database (MaxMind, IP2Location)
 - Blocklist de IP ranges por jurisdicción
 - Middleware en Express backend para check IP en cada request
@@ -198,6 +217,7 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 **Challenge**: Usuarios pueden usar VPN para evadir geo-blocking.
 
 **Implementation**:
+
 - [ ] Detection de VPN IPs usando databases (IP2Proxy, ipinfo.io)
 - [ ] Port scanning para detectar VPN protocols (OpenVPN, WireGuard)
 - [ ] Behavior analysis (connection patterns, latency)
@@ -211,6 +231,7 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 ### Location vs KYC Address Mismatch
 
 **Detection**:
+
 - [ ] Comparar GeoIP location con KYC address
 - [ ] Flag mismatches significativos (diferente país/continente)
 - [ ] Require additional verification (proof of address recent)
@@ -225,11 +246,13 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 ### High-Risk Jurisdiction Screening
 
 **Jurisdicciones High-Risk**:
+
 - Jurisdicciones con sanctions activas
 - Jurisdicciones con high AML/CFT risk (FATF grey/black list)
 - Jurisdicciones con high corruption risk
 
 **Enhanced Due Diligence**:
+
 - [ ] Screening contra todas las listas de sanciones
 - [ ] Adverse media screening
 - [ ] Source of funds/wealth documentation
@@ -245,6 +268,7 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 **Definition**: Individuos con funciones públicas prominentes o familiares cercanos.
 
 **Screening**:
+
 - [ ] Self-declaration process en KYC
 - [ ] Screening contra PEP databases
 - [ ] Enhanced due diligence para PEPs
@@ -252,6 +276,7 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 - [ ] Ongoing monitoring incrementado
 
 **PEP Categories** (FATF alignment):
+
 - Heads of state, government ministers
 - Senior executives de state-owned enterprises
 - Diplomatic officials
@@ -269,6 +294,7 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 **Purpose**: Detectar mala reputación en news/media no capturada en sanciones list.
 
 **Implementation**:
+
 - [ ] NLP analysis de news articles, social media
 - [ ] Keywords: fraud, money laundering, corruption, terrorism
 - [ ] Sentiment analysis para negative sentiment
@@ -284,12 +310,14 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 ### On-Chain Address Screening
 
 **Address Blacklisting**:
+
 - [ ] Blacklist de addresses de sanctioned entities
 - [ ] Blacklist de addresses de mixers/tumblers
 - [ ] Blacklist de addresses de darknet markets
 - [ ] Screening en cada transacción on-chain
 
 **Implementation**:
+
 - Integration con Chainalysis KYT o TRM Labs
 - Módulo `on_chain_monitoring.rs` en Rust Sidecar
 - Real-time screening de counterpart addresses
@@ -302,6 +330,7 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 ### Transaction Pattern Detection
 
 **Patterns Sospechosos**:
+
 - [ ] Structuring (smurfing) - múltiples transacciones just below thresholds
 - [ ] Rapid movement de funds - transferencias inmediatas sin lógica económica
 - [ ] Mixing services - integración con tumblers
@@ -309,6 +338,7 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 - [ ] High-risk counterparties - exchanges sin compliance
 
 **Implementation**:
+
 - AI-assisted anomaly detection
 - Rules engine con thresholds configurables
 - Machine learning para detectar nuevos patterns
@@ -323,11 +353,13 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 ### OFAC Licensing
 
 **When Required**:
+
 - [ ] Si ByeBut Chain necesita procesar transacciones con jurisdicciones sancionadas bajo license específico
 - [ ] Humanitarian exceptions
 - [ ] Journalism/academic exceptions
 
 **Process**:
+
 - [ ] Application a OFAC para specific license
 - [ ] Justificación detallada de need
 - [ ] Compliance con términos de license
@@ -340,17 +372,20 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 ### OFAC Reporting
 
 **When Required**:
+
 - [ ] Hit confirmado en OFAC SDN list
 - [ ] Blocked property (assets de sanctioned entity)
 - [ ] Rejected transaction debido a sanctions
 
 **Reporting Requirements**:
+
 - [ ] Reporte dentro de 10 días business days
 - [ ] Formulario OFAC específico
 - [ ] Detalles completos de transaction
 - [ ] Evidencia de screening process
 
 **Implementation**:
+
 - Workflow automatizado para OFAC reporting
 - Módulo `ofac_reporting.rs` en Rust Sidecar
 - Integration con legal counsel para filing
@@ -359,13 +394,13 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Transacciones con jurisdicciones sancionadas | Binance | $968.6M (OFAC) | Geo-blocking robusto + screening KYC |
-| Falta de screening multi-lista | BitMEX | Parte de $100M | Screening OFAC, UN, EU, HK SAR |
-| 1,667,153 violaciones OFAC | Binance | $968.6M | Screening en tiempo real desde day 1 |
-| No fuzzy matching | Varios | False negatives | Fuzzy matching con Levenshtein distance |
-| Falta de adverse media screening | Varios | Riesgo reputación | Adverse media screening complementario |
+| Error                                        | Plataforma | Costo             | Lección                                 |
+| -------------------------------------------- | ---------- | ----------------- | --------------------------------------- |
+| Transacciones con jurisdicciones sancionadas | Binance    | $968.6M (OFAC)    | Geo-blocking robusto + screening KYC    |
+| Falta de screening multi-lista               | BitMEX     | Parte de $100M    | Screening OFAC, UN, EU, HK SAR          |
+| 1,667,153 violaciones OFAC                   | Binance    | $968.6M           | Screening en tiempo real desde day 1    |
+| No fuzzy matching                            | Varios     | False negatives   | Fuzzy matching con Levenshtein distance |
+| Falta de adverse media screening             | Varios     | Riesgo reputación | Adverse media screening complementario  |
 
 ---
 
@@ -422,12 +457,14 @@ fn fuzzy_match(input: &str, target: &str) -> i32 {
 ## Recursos y Referencias
 
 ### Regulación Oficial
+
 - OFAC: https://ofac.treasury.gov/
 - UN Sanctions: https://www.un.org/securitycouncil/sanctions/
 - EU Sanctions: https://sanctionsmap.eu/
 - HKMA Sanctions: https://www.hkma.gov.hk/
 
 ### Casos de Estudio
+
 - Binance OFAC Settlement: https://ofac.treasury.gov/recent-actions/20231121
 - Kraken Sanctions Compliance: https://blog.kraken.com/news/strengthening-sanctions-compliance
 - OKX Sanctions Controls: https://www.okx.com/en-us/learn/okx-commitment-to-compliance

@@ -39,24 +39,28 @@ Se ha implementado un sistema de logging básico para el Rust Sidecar con las si
 ### Funcionalidades Implementadas
 
 #### 1. Transaction Logging
+
 - **Campos**: timestamp, transaction_id, from_address, to_address, amount, status
 - **Log level**: INFO
 - **Span**: Datos de transacción en metadata
 - **Uso**: `log_transaction!(tx_id, from, to, amount, status)`
 
 #### 2. KYC Attempt Logging
+
 - **Campos**: timestamp, user_id, attempt_type, status, error_message
 - **Log level**: INFO
 - **Span**: Datos de intento de KYC en metadata
 - **Uso**: `log_kyc_attempt!(user_id, attempt_type, status, error)`
 
 #### 3. Error Logging
+
 - **Campos**: timestamp, error (con stack trace), context
 - **Log level**: ERROR
 - **Características**: Chain de causas completo para debugging
 - **Uso**: `log_error!(error, context)`
 
 #### 4. Audit Trail
+
 - **Campos**: timestamp, actor, action, resource, outcome
 - **Log level**: WARN (para destacar acciones críticas)
 - **Span**: Datos de auditoría en metadata
@@ -82,6 +86,7 @@ Se ha implementado un sistema de logging básico para el Rust Sidecar con las si
 ### Estado de Compilación
 
 ✅ **Compilación exitosa** - `cargo check` completado sin errores
+
 - 467 warnings (preexistentes, no relacionados con logging)
 - Módulo compila correctamente
 - Integración con endpoints exitosa
@@ -103,6 +108,7 @@ Se ha implementado un sistema de logging básico para el Rust Sidecar con las si
 ### Cómo Usar
 
 #### Inicialización (automática en main.rs)
+
 ```rust
 use byebut_sidecar::init_logging;
 
@@ -113,6 +119,7 @@ fn main() {
 ```
 
 #### Uso en código
+
 ```rust
 use byebut_sidecar::modules::logging_engine::{
     get_logging_engine, AuditLog, KycAttemptLog, TransactionLog,
@@ -146,12 +153,14 @@ get_logging_engine().log_audit(audit_log);
 ```
 
 #### Ejecutar test
+
 ```bash
 cd rust-sidecar
 cargo run --bin test_logging
 ```
 
 #### Ver logs
+
 ```bash
 # Ver logs en stdout (salida del proceso)
 # Ver logs en archivo (JSON)
@@ -169,6 +178,7 @@ cat logs/byebut-sidecar.YYYY-MM-DD.log
 ### Mensajes de Log (Español)
 
 Todos los mensajes de log están en español según el requerimiento:
+
 - "Transacción registrada"
 - "Intento de KYC registrado"
 - "Error registrado con stack trace"

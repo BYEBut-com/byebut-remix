@@ -15,12 +15,12 @@
 
 ## Matriz de Contexto
 
-| Contexto       | Deuda aceptable | Deadline máximo | Criterios                     |
-| -------------- | --------------- | --------------- | ----------------------------- |
-| MVP            | Alta            | 30 días         | Plan de resolución vago OK    |
-| Feature crítico| Media           | 14 días         | Plan de resolución específico  |
-| Bugfix hotfix  | Baja            | 7 días          | Plan de resolución concreto    |
-| Experimento    | Muy alta        | 5 días          | Auto-expiración por deadline   |
+| Contexto        | Deuda aceptable | Deadline máximo | Criterios                     |
+| --------------- | --------------- | --------------- | ----------------------------- |
+| MVP             | Alta            | 30 días         | Plan de resolución vago OK    |
+| Feature crítico | Media           | 14 días         | Plan de resolución específico |
+| Bugfix hotfix   | Baja            | 7 días          | Plan de resolución concreto   |
+| Experimento     | Muy alta        | 5 días          | Auto-expiración por deadline  |
 
 ---
 

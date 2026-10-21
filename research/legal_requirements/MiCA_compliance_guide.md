@@ -16,9 +16,11 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 ## Clasificación de Criptoactivos bajo MiCA
 
 ### 1. Asset-Referenced Tokens (ARTs)
+
 **Definición**: Criptoactivos que mantienen un valor estable referenciando el valor de varias monedas fiat u otros activos.
 
 **Requisitos**:
+
 - [ ] Capital mínimo: €350,000
 - [ ] Reserva de activos 1:1 + buffer adicional
 - [ ] Custodia segregada en EU
@@ -31,9 +33,11 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 ---
 
 ### 2. E-Money Tokens (EMTs)
+
 **Definición**: Criptoactivos referenciados a una sola moneda fiat, similar a dinero electrónico.
 
 **Requisitos**:
+
 - [ ] Capital mínimo: €350,000
 - [ ] Reserva de activos 1:1
 - [ ] Requisitos de liquidez
@@ -45,9 +49,11 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 ---
 
 ### 3. Other Crypto-Assets (OCAs)
+
 **Definición**: Criptoactivos que no son ARTs ni EMTs (incluye tokens de utilidad, tokens de gobernanza, tokens nativos de blockchain).
 
 **Requisitos**:
+
 - [ ] Capital mínimo: €125,000 para no-custodia, €350,000 para custodia
 - [ ] Whitepaper obligatorio con disclosures específicos
 - [ ] Procedimientos de quejas y resolución
@@ -64,19 +70,23 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 ### Tipos de Servicios Requieren Licencia
 
 **Servicios de Custodia**:
+
 - [ ] Safekeeping de crypto-assets para terceros
 - [ ] Administración de private keys para cuentas de clientes
 
 **Servicios de Ejecución**:
+
 - [ ] Ejecución de órdenes en nombre de clientes
 - [ ] Trading de crypto-assets por cuenta propia
 - [ ] Operación de plataforma de trading (exchange)
 
 **Servicios de Recepción/Transmisión**:
+
 - [ ] Recepción y transmisión de órdenes de clientes
 - [ ] Recepción y transmisión de crypto-assets por cuenta de clientes
 
 **Servicios de Asesoramiento**:
+
 - [ ] Asesoramiento sobre crypto-assets
 - [ ] Gestión de carteras de crypto-assets
 
@@ -86,12 +96,12 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 
 ## Requisitos de Capital Mínimo
 
-| Tipo de Servicio | Capital Mínimo | Referencia |
-|------------------|----------------|------------|
-| Custodia de activos | €350,000 | MiCA Art. 56 |
-| Servicios de trading (sin custodia) | €125,000 | MiCA Art. 56 |
-| Asset-Referenced Tokens | €350,000 | MiCA Art. 18 |
-| E-Money Tokens | €350,000 | MiCA Art. 18 |
+| Tipo de Servicio                    | Capital Mínimo | Referencia   |
+| ----------------------------------- | -------------- | ------------ |
+| Custodia de activos                 | €350,000       | MiCA Art. 56 |
+| Servicios de trading (sin custodia) | €125,000       | MiCA Art. 56 |
+| Asset-Referenced Tokens             | €350,000       | MiCA Art. 18 |
+| E-Money Tokens                      | €350,000       | MiCA Art. 18 |
 
 **Buffer Adicional**: 25% del capital mínimo para cubrir pérdidas no esperadas (según escala de negocio).
 
@@ -129,6 +139,7 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 - [ ] Audit trails completos de movimientos de activos
 
 **Prohibiciones**:
+
 - [ ] No usar fondos de clientes para operaciones propias
 - [ ] No mezclar fondos de clientes con fondos operacionales
 - [ ] No prestar fondos de clientes sin consentimiento explícito
@@ -149,6 +160,7 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 - [ ] Contingency plans para crisis
 
 **Implementación ByeBut Chain**:
+
 - Módulo `risk_assessment_engine.rs` en Rust Sidecar para ESG risks, AML/CFT risks, operational risks
 - Integration con módulo `esg_reporting_engine.rs` para ESG-specific risk assessment
 - Protocols de crisis para Proof-of-Impact validation failures
@@ -183,6 +195,7 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 - [ ] Política de compensación cuando corresponda
 
 **Implementación ByeBut Chain**:
+
 - Sistema de tickets integrado en dashboard de usuarios
 - Workflow de escalado para quejas de alto riesgo
 - Reporting mensual a CCO sobre metrics de quejas
@@ -201,6 +214,7 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 - [ ] Proveedores de servicios de backup geográficamente distribuidos
 
 **Implementación ByeBut Chain**:
+
 - Multi-region deployment de validators ByeBut Chain
 - Hot/cold failover para Rust Sidecar
 - Redundancy para Express backend y Next.js frontend
@@ -218,6 +232,7 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 - [ ] Publicación de Proof of Reserves (similar a Kraken/OKX)
 
 **Frecuencia**:
+
 - Auditoría financiera: anual
 - Auditoría compliance: anual
 - Reporting transactional: mensual/trimestral según volumen
@@ -229,13 +244,13 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 
 ### Roadmap de Licensing
 
-| Jurisdicción | Autoridad | Licencia | Timeline | Costo Estimado |
-|--------------|-----------|---------|----------|----------------|
-| **Francia** | AMF | DASP Registration | 3-6 meses | €10K-€30K |
-| **España** | Bank of Spain | VASP Registration | 3-6 meses | €5K-€15K |
-| **Malta** | MFSA | VASP License Class 4 | 6-9 meses | €25K-€50K |
-| **Italia** | OAM | VASP Registration | 3-6 meses | €10K-€20K |
-| **Lituania** | FCIS | VASP License | 3-6 meses | €10K-€25K |
+| Jurisdicción | Autoridad     | Licencia             | Timeline  | Costo Estimado |
+| ------------ | ------------- | -------------------- | --------- | -------------- |
+| **Francia**  | AMF           | DASP Registration    | 3-6 meses | €10K-€30K      |
+| **España**   | Bank of Spain | VASP Registration    | 3-6 meses | €5K-€15K       |
+| **Malta**    | MFSA          | VASP License Class 4 | 6-9 meses | €25K-€50K      |
+| **Italia**   | OAM           | VASP Registration    | 3-6 meses | €10K-€20K      |
+| **Lituania** | FCIS          | VASP License         | 3-6 meses | €10K-€25K      |
 
 **Referencia**: Binance obtuvo licencias en todas estas jurisdicciones. ByeBut Chain debe priorizar Francia y Malta (hubs crypto de UE).
 
@@ -243,13 +258,13 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Operación sin licencia en UE | Varios exchanges | Multas + shutdown | Obtener licencia ANTES de operar |
-| Falta de whitepaper con disclosures | Varios proyectos | Multas regulatorias | Whitepaper completo antes de launch |
-| Mezcla de fondos de clientes | FTX | $8B+ missing | Segregación estricta obligatoria |
-| Capital insuficiente | Varios startups | Shutdown por insolvencia | Mantener capital mínimo + buffer |
-| Falta de BCP | Varios | Pérdida de confianza | Testing anual obligatorio |
+| Error                               | Plataforma       | Costo                    | Lección                             |
+| ----------------------------------- | ---------------- | ------------------------ | ----------------------------------- |
+| Operación sin licencia en UE        | Varios exchanges | Multas + shutdown        | Obtener licencia ANTES de operar    |
+| Falta de whitepaper con disclosures | Varios proyectos | Multas regulatorias      | Whitepaper completo antes de launch |
+| Mezcla de fondos de clientes        | FTX              | $8B+ missing             | Segregación estricta obligatoria    |
+| Capital insuficiente                | Varios startups  | Shutdown por insolvencia | Mantener capital mínimo + buffer    |
+| Falta de BCP                        | Varios           | Pérdida de confianza     | Testing anual obligatorio           |
 
 ---
 
@@ -290,17 +305,20 @@ MiCA (Markets in Crypto-Assets) es el marco regulatorio integral de la Unión Eu
 ## Recursos y Referencias
 
 ### Regulación Oficial
+
 - MiCA Regulation (EU) 2023/1114: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32023R1114
 - ESMA Guidelines: https://www.esma.europa.eu/
 - EBA Guidelines: https://www.eba.europa.eu/
 
 ### Autoridades Nacionales
+
 - AMF (Francia): https://www.amf-france.org/
 - Bank of Spain: https://www.bde.es/
 - MFSA (Malta): https://www.mfsa.mt/
 - OAM (Italia): https://www.organismo-amf.it/
 
 ### Casos de Estudio
+
 - Binance Licenses Page: https://www.binance.com/en/legal/licenses
 - OKX Europe Compliance: https://www.okx.com/en-us/learn/okx-commitment-to-compliance
 

@@ -2,6 +2,7 @@
 
 **Fecha**: 2026-10-20
 **Objetivo**: Investigación sistemática de plataformas blockchain, exchanges y marketplaces para:
+
 1. Comprender requisitos legales y de compliance
 2. Identificar errores comunes de competidores
 3. Extraer mejores prácticas de seguridad y manejo de clientes
@@ -17,6 +18,7 @@
 ## 🎯 OBJETIVOS DE LA INVESTIGACIÓN
 
 ### Objetivo 1: Requisitos Legales para ByeBut Chain
+
 Identificar TODOS los requisitos legales que debe cumplir una blockchain propia:
 
 - **VASP Licensing**: Requisitos para obtener licencia como Virtual Asset Service Provider
@@ -31,6 +33,7 @@ Identificar TODOS los requisitos legales que debe cumplir una blockchain propia:
 - **Sanctions Compliance**: OFAC, UN Security Council, EU sanctions
 
 ### Objetivo 2: Errores Comunes de Plataformas Competidoras
+
 Investigar fallos históricos y multas para NO repetirlos:
 
 - **Binance**: $4.3B en multas (CFTC, DOJ, FinCEN, OFAC) — causas específicas
@@ -42,6 +45,7 @@ Investigar fallos históricos y multas para NO repetirlos:
 - **OpenSea**: SEC investigations sobre NFT marketplace classification
 
 ### Objetivo 3: Mejores Prácticas de Seguridad y Manejo de Clientes
+
 Extraer las mejores prácticas de cada plataforma:
 
 - **Binance**: Compliance program (5 pillars), on-chain monitoring, Travel Rule
@@ -52,6 +56,7 @@ Extraer las mejores prácticas de cada plataforma:
 - **Jupiter**: MEV protection, slippage estimation, liquidity aggregation
 
 ### Objetivo 4: Estrategias de Marketing y Adopción
+
 Analizar cómo las plataformas captan y retienen usuarios:
 
 - **Binance**: Licensing en 21 jurisdicciones, compliance-first messaging
@@ -61,6 +66,7 @@ Analizar cómo las plataformas captan y retienen usuarios:
 - **Jupiter**: Best price across all routers, developer SDKs
 
 ### Objetivo 5: Requisitos Específicos para ByeBut Chain
+
 Incorporar necesidades únicas de Proof-of-Impact:
 
 - **ESG Compliance**: GRI, SASB, TCFD, ESRS reporting nativo
@@ -76,6 +82,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 ### 1. Binance (Exchange - Foco: Compliance & AML)
 
 **Áreas a investigar**:
+
 - [ ] Historial de multas y violaciones (CFTC $1.35B + $1.35B, DOJ, FinCEN, OFAC)
 - [ ] 5 pillars del compliance program (Governance, Risk Assessment, Controls, Testing, Training)
 - [ ] KYC obligatorio para todos los usuarios
@@ -88,6 +95,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 - [ ] Cooperation con law enforcement
 
 **Output esperado**:
+
 - Documento `research/competitive_intelligence/binance_compliance_analysis.md`
 - Lista de errores específicos a evitar
 - Checklist de compliance implementable
@@ -98,6 +106,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 ### 2. OKX (Exchange - Foco: Security & Monitoring)
 
 **Áreas a investigar**:
+
 - [ ] ISO/IEC 27001:2022 certification details
 - [ ] CSA STAR Level 1 certification
 - [ ] On-chain monitoring system (qué patterns detectan)
@@ -110,6 +119,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 - [ ] 500+ compliance professionals structure
 
 **Output esperado**:
+
 - Documento `research/competitive_intelligence/okx_security_analysis.md`
 - Framework de monitoreo on-chain para ByeBut Chain
 - Certificaciones requeridas y roadmap
@@ -120,6 +130,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 ### 3. Kraken (Exchange - Foco: Customer Due Diligence)
 
 **Áreas a investigar**:
+
 - [ ] KYC Questionnaire structure y requirements
 - [ ] Source of Wealth (SOW) documentation requirements
 - [ ] Source of Funds (SOF) documentation requirements
@@ -132,6 +143,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 - [ ] GDPR, UK GDPR, CCPA compliance
 
 **Output esperado**:
+
 - Documento `research/competitive_intelligence/kraken_kyc_analysis.md`
 - Checklist de KYC/KYB para ByeBut Chain
 - Proceso de Source of Wealth/Funds verificación
@@ -142,6 +154,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 ### 4. CoinMarketCap (Data Aggregator - Foco: Verification)
 
 **Áreas a investigar**:
+
 - [ ] Circulating Supply verification methodology
 - [ ] Private sale, ecosystem, masternode exclusion criteria
 - [ ] Team/Foundation/Treasury address verification
@@ -154,6 +167,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 - [ ] Wrapped/staked asset handling
 
 **Output esperado**:
+
 - Documento `research/competitive_intelligence/coinmarketcap_verification_analysis.md`
 - Framework de verificación de datos para ByeBut Chain
 - Criterios para token listing en CMC
@@ -164,6 +178,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 ### 5. OpenSea (NFT Marketplace - Foco: Non-Custody Model)
 
 **Áreas a investigar**:
+
 - [ ] Non-custody model legal structure (wallet liability)
 - [ ] SEC broker-dealer analysis (mere display vs solicitation)
 - [ ] Prohibited Content & Disputed Items Policy
@@ -176,6 +191,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 - [ ] Stolen items handling
 
 **Output esperado**:
+
 - Documento `research/competitive_intelligence/opensea_nft_analysis.md`
 - Framework de NFT marketplace non-custodial
 - Moderation policy para ByeBut NFT marketplace
@@ -186,6 +202,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 ### 6. Jupiter (DEX Aggregator - Foco: MEV & Routing)
 
 **Áreas a investigar**:
+
 - [ ] Meta-Aggregator vs Router paths (`/order`+`/execute` vs `/build`+`/submit`)
 - [ ] Metis routing engine algorithm (multi-hop-multi-split)
 - [ ] RTSE (Real-Time Slippage Estimator)
@@ -198,6 +215,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 - [ ] Priority fees y compute units optimization
 
 **Output esperado**:
+
 - Documento `research/competitive_intelligence/jupiter_dex_analysis.md`
 - Framework de routing optimizado para ByeBut Chain
 - MEV protection implementation
@@ -210,6 +228,7 @@ Incorporar necesidades únicas de Proof-of-Impact:
 Por cada plataforma, identificar:
 
 ### Errores Técnicos
+
 - Security vulnerabilities (hacks, exploits)
 - Smart contract bugs
 - Custody failures
@@ -217,6 +236,7 @@ Por cada plataforma, identificar:
 - Front-running/MEV issues
 
 ### Errores Legales
+
 - Lack of licensing
 - Token misclassification (security vs utility)
 - AML/CFT violations
@@ -225,6 +245,7 @@ Por cada plataforma, identificar:
 - Tax reporting errors
 
 ### Errores Operacionales
+
 - Fund segregation failures
 - Liquidity mismanagement
 - Customer support failures
@@ -232,6 +253,7 @@ Por cada plataforma, identificar:
 - Governance issues
 
 ### Errores de Marketing
+
 - Misleading claims
 - Non-compliant advertising
 - Unsubstantiated performance metrics
@@ -253,53 +275,65 @@ Por cada plataforma, identificar:
 ---
 
 ## Resumen Ejecutivo
+
 [3-5 párrafos con hallazgos clave]
 
 ---
 
 ## Requisitos Legales Identificados
+
 - [ ] Requisito 1 con descripción
 - [ ] Requisito 2 con descripción
-...
+      ...
 
 ---
 
 ## Errores Históricos (Para NO Repetir)
+
 | Error | Año | Costo/Multa | Causa Raíz | Mitigación en ByeBut |
-|-------|-----|-------------|------------|----------------------|
+| ----- | --- | ----------- | ---------- | -------------------- |
 | ...   | ... | ...         | ...        | ...                  |
 
 ---
 
 ## Mejores Prácticas a Incorporar
+
 ### Categoría: Seguridad
+
 - Práctica 1
 - Práctica 2
 
 ### Categoría: Compliance
+
 - Práctica 1
 - Práctica 2
 
 ### Categoría: UX/Cliente
+
 - Práctica 1
 - Práctica 2
 
 ---
 
 ## Recomendaciones Específicas para ByeBut Chain
+
 ### Prioridad Alta
+
 - Recomendación 1 con implementación sugerida
 - Recomendación 2 con implementación sugerida
 
 ### Prioridad Media
+
 - ...
 
 ### Prioridad Baja
+
 - ...
 
 ---
 
 ## Referencias
+
 - Links a fuentes
 - Documentos regulatorios
 - Casos de estudio
@@ -307,6 +341,7 @@ Por cada plataforma, identificar:
 ---
 
 ## Metadata
+
 - Tiempo de investigación: X horas
 - Fuentes consultadas: N
 - Profundidad: [Shallow/Medium/Deep]
@@ -352,24 +387,28 @@ research/
 ## ⚙️ METODOLOGÍA DE INVESTIGACIÓN
 
 ### Fase 1: Documentación Oficial (48 horas)
+
 - Documentar cada plataforma desde fuentes oficiales
 - Licencias, whitepapers, términos de servicio
 - Compliance reports, audit reports
 - Blog posts técnicos
 
 ### Fase 2: Casos de Estudio (48 horas)
+
 - Investigar multas y violaciones regulatorias
 - Casos de hacks y exploits
 - Newsletters y press releases
 - Regulatory filings
 
 ### Fase 3: Best Practices Extraction (48 horas)
+
 - Extraer patrones comunes
 - Identificar frameworks reusable
 - Mapear a requisitos de ByeBut Chain
 - Priorizar por impacto
 
 ### Fase 4: Síntesis y Recomendaciones (24 horas)
+
 - Consolidar hallazgos
 - Crear checklists implementables
 - Priorizar por costo/beneficio
@@ -382,6 +421,7 @@ research/
 ## 🎯 CRITERIOS DE ÉXITO
 
 ### Deliverables
+
 - [ ] 6 análisis de plataformas completos
 - [ ] 10 documentos de requisitos legales
 - [ ] 6 documentos de mejores prácticas
@@ -389,6 +429,7 @@ research/
 - [ ] Roadmap de implementación para ByeBut Chain
 
 ### Calidad
+
 - [ ] Todas las fuentes citadas con URLs
 - [ ] Errores históricos con fechas y montos
 - [ ] Recomendaciones implementables con timeline

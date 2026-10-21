@@ -119,11 +119,15 @@ function SegmentSelector({
           <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 mb-4">
             Personalización Instantánea
           </span>
-          <h2 id="segment-heading" className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">
+          <h2
+            id="segment-heading"
+            className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4"
+          >
             ¿En qué espacio necesitas equilibrio?
           </h2>
           <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto font-normal">
-            Selecciona tu entorno para adaptar automáticamente las herramientas, métricas y límites a tus necesidades específicas.
+            Selecciona tu entorno para adaptar automáticamente las herramientas, métricas y límites
+            a tus necesidades específicas.
           </p>
         </div>
 
@@ -230,9 +234,7 @@ export default function LandingPage() {
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
                 Mide Impacto Ambiental
               </h2>
-              <p className="text-slate-600 mt-2">
-                Diferenciador empresarial o bonus familiar
-              </p>
+              <p className="text-slate-600 mt-2">Diferenciador empresarial o bonus familiar</p>
             </div>
             <button
               onClick={() => setShowEsgOptional(!showEsgOptional)}

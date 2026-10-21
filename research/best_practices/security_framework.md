@@ -20,6 +20,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 **Annex A Controls (93 controles)**:
 
 **A.5 Organizational (37 controles)**:
+
 - [ ] A.5.1 Policies for information security
 - [ ] A.5.2 Roles and responsibilities
 - [ ] A.5.3 Segregation of duties
@@ -59,6 +60,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] A.5.37 Supply chain security
 
 **Implementación ByeBut Chain**:
+
 - Documentar ISMS policy
 - Designar CISO (Chief Information Security Officer)
 - Implementar 93 controles de Annex A
@@ -73,6 +75,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 ### Controles Cloud Específicos
 
 **Additional Controls**:
+
 - [ ] Cloud-specific access management
 - [ ] Cloud monitoring and logging
 - [ ] Cloud service agreement security
@@ -80,6 +83,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Cloud service use compliance
 
 **Implementación ByeBut Chain**:
+
 - ByeBut Chain usa cloud infrastructure (AWS, GCP, Azure)
 - Implementar controles cloud específicos
 - Auditoría por BSI Group (obtenida por OKX April 14, 2026)
@@ -93,6 +97,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 ### Protección de Datos Personales en Cloud
 
 **Additional Controls**:
+
 - [ ] Consent for PII processing
 - [ ] Purpose limitation and suitability
 - [ ] Collection limitation
@@ -105,6 +110,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] PII disclosure for law enforcement
 
 **Implementación ByeBut Chain**:
+
 - Align con GDPR/CCPA compliance
 - Implementar controles PII específicos
 - Auditoría por BSI Group (obtenida por OKX April 14, 2026)
@@ -118,6 +124,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 ### Five Functions
 
 **1. Identify**:
+
 - [ ] Asset management
 - [ ] Governance
 - [ ] Risk assessment
@@ -125,6 +132,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Supply chain risk management
 
 **2. Protect**:
+
 - [ ] Identity management and access control
 - [ ] Awareness and training
 - [ ] Data security
@@ -132,11 +140,13 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Protective technology
 
 **3. Detect**:
+
 - [ ] Anomalies and events
 - [ ] Security continuous monitoring
 - [ ] Detection processes
 
 **4. Respond**:
+
 - [ ] Response planning
 - [ ] Communications
 - [ ] Analysis
@@ -144,11 +154,13 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Improvements
 
 **5. Recover**:
+
 - [ ] Recovery planning
 - [ ] Improvements
 - [ ] Communications
 
 **Implementación ByeBut Chain**:
+
 - NIST CSF como framework adicional a ISO 27001
 - Mapping de controles ISO 27001 a NIST CSF
 - Dashboard de metrics por function
@@ -161,6 +173,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 ### 95% Cold, 5% Hot Standard
 
 **Cold Storage (95% de activos)**:
+
 - [ ] HSMs (Hardware Security Modules) para private keys
 - [ ] Air-gapped systems (sin conexión a internet)
 - [ ] Multi-sig wallets (3-of-5, threshold cryptography)
@@ -169,6 +182,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Audit trail de accesos a cold storage
 
 **Hot Wallets (5% de activos)**:
+
 - [ ] Operaciones diarias (withdrawals, deposits)
 - [ ] HSMs para private keys
 - [ ] Multi-sig con quorums
@@ -179,6 +193,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 **Referencia**: Kraken mantiene este ratio desde 2014 sin incidentes mayores. OKX usa similar.
 
 **Implementación ByeBut Chain**:
+
 - Cold storage desde day 1
 - HSMs (Thales, AWS CloudHSM, Azure Dedicated HSM)
 - Multi-sig 3-of-5 para cold, 2-of-3 para hot
@@ -193,6 +208,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 ### Defense in Depth
 
 **Layer 1: Perimeter Security**:
+
 - [ ] WAF (Web Application Firewall)
 - [ ] DDoS protection (Cloudflare, AWS Shield)
 - [ ] GeoIP firewalls
@@ -200,6 +216,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Rate limiting
 
 **Layer 2: Network Security**:
+
 - [ ] Network segmentation (VPCs, subnets)
 - [ ] Zero-trust architecture
 - [ ] mTLS (mutual TLS) para service-to-service
@@ -207,6 +224,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Network monitoring (IDS/IPS)
 
 **Layer 3: Application Security**:
+
 - [ ] OWASP Top 10 mitigation
 - [ ] Input validation y sanitization
 - [ ] Output encoding
@@ -214,6 +232,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Session management
 
 **Layer 4: Data Security**:
+
 - [ ] Encryption at rest (AES-256-GCM)
 - [ ] Encryption in transit (TLS 1.3)
 - [ ] Key management (HSMs, KMS)
@@ -221,6 +240,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Backup encryption
 
 **Layer 5: Endpoint Security**:
+
 - [ ] EDR (Endpoint Detection and Response)
 - [ ] Anti-malware
 - [ ] Device authentication
@@ -230,6 +250,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 **Referencia**: OKX implementa multi-layer security con SkyNet, TARDIS, EagleEye.
 
 **Implementación ByeBut Chain**:
+
 - 5-layer defense in depth
 - WAF: Cloudflare, AWS WAF
 - DDoS: Cloudflare Enterprise, AWS Shield Advanced
@@ -245,6 +266,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 ### SOC 2 (Service Organization Control 2)
 
 **Trust Services Criteria**:
+
 - [ ] Security
 - [ ] Availability
 - [ ] Processing Integrity
@@ -255,6 +277,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 **Type 2**: Period of time assessment (6-12 meses)
 
 **Implementación ByeBut Chain**:
+
 - SOC 2 Type 1 primero (6 meses)
 - SOC 2 Type 2 después (12 meses)
 - Auditoría por Big 4 (Deloitte, PwC, EY, KPMG)
@@ -270,6 +293,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 ### Responsible Disclosure
 
 **Program Structure**:
+
 - [ ] Public bug bounty program (HackerOne, Bugcrowd)
 - [ ] Reward tiers ($100-$100,000 por severity)
 - [ ] Safe harbor para ethical hackers
@@ -277,6 +301,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Hall of fame para researchers
 
 **Severity Levels**:
+
 - **Critical**: $10,000-$100,000 (extraction of funds, key compromise)
 - **High**: $5,000-$10,000 (unauthorized access, data breach)
 - **Medium**: $1,000-$5,000 (information disclosure, DoS)
@@ -285,6 +310,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 **Referencia**: Kraken tiene bug bounty program + internal red team.
 
 **Implementación ByeBut Chain**:
+
 - Launch en HackerOne o Bugcrowd
 - Budget inicial: $50K-$100K anual
 - Timeline: 6-9 meses post-launch
@@ -297,6 +323,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 ### 24/7 SOC (Security Operations Center)
 
 **Capabilities**:
+
 - [ ] SIEM (Security Information and Event Management)
 - [ ] EDR (Endpoint Detection and Response)
 - [ ] NDR (Network Detection and Response)
@@ -305,6 +332,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Incident response team on-call
 
 **Alert Types**:
+
 - [ ] Failed authentication attempts
 - [ ] Unusual access patterns
 - [ ] Anomalous transaction volumes
@@ -315,6 +343,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 **Referencia**: OKX tiene 24/7 monitoring con AI-assisted detection.
 
 **Implementación ByeBut Chain**:
+
 - SIEM: Splunk, Datadog Security
 - EDR: CrowdStrike, SentinelOne
 - NDR: Darktrace, Vectra
@@ -329,6 +358,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 ### Phases of Incident Response
 
 **1. Preparation**:
+
 - [ ] Incident response policy
 - [ ] Incident response team (IRT)
 - [ ] Communication channels
@@ -336,29 +366,34 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Backup systems
 
 **2. Identification**:
+
 - [ ] Detection de incident
 - [ ] Triage y classification
 - [ ] Containment initial
 - [ ] Notification de stakeholders
 
 **3. Containment**:
+
 - [ ] Short-term containment (disconnect affected systems)
 - [ ] Long-term containment (patch vulnerabilities)
 - [ ] Evidence preservation
 
 **4. Eradication**:
+
 - [ ] Root cause analysis
 - [ ] Malware removal
 - [ ] System hardening
 - [ ] Patch deployment
 
 **5. Recovery**:
+
 - [ ] System restoration
 - [ ] Data restoration
 - [ ] Validation de integrity
 - [ ] Lessons learned
 
 **6. Lessons Learned**:
+
 - [ ] Post-incident review
 - [ ] Documentation de findings
 - [ ] Process improvements
@@ -373,6 +408,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 ### Regular Security Assessments
 
 **Types**:
+
 - [ ] External penetration testing (annual)
 - [ ] Internal penetration testing (annual)
 - [ ] Web application penetration testing (quarterly)
@@ -380,6 +416,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Blockchain security audits (annual for smart contracts)
 
 **Scope**:
+
 - [ ] External infrastructure (servers, APIs)
 - [ ] Internal networks
 - [ ] Web applications (Express, Next.js)
@@ -397,6 +434,7 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 ### Employee Security Awareness
 
 **Training Topics**:
+
 - [ ] Phishing awareness
 - [ ] Password security
 - [ ] Social engineering
@@ -405,12 +443,14 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 - [ ] Physical security
 
 **Frequency**:
+
 - [ ] Onboarding training (mandatory)
 - [ ] Annual refresher training
 - [ ] Quarterly phishing simulations
 - [ ] Role-specific training (developers, ops, support)
 
 **Metrics**:
+
 - [ ] Training completion rate (target: 100%)
 - [ ] Phishing click rate (target: <5%)
 - [ ] Incident reporting frequency
@@ -449,13 +489,13 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Insufficient cold storage | Varios exchanges | Pérdida de fondos | 95% cold, 5% hot desde day 1 |
-| Falta de encryption at rest | Varios | Data breaches | AES-256-GCM obligatorio |
-| No incident response plan | Varios | Recovery time excesivo | IRP con timelines definidos |
-| Falta de penetration testing | Varios | Vulnerabilidades no detectadas | Pentesting anual/quarterly |
-| Falta de security training | Varios | Phishing attacks exitosos | Training anual + phishing simulations |
+| Error                        | Plataforma       | Costo                          | Lección                               |
+| ---------------------------- | ---------------- | ------------------------------ | ------------------------------------- |
+| Insufficient cold storage    | Varios exchanges | Pérdida de fondos              | 95% cold, 5% hot desde day 1          |
+| Falta de encryption at rest  | Varios           | Data breaches                  | AES-256-GCM obligatorio               |
+| No incident response plan    | Varios           | Recovery time excesivo         | IRP con timelines definidos           |
+| Falta de penetration testing | Varios           | Vulnerabilidades no detectadas | Pentesting anual/quarterly            |
+| Falta de security training   | Varios           | Phishing attacks exitosos      | Training anual + phishing simulations |
 
 ---
 
@@ -482,11 +522,13 @@ OKX ha obtenido certificaciones ISO/IEC 27001:2022, ISO/IEC 27017 (cloud securit
 ## Recursos y Referencias
 
 ### Estándares
+
 - ISO/IEC 27001:2022: https://www.iso.org/standard/82475.html
 - NIST CSF: https://www.nist.gov/cyberframework
 - OWASP Top 10: https://owasp.org/www-project-top-ten/
 
 ### Casos de Estudio
+
 - OKX ISO Certifications: https://www.okx.com/en-us/learn/iso-27001-okx
 - Kraken Security Protocols: https://www.kraken.com/features/security
 - Binance Security: https://www.binance.com/en/security

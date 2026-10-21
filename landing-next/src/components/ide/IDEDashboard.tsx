@@ -3994,8 +3994,14 @@ export function IDEDashboard() {
                           <button
                             onClick={() => setSidebarMaximized((prev) => !prev)}
                             className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors cursor-pointer"
-                            title={sidebarMaximized ? 'Restaurar ancho original' : 'Maximizar panel'}
-                            aria-label={sidebarMaximized ? 'Restaurar panel Technical Debt' : 'Maximizar panel Technical Debt'}
+                            title={
+                              sidebarMaximized ? 'Restaurar ancho original' : 'Maximizar panel'
+                            }
+                            aria-label={
+                              sidebarMaximized
+                                ? 'Restaurar panel Technical Debt'
+                                : 'Maximizar panel Technical Debt'
+                            }
                           >
                             {sidebarMaximized ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
                           </button>

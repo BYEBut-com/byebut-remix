@@ -18,6 +18,7 @@ let signer_wallet = WalletAddress::from_hex(&hex::encode(self.treasury_verifying
 ```
 
 **Problema**:
+
 - `WalletAddress::from_hex()` requiere exactamente 64 caracteres hex
 - `treasury_verifying_key.to_bytes()` produce 32 bytes (64 caracteres hex)
 - Sin embargo, la verifying key de Ed25519 no es una wallet address válida
@@ -26,6 +27,7 @@ let signer_wallet = WalletAddress::from_hex(&hex::encode(self.treasury_verifying
 ### Tipo de Error
 
 **Type Mismatch / Conceptual Error**: Intento de usar una clave criptográfica de verificación (public key) como dirección de wallet. Aunque ambos son datos criptográficos, tienen propósitos diferentes:
+
 - `VerifyingKey`: Para verificar firmas Ed25519
 - `WalletAddress`: Identificador público de una wallet en el sistema
 
@@ -39,6 +41,7 @@ let signer_wallet = WalletAddress::generate();
 ```
 
 **Razonamiento**:
+
 - La treasury verifying key es para verificar firmas, no para representar una wallet address
 - `WalletAddress::generate()` crea una dirección aleatoria válida de 32 bytes
 - Elimina la dependencia de conversión de bytes a hex

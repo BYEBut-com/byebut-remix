@@ -73,7 +73,9 @@ router.get('/validator/:id/impact-score', async (req: Request, res: Response) =>
     const score = await rustBridge.getValidatorImpactScore(validatorId);
     return res.status(200).json(score);
   } catch (error: any) {
-    return res.status(500).json({ error: error?.message || 'Error fetching validator impact score' });
+    return res
+      .status(500)
+      .json({ error: error?.message || 'Error fetching validator impact score' });
   }
 });
 
@@ -132,7 +134,9 @@ router.get('/token/history/:account', async (req: Request, res: Response) => {
     const history = await rustBridge.getL1TokenHistory(account);
     return res.status(200).json(history);
   } catch (error: any) {
-    return res.status(500).json({ error: error?.message || 'Error retrieving transaction history' });
+    return res
+      .status(500)
+      .json({ error: error?.message || 'Error retrieving transaction history' });
   }
 });
 
@@ -195,7 +199,9 @@ router.post('/token/mint', async (req: Request, res: Response) => {
   try {
     const { validator_id, impact_score, proof_id } = req.body;
     if (!validator_id || !impact_score || !proof_id) {
-      return res.status(400).json({ error: 'Missing required parameters: validator_id, impact_score, proof_id' });
+      return res
+        .status(400)
+        .json({ error: 'Missing required parameters: validator_id, impact_score, proof_id' });
     }
     const receipt = await rustBridge.mintL1TokensForImpact({
       validator_id,

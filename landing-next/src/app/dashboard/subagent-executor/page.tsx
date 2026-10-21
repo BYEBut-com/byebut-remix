@@ -7,7 +7,8 @@ interface TaskExecutionRecord {
   roadmap: string;
   description: string;
   assigned_agent: string | null;
-  status: string | { Completed?: boolean; Failed?: { reason: string }; Assigned?: { agent_id: string } };
+  status:
+    string | { Completed?: boolean; Failed?: { reason: string }; Assigned?: { agent_id: string } };
   git_commit_hash?: string;
   sandbox_branch?: string;
   started_at?: string;
@@ -21,7 +22,6 @@ interface TaskExecutionRecord {
     output?: string;
   };
 }
-
 
 interface ExecutorEngineMetrics {
   total_tasks: number;
@@ -74,9 +74,11 @@ function statusLabel(status: TaskExecutionRecord['status']): { label: string; co
     };
     return map[status] ?? { label: status, color: '#94a3b8' };
   }
-  if ('Failed' in status) return { label: `❌ Fallido: ${(status as any).Failed?.reason ?? ''}`, color: '#ef4444' };
+  if ('Failed' in status)
+    return { label: `❌ Fallido: ${(status as any).Failed?.reason ?? ''}`, color: '#ef4444' };
   if ('Completed' in status) return { label: '✅ Completado', color: '#10b981' };
-  if ('Assigned' in status) return { label: `📌 Asignado: ${(status as any).Assigned?.agent_id ?? ''}`, color: '#8b5cf6' };
+  if ('Assigned' in status)
+    return { label: `📌 Asignado: ${(status as any).Assigned?.agent_id ?? ''}`, color: '#8b5cf6' };
   return { label: JSON.stringify(status), color: '#94a3b8' };
 }
 
@@ -84,7 +86,9 @@ export default function SubagentExecutorDashboard() {
   const [running, setRunning] = useState(false);
   const [response, setResponse] = useState<ExecutorResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'tasks' | 'blockchain' | 'co2' | 'ecosystem'>('overview');
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'tasks' | 'blockchain' | 'co2' | 'ecosystem'
+  >('overview');
 
   const runAllRoadmaps = useCallback(async () => {
     setRunning(true);
@@ -110,16 +114,40 @@ export default function SubagentExecutorDashboard() {
   const metrics = response?.metrics;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0b0f19', color: '#e2e8f0', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div
+      style={{
+        minHeight: '100vh',
+        background: '#0b0f19',
+        color: '#e2e8f0',
+        fontFamily: 'Inter, system-ui, sans-serif',
+      }}
+    >
       {/* Header */}
-      <div style={{
-        background: 'linear-gradient(135deg, #1e1b4b 0%, #0f172a 50%, #0b0f19 100%)',
-        borderBottom: '1px solid rgba(99,102,241,0.2)',
-        padding: '2rem 2.5rem',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: 1400, margin: '0 auto' }}>
+      <div
+        style={{
+          background: 'linear-gradient(135deg, #1e1b4b 0%, #0f172a 50%, #0b0f19 100%)',
+          borderBottom: '1px solid rgba(99,102,241,0.2)',
+          padding: '2rem 2.5rem',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            maxWidth: 1400,
+            margin: '0 auto',
+          }}
+        >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.75rem',
+                marginBottom: '0.5rem',
+              }}
+            >
               <span style={{ fontSize: '1.75rem' }}>🤖</span>
               <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: '#e0e7ff' }}>
                 SubAgent Executor Engine
@@ -152,7 +180,9 @@ export default function SubagentExecutorDashboard() {
           >
             {running ? (
               <>
-                <span style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>⚙️</span>
+                <span style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>
+                  ⚙️
+                </span>
                 Ejecutando Roadmaps...
               </>
             ) : (
@@ -165,40 +195,71 @@ export default function SubagentExecutorDashboard() {
       <div style={{ maxWidth: 1400, margin: '0 auto', padding: '2rem 2.5rem' }}>
         {/* Error */}
         {error && (
-          <div style={{
-            background: 'rgba(239,68,68,0.1)',
-            border: '1px solid rgba(239,68,68,0.3)',
-            borderRadius: '0.75rem',
-            padding: '1rem 1.5rem',
-            marginBottom: '1.5rem',
-            color: '#fca5a5',
-            fontSize: '0.875rem',
-          }}>
+          <div
+            style={{
+              background: 'rgba(239,68,68,0.1)',
+              border: '1px solid rgba(239,68,68,0.3)',
+              borderRadius: '0.75rem',
+              padding: '1rem 1.5rem',
+              marginBottom: '1.5rem',
+              color: '#fca5a5',
+              fontSize: '0.875rem',
+            }}
+          >
             ❌ {error} — ¿El Rust sidecar está corriendo en el puerto 8080?
           </div>
         )}
 
         {/* Métricas rápidas */}
         {metrics && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+              gap: '1rem',
+              marginBottom: '2rem',
+            }}
+          >
             {[
               { label: 'Total Tareas', value: metrics.total_tasks, icon: '📋', color: '#94a3b8' },
-              { label: 'Completadas', value: metrics.completed_tasks, icon: '✅', color: '#10b981' },
+              {
+                label: 'Completadas',
+                value: metrics.completed_tasks,
+                icon: '✅',
+                color: '#10b981',
+              },
               { label: 'Fallidas', value: metrics.failed_tasks, icon: '❌', color: '#ef4444' },
-              { label: 'En Progreso', value: metrics.in_progress_tasks, icon: '⚡', color: '#f59e0b' },
+              {
+                label: 'En Progreso',
+                value: metrics.in_progress_tasks,
+                icon: '⚡',
+                color: '#f59e0b',
+              },
               { label: 'En Cola', value: metrics.queued_tasks, icon: '⏳', color: '#94a3b8' },
-              { label: 'Git Commits', value: metrics.commits_created, icon: '📦', color: '#6366f1' },
+              {
+                label: 'Git Commits',
+                value: metrics.commits_created,
+                icon: '📦',
+                color: '#6366f1',
+              },
             ].map((m) => (
-              <div key={m.label} style={{
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '0.875rem',
-                padding: '1.25rem',
-                textAlign: 'center',
-              }}>
+              <div
+                key={m.label}
+                style={{
+                  background: 'rgba(255,255,255,0.04)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '0.875rem',
+                  padding: '1.25rem',
+                  textAlign: 'center',
+                }}
+              >
                 <div style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>{m.icon}</div>
-                <div style={{ fontSize: '1.75rem', fontWeight: 700, color: m.color }}>{m.value}</div>
-                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>{m.label}</div>
+                <div style={{ fontSize: '1.75rem', fontWeight: 700, color: m.color }}>
+                  {m.value}
+                </div>
+                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
+                  {m.label}
+                </div>
               </div>
             ))}
           </div>
@@ -206,19 +267,25 @@ export default function SubagentExecutorDashboard() {
 
         {/* Tabs */}
         <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
-          {([
-            { id: 'overview', label: '📊 Overview' },
-            { id: 'tasks', label: '📋 Todas las Tareas' },
-            { id: 'blockchain', label: '🔗 Blockchain L1' },
-            { id: 'co2', label: '🌱 CO2 & ESG' },
-            { id: 'ecosystem', label: '🌐 Ecosystem' },
-          ] as const).map((tab) => (
+          {(
+            [
+              { id: 'overview', label: '📊 Overview' },
+              { id: 'tasks', label: '📋 Todas las Tareas' },
+              { id: 'blockchain', label: '🔗 Blockchain L1' },
+              { id: 'co2', label: '🌱 CO2 & ESG' },
+              { id: 'ecosystem', label: '🌐 Ecosystem' },
+            ] as const
+          ).map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               style={{
-                background: activeTab === tab.id ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.04)',
-                border: activeTab === tab.id ? '1px solid rgba(99,102,241,0.5)' : '1px solid rgba(255,255,255,0.08)',
+                background:
+                  activeTab === tab.id ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.04)',
+                border:
+                  activeTab === tab.id
+                    ? '1px solid rgba(99,102,241,0.5)'
+                    : '1px solid rgba(255,255,255,0.08)',
                 borderRadius: '0.625rem',
                 color: activeTab === tab.id ? '#a5b4fc' : '#64748b',
                 cursor: 'pointer',
@@ -235,17 +302,20 @@ export default function SubagentExecutorDashboard() {
 
         {/* Content */}
         {!response && !running && !error && (
-          <div style={{
-            textAlign: 'center',
-            padding: '4rem',
-            color: '#475569',
-            background: 'rgba(255,255,255,0.02)',
-            border: '1px dashed rgba(255,255,255,0.08)',
-            borderRadius: '1rem',
-          }}>
+          <div
+            style={{
+              textAlign: 'center',
+              padding: '4rem',
+              color: '#475569',
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px dashed rgba(255,255,255,0.08)',
+              borderRadius: '1rem',
+            }}
+          >
             <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🚀</div>
             <p style={{ fontSize: '1.1rem', marginBottom: '0.5rem', color: '#94a3b8' }}>
-              Presiona <strong style={{ color: '#a5b4fc' }}>Ejecutar Todos los Roadmaps</strong> para comenzar
+              Presiona <strong style={{ color: '#a5b4fc' }}>Ejecutar Todos los Roadmaps</strong>{' '}
+              para comenzar
             </p>
             <p style={{ fontSize: '0.875rem' }}>
               Los 3 roadmaps (Blockchain L1, CO2 & ESG, Digital Ecosystem) se ejecutarán en paralelo
@@ -255,14 +325,24 @@ export default function SubagentExecutorDashboard() {
         )}
 
         {running && (
-          <div style={{
-            textAlign: 'center',
-            padding: '4rem',
-            background: 'rgba(99,102,241,0.05)',
-            border: '1px solid rgba(99,102,241,0.15)',
-            borderRadius: '1rem',
-          }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '1rem', animation: 'pulse 1.5s ease-in-out infinite' }}>⚙️</div>
+          <div
+            style={{
+              textAlign: 'center',
+              padding: '4rem',
+              background: 'rgba(99,102,241,0.05)',
+              border: '1px solid rgba(99,102,241,0.15)',
+              borderRadius: '1rem',
+            }}
+          >
+            <div
+              style={{
+                fontSize: '2.5rem',
+                marginBottom: '1rem',
+                animation: 'pulse 1.5s ease-in-out infinite',
+              }}
+            >
+              ⚙️
+            </div>
             <p style={{ color: '#a5b4fc', fontSize: '1rem', fontWeight: 600 }}>
               Ejecutando 3 roadmaps en paralelo...
             </p>
@@ -274,7 +354,13 @@ export default function SubagentExecutorDashboard() {
 
         {/* Tab: Overview */}
         {response && activeTab === 'overview' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+              gap: '1.5rem',
+            }}
+          >
             {Object.entries(ROADMAP_COLORS).map(([roadmap, colors]) => {
               const tasks = filteredByRoadmap(roadmap);
               const done = tasks.filter((t) => {
@@ -283,27 +369,54 @@ export default function SubagentExecutorDashboard() {
               }).length;
               const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
               return (
-                <div key={roadmap} style={{
-                  background: colors.bg,
-                  border: `1px solid ${colors.border}`,
-                  borderRadius: '1rem',
-                  padding: '1.5rem',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                    <h3 style={{ margin: 0, color: colors.text, fontSize: '1rem', fontWeight: 600 }}>
-                      {roadmap === 'BlockchainL1' ? '🔗 Blockchain L1' : roadmap === 'Co2Esg' ? '🌱 CO2 & ESG' : '🌐 Digital Ecosystem'}
+                <div
+                  key={roadmap}
+                  style={{
+                    background: colors.bg,
+                    border: `1px solid ${colors.border}`,
+                    borderRadius: '1rem',
+                    padding: '1.5rem',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: '1rem',
+                    }}
+                  >
+                    <h3
+                      style={{ margin: 0, color: colors.text, fontSize: '1rem', fontWeight: 600 }}
+                    >
+                      {roadmap === 'BlockchainL1'
+                        ? '🔗 Blockchain L1'
+                        : roadmap === 'Co2Esg'
+                          ? '🌱 CO2 & ESG'
+                          : '🌐 Digital Ecosystem'}
                     </h3>
-                    <span style={{ color: colors.text, fontSize: '1.25rem', fontWeight: 700 }}>{pct}%</span>
+                    <span style={{ color: colors.text, fontSize: '1.25rem', fontWeight: 700 }}>
+                      {pct}%
+                    </span>
                   </div>
-                  <div style={{ background: 'rgba(0,0,0,0.3)', borderRadius: '9999px', height: 8, marginBottom: '0.75rem' }}>
-                    <div style={{
-                      background: colors.dot,
+                  <div
+                    style={{
+                      background: 'rgba(0,0,0,0.3)',
                       borderRadius: '9999px',
-                      height: '100%',
-                      width: `${pct}%`,
-                      transition: 'width 0.8s ease',
-                      boxShadow: `0 0 8px ${colors.dot}`,
-                    }} />
+                      height: 8,
+                      marginBottom: '0.75rem',
+                    }}
+                  >
+                    <div
+                      style={{
+                        background: colors.dot,
+                        borderRadius: '9999px',
+                        height: '100%',
+                        width: `${pct}%`,
+                        transition: 'width 0.8s ease',
+                        boxShadow: `0 0 8px ${colors.dot}`,
+                      }}
+                    />
                   </div>
                   <p style={{ margin: 0, color: '#64748b', fontSize: '0.8rem' }}>
                     {done}/{tasks.length} tareas completadas
@@ -315,17 +428,13 @@ export default function SubagentExecutorDashboard() {
         )}
 
         {/* Tab: Todas las tareas */}
-        {response && activeTab === 'tasks' && (
-          <TaskTable records={response.records} />
-        )}
+        {response && activeTab === 'tasks' && <TaskTable records={response.records} />}
 
         {/* Tab: Por roadmap */}
         {response && activeTab === 'blockchain' && (
           <TaskTable records={filteredByRoadmap('BlockchainL1')} />
         )}
-        {response && activeTab === 'co2' && (
-          <TaskTable records={filteredByRoadmap('Co2Esg')} />
-        )}
+        {response && activeTab === 'co2' && <TaskTable records={filteredByRoadmap('Co2Esg')} />}
         {response && activeTab === 'ecosystem' && (
           <TaskTable records={filteredByRoadmap('DigitalEcosystem')} />
         )}
@@ -354,7 +463,17 @@ function TaskTable({ records }: { records: TaskExecutionRecord[] }) {
         <thead>
           <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
             {['ID', 'Descripción', 'Agente', 'Estado', 'Commit', 'Duración (ms)'].map((h) => (
-              <th key={h} style={{ textAlign: 'left', padding: '0.75rem 1rem', color: '#64748b', fontWeight: 600 }}>{h}</th>
+              <th
+                key={h}
+                style={{
+                  textAlign: 'left',
+                  padding: '0.75rem 1rem',
+                  color: '#64748b',
+                  fontWeight: 600,
+                }}
+              >
+                {h}
+              </th>
             ))}
           </tr>
         </thead>
@@ -363,15 +482,33 @@ function TaskTable({ records }: { records: TaskExecutionRecord[] }) {
             const { label, color } = statusLabel(r.status);
             return (
               <tr key={r.task_id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                <td style={{ padding: '0.75rem 1rem', color: '#94a3b8', fontFamily: 'monospace' }}>{r.task_id}</td>
-                <td style={{ padding: '0.75rem 1rem', color: '#e2e8f0', maxWidth: 300 }}>{r.description}</td>
-                <td style={{ padding: '0.75rem 1rem', color: '#94a3b8', fontFamily: 'monospace', fontSize: '0.8rem' }}>
+                <td style={{ padding: '0.75rem 1rem', color: '#94a3b8', fontFamily: 'monospace' }}>
+                  {r.task_id}
+                </td>
+                <td style={{ padding: '0.75rem 1rem', color: '#e2e8f0', maxWidth: 300 }}>
+                  {r.description}
+                </td>
+                <td
+                  style={{
+                    padding: '0.75rem 1rem',
+                    color: '#94a3b8',
+                    fontFamily: 'monospace',
+                    fontSize: '0.8rem',
+                  }}
+                >
                   {r.assigned_agent ?? '—'}
                 </td>
                 <td style={{ padding: '0.75rem 1rem' }}>
                   <span style={{ color, fontSize: '0.8rem' }}>{label}</span>
                 </td>
-                <td style={{ padding: '0.75rem 1rem', color: '#6366f1', fontFamily: 'monospace', fontSize: '0.8rem' }}>
+                <td
+                  style={{
+                    padding: '0.75rem 1rem',
+                    color: '#6366f1',
+                    fontFamily: 'monospace',
+                    fontSize: '0.8rem',
+                  }}
+                >
                   {r.code_execution_result?.git_commit_hash ?? '—'}
                 </td>
                 <td style={{ padding: '0.75rem 1rem', color: '#94a3b8' }}>

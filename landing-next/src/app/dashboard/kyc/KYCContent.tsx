@@ -92,8 +92,8 @@ export default function KYCContent() {
               kycStatus === 'approved'
                 ? 'bg-emerald-50 border-2 border-emerald-200'
                 : kycStatus === 'rejected'
-                ? 'bg-red-50 border-2 border-red-200'
-                : 'bg-amber-50 border-2 border-amber-200'
+                  ? 'bg-red-50 border-2 border-red-200'
+                  : 'bg-amber-50 border-2 border-amber-200'
             }`}
           >
             <div className="flex items-start gap-4">
@@ -113,8 +113,8 @@ export default function KYCContent() {
                     kycStatus === 'approved'
                       ? 'text-emerald-900'
                       : kycStatus === 'rejected'
-                      ? 'text-red-900'
-                      : 'text-amber-900'
+                        ? 'text-red-900'
+                        : 'text-amber-900'
                   }`}
                 >
                   {kycStatus === 'approved' && 'Verificación Aprobada'}
@@ -127,8 +127,8 @@ export default function KYCContent() {
                     kycStatus === 'approved'
                       ? 'text-emerald-700'
                       : kycStatus === 'rejected'
-                      ? 'text-red-700'
-                      : 'text-amber-700'
+                        ? 'text-red-700'
+                        : 'text-amber-700'
                   }`}
                 >
                   {kycStatus === 'approved' &&
@@ -152,8 +152,8 @@ export default function KYCContent() {
                           kycStatus === 'approved'
                             ? 'text-emerald-600'
                             : kycStatus === 'rejected'
-                            ? 'text-red-600'
-                            : 'text-amber-600'
+                              ? 'text-red-600'
+                              : 'text-amber-600'
                         }`}
                       >
                         {kycStatus === 'approved' && 'Aprobado'}

@@ -1566,7 +1566,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           break;
         case 'execute_subagent_task':
         case 'execute_task': {
-          const taskDescription = (params.description as string) || (params.task as string) || input;
+          const taskDescription =
+            (params.description as string) || (params.task as string) || input;
           setWorkingState('executing');
           setShowLiveConsole(true);
           try {
@@ -1603,7 +1604,9 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           setWorkingState('executing');
           setShowLiveConsole(true);
           try {
-            const res = await fetch('/api/v1/subagents/executor/run-all-roadmaps', { method: 'POST' });
+            const res = await fetch('/api/v1/subagents/executor/run-all-roadmaps', {
+              method: 'POST',
+            });
             const data = await res.json();
             setMessages((prev) => [
               ...prev,
@@ -1743,7 +1746,9 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             color: isBuildMode ? '#C4B5FD' : '#8B949E',
             boxShadow: isBuildMode ? '0 0 10px #8B5CF640' : 'none',
           }}
-          title={isBuildMode ? 'Volver a modo chat normal' : 'Activar Build Mode (Generador de Apps)'}
+          title={
+            isBuildMode ? 'Volver a modo chat normal' : 'Activar Build Mode (Generador de Apps)'
+          }
         >
           <span>🏗️</span>
           <span>{isBuildMode ? 'Build Mode ON' : 'Build Mode'}</span>
@@ -1888,9 +1893,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
 
       {/* ── Live Subagent Execution & Streaming Terminal ── */}
       {showLiveConsole && liveLogs.length > 0 && (
-        <div
-          className="mx-4 my-2 p-3 rounded-xl shrink-0 border border-emerald-500/30 bg-[#0B0F19]/90 backdrop-blur-md shadow-xl"
-        >
+        <div className="mx-4 my-2 p-3 rounded-xl shrink-0 border border-emerald-500/30 bg-[#0B0F19]/90 backdrop-blur-md shadow-xl">
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
@@ -1950,9 +1953,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                 <span className="text-blue-400 font-semibold shrink-0">[{log.agent_id}]</span>
                 <span className="flex-1 break-words">{log.message}</span>
                 {typeof log.progress === 'number' && (
-                  <span className="text-emerald-400 shrink-0 text-[10px]">
-                    {log.progress}%
-                  </span>
+                  <span className="text-emerald-400 shrink-0 text-[10px]">{log.progress}%</span>
                 )}
               </div>
             ))}

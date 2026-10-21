@@ -35,19 +35,20 @@ Para ByeBut Chain, los aprendizajes clave incluyen: (1) implementar un framework
 
 ## Errores Históricos (Para NO Repetir)
 
-| Error | Año | Costo/Multa | Causa Raíz | Mitigación en ByeBut |
-|-------|-----|-------------|------------|----------------------|
-| Falta de KYC/AML adecuado | 2021-2022 | $100M (BitMEX reference) | No requerir verificación de identidad inicial | Implementar KYC obligatorio desde día 1 para todos los usuarios |
-| Screening de sanciones insuficiente | 2020-2022 | Varía (varios exchanges) | Falta de controles automatizados y en tiempo real | Implementar screening multi-lista con GeoIP firewalls y VPN screening |
-| Monitoreo de transacciones básico | Pre-2020 | Riesgo regulatorio | Reglas estáticas sin análisis behavioral | Implementar monitoreo behavioral con AI-assisted anomaly detection |
-| Falta de EDD para PEPs | Histórico | Riesgo de reputación | No identificar timely a PEPs | Implementar PEP screening automático con FATF alignment |
-| Documentación SOW/SOF insuficiente | 2021-2023 | Multas regulatorias | No requerir prueba de origen de fondos para alto riesgo | Establecer umbrales claros para SOW/SOF documentation |
+| Error                               | Año       | Costo/Multa              | Causa Raíz                                              | Mitigación en ByeBut                                                  |
+| ----------------------------------- | --------- | ------------------------ | ------------------------------------------------------- | --------------------------------------------------------------------- |
+| Falta de KYC/AML adecuado           | 2021-2022 | $100M (BitMEX reference) | No requerir verificación de identidad inicial           | Implementar KYC obligatorio desde día 1 para todos los usuarios       |
+| Screening de sanciones insuficiente | 2020-2022 | Varía (varios exchanges) | Falta de controles automatizados y en tiempo real       | Implementar screening multi-lista con GeoIP firewalls y VPN screening |
+| Monitoreo de transacciones básico   | Pre-2020  | Riesgo regulatorio       | Reglas estáticas sin análisis behavioral                | Implementar monitoreo behavioral con AI-assisted anomaly detection    |
+| Falta de EDD para PEPs              | Histórico | Riesgo de reputación     | No identificar timely a PEPs                            | Implementar PEP screening automático con FATF alignment               |
+| Documentación SOW/SOF insuficiente  | 2021-2023 | Multas regulatorias      | No requerir prueba de origen de fondos para alto riesgo | Establecer umbrales claros para SOW/SOF documentation                 |
 
 ---
 
 ## Mejores Prácticas a Incorporar
 
 ### Categoría: Seguridad
+
 - **Cold Storage Architecture**: Mantener 95% de activos en cold storage, solo 5% en hot wallets para operaciones diarias
 - **Proof of Reserves Cryptographic**: Implementar PoR con Merkle tree que permite verificación user-level sin exponer datos privados
 - **Multi-layer Security**: FIDO2 compliant 2FA con Passkeys, no phone/SMS recovery, Global Settings Lock, PGP encrypted email
@@ -56,6 +57,7 @@ Para ByeBut Chain, los aprendizajes clave incluyen: (1) implementar un framework
 - **SOC 2 Type 1/2 Attestations**: Publicar reportes semi-anuales para Security, Availability, y Confidentiality
 
 ### Categoría: Compliance
+
 - **Three-Component KYC Framework**: CIP (verificación inicial), CDD (evaluación de riesgo), Ongoing Monitoring (monitoreo continuo)
 - **Risk-Based Approach**: Diferentes niveles de due diligence basados en perfil de riesgo del cliente
 - **AI-Assisted Compliance**: Usar AI para drafting CDD files, SAR structuring, y regulatory updates scanning sin reemplazar juicio humano
@@ -65,6 +67,7 @@ Para ByeBut Chain, los aprendizajes clave incluyen: (1) implementar un framework
 - **Third-Party Audits**: PoR audits semi-anuales por firmas CPA top-25 globales
 
 ### Categoría: UX/Cliente
+
 - **User-Level Verification**: Cada cliente puede verificar su propia inclusión en PoR usando herramienta open-source
 - **Privacy by Design**: Minimización de datos, encriptación at rest y in transit, control granular de preferencias
 - **Transparent Communication**: Explicaciones claras de por qué se requiere documentación adicional

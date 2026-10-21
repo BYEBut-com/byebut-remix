@@ -39,6 +39,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
    - [ ] No meaningful control por inversores
 
 **Aplicación a $BYE Token**:
+
 - **Investment of Money**: Sí (usuarios compran $BYE)
 - **Expectation of Profits**: NO (posicionar como utility para Proof-of-Impact)
 - **Common Enterprise**: Sí (blockchain es common enterprise)
@@ -55,6 +56,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 **Hechos**: Venta de contratos de tierra con naranjos y servicios de cultivo.
 
 **Ruling**: Securities porque:
+
 - Inversores invirtieron dinero
 - Expectativa de profits de naranja crop
 - Common enterprise (misma tierra)
@@ -69,6 +71,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 **Hechos**: SEC argumentó que XRP sales eran securities no registrados.
 
 **Ruling (July 2023)**: Judge Torres ruled que:
+
 - XRP sales a institutions = securities
 - XRP sales en public exchanges = NO securities
 - XRP por otros medios = case-by-case
@@ -82,6 +85,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 **Hechos**: SEC argumentó que LUNA, MIR, airdrops eran securities.
 
 **Ruling**: Securities porque:
+
 - Marketing enfatizaba profit expectations
 - Anchor Protocol promised 19-20% APY insostenible
 - Do Kwon marketed como investment contracts
@@ -97,6 +101,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 **Hechos**: SEC argumentó que NFTs eran securities bajo Howey Test.
 
 **Argumento SEC**: NFTs eran investment contracts porque:
+
 - Marketing enfatizaba expectativas de profit de secondary market
 - Creators prometieron royalties y appreciation
 
@@ -111,6 +116,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 **Hechos**: BlockFi Interest Accounts (BIAs) eran securities no registrados.
 
 **Ruling**: Securities porque:
+
 - Inversores depositaban crypto
 - Expectativa de interest payments
 - BlockFi reinvertía funds (efforts of others)
@@ -126,6 +132,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 ### Positioning Strategy
 
 **Utility Token Features**:
+
 - [ ] Governance voting en Proof-of-Impact decisions
 - [ ] Staking de impacto para validar ESG initiatives
 - [ ] Access a plataforma ByeBut Chain
@@ -133,6 +140,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 - [ ] Payment de fees en ecosystem ByeBut Chain
 
 **NOT Security Features**:
+
 - [ ] NO promises de APY/yields
 - [ ] NO marketing enfatizando secondary market profits
 - [ ] NO dividend distributions
@@ -144,12 +152,14 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 ### Marketing Guidelines
 
 **Permitido**:
+
 - "$BYE es utility token para Proof-of-Impact governance"
 - "Stake $BYE para validar ESG initiatives y earn rewards basados en impacto"
 - "$BYE da acceso a ByeBut Chain platform features"
 - "ESG rewards are proportional a impacto verificado on-chain"
 
 **Prohibido**:
+
 - "$BYE will appreciate en value"
 - "Stake $BYE para earn 20% APY"
 - "$BYE es investment opportunity"
@@ -165,12 +175,14 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 ### Regulation D (Rule 506(b) and 506(c))
 
 **Rule 506(b)**:
+
 - [ ] Max 35 non-accredited investors
 - [ ] Unlimited accredited investors
 - [ ] No general solicitation
 - [ ] Form D filing con SEC
 
 **Rule 506(c)**:
+
 - [ ] Unlimited accredited investors
 - [ ] General solicitation permitida
 - [ ] Verification de accredited status
@@ -183,6 +195,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 ### Regulation S
 
 **Exemption para offshore offerings**:
+
 - [ ] No directed at US persons
 - [ ] No directed at US market
 - [ ] Compliance con foreign securities laws
@@ -208,6 +221,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 **Risk**: Long vesting schedules con expectations de appreciation = security risk.
 
 **Mitigación**:
+
 - Vesting razonable (12-24 meses max)
 - No promises de price appreciation
 - Clear communication de utility purpose
@@ -221,6 +235,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 **Risk**: Buybacks y burns pueden ser interpretados como price manipulation.
 
 **Mitigación**:
+
 - Buybacks basados en revenue real, no speculativo
 - Transparent burn schedule en whitepaper
 - No promises de price impact de burns
@@ -234,6 +249,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 **Risk**: Governance tokens con voting rights pueden ser securities si voting = profit expectation.
 
 **Mitigación**:
+
 - Governance focused en ESG decisions, no financial decisions
 - No dividend distributions
 - No control over treasury for profit distribution
@@ -249,6 +265,7 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 **Learning**: SEC Wells Notice cerrado sin enforcement después de OpenSea positioning como collectibles/art.
 
 **Key Factors**:
+
 - Focus en consumption/use value
 - No promises de secondary market profits
 - Marketing como collectibles, no investments
@@ -301,30 +318,33 @@ Un criptoactivo es security si cumple los cuatro elementos de Howey Test:
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Marketing enfatizando profit expectations | Terra/Luna | Parte de $40B-$50B | Posicionar como utility, no investment |
-| Promesas de yields insostenibles | Terra/Luna (Anchor) | Parte de $40B-$50B | NO prometer APY sin backing real |
-| Offering securities no registrados | BlockFi | $100M multa | Registrar securities o usar exemptions |
-| NFTs como investment contracts | OpenSea (Wells Notice) | $5M legal defense | Posicionar como collectibles/art |
-| Stablecoins como investment contracts | Paxos/BUSD | SEC order | Legal counsel para stablecoin issuance |
+| Error                                     | Plataforma             | Costo              | Lección                                |
+| ----------------------------------------- | ---------------------- | ------------------ | -------------------------------------- |
+| Marketing enfatizando profit expectations | Terra/Luna             | Parte de $40B-$50B | Posicionar como utility, no investment |
+| Promesas de yields insostenibles          | Terra/Luna (Anchor)    | Parte de $40B-$50B | NO prometer APY sin backing real       |
+| Offering securities no registrados        | BlockFi                | $100M multa        | Registrar securities o usar exemptions |
+| NFTs como investment contracts            | OpenSea (Wells Notice) | $5M legal defense  | Posicionar como collectibles/art       |
+| Stablecoins como investment contracts     | Paxos/BUSD             | SEC order          | Legal counsel para stablecoin issuance |
 
 ---
 
 ## Recursos y Referencias
 
 ### Regulación Oficial
+
 - Securities Act 1933: https://www.sec.gov/acts/33-37.pdf
 - Exchange Act 1934: https://www.sec.gov/acts/34-37.pdf
 - SEC Crypto Framework: https://www.sec.gov/cryptocurrency-framework
 
 ### Casos Legales
+
 - SEC v. W.J. Howey Co.: https://www.leagle.com/decision/19465328328us293_1298
 - SEC v. Ripple: https://www courtlistener.com/docket/65358765/sec-v-ripple-labs-inc/
 - SEC v. Terraform Labs: https://www.sec.gov/litigation/litreleases/2023/lr25171.htm
 - OpenSea SEC Memo: https://www.sec.gov/files/ctf-memo-opensea-051625.pdf
 
 ### Casos de Estudio
+
 - OpenSea Blog - SEC Wells Notice: https://opensea.io/blog/articles/taking-a-stand-for-a-better-internet
 - BlockFi Settlement: https://www.sec.gov/news/press-release/2022-101
 

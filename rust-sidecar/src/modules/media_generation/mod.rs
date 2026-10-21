@@ -47,6 +47,8 @@ pub mod predictive_assets;        // ✅ PAP — Predictive Asset Engine
 pub mod asset_library;            // ✅ IAL-VC — Asset Library with versioning
 pub mod image_editor;             // ✅ FASE 1 — Image Editor with layer composition & blend modes
 pub mod multi_reference;          // ✅ FASE 1 — Multi-Reference Engine for feature extraction
+pub mod character_consistency;    // ✅ FASE 2 — Character Consistency Module for visual consistency
+pub mod style_transfer;           // ✅ FASE 2 — Style Transfer Module for artistic style application
 
 pub use audio_generator::{AudioFormat, AudioRequest, AudioResult, AudioType, generate_audio};
 pub use brand_identity_engine::{generate_brand_identity, BrandIdentity, BrandRequest, ColorPalette, TypographyConfig, UITheme};
@@ -70,3 +72,13 @@ pub use predictive_assets::{PredictiveAssetEngine, PredictionConfig, CostPredict
 pub use asset_library::{AssetLibrary, AssetVersion, AddAssetRequest, RollbackRequest, BranchRequest, LineageGraph};
 pub use image_editor::{modify_image, Layer, LayerType, BlendMode, AdjustmentType, EffectType, ImageEditorError, ModifyImageRequest, ModifyImageResponse, ImageMetadata};
 pub use multi_reference::{analyze_reference, ReferenceRole, ReferenceFeatures, ReferenceImage, MultiRefError, AnalyzeReferenceRequest};
+pub use character_consistency::{
+    analyze_character, extract_landmarks, validate_consistency, CharacterConsistencyError,
+    CharacterEmbedding, AnalyzeCharacterRequest, AnalyzeCharacterResponse,
+    ValidateConsistencyRequest, ValidateConsistencyResponse, FacialLandmarks, PoseAngles,
+};
+pub use style_transfer::{
+    extract_style, apply_style, apply_style_to_video, blend_styles, StyleTransferError,
+    StyleFeatures, StyleReference, ColorPalette, ExtractStyleRequest, ExtractStyleResponse,
+    ApplyStyleRequest, ApplyStyleResponse, ApplyStyleToVideoRequest, ApplyStyleToVideoResponse,
+};

@@ -38,7 +38,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | **Prediction Learning (Domain)** | LIVE — Learning por dominio (95% functional)     | `rust-sidecar/src/modules/prediction_learning.rs` — HashMap<DomainType, PredictionAccuracyMetrics>, migración 20261015000003                                                                                               |
 | **Prediction Learning API**      | LIVE — Endpoints multi-dominio (100% functional) | Rust: `/api/v1/predictions/feedback`, `/api/v1/predictions/metrics`, `/api/v1/predictions/metrics/domain/:domain`, `/api/v1/predictions/metrics/all-domains`, `/api/v1/predictions/tune`, `/api/v1/predictions/thresholds` |
 | **Prediction Dashboard**         | LIVE — Dashboard multi-dominio (100% functional) | Next.js: `/dashboard/predictions` — Tabs: Overview, Por Dominio, Auto-Tuning                                                                                                                                               |
-| **AI Orchestrator Core**         | LIVE — Sovereign Rust Hub (100% functional)      | `rust-sidecar/src/modules/ai_orchestrator/` + `src/api/ai_orchestrator.rs` + Express `/api/v1/ai/*` + Next.js `/dashboard/ai`                                                                                             |
+| **AI Orchestrator Core**         | LIVE — Sovereign Rust Hub (100% functional)      | `rust-sidecar/src/modules/ai_orchestrator/` + `src/api/ai_orchestrator.rs` + Express `/api/v1/ai/*` + Next.js `/dashboard/ai`                                                                                              |
 
 **DECISIÓN ESTRATÉGICA 2026-10-14**: ByeBut Chain L1 (blockchain propia) reemplaza Layer 2 de terceros. Ventajas: control total, Proof-of-Impact (novedad mundial), carbon-negative, diferenciación masiva.
 
@@ -350,6 +350,7 @@ Un enum que el usuario elige, no una arquitectura paralela:
 - **NUEVO**: Tecnologías bleeding edge con protocolo de trial (feature flag + staging first)
 
 **Protocolo de cambio de stack**:
+
 1. Evaluar con framework de riesgo (Sección 21)
 2. Si riesgo < 3 (bajo): autonomía total + decision log
 3. Si riesgo 3-7 (medio): propuesta rápida o pregunta
@@ -808,12 +809,12 @@ Siempre citar: archivo + test + (si aplica) flag ON. Si no hay evidencia, el cop
 
 **Matriz de contexto:**
 
-| Contexto       | Deuda aceptable | Deadline máximo | Criterios                     |
-| -------------- | --------------- | --------------- | ----------------------------- |
-| MVP            | Alta            | 30 días         | Plan de resolución vago OK    |
-| Feature crítico| Media           | 14 días         | Plan de resolución específico  |
-| Bugfix hotfix  | Baja            | 7 días          | Plan de resolución concreto    |
-| Experimento    | Muy alta        | 5 días          | Auto-expiración por deadline   |
+| Contexto        | Deuda aceptable | Deadline máximo | Criterios                     |
+| --------------- | --------------- | --------------- | ----------------------------- |
+| MVP             | Alta            | 30 días         | Plan de resolución vago OK    |
+| Feature crítico | Media           | 14 días         | Plan de resolución específico |
+| Bugfix hotfix   | Baja            | 7 días          | Plan de resolución concreto   |
+| Experimento     | Muy alta        | 5 días          | Auto-expiración por deadline  |
 
 **Categorías de deuda:**
 
@@ -835,6 +836,7 @@ Siempre citar: archivo + test + (si aplica) flag ON. Si no hay evidencia, el cop
    - Plan de post-deadline cleanup
 
 **Auto-eliminación:**
+
 - Debt tracking en `docs/TECHNICAL_DEBT.md` (auto-generado si no existe)
 - Agent debe marcar `[RESUELTO]` con commit SHA cuando se limpia
 - Si no se resuelve en deadline → escalar al humano con impacto
@@ -846,6 +848,7 @@ Siempre citar: archivo + test + (si aplica) flag ON. Si no hay evidencia, el cop
 ✅ Agregar si: no hay alternativa en el repo, estable (≥3 días publicada), <50KB bundle, mantenimiento activo (commits últimos 6 meses), licencia MIT/Apache-2.0/BSD
 
 **EXCEPCIÓN BLEEDING EDGE** (ver Sección 19 para protocolo completo):
+
 - Dependencias < 3 días: feature flag obligatorio + staging first + fallback definido
 - Máximo 14 días para evaluar estabilidad → si estable → prod con flag ON → si inestable → rollback
 
@@ -1071,11 +1074,13 @@ Para staging o prototipado rápido. Docs: `RAILWAY_SETUP.md`.
 ## 18. PROTOCOLO DE EXCEPCIÓN TEMPORAL
 
 ### Cuándo aplicar
+
 - Emergencia de seguridad (CVE crítico, incidente activo)
 - Experimento técnico con deadline explícito (< 5 días)
 - Feature crítica bloqueada por debt técnico (con plan de resolución)
 
 ### Proceso
+
 1. Crear ticket en tracker con etiqueta `[EXCEPCIÓN-TEMPORAL]`
 2. Documentar en `.harness/trace/exceptions/YYYY-MM-DD-descripción.md`:
    - Regla excepcionada
@@ -1087,6 +1092,7 @@ Para staging o prototipado rápido. Docs: `RAILWAY_SETUP.md`.
 4. Auto-expirar: si no se resuelve en deadline, rollback automático o escalar
 
 ### Prohibido
+
 - Excepciones > 7 días sin aprobación explícita del humano
 - Excepciones que afectan seguridad o datos de usuario sin rollback
 - Excepciones en cascada (una excepción no justifica otra)
@@ -1096,6 +1102,7 @@ Para staging o prototipado rápido. Docs: `RAILWAY_SETUP.md`.
 ## 19. ESTRATEGIA DE BLEEDING EDGE
 
 ### Protocolo para dependencias < 3 días
+
 1. Evaluación preliminar:
    - Repository activo (commits últimos 30 días)
    - Issues abiertos no críticos
@@ -1110,11 +1117,13 @@ Para staging o prototipado rápido. Docs: `RAILWAY_SETUP.md`.
    - Si inestable → rollback y buscar alternativa
 
 ### Tech Radar
+
 - `docs/TECH_RADAR.md` mantiene estado de tecnologías: ADOPT, TRIAL, ASSESS, HOLD
 - Agente puede proponer "TRIAL" con justificación de 50-100 chars
 - Trial = bleeding edge en staging con flag
 
 ### Prohibido
+
 - Dependencias bleeding edge en paths críticos (auth, billing, PII) sin aprobación
 - Bleeding edge sin feature flag
 - Bleeding edge sin rollback plan
@@ -1124,12 +1133,15 @@ Para staging o prototipado rápido. Docs: `RAILWAY_SETUP.md`.
 ## 20. PROCESO DE ACTUALIZACIÓN DINÁMICA
 
 ### Feedback Loop de Agentes
+
 Cuando un agente detecta que una regla:
+
 - Frena desarrollo injustificadamente
 - No tiene contexto del estado actual del repo
 - Contradice herramientas modernas disponibles
 
 Debe:
+
 1. Crear issue en tracker con etiqueta `[AGENTS-MD-FEEDBACK]`
 2. Documentar en `.harness/trace/agents-feedback/YYYY-MM-DD-id.md`:
    - Regla afectada (sección + línea)
@@ -1138,24 +1150,30 @@ Debe:
    - Evidencia (comandos, archivos, tests)
 
 ### Revisión Periódica
+
 - Quincenal: revisión de feedback acumulado
 - Mensual: auditoría de reglas obsoletas
 - Trimestral: refactor mayor de AGENTS.md si necesario
 
 ### Criterios de Actualización
+
 ✅ Actualizar si:
+
 - Drift factual (puerto, tabla, endpoint cambió)
 - Feedback acumulado > 3 agentes en misma regla
 - Nueva herramienta disponible que mejora DX > 20%
 - Regla contradice capacidad de plataforma (ej: MCP tools)
 
 ❌ NO actualizar si:
+
 - Reformulación estética ("suena mejor")
 - Cambio de una vez sin acumulación de feedback
 - Sin evidencia de mejora
 
 ### Auto-Evalución
+
 Al final de cada sesión no trivial, el agente debe responder:
+
 1. ¿Algún bloqueo de AGENTS.md fue innecesario?
 2. ¿Alguna regla me faltó contexto crítico?
 3. ¿Alguna regla debería ser más flexible?
@@ -1167,19 +1185,20 @@ Si responde "sí" a cualquiera → crear feedback log.
 ## 21. FRAMEWORK DE RIESGO DINÁMICO (AUTONOMÍA DE AGENTES)
 
 ### Principio
+
 Cuando AGENTS.md no cubre un caso explícitamente, el agente evalúa riesgo y actúa según nivel calculado.
 
 ### Matriz de Riesgo
 
-| Dimensión                    | Bajo Riesgo (Autonomía Total) | Medio Riesgo (Autonomía Parcial) | Alto Riesgo (Pregunta Humano) |
-| ---------------------------- | ----------------------------- | -------------------------------- | ----------------------------- |
-| **Seguridad**                 | Sin PII, sin auth             | PII en staging                   | PII en prod, auth bypass       |
-| **Breaking Change**           | Feature flag OFF              | Feature flag ON                  | Sin feature flag              |
-| **Datos**                     | Read-only                    | Write non-critical               | Write critical / delete        |
-| **Billing**                   | Sin impacto                  | Mock/sandbox                     | Pagos reales                  |
-| **Performance**               | < 10% impacto                | 10-30% impacto                   | > 30% impacto                 |
-| **Scope**                     | < 5 archivos                 | 5-15 archivos                    | > 15 archivos                 |
-| **Dependencias**              | Stable (> 30 días)           | Bleeding edge con flag           | Bleeding edge sin flag        |
+| Dimensión           | Bajo Riesgo (Autonomía Total) | Medio Riesgo (Autonomía Parcial) | Alto Riesgo (Pregunta Humano) |
+| ------------------- | ----------------------------- | -------------------------------- | ----------------------------- |
+| **Seguridad**       | Sin PII, sin auth             | PII en staging                   | PII en prod, auth bypass      |
+| **Breaking Change** | Feature flag OFF              | Feature flag ON                  | Sin feature flag              |
+| **Datos**           | Read-only                     | Write non-critical               | Write critical / delete       |
+| **Billing**         | Sin impacto                   | Mock/sandbox                     | Pagos reales                  |
+| **Performance**     | < 10% impacto                 | 10-30% impacto                   | > 30% impacto                 |
+| **Scope**           | < 5 archivos                  | 5-15 archivos                    | > 15 archivos                 |
+| **Dependencias**    | Stable (> 30 días)            | Bleeding edge con flag           | Bleeding edge sin flag        |
 
 ### Algoritmo de Decisión
 
@@ -1233,19 +1252,24 @@ function decidirAcción(cambio) {
 ### Ejemplos
 
 **Caso 1: Agregar librería de utilidades (< 5KB, stable)**
+
 - Riesgo: 1 (bajo)
 - Acción: Autonomía total → agregar + decision log
 
 **Caso 2: Experimentar con nuevo framework en staging**
+
 - Riesgo: 4 (medio)
 - Acción: Propuesta rápida con flag → si humano acepta en 1 msg, implementar
 
 **Caso 3: Cambiar tabla canónica de DB**
+
 - Riesgo: 9 (alto)
 - Acción: Pregunta obligatoria con opciones y migration plan
 
 ### Fallback
+
 Si el agente no puede calcular riesgo con confianza:
+
 - Default: pregunta al humano
 - Agregar tag `[RIESGO-DESCONOCIDO]` en feedback log
 

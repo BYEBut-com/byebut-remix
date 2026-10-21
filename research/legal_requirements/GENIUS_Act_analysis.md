@@ -41,6 +41,7 @@ El GENIUS Act es una propuesta legislativa emergente en Estados Unidos que busca
 - [ ] Security patches públicos
 
 **Estado ByeBut Chain**:
+
 - ByeBut Chain L1 será open-source (Rust + Tokio + libp2p)
 - Ventaja competitiva: ByeBut Chain ya usa Rust, alineado con preferencias regulatorias
 
@@ -59,6 +60,7 @@ El GENIUS Act es una propuesta legislativa emergente en Estados Unidos que busca
 - [ ] Third-party verification de claims ESG
 
 **Estado ByeBut Chain**:
+
 - ByeBut Chain L1 es Proof-of-Impact (PoI), inherently energy-efficient
 - Módulo `co2_tracker.rs` ya implementa CO2 batch tracking
 - Módulo `esg_reporting_engine.rs` genera reports GRI/SASB/TCFD
@@ -199,13 +201,13 @@ El GENIUS Act es una propuesta legislativa emergente en Estados Unidos que busca
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Operación sin licencia MSB en EE.UU. | OKX | $84M + $421M fees | Obtener licencias ANTES de operar |
-| Evasión de regulaciones US | Binance | Parte de $4.3B | Compliance-first desde fundación |
-| Operación como FCM no registrado | Binance | $2.7B (CFTC) | Clarificar clasificación regulatoria |
+| Error                                     | Plataforma | Costo              | Lección                                |
+| ----------------------------------------- | ---------- | ------------------ | -------------------------------------- |
+| Operación sin licencia MSB en EE.UU.      | OKX        | $84M + $421M fees  | Obtener licencias ANTES de operar      |
+| Evasión de regulaciones US                | Binance    | Parte de $4.3B     | Compliance-first desde fundación       |
+| Operación como FCM no registrado          | Binance    | $2.7B (CFTC)       | Clarificar clasificación regulatoria   |
 | Marketing enfatizando profit expectations | Terra/Luna | Parte de $40B-$50B | Posicionar como utility, no investment |
-| Mezcla de fondos de clientes | FTX | $8B+ missing | Segregación estricta obligatoria |
+| Mezcla de fondos de clientes              | FTX        | $8B+ missing       | Segregación estricta obligatoria       |
 
 ---
 
@@ -270,18 +272,21 @@ El GENIUS Act es una propuesta legislativa emergente en Estados Unidos que busca
 ## Recursos y Referencias
 
 ### Legislación US
+
 - Bank Secrecy Act (BSA): https://www.fincen.gov/
 - Securities Act 1933: https://www.sec.gov/
 - Exchange Act 1934: https://www.sec.gov/
 - Commodities Exchange Act: https://www.cftc.gov/
 
 ### Reguladores US
+
 - FinCEN: https://www.fincen.gov/
 - SEC: https://www.sec.gov/
 - CFTC: https://www.cftc.gov/
 - OFAC: https://ofac.treasury.gov/
 
 ### Casos de Estudio
+
 - Binance DOJ Plea Agreement: https://www.justice.gov/criminal/case/united-states-v-binance-holdings-limited
 - OKX US Compliance: https://www.okx.com/en-us/learn/okx-commitment-to-compliance
 - Kraken US Licensing: https://support.kraken.com/articles/where-is-kraken-licensed-or-regulated

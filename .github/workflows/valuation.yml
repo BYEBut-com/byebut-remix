@@ -41,14 +41,14 @@ concurrency:
 
 env:
   # ── Alert thresholds (adjust here without touching scripts) ──────────────
-  VALUATION_SLOC_DROP_WARNING_PCT:  "15"
-  VALUATION_SLOC_DROP_ERROR_PCT:    "40"
-  VALUATION_SLOC_SPIKE_WARNING_PCT: "50"
-  VALUATION_SLOC_SPIKE_ERROR_PCT:   "150"
+  VALUATION_SLOC_DROP_WARNING_PCT: '15'
+  VALUATION_SLOC_DROP_ERROR_PCT: '40'
+  VALUATION_SLOC_SPIKE_WARNING_PCT: '50'
+  VALUATION_SLOC_SPIKE_ERROR_PCT: '150'
   # ── History retention ────────────────────────────────────────────────────
-  VALUATION_MAX_HISTORY: "50"
+  VALUATION_MAX_HISTORY: '50'
   # ── Valuation project path (relative to repo root) ───────────────────────
-  VALUATION_DIR: ".harness/specs/byebut-technical-financial-valuation"
+  VALUATION_DIR: '.harness/specs/byebut-technical-financial-valuation'
 
 jobs:
   # ────────────────────────────────────────────────────────────────────────────
@@ -73,9 +73,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: "${{ env.VALUATION_DIR }}/package-lock.json"
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: '${{ env.VALUATION_DIR }}/package-lock.json'
 
       # 3. Install dependencies (cached) ────────────────────────────────────
       - name: Install valuation dependencies
@@ -106,8 +106,8 @@ jobs:
       - name: Append to valuation history
         working-directory: ${{ env.VALUATION_DIR }}
         env:
-          GITHUB_SHA:       ${{ github.sha }}
-          GITHUB_REF_NAME:  ${{ github.ref_name }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
         run: |
           node scripts/append-history.js /tmp/valuation_analysis.json
 
@@ -115,11 +115,11 @@ jobs:
       - name: Check SLOC thresholds and emit alerts
         working-directory: ${{ env.VALUATION_DIR }}
         env:
-          GITHUB_ACTIONS:                      "true"
-          VALUATION_SLOC_DROP_WARNING_PCT:     ${{ env.VALUATION_SLOC_DROP_WARNING_PCT }}
-          VALUATION_SLOC_DROP_ERROR_PCT:       ${{ env.VALUATION_SLOC_DROP_ERROR_PCT }}
-          VALUATION_SLOC_SPIKE_WARNING_PCT:    ${{ env.VALUATION_SLOC_SPIKE_WARNING_PCT }}
-          VALUATION_SLOC_SPIKE_ERROR_PCT:      ${{ env.VALUATION_SLOC_SPIKE_ERROR_PCT }}
+          GITHUB_ACTIONS: 'true'
+          VALUATION_SLOC_DROP_WARNING_PCT: ${{ env.VALUATION_SLOC_DROP_WARNING_PCT }}
+          VALUATION_SLOC_DROP_ERROR_PCT: ${{ env.VALUATION_SLOC_DROP_ERROR_PCT }}
+          VALUATION_SLOC_SPIKE_WARNING_PCT: ${{ env.VALUATION_SLOC_SPIKE_WARNING_PCT }}
+          VALUATION_SLOC_SPIKE_ERROR_PCT: ${{ env.VALUATION_SLOC_SPIKE_ERROR_PCT }}
         # Continue even if thresholds fire so we can still commit history + post comment;
         # the step itself exits non-zero on hard errors which will fail the job.
         run: node scripts/check-alerts.js /tmp/valuation_analysis.json

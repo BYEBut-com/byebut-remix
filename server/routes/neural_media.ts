@@ -66,7 +66,9 @@ const MultiPlatformExportSchema = z.object({
   master_data: z.string().min(1), // Base64 encoded
   media_type: z.enum(['image', 'audio', 'video']),
   target_platforms: z.array(z.enum(['ios', 'android', 'web', 'all'])).min(1),
-  formats: z.array(z.enum(['png', 'jpg', 'webp', 'avif', 'svg', 'wav', 'mp3', 'ogg', 'ico', 'heic'])).min(1),
+  formats: z
+    .array(z.enum(['png', 'jpg', 'webp', 'avif', 'svg', 'wav', 'mp3', 'ogg', 'ico', 'heic']))
+    .min(1),
   include_metadata: z.boolean().default(false),
   quality: z.enum(['low', 'medium', 'high', 'ultra']).default('high'),
   srcset_sizes: z.array(z.number()).optional(),

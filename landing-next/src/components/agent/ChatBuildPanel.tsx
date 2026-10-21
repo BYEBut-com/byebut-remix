@@ -139,13 +139,7 @@ function GeneratedFileTree({ files }: { files: GeneratedFileInfo[] }) {
   );
 }
 
-function NextStepCard({
-  step,
-  onAccept,
-}: {
-  step: NextStep;
-  onAccept: (prompt: string) => void;
-}) {
+function NextStepCard({ step, onAccept }: { step: NextStep; onAccept: (prompt: string) => void }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -215,8 +209,8 @@ function AIChipsToolbar({
             chip.enabled
               ? 'bg-green-500/20 border-green-500/40 text-green-300 cursor-default'
               : chip.contextual
-              ? 'bg-violet-500/20 border-violet-500/40 text-violet-300 hover:bg-violet-500/30 cursor-pointer'
-              : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-slate-200 cursor-pointer',
+                ? 'bg-violet-500/20 border-violet-500/40 text-violet-300 hover:bg-violet-500/30 cursor-pointer'
+                : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-slate-200 cursor-pointer',
           ].join(' ')}
         >
           <span>{chip.icon}</span>
@@ -244,9 +238,7 @@ function LivePreviewBanner({
       <div className="flex items-center justify-between px-3 py-2 border-b border-violet-500/20">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-          <span className="text-xs font-medium text-violet-300">
-            Live Preview — {appName}
-          </span>
+          <span className="text-xs font-medium text-violet-300">Live Preview — {appName}</span>
         </div>
         {previewUrl && (
           <a
@@ -301,8 +293,7 @@ interface ChatBuildPanelProps {
   className?: string;
 }
 
-const RUST_SIDECAR_URL =
-  process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ?? 'http://localhost:8080';
+const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ?? 'http://localhost:8080';
 
 export function ChatBuildPanel({
   sessionId: initialSessionId,
@@ -417,7 +408,7 @@ export function ChatBuildPanel({
         setIsLoading(false);
       }
     },
-    [isLoading, sessionId, userTier, template, onMessageSent],
+    [isLoading, sessionId, userTier, template, onMessageSent]
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -436,11 +427,27 @@ export function ChatBuildPanel({
   };
 
   const quickPrompts = [
-    { label: '🏋️ App de fitness', prompt: 'Crea una app de fitness con dashboard de entrenamiento, charts de progreso y sistema de workouts' },
-    { label: '🛍️ E-commerce', prompt: 'Crea un e-commerce moderno con catálogo de productos, carrito y checkout con Stripe' },
-    { label: '📊 SaaS Dashboard', prompt: 'Crea un dashboard SaaS con analytics, gestión de usuarios y billing' },
-    { label: '💬 Chat app', prompt: 'Crea una app de mensajería en tiempo real con canales y mensajes privados' },
-    { label: '🌱 Landing page', prompt: 'Crea una landing page para startup con hero, features, testimonials y CTA' },
+    {
+      label: '🏋️ App de fitness',
+      prompt:
+        'Crea una app de fitness con dashboard de entrenamiento, charts de progreso y sistema de workouts',
+    },
+    {
+      label: '🛍️ E-commerce',
+      prompt: 'Crea un e-commerce moderno con catálogo de productos, carrito y checkout con Stripe',
+    },
+    {
+      label: '📊 SaaS Dashboard',
+      prompt: 'Crea un dashboard SaaS con analytics, gestión de usuarios y billing',
+    },
+    {
+      label: '💬 Chat app',
+      prompt: 'Crea una app de mensajería en tiempo real con canales y mensajes privados',
+    },
+    {
+      label: '🌱 Landing page',
+      prompt: 'Crea una landing page para startup con hero, features, testimonials y CTA',
+    },
   ];
 
   return (
@@ -490,11 +497,10 @@ export function ChatBuildPanel({
           <div className="space-y-6 py-4">
             <div className="text-center space-y-2">
               <div className="text-4xl">🚀</div>
-              <h2 className="text-lg font-semibold text-slate-200">
-                Crear una app en segundos
-              </h2>
+              <h2 className="text-lg font-semibold text-slate-200">Crear una app en segundos</h2>
               <p className="text-sm text-slate-400 max-w-xs mx-auto">
-                Describí qué querés construir y el agente genera la estructura completa con archivos, diseño y código.
+                Describí qué querés construir y el agente genera la estructura completa con
+                archivos, diseño y código.
               </p>
             </div>
             <div className="grid grid-cols-1 gap-2">
@@ -506,7 +512,9 @@ export function ChatBuildPanel({
                 >
                   <span className="text-base">{qp.label.split(' ')[0]}</span>
                   <span className="flex-1 truncate">{qp.label.split(' ').slice(1).join(' ')}</span>
-                  <span className="text-slate-600 group-hover:text-slate-400 transition-colors text-xs">→</span>
+                  <span className="text-slate-600 group-hover:text-slate-400 transition-colors text-xs">
+                    →
+                  </span>
                 </button>
               ))}
             </div>
@@ -542,19 +550,17 @@ export function ChatBuildPanel({
                           msg.response.gate === 'create_app'
                             ? 'bg-green-500/20 text-green-400 border border-green-500/30'
                             : msg.response.gate === 'add_feature'
-                            ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                            : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30',
+                              ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                              : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30',
                         ].join(' ')}
                       >
                         {msg.response.gate === 'create_app'
                           ? '🏗️ Creando app'
                           : msg.response.gate === 'add_feature'
-                          ? '➕ Agregando feature'
-                          : '✏️ Modificando'}
+                            ? '➕ Agregando feature'
+                            : '✏️ Modificando'}
                       </span>
-                      <span className="text-[10px] text-slate-500">
-                        {msg.response.trace_ms}ms
-                      </span>
+                      <span className="text-[10px] text-slate-500">{msg.response.trace_ms}ms</span>
                     </div>
                   )}
 
@@ -578,11 +584,7 @@ export function ChatBuildPanel({
                       </p>
                       <div className="space-y-1.5">
                         {msg.response.next_steps.slice(0, 3).map((step) => (
-                          <NextStepCard
-                            key={step.id}
-                            step={step}
-                            onAccept={handleNextStepAccept}
-                          />
+                          <NextStepCard key={step.id} step={step} onAccept={handleNextStepAccept} />
                         ))}
                       </div>
                     </div>

@@ -18,12 +18,14 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### Utility Token Positioning
 
 **Core Message**:
+
 - "$BYE es utility token para Proof-of-Impact governance"
 - "Stake $BYE para validar ESG initiatives y earn rewards basados en impacto verificado"
 - "$BYE da acceso a ByeBut Chain platform features"
 - "ESG rewards son proporcionales a impacto real on-chain"
 
 **NOT Security Positioning**:
+
 - NO promises de APY/yields
 - NO marketing enfatizando secondary market profits
 - NO dividend distributions
@@ -37,6 +39,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### ESG Differentiation
 
 **Unique Value Proposition**:
+
 - Proof-of-Impact consensus mechanism (world-first)
 - Carbon-negative operation
 - Native ESG compliance (GRI/SASB/TCFD reporting)
@@ -44,6 +47,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 - Differentiation masiva vs competidores
 
 **Marketing Messages**:
+
 - "ByeBut Chain: The First Carbon-Negative Blockchain"
 - "Proof-of-Impact: Mining for Good, Not Hash"
 - "ESG Rewards: Earn by Making an Impact"
@@ -58,6 +62,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### SEC Red Flags
 
 **Prohibited Statements**:
+
 - [ ] "$BYE will appreciate en value"
 - [ ] "Stake $BYE para earn 20% APY"
 - [ ] "$BYE es investment opportunity"
@@ -76,6 +81,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### MiCA Marketing Restrictions
 
 **Prohibited bajo MiCA**:
+
 - [ ] Misleading information sobre criptoactivos
 - [ ] Promises de guaranteed returns
 - [ ] Omission de material risks
@@ -83,6 +89,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 - [ ] Targeting vulnerable consumers
 
 **Required Disclosures**:
+
 - [ ] Clear warnings de risks
 - [ ] Full disclosure de fees
 - [ ] Honest representation de volatility
@@ -97,24 +104,28 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### Owned Channels
 
 **Website**:
+
 - Landing page con positioning claro como utility token
 - Whitepaper prominentemente accessible
 - Terms of Service y Privacy Policy prominentes
 - Risk disclosures prominentes
 
 **Blog**:
+
 - Educational content sobre Proof-of-Impact
 - ESG case studies
 - Technical blog posts sobre blockchain architecture
 - Compliance updates
 
 **Social Media**:
+
 - Twitter/X: Educational content, updates
 - LinkedIn: B2B content, partnerships
 - Discord: Community engagement (moderated)
 - Telegram: Community updates (moderated)
 
 **Email Marketing**:
+
 - Newsletter con educational content
 - Product updates
 - Compliance announcements
@@ -125,18 +136,21 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### Earned Media
 
 **Press Releases**:
+
 - Technology announcements (Proof-of-Impact, ESG reporting)
 - Partnership announcements
 - Compliance milestones (licensing, certifications)
 - NO hype, NO speculation
 
 **Industry Publications**:
+
 - Articles sobre Proof-of-Impact innovation
 - ESG thought leadership
 - Blockchain technology analysis
 - NO price speculation
 
 **Conferences/Events**:
+
 - Sponsorship de ESG/blockchain conferences
 - Speaking engagements sobre technology y compliance
 - NO hype-focused events
@@ -147,18 +161,21 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### Paid Advertising
 
 **Permitted**:
+
 - [ ] Educational content ads
 - [ ] Brand awareness ads (utility positioning)
 - [ ] Partnership announcements
 - [ ] Technology thought leadership
 
 **Prohibited**:
+
 - [ ] Ads promising returns/yields
 - [ ] Ads with urgency ("act now before price increases")
 - [ ] Ads targeting vulnerable demographics
 - [ ] Ads on platforms with non-compliant crypto ads policies
 
 **Platform Guidelines**:
+
 - Follow Google Ads crypto policy
 - Follow Facebook/Meta crypto ad policy
 - Follow Twitter/X crypto ad policy
@@ -170,6 +187,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### Educational Content Focus
 
 **Topics to Cover**:
+
 - Proof-of-Impact mechanism explained
 - ESG reporting on-chain (GRI/SASB/TCFD)
 - Carbon-negative operation
@@ -178,6 +196,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 - Risk management
 
 **Topics to Avoid**:
+
 - Price predictions
 - Investment advice
 - Market speculation
@@ -185,6 +204,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 - Hype cycles
 
 **Tone**:
+
 - Professional, educational, transparent
 - NO hype, NO urgency, NO FOMO
 - Fact-based, evidence-based
@@ -195,6 +215,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### Risk Disclosures
 
 **Required in All Marketing Materials**:
+
 - [ ] "Cryptocurrency is volatile y risky"
 - [ ] "$BYE es utility token, no investment contract"
 - [ ] "Past performance does not guarantee future results"
@@ -202,6 +223,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 - [ ] "ByeBut Chain does not provide financial advice"
 
 **Placement**:
+
 - Prominent en landing page
 - Footer en todas las páginas
 - Included en email newsletters
@@ -214,6 +236,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### Influencer Guidelines
 
 **If Using Influencers**:
+
 - [ ] Clear disclosure de relationship (FTC requirement)
 - [ ] Influencers must NOT make profit promises
 - [ ] Influencers must stick to approved talking points
@@ -221,6 +244,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 - [ ] Monitoring de influencer compliance
 
 **Prohibited**:
+
 - [ ] Influencers promising returns/yields
 - [ ] Influencers with history of non-compliance
 - [ ] Pay-per-performance based on user deposits
@@ -233,6 +257,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### Affiliate Program
 
 **If Implementing Affiliate Program**:
+
 - [ ] Clear disclosure de affiliate relationship
 - [ ] NO misleading claims por affiliates
 - [ ] Monitoring de affiliate compliance
@@ -240,6 +265,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 - [ ] Cap on affiliate rewards (avoid incentivizing reckless promotion)
 
 **Prohibited**:
+
 - [ ] Aggressive recruitment tactics
 - [ ] Promises de passive income
 - [ ] Multi-level marketing structures
@@ -252,6 +278,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### Discord/Telegram Guidelines
 
 **Moderation**:
+
 - [ ] Active moderation team
 - [ ] Prohibited content: price speculation, pump-and-dump, financial advice
 - [ ] Educational focus: technology, ESG, compliance
@@ -259,12 +286,14 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 - [ ] Banning policy para violators repeat
 
 **Educational Resources**:
+
 - FAQ section
 - Knowledge base
 - Educational channel for newcomers
 - Regular AMAs with team (technology/compliance focus)
 
 **Anti-Scam Measures**:
+
 - [ ] Official channel verification badges
 - [ ] Warnings about phishing attempts
 - [ ] No DMs from team (policy clarification)
@@ -279,18 +308,21 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### Conference Strategy
 
 **Permitted Types**:
+
 - [ ] ESG conferences (Sustainability, Carbon credits)
 - [ ] Blockchain technology conferences (technical focus)
 - [ ] Compliance/regulatory conferences
 - [ ] Academic/research conferences
 
 **Prohibited Types**:
+
 - [ ] Crypto speculation conferences
 - [ ] Pump-and-dump events
 - [ ] Investment-focused crypto events
 - [ ] Anonymous crypto events
 
 **Speaking Engagements**:
+
 - Focus on technology (Proof-of-Impact)
 - Focus on ESG integration
 - Focus on compliance excellence
@@ -303,24 +335,28 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### Crisis Scenarios
 
 **Scenario 1: Market Volatility**
+
 - Message: Focus on technology fundamentals, ESG mission
 - NO speculation about price
 - Reiterate utility positioning
 - Provide educational content
 
 **Scenario 2: Regulatory Inquiry**
+
 - Message: Cooperation con regulators
 - Commitment to compliance
 - Transparency about process
 - NO speculation about outcome
 
 **Scenario 3: Security Incident**
+
 - Message: Immediate acknowledgment
 - Transparent update on investigation
 - Commitment to remediation
 - Compensation if applicable
 
 **Crisis Team**:
+
 - CEO, CCO, CISO, Legal Counsel, PR Lead
 - Pre-approved messaging templates
 - Escalation procedures
@@ -332,6 +368,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 ### Marketing Metrics (Compliance-Aligned)
 
 **Allowed Metrics**:
+
 - [ ] Website traffic (organic)
 - [ ] Educational content engagement
 - [ ] Community growth (organic)
@@ -340,6 +377,7 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 - [ ] Thought leadership mentions
 
 **Prohibited Metrics**:
+
 - [ ] User deposit targets (avoid incentivizing risky behavior)
 - [ ] Trading volume targets (avoid market manipulation)
 - [ ] Price-related metrics (avoid speculation)
@@ -372,29 +410,33 @@ El marketing de criptoactivos es un área de alto riesgo regulatorio. Terra/Luna
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Marketing enfatizando profit expectations | Terra/Luna | Parte de $40B-$50B | Posicionar como utility, no investment |
-| Promesas de yields insostenibles | Terra/Luna (Anchor) | Parte de $40B-$50B | NO prometer APY sin backing real |
-| NFTs como investment contracts | OpenSea (Wells Notice) | $5M legal defense | Posicionar como collectibles/art |
-| Influencers making false claims | Varios | SEC enforcement | Pre-approval y monitoring de influencers |
-| Aggressive acquisition tactics | Varios | Regulatory scrutiny | Education y community building focus |
+| Error                                     | Plataforma             | Costo               | Lección                                  |
+| ----------------------------------------- | ---------------------- | ------------------- | ---------------------------------------- |
+| Marketing enfatizando profit expectations | Terra/Luna             | Parte de $40B-$50B  | Posicionar como utility, no investment   |
+| Promesas de yields insostenibles          | Terra/Luna (Anchor)    | Parte de $40B-$50B  | NO prometer APY sin backing real         |
+| NFTs como investment contracts            | OpenSea (Wells Notice) | $5M legal defense   | Posicionar como collectibles/art         |
+| Influencers making false claims           | Varios                 | SEC enforcement     | Pre-approval y monitoring de influencers |
+| Aggressive acquisition tactics            | Varios                 | Regulatory scrutiny | Education y community building focus     |
 
 ---
 
 ## Resources and References
 
 ### SEC Guidance
+
 - SEC Crypto Framework: https://www.sec.gov/cryptocurrency-framework
 - SEC Enforcement on Crypto Marketing: https://www.sec.gov/enforcement/cyber/enforcement-actions-crypto
 
 ### MiCA Marketing Rules
+
 - MiCA Regulation Marketing Restrictions: https://digital-strategy.ec.europa.eu/en/policies/markets-crypto-assets
 
 ### FTC Influencer Guidelines
+
 - FTC Endorsement Guides: https://www.ftc.gov/advertising-guidance/endorsements
 
 ### Casos de Estudio
+
 - Terra/Luna Collapse: https://www.reuters.com/business/finance/terrausd-collapses-losing-peg-dollar-2022-05-09/
 - OpenSea SEC Wells Notice: https://opensea.io/blog/articles/taking-a-stand-for-a-better-internet
 

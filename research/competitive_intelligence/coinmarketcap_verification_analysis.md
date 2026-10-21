@@ -48,14 +48,14 @@ Para el token $BYE de ByeBut Chain, los hallazgos más críticos son:
 
 ## Errores Históricos (Para NO Repetir)
 
-| Error | Año | Costo/Multa | Causa Raíz | Mitigación en ByeBut |
-|-------|-----|-------------|------------|----------------------|
-| Inflación de Circulating Supply | N/A | Desplazamiento de rankings honestos | Proyectos reportan supply inflated sin verificación | Implementar sistema de verificación on-chain transparente desde el inicio; documentar todas las allocations desde el genesis |
-| Double Counting de Market Cap | 2023-2024 | $2.36T market cap potencialmente inflado | Wrapped/staked assets contados múltiples veces | Separar native tokens de rehypothecated derivatives; tracking on-chain de wrapped versions |
-| Buybacks como Circulating | Ongoing | Confusión en market cap real | Proyectos consideran buybacks unlocked como circulating | Seguir consenso de industria: buybacks unlocked NO son circulating; mantener treasury separado |
-| Airdrops sin Demanda Real | Ongoing | Inflación artificial de supply | Airdrops considerados circulating sin evidencia de KYC/registro | Excluir airdrops de circulating supply unless usuarios registraron/KYCed para el drop |
-| API Data Manipulation | Ongoing | Fake volume en exchanges | Exchanges permiten trading sin fees para inflar volumen | Implementar fee structure en cualquier DEX integrado; monitorear patterns de volume artificial |
-| Incongruencias de Información | Ongoing | Retrasos en verificación CMC | Website y documentos contradictorios con solicitudes | Mantener single source of truth para todas las publicaciones; version control de announcements |
+| Error                           | Año       | Costo/Multa                              | Causa Raíz                                                      | Mitigación en ByeBut                                                                                                         |
+| ------------------------------- | --------- | ---------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Inflación de Circulating Supply | N/A       | Desplazamiento de rankings honestos      | Proyectos reportan supply inflated sin verificación             | Implementar sistema de verificación on-chain transparente desde el inicio; documentar todas las allocations desde el genesis |
+| Double Counting de Market Cap   | 2023-2024 | $2.36T market cap potencialmente inflado | Wrapped/staked assets contados múltiples veces                  | Separar native tokens de rehypothecated derivatives; tracking on-chain de wrapped versions                                   |
+| Buybacks como Circulating       | Ongoing   | Confusión en market cap real             | Proyectos consideran buybacks unlocked como circulating         | Seguir consenso de industria: buybacks unlocked NO son circulating; mantener treasury separado                               |
+| Airdrops sin Demanda Real       | Ongoing   | Inflación artificial de supply           | Airdrops considerados circulating sin evidencia de KYC/registro | Excluir airdrops de circulating supply unless usuarios registraron/KYCed para el drop                                        |
+| API Data Manipulation           | Ongoing   | Fake volume en exchanges                 | Exchanges permiten trading sin fees para inflar volumen         | Implementar fee structure en cualquier DEX integrado; monitorear patterns de volume artificial                               |
+| Incongruencias de Información   | Ongoing   | Retrasos en verificación CMC             | Website y documentos contradictorios con solicitudes            | Mantener single source of truth para todas las publicaciones; version control de announcements                               |
 
 ---
 
@@ -140,12 +140,14 @@ Para el token $BYE de ByeBut Chain, los hallazgos más críticos son:
 **Cálculo**: No es Unlocked Supply. Tokens unlocked pueden no ser circulating. Ejemplo: buybacks de tokens en mercado abierto son unlocked pero no se cuentan como circulating según consenso de industria.
 
 **Exclusiones Automáticas**:
+
 - **Private Sale**: Assets earmarked para subset de inversores, no disponibles al público mediante open bidding/balloting.
 - **Ecosystem/Bounty/Marketing/Operations/Airdrops**: Assets earmarked para actividades de crecimiento de ecosistema. Airdrops generalmente excluidos unless evidencia de demanda activa (usuarios registraron/KYCed).
 - **Masternodes/Staking**: Assets staked en masternodes evaluados case-by-case. Factores: distribución, ownership, lock-up periods.
 - **Team/Foundation/Treasury/Escrow**: Assets held por project members o major ecosystem participants. Pueden constituir percentage significativo de supply.
 
 **Verification Process**:
+
 1. Comunicación directa con equipo del proyecto
 2. Solicitar detalles: initial distribution, private allocations, locked addresses, team-controlled addresses, addresses con supply allocated para futuro uso
 3. Examinar blockchain y distribution table
@@ -158,17 +160,20 @@ Para el token $BYE de ByeBut Chain, los hallazgos más críticos son:
 ### 2. Private Sale, Ecosystem, Masternode Exclusion Criteria
 
 **Private Sale**:
+
 - Definición: Assets earmarked para subset de inversores, no disponibles al público mediante open bidding/balloting
 - Exclusión: Automática del circulating supply
 - Verificación: Requiere documentación de términos de sale, lock-up periods, addresses de holders
 
 **Ecosystem/Bounty/Marketing/Operations/Airdrops**:
+
 - Definición: Assets earmarked para actividades de crecimiento de ecosistema
 - Airdrops: Generalmente excluidos unless project puede furnish evidence de demanda activa (usuarios registraron/KYCed para airdrop)
 - Exclusión: Automática del circulating supply
 - Verificación: Requiere evidence de uso real de funds, no solo allocation
 
 **Masternodes/Staking**:
+
 - Definición: Assets staked en masternodes
 - Evaluación: Case-by-case basis
 - Factores considerados:
@@ -180,6 +185,7 @@ Para el token $BYE de ByeBut Chain, los hallazgos más críticos son:
 ### 3. Team/Foundation/Treasury Address Verification
 
 **Categorías**:
+
 - Team: Assets held por project members
 - Foundation: Assets held por foundation entity
 - Treasury: Assets held para uso futuro del proyecto
@@ -188,6 +194,7 @@ Para el token $BYE de ByeBut Chain, los hallazgos más críticos son:
 **Exclusión**: Automática del circulating supply porque constituyen percentage significativo de supply y no están en manos del público general.
 
 **Verification Requirements**:
+
 - Detalles de initial distribution
 - Private allocations documentation
 - Locked addresses con proof on-chain
@@ -201,20 +208,21 @@ Para el token $BYE de ByeBut Chain, los hallazgos más críticos son:
 ### 4. Data Admissibility Guidelines
 
 **Three Principles**:
+
 1. **Credibilidad**: ¿Es el requester capaz de substantiar su caso con supporting evidence?
 2. **Verificación**: ¿Es CMC capaz de verificar la información desde credible e independently verifiable sources?
 3. **Metodología**: ¿Es esta request en accordance con methodology de CMC?
 
 **Request Types y Best Practices**:
 
-| Request Type | Best Practices |
-|--------------|----------------|
+| Request Type                  | Best Practices                                                                                                                                       |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Updating project details/URLs | Asegurar que updates coinciden con website/social media del proyecto. Si cambia website, explicar por qué team no puede hacer redirect del original. |
-| Name change/Rebrand | Asegurar que mayoría de CMC-supported exchanges ya procesaron name change antes de contactar. |
-| Add markets/pairs | Asegurar asset y exchange son tracked listings en CMC. Non-trivial trading activity/volume. URLs directas a specific pairs/assets. |
-| Project listings | Review Sections A-E de Listings Criteria. |
-| Supply Updates | Proporcionar detailed y well-structured documentation de asset's distribution. Incongruencias retrasan verificación. |
-| Complaints about misconduct | Detailed y specific account del incidente. Proof desde credible e independently verifiable resources. Self-selected screenshots hard to verify. |
+| Name change/Rebrand           | Asegurar que mayoría de CMC-supported exchanges ya procesaron name change antes de contactar.                                                        |
+| Add markets/pairs             | Asegurar asset y exchange son tracked listings en CMC. Non-trivial trading activity/volume. URLs directas a specific pairs/assets.                   |
+| Project listings              | Review Sections A-E de Listings Criteria.                                                                                                            |
+| Supply Updates                | Proporcionar detailed y well-structured documentation de asset's distribution. Incongruencias retrasan verificación.                                 |
+| Complaints about misconduct   | Detailed y specific account del incidente. Proof desde credible e independently verifiable resources. Self-selected screenshots hard to verify.      |
 
 **Key Insight**: Incongruencias entre solicitud y fuentes públicas retrasan significativamente el proceso de verificación.
 
@@ -254,6 +262,7 @@ Determinado por market capitalization Y siguientes factores:
 **Data Cleaning**: All data is run through several data cleaning y verification algorithms para ensure data integrity.
 
 **Price Calculation (Market Pair)**:
+
 - Formula: D = E * C
   - E = price reported directly from exchange (e.g. LTC/BTC)
   - C = last known reference price de quote asset en USD (e.g. BTC)
@@ -261,12 +270,14 @@ Determinado por market capitalization Y siguientes factores:
 - Example: LTC/BTC = 0.01, BTC/USD = 10,000 → LTC/USD = 100
 
 **Volume Calculation (Market Pair)**:
+
 - Formula: D = E * C
   - E = 24h volume en quote units (e.g. 100 BTC)
   - C = last known reference price de quote asset en USD (e.g. 10,000 USD/BTC)
   - D = derived volume en USD (e.g. 1,000,000 USD)
 
 **Exclusions**:
+
 - Asterisco (*): Price no parece indicative of free market price (withdrawals/deposits deshabilitados, condiciones regulatorias restrictivas)
 - Tres asteriscos (***): Price es significant outlier comparado con otros market pairs para mismo asset (detectado por algoritmos)
 - No-fee exchanges: Excluidos de price average y total trading volume (previene fake volume generado por trading auto-recursivo sin penalty)
@@ -276,17 +287,20 @@ Determinado por market capitalization Y siguientes factores:
 ### 7. Price Calculation Methodology (Trustability Scoring)
 
 **Volume-Weighted Average**:
+
 - Cryptoasset price = volume-weighted average de market-pair prices
 - Higher percentage de volume contribuido = más influence en average price
 - Rationale: Markets con higher volume tienen higher liquidity y son less prone a price fluctuations
 
 **Distribution-Based Trustability**:
+
 - Algorithm factors 'trustability' o 'confidence' desde distribution de prices reportados por exchange
 - Law of large numbers: expected value de price distribution debe converger al real value del asset
 - Cada market pair es sample del 'real' price
 - Si asset es traded across many exchanges, reported prices convergen al expected value de distribution
 
 **Key Requirements**:
+
 1. CMC solo acepta price data desde integrated exchanges
 2. Acepting price feeds sin accompanying volume/liquidity permite manipulación de market cap (y rank) mediante hardcoded artificial prices no backed por real market activity
 3. Caso: algunos sites usando non-exchange derived price feeds tienen assets con $0 trading volume ranking en top 50
@@ -311,6 +325,7 @@ Determinado por market capitalization Y siguientes factores:
 8. **Priority**: Requests desde emails que share domain del exchange son prioritizados
 
 **API Requirements**:
+
 - Ticker data
 - Order book data
 - Trade data
@@ -318,6 +333,7 @@ Determinado por market capitalization Y siguientes factores:
 - API documentation must be clear y publicly available
 
 **CMC API Endpoints** (Exchange category):
+
 - /v1/exchange/map - Exchange ID Map
 - /v1/exchange/listings/latest - Listings Latest
 - /v1/exchange/quotes/latest - Quotes Latest
@@ -331,26 +347,31 @@ Determinado por market capitalization Y siguientes factores:
 ### 9. Profile Score Calculation
 
 **Definición**: CMC Profile Score es sistema de transparencia que crea medida objetiva de dos factores críticos:
+
 - **Data Completeness**: ¿Qué tan thorough es la información pública del proyecto?
 - **Data Freshness**: ¿Qué tan recientemente fue verificada esa información?
 
 **Analogía**: Credit score de cryptocurrency data verification - standardized benchmark particularmente valuable cuando markets son volátiles y se necesitan quick decisions.
 
 **Weighted Algorithm**:
+
 - Places higher importance en información que realmente matters para investment decisions
 - Token unlock schedules y supply data carry more weight que social media links
 - Distinction critically importante con upcoming unlocks driving significant market anxiety
 
 **Freshness Component**:
+
 - Information no solo necesita existir - necesita ser current
 - Score automatically decays como data ages
 - Crea natural pressure para regular updates y maintaining strong token data quality
 
 **Update Frequency Recommendations**:
+
 - Minimum: Quarterly updates para critical information
 - High-volatility metrics: Monthly verification
 
 **Actions que mejoran score**:
+
 - Verifying y updating token supply information
 - Providing detailed unlock schedules con clear timelines
 - Keeping team information current
@@ -363,16 +384,19 @@ Determinado por market capitalization Y siguientes factores:
 
 **Problem Statement** (2023-2024):
 Wrapped y restaked assets son major part de crypto space pero presentan challenges:
+
 1. **Repetition**: Multiple instances de mismo asset rehypothecated (e.g. stETH, rsETH, rETH para Ethereum) causando cluttered UX en rankings
 2. **Double-counting**: Potential issue para entire crypto market - global market cap figures podrían get seriously inflated beyond actual value
 
 **Impact on Market Cycle**:
+
 - Global market cap stats ($2.38T as of 17 June 2024) son widely referenced como heuristic para identificar cycle 'top' o 'bottom'
 - Some VCs prognostican que $10T global market cap podría mark top de este cycle
 - Si wrapped/restaked assets están incluidos en ese target, podría lead a shorter cycle como asset managers de-risk una vez hit este schelling point
 - Thomas Theorem: if men define situations as real, they are real in their consequences
 
 **CMC Solution**:
+
 - **Separate Ranking Page**: "Top Rehypothecated Crypto (Wrapped, Staked, and Restaked) by Market Capitalization"
 - **Categorías**:
   - Wrapped crypto assets: tokens backed one-to-one por underlying asset (e.g. WBTC)
@@ -381,6 +405,7 @@ Wrapped y restaked assets son major part de crypto space pero presentan challeng
 - **Rationale**: This asset class has separate rank porque son rehypothecated
 
 **Stablecoin Handling**:
+
 - CMC separates "rehypothecated" assets de stablecoins
 - Tokens backed por crypto assets o involving complex collateral structures categorized como rehypothecated assets rather than stablecoins
 - Ensures no count same collateralized value multiple times across different categories

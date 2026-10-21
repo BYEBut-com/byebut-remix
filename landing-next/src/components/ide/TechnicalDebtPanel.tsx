@@ -1,7 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertTriangle, FileCode2, Search, ShieldCheck, Copy, Check, Download, FileText } from 'lucide-react';
+import {
+  AlertTriangle,
+  FileCode2,
+  Search,
+  ShieldCheck,
+  Copy,
+  Check,
+  Download,
+  FileText,
+} from 'lucide-react';
 
 interface AuditEvidence {
   path: string;
@@ -337,7 +346,9 @@ export default function TechnicalDebtPanel() {
                       </button>
                     </div>
 
-                    <h2 className="mt-3 text-base font-semibold text-white select-text pr-16">{finding.title}</h2>
+                    <h2 className="mt-3 text-base font-semibold text-white select-text pr-16">
+                      {finding.title}
+                    </h2>
                     {(finding.producer || finding.consumer) && (
                       <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-400 select-text">
                         {finding.producer && <span>Producer: {finding.producer}</span>}
@@ -359,7 +370,9 @@ export default function TechnicalDebtPanel() {
                             <div className="break-all font-mono text-xs text-sky-100 select-text">
                               {evidence.path}:{evidence.line}
                             </div>
-                            <p className="mt-1 text-xs text-slate-400 select-text">{evidence.detail}</p>
+                            <p className="mt-1 text-xs text-slate-400 select-text">
+                              {evidence.detail}
+                            </p>
                           </div>
                         </div>
                       ))}

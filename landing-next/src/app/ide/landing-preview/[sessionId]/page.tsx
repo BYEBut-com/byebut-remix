@@ -94,7 +94,9 @@ export default function LandingPreviewPage() {
       <div className="min-h-screen bg-[#0B0F19] text-white flex flex-col items-center justify-center p-6 text-center">
         <div className="text-4xl mb-4">⚠️</div>
         <h2 className="text-lg font-semibold text-slate-200 mb-2">No se encontró preview</h2>
-        <p className="text-sm text-slate-400 max-w-md mb-6">{error || 'La sesión no contiene especificación de landing.'}</p>
+        <p className="text-sm text-slate-400 max-w-md mb-6">
+          {error || 'La sesión no contiene especificación de landing.'}
+        </p>
         <div className="text-xs font-mono bg-white/5 p-3 rounded text-slate-400">
           Session ID: {sessionId}
         </div>
@@ -112,7 +114,7 @@ export default function LandingPreviewPage() {
           <span className="text-slate-500 font-mono text-[11px]">({sessionId.slice(0, 8)}...)</span>
         </div>
         <div className="flex items-center gap-2">
-          <button 
+          <button
             onClick={() => window.print()}
             className="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-slate-300 transition-colors"
           >
@@ -153,13 +155,17 @@ export default function LandingPreviewPage() {
       {spec.features && spec.features.length > 0 && (
         <section className="py-16 px-6 max-w-5xl mx-auto border-t border-white/5">
           <div className="text-center mb-12">
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mb-3">Características Principales</h2>
-            <p className="text-slate-400 text-sm sm:text-base">Construido para escalar y ofrecer la máxima eficiencia.</p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-white mb-3">
+              Características Principales
+            </h2>
+            <p className="text-slate-400 text-sm sm:text-base">
+              Construido para escalar y ofrecer la máxima eficiencia.
+            </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {spec.features.map((feat, idx) => (
-              <div 
-                key={idx} 
+              <div
+                key={idx}
                 className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-violet-500/30 transition-all hover:-translate-y-1"
               >
                 <div className="text-3xl mb-4 p-3 w-fit rounded-xl bg-white/5">{feat.icon}</div>
@@ -205,7 +211,8 @@ export default function LandingPreviewPage() {
 
       {/* Footer */}
       <footer className="border-t border-white/5 py-8 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} {spec.app_name}. Generado automáticamente con ByeBut Unicorn Suite.
+        © {new Date().getFullYear()} {spec.app_name}. Generado automáticamente con ByeBut Unicorn
+        Suite.
       </footer>
     </div>
   );

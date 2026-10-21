@@ -59,7 +59,9 @@ router.post('/execute', async (req: Request, res: Response) => {
     if (error instanceof z.ZodError) {
       res.status(400).json({ success: false, error: 'Validation error', details: error.issues });
     } else {
-      res.status(500).json({ success: false, error: error.message || 'Error executing AI workflow' });
+      res
+        .status(500)
+        .json({ success: false, error: error.message || 'Error executing AI workflow' });
     }
   }
 });
@@ -73,7 +75,9 @@ router.get('/pending-approvals', async (_req: Request, res: Response) => {
     const result = await rustBridge.proxyRequest('GET', '/api/v1/ai/pending-approvals');
     res.json(result);
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message || 'Error retrieving pending approvals' });
+    res
+      .status(500)
+      .json({ success: false, error: error.message || 'Error retrieving pending approvals' });
   }
 });
 
@@ -84,7 +88,11 @@ router.get('/pending-approvals', async (_req: Request, res: Response) => {
 router.post('/approve/:id', async (req: Request, res: Response) => {
   try {
     const validated = ApproveRequestSchema.parse(req.body);
-    const result = await rustBridge.proxyRequest('POST', `/api/v1/ai/approve/${req.params.id}`, validated);
+    const result = await rustBridge.proxyRequest(
+      'POST',
+      `/api/v1/ai/approve/${req.params.id}`,
+      validated
+    );
     res.json(result);
   } catch (error: any) {
     if (error instanceof z.ZodError) {

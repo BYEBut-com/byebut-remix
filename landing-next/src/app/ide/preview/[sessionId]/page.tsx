@@ -69,8 +69,8 @@ function PreviewContent({ sessionId }: { sessionId: string }) {
         <div className="space-y-2">
           <h1 className="text-xl font-semibold text-slate-200">Generando tu app...</h1>
           <p className="text-sm text-slate-400 leading-relaxed">
-            El Rust Sidecar está construyendo los archivos de tu proyecto.
-            El preview aparecerá automáticamente cuando esté listo.
+            El Rust Sidecar está construyendo los archivos de tu proyecto. El preview aparecerá
+            automáticamente cuando esté listo.
           </p>
         </div>
 
@@ -108,12 +108,10 @@ function PreviewContent({ sessionId }: { sessionId: string }) {
         {/* Session info */}
         <div className="text-[10px] text-slate-600 space-y-1 border-t border-white/5 pt-4">
           <p>
-            Session ID:{' '}
-            <code className="font-mono text-slate-500">{sessionId}</code>
+            Session ID: <code className="font-mono text-slate-500">{sessionId}</code>
           </p>
           <p>
-            Endpoint:{' '}
-            <code className="font-mono text-slate-500">/api/v1/agent/chat-build</code>
+            Endpoint: <code className="font-mono text-slate-500">/api/v1/agent/chat-build</code>
           </p>
         </div>
       </div>

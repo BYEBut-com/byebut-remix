@@ -18,11 +18,13 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 ### Blockchain Analytics Integration
 
 **Proveedores Recomendados**:
+
 - Chainalysis KYT
 - TRM Labs
 - Elliptic
 
 **Capabilities**:
+
 - [ ] Address risk scoring
 - [ ] Transaction pattern detection
 - [ ] Entity clustering (linking addresses)
@@ -30,6 +32,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 - [ ] Real-time alerts para high-risk patterns
 
 **Implementation ByeBut Chain**:
+
 - Módulo `on_chain_monitoring.rs` en Rust Sidecar
 - Integration con Chainalysis KYT API o TRM Labs API
 - Risk scoring de addresses en cada transacción
@@ -44,6 +47,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 ### Address Blacklisting
 
 **Blacklist Categories**:
+
 - [ ] Sanctioned entities (OFAC SDN list)
 - [ ] Mixers/tumblers (Tornado Cash, Blender, etc.)
 - [ ] Darknet markets (Silk Road legacy, etc.)
@@ -52,6 +56,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 - [ ] Exchanges sin compliance
 
 **Screening Process**:
+
 - [ ] Screening en onboarding (wallet address)
 - [ ] Screening en cada transacción (counterpart address)
 - [ ] Ongoing monitoring de addresses en blacklist
@@ -59,6 +64,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 - [ ] False positive handling workflow
 
 **Implementation**:
+
 - Database de blacklisted addresses (actualizado diariamente)
 - Integration con Chainalysis/TRM para blacklist updates
 - Módulo `address_blacklist.rs` en Rust Sidecar
@@ -71,6 +77,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 ### User Behavior Analytics (UBA)
 
 **Patterns a Monitorear**:
+
 - [ ] Login patterns (location, time, device)
 - [ ] Transaction patterns (frequency, amount, counterpart)
 - [ ] Volume spikes (picos inexplicables)
@@ -79,6 +86,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 - [ ] Session duration anomalies
 
 **AI-Assisted Anomaly Detection**:
+
 - [ ] Machine learning models para detectar anomalías
 - [ ] Baseline establishment por usuario
 - [ ] Real-time scoring de behavior risk
@@ -88,6 +96,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 **Reference Kraken**: Kraken usa behavioral monitoring con AI-assisted anomaly detection.
 
 **Implementation ByeBut Chain**:
+
 - Módulo `behavioral_analytics.rs` en Rust Sidecar
 - ML models (isolation forest, autoencoder, LSTM para time series)
 - Dashboard de behavior risk en Next.js frontend
@@ -101,36 +110,43 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 **Typologies a Detectar**:
 
 **1. Structuring (Smurfing)**:
+
 - Transacciones múltiples just below reporting thresholds
 - Pattern: muchas transacciones de $900 cuando threshold es $1,000
 - Detection: frequency analysis + threshold proximity
 
 **2. Rapid Movement de Funds**:
+
 - Transferencias inmediatas sin lógica económica
 - Pattern: deposit → immediate withdrawal → chain de transfers
 - Detection: time interval analysis + graph analysis
 
 **3. Mixing Services**:
+
 - Integración con tumblers/mixers
 - Pattern: transacción a mixer address → multiple outputs
 - Detection: mixer address detection + output clustering
 
 **4. Circular Transactions**:
+
 - Loops que no tienen propósito económico
 - Pattern: A → B → C → A
 - Detection: graph cycle detection + economic logic analysis
 
 **5. High-Risk Counterparties**:
+
 - Transacciones con exchanges sin compliance
 - Pattern: counterpart en blacklist o high-risk score
 - Detection: counterpart risk scoring
 
 **6. Unusual Volume**:
+
 - Picos inexplicables en volumen
 - Pattern: volumen 10x promedio sin trigger event
 - Detection: statistical outlier detection (z-score, IQR)
 
 **Implementation**:
+
 - Rules engine con thresholds configurables
 - ML models para pattern detection
 - Real-time alerting para detected patterns
@@ -143,6 +159,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 ### AI-Powered Fraud Detection (TARDIS-like)
 
 **Capabilities**:
+
 - [ ] Advanced fraud detection con AI/ML
 - [ ] Behavioral analysis de usuarios
 - [ ] Sequence analysis de transacciones
@@ -152,6 +169,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 **Reference OKX**: OKX TARDIS system para advanced fraud detection.
 
 **Implementation ByeBut Chain**:
+
 - Módulo `fraud_detection.rs` en Rust Sidecar
 - ML models (random forest, gradient boosting, neural networks)
 - Feature engineering: transaction sequences, behavioral patterns, network graphs
@@ -164,6 +182,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 ### Phishing Detection
 
 **Phishing URL Scanning**:
+
 - [ ] Scanning de URLs compartidas en plataforma
 - [ ] Blocklist de known malicious sites
 - [ ] Simulation de interacciones para detectar signature farming
@@ -173,6 +192,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 **Reference OpenSea**: OpenSea implementa phishing URL scanning proactivo.
 
 **Implementation ByeBut Chain**:
+
 - Módulo `phishing_detection.rs` en Rust Sidecar
 - Integration con phishing databases (PhishTank, OpenPhish)
 - ML models para detectar phishing patterns
@@ -187,6 +207,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 ### AI Blockchain Analysis
 
 **Capabilities**:
+
 - [ ] Monitoreo de actividad blockchain
 - [ ] Identificación de direcciones de scammers conocidos
 - [ ] Análisis de patrones de transacción
@@ -196,6 +217,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 **Reference OKX**: OKX SkyNet system para AI blockchain scanning.
 
 **Implementation ByeBut Chain**:
+
 - Módulo `blockchain_scanner.rs` en Rust Sidecar
 - Graph database (Neo4j, TigerGraph) para address clustering
 - ML models para pattern recognition en blockchain data
@@ -210,6 +232,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 ### Multi-Account Detection
 
 **Methods**:
+
 - [ ] IP address correlation
 - [ ] Device fingerprinting
 - [ ] Behavioral pattern similarity
@@ -219,6 +242,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 **Reference OKX**: OKX EagleEye system para AI face recognition y anti-sybil.
 
 **Implementation ByeBut Chain**:
+
 - Módulo `anti_sybil_detection.rs` en Rust Sidecar
 - IP analysis + device fingerprinting
 - Behavioral clustering (similar transaction patterns)
@@ -233,6 +257,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 ### Alert Management System
 
 **Alert Types**:
+
 - [ ] Sanctions hit (OFAC, UN, EU)
 - [ ] High-risk transaction pattern
 - [ ] Behavioral anomaly
@@ -243,12 +268,14 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 - [ ] Unusual volume spike
 
 **Alert Priorities**:
+
 - **Critical**: Sanctions hit, fraud in progress (requiere acción inmediata)
 - **High**: High-risk pattern, behavioral anomaly (acción dentro de 1 hora)
 - **Medium**: Suspicious pattern (acción dentro de 24 horas)
 - **Low**: Informational (revisión semanal)
 
 **Workflow**:
+
 1. System detects trigger
 2. Alert generated con priority level
 3. Routing a appropriate team (compliance, security, fraud)
@@ -258,6 +285,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 7. False positive tracking para threshold tuning
 
 **Implementation**:
+
 - Módulo `alert_manager.rs` en Rust Sidecar
 - Integration con Slack/PagerDuty para on-call teams
 - Dashboard de alerts en Next.js frontend
@@ -270,6 +298,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 ### Security Information and Event Management
 
 **Log Sources**:
+
 - [ ] Application logs (Express, Next.js, Rust Sidecar)
 - [ ] Transaction logs (blockchain, database)
 - [ ] Security logs (authentication, authorization)
@@ -278,6 +307,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 - [ ] Monitoring alerts (Prometheus, Grafana)
 
 **SIEM Capabilities**:
+
 - [ ] Centralized log aggregation
 - [ ] Correlation analysis (multi-source)
 - [ ] Rule-based alerting
@@ -288,6 +318,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 **Providers**: Splunk, Datadog Security, Sumo Logic, Elastic Stack.
 
 **Implementation ByeBut Chain**:
+
 - SIEM deployment (Splunk o Datadog Security)
 - Log forwarding desde todos los services
 - Custom rules para crypto-specific patterns
@@ -303,6 +334,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 **Dashboards Requeridos**:
 
 **1. Real-Time Transaction Monitoring**:
+
 - Transaction volume por hora
 - High-risk transactions detected
 - Alert rate por tipo
@@ -310,6 +342,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 - Sanctions screening results
 
 **2. Behavioral Risk Dashboard**:
+
 - User behavior risk scores
 - Geographic anomalies
 - Device anomalies
@@ -317,6 +350,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 - Top high-risk users
 
 **3. Fraud Detection Dashboard**:
+
 - Fraud risk scores
 - Detected fraud attempts
 - Phishing attempts blocked
@@ -324,6 +358,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 - False positive rate
 
 **4. Compliance Dashboard**:
+
 - KYC completion rate
 - CDD reviews pending
 - EDD completions
@@ -331,6 +366,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 - Audit trail access
 
 **Implementation**:
+
 - Next.js frontend con dashboards interactivos
 - Grafana o Datadog para visualization
 - Real-time updates via WebSocket
@@ -343,6 +379,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 ### AML/CFT Monitoring
 
 **Metrics**:
+
 - [ ] SAR/STR filing rate (target: >90% de detected suspicious activity)
 - [ ] False positive rate (target: <20%)
 - [ ] Alert resolution time (target: <24 horas para high priority)
@@ -350,6 +387,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 - [ ] Sanctions screening coverage (target: 100%)
 
 **Reporting**:
+
 - Monthly AML/CFT metrics report
 - Quarterly audit trail review
 - Annual compliance effectiveness assessment
@@ -359,6 +397,7 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 ### Performance Monitoring
 
 **System Metrics**:
+
 - [ ] Uptime (target: 99.9%)
 - [ ] Response time (p50, p95, p99)
 - [ ] Error rate (target: <0.1%)
@@ -372,13 +411,13 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Falta de monitoreo on-chain | Binance | Parte de $4.3B | KYT real-time desde day 1 |
-| Reglas estáticas sin AI | Kraken (histórico) | Riesgo regulatorio | AI-assisted anomaly detection |
-| Falta de behavioral monitoring | Varios | Fraud no detectado | UBA desde day 1 |
-| Alert response time lento | Varios | Daño ampliado | SLA de <1 hora para high priority |
-| False positive rate alto | Varios | Overload de equipo | Threshold tuning continuo |
+| Error                          | Plataforma         | Costo              | Lección                           |
+| ------------------------------ | ------------------ | ------------------ | --------------------------------- |
+| Falta de monitoreo on-chain    | Binance            | Parte de $4.3B     | KYT real-time desde day 1         |
+| Reglas estáticas sin AI        | Kraken (histórico) | Riesgo regulatorio | AI-assisted anomaly detection     |
+| Falta de behavioral monitoring | Varios             | Fraud no detectado | UBA desde day 1                   |
+| Alert response time lento      | Varios             | Daño ampliado      | SLA de <1 hora para high priority |
+| False positive rate alto       | Varios             | Overload de equipo | Threshold tuning continuo         |
 
 ---
 
@@ -436,16 +475,19 @@ OKX implementa sistemas de monitoreo avanzados con SkyNet (AI blockchain scannin
 ## Recursos y Referencias
 
 ### OKX Systems
+
 - SkyNet: https://www.okx.com/en-eu/learn/ai-versus-crypto-fraud
 - TARDIS: https://www.okx.com/en-eu/learn/ai-versus-crypto-fraud
 - EagleEye: https://www.okx.com/en-eu/learn/ai-versus-crypto-fraud
 
 ### Blockchain Analytics
+
 - Chainalysis: https://www.chainalysis.com/
 - TRM Labs: https://www.trmlabs.com/
 - Elliptic: https://www.elliptic.com/
 
 ### Casos de Estudio
+
 - Binance Compliance: https://www.binance.com/en/blog/compliance/playing-by-the-rules-7787599269355947143
 - Kraken Behavioral Monitoring: https://blog.kraken.com/compliance/ai-at-kraken-compliance
 

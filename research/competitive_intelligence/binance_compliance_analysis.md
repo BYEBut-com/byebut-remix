@@ -35,21 +35,22 @@ La cooperación con law enforcement es robusta: Binance respondió a 65,000 soli
 
 ## Errores Históricos (Para NO Repetir)
 
-| Error | Año | Costo/Multa | Causa Raíz | Mitigación en ByeBut |
-|-------|-----|-------------|------------|----------------------|
-| Falta de KYC para usuarios de alto riesgo | 2017-2022 | Parte de $4.3B total | Priorización de growth sobre compliance; "sub-accounts" sin KYC para prime brokers | Implementar KYC obligatorio desde day 1; sin excepciones para cuentas VIP |
-| Transacciones con jurisdicciones sancionadas | 2017-2022 | $968.6M (OFAC) | Trade matching algorithm conectaba usuarios US con usuarios en Irán, Corea del Norte, Siria, Crimea | Geo-blocking robusto + IP detection + VPN detection + screening de KYC |
-| Falta de reporte de transacciones sospechosas | 2017-2022 | $3.4B (FinCEN) | No implementó programa AML efectivo; falló en reportar >100,000 transacciones sospechosas con terroristas | Sistema de KYT (Know Your Transaction) desde el inicio; integración con Chainalysis/TRM |
-| Operación como FCM no registrado | 2017-2022 | $2.7B (CFTC) | Ofrecía derivados de criptoactivos a usuarios US sin registro apropiado | Clarificar clasificación regulatoria desde diseño; obtener licencias antes de lanzar productos |
-| Evasión deliberada de regulaciones US | 2017-2022 | Incluido en $4.3B total | Senior management instruyó evadir controles; usuarios US ocultos a través de VPN y corporaciones offshore | Cultura de compliance-first desde fundación; board oversight robusto |
-| Insuficiente personal de compliance | 2017-2022 | Contribuyó a multas | Staff de compliance considerado "inefectivo"; reemplazado posteriormente | Contratar equipo senior desde day 1; ex-reguladores en leadership positions |
-| Falta de enterprise-wide risk assessment | Pre-2022 | Contribuyó a multas | No existía evaluación de riesgos AML/CFT a nivel empresa hasta noviembre 2022 | EWRA anual obligatorio; integrar AI/GenAI para horizon scanning |
+| Error                                         | Año       | Costo/Multa             | Causa Raíz                                                                                                | Mitigación en ByeBut                                                                           |
+| --------------------------------------------- | --------- | ----------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Falta de KYC para usuarios de alto riesgo     | 2017-2022 | Parte de $4.3B total    | Priorización de growth sobre compliance; "sub-accounts" sin KYC para prime brokers                        | Implementar KYC obligatorio desde day 1; sin excepciones para cuentas VIP                      |
+| Transacciones con jurisdicciones sancionadas  | 2017-2022 | $968.6M (OFAC)          | Trade matching algorithm conectaba usuarios US con usuarios en Irán, Corea del Norte, Siria, Crimea       | Geo-blocking robusto + IP detection + VPN detection + screening de KYC                         |
+| Falta de reporte de transacciones sospechosas | 2017-2022 | $3.4B (FinCEN)          | No implementó programa AML efectivo; falló en reportar >100,000 transacciones sospechosas con terroristas | Sistema de KYT (Know Your Transaction) desde el inicio; integración con Chainalysis/TRM        |
+| Operación como FCM no registrado              | 2017-2022 | $2.7B (CFTC)            | Ofrecía derivados de criptoactivos a usuarios US sin registro apropiado                                   | Clarificar clasificación regulatoria desde diseño; obtener licencias antes de lanzar productos |
+| Evasión deliberada de regulaciones US         | 2017-2022 | Incluido en $4.3B total | Senior management instruyó evadir controles; usuarios US ocultos a través de VPN y corporaciones offshore | Cultura de compliance-first desde fundación; board oversight robusto                           |
+| Insuficiente personal de compliance           | 2017-2022 | Contribuyó a multas     | Staff de compliance considerado "inefectivo"; reemplazado posteriormente                                  | Contratar equipo senior desde day 1; ex-reguladores en leadership positions                    |
+| Falta de enterprise-wide risk assessment      | Pre-2022  | Contribuyó a multas     | No existía evaluación de riesgos AML/CFT a nivel empresa hasta noviembre 2022                             | EWRA anual obligatorio; integrar AI/GenAI para horizon scanning                                |
 
 ---
 
 ## Mejores Prácticas a Incorporar
 
 ### Categoría: Seguridad
+
 - **KYC Obligatorio Universal**: Todos los usuarios deben completar verificación de identidad antes de acceder a cualquier servicio. Binance implementa niveles de verificación (Verified, Verified Plus) con límites de trading escalonados.
 - **KYT Real-time**: Monitoreo de transacciones en tiempo real usando Chainalysis KYT y TRM Labs para detectar patrones sospechosos, ransomware, darknet markets, terrorist financing.
 - **Blockchain Analytics Integrada**: Proveedores externos (Chainalysis, TRM Labs) para tracing de fondos, attribution de entidades, y risk scoring de wallets.
@@ -57,6 +58,7 @@ La cooperación con law enforcement es robusta: Binance respondió a 65,000 soli
 - **Address Blacklisting**: Listas de addresses de alto riesgo (sanctioned entities, mixers, darknet) con screening en onboarding y transacciones.
 
 ### Categoría: Compliance
+
 - **Five Pillars Framework**: Governance (liderazgo, políticas), Risk Assessment (EWRA anual), Controls (KYC, KYT, screenings), Testing (CMAT - Compliance Monitoring Assurance Testing), Training (capacitación obligatoria).
 - **Enterprise-Wide Risk Assessment (EWRA)**: Evaluación anual de riesgos AML/CFT usando AI/GenAI para horizon scanning, typology research, y análisis de cambios regulatorios.
 - **Travel Rule Implementation**: Solución interoperable (GTR Alliance, Veriscope) para intercambio de información KYC entre VASPs, con encriptación y consentimiento del usuario.
@@ -65,6 +67,7 @@ La cooperación con law enforcement es robusta: Binance respondió a 65,000 soli
 - **Three Lines of Defense**: First line (business units), second line (compliance/risk), third line (internal audit).
 
 ### Categoría: UX/Cliente
+
 - **Gradual Verification Limits**: Niveles de verificación con límites incrementales de trading para incentivar completion de KYC.
 - **Clear Communication**: Notificaciones proactivas sobre cambios en requisitos de compliance (ej. re-verification para EEA countries por nuevas directivas AML).
 - **Transparent Restricted Jurisdictions**: Lista pública de países prohibidos con actualizaciones periódicas.
@@ -121,6 +124,7 @@ La cooperación con law enforcement es robusta: Binance respondió a 65,000 soli
 ## Referencias
 
 ### Fuentes Oficiales Regulatorias
+
 - CFTC Consent Order: https://www.cftc.gov/PressRoom/PressReleases/8837-23
 - DOJ Plea Agreement: https://www.justice.gov/criminal/case/united-states-v-binance-holdings-limited-dba-binancecom
 - OFAC Settlement: https://ofac.treasury.gov/recent-actions/20231121
@@ -128,6 +132,7 @@ La cooperación con law enforcement es robusta: Binance respondió a 65,000 soli
 - Treasury Press Release: https://home.treasury.gov/news/press-releases/jy1925
 
 ### Documentación de Compliance de Binance
+
 - Binance Compliance Program Overview: https://www.binance.com/en/blog/compliance/playing-by-the-rules-an-overview-of-binances-compliance-program-7787599269355947143
 - Binance Licenses Page: https://www.binance.com/en/legal/licenses
 - Binance KYC Requirements: https://www.binance.info/en/support/faq/detail/360027287111
@@ -135,17 +140,20 @@ La cooperación con law enforcement es robusta: Binance respondió a 65,000 soli
 - Binance Travel Rule Implementation: https://www.binance.com/en/blog/compliance/binance-joins-the-global-travel-rule-alliance-to-advance-interoperable-compliance-and-strengthen-security-7936965740530669104
 
 ### Proveedores de Blockchain Analytics
+
 - Chainalysis Partnership: https://www.chainalysis.com/blog/chainalysis-binance/
 - TRM Labs BSC Coverage: https://www.trmlabs.com/blockchain-coverage/binance-smart-chain
 - TRM Labs Binance Custody: https://www.trmlabs.com/resources/blog/binance-custody-ensures-institutional-compliance-with-trm-labs-integration
 
 ### Artículos de Análisis
+
 - Binance Brazil 21st License: https://www.binance.com/en/blog/regulation/binance-secures-regulatory-authorization-in-brazil-its-21st-globally-1902140086083321430
 - Binance Nigeria Law Enforcement: https://www.binance.com/en/blog/ecosystem/binance-and-nigerian-law-enforcement-partnership-to-foster-responsible-growth-2357556244453575749
 - Binance Illicit Transaction Analysis: https://www.binance.com/en-IN/square/post/32557984875914
 - Business Times Compliance Spending: https://www.businesstimes.com.sg/companies-markets/banking-finance/binance-hiring-1000-compliance-spending-tops-us200-million
 
 ### Restricted Jurisdictions
+
 - Binance Country Selector: https://www.binance.com/en/country-region-selector
 - Prohibited Countries List: https://bilupai.com/en/start/prohibited-countries/
 - Unhyped Binance Analysis: https://unhyped.net/en/exchanges/binance/
@@ -153,6 +161,7 @@ La cooperación con law enforcement es robusta: Binance respondió a 65,000 soli
 ---
 
 ## Metadata
+
 - **Tiempo de investigación**: 4 horas (investigación web intensiva)
 - **Fuentes consultadas**: 25+ documentos regulatorios, artículos oficiales, y análisis de expertos
 - **Profundidad**: Deep (cobertura completa de los 10 puntos especificados)

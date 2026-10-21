@@ -303,8 +303,14 @@ const BUILTIN_FEATURES: Record<string, FeatureEmitter> = {
 
           if (brandResult.logo_bytes) {
             // Overwrite placeholders when real assets arrive
-            m.set('public/logo.png', Buffer.from(brandResult.logo_bytes, 'base64').toString('base64'));
-            m.set('public/favicon.ico', Buffer.from(brandResult.logo_bytes, 'base64').toString('base64'));
+            m.set(
+              'public/logo.png',
+              Buffer.from(brandResult.logo_bytes, 'base64').toString('base64')
+            );
+            m.set(
+              'public/favicon.ico',
+              Buffer.from(brandResult.logo_bytes, 'base64').toString('base64')
+            );
           }
           if (brandResult.color_palette) {
             m.set('src/theme/colors.ts', generateColorPalette(brandResult.color_palette));
@@ -317,7 +323,12 @@ const BUILTIN_FEATURES: Record<string, FeatureEmitter> = {
           const heroResult = await rustBridge.proxyRequest<any>(
             'POST',
             '/api/v1/media/sovereign/generate',
-            { prompt: `hero image for ${bp.description}`, format: 'hd', quality: 'cinematic', with_audio: false },
+            {
+              prompt: `hero image for ${bp.description}`,
+              format: 'hd',
+              quality: 'cinematic',
+              with_audio: false,
+            },
             30000
           );
           if (heroResult.data_base64) {
@@ -328,7 +339,13 @@ const BUILTIN_FEATURES: Record<string, FeatureEmitter> = {
           const audioResult = await rustBridge.proxyRequest<any>(
             'POST',
             '/api/v1/media/generate-audio',
-            { prompt: 'minimal UI click sound', audio_type: 'Sfx', duration_secs: 1, format: 'WAV', style: 'minimal' },
+            {
+              prompt: 'minimal UI click sound',
+              audio_type: 'Sfx',
+              duration_secs: 1,
+              format: 'WAV',
+              style: 'minimal',
+            },
             15000
           );
           if (audioResult.audio_bytes) {
@@ -342,10 +359,16 @@ const BUILTIN_FEATURES: Record<string, FeatureEmitter> = {
             {
               component_type: 'HeroCard',
               media_assets: {
-                logo: brandResult.logo_bytes ? { filename: 'logo.png', base64_data: brandResult.logo_bytes, format: 'png' } : null,
-                hero: heroResult.data_base64 ? { filename: 'hero.png', base64_data: heroResult.data_base64, format: 'png' } : null,
+                logo: brandResult.logo_bytes
+                  ? { filename: 'logo.png', base64_data: brandResult.logo_bytes, format: 'png' }
+                  : null,
+                hero: heroResult.data_base64
+                  ? { filename: 'hero.png', base64_data: heroResult.data_base64, format: 'png' }
+                  : null,
                 video: null,
-                audio: audioResult.audio_bytes ? { filename: 'click.wav', base64_data: audioResult.audio_bytes, format: 'wav' } : null,
+                audio: audioResult.audio_bytes
+                  ? { filename: 'click.wav', base64_data: audioResult.audio_bytes, format: 'wav' }
+                  : null,
               },
               framework: 'nextjs',
               styling: 'tailwind',

@@ -34,6 +34,7 @@ MERCADOPAGO_APP_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
 **Cómo obtenerlas:**
+
 1. En tu aplicación, busca la sección "Credenciales de prueba" (Test credentials)
 2. Copia el **Access Token** (TEST-...) → `MERCADOPAGO_ACCESS_TOKEN`
 3. Copia la **Public Key** (TEST-...) → `MERCADOPAGO_PUBLIC_KEY`
@@ -73,17 +74,20 @@ MERCADOPAGO_WEBHOOK_URL=https://tu-dominio.com/api/payments/webhook
 ## Paso 6: Verificar configuración
 
 1. Reinicia el servidor backend:
+
 ```bash
 cd server
 npm run dev
 ```
 
 2. Test el endpoint de config:
+
 ```bash
 curl http://localhost:3002/api/payments/config
 ```
 
 Deberías ver:
+
 ```json
 {
   "configured": true,
@@ -126,5 +130,6 @@ Cuando estés listo para cobrar de verdad:
 ## Soporte
 
 Si tenés problemas:
+
 - Doc oficial: https://www.mercadopago.com.ar/developers/es/docs/integrations-api
 - Dashboard: https://developers.mercadopago.com/developers/es

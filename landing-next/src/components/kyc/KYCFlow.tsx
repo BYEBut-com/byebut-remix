@@ -89,9 +89,10 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
     setLoading(true);
     try {
       // Submit to backend
-      const apiUrl = process.env.NODE_ENV === 'production'
-        ? `${process.env.NEXT_PUBLIC_API_URL || ''}/api/v1/kyc/tier${selectedTier}-submit`
-        : 'http://localhost:3002/api/v1/kyc/tier' + selectedTier + '-submit';
+      const apiUrl =
+        process.env.NODE_ENV === 'production'
+          ? `${process.env.NEXT_PUBLIC_API_URL || ''}/api/v1/kyc/tier${selectedTier}-submit`
+          : 'http://localhost:3002/api/v1/kyc/tier' + selectedTier + '-submit';
 
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -192,37 +193,18 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
         );
 
       case 'document_upload':
-        return (
-          <DocumentUpload
-            data={kycData}
-            onUpdate={updateKYCData}
-          />
-        );
+        return <DocumentUpload data={kycData} onUpdate={updateKYCData} />;
 
       case 'selfie':
-        return (
-          <SelfieCapture
-            data={kycData}
-            onUpdate={updateKYCData}
-          />
-        );
+        return <SelfieCapture data={kycData} onUpdate={updateKYCData} />;
 
       case 'proof_of_address':
         return (
-          <DocumentUpload
-            data={kycData}
-            onUpdate={updateKYCData}
-            documentType="proof_of_address"
-          />
+          <DocumentUpload data={kycData} onUpdate={updateKYCData} documentType="proof_of_address" />
         );
 
       case 'sow_sof':
-        return (
-          <SOWSOFUpload
-            data={kycData}
-            onUpdate={updateKYCData}
-          />
-        );
+        return <SOWSOFUpload data={kycData} onUpdate={updateKYCData} />;
 
       case 'pep_declaration':
         return (
@@ -230,8 +212,8 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
             <div>
               <h3 className="text-xl font-semibold mb-4">Declaración PEP</h3>
               <p className="text-slate-600 mb-6">
-                Las Personas Expuestas Políticamente (PEP) son individuos que ocupan
-                cargos públicos importantes o tienen influencia política significativa.
+                Las Personas Expuestas Políticamente (PEP) son individuos que ocupan cargos públicos
+                importantes o tienen influencia política significativa.
               </p>
             </div>
 
@@ -241,8 +223,8 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
                 <div>
                   <p className="font-medium text-amber-900">¿Eres una PEP?</p>
                   <p className="text-sm text-amber-700 mt-1">
-                    Esto incluye funcionarios gubernamentales, políticos, miembros de
-                    familias de políticos, o asociados cercanos.
+                    Esto incluye funcionarios gubernamentales, políticos, miembros de familias de
+                    políticos, o asociados cercanos.
                   </p>
                 </div>
               </div>
@@ -372,10 +354,7 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
 
         {/* Tier Selector */}
         <div className="mb-8">
-          <TierSelector
-            currentTier={selectedTier}
-            onSelect={handleTierSelect}
-          />
+          <TierSelector currentTier={selectedTier} onSelect={handleTierSelect} />
         </div>
 
         {/* Progress Tracker */}
@@ -384,24 +363,18 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
             {steps.map((step, index) => (
               <div
                 key={index}
-                className={`flex-1 flex items-center ${
-                  index < steps.length - 1 ? 'relative' : ''
-                }`}
+                className={`flex-1 flex items-center ${index < steps.length - 1 ? 'relative' : ''}`}
               >
                 <div
                   className={`w-10 h-10 rounded-full flex items-center justify-center ${
                     index < currentStep
                       ? 'bg-emerald-600 text-white'
                       : index === currentStep
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-slate-200 text-slate-600'
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-200 text-slate-600'
                   }`}
                 >
-                  {index < currentStep ? (
-                    <Check className="w-5 h-5" />
-                  ) : (
-                    <span>{index + 1}</span>
-                  )}
+                  {index < currentStep ? <Check className="w-5 h-5" /> : <span>{index + 1}</span>}
                 </div>
                 {index < steps.length - 1 && (
                   <div
@@ -428,24 +401,19 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
         </div>
 
         {/* Current Step */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          {renderStep()}
-        </div>
+        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">{renderStep()}</div>
 
         {/* Navigation */}
         <div className="flex justify-between">
-          <Button
-            variant="outline"
-            onClick={handleBack}
-            disabled={currentStep === 0}
-          >
+          <Button variant="outline" onClick={handleBack} disabled={currentStep === 0}>
             Atrás
           </Button>
-          <Button
-            onClick={handleNext}
-            disabled={!canProceed() || loading}
-          >
-            {loading ? 'Procesando...' : currentStep === steps.length - 1 ? 'Enviar Verificación' : 'Siguiente'}
+          <Button onClick={handleNext} disabled={!canProceed() || loading}>
+            {loading
+              ? 'Procesando...'
+              : currentStep === steps.length - 1
+                ? 'Enviar Verificación'
+                : 'Siguiente'}
           </Button>
         </div>
       </div>
@@ -454,9 +422,7 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
 }
 
 function getStepsForTier(tier: KYCTier) {
-  const baseSteps = [
-    { type: 'email_phone', title: 'Contacto' },
-  ];
+  const baseSteps = [{ type: 'email_phone', title: 'Contacto' }];
 
   const tier2Steps = [
     { type: 'document_upload', title: 'Identificación' },
@@ -469,9 +435,7 @@ function getStepsForTier(tier: KYCTier) {
     { type: 'pep_declaration', title: 'Declaración PEP' },
   ];
 
-  const tier4Steps = [
-    { type: 'business_documents', title: 'Documentos Corporativos' },
-  ];
+  const tier4Steps = [{ type: 'business_documents', title: 'Documentos Corporativos' }];
 
   switch (tier) {
     case 1:

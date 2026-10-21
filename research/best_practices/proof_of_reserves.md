@@ -20,16 +20,19 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 **Definition**: Estructura de datos criptográfica que permite verificación eficiente de que un elemento está incluido en un conjunto grande.
 
 **Components**:
+
 - [ ] **Leaves**: Balances individuales de usuarios (encriptados)
 - [ ] **Nodes**: Hashes de child nodes
 - [ ] **Root**: Hash final que representa el estado completo del sistema
 
 **Properties**:
+
 - Tamper-evident: cualquier cambio en balance invalida root
 - Efficient: verification en O(log n) time
 - Privacy: balances individuales encriptados, solo root es público
 
 **Implementation ByeBut Chain**:
+
 - Merkle tree construido sobre balances de $BYE tokens
 - Root hash publicado en blockchain (on-chain anchor)
 - User-level verification via proof inclusion
@@ -45,6 +48,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 **Definition**: Variante de Merkle tree donde cada node almacena además del hash, la suma de balances de su subtree.
 
 **Benefits**:
+
 - [ ] Verification de total balance sin exponer balances individuales
 - [ ] Proof de non-exclusion (no omitir balances)
 - [ ] Enhanced privacy vs standard Merkle tree
@@ -52,6 +56,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 **Implementation OKX**: OKX PoR v2 usa Merkle Sum Tree con Plonky2 para ZK proofs.
 
 **Implementation ByeBut Chain**:
+
 - Merkle Sum Tree para enhanced privacy
 - Integration con zk-STARK para zero-knowledge proofs
 - Timeline: 6-9 meses (post-Merkle tree base)
@@ -66,6 +71,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 **Definition**: Protocolo criptográfico que permite probar la veracidad de una afirmación sin revelar la información subyacente.
 
 **Benefits**:
+
 - [ ] Privacy: balances individuales no revelados
 - [ ] Verifiability: proof cryptográficamente verifiable
 - [ ] Scalability: verification eficiente sin trusted setup
@@ -74,6 +80,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 **Implementation OKX**: OKX PoR v2 usa zk-STARK con Plonky2.
 
 **Implementation ByeBut Chain**:
+
 - zk-STARK integration usando Plonky2 o similar
 - Proof generation automático mensual
 - Public verification endpoint
@@ -87,6 +94,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 ### Verification Workflow
 
 **Steps**:
+
 1. User accede a dashboard de Proof of Reserves
 2. User ingresa wallet address
 3. System genera Merkle proof para balance del user
@@ -96,6 +104,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 **Implementation Kraken**: Kraken proporciona open-source verification tool para users.
 
 **Implementation ByeBut Chain**:
+
 - Dashboard "Proof of Reserves" en Next.js frontend
 - CLI tool para verification avanzada
 - Open-source code en GitHub
@@ -109,6 +118,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 ### Third-Party Audits
 
 **Providers Recomendados**:
+
 - Hacken (OKX auditor)
 - Coalfire
 - Bishop Fox
@@ -116,6 +126,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 - CertiK (blockchain-specific)
 
 **Audit Scope**:
+
 - [ ] Verification de Merkle tree construction
 - [ ] Verification de balance accuracy
 - [ ] Verification de on-chain anchoring
@@ -134,6 +145,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 ### Internal Audits
 
 **Additional Verification**:
+
 - [ ] Daily balance reconciliation
 - [ ] Weekly Merkle tree reconstruction
 - [ ] Monthly cross-validation con external audit
@@ -141,6 +153,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 - [ ] Annual comprehensive audit
 
 **Implementation**:
+
 - Automated scripts en Rust Sidecar
 - Dashboard de audit metrics
 - Alerting para discrepancies
@@ -154,12 +167,14 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 **Purpose**: Anclar Merkle root hash en blockchain para tamper-evidence.
 
 **Implementation**:
+
 - [ ] Publish Merkle root en ByeBut Chain blockchain
 - [ ] Publish Merkle root en blockchain pública (Ethereum, Bitcoin) para additional trust
 - [ ] Timestamp verification
 - [ ] Immutable record of root hash
 
 **Benefits**:
+
 - Tamper-evident proof
 - Public verification
 - Historical audit trail
@@ -173,12 +188,14 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 ### Expansion Beyond $BYE
 
 **If ByeBut Chain Holds Multiple Assets**:
+
 - [ ] Merkle tree separado por asset
 - [ ] Aggregated root hash para multi-asset proof
 - [ ] User-level verification por asset
 - [ ] Cross-asset reconciliation
 
 **Implementation**:
+
 - Modular Merkle tree system
 - Asset-specific proofs
 - Multi-asset dashboard
@@ -192,12 +209,14 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 **Ratio**: 95% cold, 5% hot (Kraken/OKX standard)
 
 **Verification**:
+
 - [ ] Merkle tree incluye breakdown cold vs hot
 - [ ] Proof de ratio mantenido
 - [ ] Automated rebalancing alerts si ratio deviates >2%
 - [ ] Public disclosure de cold/hot breakdown
 
 **Implementation**:
+
 - Tagging de balances por wallet type (cold/hot)
 - Ratio monitoring en dashboard
 - Automated alerts
@@ -209,6 +228,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 ### Public Disclosure
 
 **Required Information**:
+
 - [ ] Total reserves por asset
 - [ ] User liabilities por asset
 - [ ] Reserve ratio (reserves / liabilities)
@@ -220,6 +240,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 **Frequency**: Mensual
 
 **Channels**:
+
 - Dashboard público en website
 - GitHub repository con proofs
 - Blockchain explorer integration
@@ -238,6 +259,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 **Best Practice**: PoR es expected standard para exchanges custodiales.
 
 **Implementation ByeBut Chain**:
+
 - PoR como baseline transparency measure
 - Integration con compliance reporting
 - Evidence of custodial safeguards
@@ -249,10 +271,12 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 ### Rust Sidecar Modules
 
 **Existing Modules**:
+
 - `co2_tracker.rs` - CO2 batch tracking
 - `esg_reporting_engine.rs` - ESG reporting
 
 **New Modules**:
+
 - `proof_of_reserves.rs` - Merkle tree construction
 - `merkle_verification.rs` - User-level verification
 - `zk_stark_generator.rs` - zk-STARK proof generation
@@ -261,6 +285,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 ### Express Backend Endpoints
 
 **API Endpoints**:
+
 - `GET /api/v1/por/merkle-root` - Get current Merkle root
 - `GET /api/v1/por/user-proof/:address` - Get proof for user
 - `GET /api/vor/audit-report` - Get latest audit report
@@ -269,6 +294,7 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 ### Next.js Frontend Pages
 
 **Pages**:
+
 - `/dashboard/proof-of-reserves` - User verification dashboard
 - `/public/proof-of-reserves` - Public transparency page
 - `/admin/proof-of-reserves` - Admin audit dashboard
@@ -277,13 +303,13 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Falta de Proof of Reserves | FTX | $8B+ missing (no transparency) | PoR mensual desde day 1 |
-| PoR sin auditoría externa | Varios | Falta de confianza | Third-party audit obligatorio |
-| PoR sin user-level verification | Varios | Transparencia limitada | User verification tool obligatorio |
-| PoR sin on-chain anchoring | Varios | Tampering risk | On-chain anchor obligatorio |
-| Reserve ratio no divulgado | Varios | Insufficient safeguards | Public disclosure de cold/hot ratio |
+| Error                           | Plataforma | Costo                          | Lección                             |
+| ------------------------------- | ---------- | ------------------------------ | ----------------------------------- |
+| Falta de Proof of Reserves      | FTX        | $8B+ missing (no transparency) | PoR mensual desde day 1             |
+| PoR sin auditoría externa       | Varios     | Falta de confianza             | Third-party audit obligatorio       |
+| PoR sin user-level verification | Varios     | Transparencia limitada         | User verification tool obligatorio  |
+| PoR sin on-chain anchoring      | Varios     | Tampering risk                 | On-chain anchor obligatorio         |
+| Reserve ratio no divulgado      | Varios     | Insufficient safeguards        | Public disclosure de cold/hot ratio |
 
 ---
 
@@ -345,15 +371,18 @@ Kraken implementa Proof of Reserves con Merkle tree que permite verificación us
 ## Recursos y Referencias
 
 ### Kraken PoR
+
 - Kraken Proof of Reserves: https://www.kraken.com/proof-of-reserves
 - PoR Beginner's Guide: https://blog.kraken.com/news/what-is-proof-of-reserves-a-beginners-guide
 - 2024 Proof of Reserves: https://blog.kraken.com/news/2024-proof-of-reserves
 
 ### OKX PoR
+
 - OKX Proof of Reserves: https://www.okx.com/proof-of-reserves
 - OKX PoR v2 GitHub: https://github.com/okx/proof-of-reserves-v2
 
 ### Casos de Estudio
+
 - FTX Collapse (no PoR): https://www.reuters.com/business/finance/ftx-collapses-after-binance-deal-abandoned-2022-11-09/
 
 ---

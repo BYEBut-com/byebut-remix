@@ -210,7 +210,7 @@ export class AdvancedGeneratorIntegration {
             if (recheck.passed) {
               logger.info(`[AdvancedGenerator] Auto-correction succeeded on attempt ${retry + 1}`);
               result.verification = recheck;
-              result.passed_checks = result.passed_checks.filter(c => c !== 'full_verification');
+              result.passed_checks = result.passed_checks.filter((c) => c !== 'full_verification');
               result.passed_checks.push('full_verification');
               break;
             } else {
@@ -543,7 +543,10 @@ module.exports = logger;
     files: Record<string, string>,
     blueprint: any
   ): Promise<VerificationResult> {
-    const tempDir = path.join(os.tmpdir(), `verify-${Date.now()}-${Math.random().toString(36).substring(7)}`);
+    const tempDir = path.join(
+      os.tmpdir(),
+      `verify-${Date.now()}-${Math.random().toString(36).substring(7)}`
+    );
 
     try {
       // Create temporary directory
@@ -566,7 +569,12 @@ module.exports = logger;
 
       // Create package.json if not present
       const packageJsonPath = path.join(tempDir, 'package.json');
-      if (!(await fs.access(packageJsonPath).then(() => true).catch(() => false))) {
+      if (
+        !(await fs
+          .access(packageJsonPath)
+          .then(() => true)
+          .catch(() => false))
+      ) {
         await fs.writeFile(
           packageJsonPath,
           JSON.stringify(
@@ -668,7 +676,8 @@ module.exports = logger;
           case 'tests':
             // Ensure test files exist
             if (!fixedFiles['__tests__/unit/example.test.ts']) {
-              fixedFiles['__tests__/unit/example.test.ts'] = `import { describe, it, expect } from '@jest/globals';
+              fixedFiles['__tests__/unit/example.test.ts'] =
+                `import { describe, it, expect } from '@jest/globals';
 
 describe('Example Tests', () => {
   it('should pass basic test', () => {

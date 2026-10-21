@@ -18,11 +18,13 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 ### 1. Disposal Events (Taxable)
 
 **Crypto-to-Crypto Trades**:
+
 - [ ] $BYE → otra crypto
 - [ ] $BYE → fiat (si aplica)
 - [ ] Otra crypto → $BYE
 
 **Crypto Disposal**:
+
 - [ ] Venta de $BYE en DEX
 - [ ] Venta de $BYE en CEX (si integrado)
 - [ ] Uso de $BYE para pagos de servicios
@@ -34,15 +36,18 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 ### 2. Income Events (Taxable)
 
 **Staking Rewards**:
+
 - [ ] Proof-of-Impact staking rewards
 - [ ] ESG rewards por verificación de impacto
 - [ ] Masternode rewards (si aplica)
 
 **Mining Rewards**:
+
 - [ ] ByeBut Chain block rewards (si proof-of-work-like mechanism)
 - [ ] Validator rewards
 
 **Airdrops**:
+
 - [ ] $BYE airdrops (si implementados)
 - [ ] ESG certificate airdrops
 
@@ -53,11 +58,13 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 ### 3. Non-Taxable Events
 
 **Crypto-to-Crypto Transfers**:
+
 - [ ] Transfer de $BYE entre wallets propias
 - [ ] Deposits/withdrawals de/para ByeBut Chain
 - [ ] Smart contract interactions sin disposal
 
 **Buying Crypto**:
+
 - [ ] Fiat → $BYE (purchase, no taxable event)
 - [ ] Crypto → $BYE (purchase, no taxable event)
 
@@ -72,6 +79,7 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 **Método estándar**: First tokens purchased son first tokens sold.
 
 **Implementación ByeBut Chain**:
+
 - FIFO por default para todos los usuarios
 - Option para users seleccionar LIFO (Last-In, First-Out) si jurisdicción permite
 - Cost basis tracking por wallet address
@@ -85,6 +93,7 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 **Método avanzado**: Users pueden seleccionar específicamente qué lote de tokens vender.
 
 **Implementación ByeBut Chain**:
+
 - Opción advanced para traders
 - UI para seleccionar lote específico en transaction builder
 - Accounting por lote ID
@@ -98,6 +107,7 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 **Método simplificado**: Cost basis promedio de todos los holdings.
 
 **Implementación ByeBut Chain**:
+
 - Opción para users que prefieren simplicidad
 - Recalcular cost basis average después de cada transaction
 - Display en dashboard de portfolio
@@ -113,6 +123,7 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 **Requerido para**: Brokers que reportan sales de securities.
 
 **Aplicación a ByeBut Chain**:
+
 - Si ByeBut Chain opera como broker para US users, debe emitir Form 1099-B
 - Si ByeBut Chain NO opera en US (geo-blocking), no requerido
 
@@ -125,6 +136,7 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 **Requerido para**: Payment settlement entities (PSEs) con >$20,000 en gross payments y >200 transactions.
 
 **Aplicación a ByeBut Chain**:
+
 - Si ByeBut Chain opera como PSE para US users, debe emitir Form 1099-K
 - Threshold de reporting: >$20,000 gross payments + >200 transactions
 
@@ -137,6 +149,7 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 **Requerido**: Brokers deben reportar cost basis de securities vendidos.
 
 **Aplicación a ByeBut Chain**:
+
 - Si ByeBut Chain opera como broker en US, debe reportar cost basis
 - Include en Form 1099-B: cost basis, proceeds, gain/loss
 
@@ -151,6 +164,7 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 **Requerido para**: Instituciones financieras extranjeras con cuentas de US persons.
 
 **Aplicación a ByeBut Chain**:
+
 - Si ByeBut Chain tiene usuarios US (geo-blocking exemption), debe registrarse como FFI (Foreign Financial Institution)
 - Reportar cuentas de US persons a IRS vía Form 8966
 - Withholding tax del 30% si no compliance
@@ -166,6 +180,7 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 **Requerido para**: Instituciones financieras en 100+ jurisdicciones participantes.
 
 **Aplicación a ByeBut Chain**:
+
 - ByeBut Chain debe reportar información de cuentas a autoridades fiscales locales
 - Include: nombre, dirección, TIN, balance, income
 
@@ -177,17 +192,18 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 
 ### Diferencias por Jurisdicción
 
-| Jurisdicción | Capital Gains Tax | Income Tax on Staking | Reporting Requirements |
-|--------------|-------------------|----------------------|------------------------|
-| **EE.UU.** | 0-20% (depends on holding period) | Ordinary income rate | 1099-B, 1099-K |
-| **UK** | 10-20% (depends on bracket) | Income tax | Self-assessment tax return |
-| **Alemania** | 0% (after 1 year holding) | Income tax | Anlage SO (tax form) |
-| **Francia** | 19% (flat tax) | Income tax | Déclaration des revenus |
-| **España** | 19-23% (depends on amount) | Income tax | Modelo 714 |
-| **Singapur** | 0% (no capital gains tax) | Income tax | Annual tax return |
-| **Japón** | 15-55% (depends on bracket) | Income tax | Kakutei Shinkoku |
+| Jurisdicción | Capital Gains Tax                 | Income Tax on Staking | Reporting Requirements     |
+| ------------ | --------------------------------- | --------------------- | -------------------------- |
+| **EE.UU.**   | 0-20% (depends on holding period) | Ordinary income rate  | 1099-B, 1099-K             |
+| **UK**       | 10-20% (depends on bracket)       | Income tax            | Self-assessment tax return |
+| **Alemania** | 0% (after 1 year holding)         | Income tax            | Anlage SO (tax form)       |
+| **Francia**  | 19% (flat tax)                    | Income tax            | Déclaration des revenus    |
+| **España**   | 19-23% (depends on amount)        | Income tax            | Modelo 714                 |
+| **Singapur** | 0% (no capital gains tax)         | Income tax            | Annual tax return          |
+| **Japón**    | 15-55% (depends on bracket)       | Income tax            | Kakutei Shinkoku           |
 
 **Implementación ByeBut Chain**:
+
 - Módulo `tax_compliance_engine.rs` para detectar jurisdicción del usuario
 - Calcular tax implications según jurisdicción
 - Provide tax reports pre-formatted para cada jurisdicción
@@ -199,12 +215,14 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 ### User Tax Reports
 
 **Requisitos**:
+
 - [ ] Downloadable tax report en CSV/JSON
 - [ ] Summary de capital gains/losses por año fiscal
 - [ ] Cost basis tracking por transaction
 - [ ] Export compatible con tax software (TurboTax, CoinTracker, etc.)
 
 **Implementación ByeBut Chain**:
+
 - Endpoint `/api/v1/tax/report` en Express backend
 - Dashboard "Tax Center" en Next.js frontend
 - Módulo `tax_report_generator.rs` en Rust Sidecar
@@ -214,11 +232,13 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 ### Integration con Tax Software
 
 **Partners Recomendados**:
+
 - CoinTracker: https://www.cointracker.io/
 - TaxBit: https://taxbit.com/
 - Koinly: https://koinly.io/
 
 **API Integration**:
+
 - Export en formato CoinTracker CSV
 - Export en formato TaxBit JSON
 - Auto-sync para usuarios que conectan sus wallets
@@ -230,6 +250,7 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 ### Corporate Tax Obligations
 
 **ByeBut Chain debe**:
+
 - [ ] Registrar entidad legal en jurisdicción de incorporación
 - [ ] File corporate tax returns anualmente
 - [ ] Pay corporate income tax en profits
@@ -237,6 +258,7 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 - [ ] Transfer pricing documentation si multi-entity
 
 **Implementación**:
+
 - Contratar tax counsel internacional
 - Establecer entidad en tax-friendly jurisdiction (Suiza, Panamá, Malta)
 - File returns en cada jurisdicción donde opera
@@ -248,12 +270,14 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 **Aplicable si**: ByeBut Chain cobra fees por servicios (DEX fees, staking fees, etc.)
 
 **Requisitos**:
+
 - [ ] VAT registration en jurisdicción donde opera
 - [ ] Charge VAT on services a EU users
 - [ ] File VAT returns trimestral/anual
 - [ ] Reverse charge mechanism para B2B transactions
 
 **Implementación**:
+
 - Módulo `vat_calculator.rs` para calcular VAT por jurisdicción
 - Display VAT inclusive prices en UI
 - Integration con VAT compliance providers (Avalara, Vertex)
@@ -262,13 +286,13 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 
 ## Errores Históricos a Evitar
 
-| Error | Plataforma | Costo | Lección |
-|-------|------------|-------|---------|
-| Falta de tax reporting a usuarios | Varios exchanges | Litigaciones + reputación | Provide tax reports desde day 1 |
-| Incorrect cost basis calculation | Varios | Underpayment de taxes | Implementar FIFO + options |
-| No withholding tax donde requerido | Varios | Multas regulatorias | Review withholding requirements por jurisdicción |
-| FATCA non-compliance | Varios exchanges | 30% withholding tax | Geo-blocking US o registrarse como FFI |
-| VAT non-compliance en EU | Varios | Multas + intereses | VAT registration antes de operar en EU |
+| Error                              | Plataforma       | Costo                     | Lección                                          |
+| ---------------------------------- | ---------------- | ------------------------- | ------------------------------------------------ |
+| Falta de tax reporting a usuarios  | Varios exchanges | Litigaciones + reputación | Provide tax reports desde day 1                  |
+| Incorrect cost basis calculation   | Varios           | Underpayment de taxes     | Implementar FIFO + options                       |
+| No withholding tax donde requerido | Varios           | Multas regulatorias       | Review withholding requirements por jurisdicción |
+| FATCA non-compliance               | Varios exchanges | 30% withholding tax       | Geo-blocking US o registrarse como FFI           |
+| VAT non-compliance en EU           | Varios           | Multas + intereses        | VAT registration antes de operar en EU           |
 
 ---
 
@@ -321,14 +345,17 @@ El compliance fiscal es crítico para plataformas blockchain que procesan transa
 ## Recursos y Referencias
 
 ### Regulación Fiscal US
+
 - IRS Crypto Tax Guide: https://www.irs.gov/businesses/cryptocurrency
 - Form 1099-B Instructions: https://www.irs.gov/instructions/i1099b
 - FATCA: https://www.irs.gov/businesses/corporations/fatca-information
 
 ### CRS
+
 - OECD CRS: https://www.oecd.org/tax/automatic-exchange/common-reporting-standard/
 
 ### Tax Software
+
 - CoinTracker: https://www.cointracker.io/
 - TaxBit: https://taxbit.com/
 - Koinly: https://koinly.io/
