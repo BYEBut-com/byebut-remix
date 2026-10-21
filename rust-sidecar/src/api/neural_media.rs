@@ -29,12 +29,15 @@ use crate::modules::media_generation::{
     MediaGenerationSubAgent, MediaSubAgentTask,
     QualityChecker, QualityMetrics,
     SovereignRequest, VideoRequest, VideoResult,
-    CrossPlatformExporter, ExportRequest, ExportResult, ExportedAsset, AssetMetadata,
+    CrossPlatformExporter, ExportRequest, AssetMetadata,
     TargetPlatform, ExportQuality,
     BrandRequest,
-    // Image Editor & Multi-Reference imports
+    // Image Editor & Multi-Reference imports (FASE 1)
     image_editor, ModifyImageRequest,
     multi_reference, ReferenceRole, AnalyzeReferenceRequest,
+    // Character Consistency & Style Transfer handlers (FASE 2)
+    character_consistency::check_consistency_handler,
+    style_transfer::style_transfer_handler,
 };
 use crate::modules::media_generation::cross_platform_export::{MediaType as ExportMediaType, OutputFormat as ExportOutputFormat};
 use crate::modules::media_generation::provider_adapter::{
@@ -1095,6 +1098,9 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             // Image Editor & Multi-Reference routes (FASE 1)
             .route("/modify-image", web::post().to(modify_image_handler))
             .route("/analyze-reference", web::post().to(analyze_reference_handler))
+            // Character Consistency & Style Transfer routes (FASE 2)
+            .route("/check-consistency", web::post().to(check_consistency_handler))
+            .route("/transfer-style", web::post().to(style_transfer_handler))
     )
     .service(
         web::scope("/api/media")
@@ -1113,5 +1119,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             // Image Editor & Multi-Reference routes (FASE 1)
             .route("/modify-image", web::post().to(modify_image_handler))
             .route("/analyze-reference", web::post().to(analyze_reference_handler))
+            // Character Consistency & Style Transfer routes (FASE 2)
+            .route("/check-consistency", web::post().to(check_consistency_handler))
+            .route("/transfer-style", web::post().to(style_transfer_handler))
     );
 }
